@@ -1538,7 +1538,8 @@ decision and output; a variant is built on a copy of the kit's SDTM at
 the same path). Otherwise the change stays a defect. Only such a pair
 asks it, so a kit with none keeps its matrix and its bytes. A pair that
 the variant does not change is not asked, as before: a claim that rests
-only on a variant's build and is not separated is not seen (a limit).
+only on a variant's build and is not separated is not seen (a limit;
+from `18bd37f` every pair asks, D2 of the second review, below).
 
 ```text
 $ cd <copy of b8fc151>; python -m pytest -q tests/unit/test_gen_mutate_outputs.py
@@ -1729,8 +1730,9 @@ kit 9: written; study SFNY62S2; generator gen-2c.1; designs_drawn_before 0; redr
 kit 10: written; study SF4B2JJ2; generator gen-2c.1; designs_drawn_before 0; redrawn []
 ```
 
-Kits 1 to 9 are byte for byte those of the fifth writing on `181d2a8`, so
-P3 through `layers.mark` changes no byte of them. Kit 10 differs in two
+Kits 1 to 9 are byte for byte those of the fifth writing on `181d2a8`:
+P3 through `layers.mark` refuses none of them and changes no byte (its
+marks are the stand-in's, below). Kit 10 differs in two
 files, by the fix of C1 alone: decision `bds.eot.record` keeps the
 outputs that read its own value (none) apart from those that read what
 another value sets (`read_through_variants`), and the pair of its two
@@ -1833,6 +1835,76 @@ pass only on the merge of gen-3b, as the gate gen-1b, which needs its
 `documents.home_of`; the writing on that merge shows whether these lines
 go, and whether the slot check of `demo.age.groups` holds there.
 
+## D2 of the second review: a variant's build is asked for every pair
+
+The limit of the fix of decision 3 above blocks (D2 of the second review,
+on `a3fdfbb`): take a kit whose own value sets nothing, and a twin where a
+value whose build reads the table gives the table of the kit's own. That
+pair is claimed and not separated, and the kit should be unfit; P4 asked
+a variant's build only for a separated pair, so it wrote the decision
+"unseparated" and the kit passed, and one build could answer "reads" for
+one pair and "does not read" for another. No kit of the sixth writing
+has such a pair (the seventh writing, below, shows it). The fix
+(`27fc9a8` the plants, `18bd37f` the code): an output the gold build
+does not read reads the decision for a pair where the build of a value
+of the pair other than the kit's own reads an element that value sets,
+separated or not; each build answers once, for every pair of its value.
+The two new tests fail on the parent:
+
+```text
+$ python -m pytest -q tests/unit/test_gen_mutate_outputs.py   (before the fix)
+E       assert [False, True, True] == [True, True, True]
+FAILED tests/unit/test_gen_mutate_outputs.py::test_a_claimed_pair_read_only_through_the_other_value_that_does_not_separate_is_unfit
+FAILED tests/unit/test_gen_mutate_outputs.py::test_a_value_s_build_reads_the_decision_for_every_pair_of_it
+2 failed, 15 passed in 12.66s
+```
+
+and pass on the fix, with the plants of the first fix failing tests again
+(`plant_firstonly`: only pairs with the kit's own value ask;
+`plant_novariantread`: no variant asks; `plant_alwaysread`: every output
+reads; `plant_outputsunion`: the variant readers under `outputs`):
+
+```text
+$ ruff check src/specfirst/gen/verify.py tests/unit/test_gen_mutate_outputs.py
+All checks passed!
+$ python -m pytest -q tests/unit/test_gen_mutate_outputs.py tests/unit/test_gen_gold_reads.py
+.....................                                                    [100%]
+21 passed in 6.60s
+$ PYTHONPATH=k9/plants python -m pytest -q -p plant_firstonly tests/unit/test_gen_mutate_outputs.py
+FAILED tests/unit/test_gen_mutate_outputs.py::test_a_value_s_build_reads_the_decision_for_every_pair_of_it
+FAILED tests/unit/test_gen_mutate_outputs.py::test_the_check_of_a_written_kit_gives_the_matrix_read_through_variants
+2 failed, 15 passed in 5.26s
+$ PYTHONPATH=k9/plants python -m pytest -q -p plant_novariantread tests/unit/test_gen_mutate_outputs.py
+FAILED tests/unit/test_gen_mutate_outputs.py::test_an_output_that_reads_only_what_the_other_value_sets_reads_the_decision
+FAILED tests/unit/test_gen_mutate_outputs.py::test_a_claimed_pair_read_only_through_the_other_value_that_does_not_separate_is_unfit
+FAILED tests/unit/test_gen_mutate_outputs.py::test_a_value_s_build_reads_the_decision_for_every_pair_of_it
+FAILED tests/unit/test_gen_mutate_outputs.py::test_the_check_of_a_written_kit_gives_the_matrix_read_through_variants
+4 failed, 13 passed in 5.33s
+$ PYTHONPATH=k9/plants python -m pytest -q -p plant_alwaysread tests/unit/test_gen_mutate_outputs.py
+FAILED tests/unit/test_gen_mutate_outputs.py::test_a_decision_its_output_separates_is_separated
+FAILED tests/unit/test_gen_mutate_outputs.py::test_an_output_that_does_not_read_the_decision_and_changes_is_a_defect
+FAILED tests/unit/test_gen_mutate_outputs.py::test_an_output_that_reads_only_what_the_other_value_sets_reads_the_decision
+FAILED tests/unit/test_gen_mutate_outputs.py::test_a_claimed_pair_read_only_through_the_other_value_that_does_not_separate_is_unfit
+FAILED tests/unit/test_gen_mutate_outputs.py::test_a_value_s_build_reads_the_decision_for_every_pair_of_it
+FAILED tests/unit/test_gen_mutate_outputs.py::test_an_output_whose_condition_says_it_cannot_differ_and_differs_is_a_defect
+6 failed, 11 passed in 5.44s
+$ PYTHONPATH=k9/plants python -m pytest -q -p plant_outputsunion tests/unit/test_gen_mutate_outputs.py
+FAILED tests/unit/test_gen_mutate_outputs.py::test_an_output_that_reads_only_what_the_other_value_sets_reads_the_decision
+FAILED tests/unit/test_gen_mutate_outputs.py::test_a_claimed_pair_read_only_through_the_other_value_that_does_not_separate_is_unfit
+FAILED tests/unit/test_gen_mutate_outputs.py::test_the_check_of_a_written_kit_gives_the_matrix_read_through_variants
+3 failed, 14 passed in 5.30s
+```
+
+(The coverage helper of the test file gives P4 the stand-in reads of
+`_run`: its stand-in build has grids only, and `gold.reads` is now asked
+for it.) ADR-048's paragraph on decision 3 says so, without the limit.
+
+### The seventh writing, on `18bd37f`
+
+(to come: queued under `python -m specfirst.resources hold gen-kits13`,
+scratch `k13/run.sh`: the ten kits, each compared with the sixth writing,
+and `kits.check` on kit 10 and on each kit that differs.)
+
 ## The merge of main b9ff762 (read-1e) and P3 through `layers.mark`
 
 read-1e of the track rounds landed on main as `b9ff762`, merged here as
@@ -1862,8 +1934,19 @@ and the elements its decisions set. It holds no cell paths, which only
 split printed from used. The stand-in read what an analysis reads from
 the graph's `reads` edges, and P3 already holds those to the ARS file
 (`verify.p3`: "its reads edges are not the columns the ARS file names"),
-so the two should mark a kit alike. The sixth writing compares every kit
-with the fifth.
+so the two should mark a kit alike. A kit holds no marks of P3, so equal
+bytes cannot show it (D4 of the second review); the marks of both, on
+the visible data and the twin of the ten kits of the sixth writing
+(scratch `k13/marks.py`, which loads conformance.py of `4bf5ba5`, the
+stand-in, as a module of its own):
+
+```text
+$ python marks.py k12/kits conformance_4bf5ba5.py
+kit 1 visible: columns 86; printed or used: stand-in 75, layers.mark 75; only one of them []
+kit 1 twin: columns 86; printed or used: stand-in 75, layers.mark 75; only one of them []
+(kits 2 to 10 the same on both data: 70 to 77 of 86 to 88 columns each, the same for both, none in only one)
+exit 0
+```
 
 ```text
 $ ruff check src/specfirst/gen/conformance.py src/specfirst/gen/verify.py tests/unit/test_gen_conformance.py tests/unit/test_gen_m1_defects.py
@@ -1897,10 +1980,13 @@ docs/reports/gen-2c.review.md, pass 1: not signed; C1 and C2 block.
   output that reads only what the other value sets"); the paragraph on
   decision 3 of ADR-048's amendment "what stopped the m1 kits" is
   proposed, for base's approval.
-- C2, the report not complete: filled in this report (the robustness
-  count, the fourth and fifth writings and their compares, SME-120, the
-  gates); standard/BACKLOG.yaml `pv.fisher-large-tables` gives the count
-  of each reason, as the ADR says.
+- C2, the report not complete: filled in this report: the fourth, fifth
+  and sixth writings and their compares, SME-120 with kit 10, the P4
+  count by kit and the unclaimed pairs of SME-98's rows. Still to come
+  (D3 of the second review): the robustness count (its job waits for a
+  slot of the heavy lock), and with it the count of each reason in
+  standard/BACKLOG.yaml `pv.fisher-large-tables`; the gates, on the merge
+  of gen-3b.
 - C3, a variant only the hand calculation refuses: the sentence of
   ADR-048 ("rule (2) handles it") was wrong for that case. It now says
   that rule (2) handles a value the engines refuse, and that a value only
@@ -1933,10 +2019,10 @@ FAILED tests/unit/test_gen_fisher_redraw.py::test_a_decision_no_output_claims_is
   (`plant_noclaim`: the filter dropped; line 168 is the assertion that
   the design is kept.)
 - C6, the P2 half rule and a half the double holds exactly: the display
-  methods are Python alone, and their vectors hold such halves under both
-  rules (0.125, 0.5, 2.5, 6.25, 18.75 and negatives,
-  tests/methods/display_round_half_even.json and
-  display_round_half_away_from_zero.json). The other neighbour of such a
+  methods are Python alone, and their vectors hold such halves: 0.125,
+  0.5, 2.5 and negative halves under both rules, 6.25 and 18.75 under
+  half_even too (tests/methods/display_round_half_even.json and
+  display_round_half_away_from_zero.json; D5 of the second review). The other neighbour of such a
   half can come only from a display that fails its vectors first. A
   sentence of the P2 half rule in ADR-048 says so (proposed, for base).
 - C7, `GENERATOR_M1` over later changes: the version names the bytes of

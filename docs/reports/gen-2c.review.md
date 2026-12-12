@@ -609,3 +609,448 @@ compares B with B (C2). C3 to C8 do not block (C5 is settled by
 
 Reviewer: a fresh-context agent (Claude, Opus 5.5) that did not write
 gen-2c
+
+## Pass 2 (2026-12-12, commit a3fdfbb)
+
+Commit: `a3fdfbb7fb4cab0d031c87d57e245309dfa8cd4a`, HEAD of track/gen,
+working tree clean. New since pass 1: `87c6704` and `bbcce1a` (C1),
+`dc581f9` (the merge of main `b9ff762`, read-1e), `f167ef1` and `3a185c5`
+(P3 through `specfirst.score.layers.mark`) and `a3fdfbb` (docs only).
+The rules of pass 1 hold: correctness only, `<scratch>` read only, my
+scripts and outputs in /root/gen-rest/review-2c1 under WSL. Two things
+that are not done do not block on their own: the robustness count
+(robust4.py waits for a slot) and the gates gen-1b and gen-2c, which wait
+for gen-3b's merge.
+
+### What I read
+
+- `git show` of 87c6704, bbcce1a, f167ef1 and 3a185c5. With care:
+  verify.py (`mutate_outputs` of m1: `asked`, `read_by_variant`,
+  `readers`, the matrix's `outputs` and `read_through_variants`, the
+  unfit rule and the state; `p3`; `p4_coverage`), kits.py (`kept_reach`,
+  the P4 parts of `_attempt_m1` and `_check_m1`), gold.py (`reads`,
+  `_on_the_way`), conformance.py (`printed_or_used`, `orphans`,
+  `listed_but_used`, `report`, `read_kit`), the stand-in `used_by_layers`
+  at 4bf5ba5, and src/specfirst/score/layers.py (`mark`, `_derives`,
+  `_read`).
+- Tests: test_gen_gold_reads.py; the new and the changed test of
+  test_gen_mutate_outputs.py; the plants plant_firstonly,
+  plant_outputsunion and plant_markall in `<scratch>`/k9/plants.
+- dc581f9: `git diff b9ff762 dc581f9 -- CHANGELOG.md docs/lessons.md`.
+- `git diff 4bf5ba5 HEAD -- docs/decisions/ADR-048.md` (decision 6 as
+  amended, the C3 and C6 sentences, the paragraph on decision 3, what the
+  three reach); standard/BACKLOG.yaml, pv.fisher-large-tables; the diff of
+  docs/state/gen.md; lesson 197.
+- docs/reports/gen-2c.md at a3fdfbb: the count of decisions P4 checked,
+  the robustness count, kit 10, the fifth and sixth writings, the merge
+  and P3, the answers to pass 1, SME-98's unclaimed pairs, the gates,
+  SME-120.
+- `<scratch>`: k9/mo.out, mo2.out, c1.out, p3.out; k11/run.sh, b0patch.py,
+  run.out; k12/run.sh, check.py, run.out, p4run.out, diff10.out, k7.out,
+  k7b.out, mergechk.out, docchk.out, ps.out.
+- /root/gen-rest/k12/kits (read only): gold/summary.md,
+  gold/decisions.jsonl and gold/identifiability.json of the ten kits;
+  twin/gold/graph/coverage.json of kits 5, 8, 9 and 10; kit 2's
+  inputs/docs/sap.md.
+- gen-3b on track/gen3 at `ff9dac6` (`git show`, read only):
+  src/specfirst/gen/documents.py (`summary`, `max_lines`, `max_width`,
+  `home_of`), src/specfirst/gen/rewrites/families/m1.jsonl, ADR-049
+  decision 9. Here: standard/catalog@3/phrasings/demo.age.groups.yaml and
+  the slot check of natural.py.
+
+### What I ran
+
+As in pass 1: Windows git read only; Python under WSL in the checkout
+with scripts/env.sh sourced, by marks.sh, pass2.sh and limit.sh in
+/root/gen-rest/review-2c1, one command after another; store.py and the
+count of summary lines from Git Bash over the WSL share, reading the kits
+only. All at a3fdfbb. No kit written, no gate, build or CORE run, no
+model called. Long lines are wrapped; "[...]" marks a cut or a note.
+
+P3 on the written kits: old_layers.py is `used_by_layers` as
+`git show 4bf5ba5:src/specfirst/gen/conformance.py` has it; marks.py runs
+`conformance.read_kit` on each dataset of each kit of the sixth writing,
+then the stand-in, `conformance.printed_or_used` (layers.mark) and
+`conformance.orphans`:
+
+```text
+$ python marks.py /root/gen-rest/k12/kits
+kit 1 visible: columns 86; stand-in 75, layers.mark 75; only stand-in [];
+  only layers.mark []; orphans []
+kit 1 twin: columns 86; stand-in 75, layers.mark 75; only stand-in [];
+  only layers.mark []; orphans []
+[18 more lines of that form; columns, stand-in, layers.mark by kit, the
+ same on the visible data and the twin: 2: 86, 75, 75; 3: 87, 76, 76;
+ 4: 86, 73, 73; 5: 88, 77, 77; 6: 87, 75, 75; 7: 87, 76, 76;
+ 8: 86, 74, 74; 9: 86, 76, 76; 10: 86, 70, 70; every line "only
+ stand-in []; only layers.mark []; orphans []"]
+exit 0
+```
+
+pass2.sh: ruff, the single test files, the plants of the gen session, and
+test_recheck2.py, mine: a stand-in Bench as in test_gen_mutate_outputs.py
+for `bds.eot.record`, whose own value none sets nothing; the writing runs
+`mutate_outputs` with the gold reach, the check takes the reach from the
+kept matrix with `kits.kept_reach` and mutates again, with one stand-in
+for `gold.reads` in both.
+
+```text
+$ ruff check src/specfirst/gen/verify.py src/specfirst/gen/kits.py
+  src/specfirst/gen/gold.py src/specfirst/gen/conformance.py
+All checks passed!
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_gen_mutate_outputs.py
+15 passed in 9.91s
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_gen_gold_reads.py
+4 passed in 4.19s
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_gen_conformance.py
+11 passed in 4.77s
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_gen_m1_defects.py
+5 passed in 7.19s
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_layers.py
+44 passed in 4.44s
+$ PYTHONPATH=<scratch>/k9/plants python -m pytest -q -p no:cacheprovider
+  -p plant_firstonly tests/unit/test_gen_mutate_outputs.py
+FAILED tests/unit/test_gen_mutate_outputs.py::
+  test_the_check_of_a_written_kit_gives_the_matrix_read_through_variants
+1 failed, 14 passed in 4.74s
+$ PYTHONPATH=<scratch>/k9/plants python -m pytest -q -p no:cacheprovider
+  -p plant_outputsunion tests/unit/test_gen_mutate_outputs.py
+FAILED tests/unit/test_gen_mutate_outputs.py::
+  test_an_output_that_reads_only_what_the_other_value_sets_reads_the_decision
+FAILED tests/unit/test_gen_mutate_outputs.py::
+  test_the_check_of_a_written_kit_gives_the_matrix_read_through_variants
+2 failed, 13 passed in 5.90s
+$ PYTHONPATH=<scratch>/k9/plants python -m pytest -q -p no:cacheprovider
+  -p plant_readsnothing tests/unit/test_gen_gold_reads.py
+FAILED tests/unit/test_gen_gold_reads.py::
+  test_an_output_that_reads_a_column_the_decision_sets_reads_it
+FAILED tests/unit/test_gen_gold_reads.py::
+  test_an_output_whose_layout_the_decision_sets_reads_it
+2 failed, 2 passed in 3.53s
+$ PYTHONPATH=<scratch>/k9/plants python -m pytest -q -p no:cacheprovider
+  -p plant_markall tests/unit/test_gen_conformance.py
+[seven FAILED lines: test_an_orphan_column_is_reported,
+ test_a_conformance_rule_taken_away_or_a_decision_missing_is_reported,
+ test_an_analysis_no_cell_shows_makes_what_it_reads_used,
+ test_the_columns_of_advs_that_kit_10_of_gen_2c_left_unused_are_named,
+ test_a_conformance_column_left_off_the_list_fails_and_a_decided_one_passes,
+ test_the_report_counts_both_rules, test_p3_marks_the_layers_of_read_1e]
+7 failed, 4 passed in 3.80s
+$ PYTHONPATH=<checkout> python -m pytest -q -s -p no:cacheprovider
+  -p tests.conftest test_recheck2.py
+[both variants read VS] written: defects []; unfit []; outputs [];
+  read_through_variants ['tfl-vitals-by-visit']; identifiable separated
+  [three pairs: VS read True, claimed True, separated True]
+  kept_reach: {}
+  check: defects []; unfit []; same matrix True
+[gold reads DM, VS read through variants] written: defects []; unfit [];
+  outputs ['tfl-demographics']; read_through_variants
+  ['tfl-vitals-by-visit']; identifiable separated
+  [three pairs: VS read True, claimed True, separated True]
+  kept_reach: {'Out_DM': []}
+  check: defects []; unfit []; same matrix True
+[only one variant reads VS] written: defects ['bds.eot.record@mod-bds-visits:
+  tfl-vitals-by-visit does not read what the decision sets, and yet
+  last_analysis_visit changes it']; unfit []; outputs [];
+  read_through_variants ['tfl-vi... [cut]
+  none | last_on_treatment_value: VS read True, claimed True, separated True
+  none | last_analysis_visit: VS read False, claimed False, separated True
+  last_on_treatment_value | last_analysis_visit: VS read True, claimed True,
+  separated True
+  kept_reach: {}
+  check: defects [the same defect]; unfit []; same matrix True
+[the two variants give one VS (the named limit)] written: defects [];
+  unfit []; outputs []; read_through_variants ['tfl-vitals-by-visit'];
+  identifiable separated
+  none | last_on_treatment_value: VS read True, claimed True, separated True
+  none | last_analysis_visit: VS read True, claimed True, separated True
+  last_on_treatment_value | last_analysis_visit: VS read False,
+  claimed False, separated False
+  kept_reach: {}
+  check: defects []; unfit []; same matrix True
+4 passed in 3.70s
+exit 0
+```
+
+limit.sh runs test_limit.py, mine (the Bench of test_recheck2.py): the
+kit's own value none, the twin giving the vital signs table of none under
+last_on_treatment_value, whose build reads what it sets (D2):
+
+```text
+$ PYTHONPATH=<checkout>:/root/gen-rest/review-2c1 python -m pytest -q -s
+  -p no:cacheprovider -p tests.conftest test_limit.py
+[both values give none's table] asked []; defects []; unfit []
+  read False; outputs []; read_through_variants None; identifiable
+  unseparated; applicable False; reason the output does not read what the
+  decision sets
+  [three pairs: VS read False, claimed False, separated False]
+[last_on_treatment_value gives none's table] asked
+  [('last_analysis_visit', 'Out_VS'), ('last_on_treatment_value',
+  'Out_VS')]; defects []; unfit []
+  read True; outputs []; read_through_variants ['tfl-vitals-by-visit'];
+  identifiable unseparated; applicable False; reason the output reads it,
+  but under the other decisions of the kit its alte... [cut]
+  none | last_on_treatment_value: VS read False, claimed False,
+  separated False
+  none | last_analysis_visit: VS read True, claimed True, separated True
+  last_on_treatment_value | last_analysis_visit: VS read True,
+  claimed True, separated True
+2 passed in 3.83s
+exit 0
+```
+
+The summaries of the ten kits against gen-3b's bound (D1):
+
+```text
+$ for n in 1 ... 10; do f=$K/kit-$n/gold/summary.md; [lines; lines
+  starting "| "; lines from "Visible probes"; widest line]; done
+kit 1: lines 87, table lines 65, probe-list lines 11, widest 99
+kit 2: lines 91, table lines 65, probe-list lines 14, widest 100
+kit 3: lines 90, table lines 64, probe-list lines 14, widest 98
+kit 4: lines 89, table lines 65, probe-list lines 12, widest 100
+kit 5: lines 89, table lines 65, probe-list lines 12, widest 100
+kit 6: lines 86, table lines 64, probe-list lines 10, widest 99
+kit 7: lines 87, table lines 64, probe-list lines 11, widest 96
+kit 8: lines 88, table lines 65, probe-list lines 11, widest 100
+kit 9: lines 89, table lines 65, probe-list lines 13, widest 99
+kit 10: lines 89, table lines 65, probe-list lines 12, widest 100
+$ git show ff9dac6:src/specfirst/gen/documents.py | sed -n 510,525p
+MAX_LINES, MAX_WIDTH = 60, 100
+[a comment: a kit of more than one table family, about 63 records, 80
+ lines of 110 characters, ADR-049 decision 9]
+MAX_LINES_FAMILIES, MAX_WIDTH_FAMILIES = 80, 110
+[...]
+def max_lines(records: list[dict]) -> int:
+    """The lines of a kit's summary page, at most."""
+    return MAX_LINES_FAMILIES if _several_families(records) else MAX_LINES
+$ diff <(git show HEAD:src/specfirst/gen/documents.py | sed -n
+  '/^def summary(/,/^def summary_problems/p') <(git show ff9dac6:... same)
+[only the row's name and its "where" differ: gen-3b names the unit of an
+ entry the kit holds in several units; no line is added or taken away,
+ rows are never wrapped, and the probe list wraps at MAX_WIDTH (100) in
+ both]
+```
+
+Every decision the ten kits state, held to gen-3b's store of the m1
+statements (`git show ff9dac6:src/specfirst/gen/rewrites/families/
+m1.jsonl`, saved as m1_store_ff9dac6.jsonl):
+
+```text
+$ py -3 store.py <review-2c1> <k12/kits>
+store: 105 lines, 105 entry and value
+kit 1: records 63, stated 63, stated without an accepted text 0 []
+kit 2: records 63, stated 29, stated without an accepted text 0 []
+kit 3: records 62, stated 62, stated without an accepted text 0 []
+kit 4: records 63, stated 28, stated without an accepted text 0 []
+kit 5: records 63, stated 26, stated without an accepted text 0 []
+kit 6: records 62, stated 62, stated without an accepted text 0 []
+kit 7: records 62, stated 22, stated without an accepted text 0 []
+kit 8: records 63, stated 25, stated without an accepted text 0 []
+kit 9: records 63, stated 63, stated without an accepted text 0 []
+kit 10: records 63, stated 28, stated without an accepted text 0 []
+```
+
+Lookups over the share, read only: no file of kit 10 holds "printed or
+used" (`grep -rl` over the kit: nothing), so a kit holds no P3 mark or
+count; in the ten matrices only kit 10 has `bds.eot.record` with the own
+value none; in kits other than 7, 27 decisions are written "unseparated"
+and not read (and one with no alternative), none of their pairs with the
+own value separated.
+
+### What holds (by question)
+
+- C1 is settled. The writing and the check now take one path: an output
+  the gold build does not read asks the builds of the pair's values other
+  than the kit's own, for any separated pair; the matrix keeps the gold
+  readers in `outputs` and the others in `read_through_variants`;
+  `kept_reach` gives the check the gold reach from `outputs` alone. The
+  kit-10 test and test_recheck2.py (four cases, among them a variant that
+  reads and one that does not, and a decision the gold build reads in
+  another output) give the same matrix in both; plant_firstonly and
+  plant_outputsunion (181d2a8's two behaviours) fail it. `gold.reads` has
+  tests (layout binds, an output not shown), with `_read_elements`
+  stubbed; plant_readsnothing fails them. On a real build: the check of
+  the written kit 10 (k12/run.out) decides P4 again and finds the matrix
+  equal and no P4 problem, with `read_through_variants`
+  ['tfl-vitals-by-visit'] for `bds.eot.record`. `p4_coverage` takes the
+  gold reach in the writing and the kept `read` in the check; with the
+  matrices equal, both hold. The limit both paths now share is D2.
+- P3 through `layers.mark` is right. `printed_or_used` hands it the
+  dataset's ADaM column names, the ARS file as read (mark indexes it;
+  `verify.p3` passes `ars_file`, not the index), the graph's edges (mark
+  keeps `derives_from` from ADaM to ADaM), the working columns, and every
+  bound element as one decision (mark keeps the `adam:` ones); no cell
+  paths, so no column is printed, which P3 does not need (it keeps all
+  but conformance). The stand-in followed the graph's `reads` edges and
+  every `derives_from`; P3 holds those edges to the ARS file, and on these
+  kits no `derives_from` out of ADaM leads back to an ADaM column. The
+  tests pass, and plant_markall fails seven of test_gen_conformance.py.
+  marks.py shows the two mark every dataset of the ten kits alike (D4 on
+  how the report shows it).
+- R8. The P4 count by kit, SME-98's unclaimed pairs and the facts of
+  SME-120 (kit 10: 164 cells of events, 53 above their subjects, ADAE 659,
+  645, 643) are those of k12/p4run.out; the fifth writing, B0 (kit 2 not
+  written, kits 1 and 3 to 10 the same as B) and the slice compare (1326
+  files, 0 differ) those of k11/run.out; the sixth writing, the checks of
+  kits 10 and 2 and their problem counts (45 and 42) those of
+  k12/run.out; kit 10's two changed files those of k12/diff10.out; kit 7
+  those of k7.out and k7b.out. The merge dc581f9 keeps both CHANGELOG
+  lines and renumbers gen-2c's lesson to 196 after main's 195
+  (mergechk.out: 196 rows, release and engines checks pass, ruff clean);
+  lesson 197 follows. The ADR's paragraph on decision 3 says what the
+  code does, limit included; "a kit with no such pair keeps its matrix
+  and its bytes" stands on kits 1 to 9 of the fifth writing equal to the
+  fourth's. Where the text does not hold: D3, D4, D5.
+
+### The reading of the documents problems
+
+I agree for two of the three, not for the summary.
+
+- No accepted text for the m1 statements: gen-3b's. Its store holds an
+  accepted text for the entry and value of every decision the ten kits
+  state (store.py), and the 22 and 20 "missing" paragraphs of kits 10 and
+  2 are statements of m1 that the store here lacks. Whether each text
+  passes its read-back on the merged kits, the writing on the merge shows.
+- The slot check of `demo.age.groups` (kit 2): gen-3b's store too. Kit
+  2's paragraph is the phrasing template of catalog@3 ("... ages in years,
+  ...: {cuts}."), which puts "years" before the number while the statement
+  has "50 years"; catalog@3 is frozen, so the template stays, but gen-3b's
+  store has an accepted text for `stated_cuts` with the number first ("...
+  each of the ages {cuts} years, ..."), which should take the template's
+  place; the writing on the merge shows it.
+- The summary over 60 lines: not settled by gen-3b's rule (D1).
+
+### Findings
+
+D1. BLOCKS (the gates). Every m1 kit's summary is longer than gen-3b's
+bound for a kit of several families.
+
+- Where: `documents.summary` and `summary_problems`; on ff9dac6
+  `max_lines` gives 80 for a kit of several families (ADR-049 decision
+  9: "about 63 records: its page may hold 80 lines"); the report's sixth
+  writing ("its summary takes `max_lines(records)` in place of 60") and
+  docs/state/gen.md ("which gen-3b's store and summary rule are for").
+- Failure scenario: the ten kits' summaries hold 86 to 91 lines: 10 or
+  11 before the table, 64 or 65 lines of table (its head and one row per
+  record, never wrapped), a blank line and a list of visible probes of 10
+  to 14 lines. gen-3b's `summary` makes the same lines, so on the merge
+  `kits.check` reports "the summary has N lines, more than 80" for every
+  m1 kit, and the gates gen-1b and gen-2c fail after the merge too.
+- What would settle it: base's choice before the final writing: an
+  amendment of ADR-049 decision 9 with a bound the m1 kits meet (91 here,
+  more with a longer probe list), or a shorter page for a kit of several
+  families (for example the probes as a count); a unit test that holds
+  the summary of a real m1 kit's records and probes to the bound; the
+  writing on the merge with no "summary" problem.
+
+D2. BLOCKS until base decides. The limit of the paragraph on decision 3
+lets a kit through P4 that the claim of decision 3 should refuse.
+
+- Where: `verify.mutate_outputs`, the pair loop: a variant's build is
+  asked only `if not read and separated`; unfit and the state come from
+  the pairs with the kit's own value, and a pair is claimed only where it
+  is read. ADR-048, the proposed paragraph: "A pair that does not change
+  the output is not asked, so a claim that rests only on a variant's
+  build and that the pair does not separate is not seen: a limit".
+- Failure scenario: the case decision 3 is for. The kit's own value of
+  `bds.eot.record` is none, `tfl.vs.scope` lists End of Treatment, and a
+  probe fails, so the twin gives none's vital signs table under
+  last_on_treatment_value, whose build reads what it sets. The claim
+  holds and the pair is unseparated: the kit should be unfit. test_limit
+  gives no unfit and no defect; the decision is written unseparated, not
+  applicable, with the reason "does not read what the decision sets", or
+  NO_PROBE_M1 where the third value changes the table. In that second
+  case the build of last_on_treatment_value was asked (for its separated
+  pair with last_analysis_visit) and read the table, and its pair with
+  none still keeps `read` false: one build, two answers. So P4 cannot
+  refuse a kit on this claim when the own value sets nothing, and no
+  plant of that case can fail it (R5). The check takes the same path, so
+  it passes such a kit too (at 181d2a8 the check would have reported it
+  unfit, pass 1 C1). No kit of the sixth writing is hit: kit 10, the only
+  one with the own value none, separates its pairs. Whether one of the 27
+  decisions written unseparated and not read in kits 1 to 6 and 8 to 10
+  is read through another value's build, the kits' files do not tell (for
+  kit 9's `pop.safety.grouping`, whose own value binds nothing in
+  coverage.json, it would take the other value's build).
+- What would settle it: either ask the other value's build for every
+  computed pair with the kit's own value, separated or not (the builds
+  exist; at most one `gold.reads` per value and output, which `asked`
+  already keeps), with both cases of test_limit as plants that must give
+  unfit, and the writing showing whether a kit changes; or base
+  approves the limit with its consequence written in the ADR (P4 does not
+  refuse a kit whose own value sets nothing when the twin fails the
+  claim; the decision is written unseparated).
+
+D3. Does not block beyond the robustness count. The answer to C2 says
+filled what is not.
+
+- Where: the report, "The findings of the first review", C2: "filled in
+  this report (the robustness count, ..., the gates);
+  standard/BACKLOG.yaml `pv.fisher-large-tables` gives the count of each
+  reason, as the ADR says". The robustness count is "(to come ...)"
+  (line 1464), the gates too (line 2045), and the BACKLOG record still
+  says "6 of 70 m1 designs of gen-1b's robustness run", for `fisher_walk`
+  alone.
+- Failure scenario: a reader takes C2 as answered (R8).
+- What would settle it: the answer says what is still to come; then the
+  robustness count in the report and in the BACKLOG record, with
+  `fisher_walk_variant` counted apart.
+
+D4. Does not block. The report's ground for "the stand-in and
+`layers.mark` mark a kit alike" holds no marks.
+
+- Where: the sixth writing ("Kits 1 to 9 are byte for byte those of the
+  fifth writing ..., so P3 through `layers.mark` changes no byte of
+  them") and the merge section ("so the two should mark a kit alike. The
+  sixth writing compares every kit with the fifth").
+- Failure scenario: a written kit holds no P3 mark or count (P3's counts
+  are printed by the check only), so equal bytes show only that P3 found
+  no orphan in either tree; two markings that differ without an orphan
+  would leave the bytes equal.
+- What would settle it: a compare of the marks themselves. marks.py does
+  it: every dataset of the ten kits alike, no orphans. The report can
+  cite such a compare for the claim.
+
+D5. Does not block. ADR-048's sentence for C6 names halves "under both
+rules" that one file holds.
+
+- Where: the P2 half rule, "Their vectors hold halves that a double holds
+  exactly (0.125, 0.5, 2.5, 6.25, 18.75 and negatives) under both rules".
+- Failure scenario: 6.25 and 18.75 stand in
+  display_round_half_even.json only; display_round_half_away_from_zero.json
+  holds the halves 0.125, 0.5, 2.5, 123456789012.5, -0.125 and -0.5. The
+  argument holds (each rule's vectors hold exact halves); the list
+  overstates.
+- What would settle it: the halves of each file named, or "under both
+  rules" moved to the halves both hold.
+
+### What I did not check
+
+- The robustness count (not run) and every gate (not run); the writing
+  on the merge of gen-3b, and the trial merge's conflicts (`<scratch>`
+  mt.out) beyond D1 and the reading above.
+- Whether gen-3b's texts pass their read-back and slot checks on these
+  kits, and whether a row of gen-3b's summary, with its unit names, stays
+  within 110 characters.
+- `gold.reads` on a variant's build other than through the check of the
+  written kit 10; kit 10's graph.
+- Whether any of the 27 decisions written unseparated and not read is
+  read through another value's build (D2).
+- The read-1e work merged by dc581f9 beyond its CHANGELOG and lessons
+  resolution and `layers.mark` (reviewed under read-1e).
+- The domain of SME-98 and SME-120 (counts only).
+
+### Verdict
+
+NOT SIGNED, while the gates and the robustness count are missing. C1 is
+settled (code, tests, plants, and the check of the written kit 10), and
+P3 through `layers.mark` is right. Beyond those two missing things, D1
+blocks (every m1 kit's summary exceeds gen-3b's 80 lines, so the gates
+fail on the merge as well) and D2 blocks until base decides (the limit of
+decision 3 lets P4 pass a kit whose own value sets nothing when the twin
+fails the claim). D3 goes with the robustness count; D4 and D5 do not
+block. On the documents problems: I agree that the missing texts and the
+slot check of `demo.age.groups` are gen-3b's; the summary is not (D1).
+
+Reviewer: a fresh-context agent (Claude, Opus 5.5) that did not write
+gen-2c

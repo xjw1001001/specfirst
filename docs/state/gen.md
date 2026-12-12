@@ -852,7 +852,10 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   the decision (bds.eot.record none sets nothing; 23a6d04, 181d2a8), and
   the matrix keeps the gold readers in `outputs` for the check, the
   others in `read_through_variants` (87c6704, bbcce1a; C1 of the first
-  review). ADR-048's paragraph on decision 3 proposed, for base.
+  review). From 18bd37f a value's build is asked for every pair,
+  separated or not (27fc9a8 plants; D2 of the second review: a claimed
+  pair read only through a variant that the twin does not separate is
+  unfit). ADR-048's paragraph on decision 3 proposed, for base.
 - writings of the ten m1 kits of gen-2c (scratch, /root/gen-rest/k10 to
   k12, each with a stand-in for gen-3b's `documents.home_of`): on b8fc151
   kits 1 to 9 (kit 10 refused by P4); on 181d2a8 all ten, kits 1 to 9 the
@@ -869,8 +872,13 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   for a slot of the heavy lock; then the report and pv.fisher-large-tables.
 - the R7 review of gen-2c, pass 1 (on b8fc151 to 4bf5ba5): not signed;
   C1 (kit 10's check) and C2 (the report) block; answered in the report's
-  section "The findings of the first review". Pass 2: after the report
-  is complete (the robustness count), by the same reviewer.
+  section "The findings of the first review". Pass 2 (on a3fdfbb, the
+  same reviewer): not signed; C1 settled, P3 through layers.mark right;
+  D1 (gen-3b's summary limit of 80 lines for several families, the m1
+  pages have 86 to 91) asked of base; D2 fixed in 18bd37f; D3 to D5
+  corrected in the report and the ADR. The seventh writing (18bd37f,
+  scratch k13) is queued; pass 3 after it, the robustness count and the
+  merge of gen-3b.
 - SME block of this track's second part: SME-120 to SME-129 (base,
   2026-12-12); SME-120, which records a number of events counts, is
   written in docs/reports/gen-2c.md (recommended A, every ADAE record of
