@@ -531,6 +531,8 @@ def mutate_outputs(root: Path, catalog: catalogs.Catalog, house: houses.House, k
                    reach_tables: dict[str, dict[str, dict]] | None = None,
                    p2_of: Callable[[str, dict[str, dict], list[dict], dict | None], list[str]]
                    | None = None, only: set[tuple[str, str]] | None = None,
+                   variant_reads: Callable[[object, tuple[str, str], str], bool]
+                   | None = None,
                    ) -> tuple[dict, list[str], list[str]]:
     """P4 of a kit of the scope m1: the identifiability matrix over every output.
 
@@ -549,6 +551,11 @@ def mutate_outputs(root: Path, catalog: catalogs.Catalog, house: houses.House, k
       `REFUSALS`; a variant whose grid is not its reference (`p2_of`); an
       output that does not read the decision and changes; an output that
       reads it, whose condition says it cannot differ, and that differs.
+      For a gold pair, an output the gold build does not read reads the
+      decision where the other value changes it and its own build reads an
+      element that value sets (`variant_reads`: `gold.reads` on that build
+      unless given, a test): the kit's own value may set nothing
+      (decision 3, `bds.eot.record` against none).
 
     A build refused by a verification of `REFUSALS` is one outcome: it
     differs from every built output and from a refusal by another
@@ -570,6 +577,8 @@ def mutate_outputs(root: Path, catalog: catalogs.Catalog, house: houses.House, k
         parameters = probes.Parameters.of_kit(
             design, scopes.view(vector, scopes.SLICE_OUTPUT)).as_record()
     bench = gold.Workbench(root, catalog, house, kit_dir, which, scratch, gold.M1_DATASETS)
+    reads_of = variant_reads or (
+        lambda shown, key, output: gold.reads(kit_dir, shown, key, output))
     by_id = {output: family for family, output in outputs.items()}
     defects: list[str] = []
     unfit: list[str] = []
@@ -596,12 +605,14 @@ def mutate_outputs(root: Path, catalog: catalogs.Catalog, house: houses.House, k
             fitted.append(changed_vector)
         choices = [changed_vector[key] for changed_vector in fitted]
         views: list[dict] = []
+        built: list = []    # the build of each value, None where it was not built
         for choice, changed_vector in zip(choices, fitted, strict=True):
             changed = [{**other, "value": changed_vector.get((other["id"], other["unit"]),
                                                              other.get("value"))}
                        for other in records]
             arms = gold.arms_of(design, scopes.view(changed_vector, first_family))
             builds += 1
+            built.append(None)
             try:
                 shown = bench.show(changed, arms)
             except gold.GoldError as error:
@@ -626,6 +637,7 @@ def mutate_outputs(root: Path, catalog: catalogs.Catalog, house: houses.House, k
                 else:
                     views.append({family: {"not_computed": bound} for family in families})
                 continue
+            built[-1] = shown
             shown_by = {by_id[output]: made for output, made in shown.grids.items()
                         if output in by_id}
             views.append({family: table_view(shown_by.get(family)) for family in families})
@@ -637,6 +649,7 @@ def mutate_outputs(root: Path, catalog: catalogs.Catalog, house: houses.House, k
                                     shown_by.get(each))[:5]]
         read_by = sorted(by_id[output] for output in by_output.get(name, {})
                          if output in by_id)
+        read_by_variant: set[str] = set()
         pairs = []
         unfit_before = len(unfit)
         for first, second in combinations(range(len(choices)), 2):
@@ -646,6 +659,15 @@ def mutate_outputs(root: Path, catalog: catalogs.Catalog, house: houses.House, k
             for each in families:
                 separated = not not_computed and views[first][each] != views[second][each]
                 read = each in read_by
+                # The kit's own value may set nothing an output reads (bds.eot.record none,
+                # whose template sets nothing): where the other value of a pair with it
+                # changes the output, the output reads the decision for that pair if it
+                # reads an element that value sets in its own build (ADR-048, decision 3).
+                # Otherwise the change is a defect of the reach, below.
+                if not read and separated and first == 0 and built[second] is not None and \
+                        reads_of(built[second], key, outputs[each]):
+                    read = True
+                    read_by_variant.add(each)
                 claimed = read and one != two and probes.holds(
                     (tables.get(each) or {}).get(record["id"], {"when": reaches.ALWAYS})["when"],
                     scopes.view(vector, each), parameters)
@@ -680,6 +702,7 @@ def mutate_outputs(root: Path, catalog: catalogs.Catalog, house: houses.House, k
                 elif item["separated"] and not item["claimed"]:
                     defects.append(f"{record['id']}@{record['unit']}: {each}: "
                                    f"{NOT_CLAIMED_BUT_SEPARATED} under {pair['second']}")
+        read_by = sorted(set(read_by) | read_by_variant)
         of_gold = [pair for pair in pairs if pair["gold"]]
         computed = [pair for pair in of_gold if not pair["not_computed"]]
         if computed and all(pair["separated"] for pair in computed):

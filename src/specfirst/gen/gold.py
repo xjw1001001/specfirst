@@ -556,16 +556,34 @@ def reach_by_output(kit_dir: Path, shown: Shown, catalog: catalogs.Catalog,
     decision ID -> output ID -> elements; an output that reads none is left out."""
     found: dict[str, dict[str, list[str]]] = {}
     for output in sorted(shown.grids):
-        read_ars, read_adam, built = _read_elements(kit_dir, shown, {output})
+        read = _read_elements(kit_dir, shown, {output})
         for record in records:
-            key = (record["id"], record["unit"])
-            layout = [part for part in shown.compiled.layout_binds.get(key, [])
-                      if part[len("layout:"):].split("/")[0] in built]
-            on_the_way = sorted((set(shown.compiled.binds.get(key, [])) & (read_ars | read_adam))
-                                | set(layout))
+            on_the_way = _on_the_way(shown, (record["id"], record["unit"]), read)
             if on_the_way:
                 found.setdefault(decision_id(record, catalog), {})[output] = on_the_way
     return found
+
+
+def _on_the_way(shown: Shown, key: tuple[str, str],
+                read: tuple[set[str], set[str], set[str]]) -> list[str]:
+    """The elements the decision `key` sets in the build `shown` that the cells read."""
+    read_ars, read_adam, built = read
+    layout = [part for part in shown.compiled.layout_binds.get(key, [])
+              if part[len("layout:"):].split("/")[0] in built]
+    return sorted((set(shown.compiled.binds.get(key, [])) & (read_ars | read_adam))
+                  | set(layout))
+
+
+def reads(kit_dir: Path, shown: Shown, key: tuple[str, str], output: str) -> bool:
+    """Whether the cells of `output` read an element the decision `key` (entry, unit) sets
+    in the build `shown` (`reach_by_output` for one decision and one output). P4 asks it of
+    a variant's build where the kit's own build does not read the decision: the kit's own
+    value may set nothing (ADR-048, decision 3: `bds.eot.record` against none). A variant
+    is built on a copy of the kit's SDTM at the same path (`Workbench`), so `kit_dir`
+    gives its columns."""
+    if output not in shown.grids:
+        return False
+    return bool(_on_the_way(shown, key, _read_elements(kit_dir, shown, {output})))
 
 
 def add_decisions(trace: graph.Graph, records: list[dict], reached: dict[str, dict],
