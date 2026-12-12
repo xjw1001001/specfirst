@@ -1426,7 +1426,7 @@ claimed the false alarm was gone. I confirmed it on `a6f8f27`
 short and the line U+2028 breaks; 0 in notes.md and in a line that
 decodes.
 
-Per lesson 183, the rule was prototyped on the gate kit before its words
+Per lesson 196 (183 when this was written), the rule was prototyped on the gate kit before its words
 went to the base session (`edge_proto.py`, in-process over `a6f8f27`),
 in three variants, each passing the gate read-2a's canary scan, the kept
 dry run and the gate part, none adding a canary:
@@ -2011,8 +2011,8 @@ name the misses by shape: a piece inside a value longer than 80
 characters, or at its opening quote after a comma, an `=` or a
 backslash, is compared by its core. K50 needs no record: Q closes it
 and its plant passes. K53 is standard/BACKLOG.yaml
-`i40.canary-short-cost` (open). Lessons 191 and 192 (183 and 184
-before main's exam rows).
+`i40.canary-short-cost` (open). Lessons 196 and 197 (183 and 184
+before main's exam and read-1e rows).
 
 ### Review pass 10, and K58
 
@@ -2115,7 +2115,7 @@ bash scripts/clean_clone_gate.sh read-1d "" 2ffd7752c2755613d1c20c25a755a455e065
 make test on the worktree stopped once at collection (`read-mt125`, 2
 errors, `No module named 'pyrage'`): the merge of main added pyrage to
 env/requirements.lock and the worktree's own Python environment lacked
-it (lesson 193). The Python half of env/install.sh, run for this
+it (lesson 198). The Python half of env/install.sh, run for this
 checkout's venv only, added it (`pyenv127.sh`; `specfirst doctor`: ok);
 the shared R library and CORE were not touched. Then:
 

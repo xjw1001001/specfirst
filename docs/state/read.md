@@ -1057,9 +1057,10 @@ check` holds it once read-1e (#52) is on main.
 
 ## rounds: the round record (track rounds, issues #47 and #52)
 
-Worktree `specfirst-rounds`, branch `track/rounds`. ADR-039; report
-docs/reports/read-1d.md; review docs/reports/read-1d.review.md; gate
-`specfirst gate read-1d`. Read docs/rounds/README.md first.
+Worktree `specfirst-rounds`, branch `track/rounds`. ADR-039 and ADR-046;
+reports docs/reports/read-1d.md and read-1e.md, each with its review;
+gates `specfirst gate read-1d` and `read-1e`. Read docs/rounds/README.md
+first.
 
 Where it stands (read-1d, issue #47):
 
@@ -1076,12 +1077,96 @@ Where it stands (read-1d, issue #47):
   reader (48242643491), pages (48242643707). `progressgate rounds` exit 0
   on 0f916b2, whose tree the merge takes.
 
+Where it stands (read-1e, issue #52):
+
+- ADR-046 (approved 2026-12-09) and its amendment after score-parts
+  (approved 2026-12-11), both by the base session for the owner.
+- Review pass 1 on 55c3ea0 not signed: F1 (the gold of stage T had no
+  `derives_from` edges and no working columns) fixed with N1 in edaed33,
+  plants first (5672405).
+- Review pass 2 on a6fbc13 signed (2026-12-12): F1 fixed with its plants
+  (each fix line undone alone, a plant caught it); N1, N4 to N7 closed,
+  N3 as noted; ADR-039 point 4 against the code and read-3a's second
+  amendment; the BACKLOG record's claims; the gate log. Its P2-N1 (the
+  record's comment names #52, where it was found) and P2-N2 (the
+  report's two N2 bullets name the residual) taken with the review file.
+- Read-3's reasons folded in (ADR-039, amendment of read-1e, point 4,
+  approved 2026-12-12): `unpriced` and `keys` are kinds a round counts;
+  `no_record` is a name the content check knows, which no round counts; a
+  reason of no kind refuses the round; so does a folder with started.json
+  and no run.json.
+- Until read-3's second amendment of ADR-038 is on main, no round record
+  is written: before it, a CLI run whose decisions repeat a key or name
+  one not asked for is scored on its first record of the key (N2 of the
+  review; ADR-039, amendment of read-1e, point 4).
+- The window above closed at 7d59929 (2026-12-12): read-3a's second
+  amendment of ADR-038 is on main, merged into the branch at a0fa8b6.
+  Read-3's own window (ADR-038, second amendment, item 5: no round record
+  from a run made after it until the rounds track takes `keys` and
+  `no_record`) closes when read-1e is on main. A record made before that
+  amendment has no `key_problems` and reads as before. Every reason and
+  failure name main gives at 7d59929 is a kind of `rounds.FAILURES`
+  (`runs.score_reasons`: canary, command, keys, no_end, not_read_back,
+  sealed, task_folder, tools, unpriced; the purpose probe; the API
+  reader's 22 kinds); `no_record` is the one kind no record gives. `keys`
+  is planted through a record now, as well as through `score_reasons`.
+  read-1e's lessons 180 to 183 are 191 to 194 (after main's 180 to 182
+  and exam's 183 to 190).
+- A live round stays held: it needs K28, K29 and K30 of read-3a's review
+  on main, read-3's next change.
+- The clean-clone gate of read-1e passed on 8016f2b, the final commit of
+  the code (2026-12-12, slot 1, ended 09:51:57Z): 12 checks, 2880 unit
+  tests, the round record of the gate left out no run; CI on 8016f2b
+  success (ci 48945219116, reader 48945219176).
+- Merge held (the base, 2026-12-12) while exam had the next code merge
+  into main; exam landed in b3e7a87 and read-1e took slot 2.
+- 9fc57fd merges track/exam (ee5b7da, its code final at 3fc0610) at the
+  base's word: five conflicts, both sides kept; read-1e's lessons are 191
+  to 194. Review pass 3 on it not signed (P3-F1: exam's
+  `job.record_round` called `rounds.make` without `kit_sets`, so every
+  dev and sealed round of the exam job would be refused). Fixed here at
+  the base's word, plants first (915bed4), then `kit_sets="seeds"` and
+  P3-N1 (0f5369f); 7bae15f gives the test through the real `make` one
+  unit (23 minutes to 4.5; lesson 195). Pass 3b signed for 0f5369f,
+  carried to 7bae15f by the reviewer.
+- The gates on 7bae15f, the final commit of the code: make test (3115
+  passed) and make lint; the clean-clone gate read-1e, 12 checks, 3115
+  unit tests (ended 13:15:35Z); the clean-clone gate exam-2, 12 checks
+  (ended 16:58:14Z), its check "the job" writing a dev and a sealed round
+  through the record step.
+- 6bec739 merges main at 449dcaf (exam's merge b3e7a87 and exam's state
+  after it): docs only beyond track/exam, so the gates on 7bae15f hold
+  (the base); the docs-only checks passed on it.
+- Merged to main in b9ff762 (2026-12-12 UTC), by `git commit-tree` from
+  the tree of the tip adc33c8, right after `git merge-base --is-ancestor
+  origin/main` held (lesson 72); 0 lines of diff against the tip. main and
+  `track/rounds` pushed. Runs on b9ff762, all success: ci (49001261469),
+  reader (49001261519), pages (49001261445).
+- No round file is committed: `git ls-files docs/rounds/` names the README
+  alone, so round@0 took ADR-046's keys (decision 6).
+
 What exists:
 
 - `src/specfirst/score/rounds.py`: `specfirst round record|check`; the
   runs of a round found, left out by reason, scored on their kits, summed
   by line (ADR-031, decision 3); the sets person and extra apart
   (`given`); spread from five kits; gap to arm C; the record written once.
+  From read-1e: per dataset of a line, ADaM by layer (`adam`), the results
+  (`ard`), the parts, verdicts and plan of ADR-033; `conditions.path`, the
+  units on the path of the unit's gold cells with their hashes, read from
+  each kit's gold/spec/compile.json (lesson 193); a run holding another
+  hash of a unit on the path is `not_current`; `specfirst round show`;
+  `round record --ledger` and `specfirst.score.roundledger` (decision 8).
+  A run whose reason for no score is no kind of `rounds.FAILURES` refuses
+  the round, and so does a folder with started.json and no run.json
+  (ADR-039, amendment of read-1e, point 4).
+- `src/specfirst/score/layers.py` (read-1e): the layer of each ADaM column
+  of a gold build (`mark`), the shares per layer and of the results
+  (`score`), the decisions on the path of a cell (`on_path`), the line
+  `specfirst score kit` prints after each arm (`text`);
+  `scorer.run(..., layers=True)` fills `Result.layers`.
+- `src/specfirst/score/layergate.py` (read-1e): the checks "layers on kits"
+  and "end-to-end rows" of the gate read-1e; read-1d's checks run in it too.
 - `src/specfirst/score/roundcheck.py`: the content check (closed lists,
   refused kinds with their reason, five kits outside train) and the check
   of committed round files and of git history.
@@ -1099,16 +1184,36 @@ What exists:
 
 Left open, for whoever takes them up:
 
-- score-parts (ADR-033) on main: fill `build.parts`, `build.verdicts` and
-  `build.planning` from `BuildScore` (they are typed in round@0).
 - catalog4 (ADR-029) on main: fill `reading.review`.
-- read-3 (issue #40): `provenance` in run.json or api.json; the writer
-  reads a string or a dict with `source` (`provenance_of`).
-- exam (issue #37): fill `seen` per line.
-- API runs are `set_unknown` until ADR-037, decision 13 gives api.json
-  the keys of record version 2.
-- read-1e (issue #52): ADaM's three layers from the gold graph and one
-  end-to-end row per round and input set, after score-parts is on main.
+- gen-3b on main: `rounds.make` refuses a sealed round with a kit of a
+  test-only family (approved for the owner 2026-12-09; ADR-046 decision 10
+  to be written then, with a plant).
+- The guard
+  test_every_reason_and_failure_a_run_can_record_is_a_kind_a_round_counts
+  reads the reasons of `runs.score_reasons` from its source (with
+  `_read_back` and `_budget_reasons`, after read-3a's second amendment); a
+  reason it gives some other way (not a pair, a conditional, a bound name
+  or a helper of `runs`) refuses the round until it is a kind (fail
+  closed). runs.py exporting its reasons as a constant would end the
+  reading of source (review N3).
+- For the read track (review N2): a CLI run with a key twice, or a key the
+  task does not ask for, was scored on its first record, an API run
+  `invalid_output`; read-3's `keys` (7d59929) closes it for a run made
+  after its second amendment. A record made before it reads as before:
+  standard/BACKLOG.yaml `i52.keys-before-amendment` (open). No run a round
+  can count today is one with a key problem (the runs of round 001, the
+  kept runs of read-2a); the record is for later rounds over old folders.
+- For exam (review P3-N2): the content check takes a line whose `seen`
+  exceeds its `of`, or whose `of` is not the line's `kits`; the round
+  schema's text still says `seen` is null until exam is on main, and
+  round.examples.json has no line with `seen` filled. The schema text
+  changes only through an ADR: its text goes to the base first.
+- round.schema.json has no invalid examples for `adam.core` not null or a
+  missing `conditions.path` (review N7): standard/schemas/ changes only
+  through an ADR; the content check's plants hold both.
+- `adam.core` is null until a CORE pin with ADaMIG rules (ADR-006).
+- site: `progressgate._round` builds round@0 records for its page tests;
+  a train round's `kit_sets` is null (fixed in read-1e, lesson 192).
 - For the read track, not fixed here: `canary.Canaries.find` misses a string
   that is a canary piece alone when the piece begins or ends with a blank
   (lesson 122); the round check has its own matcher.
