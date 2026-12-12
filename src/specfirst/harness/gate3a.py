@@ -473,9 +473,11 @@ def workflow_check(root: Path, out: Out) -> bool:
 #                  JSON file of the store, gives no hit in a transcript line
 #                  `str.splitlines` breaks, one that does not decode or a JSON file
 #                  (mutation: canaries drawn from raw JSON lines, the allow list compared
-#                  raw, as at 481b4b1); a canary is found in its JSON-escaped form
-#                  (mutation: no escaped form). A canary only decoding may find is written
-#                  with its quotes as \u0022
+#                  raw, as at 481b4b1; its escapes kept); a canary is found in its
+#                  JSON-escaped form (mutation: no escaped form); a leak of a span of gold
+#                  that holds an escape is found (mutation: no such piece drawn, as at
+#                  67cfc6c). A canary only decoding may find is written with its quotes as
+#                  \u0022
 #                  K22: a key the task does not ask, a key twice: `key_problems`, the
 #                  reason `keys` (mutation: `outputs.key_problems` that finds none)
 #     cap          K17: a run of a model stopped at its time limit charged its budget, and
@@ -608,7 +610,8 @@ def _canary_scan(out: Out) -> bool:
     """Item 4 of the second amendment: the canary scan of a transcript and of a
     workspace; what the scan found before item 4, which it still finds (review of read-3a,
     fourth pass, K23, K27); a text too deep to decode, which it reports (K28); a transcript
-    line that does not decode (K30); the forms of a canary (i40.canary-forms, K29). Each
+    line that does not decode (K30); the forms of a canary (i40.canary-forms, K29), and a
+    leak of a span of gold that holds an escape (the drop narrowed, 2026-12-12). Each
     canary that only decoding may find is written with its quotes as \\u0022, a form the
     scan does not search raw text for."""
     quoted = 'pop.safety.rule "randomized and dosed" (adsl) for every arm'
@@ -668,7 +671,20 @@ def _canary_scan(out: Out) -> bool:
     (folder / "store" / "request.json").write_text(json.dumps({"model": "m", "messages": [
         {"role": "user", "content": f"Meaning: {sentence}"}]}, indent=1) + "\n",
         encoding="utf-8")
-    store = [("store:calls/request.json", folder / "store" / "request.json")]
+    # The narrowed drop (the base session, 2026-12-12): a line of gold of the shape of
+    # gold/graph/nodes.jsonl, whose raw piece holds the end of a statement with \\" and JSON;
+    # a leak of exactly that piece.
+    statement = ('A total column of the adverse event summary table pools the treatment arms '
+                 'other than "Placebo".')
+    node = json.dumps({"id": "n153", "text": statement, "layer": "decision",
+                       "source": {"file": "gold/decisions.jsonl", "line": 27}},
+                      separators=(",", ":"))
+    (folder / "store" / "nodes.jsonl").write_text(node + "\n", encoding="utf-8")
+    store = [("store:calls/request.json", folder / "store" / "request.json"),
+             ("kit:gold/graph/nodes.jsonl", folder / "store" / "nodes.jsonl")]
+    (folder / "leak").mkdir()
+    (folder / "leak" / "notes.txt").write_text(f"copied: {canary.pieces(node)[1]}\n",
+                                               encoding="utf-8")
     told = {"type": "user", "message": {"content": [
         {"type": "tool_result", "tool_use_id": "t1",
          "content": f"3\t- Table 14-3-1-1.{chr(0x2028)}4\t  Meaning: {sentence}"}]}}
@@ -685,7 +701,8 @@ def _canary_scan(out: Out) -> bool:
               "a transcript line that does not decode",
               "a transcript line too deep to decode",
               "a sentence the task gives, in a transcript line str.splitlines breaks, one "
-              "that does not decode and a workspace JSON file", *names)
+              "that does not decode and a workspace JSON file",
+              "a leak of a span of gold that holds an escape", *names)
 
     def count(scan: Callable[[], list]) -> int | str:
         try:
@@ -704,6 +721,7 @@ def _canary_scan(out: Out) -> bool:
                 count(lambda: [hit for path in k29_lines
                                for hit in canary.scan_transcript(drawn, path)]
                       + canary.scan_files(drawn, folder / "k29", ["notes.json"])),
+                count(lambda: canary.scan_files(drawn, folder / "leak", ["notes.txt"])),
                 *(count(lambda name=name: canary.scan_files(found, folder, [name]))
                   for name in names))
 
@@ -740,6 +758,23 @@ def _canary_scan(out: Out) -> bool:
                     found.setdefault(part, f"{label}:{number}")
         return found
 
+    def drawn_before(sources: list[tuple[str, Path]]) -> dict[str, str]:
+        found: dict[str, str] = {}
+        for label, path in sources:
+            text = canary.read_text(path)
+            if text is None:
+                continue
+            source_is_json = canary.is_json(text)
+            for number, line in enumerate(text.splitlines(), 1):
+                for part in canary.pieces(line):
+                    if not source_is_json or "\\" not in part:
+                        found.setdefault(part, f"{label}:{number}")
+                for string in canary.literals(line) if source_is_json else []:
+                    for part in (part for sub in string.splitlines()
+                                 for part in canary.pieces(sub)):
+                        found.setdefault(part, f"{label}:{number}")
+        return found
+
     whole = (json.JSONDecodeError, RecursionError)
     mutated = {}
     for name, patches in (
@@ -773,16 +808,21 @@ def _canary_scan(out: Out) -> bool:
             ("canaries drawn from the raw lines of JSON, the allow list compared raw, as at "
              "481b4b1 (K29)",
              [mock.patch.object(canary, "drawn", drawn_raw),
-              mock.patch.object(canary, "decoded_forms", list)]),
+              mock.patch.object(canary, "decoded_forms", list),
+              mock.patch.object(canary, "undone", lambda text: text)]),
             ("a scan that finds no JSON-escaped form of a canary",
-             [mock.patch.object(canary, "escaped", lambda text: [])])):
+             [mock.patch.object(canary, "escaped", lambda text: [])]),
+            ("no raw piece of a JSON source that holds a backslash drawn, as at 67cfc6c",
+             [mock.patch.object(canary, "drawn", drawn_before)]),
+            ("a piece compared with the allow list with its escapes kept",
+             [mock.patch.object(canary, "undone", lambda text: text)])):
         with contextlib.ExitStack() as stack:
             for patch in patches:
                 stack.enter_context(patch)
             mutated[name] = scanned()
     planted = [_holds(out, name, [f"hits {list(counts)}"] if counts != hits else [])
                for name, counts in mutated.items()]
-    return hits == (1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 2, 1) and all(planted)
+    return hits == (1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 2, 1) and all(planted)
 
 
 def _keys(root: Path, out: Out) -> bool:

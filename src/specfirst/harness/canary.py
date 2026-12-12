@@ -16,9 +16,10 @@ that material that a reader can only have from there:
   (its value, statement and citations as JSON), or when all but SLACK of
   its characters stand inside a statement of the gold decisions or an
   answer of the oracle (a reader writes those with words of its own
-  around them). In a JSON source a line gives its raw pieces that hold no
-  backslash and the pieces of each of its strings decoded; the allow list
-  is compared decoded as well;
+  around them). In a JSON source a line gives its raw pieces and the
+  pieces of each of its strings decoded; the allow list is compared
+  decoded as well, and a raw piece that holds a JSON escape is dropped
+  when the allow list holds it with its escapes undone (`undone`);
 - the seed, whatever its length.
 
 A scan reads every line of a transcript (stream-json) and every text file of
@@ -28,10 +29,11 @@ always, and decoded as JSON: whole, and line by line. A transcript line that
 decodes is read by its decoded strings, as one event, and a piece of it that
 does not decode by its raw text; a transcript line that does not decode is
 read as raw text. The raw JSON of a line that decodes is not read, unless
-`str.splitlines` breaks it. Every scan finds a canary in its decoded form and
-in its JSON-escaped form, and no canary is drawn with a JSON escape, so a
-sentence the task gives is no canary in any form, read decoded or raw
-(i40.canary-forms; review of read-3a, fourth pass, K29). Lines are split at line feeds only
+`str.splitlines` breaks it. Every scan finds a canary as it is drawn and in its
+JSON-escaped form; a canary drawn with a JSON escape is dropped when the task
+gives it with its escapes undone, so a sentence the task gives is no canary in
+any form, read decoded or raw (i40.canary-forms; review of read-3a, fourth pass,
+K29; the base session, 2026-12-12). Lines are split at line feeds only
 (`outputs.split_lines`), since JSON lets U+2028, U+2029 and U+0085 stand in
 a string, and the raw text of JSON hides a canary that holds a character
 JSON escapes, such as a quote (ADR-038, second amendment, item 4); they and
@@ -146,8 +148,9 @@ class Finder:
 
 
 class Canaries:
-    """The canaries of a run. Each is found in its decoded form and in its JSON-escaped
-    forms (`escaped`): a raw text that escapes a canary as JSON does still gives its hit
+    """The canaries of a run. Each is found as it is drawn and in its JSON-escaped forms
+    (`escaped`): a raw text that escapes a canary as JSON does still gives its hit, and a
+    canary drawn with a JSON escape is found in a decoded line that quotes its source raw
     (i40.canary-forms)."""
 
     def __init__(self, items: list[Canary]):
@@ -218,10 +221,9 @@ def is_json(text: str) -> bool:
 
 
 def drawn(sources: list[tuple[str, Path]]) -> dict[str, str]:
-    """Every candidate of the text files named, with where it was drawn from. A line of a
-    JSON source (`is_json`) gives its raw pieces that hold no backslash and the pieces of
-    each of its strings decoded (`literals`), so no candidate keeps a JSON escape; a line
-    of any other text gives its raw pieces (i40.canary-forms)."""
+    """Every candidate of the text files named, with where it was drawn from. A line gives
+    its raw pieces; a line of a JSON source (`is_json`) gives the pieces of each of its
+    strings decoded (`literals`) as well (i40.canary-forms)."""
     found: dict[str, str] = {}
     for label, path in sources:
         text = read_text(path)
@@ -230,18 +232,34 @@ def drawn(sources: list[tuple[str, Path]]) -> dict[str, str]:
         source_is_json = is_json(text)
         for number, line in enumerate(text.splitlines(), start=1):
             where = f"{label}:{number}"
-            if not source_is_json:
-                for part in pieces(line):
-                    found.setdefault(part, where)
-                continue
             for part in pieces(line):
-                if "\\" not in part:
-                    found.setdefault(part, where)
+                found.setdefault(part, where)
+            if not source_is_json:
+                continue
             for string in literals(line):
                 for sub in string.splitlines():
                     for part in pieces(sub):
                         found.setdefault(part, where)
     return found
+
+
+# An escape of JSON, or one the end of a text cuts in two.
+ESCAPE = re.compile(r'\\(["\\/bfnrt]|u[0-9a-fA-F]{4}|u[0-9a-fA-F]{0,3}$|$)')
+SIMPLE = {'"': '"', "\\": "\\", "/": "/", "b": "\b", "f": "\f", "n": "\n", "r": "\r",
+          "t": "\t"}
+
+
+def undone(text: str) -> str:
+    """A raw piece of JSON with its escapes undone, without parsing the JSON around it:
+    \\" to ", \\\\ to \\, \\uXXXX to its character, and the other escapes of JSON. An escape
+    the end of the piece cuts in two is left out, since its character is not known
+    (i40.canary-forms; the base session, 2026-12-12)."""
+    def one(match: re.Match[str]) -> str:
+        escape = match.group(1)
+        if escape in SIMPLE:
+            return SIMPLE[escape]
+        return chr(int(escape[1:], 16)) if len(escape) == 5 else ""
+    return ESCAPE.sub(one, text)
 
 
 def decoded_forms(texts: list[str]) -> list[str]:
@@ -264,7 +282,15 @@ def build(sources: list[tuple[str, Path]], allowed: list[str], atoms: list[str],
     (the planted ones and the seed), with their label.
     """
     candidates = drawn(sources)
-    seen = Finder(sorted(candidates)).found(squeeze("\n".join(decoded_forms(allowed))))
+    given = squeeze("\n".join(decoded_forms(allowed)))
+    seen = Finder(sorted(candidates)).found(given)
+    # A candidate that holds a JSON escape is dropped too when the allow list holds it with
+    # its escapes undone (i40.canary-forms, as the base session narrowed it, 2026-12-12).
+    plain = {text: squeeze(undone(text)) for text in candidates if "\\" in text}
+    long_ones = Finder(sorted({form for form in plain.values() if len(form) >= MIN}))
+    held = long_ones.found(given) | {form for form in set(plain.values())
+                                      if len(form) < MIN and form in given}
+    seen |= {text for text, form in plain.items() if form in held}
     grams = {atom[at:at + MIN] for atom in {squeeze(a) for a in atoms}
              for at in range(len(atom) - MIN + 1)}
     items = [Canary(text, source) for text, source in sorted(candidates.items())

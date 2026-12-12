@@ -55,8 +55,10 @@ first commit.
   only; the canary scan decodes a JSON file whole as well as line by line,
   and (fourth pass, K23) still finds every hit it found before. After the
   fourth pass (K28 to K30), a text too deep to decode gives a run no score
-  and stops no reader of it, and a canary is drawn and found in its decoded
-  and its JSON-escaped form, so a sentence the task gives is no canary.
+  and stops no reader of it; a JSON source also gives the canaries of its
+  decoded strings, a canary is found as drawn and in its JSON-escaped form,
+  and a piece that holds a JSON escape is no canary when the task gives it
+  with its escapes undone, so a sentence the task gives is no canary.
 - Review tools: a standalone recomputation script per analysis, the
   calculation-first review page, the check by result,
   `specfirst rebuild --diff`, and the edit loop (`specfirst edit`).
