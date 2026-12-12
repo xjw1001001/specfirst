@@ -232,8 +232,9 @@ recomputed.
 
 ### J3: the rows of REACHES in an m1 log
 
-`probes.log` writes, for a study of the scope m1, the row of REACHES_M1 of
-the table each line serves (`probes._reach_rows`), so the note of
+`probes.log` writes, for a study of the scope m1, per entry the row of
+every table of REACHES_M1 that has one (entry, then table, then row;
+`probes._reach_rows`), as the amendment of ADR-048 says, so the note of
 pop.safety.rule is the m1 row's; a slice study keeps the slice's rows. The
 test `test_an_m1_log_names_the_rows_of_its_tables`
 (tests/unit/test_gen_parts.py) fails with the slice's rows in an m1 log.
@@ -261,6 +262,61 @@ of `GENERATOR` at the merge is gen-3b's.
   for SME-94 to SME-96 (below), with the public source of each point or
   "no public source".
 - J10: a line of the Limits.
+
+## The findings of the second review (J11 to J16)
+
+Pass 2 (docs/reports/gen-1b.review.md, on `ff13ecf`) found J1 and J3 to
+J10 settled in the code, did not sign, and found:
+
+- J11 (blocks): after a resized cell of the vital signs table that takes
+  no half, the undo of `plant_vitals._rounding_half` rebound the set of
+  problems `before` to a list of records, and the next cell raised a
+  TypeError. The loop variable has its own name; the test
+  `test_a_cell_given_a_size_that_takes_no_half_gets_its_values_back`
+  refuses the first cell given a size (kit 3 of the set gen-1b-v3) and
+  holds that its values come back and a later cell carries the half. With
+  the old undo planted it fails with the TypeError.
+- J12 (blocks) and J2: the numbers of SME-94 to SME-97 and the pilot's
+  facts, from the commands themselves, below.
+- J13: the hand calculation of a demographics table whose Fisher test is
+  too large for an exact sum, a line of the Limits.
+- J14: the recipe and the finder of the vital signs part compare the
+  part's own cell, the mean of the table cut to its parameter and visit
+  under both rules (`plant_vitals.mean_texts`), no longer the whole table.
+  `test_a_cell_that_prints_alike_is_missed` gives a value of another
+  column of the row one decimal more (relative_to_data), so that the
+  part's cell prints alike; the finder reports it. With the finder planted
+  not to compare the cell, the test fails.
+- J15: a move of ages is kept only when no line planted before loses what
+  it planted (`probes.lines_hold` after the move, in `_half_in_columns`,
+  with the line of pvalue_below_display_limit put back when not).
+  `test_a_move_that_loses_a_line_planted_before_is_passed_over` makes
+  every check after the first report a lost line: no move is kept.
+- J16: the "withdrawn" lever is not tried for a randomized set under
+  randomized_with_postbaseline; `test_each_lever_is_taken_where_it_is_needed`
+  holds which lever each resized kit takes (kit 9 of gen-1b: withdrawn;
+  kits 3 and 10 of gen-1b-v3: a value left out, not evaluable). Kit 2 of
+  gen-1b needs no lever since the sparse row moved off RACEGR1 (J13). The
+  wording of J3 above follows `probes._reach_rows`.
+
+Each plant is a pytest plugin of the session's scratch folder (not
+committed) that puts the old code back in memory: the old undo of J11, a
+`mean_texts` that never gives two equal texts (J14), no check after a move
+(J15).
+
+```text
+$ pytest -q tests/unit/test_gen_parts.py
+32 passed in 77.43s (0:01:17)
+$ pytest -q -p plant_j11 tests/unit/test_gen_parts.py::test_a_cell_given_a_size_that_takes_no_half_gets_its_values_back
+E   TypeError: unsupported operand type(s) for -: 'set' and 'list'
+1 failed in 10.86s
+$ pytest -q -p plant_j14 tests/unit/test_gen_parts.py::test_a_cell_that_prints_alike_is_missed
+1 failed in 39.10s
+$ pytest -q -p plant_j15 tests/unit/test_gen_parts.py::test_a_move_that_loses_a_line_planted_before_is_passed_over
+1 failed in 9.43s
+$ pytest -q tests/unit/test_gen_parts.py tests/unit/test_gen_plant_demog.py tests/unit/test_gen_plant_vitals.py tests/unit/test_gen_reference_vitals.py tests/unit/test_gen_reference_demog.py tests/unit/test_gen_probes.py tests/unit/test_gen_plant_socpt.py tests/unit/test_gen_scopes.py tests/unit/test_gen_reaches.py tests/unit/test_gen_smefacts.py tests/unit/test_gen_gate.py tests/unit/test_gen_gate2c.py tests/unit/test_gen_exact.py tests/unit/test_gen_conformance.py
+370 passed in 690.47s (0:11:30)
+```
 
 ## Numbers for SME-94 to SME-97
 
@@ -417,6 +473,19 @@ $ pytest -q tests/unit/test_gen_smefacts.py
   difference of the values, not the move of the mean. On the ten twins the
   smallest ratio is 0.229 by arm and 0.234 by the table's column, none
   below 0.2.
+- The hand calculation of the demographics table stops where the exact
+  Fisher test of a categorical row would walk more than
+  `exact.MAX_TABLES` (2,000,000) partial tables (decision 5): gen-1b-7's
+  race table (6 by 4) needs 31,229,288 (26,206,328 at `c0eca9d`, before
+  the parts), and kit 2 of the set gen-1b would have needed 2,456,325 for
+  RACEGR1 with the sparse row on it. A kit of such a design whose
+  `tfl.tests.include` is anova_fisher is not written (P2: "the reference
+  cannot be calculated"). The gate gen-1b does not calculate the tables;
+  the finder of the demographics part compares its own cell, which needs
+  no p-value (the second review cut gen-1b-7's table to the AGE row to
+  see it apart). `sparse_categorical_row` passes over a row whose walk is
+  above a quarter of the bound (`plant_demog._SPARSE_WALK`), so that the
+  subjects later recipes add do not carry it over.
 - EPOCH on the first dose date is decided by date (finding J10;
   `sdtm.epoch_of`, SE by date): untimed records of that date carry EPOCH
   TREATMENT and VSLOBXFL Y, while in m1 the flag compares times. The slice

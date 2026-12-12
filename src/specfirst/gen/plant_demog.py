@@ -1582,14 +1582,16 @@ def _rounding_half(p: probes.Planter) -> probes.Planted:
     turn, two at most each, inside their age group (demo.age.groups) and the planned ages,
     until the sum lies there (a sum there already: one a year up, another a year down, so
     that the line names the subjects that hold it). A choice that moves what the planter
-    keeps (the p-value of AGE, a column whose quartiles differ: `_Hold.ages_hold`) is
-    passed over.
+    keeps (the p-value of AGE, a column whose quartiles differ: `_Hold.ages_hold`), or that
+    makes a line planted before lose what it planted (`probes.lines_hold`), is passed
+    over.
 
     When the table's analysis set is not the one the other tables count in, no column may
     have a fitting size; then a column is given one (`_resize`): subjects who withdraw
-    before any visit after day 1 (in the safety and randomized sets, not the
-    efficacy-evaluable set, as dosed_without_postbaseline_value) are added to a column of
-    the safety or randomized set, or free subjects of a column of the efficacy-evaluable
+    before any visit after day 1 (in the safety set, the randomized set but under
+    randomized_with_postbaseline, and not the efficacy-evaluable set, as
+    dosed_without_postbaseline_value) are added to a column of the safety or randomized
+    set, or free subjects of a column of the efficacy-evaluable
     set lose what makes them evaluable (their values of the rule's test after day 1, or
     the rule's visit). A size is kept only when every line planted so far is still found
     in the data (`probes.lines_hold`). Raises RuntimeError when no column allows it. Per
@@ -1597,11 +1599,11 @@ def _rounding_half(p: probes.Planter) -> probes.Planted:
     plausible as it, and so are such withdrawals and missing values."""
     probe = "statistic_at_rounding_half"
     why: dict[str, str] = {}
-    planted = _half_in_columns(p, why)
+    before = set(probes.lines_hold(p))
+    planted = _half_in_columns(p, why, before)
     if planted is not None:
         return planted
     _, found, view, _ = _now(p)
-    before = set(probes.lines_hold(p))
     for lever in _LEVERS:
         for label, _ in found.columns:
             for arm in _arms_of(p, found, label):
@@ -1610,7 +1612,8 @@ def _rounding_half(p: probes.Planter) -> probes.Planted:
                     continue
                 keys, per_key, undo = changed
                 problems = sorted(set(probes.lines_hold(p)) - before)
-                planted = None if problems else _half_in_columns(p, why, only=label)
+                planted = None if problems else _half_in_columns(p, why, before,
+                                                                 only=label)
                 if planted is not None:
                     planted.keys[:0] = [key for key in keys if key not in planted.keys]
                     for key, own in per_key.items():
@@ -1629,10 +1632,11 @@ def _rounding_half(p: probes.Planter) -> probes.Planted:
                        + "; ".join(f"{label}: {text}" for label, text in why.items()))
 
 
-def _half_in_columns(p: probes.Planter, why: dict[str, str], only: str | None = None
-                     ) -> probes.Planted | None:
+def _half_in_columns(p: probes.Planter, why: dict[str, str], before: set[str],
+                     only: str | None = None) -> probes.Planted | None:
     """`_rounding_half` on the columns as they are (`only`: one of them): the line, or None
-    with the reason of each column in `why`."""
+    with the reason of each column in `why`. A move is kept only when no line planted so
+    far has a problem it did not have before it (`before`, `probes.lines_hold`)."""
     probe = "statistic_at_rounding_half"
     _, found, view, by_id = _now(p)
     places = decimals_of(view, "mean", data_decimals(found, "AGE", view))
@@ -1684,13 +1688,27 @@ def _half_in_columns(p: probes.Planter, why: dict[str, str], only: str | None = 
             else "the two rules print the mean alike")
         if apart and (held is None or held.ages_hold(p.people)):
             ages = [r["AGE"] for r in after.column(label) if r["AGE"] is not None]
+            kept_line = None
             if pvalue is not None:
-                for subject, _ in moved:
-                    if "age" in pvalue.per_key.get(subject.key, {}):
-                        pvalue.per_key[subject.key]["age"] = subject.age
+                kept_line = (pvalue.detail["age"]["p_value"],
+                             {s.key: pvalue.per_key[s.key]["age"] for s, _ in moved
+                              if "age" in pvalue.per_key.get(s.key, {})})
+                for key in kept_line[1]:
+                    pvalue.per_key[key]["age"] = next(s.age for s, _ in moved if s.key == key)
                 pvalue.detail["age"]["p_value"] = methods.anova_oneway_p(
                     [[r["AGE"] for r in rows if r["AGE"] is not None]
                      for _, rows in after.groups()])
+            lost = sorted(set(probes.lines_hold(p)) - before)
+            if lost:
+                why[label] = f"{size} ages, sum moved by {shift}: a line planted before " \
+                    f"is lost ({lost[0][:120]})"
+                if kept_line is not None:
+                    pvalue.detail["age"]["p_value"] = kept_line[0]
+                    for key, age in kept_line[1].items():
+                        pvalue.per_key[key]["age"] = age
+                for subject, age in moved:
+                    subject.age = age
+                continue
             detail = {"family": FAMILY, "row": "AGE", "column": label, "n": size,
                       "sum": sum(ages), "mean": str(Fraction(sum(ages), size)),
                       "decimals": places, "decisions": _decisions(view), **_note(view)}
@@ -1730,7 +1748,11 @@ def _resize(p: probes.Planter, lever: str, label: str, arm: str
     population = view["tfl.population"]["rule"]
     if lever == "withdrawn":
         count = -size % step
-        if population not in ("safety", "randomized") or not count:
+        # Under randomized_with_postbaseline a subject without a value after day 1 is not
+        # in the randomized set.
+        if population not in ("safety", "randomized") or not count or \
+                population == "randomized" and (view.get("pop.randomized.rule") or {}).get(
+                    "rule") == "randomized_with_postbaseline":
             return None
         stop = p.rng.child(probe, "withdrawn").between(3, 5)
         added = [p.fresh(f"{probe}-withdrawn", number, arm=arm, stop_day=stop,

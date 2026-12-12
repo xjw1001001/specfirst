@@ -606,10 +606,10 @@ def _rounding_half(p: probes.Planter) -> probes.Planted:
     (`probes.Planter.taken`), one record of the parameter at that visit each, take a unit
     more or less in turn, `VALUE_STEP` at most each, until the sum lies there (a sum there
     already: one value a unit up, another a unit down, so that the line names the subjects
-    that hold it); the table is calculated again and must print the cell apart under the
-    other rule. When no cell has such a number of values, a cell is given one: the values
-    of a few such subjects at that visit are left out (a test not done at a visit the
-    subject attends), never the last value after day 1 of the test of
+    that hold it); the table is calculated again and must print the mean of the cell apart
+    under the other rule (`mean_texts`). When no cell has such a number of values, a cell
+    is given one: the values of a few such subjects at that visit are left out (a test not
+    done at a visit the subject attends), never the last value after day 1 of the test of
     pop.efficacy.rule. A choice is kept only when every line planted so far is still found
     in the data (`probes.lines_hold`). When the study does not plan the table, or its
     lists leave a cell out, the cell is planted all the same (the detail says so).
@@ -635,8 +635,8 @@ def _rounding_half(p: probes.Planter) -> probes.Planted:
                     {"dropped": {"test": record.code, "visit": record.visit_name}})
             planted.detail["resized"] = {"dropped": len(dropped)}
             return planted
-        for subject, _, before in dropped:
-            subject.vitals = before
+        for subject, _, records in dropped:
+            subject.vitals = records
     raise RuntimeError(f"probe {probe}: no cell of the vital signs table can carry a mean at "
                        "a rounding half: " + "; ".join(f"{count} cells: {text}" for text, count
                                                        in sorted(why.items())))
@@ -685,8 +685,6 @@ def _half_in_cells(p: probes.Planter, why: Counter, before: set[str],
     whole = {t["testCode"] for t in designs.vital_signs(design) if t["decimals"] == 0} \
         - set(DEMOGRAPHIC_TESTS)
     later = [e["label"] for e in decisions.post_baseline_encounters(design)]
-    other = {**view, "tfl.rounding.rule": {
-        "rule": _OTHER_ROUNDING[view["tfl.rounding.rule"]["rule"]]}}
     found = cells(_tables(p), view)
     kept = _values_kept(p)
     plans = []
@@ -715,13 +713,9 @@ def _half_in_cells(p: probes.Planter, why: Counter, before: set[str],
             continue
         tables = _tables(p)
         after = cells(tables, view).get((test, visit, label), [])
-        try:
-            one = reference_vitals.table(tables, view, [])
-            two = reference_vitals.table(tables, other, [])
-        except reference.CannotCalculate:
-            one = two = None
+        texts = mean_texts(tables, view, test, visit, label)
         if after and probes.at_half(sum(v for _, v, _ in after) / len(after), places) and \
-                (one is None or one.rows != two.rows):
+                (texts is None or texts[0] != texts[1]):
             lost = set(probes.lines_hold(p)) - before
             if not lost:
                 total = sum(v for _, v, _ in after)
@@ -738,6 +732,35 @@ def _half_in_cells(p: probes.Planter, why: Counter, before: set[str],
         for _, record, drawn in moved:
             record.value = drawn
     return None
+
+
+def mean_texts(tables: dict[str, list[dict]], view: dict[str, dict], test: str, visit: str,
+               column: str) -> tuple[str, str] | None:
+    """The text of the mean of one cell of the vital signs table (parameter, analysis visit,
+    column) under the view's rounding rule and under the other rule of tfl.rounding.rule,
+    from the table cut to that parameter and visit (the decimals of a row rest on the data
+    of the row alone, `reference_vitals.table`), as the table would show it when the study
+    does not plan it; None when the table cannot be calculated or has no such column."""
+    texts = []
+    for rule in (view["tfl.rounding.rule"]["rule"],
+                 _OTHER_ROUNDING[view["tfl.rounding.rule"]["rule"]]):
+        cut = {**view, "tfl.rounding.rule": {"rule": rule},
+               "tfl.output.include": {"rule": "included"},
+               "tfl.vs.scope": {**view["tfl.vs.scope"], "parameters": [test],
+                                "visits": [visit]}}
+        try:
+            made = reference_vitals.table(tables, cut, [])
+        except reference.CannotCalculate:
+            return None
+        labels = list(made.counts["N"])
+        if column not in labels:
+            return None
+        place = labels.index(column) * (2 if view["tfl.vs.layout"]["rule"] == "side_by_side"
+                                        else 1)
+        row = next(texts_of for label, texts_of in made.rows
+                   if label == reference_vitals.STATISTICS[1])
+        texts.append(row[place].partition(" (")[0])
+    return texts[0], texts[1]
 
 
 def _resizable(p: probes.Planter) -> list[tuple[tuple[str, str, str], int]]:
@@ -846,18 +869,16 @@ def _find_rounding_half(record: dict, data: present.Data, design: dict) -> list[
         problems.append(f"the mean of {detail['test']} at {detail['visit']} in "
                         f"{detail['column']} is not at a rounding half at {detail['decimals']} "
                         "decimals")
-    elif detail["shown"]:
-        other = {**view, "tfl.rounding.rule": {
-            "rule": _OTHER_ROUNDING[view["tfl.rounding.rule"]["rule"]]}}
-        try:
-            one = reference_vitals.table(data.tables, view, [])
-            two = reference_vitals.table(data.tables, other, [])
-        except reference.CannotCalculate as error:
-            problems.append(f"the table cannot be calculated: {error}")
-        else:
-            if one is not None and one.rows == two.rows:
-                problems.append("the table shows the same under both rules of "
-                                "tfl.rounding.rule")
+    else:
+        texts = mean_texts(data.tables, view, detail["test"], detail["visit"],
+                           detail["column"])
+        if texts is None and detail["shown"]:
+            problems.append("the table cannot be calculated, or has no column "
+                            f"{detail['column']}")
+        elif texts is not None and texts[0] == texts[1]:
+            problems.append(f"the mean of {detail['test']} at {detail['visit']} in "
+                            f"{detail['column']} shows {texts[0]} under both rules of "
+                            "tfl.rounding.rule")
     return problems
 
 

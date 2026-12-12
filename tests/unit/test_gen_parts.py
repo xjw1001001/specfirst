@@ -24,6 +24,7 @@ from specfirst.gen import (
     present,
     probes,
     reaches,
+    reference_vitals,
     scopes,
     sdtm,
     study,
@@ -123,8 +124,55 @@ def test_the_mean_of_a_vital_sign_lies_at_a_half_and_prints_apart(studies):
         assert len(values) == detail["n"]
         assert probes.at_half(sum(values) / len(values), detail["decimals"]), seed
         assert detail["shown"] == scopes.included(vector, plant_vitals.FAMILY), seed
+        texts = plant_vitals.mean_texts(tables, detail["decisions"], detail["test"],
+                                        detail["visit"], detail["column"])
+        assert texts is not None and texts[0] != texts[1], (seed, texts)
         for own in record["by_subject"].values():
             assert 0 < abs(own["value"] - own["drawn"]) <= plant_vitals.VALUE_STEP
+
+
+def _wider_row(tables, detail):
+    """A value of another column of the part's row gets one decimal more than the data of
+    the row (2**-(d+1) more, d its decimals), so that under relative_to_data the row's mean
+    takes a decimal more and the part's cell, a half at its own decimals, prints alike
+    under both rules (finding J14 of the second review); None when no such value is
+    there."""
+    view = detail["decisions"]
+    found = plant_vitals.cells(tables, view)
+    data = reference_vitals._data([[number for (test, visit, _), items in found.items()
+                                    if (test, visit) == (detail["test"], detail["visit"])
+                                    for _, value, change in items
+                                    for number in (value, change) if number is not None]])
+    for (test, visit, column), items in sorted(found.items()):
+        if (test, visit) != (detail["test"], detail["visit"]) or \
+                column in (detail["column"], "Total") or not items:
+            continue
+        changed = copy.deepcopy(tables)
+        for usubjid, value, _ in items:
+            row = next((r for r in changed["VS"] if r["USUBJID"] == usubjid
+                        and r["VSTESTCD"] == test and r["VISIT"] == visit
+                        and r["VSSTRESN"] == float(value)), None)
+            if row is not None:
+                row["VSSTRESN"] += float(Fraction(1, 2 ** (data + 1)))
+                return changed
+    return None
+
+
+def test_a_cell_that_prints_alike_is_missed(studies):
+    planted = 0
+    for seed, (design, _, log, tables) in studies.items():
+        record = _line(log, "statistic_at_rounding_half@tfl-vitals-by-visit")
+        detail = record["detail"]
+        if detail["decisions"]["tfl.decimals.rule"]["rule"] != "relative_to_data" or \
+                detail["column"] == "Total":
+            continue
+        changed = _wider_row(tables, detail)
+        if changed is None:
+            continue
+        planted += 1
+        problems = present.find(record, changed, design)
+        assert any("under both rules" in problem for problem in problems), (seed, problems)
+    assert planted
 
 
 def test_the_zero_count_is_in_one_treatment_column_only(studies):
@@ -351,25 +399,32 @@ def test_a_study_of_the_slice_keys_every_decision_once(catalog):
 # Kits of the sets of tests/unit/test_gen_plant_vitals.py where no column or cell has a
 # number of values a mean at a half needs until the part gives it one (`plant_demog._resize`,
 # `plant_vitals._drop_values`).
-RESIZED = (("gen-1b", 2), ("gen-1b", 9), ("gen-1b-v3", 3), ("gen-1b-v3", 10))
+RESIZED = (("gen-1b", 9), ("gen-1b-v3", 3), ("gen-1b-v3", 10))
 HALVES = ("statistic_at_rounding_half@tfl-demographics",
           "statistic_at_rounding_half@tfl-vitals-by-visit")
 
 
+# The lever each of them takes.
+LEVERS = {("gen-1b", 9): "withdrawn", ("gen-1b-v3", 3): "dropped",
+          ("gen-1b-v3", 10): "not_evaluable"}
+
+
+def _kit_twin(root, catalog, seed, number):
+    """The design, the log and the twin's SDTM of kit `number` of the set `seed`."""
+    house = houses.load(houses.default_dir(root))
+    kit_seed = kits.kit_seed(seed, number)
+    scenario = decisions.m1_scenario(number - 1)
+    design, _ = kits.sample_design(kit_seed, study.catalog_label(catalog),
+                                   kits.split_of(number), scenario, scopes.M1)
+    vector = kits.draw_vector(catalog, house, design, kit_seed, kits.split_of(number),
+                              scenario["values"])
+    people, log = study.simulate(design, catalog, kit_seed, "twin", vector=vector)
+    return design, log, sdtm.build(design, people)
+
+
 @pytest.fixture(scope="module")
 def resized(root, catalog):
-    house = houses.load(houses.default_dir(root))
-    found = {}
-    for seed, number in RESIZED:
-        kit_seed = kits.kit_seed(seed, number)
-        scenario = decisions.m1_scenario(number - 1)
-        design, _ = kits.sample_design(kit_seed, study.catalog_label(catalog),
-                                       kits.split_of(number), scenario, scopes.M1)
-        vector = kits.draw_vector(catalog, house, design, kit_seed, kits.split_of(number),
-                                  scenario["values"])
-        people, log = study.simulate(design, catalog, kit_seed, "twin", vector=vector)
-        found[(seed, number)] = design, log, sdtm.build(design, people)
-    return found
+    return {kit: _kit_twin(root, catalog, *kit) for kit in RESIZED}
 
 
 def _resized_lines(resized):
@@ -415,6 +470,65 @@ def test_a_column_or_cell_gets_the_size_a_half_needs(resized):
                 for kit, (design, log, tables) in resized.items() for record in log
                 if record["data"] == "twin" for problem in present.find(record, tables, design)]
     assert problems == []
+
+
+def test_each_lever_is_taken_where_it_is_needed(resized):
+    taken = {kit: record["detail"]["resized"].get("lever", "dropped")
+             for kit, _, record, _ in _resized_lines(resized)}
+    assert taken == LEVERS
+
+
+def test_a_cell_given_a_size_that_takes_no_half_gets_its_values_back(root, catalog,
+                                                                     monkeypatch):
+    """The first cell given a size (`plant_vitals._drop_values`) is refused: its values
+    come back and a later cell carries the half (finding J11 of the second review)."""
+    real_drop, real_half = plant_vitals._drop_values, plant_vitals._half_in_cells
+    tried = []
+
+    def drop(p, cell, count):
+        done = real_drop(p, cell, count)
+        if done is not None:
+            tried.append((cell, [(subject, record) for subject, record, _ in done]))
+        return done
+
+    def half(p, why, before, only=None):
+        if only is not None and len(tried) == 1:
+            return None
+        return real_half(p, why, before, only=only)
+
+    monkeypatch.setattr(plant_vitals, "_drop_values", drop)
+    monkeypatch.setattr(plant_vitals, "_half_in_cells", half)
+    design, log, tables = _kit_twin(root, catalog, "gen-1b-v3", 3)
+    record = _line(log, "statistic_at_rounding_half@tfl-vitals-by-visit")
+    detail = record["detail"]
+    assert len(tried) >= 2 and "resized" in detail
+    assert (detail["test"], detail["visit"], detail["column"]) == tried[-1][0] != tried[0][0]
+    again = {(own["dropped"]["test"], own["dropped"]["visit"], subject)
+             for subject, own in record["by_subject"].items() if "dropped" in own}
+    for subject, gone in tried[0][1]:
+        if (gone.code, gone.visit_name, subject.usubjid) not in again:
+            assert any(r["USUBJID"] == subject.usubjid and r["VSTESTCD"] == gone.code
+                       and r["VISIT"] == gone.visit_name for r in tables["VS"]), subject.usubjid
+    assert present.find(record, tables, design) == []
+
+
+def test_a_move_that_loses_a_line_planted_before_is_passed_over(root, catalog, monkeypatch):
+    """When every move of the ages makes a line planted before lose what it planted
+    (`probes.lines_hold`), none is kept and the part says why (finding J15 of the second
+    review)."""
+    real = probes.lines_hold
+    calls = []
+
+    def losing(p):
+        calls.append(1)
+        found = real(p)
+        return found if len(calls) == 1 else [*found, "a line planted before: lost"]
+
+    monkeypatch.setattr(probes, "lines_hold", losing)
+    design = gate.design_of("gen-1b-2", study.catalog_label(catalog))
+    vector = gate.decided(root, catalog, design, "gen-1b-2")["vector"]
+    with pytest.raises(RuntimeError, match="a line planted before is lost"):
+        study.simulate(design, catalog, "gen-1b-2", "twin", vector=vector)
 
 
 def test_a_size_that_is_undone_is_missed(resized):
