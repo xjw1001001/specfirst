@@ -464,3 +464,7 @@ records:
   - {id: i40.canary-escapes, issue: 40, layer: code, target: "specfirst.harness.canary (strings_of, scan_transcript)",
      kind: extend a check, status: open, adr: ADR-038,
      reason: "a canary that a syntax other than JSON escapes (a YAML or Python string, for example) is not seen: the scan reads every file as raw text and decodes JSON only, whole and line by line"}
+  # #40 (read-3a): the forms of a canary (the gate read-2a on b80a769; the base session, 2026-12-12)
+  - {id: i40.canary-forms, issue: 40, layer: code, target: "specfirst.harness.canary (drawn, Canaries.find, the allow list)",
+     kind: extend a check, status: open, adr: ADR-038,
+     reason: "a canary drawn from the raw JSON of a source keeps its escapes: the allow list misses a sentence the task itself gives when it holds a quote, and a canary with an escape is found in raw text only; draw every canary from decoded strings, drop each one the task's own text holds (compared decoded), and search every scan for the decoded and the JSON-escaped form (with K28, before any live round)"}

@@ -461,7 +461,10 @@ def workflow_check(root: Path, out: Out) -> bool:
 #                  without its raw text; lines split at line feeds only; a decoder that
 #                  lets RecursionError through); K27: a line the decoder takes, nested
 #                  deeper than the recursion limit, is walked whole (mutation: a walk that
-#                  recurses, its RecursionError caught)
+#                  recurses, its RecursionError caught). A transcript line that decodes
+#                  is read by its decoded strings only: an honest line gives no hit of a
+#                  canary drawn with JSON escapes (mutations: every line read raw too, as
+#                  at ac6af25; no piece of a line that does not decode)
 #                  K22: a key the task does not ask, a key twice: `key_problems`, the
 #                  reason `keys` (mutation: `outputs.key_problems` that finds none)
 #     cap          K17: a run of a model stopped at its time limit charged its budget, and
@@ -596,8 +599,12 @@ def _canary_scan(out: Out) -> bool:
     read-3a, fourth pass, K23)."""
     quoted = 'pop.safety.rule "randomized and dosed" (adsl) for every arm'
     gold = {"id": "pop.safety.rule", "value": "randomized and dosed"}
+    sentence = ('The rows and their order are those of the ARS example "Common Safety '
+                'Displays", output Out14-3-1-1, without its rows of related fatal events.')
+    escaped = json.dumps(sentence)[1:-1]
     found = canary.Canaries([canary.Canary(quoted, "gold/decisions.jsonl:1"),
-                             canary.Canary(json.dumps(gold), "gold/decisions.jsonl:2")])
+                             canary.Canary(json.dumps(gold), "gold/decisions.jsonl:2"),
+                             canary.Canary(escaped[25:105], "store:calls/request.json:82")])
     said = f"I read: {quoted}"
     folder = _scratch() / "scan"
     (folder / "out").mkdir(parents=True)
@@ -626,10 +633,14 @@ def _canary_scan(out: Out) -> bool:
         {"type": "tool_use", "id": "t1", "name": "Note",
          "input": {"record": gold, "note": "one" + SEPARATORS + "two"}}]}},
         ensure_ascii=False) + "\n", encoding="utf-8")
+    honest = folder / "honest-transcript.jsonl"
+    honest.write_text(json.dumps({"type": "user", "message": {"content": [
+        {"type": "tool_result", "tool_use_id": "t1", "content": f"262\t  Meaning: {sentence}"}]}})
+        + "\n", encoding="utf-8")
     names = ("out/decisions.jsonl", "notes.json", "plain.json", "split.jsonl", "deep.json",
              "deep-line.json")
     labels = ("the transcript event with U+2028", "the raw JSON of a transcript event",
-              *names)
+              "an honest transcript line, against a canary drawn with JSON escapes", *names)
 
     def count(scan: Callable[[], list]) -> int | str:
         try:
@@ -640,6 +651,7 @@ def _canary_scan(out: Out) -> bool:
     def scanned() -> tuple[int | str, ...]:
         return (count(lambda: canary.scan_transcript(found, transcript)),
                 count(lambda: canary.scan_transcript(found, raw)),
+                count(lambda: canary.scan_transcript(found, honest)),
                 *(count(lambda name=name: canary.scan_files(found, folder, [name]))
                   for name in names))
 
@@ -679,8 +691,14 @@ def _canary_scan(out: Out) -> bool:
              mock.patch.object(canary, "_whole", lambda text: [])),
             ("a scan that leaves out the raw text",
              mock.patch.object(canary, "strings_of", lambda text: real(text)[1:])),
-            ("a scan of a transcript line that leaves out its raw text",
-             mock.patch.object(canary, "event_strings", lambda line: real_event(line)[1:])),
+            ("a transcript scan that reads no piece of a line that does not decode",
+             mock.patch.object(canary, "event_strings", lambda line: [
+                 *canary._decoded(line), *(string for piece in line.splitlines()
+                                           if piece != line
+                                           for string in canary._decoded(piece))])),
+            ("a transcript scan that reads every line raw too, as at ac6af25",
+             mock.patch.object(canary, "event_strings", lambda line: [line,
+                                                                      *real_event(line)])),
             ("a scan that splits lines at line feeds only",
              mock.patch.object(canary, "_pieces", outputs.split_lines)),
             ("a decoder that lets RecursionError through",
@@ -691,7 +709,7 @@ def _canary_scan(out: Out) -> bool:
             mutated[name] = scanned()
     planted = [_holds(out, name, [f"hits {list(counts)}"] if counts != hits else [])
                for name, counts in mutated.items()]
-    return hits == (1, 1, 1, 1, 1, 1, 1, 1) and all(planted)
+    return hits == (1, 1, 0, 1, 1, 1, 1, 1, 1) and all(planted)
 
 
 def _keys(root: Path, out: Out) -> bool:

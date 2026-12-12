@@ -21,17 +21,21 @@ that material that a reader can only have from there:
 
 A scan reads every line of a transcript (stream-json) and every text file of
 a workspace, blanks collapsed, and reports each canary it finds with the file
-and line it was drawn from. A transcript's line and a file are read as raw
-text, always, and decoded as JSON: a line of a transcript as one event, a
-file whole, and the lines of either one by one. The lines are split at line
-feeds only (`outputs.split_lines`), since JSON lets U+2028, U+2029 and U+0085
-stand in a string, and the raw text of JSON hides a canary that holds a
-character JSON escapes, such as a quote (ADR-038, second amendment, item 4);
-they are split at every line boundary `str.splitlines` knows as well, as the
-scan did before, so no hit it found is lost (review of read-3a, fourth pass,
-K23). A text that does not decode, or nests deeper than the decoder goes,
-is read as raw text only; what the decoder takes is walked whole, however
-deep (K27). A canary that another syntax escapes (a YAML or
+and line it was drawn from. Every file of a workspace is read as raw text,
+always, and decoded as JSON: whole, and line by line. A transcript line that
+decodes is read by its decoded strings, as one event, and a piece of it that
+does not decode by its raw text; a transcript line that does not decode is
+read as raw text. The raw JSON of a line that decodes is not read: it
+escapes the task's own text as a canary drawn from the raw JSON of a source
+does (the gate read-2a on b80a769). Lines are split at line feeds only
+(`outputs.split_lines`), since JSON lets U+2028, U+2029 and U+0085 stand in
+a string, and the raw text of JSON hides a canary that holds a character
+JSON escapes, such as a quote (ADR-038, second amendment, item 4); they and
+a transcript line are split at every line boundary `str.splitlines` knows as
+well, as the scan did before, so no hit it found is lost (review of read-3a,
+fourth pass, K23). A text that does not decode, or nests deeper than the
+decoder goes, is read as raw text only; what the decoder takes is walked
+whole, however deep (K27). A canary that another syntax escapes (a YAML or
 Python string) is not seen (standard/BACKLOG.yaml, i40.canary-escapes). Binary files
 (Parquet) are neither drawn from nor scanned: every SDTM table of a kit has
 a Dataset-JSON copy, which is drawn from; the ADaM Parquet of gold has none.
@@ -247,10 +251,19 @@ def scan_files(canaries: Canaries, folder: Path, names: list[str],
 
 
 def event_strings(line: str) -> list[str]:
-    """What a scan reads of a line of a transcript: its raw text, always; the strings of
-    the line decoded as one event; and of its pieces at the other line boundaries
-    `str.splitlines` knows, each decoded (review of read-3a, fourth pass, K23)."""
-    return [line, *_decoded(line), *_piece_strings(line, [line])]
+    """What a scan reads of a line of a transcript: the strings of the line decoded as one
+    event, or its raw text when it does not decode, as the scan read it before item 4; and
+    when `str.splitlines` breaks the line into pieces (U+2028 in a string), the strings of
+    each piece decoded, or its raw text when it does not decode (review of read-3a, fourth
+    pass, K23). The raw JSON of a line that decodes is not read: it escapes the task's own
+    text as a canary drawn from the raw JSON of a source does (ADR-038, second amendment,
+    item 4; the gate read-2a on b80a769)."""
+    found = _decoded_or_raw(line)
+    pieces = line.splitlines()
+    if pieces != [line]:
+        for piece in pieces:
+            found += _decoded_or_raw(piece)
+    return found
 
 
 def strings_of(text: str) -> list[str]:
@@ -285,14 +298,27 @@ def _piece_strings(text: str, skip: list[str]) -> list[str]:
 
 
 def _decoded(text: str) -> list[str]:
-    """The strings of a text decoded as one JSON document, or none: none for a text that
-    is not JSON, and for one that nests deeper than the decoder goes (RecursionError from
+    """The strings of a text decoded as one JSON document, or none (`_decode`)."""
+    strings = _decode(text)
+    return [] if strings is None else strings
+
+
+def _decoded_or_raw(text: str) -> list[str]:
+    """The strings of a text decoded as one JSON document, or the text itself when it does
+    not decode."""
+    strings = _decode(text)
+    return [text] if strings is None else strings
+
+
+def _decode(text: str) -> list[str] | None:
+    """The strings of a text decoded as one JSON document, or None: for a text that is not
+    JSON, and for one that nests deeper than the decoder goes (RecursionError from
     `json.loads`), which is read as raw text only (review of read-3a, fourth pass, K23).
     What the decoder takes is walked whole (`json_strings`, K27)."""
     try:
         value = json.loads(text)
     except (json.JSONDecodeError, RecursionError):
-        return []
+        return None
     return list(json_strings(value))
 
 
