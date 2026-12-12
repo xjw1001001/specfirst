@@ -24,7 +24,13 @@ Result: the FOIA releases on phmpt.org as a test source of specfirst
   overview and analysis-set pages for its counts and the AAGE redaction.
   Not read: its study page, documents, defines, data or specs.
 
-## In progress: phmpt-1, point B (from 2026-12-09)
+## On main: phmpt-1, point B (2026-12-09 to 2026-12-12)
+
+- phmpt-1 is on main: `5d3a10f` merges track/phmpt at `0135c58` into
+  main `2dc1291` (2026-12-12, slot 3 of the base session's merge
+  queue), its tree the track's; the base session verified it and
+  watches main's CI. Evidence: docs/reports/phmpt-1.md. Review:
+  docs/reports/phmpt-1.review.md, passes 1 to 2d signed.
 
 Started on the base session's word of 2026-12-09: ADR-042 is on main
 (37d4aeb), merged into this branch. Decision record: ADR-047, accepted:
@@ -132,13 +138,9 @@ Done:
   merges came after pass 2d; the base session's steps for the slot name
   no review pass.
 
-Next: track/phmpt is merged to main at slot 3 of the base session's
-merge queue, on its word of 2026-12-12, in the merge commit after this
-state's last commit; the base session gets its SHA, and catalog-4b
-comes after it.
-phmpt-2: the six records `ph.<slug>` of the review, the datasets the
-kit does not build, Pilot 7's second pin, `provenance.STUDY_SOURCES`
-(exam-1 is on main now).
+Next: phmpt-2: the six records `ph.<slug>` of the review, the datasets
+the kit does not build, Pilot 7's second pin,
+`provenance.STUDY_SOURCES` (exam-1 is on main now).
 
 What point B must do, from ADR-043 and the review (the list it started
 from):

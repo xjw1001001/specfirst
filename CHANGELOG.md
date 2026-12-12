@@ -151,7 +151,7 @@ docs/reports/:
 
 - base: `base-0`
 - real: `real-1`, `real-2`, `real-3a`, `real-3`, `real-5a`, `real-5b`,
-  `issue-29`, `issue-31`
+  `real-6`, `issue-29`, `issue-31`
 - std: `std-1`, `catalog-2a`, `catalog-2b`, `std-2a`, `std-2b`, `std-2c1`,
   `std-2d`, `std-3`, `catalog-4a`
 - gen: `gen-1a`, `gen-2a`, `gen-2b`, `gen-3a`
@@ -160,6 +160,7 @@ docs/reports/:
 - exam: `exam-1`, `exam-2`
 - ops: `ops-1`
 - repo: `repo-1`
+- site: `site-1`, `site-2`
 - methods: `issue-32`
 - phmpt: `phmpt-1`
 
