@@ -582,10 +582,10 @@ ORDER = '{"note": "' + NOTE + '", "order": "ascending_dose_placebo_first"}'
 
 def test_a_value_cut_from_its_key_by_a_piece_stays_a_canary(tmp_path):
     """K36, sixth pass: the value's piece starts with the quote that follows the key's colon
-    in its line, and `core` keeps that quote, so the piece is not the value alone the task
-    lists, and it stays a canary: a leak of the key with its value gives its hit, as at
-    a6f8f27 and on main. Before the change `core` took the quote off, the core was the value
-    alone, and the piece was dropped."""
+    in its line, so it is compared raw (`raw_only`; at the sixth pass its core kept the
+    quote), not as the value alone the task lists, and it stays a canary: a leak of the key
+    with its value gives its hit, as at a6f8f27 and on main. Before the sixth pass `core`
+    took the quote off, the core was the value alone, and the piece was dropped."""
     assert len(NOTE) == 138 and ORDER[159:161] == ' "'
     path = tmp_path / "layout.jsonl"
     path.write_text(ORDER + "\n", encoding="utf-8")
