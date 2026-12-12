@@ -26,17 +26,31 @@ def _value(value: object) -> str:
     return "nothing" if value is None else json.dumps(value, sort_keys=True)
 
 
-def reading_lines(read: Reading) -> list[str]:
+def seen_cell(unit: str, split: str | None, seen: tuple[str, ...]) -> str:
+    """The column `seen` of a unit on one case (issue #37): how many of its kits a person
+    or the improver read beyond the aggregate scores for that unit. A train kit is never
+    blind; a case that is no generated kit has no split."""
+    if split is None:
+        return "-"
+    if split == "train":
+        return "train"
+    return _of(1 if unit in seen else 0, 1)
+
+
+def reading_lines(read: Reading, split: str | None = None,
+                  seen: tuple[str, ...] = ()) -> list[str]:
     said = [f"reading score: {len(read.decisions)} gold decisions of the units "
             f"{', '.join(read.units)}"]
     for by, title in (("class", "class"), ("unit", "unit")):
         said.append(f"  by {title}:".ljust(32) + "decisions  " + "".join(
-            name.ljust(12) for name in DIMENSIONS))
+            name.ljust(12) for name in DIMENSIONS) + ("seen" if by == "unit" else "").rstrip())
         for row in read.counts(by):
-            said.append(f"    {row[by]:26s}  {row['decisions']:9d}  " + "".join(
-                _of(row[name], row[f"{name}_of"]).ljust(12) for name in DIMENSIONS))
+            said.append((f"    {row[by]:26s}  {row['decisions']:9d}  " + "".join(
+                _of(row[name], row[f"{name}_of"]).ljust(12) for name in DIMENSIONS)
+                + (seen_cell(row[by], split, seen) if by == "unit" else "")).rstrip())
     said.append("  (value and status: right, of the decisions scored on it; quote: every quote "
-                "stands in its document; span: a quote stands inside an anchor that gold cites)")
+                "stands in its document; span: a quote stands inside an anchor that gold cites; "
+                "seen: of the unit's kits, how many the seen list has for it, not blind)")
     said.append(_rate("asks", read.asks, "decisions with the status asked"))
     said.append(_rate("unmapped", read.unmapped, "what the catalog lacks"))
     wrong = read.wrong()
@@ -100,7 +114,7 @@ def lines(result: Result, provenance: str | None = None) -> list[str]:
     arm that is no run record (`specfirst score kit`, `hand`) names none."""
     tail = f", provenance {provenance}" if provenance else ""
     said = [f"case {result.case}, arm {result.arm}, stage {result.stage}{tail}"]
-    said += reading_lines(result.reading)
+    said += reading_lines(result.reading, result.split, result.seen)
     said.append("build score:")
     for score in result.builds.values():
         said += ["  " + line for line in score.lines()]

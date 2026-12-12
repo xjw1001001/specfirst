@@ -1,0 +1,9 @@
+# The seeds of the exam (issue #57; docs/decisions/ADR-041.md; specfirst.exam.seeds).
+# Each <name>.age beside this file is a seed file encrypted to `recipient`; its
+# plaintext SHA-256 is given here. The private key is in the Actions secret
+# SPECFIRST_SEED_KEY of the protected environment `exam`, never on the machine the
+# agents use.
+# Written by `specfirst exam recipient` and `specfirst exam encrypt` (docs/exam.md).
+format: 1
+recipient: null
+seeds: {}

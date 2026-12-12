@@ -39,3 +39,10 @@ schema standard/schemas/round.schema.json, `specfirst/round@0`).
   (`verdicts`; the parts and the plan beside them, ADR-033), and the units on
   the path with their hashes (`conditions.path`). `specfirst round show FILE`
   prints these rows.
+- `seen`, per line: of the kits the line scored, how many the seen list
+  (kits/seen.yaml) marks for the unit (issue #37, ADR-041, decision 8).
+- The exam's job (.github/workflows/exam.yml, issue #57, docs/exam.md) writes
+  its records with `specfirst exam record`, uploads them as its one artifact,
+  and the owner commits them here. A sealed record of a freeze makes the job
+  refuse a second sealed exam of that freeze, and every round number here
+  is refused for the next exam.

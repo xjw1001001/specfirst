@@ -79,12 +79,13 @@ from pathlib import Path
 from specfirst import outputid
 from specfirst.compile import house as houses
 from specfirst.compile.catalog import Catalog
-from specfirst.gen import decisions, verify
+from specfirst.gen import decisions, splits, verify
 from specfirst.gen import design as designs
 from specfirst.gen import documents as gendocs
 from specfirst.gen import gold as kitgold
 from specfirst.gen import kits as genkits
 from specfirst.machine.canonical import read_jsonl
+from specfirst.paths import repo_root
 from specfirst.score import attribute, build, defects, report, scorer
 from specfirst.score import layers as layersmod
 from specfirst.score.candidate import Data, Key, Machine
@@ -191,12 +192,19 @@ def options(kit: Kit, catalog: Catalog, key: Key) -> list[dict]:
     return verify.options(catalog.entry(key[0]), kit.design, kit.parameters, values)
 
 
-def case(kit: Kit, catalog: Catalog, stage: str = "C") -> scorer.Case:
+def case(kit: Kit, catalog: Catalog, stage: str = "C",
+         seen_root: Path | None = None) -> scorer.Case:
     """The kit as a case. Stage C scores the units of the slice from SDTM; stage T
-    the table decisions alone, on the ADaM of gold (ADR-005, decision 2)."""
+    the table decisions alone, on the ADaM of gold (ADR-005, decision 2). The units
+    for which the kit is seen come from the seen list of the checkout, or of
+    `seen_root` (issue #37)."""
     units = kit.units if stage == "C" else tuple(
         unit for unit in kit.units if catalog.units[unit].kind == "table_family")
+    split = str(kit.manifest.get("split") or "") or None
+    seen = splits.seen_units(seen_root or repo_root(), kit.manifest.get("seed_sha256")) if (
+        split in splits.SEEN_SPLITS) else ()
     return scorer.Case(
+        split=split, seen=seen,
         id=kit.id, units=units, gold=kit.records,
         arms=lambda records: kitgold.arms_of(kit.design, decisions.as_values(records)),
         data=dict(kit.data), documents=kit.documents, stage=stage,

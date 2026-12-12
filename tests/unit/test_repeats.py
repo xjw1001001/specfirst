@@ -491,6 +491,55 @@ def test_a_kept_run_is_never_counted_as_fresh_and_a_run_is_read_on_its_own_kit(
     assert read() == [("fresh", "no_gold")]
 
 
+def test_a_line_of_a_unit_says_how_many_of_the_set_are_seen() -> None:
+    """Review pass 4 of exam-1, P4-F3 (PLAN.md 6.7, ADR-041 decision 8): each score line of
+    a unit says how many kits of the set the seen list marks for that unit; a kit seen for
+    another unit, or out of the set, does not count."""
+    seeds = {f"kit-{k}": f"{k + 1:064x}" for k in range(5)}
+    draws = [planted(f"kit-{k}", "A", 20, n) for k in range(4) for n in range(3)]
+    draws += [planted("kit-4", "A", 20, 0)]  # one run: kit-4 is out of the set
+    for item in draws:
+        item.seed = seeds[item.kit]
+    rows = [{"kit": seeds["kit-1"], "unit": "adsl"}, {"kit": seeds["kit-2"], "unit": "adsl"},
+            {"kit": seeds["kit-3"], "unit": "adae"}, {"kit": seeds["kit-4"], "unit": "adsl"}]
+    item = the(repeats.summary(draws, rows))
+    assert item["set"] == ["kit-0", "kit-1", "kit-2", "kit-3"]
+    assert item["seen"] == {"adsl": {"seen": 2, "of": 4}}
+    said = repeats.lines([item])
+    assert "A: value, unit adsl: mean 80.0, range 80 to 80 of 88, seen 2 of 4 kits; " \
+           "provenance fresh 13" in [line.strip() for line in said]
+    assert not any("seen" in line for line in said if ", unit " not in line)
+    unseen = the(repeats.summary(draws))
+    assert unseen["seen"] == {"adsl": {"seen": 0, "of": 4}}
+    assert any("unit adsl" in line and "seen 0 of 4 kits" in line
+               for line in repeats.lines([unseen]))
+
+
+def test_run_repeats_reads_the_kit_seed_and_the_checkouts_seen_list(tmp_path,
+                                                                     monkeypatch) -> None:
+    """P4-F3: a run carries the seed_sha256 of its kit, and `specfirst run repeats` holds
+    the lines by unit to the checkout's seen list (kits/seen.yaml)."""
+    from specfirst.gen import splits
+
+    runs_dir, kits = tmp_path / "runs", tmp_path / "kits"
+    folder = runs_dir / "R-task"
+    folder.mkdir(parents=True)
+    (kits / "kit-0").mkdir(parents=True)
+    seed = "a" * 64
+    (kits / "kit-0" / "kit.yaml").write_text(f"id: kit-0\nseed_sha256: {seed}\n",
+                                             encoding="ascii")
+    told = made(kit={"id": "kit-0", "kit_yaml_sha256": sha256_file(kits / "kit-0" / "kit.yaml")})
+    (folder / runs.RUN_JSON).write_text(json.dumps(told), encoding="ascii")
+    monkeypatch.setattr(runs, "machine_for", lambda root, kit_dir: (None, None, ["differs"]))
+    assert [item.seed for item in repeats.collect(tmp_path, [runs_dir], kits)] == [seed]
+    given: list = []
+    monkeypatch.setattr(splits, "load", lambda root: [{"kit": seed, "unit": "adsl"}])
+    monkeypatch.setattr(repeats, "summary", lambda draws, rows=(): given.append(rows) or [])
+    assert command.main(tmp_path, ["repeats", "--runs", str(runs_dir), "--kits",
+                                   str(kits)]) == 0
+    assert given == [[{"kit": seed, "unit": "adsl"}]]
+
+
 def test_the_line_of_a_record() -> None:
     """Review of read-3a, K7 and K9: the line is read from records; the kit and the
     condition are not part of it, the hashes and the reader's version are."""

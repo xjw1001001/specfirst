@@ -35,7 +35,7 @@ were typed in round@0 by read-1d and are now filled.
 
 The test files read-1e touches, under one slot of the heavy lock (slot 1,
 taken after 21 min), on fee64ee, a commit nobody edited while it ran
-(lesson 183):
+(lesson 191):
 
 ```
 $ python -m specfirst.resources hold rounds-read1e-test -- python -m pytest -q -p no:cacheprovider tests/unit/test_rounds.py tests/unit/test_layers.py tests/unit/test_score_kit.py tests/unit/test_progress.py tests/unit/test_schemas.py tests/unit/test_roundledger.py tests/unit/test_score_hand.py tests/unit/test_gates.py tests/unit/test_layout.py
@@ -499,7 +499,7 @@ docs/rounds/README.md
 - The full make test of the merge of main through e2cae97 failed eight
   tests of test_progress.py: site-2's `progressgate._round` copied the dev
   example's `kit_sets` into a train round, which decision 8 refuses. Fixed
-  in e216239 (lesson 184).
+  in e216239 (lesson 192).
 - Run 1 failed two tests of the round record: the path did not name the
   round's own unit. The scorer's compile (`Machine.compile`) binds the
   ADaM columns a decision writes and nothing more; the ARS elements and the
@@ -509,7 +509,7 @@ docs/rounds/README.md
   decision's binds there (298a552), the file test_score_kit.py already
   holds `kits.OWNING_LAYER` against; the amendment's "the compile of the
   gold vector" is that file. The tests of `layers.on_path` had passed on
-  binds written by hand (lesson 185).
+  binds written by hand (lesson 193).
 - `CHANGELOG.md` did not list ADR-046 after the merge of main
   (`python -m specfirst.release check` failed); listed in b3af128.
 
@@ -574,7 +574,7 @@ asked for is scored on its first record of the key (review N2; point 4).
   a kit, test_the_gold_of_both_stages_has_one_layer_per_column_and_one_path
   and the per-layer `of` of arm C equal at both stages (test_score_kit.py).
   The gate's rounds are of stage C, which is why nothing there saw it
-  (lesson 186).
+  (lesson 194).
 - N1, fixed in edaed33: a dataset left out as a whole (`adam:<DATASET>`
   in the candidate's pending) counts every value of it as waiting, not
   wrong. Plant: test_a_dataset_that_waits_as_a_whole_leaves_every_count_and_is_counted_apart.

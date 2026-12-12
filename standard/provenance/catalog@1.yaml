@@ -1,0 +1,1966 @@
+# Where each item of the reading notes of catalog@1 was learned (issue #37;
+# docs/decisions/ADR-041.md). `specfirst run provenance` holds this file to the
+# notes: every paragraph and bullet by its entry and anchor, with its evidence.
+format: 1
+catalog: catalog@1
+items:
+  ae.related.values:
+    207828737c3e:
+      text: 'Protocol: adverse event section, the causality (relationship'
+      evidence:
+      - entry: ae.related.values
+    3444a50fcbbd:
+      text: The scale differs from study to study, so it must be read fr
+      evidence:
+      - entry: ae.related.values
+    34c37d272e2e:
+      text: The list decides which events count as related, as in the re
+      evidence:
+      - entry: ae.related.values
+    41d14c321dd7:
+      text: Values are compared exactly with the collected causality. Us
+      evidence:
+      - entry: ae.related.values
+    76ff6d897f06:
+      text: '"Unlikely related" is the usual boundary case. Include it on'
+      evidence:
+      - entry: ae.related.values
+    a0229ff4a1ee:
+      text: A two-level scale (related, not related) still needs the lis
+      evidence:
+      - entry: ae.related.values
+    b156545048a2:
+      text: 'Silent documents: this entry has no house default. Do not gu'
+      evidence:
+      - entry: ae.related.values
+    e3f7e52b4ef1:
+      text: 'SAP: adverse event section, definition of a treatment-relate'
+      evidence:
+      - entry: ae.related.values
+    e61707d59b2b:
+      text: 'Many SAPs count an event with missing causality as related. '
+      evidence:
+      - entry: ae.related.values
+    ede18e2f8889:
+      text: '`stated_list`: "related events are those assessed as possibl'
+      evidence:
+      - entry: ae.related.values
+  ae.start.imputation:
+    0ca372218ade:
+      text: 'SAP: section on missing or partial dates, or within the adve'
+      evidence:
+      - entry: ae.start.imputation
+    1f0b08129876:
+      text: '`not_completed`: "partial dates will not be imputed", "incom'
+      evidence:
+      - entry: ae.start.imputation
+    5bac409e8e26:
+      text: Often stated only as "imputed conservatively" or "worst case
+      evidence:
+      - entry: ae.start.imputation
+    5dbfddef2a2d:
+      text: 'Under `not_completed` the event has no analysis start date, '
+      evidence:
+      - entry: ae.start.imputation
+    5fcf00532f92:
+      text: Rules for end dates (last day of the month) and for medicati
+      evidence:
+      - entry: ae.start.imputation
+    6e7aff821b89:
+      text: 'The completed date is the analysis start date of the event, '
+      evidence:
+      - entry: ae.start.imputation
+    7a8f5d969c92:
+      text: 'Silent documents: use the house default `first_of_month_not_'
+      evidence:
+      - entry: ae.start.imputation
+    9118af365e6b:
+      text: '`first_of_month`: "a missing day is set to 01", "first day o'
+      evidence:
+      - entry: ae.start.imputation
+    a38469194cc5:
+      text: '`first_of_month_not_before_first_dose`: "a missing day is se'
+      evidence:
+      - entry: ae.start.imputation
+    b3e1632fee9a:
+      text: No alternative completes a date with an unknown month. Rules
+      evidence:
+      - entry: ae.start.imputation
+    dcc2da513f4b:
+      text: '"Not before first dose" acts only when the treatment start d'
+      evidence:
+      - entry: ae.start.imputation
+    f5721662c3bd:
+      text: 'Protocol: rarely.'
+      evidence:
+      - entry: ae.start.imputation
+  ae.teae.end:
+    157b717124fc:
+      text: '`no_end`: a definition with a start condition only, "on or a'
+      evidence:
+      - entry: ae.teae.end
+    3abf2282751d:
+      text: The window is counted from the treatment end date (`trt.end.
+      evidence:
+      - entry: ae.teae.end
+    689b744f337a:
+      text: 'The answer decides whether events that start long after the '
+      evidence:
+      - entry: ae.teae.end
+    6ba5c50328e2:
+      text: '`end_of_study`: "until the end of the study", "through the s'
+      evidence:
+      - entry: ae.teae.end
+    815d9a5fe195:
+      text: 'The limit is inclusive: an event that starts exactly N days '
+      evidence:
+      - entry: ae.teae.end
+    908c6e7dd597:
+      text: The protocol's reporting period (how long sites collect even
+      evidence:
+      - entry: ae.teae.end
+    a5e427a9f14a:
+      text: 'Silent documents: use the house default `no_end` and cite th'
+      evidence:
+      - entry: ae.teae.end
+    ac898b6f7f3d:
+      text: 'Protocol: adverse event reporting period and safety follow-u'
+      evidence:
+      - entry: ae.teae.end
+    c8cfc22f6c81:
+      text: Often missing from the definition itself, with a follow-up p
+      evidence:
+      - entry: ae.teae.end
+    cdb2aa76f9ca:
+      text: '`last_dose_plus_days`: "up to 30 days after the last dose", '
+      evidence:
+      - entry: ae.teae.end
+    ce1878c4b93d:
+      text: A subject without a treatment end date, or without an end-of
+      evidence:
+      - entry: ae.teae.end
+    e8fe37320bf4:
+      text: 'SAP: adverse event section, in or right after the definition'
+      evidence:
+      - entry: ae.teae.end
+  ae.teae.start:
+    115c9e9cebca:
+      text: '"After the first dose" without a word on time does not settl'
+      evidence:
+      - entry: ae.teae.start
+    2a209ad8a2fc:
+      text: Nearly always stated; whether dates or dates and times are c
+      evidence:
+      - entry: ae.teae.start
+    2cdbc32c7eb7:
+      text: '`on_or_after_first_dose_date`: "onset on or after the date o'
+      evidence:
+      - entry: ae.teae.start
+    5c7533c458f2:
+      text: Under `at_or_after_first_dose_time` a start or a dose withou
+      evidence:
+      - entry: ae.teae.start
+    60aec91d96e3:
+      text: Worsening of an event present before treatment is not part o
+      evidence:
+      - entry: ae.teae.start
+    624fa088cfec:
+      text: '`at_or_after_first_dose_time`: "onset at or after the time o'
+      evidence:
+      - entry: ae.teae.start
+    7cb2cee3a6d9:
+      text: 'The answer decides whether an event on the day of the first '
+      evidence:
+      - entry: ae.teae.start
+    8e2d91458c49:
+      text: 'Protocol: safety or adverse event section, sometimes the sta'
+      evidence:
+      - entry: ae.teae.start
+    d969ca80299f:
+      text: 'SAP: adverse event section, definition of a treatment-emerge'
+      evidence:
+      - entry: ae.teae.start
+    ea94ce072ac3:
+      text: 'Fixed for every alternative: a subject without a treatment s'
+      evidence:
+      - entry: ae.teae.start
+    f48acb7473ae:
+      text: 'Silent documents: use the house default `on_or_after_first_d'
+      evidence:
+      - entry: ae.teae.start
+  bds.baseline.rule:
+    0090d9046c40:
+      text: '"The Day 1 value, or the screening value if it is missing" d'
+      evidence:
+      - entry: bds.baseline.rule
+    05147faa6d4e:
+      text: 'Under `last_on_or_before_first_dose_date` times are ignored:'
+      evidence:
+      - entry: bds.baseline.rule
+    10c9269b71d0:
+      text: '`last_on_or_before_first_dose_date`: "the last value on or b'
+      evidence:
+      - entry: bds.baseline.rule
+    5232062e4d88:
+      text: Under `last_before_first_dose` a value on the first dose dat
+      evidence:
+      - entry: bds.baseline.rule
+    6ae907e8a303:
+      text: The baseline record gives the baseline value of each paramet
+      evidence:
+      - entry: bds.baseline.rule
+    8fc8190912aa:
+      text: 'SAP: general definitions, "baseline"; sometimes repeated in '
+      evidence:
+      - entry: bds.baseline.rule
+    a0a46358cbc5:
+      text: 'Silent documents: use the house default `last_before_first_d'
+      evidence:
+      - entry: bds.baseline.rule
+    a768239d21fa:
+      text: Nearly always stated in the SAP, but often without saying ho
+      evidence:
+      - entry: bds.baseline.rule
+    c24ccfcd074d:
+      text: Whether records of unscheduled visits may be baseline is `bd
+      evidence:
+      - entry: bds.baseline.rule
+    c45b30cfbb54:
+      text: '`last_before_first_dose`: "the last non-missing value before'
+      evidence:
+      - entry: bds.baseline.rule
+    dd74afe2886b:
+      text: '`scheduled_baseline_visit`: "baseline is the value at the Ba'
+      evidence:
+      - entry: bds.baseline.rule
+    fc1f21a18053:
+      text: 'Protocol: statistical section; schedule of assessments (whic'
+      evidence:
+      - entry: bds.baseline.rule
+  bds.eot.record:
+    05582bad62c9:
+      text: The answer decides whether each subject and parameter gets o
+      evidence:
+      - entry: bds.eot.record
+    22cbb83abe06:
+      text: An End of Treatment row in `tfl.vs.scope` needs `last_on_tre
+      evidence:
+      - entry: bds.eot.record
+    4951a6698df8:
+      text: 'Silent documents: use the house default `last_on_treatment_v'
+      evidence:
+      - entry: bds.eot.record
+    4d9e0beff6f7:
+      text: 'SAP: section on analysis visits or on handling of missing da'
+      evidence:
+      - entry: bds.eot.record
+    581bf8806fc3:
+      text: 'Protocol: rarely; the schedule may have an end-of-treatment '
+      evidence:
+      - entry: bds.eot.record
+    5a196ec26e2a:
+      text: '"Endpoint" or "last observation carried forward" rows that t'
+      evidence:
+      - entry: bds.eot.record
+    5ccad1fb6f53:
+      text: The value must be post-baseline and on or before the treatme
+      evidence:
+      - entry: bds.eot.record
+    6fce29070905:
+      text: Often visible only from the visit list of the shells.
+      evidence:
+      - entry: bds.eot.record
+    7fd8ee92e463:
+      text: '`none`: no derived end-of-treatment time point; "only schedu'
+      evidence:
+      - entry: bds.eot.record
+    9d5c8c11712e:
+      text: A collected end-of-treatment visit in the schedule of assess
+      evidence:
+      - entry: bds.eot.record
+    a0175d089dd6:
+      text: '`last_on_treatment_value`: "the end-of-treatment value is th'
+      evidence:
+      - entry: bds.eot.record
+  bds.unscheduled.use:
+    4499c45f5d03:
+      text: One answer covers baseline and analysis visits together. Man
+      evidence:
+      - entry: bds.unscheduled.use
+    467e79ea8cb8:
+      text: 'Often split over two places: one sentence for baseline, anot'
+      evidence:
+      - entry: bds.unscheduled.use
+    671cd314da67:
+      text: The answer decides whether a measurement taken at an unsched
+      evidence:
+      - entry: bds.unscheduled.use
+    7bdcdc64ba06:
+      text: When records keep their collected visit (`bds.window.table`)
+      evidence:
+      - entry: bds.unscheduled.use
+    '818407455353':
+      text: '`compete`: "all assessments, including unscheduled ones, are'
+      evidence:
+      - entry: bds.unscheduled.use
+    87480240053d:
+      text: '`excluded`: "unscheduled assessments are not used as baselin'
+      evidence:
+      - entry: bds.unscheduled.use
+    882b5970af3e:
+      text: Use of unscheduled values in listings is outside this entry.
+      evidence:
+      - entry: bds.unscheduled.use
+    8bbc99caa388:
+      text: 'Silent documents: use the house default `compete` and cite t'
+      evidence:
+      - entry: bds.unscheduled.use
+    90236189eda8:
+      text: 'SAP: section on analysis visits or visit windows; general de'
+      evidence:
+      - entry: bds.unscheduled.use
+    95e39d0d346f:
+      text: 'Protocol: rarely; it may say when unscheduled visits can occ'
+      evidence:
+      - entry: bds.unscheduled.use
+    da9357009d68:
+      text: 'Unscheduled here means a visit without a planned study day. '
+      evidence:
+      - entry: bds.unscheduled.use
+  bds.window.table:
+    14cb2ef070c2:
+      text: 'SAP: section on analysis visits or visit windows, usually a '
+      evidence:
+      - entry: bds.window.table
+    3c726144944a:
+      text: Under `protocol_windows` both limits belong to the window, a
+      evidence:
+      - entry: bds.window.table
+    44f5227e3661:
+      text: When the SAP has no window table, analyses are usually by th
+      evidence:
+      - entry: bds.window.table
+    5885fded9194:
+      text: 'Silent documents: use the house default `nominal_visit` and '
+      evidence:
+      - entry: bds.window.table
+    af81d886b2ab:
+      text: The answer decides under which analysis visit a post-baselin
+      evidence:
+      - entry: bds.window.table
+    af93ddb6a1bd:
+      text: Target days follow the study day convention (`date.studyday.
+      evidence:
+      - entry: bds.window.table
+    ba5b1f3c352b:
+      text: '`protocol_windows`: "assessments are assigned to analysis vi'
+      evidence:
+      - entry: bds.window.table
+    ba78bd20af99:
+      text: '`nominal_visit`: "summarized by nominal visit", "by schedule'
+      evidence:
+      - entry: bds.window.table
+    e62150702fdb:
+      text: '`midpoint_windows`: "assigned to the visit with the closest '
+      evidence:
+      - entry: bds.window.table
+    f04523f9507f:
+      text: 'The protocol''s allowed deviation ("Week 4 +/- 3 days") is a '
+      evidence:
+      - entry: bds.window.table
+    f2295d4b6f31:
+      text: 'Protocol: schedule of assessments, with allowed visit window'
+      evidence:
+      - entry: bds.window.table
+    f3617e7e5514:
+      text: Under `midpoint_windows` the first window starts on study da
+      evidence:
+      - entry: bds.window.table
+  bds.window.tiebreak:
+    0db6f5bec1e7:
+      text: 'Protocol: almost never.'
+      evidence:
+      - entry: bds.window.tiebreak
+    256fd6687ab2:
+      text: Only non-missing values compete. Earlier and later are by da
+      evidence:
+      - entry: bds.window.tiebreak
+    2a743ea5a2e2:
+      text: 'Silent documents: use the house default `closest_then_earlie'
+      evidence:
+      - entry: bds.window.tiebreak
+    2d390ea95500:
+      text: 'SAP: section on analysis visits or visit windows, right afte'
+      evidence:
+      - entry: bds.window.tiebreak
+    4da0f27d5bdc:
+      text: '`closest_then_later`: "the value closest to the scheduled da'
+      evidence:
+      - entry: bds.window.tiebreak
+    4edb63c23cb5:
+      text: '`last_record`: "the last value within the window", "the late'
+      evidence:
+      - entry: bds.window.tiebreak
+    607edd9664f3:
+      text: The answer picks the one record per subject, parameter and a
+      evidence:
+      - entry: bds.window.tiebreak
+    7487dc7e2c19:
+      text: Whether records of unscheduled visits take part at all is `b
+      evidence:
+      - entry: bds.window.tiebreak
+    9776457892cc:
+      text: '`closest_then_earlier`: "the value closest to the target day'
+      evidence:
+      - entry: bds.window.tiebreak
+    bc7454aaee12:
+      text: Averages of repeated measurements, or the worst value in the
+      evidence:
+      - entry: bds.window.tiebreak
+    d79cffaea70e:
+      text: 'Read the tie rule apart from the main rule. "Closest to the '
+      evidence:
+      - entry: bds.window.tiebreak
+    e6bc04ae6cc9:
+      text: Often unstated when analyses are by nominal visit.
+      evidence:
+      - entry: bds.window.tiebreak
+  date.studyday.origin:
+    006621834ae5:
+      text: '`dm_rfstdtc`: "relative to the reference start date", "study'
+      evidence:
+      - entry: date.studyday.origin
+    0afb2d4657f8:
+      text: When first dose and reference start fall on the same day for
+      evidence:
+      - entry: date.studyday.origin
+    287aa54503ec:
+      text: 'Silent documents: use the house default `treatment_start` an'
+      evidence:
+      - entry: date.studyday.origin
+    399a950ea459:
+      text: 'There is no study day 0: the day before day 1 is day -1. A d'
+      evidence:
+      - entry: date.studyday.origin
+    41e3dee009dd:
+      text: The "Day 1" visit of the schedule is a planned visit. It tel
+      evidence:
+      - entry: date.studyday.origin
+    6382a80dd103:
+      text: 'SAP: general definitions ("study day", "relative day", "Day '
+      evidence:
+      - entry: date.studyday.origin
+    6c801c473772:
+      text: '"Day 1 is the day of randomization" fits `dm_rfstdtc` only w'
+      evidence:
+      - entry: date.studyday.origin
+    75c7a8800b1d:
+      text: Often clear from a formula even when no sentence defines Day
+      evidence:
+      - entry: date.studyday.origin
+    a214fa6d4692:
+      text: 'Protocol: schedule of assessments, the Day 1 column and its '
+      evidence:
+      - entry: date.studyday.origin
+    bff2910f6ffc:
+      text: '`treatment_start`: "Day 1 is the day of the first dose", "st'
+      evidence:
+      - entry: date.studyday.origin
+    e839d6f66329:
+      text: Study days are counted from this date, so it moves the study
+      evidence:
+      - entry: date.studyday.origin
+  demo.age.groups:
+    11456055c9e2:
+      text: 'Silent documents: use the house default `lt65_65to80_gt80` a'
+      evidence:
+      - entry: demo.age.groups
+    1d260022cab6:
+      text: 'SAP table shells: the row labels under "Age group".'
+      evidence:
+      - entry: demo.age.groups
+    1fe64666bd0c:
+      text: Read the limits exactly. In `lt65_65to80_gt80` an age of exa
+      evidence:
+      - entry: demo.age.groups
+    2f9a0bb8bbe3:
+      text: There is always one more group below the first cut. In a stu
+      evidence:
+      - entry: demo.age.groups
+    3860cb4ee85f:
+      text: 'SAP: section on demographics and baseline characteristics; s'
+      evidence:
+      - entry: demo.age.groups
+    4fd622099702:
+      text: '`stated_cuts`: any other grouping, for example "<18, 18 to <'
+      evidence:
+      - entry: demo.age.groups
+    566d90fc35be:
+      text: 'Protocol: rarely, unless age is a stratification factor or a'
+      evidence:
+      - entry: demo.age.groups
+    8ac07b21b482:
+      text: '`lt65_65to80_gt80`: three groups "<65, 65-80, >80", "below 6'
+      evidence:
+      - entry: demo.age.groups
+    b901b02fb6d9:
+      text: Age groups used to stratify the randomization need not be th
+      evidence:
+      - entry: demo.age.groups
+    c751eb7caf65:
+      text: '`lt65_ge65`: two groups "<65 and >=65", "under 65 versus 65 '
+      evidence:
+      - entry: demo.age.groups
+    c92372f6ea51:
+      text: The answer fixes the age group of each subject, hence the ro
+      evidence:
+      - entry: demo.age.groups
+    db4f58271d9a:
+      text: '"65 to <80, >=80" or "65-79, >=80" is not the three-group al'
+      evidence:
+      - entry: demo.age.groups
+  demo.baseline.record:
+    06f86c9c5b45:
+      text: Often covered only by the general baseline definition of the
+      evidence:
+      - entry: demo.baseline.record
+    27d3b1cc82db:
+      text: A general baseline definition in the SAP covers weight and h
+      evidence:
+      - entry: demo.baseline.record
+    3c4da17058f1:
+      text: '`last_on_or_before_first_dose`: "the last available value on'
+      evidence:
+      - entry: demo.baseline.record
+    60ef876cc05f:
+      text: 'Silent documents: use the house default `last_on_or_before_f'
+      evidence:
+      - entry: demo.baseline.record
+    a08759521ec2:
+      text: '"On or before" compares dates: a value on the first dose dat'
+      evidence:
+      - entry: demo.baseline.record
+    bc0c6a6e11ad:
+      text: The answer picks the weight and height values shown in the d
+      evidence:
+      - entry: demo.baseline.record
+    cda9b267220d:
+      text: 'Protocol: schedule of assessments, the visits at which weigh'
+      evidence:
+      - entry: demo.baseline.record
+    d3671530320c:
+      text: One rule serves both weight and height. "Screening height an
+      evidence:
+      - entry: demo.baseline.record
+    d4852caa4eb9:
+      text: '`at_visit`: "the screening value is used", "height and weigh'
+      evidence:
+      - entry: demo.baseline.record
+    e930fb35d8fe:
+      text: 'The visit name is compared exactly with the collected visit '
+      evidence:
+      - entry: demo.baseline.record
+    f2b78ee64033:
+      text: 'SAP: section on demographics and baseline characteristics; g'
+      evidence:
+      - entry: demo.baseline.record
+  demo.bmi.rule:
+    119b7a3b9000:
+      text: 'Silent documents: use the house default `derived` and cite t'
+      evidence:
+      - entry: demo.bmi.rule
+    1621d253ff63:
+      text: The answer decides whether the body mass index in the demogr
+      evidence:
+      - entry: demo.bmi.rule
+    26573bc6fdb4:
+      text: '`as_collected`: "BMI as recorded on the case report form", "'
+      evidence:
+      - entry: demo.bmi.rule
+    3c35388f582e:
+      text: '`derived` uses the baseline weight and height of `demo.basel'
+      evidence:
+      - entry: demo.bmi.rule
+    4854d96d6e2a:
+      text: 'Protocol: schedule of assessments or vital signs section, if'
+      evidence:
+      - entry: demo.bmi.rule
+    5f10e5205054:
+      text: '`as_collected` selects the collected value by the same rule '
+      evidence:
+      - entry: demo.bmi.rule
+    6cbdf672660d:
+      text: '`derived`: "BMI will be calculated as weight (kg) divided by'
+      evidence:
+      - entry: demo.bmi.rule
+    7f91026d053c:
+      text: A protocol that has sites calculate the index for an inclusi
+      evidence:
+      - entry: demo.bmi.rule
+    c1143c7b5e5c:
+      text: 'SAP: section on demographics and baseline characteristics, o'
+      evidence:
+      - entry: demo.bmi.rule
+    c5856347fa06:
+      text: A formula written with height in cm and a factor of 10000 is
+      evidence:
+      - entry: demo.bmi.rule
+    dc6522d17ad7:
+      text: Often unstated when the index is simply listed among the cha
+      evidence:
+      - entry: demo.bmi.rule
+  demo.race.pooling:
+    0db6f5bec1e7:
+      text: 'Protocol: almost never.'
+      evidence:
+      - entry: demo.race.pooling
+    2862ff1117a4:
+      text: A fixed regrouping such as "White, Black, Other", or pooling
+      evidence:
+      - entry: demo.race.pooling
+    2b0f03941291:
+      text: '`pooled_below_count`: "categories with fewer than 5 subjects'
+      evidence:
+      - entry: demo.race.pooling
+    5fbd72e39aa7:
+      text: 'SAP: section on demographics and baseline characteristics; f'
+      evidence:
+      - entry: demo.race.pooling
+    64d15b91d418:
+      text: The answer decides whether the race rows of the demographics
+      evidence:
+      - entry: demo.race.pooling
+    6ef5ea68e0d6:
+      text: '"Fewer than N" leaves out N itself: a category with exactly '
+      evidence:
+      - entry: demo.race.pooling
+    78d6d080545e:
+      text: '`not_pooled`: "race will be summarized as collected", "all r'
+      evidence:
+      - entry: demo.race.pooling
+    a069f4f84d7d:
+      text: '"Small categories will be pooled" with no number leaves the '
+      evidence:
+      - entry: demo.race.pooling
+    a954c9466cff:
+      text: The count is over all subjects of the subject-level dataset,
+      evidence:
+      - entry: demo.race.pooling
+    b62ba1ab4c6e:
+      text: 'Silent documents: use the house default `not_pooled` and cit'
+      evidence:
+      - entry: demo.race.pooling
+    f8b55dcd026d:
+      text: Usually unstated; a pooling rule is the exception.
+      evidence:
+      - entry: demo.race.pooling
+  disp.status.record:
+    28e711455541:
+      text: Discontinuation of treatment is not discontinuation from the
+      evidence:
+      - entry: disp.status.record
+    342acded1948:
+      text: 'Silent documents: use the house default `disposition_event` '
+      evidence:
+      - entry: disp.status.record
+    439a8c2c9332:
+      text: Status is COMPLETED only for the term COMPLETED; any other t
+      evidence:
+      - entry: disp.status.record
+    4f38906c4958:
+      text: '`disposition_event_by_subcategory`: separate records for end'
+      evidence:
+      - entry: disp.status.record
+    63d5f094e4a9:
+      text: The subcategory is compared exactly. Use the text the docume
+      evidence:
+      - entry: disp.status.record
+    6c2d23b0d57a:
+      text: 'SAP: section on subject disposition, and definitions of stud'
+      evidence:
+      - entry: disp.status.record
+    8a65822bb1c0:
+      text: '`disposition_event`: one completion or discontinuation form '
+      evidence:
+      - entry: disp.status.record
+    9e2f612614d9:
+      text: Protocol milestones such as informed consent or randomizatio
+      evidence:
+      - entry: disp.status.record
+    b54674589cac:
+      text: The choice of record is rarely spelled out; look for whether
+      evidence:
+      - entry: disp.status.record
+    e9018993958f:
+      text: 'Protocol: sections on completion, discontinuation of treatme'
+      evidence:
+      - entry: disp.status.record
+    eb05a9adf392:
+      text: The chosen record gives the end-of-study date and the status
+      evidence:
+      - entry: disp.status.record
+  pop.efficacy.rule:
+    524623e30635:
+      text: 'Silent documents: this entry has no house default. Do not gu'
+      evidence:
+      - entry: pop.efficacy.rule
+    56ef63c2cf1c:
+      text: 'Protocol: statistical section, "analysis populations".'
+      evidence:
+      - entry: pop.efficacy.rule
+    5916d8268c41:
+      text: 'SAP: section on analysis populations, under names such as ef'
+      evidence:
+      - entry: pop.efficacy.rule
+    85712aabee0c:
+      text: '"Completed the study" or "completed treatment" is a disposit'
+      evidence:
+      - entry: pop.efficacy.rule
+    917fa6b5be8f:
+      text: Baseline is a value on or before the treatment start date; p
+      evidence:
+      - entry: pop.efficacy.rule
+    94474bba280d:
+      text: Both alternatives start from the safety set. Sets built on p
+      evidence:
+      - entry: pop.efficacy.rule
+    c38b770f5244:
+      text: '`baseline_and_postbaseline`: "subjects with a baseline and a'
+      evidence:
+      - entry: pop.efficacy.rule
+    d9c9cb51b83f:
+      text: The answer fixes who is in the efficacy-evaluable set, a sub
+      evidence:
+      - entry: pop.efficacy.rule
+    e55e72e9b209:
+      text: '`attended_visit`: "subjects who attended the Week 8 visit", '
+      evidence:
+      - entry: pop.efficacy.rule
+    e930fb35d8fe:
+      text: 'The visit name is compared exactly with the collected visit '
+      evidence:
+      - entry: pop.efficacy.rule
+    f5f95d8b8d98:
+      text: 'The set has no standard definition, so it must be read from '
+      evidence:
+      - entry: pop.efficacy.rule
+  pop.randomized.rule:
+    15f69e656ce3:
+      text: '`all_randomized`: "all randomized subjects", "all subjects a'
+      evidence:
+      - entry: pop.randomized.rule
+    23511f1ff87a:
+      text: '"Randomized and received at least one dose" is a dosing cond'
+      evidence:
+      - entry: pop.randomized.rule
+    28baf5719abe:
+      text: 'SAP: section on analysis populations or analysis sets.'
+      evidence:
+      - entry: pop.randomized.rule
+    2fda0351ded7:
+      text: '`randomized_with_postbaseline`: "randomized subjects with at'
+      evidence:
+      - entry: pop.randomized.rule
+    3118bd1003cc:
+      text: 'Post-baseline means dated after the treatment start date. A '
+      evidence:
+      - entry: pop.randomized.rule
+    3be0ffbfef7b:
+      text: When the SAP defines both an all-randomized set and a narrow
+      evidence:
+      - entry: pop.randomized.rule
+    4ef09430f091:
+      text: 'Silent documents: use the house default `all_randomized` and'
+      evidence:
+      - entry: pop.randomized.rule
+    56ef63c2cf1c:
+      text: 'Protocol: statistical section, "analysis populations".'
+      evidence:
+      - entry: pop.randomized.rule
+    62b71189e430:
+      text: The answer fixes the subjects and the column counts of every
+      evidence:
+      - entry: pop.randomized.rule
+    dd9a615aefc5:
+      text: Almost always stated, under names such as ITT, FAS, randomiz
+      evidence:
+      - entry: pop.randomized.rule
+    dea3c245fd1a:
+      text: The second alternative needs a vital sign. If the required a
+      evidence:
+      - entry: pop.randomized.rule
+  pop.safety.grouping:
+    109c7c832536:
+      text: If protocol and SAP disagree, cite both passages; the SAP, a
+      evidence:
+      - entry: pop.safety.grouping
+    20106171037f:
+      text: '"As randomized" said of the efficacy or intent-to-treat anal'
+      evidence:
+      - entry: pop.safety.grouping
+    6f9c40997503:
+      text: 'SAP: general conventions on treatment groups; titles or foot'
+      evidence:
+      - entry: pop.safety.grouping
+    7a356d9757ef:
+      text: 'Protocol: statistical section, safety analyses. Often stated'
+      evidence:
+      - entry: pop.safety.grouping
+    840af0da0167:
+      text: 'Silent documents: use the house default `actual` and cite th'
+      evidence:
+      - entry: pop.safety.grouping
+    99d91d4bc980:
+      text: '`actual`: "as treated", "according to the treatment actually'
+      evidence:
+      - entry: pop.safety.grouping
+    9cbb2738e0c9:
+      text: '`planned`: "as randomized", "according to the randomized tre'
+      evidence:
+      - entry: pop.safety.grouping
+    9e53df66c94f:
+      text: 'This entry says which treatment is used, not how the actual '
+      evidence:
+      - entry: pop.safety.grouping
+    ad5fb8534b85:
+      text: 'SAP: section on analysis sets, usually the sentence after th'
+      evidence:
+      - entry: pop.safety.grouping
+    ae0176d6f59f:
+      text: A sentence that all analyses use the randomized treatment do
+      evidence:
+      - entry: pop.safety.grouping
+    ff8f786a6392:
+      text: The answer decides under which column a subject counts in ev
+      evidence:
+      - entry: pop.safety.grouping
+  pop.safety.rule:
+    28baf5719abe:
+      text: 'SAP: section on analysis populations or analysis sets.'
+      evidence:
+      - entry: pop.safety.rule
+    4b20a0a2947d:
+      text: Almost always stated; the wording is usually close to ICH E9
+      evidence:
+      - entry: pop.safety.rule
+    4f37a2c75822:
+      text: '`at_least_one_dose`: "all subjects who received at least one'
+      evidence:
+      - entry: pop.safety.rule
+    7042e6cc9efd:
+      text: '"Received a dose" means that the subject has a treatment sta'
+      evidence:
+      - entry: pop.safety.rule
+    7342a58b62aa:
+      text: The answer fixes the subjects and the column counts of every
+      evidence:
+      - entry: pop.safety.rule
+    802d7a0e3017:
+      text: 'Added conditions such as "and at least one post-dose safety '
+      evidence:
+      - entry: pop.safety.rule
+    87b452236c23:
+      text: '`randomized_and_dosed`: "all randomized subjects who receive'
+      evidence:
+      - entry: pop.safety.rule
+    8bc97985d97c:
+      text: The word "randomized" in the sentence is the whole differenc
+      evidence:
+      - entry: pop.safety.rule
+    b643f46b83eb:
+      text: 'Protocol: statistical section, definition of the safety popu'
+      evidence:
+      - entry: pop.safety.rule
+    c94091e8dcd5:
+      text: 'Silent documents: use the house default `at_least_one_dose` '
+      evidence:
+      - entry: pop.safety.rule
+    c996736b95ca:
+      text: Whether the set is grouped as treated or as randomized is `p
+      evidence:
+      - entry: pop.safety.rule
+  tfl.ae.socpt.counts:
+    07d2c558d59a:
+      text: '`subjects_and_events`: "number of subjects, percentage and n'
+      evidence:
+      - entry: tfl.ae.socpt.counts
+    504915bc0de2:
+      text: 'SAP table shells: the cell pattern and column sub-headers, s'
+      evidence:
+      - entry: tfl.ae.socpt.counts
+    5eac65e22f7d:
+      text: 'Silent documents: use the house default `subjects` and cite '
+      evidence:
+      - entry: tfl.ae.socpt.counts
+    8471988a75fe:
+      text: '"Incidence of adverse events" still means subjects. Only an '
+      evidence:
+      - entry: tfl.ae.socpt.counts
+    851d6e819edb:
+      text: '`subjects`: "number and percentage of subjects with at least'
+      evidence:
+      - entry: tfl.ae.socpt.counts
+    8c240c802674:
+      text: Under `subjects_and_events` the number of events follows the
+      evidence:
+      - entry: tfl.ae.socpt.counts
+    8dba0efe2b6d:
+      text: The answer decides whether each cell of the adverse event ta
+      evidence:
+      - entry: tfl.ae.socpt.counts
+    a5a2e758b2bb:
+      text: 'SAP: adverse event section ("number and percentage of subjec'
+      evidence:
+      - entry: tfl.ae.socpt.counts
+    b77658bf7b76:
+      text: A subject with several events of one term counts once as a s
+      evidence:
+      - entry: tfl.ae.socpt.counts
+    c3d08943ffbb:
+      text: 'Protocol: statistical section, in general words.'
+      evidence:
+      - entry: tfl.ae.socpt.counts
+    cdb04b5fb6a5:
+      text: A separate table of event counts or of exposure-adjusted rat
+      evidence:
+      - entry: tfl.ae.socpt.counts
+  tfl.ae.socpt.sort:
+    0125868625a1:
+      text: Frequency is the number of subjects, not of events; a tie is
+      evidence:
+      - entry: tfl.ae.socpt.sort
+    04158c53d218:
+      text: 'Mixed rules are common and match no alternative: organ class'
+      evidence:
+      - entry: tfl.ae.socpt.sort
+    15790ad6b7c5:
+      text: 'SAP: adverse event section or general conventions for tables'
+      evidence:
+      - entry: tfl.ae.socpt.sort
+    1dbcf4adf9e3:
+      text: '`descending_frequency_total`: "by decreasing frequency in th'
+      evidence:
+      - entry: tfl.ae.socpt.sort
+    26347c80e81d:
+      text: 'The answer fixes the order of the rows of the adverse event '
+      evidence:
+      - entry: tfl.ae.socpt.sort
+    29dcb442039a:
+      text: A fixed, internationally agreed order of organ classes is no
+      evidence:
+      - entry: tfl.ae.socpt.sort
+    52385a789eb3:
+      text: 'Silent documents: use the house default `alphabetical` and c'
+      evidence:
+      - entry: tfl.ae.socpt.sort
+    6352f0cb5ff7:
+      text: '`alphabetical`: "system organ classes and preferred terms in'
+      evidence:
+      - study: cdiscpilot01
+    a96a422d238d:
+      text: 'Protocol: never. Often stated, but the column that drives th'
+      evidence:
+      - entry: tfl.ae.socpt.sort
+    b2c9fb53ef6b:
+      text: '"By decreasing frequency" with no column named does not choo'
+      evidence:
+      - entry: tfl.ae.socpt.sort
+    ba41e682be07:
+      text: 'SAP table shells: a note under the adverse event table ("sor'
+      evidence:
+      - entry: tfl.ae.socpt.sort
+    e9fe0135d70c:
+      text: '`descending_frequency_highest_dose`: "by decreasing frequenc'
+      evidence:
+      - entry: tfl.ae.socpt.sort
+  tfl.ae.socpt.threshold:
+    0839063daa4d:
+      text: 'SAP table shells: the title of the table ("... in at least 5'
+      evidence:
+      - entry: tfl.ae.socpt.threshold
+    234e4eb9ddeb:
+      text: 'Silent documents: use the house default `none` and cite the '
+      evidence:
+      - entry: tfl.ae.socpt.threshold
+    33be58138dfd:
+      text: A system organ class is shown when one of its terms is shown
+      evidence:
+      - entry: tfl.ae.socpt.threshold
+    5129aa404f5a:
+      text: 'Protocol: never. The main table usually has no threshold.'
+      evidence:
+      - entry: tfl.ae.socpt.threshold
+    55886b776397:
+      text: '`min_percent_any_arm`: "preferred terms reported by at least'
+      evidence:
+      - entry: tfl.ae.socpt.threshold
+    70b713260611:
+      text: '`none`: "all treatment-emergent adverse events are summarize'
+      evidence:
+      - entry: tfl.ae.socpt.threshold
+    8a7dfe1b3bef:
+      text: 'The test is per arm, on the percentage at full precision: a '
+      evidence:
+      - entry: tfl.ae.socpt.threshold
+    b46c2105fd07:
+      text: '"At least 5%" includes 5. "More than 5%" does not, and match'
+      evidence:
+      - entry: tfl.ae.socpt.threshold
+    cb29db5fa851:
+      text: 'SAP: adverse event section, where the tables are described ('
+      evidence:
+      - entry: tfl.ae.socpt.threshold
+    ebf4465aabce:
+      text: Many SAPs plan a full table and a separate table of common e
+      evidence:
+      - entry: tfl.ae.socpt.threshold
+    f9d104269620:
+      text: The answer decides whether rare preferred terms are left out
+      evidence:
+      - entry: tfl.ae.socpt.threshold
+  tfl.ae.summary.rows:
+    57cfa22e4f57:
+      text: The answer fixes the rows of the adverse event summary (over
+      evidence:
+      - entry: tfl.ae.summary.rows
+    6343fea4f9bb:
+      text: 'SAP: adverse event section, the sentence or list that descri'
+      evidence:
+      - entry: tfl.ae.summary.rows
+    65a5031605c7:
+      text: 'SAP table shells: the row labels of the summary or overview '
+      evidence:
+      - entry: tfl.ae.summary.rows
+    6942fb8028a8:
+      text: '`standard_rows`: exactly these five rows in this order: any '
+      evidence:
+      - entry: tfl.ae.summary.rows
+    6e0fa21bef4b:
+      text: '"Leading to discontinuation" means that the action taken wit'
+      evidence:
+      - entry: tfl.ae.summary.rows
+    72f6f4c11a9d:
+      text: '`stated_rows`: another selection or another order of those f'
+      evidence:
+      - entry: tfl.ae.summary.rows
+    90871c89dbb2:
+      text: '"Fatal" is an event that resulted in death, not the number o'
+      evidence:
+      - entry: tfl.ae.summary.rows
+    c3d08943ffbb:
+      text: 'Protocol: statistical section, in general words.'
+      evidence:
+      - entry: tfl.ae.summary.rows
+    d3445bd2707e:
+      text: Only these five kinds can be rows. Severe events, serious re
+      evidence:
+      - entry: tfl.ae.summary.rows
+    e9b622217ed3:
+      text: The same five rows in another order are `stated_rows`, not `
+      evidence:
+      - entry: tfl.ae.summary.rows
+    fa38bc8ada91:
+      text: 'Silent documents: use the house default `standard_rows` and '
+      evidence:
+      - entry: tfl.ae.summary.rows
+  tfl.columns.arms:
+    211cd87713a7:
+      text: '`ascending_dose_placebo_first`: "placebo, then active doses '
+      evidence:
+      - entry: tfl.columns.arms
+    6f7d0ae06206:
+      text: An active comparator has no place in a dose order. If the st
+      evidence:
+      - entry: tfl.columns.arms
+    7df2fbc3efde:
+      text: The answer fixes the left-to-right order of the treatment co
+      evidence:
+      - entry: tfl.columns.arms
+    86e7254680b8:
+      text: 'Protocol: the order in which the study design section lists '
+      evidence:
+      - entry: tfl.columns.arms
+    8c3a9cbab8fb:
+      text: 'Silent documents: use the house default `ascending_dose_plac'
+      evidence:
+      - entry: tfl.columns.arms
+    8e314d4f9558:
+      text: Often shown only by the shells.
+      evidence:
+      - entry: tfl.columns.arms
+    b3115963203d:
+      text: When the protocol lists placebo first and the doses ascendin
+      evidence:
+      - entry: tfl.columns.arms
+    bb2784d182c9:
+      text: The total column is `tfl.columns.total`, not this entry.
+      evidence:
+      - entry: tfl.columns.arms
+    ddda7eef2d31:
+      text: '"Active treatment first, then placebo" is `protocol_order` o'
+      evidence:
+      - entry: tfl.columns.arms
+    e48f9a86bb95:
+      text: 'SAP: general conventions for tables ("treatment groups are d'
+      evidence:
+      - entry: tfl.columns.arms
+    ea96cd3b557f:
+      text: '`protocol_order`: "in the order of the treatment arms in the'
+      evidence:
+      - entry: tfl.columns.arms
+  tfl.columns.total:
+    0db6f5bec1e7:
+      text: 'Protocol: almost never.'
+      evidence:
+      - entry: tfl.columns.total
+    16b3f5d20cab:
+      text: A total column is the last column. If a shell puts it elsewh
+      evidence:
+      - entry: tfl.columns.total
+    3dfd0a6121da:
+      text: '`all_arms`: "a total column over all treatment groups", "ove'
+      evidence:
+      - entry: tfl.columns.total
+    5ff9a0ed355d:
+      text: A table with both a pooled active column and an overall colu
+      evidence:
+      - entry: tfl.columns.total
+    9927ca892a09:
+      text: 'The answer decides whether the table has a last column that '
+      evidence:
+      - entry: tfl.columns.total
+    a9af1634594b:
+      text: 'Silent documents: use the house default `all_arms` and cite '
+      evidence:
+      - entry: tfl.columns.total
+    b7fc83a09fe4:
+      text: '`active_arms`: "all active doses combined", "pooled active",'
+      evidence:
+      - entry: tfl.columns.total
+    d1f0519c55f1:
+      text: '`none`: "by treatment group" with no total in the shell, "no'
+      evidence:
+      - entry: tfl.columns.total
+    de581d964eb8:
+      text: 'SAP: general conventions for tables, the section of each ana'
+      evidence:
+      - entry: tfl.columns.total
+    e68761475487:
+      text: Often shown only by the shells, and often different for demo
+      evidence:
+      - entry: tfl.columns.total
+    e9ab3a7fe994:
+      text: 'One answer per table family: a total column in the demograph'
+      evidence:
+      - entry: tfl.columns.total
+    f3f4cee4d096:
+      text: '"Total" in a shell next to dose columns can mean all arms or'
+      evidence:
+      - entry: tfl.columns.total
+  tfl.decimals.rule:
+    084ccb40e9a8:
+      text: One number serves minimum and maximum; quartiles are shown a
+      evidence:
+      - entry: tfl.decimals.rule
+    0bc3c6ca7923:
+      text: 'SAP table shells: the cell patterns, such as xx.x for a mean'
+      evidence:
+      - entry: tfl.decimals.rule
+    125c3ac57a6d:
+      text: Shell patterns such as xx.x are sketches. Use them for `stat
+      evidence:
+      - entry: tfl.decimals.rule
+    22be034f8a8d:
+      text: 'Silent documents: use the house default `relative_to_data` a'
+      evidence:
+      - entry: tfl.decimals.rule
+    414c085590ba:
+      text: Under `relative_to_data` the decimals of the data are the la
+      evidence:
+      - entry: tfl.decimals.rule
+    7c2ae82fcfb3:
+      text: 'SAP: general conventions for tables ("descriptive statistics'
+      evidence:
+      - entry: tfl.decimals.rule
+    8c1c3b910895:
+      text: '`stated_decimals`: fixed numbers, such as "means are shown t'
+      evidence:
+      - entry: tfl.decimals.rule
+    b016d6bd6d6d:
+      text: 'Protocol: never.'
+      evidence:
+      - entry: tfl.decimals.rule
+    cfc9710a6f5c:
+      text: The answer fixes the decimals of the mean, standard deviatio
+      evidence:
+      - entry: tfl.decimals.rule
+    cfd737fc2261:
+      text: '`relative_to_data`: "mean and median to one more decimal pla'
+      evidence:
+      - entry: tfl.decimals.rule
+    ee4823c55ac2:
+      text: A relative rule with other offsets (for example the standard
+      evidence:
+      - entry: tfl.decimals.rule
+  tfl.demog.rows:
+    1ccd0f22cbef:
+      text: 'Race is the row RACEGR1 whether or not small categories are '
+      evidence:
+      - entry: tfl.demog.rows
+    3a277497df30:
+      text: 'The list fixes the rows of the demographics table and their '
+      evidence:
+      - entry: tfl.demog.rows
+    55cc64b3a0e7:
+      text: Only the eight characteristics above can be rows. Others (co
+      evidence:
+      - entry: tfl.demog.rows
+    72cda2e95e94:
+      text: '`stated_list`: "the following will be summarized: age, sex, '
+      evidence:
+      - entry: tfl.demog.rows
+    9cfd7798c81e:
+      text: 'SAP table shells: the row labels of the demographics table, '
+      evidence:
+      - entry: tfl.demog.rows
+    a4f07a1a522e:
+      text: 'Protocol: statistical section, in general words ("age, sex, '
+      evidence:
+      - entry: tfl.demog.rows
+    bbd36ffa0353:
+      text: 'Silent documents, or only "demographics will be summarized":'
+      evidence:
+      - entry: tfl.demog.rows
+    c90d3648b919:
+      text: 'SAP: section on demographics and baseline characteristics, u'
+      evidence:
+      - entry: tfl.demog.rows
+    c9cec6f914bc:
+      text: Age and age group are two rows. "Age (years)" with descripti
+      evidence:
+      - entry: tfl.demog.rows
+    e10d962496b4:
+      text: Take the order from the shell if there is one, otherwise fro
+      evidence:
+      - entry: tfl.demog.rows
+  tfl.demog.stats:
+    0614eff8b19f:
+      text: 'Protocol: statistical section, sometimes in the same words. '
+      evidence:
+      - entry: tfl.demog.stats
+    4d2e32abbf10:
+      text: 'SAP table shells: the statistic labels under a continuous ro'
+      evidence:
+      - entry: tfl.demog.stats
+    536cb85c90c6:
+      text: '`with_quartiles`: the same list with "first and third quarti'
+      evidence:
+      - entry: tfl.demog.stats
+    5d7a3da749ac:
+      text: This entry is for the demographics table only; it does not d
+      evidence:
+      - entry: tfl.demog.stats
+    6fa311676efc:
+      text: 'SAP: general conventions ("continuous variables are summariz'
+      evidence:
+      - entry: tfl.demog.stats
+    7bcd21f997ae:
+      text: A general convention applies to the demographics table unles
+      evidence:
+      - entry: tfl.demog.stats
+    a4ce2b91307f:
+      text: 'Silent documents: use the house default `n_mean_sd_median_mi'
+      evidence:
+      - entry: tfl.demog.stats
+    aed9b6c588c9:
+      text: '`n_mean_sd_median_min_max`: "n, mean, standard deviation, me'
+      evidence:
+      - entry: tfl.demog.stats
+    c59691a0439c:
+      text: The answer decides whether continuous rows of the demographi
+      evidence:
+      - entry: tfl.demog.stats
+    c93d2978ac24:
+      text: Other sets (with standard error, coefficient of variation, g
+      evidence:
+      - entry: tfl.demog.stats
+    e54a0a96bbc7:
+      text: '"Range" means minimum and maximum. "Interquartile range" sel'
+      evidence:
+      - entry: tfl.demog.stats
+  tfl.denominator:
+    0682773ffa73:
+      text: '`subjects_with_data`: "percentages are based on the number o'
+      evidence:
+      - entry: tfl.denominator
+    0db6f5bec1e7:
+      text: 'Protocol: almost never.'
+      evidence:
+      - entry: tfl.denominator
+    4d23d60c62c0:
+      text: 'SAP: general conventions for tables ("percentages are based '
+      evidence:
+      - entry: tfl.denominator
+    7e218243d9f7:
+      text: 'Silent documents: use the house default `analysis_set_per_co'
+      evidence:
+      - entry: tfl.denominator
+    7f0ee68406e0:
+      text: A "Missing" row in the shell does not decide it. Use a state
+      evidence:
+      - entry: tfl.denominator
+    804c0aecbc12:
+      text: 'Capital N against small n: by common usage N is the column t'
+      evidence:
+      - entry: tfl.denominator
+    8e16491da7e0:
+      text: A convention written for adverse event tables (percent of su
+      evidence:
+      - entry: tfl.denominator
+    9e5c9168ba45:
+      text: 'The answer changes every percentage of a categorical row of '
+      evidence:
+      - entry: tfl.denominator
+    b4e57d7873c0:
+      text: '`analysis_set_per_column`: "percentages are based on the num'
+      evidence:
+      - entry: tfl.denominator
+    cdb96854a78a:
+      text: Frequently stated once for all tables, sometimes not at all.
+      evidence:
+      - entry: tfl.denominator
+  tfl.output.include:
+    '159643638137':
+      text: Answer each table family on its own; one can be included and
+      evidence:
+      - entry: tfl.output.include
+    15acbffb97bd:
+      text: Match by content, not by title. An "overview of adverse even
+      evidence:
+      - entry: tfl.output.include
+    1afdd750d100:
+      text: Absence from a list counts only when the list is clearly com
+      evidence:
+      - entry: tfl.output.include
+    5365853304c3:
+      text: A listing or a figure of the same data is not the table.
+      evidence:
+      - entry: tfl.output.include
+    5ae50163f965:
+      text: 'SAP: the sections on demographics, adverse events and vital '
+      evidence:
+      - entry: tfl.output.include
+    886219e0874e:
+      text: 'The answer is given once per table family: the demographics '
+      evidence:
+      - entry: tfl.output.include
+    9bc98afba332:
+      text: '`included`: the output has a title in the list of planned ta'
+      evidence:
+      - entry: tfl.output.include
+    cccdd276e6b4:
+      text: 'Silent documents: use the house default `included` and cite '
+      evidence:
+      - entry: tfl.output.include
+    ce69824cd091:
+      text: '`not_included`: the text says the item is listed only ("vita'
+      evidence:
+      - entry: tfl.output.include
+    e26596cf6017:
+      text: 'SAP: list of planned tables, listings and figures, or the co'
+      evidence:
+      - entry: tfl.output.include
+    e9f17ab715f1:
+      text: 'Protocol: statistical section, in general words only.'
+      evidence:
+      - entry: tfl.output.include
+  tfl.percent.format:
+    04f4d020ae6b:
+      text: 'The answer decides what a cell with a count of zero shows: t'
+      evidence:
+      - entry: tfl.percent.format
+    2106761f7284:
+      text: '"One decimal place" alone does not say what happens at zero.'
+      evidence:
+      - entry: tfl.percent.format
+    2f0b3941dbc8:
+      text: 'Silent documents: use the house default `one_decimal_zero_bl'
+      evidence:
+      - entry: tfl.percent.format
+    3477f23c5b02:
+      text: Both alternatives have one decimal. A SAP that asks for whol
+      evidence:
+      - entry: tfl.percent.format
+    7efc11595679:
+      text: 'SAP: general conventions for tables and the notes to the tab'
+      evidence:
+      - entry: tfl.percent.format
+    b016d6bd6d6d:
+      text: 'Protocol: never.'
+      evidence:
+      - entry: tfl.percent.format
+    c7edfbbe3e5e:
+      text: '`one_decimal_always`: "percentages are shown to one decimal '
+      evidence:
+      - entry: tfl.percent.format
+    d04c3fb514c6:
+      text: 'A shell is a layout sketch: "xx (xx.x)" in every cell does n'
+      evidence:
+      - entry: tfl.percent.format
+    d642c24c6cfc:
+      text: '`one_decimal_zero_blank`: "percentages are shown to one deci'
+      evidence:
+      - entry: tfl.percent.format
+    e0e43be92ce8:
+      text: Often unstated, or visible only in the layout of a shell.
+      evidence:
+      - entry: tfl.percent.format
+    e32af93fe255:
+      text: Special displays such as "<0.1" for small percentages, or "1
+      evidence:
+      - entry: tfl.percent.format
+  tfl.population:
+    093f05d92da5:
+      text: Map the name through the SAP's own definitions, not by the n
+      evidence:
+      - entry: tfl.population
+    22bcae843d52:
+      text: Usually stated for safety tables; for demographics it varies
+      evidence:
+      - entry: tfl.population
+    291c5430f0d7:
+      text: If a shell subtitle and the SAP text disagree, cite both pas
+      evidence:
+      - entry: tfl.population
+    2de1241cb535:
+      text: 'SAP: the section of each analysis ("demographics will be sum'
+      evidence:
+      - entry: tfl.population
+    4c527b1ec2ff:
+      text: Demographics are often shown on several sets. Take the set o
+      evidence:
+      - entry: tfl.population
+    647a4cc79b4a:
+      text: '"All enrolled" or "all screened" subjects match no alternati'
+      evidence:
+      - entry: tfl.population
+    7423c6646a05:
+      text: 'Silent documents: the house default depends on the table fam'
+      evidence:
+      - entry: tfl.population
+    91f0fe0157ea:
+      text: '`safety`: "safety population", "safety analysis set", "all t'
+      evidence:
+      - entry: tfl.population
+    ae497bc87d1a:
+      text: '`randomized`: "intent-to-treat population", "full analysis s'
+      evidence:
+      - entry: tfl.population
+    c3d08943ffbb:
+      text: 'Protocol: statistical section, in general words.'
+      evidence:
+      - entry: tfl.population
+    ead6d6a410bf:
+      text: '`efficacy`: "efficacy-evaluable set", "evaluable population"'
+      evidence:
+      - entry: tfl.population
+    f0fb98786328:
+      text: The analysis set fixes which subjects the table counts and t
+      evidence:
+      - entry: tfl.population
+  tfl.pvalue.format:
+    '718061538863':
+      text: When treatments are not compared (`tfl.tests.include`) there
+      evidence:
+      - entry: tfl.pvalue.format
+    7b1cfd053625:
+      text: '`four_decimals`: "p-values are reported to four decimal plac'
+      evidence:
+      - entry: tfl.pvalue.format
+    8ba160fefd60:
+      text: Conventions for large p-values (">0.999") and for marks of s
+      evidence:
+      - entry: tfl.pvalue.format
+    9273b1d9a747:
+      text: '`three_decimals`: "p-values are reported to three decimal pl'
+      evidence:
+      - entry: tfl.pvalue.format
+    adf2a8f819ad:
+      text: Decimals and lower limit go together in each alternative. Fo
+      evidence:
+      - entry: tfl.pvalue.format
+    b016d6bd6d6d:
+      text: 'Protocol: never.'
+      evidence:
+      - entry: tfl.pvalue.format
+    b2a608aa260f:
+      text: 'Silent documents: use the house default `three_decimals` and'
+      evidence:
+      - entry: tfl.pvalue.format
+    bcc45c619192:
+      text: A convention stated for all p-values of the study covers the
+      evidence:
+      - entry: tfl.pvalue.format
+    c2218c3e780e:
+      text: 'SAP: general conventions for tables ("p-values are presented'
+      evidence:
+      - entry: tfl.pvalue.format
+    c5dd2385d010:
+      text: 'SAP table shells: the pattern of the p-value column, such as'
+      evidence:
+      - entry: tfl.pvalue.format
+    e437aac9ce48:
+      text: The answer fixes the decimals of the p-value column of the d
+      evidence:
+      - entry: tfl.pvalue.format
+  tfl.quantile.definition:
+    122a08442fd4:
+      text: Other definitions (SAS definitions 1 to 4, other R types) ma
+      evidence:
+      - entry: tfl.quantile.definition
+    1cc639c95f29:
+      text: 'Naming the software is not naming the definition. "Analyses '
+      evidence:
+      - entry: tfl.quantile.definition
+    3f461dd0a3bb:
+      text: The definition changes the first and third quartile of small
+      evidence:
+      - entry: tfl.quantile.definition
+    45c8efa54840:
+      text: 'Silent documents: use the house default `sas5` and cite the '
+      evidence:
+      - entry: tfl.quantile.definition
+    46dda1f32d1a:
+      text: 'The median is the same under both alternatives; they differ '
+      evidence:
+      - entry: tfl.quantile.definition
+    ac0a3ed57f9f:
+      text: Almost always unstated; at most the software and its version
+      evidence:
+      - entry: tfl.quantile.definition
+    afaff8249ab1:
+      text: '`sas5`: "SAS default percentile definition", "definition 5",'
+      evidence:
+      - entry: tfl.quantile.definition
+    b016d6bd6d6d:
+      text: 'Protocol: never.'
+      evidence:
+      - entry: tfl.quantile.definition
+    c1e11e6a09f0:
+      text: 'SAP: general conventions, the section on statistical softwar'
+      evidence:
+      - entry: tfl.quantile.definition
+    c6e5ab316ee9:
+      text: '`r7`: "R default quantile type", "type 7", "linear interpola'
+      evidence:
+      - entry: tfl.quantile.definition
+  tfl.rounding.rule:
+    1e1e15f5d161:
+      text: The rule changes a displayed mean, percentage or other stati
+      evidence:
+      - entry: tfl.rounding.rule
+    2ea36db16978:
+      text: A number is rounded once, from full precision to the display
+      evidence:
+      - entry: tfl.rounding.rule
+    '307109954114':
+      text: '`half_even`: "round half to even", "banker''s rounding", "a f'
+      evidence:
+      - entry: tfl.rounding.rule
+    31490fd6e797:
+      text: Almost always unstated; "rounded to one decimal" says how fa
+      evidence:
+      - entry: tfl.rounding.rule
+    5494f295e88f:
+      text: Truncation ("values are cut to one decimal") matches no alte
+      evidence:
+      - entry: tfl.rounding.rule
+    674ca5fd58bb:
+      text: 'SAP: general conventions for tables or for numerical precisi'
+      evidence:
+      - entry: tfl.rounding.rule
+    7edfca279dc3:
+      text: For positive numbers "round half up" and half away from zero
+      evidence:
+      - entry: tfl.rounding.rule
+    a5f501bece13:
+      text: '`half_away_from_zero`: "conventional rounding", "a final 5 i'
+      evidence:
+      - entry: tfl.rounding.rule
+    b016d6bd6d6d:
+      text: 'Protocol: never.'
+      evidence:
+      - entry: tfl.rounding.rule
+    df5d0af69b36:
+      text: 'Silent documents: use the house default `half_away_from_zero'
+      evidence:
+      - entry: tfl.rounding.rule
+    e5ff32b56b70:
+      text: The number of decimals is not decided here (`tfl.decimals.ru
+      evidence:
+      - entry: tfl.rounding.rule
+  tfl.tests.include:
+    175205a27ec7:
+      text: '"Chi-square test, or Fisher''s exact test when expected count'
+      evidence:
+      - entry: tfl.tests.include
+    234e4eb9ddeb:
+      text: 'Silent documents: use the house default `none` and cite the '
+      evidence:
+      - entry: tfl.tests.include
+    4ccdc9f2fd57:
+      text: A stratified test for categorical data is not the chi-square
+      evidence:
+      - entry: tfl.tests.include
+    5fbd72e39aa7:
+      text: 'SAP: section on demographics and baseline characteristics; f'
+      evidence:
+      - entry: tfl.tests.include
+    65b88f176433:
+      text: '`anova_fisher`: "analysis of variance for continuous variabl'
+      evidence:
+      - entry: tfl.tests.include
+    7f9500c8a378:
+      text: Tests named for efficacy endpoints do not say that demograph
+      evidence:
+      - entry: tfl.tests.include
+    8721bd489353:
+      text: The answer decides whether the demographics table has a p-va
+      evidence:
+      - entry: tfl.tests.include
+    89bfa6637857:
+      text: '`anova_chisq`: "continuous variables are compared by analysi'
+      evidence:
+      - entry: tfl.tests.include
+    d186786233d8:
+      text: The analysis of variance is one-way, with treatment as the o
+      evidence:
+      - entry: tfl.tests.include
+    deb9332101f1:
+      text: 'Protocol: statistical section, baseline comparability, if me'
+      evidence:
+      - entry: tfl.tests.include
+    f65c7b9c86e0:
+      text: '`none`: "no statistical testing of baseline characteristics"'
+      evidence:
+      - entry: tfl.tests.include
+    f9c83aab2246:
+      text: Many SAPs say outright that no formal comparison of baseline
+      evidence:
+      - entry: tfl.tests.include
+  tfl.vs.layout:
+    170c0618df40:
+      text: 'SAP table shells: the layout of the vital signs table is the'
+      evidence:
+      - entry: tfl.vs.layout
+    3ecba3ebafce:
+      text: 'Silent documents: use the house default `side_by_side` and c'
+      evidence:
+      - entry: tfl.vs.layout
+    582b424ed7d2:
+      text: 'Protocol: never. The text alone rarely settles it.'
+      evidence:
+      - entry: tfl.vs.layout
+    589c45f4ef7c:
+      text: '`side_by_side`: a shell with "Observed" and "Change from bas'
+      evidence:
+      - entry: tfl.vs.layout
+    5edc0444db5f:
+      text: '`stacked`: a shell with a block of observed values followed '
+      evidence:
+      - entry: tfl.vs.layout
+    7c595bc368ff:
+      text: 'Change from baseline is shown for post-baseline visits only '
+      evidence:
+      - entry: tfl.vs.layout
+    8e516445b726:
+      text: 'SAP: vital signs section ("observed values and changes from '
+      evidence:
+      - entry: tfl.vs.layout
+    b1c14f868b16:
+      text: The answer fixes the arrangement of the vital signs table by
+      evidence:
+      - entry: tfl.vs.layout
+    d06d17dc3b97:
+      text: Two separate tables, one of observed values and one of chang
+      evidence:
+      - entry: tfl.vs.layout
+    d5f7dd7b8a35:
+      text: '"Observed values and changes from baseline will be summarize'
+      evidence:
+      - entry: tfl.vs.layout
+  tfl.vs.scope:
+    0600f9747f90:
+      text: Baseline and End of Treatment are analysis visits and must b
+      evidence:
+      - entry: tfl.vs.scope
+    2abb871761dd:
+      text: 'Protocol: schedule of assessments (when vital signs are meas'
+      evidence:
+      - entry: tfl.vs.scope
+    3f0138f54d86:
+      text: The schedule of assessments says when vital signs are collec
+      evidence:
+      - entry: tfl.vs.scope
+    5315989f884b:
+      text: 'Visit names must equal the analysis visit names: those of th'
+      evidence:
+      - entry: tfl.vs.scope
+    5a9d3a2ecdc1:
+      text: 'Silent documents: this entry has no house default. Do not gu'
+      evidence:
+      - entry: tfl.vs.scope
+    8dc1288a1c55:
+      text: '"All vital signs" or "each visit" with no names leaves the s'
+      evidence:
+      - entry: tfl.vs.scope
+    9c4028b20100:
+      text: 'SAP: vital signs section ("the following vital signs will be'
+      evidence:
+      - entry: tfl.vs.scope
+    a024fc8b2fa9:
+      text: 'SAP table shells: parameter headings and visit rows of the v'
+      evidence:
+      - entry: tfl.vs.scope
+    aa07a7ddc8cf:
+      text: '`stated_lists`: a sentence or shell that names the measureme'
+      evidence:
+      - entry: tfl.vs.scope
+    dd37de298ae9:
+      text: 'The two lists fix the parameters and the analysis visits of '
+      evidence:
+      - entry: tfl.vs.scope
+  trt.actual.source:
+    0ea0528cd4b0:
+      text: '"As treated" alone answers `pop.safety.grouping` (group by a'
+      evidence:
+      - entry: trt.actual.source
+    2916e3d90b2c:
+      text: '`first_ex_treatment`: "the first treatment received", "the t'
+      evidence:
+      - entry: trt.actual.source
+    2eb960056a70:
+      text: '"First" in `first_ex_treatment` is the exposure record with '
+      evidence:
+      - entry: trt.actual.source
+    5dc93d3c942b:
+      text: '`same_as_planned`: "actual treatment is set equal to planned'
+      evidence:
+      - entry: trt.actual.source
+    a59133c41936:
+      text: '"As randomized" said of the efficacy analyses only does not '
+      evidence:
+      - entry: trt.actual.source
+    b15adeb47164:
+      text: Rules such as "the treatment received for most of the study"
+      evidence:
+      - entry: trt.actual.source
+    b643f46b83eb:
+      text: 'Protocol: statistical section, definition of the safety popu'
+      evidence:
+      - entry: trt.actual.source
+    bd59e4ada05c:
+      text: '`dm_actarm`: "actual treatment arm", "the treatment the subj'
+      evidence:
+      - entry: trt.actual.source
+    cc2cd1d6cd3f:
+      text: 'SAP: section on analysis sets ("analyzed according to the tr'
+      evidence:
+      - entry: trt.actual.source
+    cf05616ccde9:
+      text: 'Silent documents: use the house default `dm_actarm` and cite'
+      evidence:
+      - entry: trt.actual.source
+    eee0fabe244b:
+      text: Often only "as treated" is written, with no rule for how the
+      evidence:
+      - entry: trt.actual.source
+    f8c5dc7a6c60:
+      text: The answer fixes the treatment a subject counts under whenev
+      evidence:
+      - entry: trt.actual.source
+  trt.date.imputation:
+    03a548c9e20b:
+      text: A rule written for adverse event or medication dates does no
+      evidence:
+      - entry: trt.date.imputation
+    0db6f5bec1e7:
+      text: 'Protocol: almost never.'
+      evidence:
+      - entry: trt.date.imputation
+    1623eb9d12b8:
+      text: The answer decides whether a dosing date collected without a
+      evidence:
+      - entry: trt.date.imputation
+    20d56fa8fab7:
+      text: '`first_day_of_month`: "a missing day is set to the first day'
+      evidence:
+      - entry: trt.date.imputation
+    3ba674033821:
+      text: A general sentence such as "partial dates are imputed conser
+      evidence:
+      - entry: trt.date.imputation
+    41f964ecb93e:
+      text: Many SAPs cover only adverse event and concomitant medicatio
+      evidence:
+      - entry: trt.date.imputation
+    aa12b2465446:
+      text: 'The entry has one rule for start and end dates alike. A SAP '
+      evidence:
+      - entry: trt.date.imputation
+    ac378f03a947:
+      text: 'Silent documents: use the house default `not_completed` and '
+      evidence:
+      - entry: trt.date.imputation
+    b3af55973492:
+      text: Under `first_day_of_month` a date with an unknown month is s
+      evidence:
+      - entry: trt.date.imputation
+    bcbc927a2ac6:
+      text: '`not_completed`: "dosing dates will not be imputed", "incomp'
+      evidence:
+      - entry: trt.date.imputation
+    c66a2ce3eaad:
+      text: 'SAP: section on missing or partial dates, or on data handlin'
+      evidence:
+      - entry: trt.date.imputation
+  trt.end.source:
+    0171a3b6b019:
+      text: 'Protocol: definitions of end of treatment; rarely more preci'
+      evidence:
+      - entry: trt.end.source
+    28bba96f0af2:
+      text: 'The treatment end date bounds the duration of exposure, the '
+      evidence:
+      - entry: trt.end.source
+    3f9c31c0821d:
+      text: 'SAP: section on missing dates, for a fallback when the last '
+      evidence:
+      - entry: trt.end.source
+    513a68932ffb:
+      text: '`last_ex_start_date`: "start date of the last dosing record"'
+      evidence:
+      - entry: trt.end.source
+    642ac60a8a98:
+      text: 'SAP: general definitions ("date of last dose") and the secti'
+      evidence:
+      - entry: trt.end.source
+    73a27d783fdb:
+      text: 'Only exposure records with a dose count (a dose above zero, '
+      evidence:
+      - entry: trt.end.source
+    77575fae72a5:
+      text: The date of an "end of treatment visit" is a visit date, not
+      evidence:
+      - entry: trt.end.source
+    b0f4083ee3ff:
+      text: With one record per dose, start and end date agree; the firs
+      evidence:
+      - entry: trt.end.source
+    b955e7a78cc1:
+      text: A fallback to the last visit, the last contact or a data cut
+      evidence:
+      - entry: trt.end.source
+    c71d313a915a:
+      text: 'Silent documents: use the house default `last_ex_end_date` a'
+      evidence:
+      - entry: trt.end.source
+    e026716653f1:
+      text: '`last_ex_end_date`: "date of last dose", "date of last admin'
+      evidence:
+      - entry: trt.end.source
+    f110a9557f15:
+      text: '`ds_date_when_ex_missing`: a fallback sentence such as "if t'
+      evidence:
+      - entry: trt.end.source
+  trt.planned.source:
+    02bf1afd3387:
+      text: Choose `dm_armcd_map` only when the text gives both codes an
+      evidence:
+      - entry: trt.planned.source
+    '154449294816':
+      text: '`dm_armcd_map`: an explicit list or table that pairs arm cod'
+      evidence:
+      - entry: trt.planned.source
+    2e62bee67485:
+      text: '`dm_arm`: "planned treatment is the arm assigned at randomiz'
+      evidence:
+      - entry: trt.planned.source
+    360ead470dbe:
+      text: Under the map a code that is not listed gives no planned tre
+      evidence:
+      - entry: trt.planned.source
+    44a1ca379d96:
+      text: 'Protocol: study design and treatment arms, randomization sec'
+      evidence:
+      - entry: trt.planned.source
+    867e4d8d77bd:
+      text: 'Often unstated: documents name the arms in prose and do not '
+      evidence:
+      - entry: trt.planned.source
+    87cf9c11210c:
+      text: Pooled groups such as "all active" or "total" are columns (`
+      evidence:
+      - entry: trt.planned.source
+    e3ec7375333a:
+      text: The answer fixes the planned treatment label of each subject
+      evidence:
+      - entry: trt.planned.source
+    ee387aef4adb:
+      text: 'Silent documents: use the house default `dm_arm` and cite th'
+      evidence:
+      - entry: trt.planned.source
+    fa79e439571d:
+      text: 'SAP: section on treatment groups or display conventions; col'
+      evidence:
+      - entry: trt.planned.source
+  trt.start.source:
+    1925b8542e03:
+      text: The treatment start date anchors study days, baseline, post-
+      evidence:
+      - entry: trt.start.source
+    30eb9ccce55e:
+      text: '`first_ex_with_dose`: "date of the first dose of study treat'
+      evidence:
+      - entry: trt.start.source
+    47ec0fbdf028:
+      text: '`dm_rfxstdtc`: "date of first exposure as recorded in demogr'
+      evidence:
+      - entry: trt.start.source
+    6bae21b6d3c7:
+      text: Plain "first dose" means `first_ex_with_dose`. Choose `first
+      evidence:
+      - entry: trt.start.source
+    733c86c1bd38:
+      text: 'SAP: general definitions ("date of first dose", "treatment s'
+      evidence:
+      - entry: trt.start.source
+    7483b83bf75f:
+      text: Usually only "date of first dose of study treatment" is writ
+      evidence:
+      - entry: trt.start.source
+    8f8b3d566162:
+      text: 'Protocol: study treatment administration; schedule of assess'
+      evidence:
+      - entry: trt.start.source
+    934169d10760:
+      text: This entry gives a date. Comparisons with the time of the fi
+      evidence:
+      - entry: trt.start.source
+    9edae20b4f32:
+      text: Under `first_ex_with_dose` a placebo record with a dose of z
+      evidence:
+      - entry: trt.start.source
+    a74bcead8c23:
+      text: '`first_ex_record`: "earliest dosing record", "start date of '
+      evidence:
+      - entry: trt.start.source
+    ec89c8942bb6:
+      text: 'RFXSTDTC (first exposure) is not RFSTDTC (reference start). '
+      evidence:
+      - entry: trt.start.source
+    ef30d079d56a:
+      text: 'Silent documents: use the house default `first_ex_with_dose`'
+      evidence:
+      - entry: trt.start.source
+removed: {}

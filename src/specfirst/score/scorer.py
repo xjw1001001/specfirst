@@ -71,6 +71,10 @@ class Case:
     # The features of the study's design: a house default may depend on them (ADR-020,
     # `pop.safety.rule` of open-default@2). None: no default by design is taken.
     features: dict[str, bool] | None = None
+    # The split of a generated kit, and the units for which the seen list has it (issue
+    # #37, specfirst.gen.splits). None: no generated kit (the hand-made study, the pilot).
+    split: str | None = None
+    seen: tuple[str, ...] = ()
     # Which output each output of gold is (output ID -> variant; issue #38, ADR-033), as
     # the kit of the case states it. None: each output the gold decisions plan is the one
     # output of its table family.
@@ -106,6 +110,9 @@ class Result:
     # Per dataset, when asked (`run(..., layers=True)`): ADaM's shares by layer and the
     # results' share (specfirst.score.layers.score; ADR-046, decisions 1 to 3).
     layers: dict[str, dict] = field(default_factory=dict)
+    # The case's split and the units it is seen for (issue #37): the column `seen`.
+    split: str | None = None
+    seen: tuple[str, ...] = ()
 
     @property
     def perfect(self) -> bool:
@@ -247,7 +254,7 @@ def run(machine: Machine, case: Case, candidate: list[dict], arm: str = "R",
         else:
             silent.append(item.key)
     return Result(case.id, arm, case.stage, read, builds, owners, axes, silent, behind,
-                  dict(sorted(waiting.items())), shares)
+                  dict(sorted(waiting.items())), shares, split=case.split, seen=case.seen)
 
 
 def gold_binds(machine: Machine, case: Case) -> dict[Key, list[str]]:

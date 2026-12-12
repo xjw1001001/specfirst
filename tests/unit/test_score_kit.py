@@ -361,6 +361,28 @@ def test_the_sweep_fails_on_a_scorer_that_is_wrong(machine, kit, monkeypatch):
                for problem in swept.problems)
 
 
+def test_a_score_line_of_a_unit_says_whether_its_kit_is_seen(machine, kit, tmp_path):
+    """Issue #37, item 5: kit 7 is a dev kit; with the seen list holding it for one unit,
+    that unit's line says 1 of 1 seen and the others 0 of 1 (ADR-041)."""
+    assert kit.manifest["split"] == "dev"
+    (tmp_path / "kits").mkdir()
+    (tmp_path / "kits/seen.yaml").write_text(
+        "format: 1\nseen:\n"
+        f"- kit: {kit.manifest['seed_sha256']}\n  split: dev\n  unit: tfl-ae-summary\n"
+        "  by: person\n  read: transcript\n  date: '2026-12-08'\n", encoding="ascii")
+    blind = kits.case(kit, machine.catalog)
+    case = kits.case(kit, machine.catalog, seen_root=tmp_path)
+    assert (blind.split, blind.seen) == ("dev", ())
+    assert (case.split, case.seen) == ("dev", ("tfl-ae-summary",))
+    lines = report.lines(scorer.control(machine, case))
+    units = lines[lines.index(next(line for line in lines if "by unit:" in line)) + 1:]
+    rows = {line.split()[0]: line.split()[-3:] for line in units[:len(kit.units)]}
+    assert rows["tfl-ae-summary"] == ["1", "of", "1"]
+    assert all(rows[unit] == ["0", "of", "1"] for unit in kit.units if unit != "tfl-ae-summary")
+    assert report.seen_cell("mod-treatment", "train", ()) == "train"
+    assert report.seen_cell("mod-treatment", None, ()) == "-"
+
+
 def test_a_wrong_value_of_an_unseparated_decision_is_compared_by_value(machine, kit):
     """ADR-007, the owner's answer on decision 6: where the matrix of a kit says
     `unseparated`, the scorer compares decision values and reports the decision apart."""

@@ -1071,7 +1071,8 @@ Where it stands (read-1e, issue #52):
   sealed, task_folder, tools, unpriced; the purpose probe; the API
   reader's 22 kinds); `no_record` is the one kind no record gives. `keys`
   is planted through a record now, as well as through `score_reasons`.
-  read-1e's lessons 180 to 183 are 183 to 186.
+  read-1e's lessons 180 to 183 are 191 to 194 (after main's 180 to 182
+  and exam's 183 to 190).
 - A live round stays held: it needs K28, K29 and K30 of read-3a's review
   on main, read-3's next change.
 - The clean-clone gate of read-1e passed on 8016f2b, the final commit of
@@ -1094,7 +1095,7 @@ What exists:
   From read-1e: per dataset of a line, ADaM by layer (`adam`), the results
   (`ard`), the parts, verdicts and plan of ADR-033; `conditions.path`, the
   units on the path of the unit's gold cells with their hashes, read from
-  each kit's gold/spec/compile.json (lesson 185); a run holding another
+  each kit's gold/spec/compile.json (lesson 193); a run holding another
   hash of a unit on the path is `not_current`; `specfirst round show`;
   `round record --ledger` and `specfirst.score.roundledger` (decision 8).
   A run whose reason for no score is no kind of `rounds.FAILURES` refuses
@@ -1151,7 +1152,7 @@ Left open, for whoever takes them up:
   through an ADR; the content check's plants hold both.
 - `adam.core` is null until a CORE pin with ADaMIG rules (ADR-006).
 - site: `progressgate._round` builds round@0 records for its page tests;
-  a train round's `kit_sets` is null (fixed in read-1e, lesson 184).
+  a train round's `kit_sets` is null (fixed in read-1e, lesson 192).
 - For the read track, not fixed here: `canary.Canaries.find` misses a string
   that is a canary piece alone when the piece begins or ends with a blank
   (lesson 122); the round check has its own matcher.
