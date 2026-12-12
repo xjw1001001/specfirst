@@ -590,7 +590,8 @@ slot 2:
 repo-1's output is its planted defect (another SHA-256 of
 standard/methods/registry.json in the fetch folder: seen, refused).
 
-The gate exam-2 (its log: docs/reports/exam-2.gate.log):
+The gate exam-2 (its log of `9821779` is docs/reports/exam-2.gate.log at
+`ebac2bc`):
 
 ```text
 PASS  environment          0.5 s
@@ -624,7 +625,41 @@ sealed round with `exam: FAILED (RoundError)`, and so "second sealed exam
 NOT REFUSED". The clean clone, where no commit moves HEAD during the
 run, writes and keeps the four sealed records: the probe's failure was
 the author's commit made during its record step (the round record's
-conditions name the checkout's commit, ADR-039).
+conditions name the checkout's commit, ADR-039; lesson 187).
+
+### The merge of main `6a68fdf` and its gates
+
+`a4951d0` merges main `6a68fdf` (read-3a's amendment K11 to K14, ops-1
+K2, the base session's SME-90) without a conflict. Where both sides
+changed code git merged them: src/specfirst/gates.py, the check of
+repeats in src/specfirst/harness/gate3a.py (exam-1's seen count beside
+read-3a's new replay check, which counts no run and so passes no seen
+list) and tests/unit/test_repeats.py. `make lint` passes; `make test`,
+through a hold, after 147 minutes' wait for slot 1:
+
+```text
+. scripts/env.sh && python -m pytest -m "not evidence" -q
+2998 passed, 96 deselected in 6220.06s (1:43:40)
+```
+
+The three gates whose code both sides changed ran again on clean clones
+of `a4951d0`, one after another (2026-12-12, UTC; a time includes the
+wait for a slot), each with `2998 passed, 96 deselected`:
+
+| Gate | Time (UTC) | Checks | Unit tests | Result |
+| --- | --- | --- | --- | --- |
+| read-3a | 04:27 to 05:38 | 18 | 1591 s | GATE read-3a: PASS |
+| exam-2 | 05:38 to 07:20 | 12 | 1563 s | GATE exam-2: PASS |
+| exam-1 | 07:20 to 09:12 | 11 | 1558 s | GATE exam-1: PASS |
+
+The gate exam-2 of `a4951d0` (its log: docs/reports/exam-2.gate.log) has
+the same twelve checks and the same sealed round:
+
+```text
+  exam record: 4 sealed round records, kept: passes
+  planted, the same runs against a tag whose commit changes the scorer; no record kept: refused (exam: refused: src/ differs from the freeze gate-freeze-1)
+  planted, a second sealed exam of the freeze, on the records the job wrote (acceptance): refused (exam: refused: a sealed round of the freeze gate-freeze-1 exists (4 records))
+```
 
 ## For the owner
 

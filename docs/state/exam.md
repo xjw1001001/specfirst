@@ -50,6 +50,9 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
   read-1d, read-1a, read-1b, read-1c, gen-2a, repo-1, read-2a). The probe's
   RoundError of 57d2cd0 does not recur on a clean clone: it was a commit
   made during its record step.
+- a4951d0 merges main 6a68fdf (read-3a's amendment, ops-1 K2) without a
+  conflict: `make test` 2998 passed, 96 deselected; the clean-clone gates
+  read-3a, exam-2 and exam-1 of a4951d0 pass.
 - Next: "ready" to the base session (with the reminder that pyrage needs
   `make install` in every checkout), then, on its word, fetch, merge to
   main, push main and track/exam, CI.

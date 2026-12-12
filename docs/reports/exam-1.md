@@ -259,8 +259,8 @@ slot 2:
 repo-1's output is its planted defect (another SHA-256 of
 standard/methods/registry.json in the fetch folder: seen, refused).
 
-The gate exam-1 (its log: docs/reports/exam-1.gate.log, which held the
-log of `3907340` until then; that one stays in git at `00f5531`):
+The gate exam-1 (its log of `9821779` is docs/reports/exam-1.gate.log at
+`ebac2bc`; that of `3907340` stays in git at `00f5531`):
 
 ```text
 PASS  environment          0.6 s
@@ -276,6 +276,34 @@ PASS  cache untouched      0.1 s
 PASS  ASCII                0.0 s
 GATE exam-1: PASS
 ```
+
+
+### The merge of main `6a68fdf` and its gates
+
+`a4951d0` merges main `6a68fdf` (read-3a's amendment K11 to K14, ops-1
+K2, the base session's SME-90) without a conflict. Where both sides
+changed code git merged them: src/specfirst/gates.py, the check of
+repeats in src/specfirst/harness/gate3a.py (exam-1's seen count beside
+read-3a's new replay check, which counts no run and so passes no seen
+list) and tests/unit/test_repeats.py. `make lint` passes; `make test`,
+through a hold, after 147 minutes' wait for slot 1:
+
+```text
+. scripts/env.sh && python -m pytest -m "not evidence" -q
+2998 passed, 96 deselected in 6220.06s (1:43:40)
+```
+
+The three gates whose code both sides changed ran again on clean clones
+of `a4951d0`, one after another (2026-12-12, UTC; a time includes the
+wait for a slot), each with `2998 passed, 96 deselected`:
+
+| Gate | Time (UTC) | Checks | Unit tests | Result |
+| --- | --- | --- | --- | --- |
+| read-3a | 04:27 to 05:38 | 18 | 1591 s | GATE read-3a: PASS |
+| exam-2 | 05:38 to 07:20 | 12 | 1563 s | GATE exam-2: PASS |
+| exam-1 | 07:20 to 09:12 | 11 | 1558 s | GATE exam-1: PASS |
+
+Its gate exam-1's log: docs/reports/exam-1.gate.log.
 
 ## The merge of catalog@4 (main a9f80b1 and 8f37da8, 2026-12-11)
 
