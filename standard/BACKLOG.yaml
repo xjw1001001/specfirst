@@ -460,3 +460,7 @@ records:
   - {id: pv.bds-percent-change, layer: catalog, target: "the percent change from baseline",
      kind: add an entry, status: open, adr: ADR-042,
      reason: "admiral 1.5.0 inst/templates/ad_advs.R L226-L229: PCHG of the post-baseline records"}
+  # #40 (read-3a): what the canary scan does not decode (ADR-038, second amendment, item 4)
+  - {id: i40.canary-escapes, issue: 40, layer: code, target: "specfirst.harness.canary (strings_of, scan_transcript)",
+     kind: extend a check, status: open, adr: ADR-038,
+     reason: "a canary that a syntax other than JSON escapes (a YAML or Python string, for example) is not seen: the scan reads every file as raw text and decodes JSON only, whole and line by line"}

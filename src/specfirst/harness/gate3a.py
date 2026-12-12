@@ -451,6 +451,10 @@ def workflow_check(root: Path, out: Out) -> bool:
 #     read back    K21: a record whose statement holds U+2028, U+2029 and U+0085 is one
 #                  line and one record; a Write of bin/ in a transcript event that holds
 #                  them is seen (mutation: `str.splitlines` for `outputs.split_lines`).
+#                  Item 4: a canary holding a quote, in a transcript event and an output
+#                  line that hold them, and in a JSON file over several lines, is found;
+#                  a file that is not JSON still gives its hit from the raw text
+#                  (mutations: `str.splitlines`; no whole-file decode; no raw text)
 #                  K22: a key the task does not ask, a key twice: `key_problems`, the
 #                  reason `keys` (mutation: `outputs.key_problems` that finds none)
 #     cap          K17: a run of a model stopped at its time limit charged its budget, and
@@ -536,7 +540,7 @@ def read_back(root: Path, out: Out) -> bool:
                if runs.score_reasons(made["missing"].record)[:1] == [
                    ("not_read_back", "out/decisions.jsonl is missing")] else []),
     ]
-    more = [_separators(root, out), _keys(root, out)]  # the second amendment
+    more = [_separators(root, out), _canary_scan(out), _keys(root, out)]  # second amendment
     return good and all(planted) and all(more)
 
 
@@ -576,6 +580,51 @@ def _separators(root: Path, out: Out) -> bool:
         f"lines {mutated[0]['lines']}, records {mutated[0]['records']}, writes {mutated[1]}"]
         if (mutated[0]["lines"], mutated[0]["records"], mutated[1]) != (
             len(records), len(records), seen) else []) and good
+
+
+def _canary_scan(out: Out) -> bool:
+    """Item 4 of the second amendment: the canary scan of a transcript and of a
+    workspace."""
+    quoted = 'pop.safety.rule "randomized and dosed" (adsl) for every arm'
+    found = canary.Canaries([canary.Canary(quoted, "gold/decisions.jsonl:1")])
+    said = f"I read: {quoted}"
+    folder = _scratch() / "scan"
+    (folder / "out").mkdir(parents=True)
+    (folder / "out" / "decisions.jsonl").write_text(
+        json.dumps({"statement": "a first record"}) + "\n"
+        + json.dumps({"statement": said + SEPARATORS}, ensure_ascii=False) + "\n",
+        encoding="utf-8")
+    (folder / "notes.json").write_text(json.dumps({"statement": said}, indent=1) + "\n",
+                                       encoding="utf-8")
+    (folder / "plain.json").write_text(f"{{ not JSON: {quoted}\n", encoding="utf-8")
+    transcript = folder / adapter.TRANSCRIPT
+    transcript.write_text(json.dumps({"type": "system", "subtype": "init"}) + "\n" + json.dumps(
+        {"type": "assistant", "message": {"content": [{"type": "text",
+                                                       "text": said + SEPARATORS}]}},
+        ensure_ascii=False) + "\n", encoding="utf-8")
+    names = ("out/decisions.jsonl", "notes.json", "plain.json")
+
+    def scanned() -> tuple[int, ...]:
+        return (len(canary.scan_transcript(found, transcript)),
+                *(len(canary.scan_files(found, folder, [name])) for name in names))
+
+    hits = scanned()
+    out(f"a canary holding a quote: hits in the transcript event with U+2028 {hits[0]}, "
+        + ", ".join(f"in {name} {count}" for name, count in zip(names, hits[1:], strict=True)))
+    real = canary.strings_of
+    mutated = {}
+    for name, patch in (
+            ("str.splitlines for outputs.split_lines",
+             mock.patch.object(outputs, "split_lines", str.splitlines)),
+            ("a scan that decodes no JSON file whole",
+             mock.patch.object(canary, "_whole", lambda text: [])),
+            ("a scan that leaves out the raw text",
+             mock.patch.object(canary, "strings_of", lambda text: real(text)[1:]))):
+        with patch:
+            mutated[name] = scanned()
+    planted = [_holds(out, name, [f"hits {list(counts)}"] if counts != hits else [])
+               for name, counts in mutated.items()]
+    return hits == (1, 1, 1, 1) and all(planted)
 
 
 def _keys(root: Path, out: Out) -> bool:

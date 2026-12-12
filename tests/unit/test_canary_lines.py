@@ -31,9 +31,12 @@ def test_a_canary_in_a_transcript_event_with_a_line_separator_is_found(tmp_path)
 
 
 def test_a_canary_in_an_output_line_with_a_line_separator_is_found(tmp_path):
+    """Two lines, so the file does not decode as one JSON document: the hit comes from the
+    line, split at line feeds only."""
     (tmp_path / "out").mkdir()
     (tmp_path / "out" / "decisions.jsonl").write_text(
-        json.dumps({"statement": SAID + SEPARATORS}, ensure_ascii=False) + "\n",
+        json.dumps({"statement": "a first record"}) + "\n"
+        + json.dumps({"statement": SAID + SEPARATORS}, ensure_ascii=False) + "\n",
         encoding="utf-8")
     assert found(canary.scan_files(canary.Canaries([DRAWN]), tmp_path,
                                    ["out/decisions.jsonl"])) == [DRAWN]

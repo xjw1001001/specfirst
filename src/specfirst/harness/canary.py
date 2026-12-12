@@ -21,7 +21,13 @@ that material that a reader can only have from there:
 
 A scan reads every string of every event of a transcript (stream-json,
 decoded) and every text file of a workspace, blanks collapsed, and reports
-each canary it finds with the file and line it was drawn from. Binary files
+each canary it finds with the file and line it was drawn from. A file is
+read as raw text, always, and decoded as JSON: whole, and line by line,
+its lines split at line feeds only (`outputs.split_lines`), since JSON lets
+U+2028, U+2029 and U+0085 stand in a string, and the raw text of JSON hides
+a canary that holds a character JSON escapes, such as a quote (ADR-038,
+second amendment, item 4). A canary that another syntax escapes (a YAML or
+Python string) is not seen (standard/BACKLOG.yaml, i40.canary-escapes). Binary files
 (Parquet) are neither drawn from nor scanned: every SDTM table of a kit has
 a Dataset-JSON copy, which is drawn from; the ADaM Parquet of gold has none.
 """
@@ -33,6 +39,8 @@ import json
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
+
+from specfirst.harness import outputs
 
 MIN = 24
 LONG = 120
@@ -198,7 +206,7 @@ def scan_transcript(canaries: Canaries, path: Path, label: str = "transcript") -
     if not path.is_file():
         return hits
     text = path.read_bytes().decode("utf-8", errors="replace")
-    for number, line in enumerate(text.splitlines(), start=1):
+    for number, line in enumerate(outputs.split_lines(text), start=1):
         try:
             strings = list(json_strings(json.loads(line)))
         except json.JSONDecodeError:
@@ -214,7 +222,7 @@ def scan_transcript(canaries: Canaries, path: Path, label: str = "transcript") -
 def scan_files(canaries: Canaries, folder: Path, names: list[str],
                label: str = "workspace") -> list[Hit]:
     """Every canary in the text files `names` of a folder: in the text, and in the
-    strings of a JSON file decoded."""
+    strings of a JSON file decoded, whole and line by line (`strings_of`)."""
     hits = []
     for name in sorted(names):
         path = folder / name
@@ -223,18 +231,36 @@ def scan_files(canaries: Canaries, folder: Path, names: list[str],
         text = read_text(path)
         if text is None:
             continue
-        strings = [text]
-        for line in text.splitlines():
-            try:
-                strings += list(json_strings(json.loads(line)))
-            except json.JSONDecodeError:
-                pass
         found: dict[str, Canary] = {}
+        strings = strings_of(text)
         for string in strings:
             for canary in canaries.find(string):
                 found[canary.text] = canary
         hits += [Hit(canary, f"{label}:{name}") for _, canary in sorted(found.items())]
     return hits
+
+
+def strings_of(text: str) -> list[str]:
+    """What a scan reads of a text file: its raw text first, always; then the strings of
+    the file decoded as one JSON document (`_whole`), and of each of its lines decoded
+    (ADR-038, second amendment, item 4). A file that does not decode is read as raw text,
+    as before: decoding only adds what the raw text hides."""
+    found = [text, *_whole(text)]
+    for line in outputs.split_lines(text):
+        try:
+            found += list(json_strings(json.loads(line)))
+        except json.JSONDecodeError:
+            pass
+    return found
+
+
+def _whole(text: str) -> list[str]:
+    """The strings of a text decoded as one JSON document (a JSON file written over
+    several lines), or none."""
+    try:
+        return list(json_strings(json.loads(text)))
+    except json.JSONDecodeError:
+        return []
 
 
 def reader_views(records: list[dict], documents: tuple[str, ...]) -> list[str]:
