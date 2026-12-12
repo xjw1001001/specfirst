@@ -346,6 +346,27 @@ def test_each_element_of_a_path_is_planted_away_alone(change, lost):
     assert layers.on_path(gold, PATH_BINDS, LAYOUT_BINDS, {"T-AE"}) == whole - {lost}
 
 
+@pytest.mark.parametrize(("element", "on"), [
+    # On the path of the cells of T-AE: the output; A1, behind them, with its analysis set,
+    # data subset, method and grouping; a column A1 reads; one that column derives from
+    # (TRT01A from ARM); a working column of a column it reads (TRTEMFL's _start).
+    ("ars:T-AE", True), ("ars:A1", True), ("ars:AS_SAF", True), ("ars:DS_TEAE", True),
+    ("ars:M_COUNT", True), ("ars:G_TRT", True), ("adam:ADAE.AEDECOD", True),
+    ("adam:ADSL.ARM", True), ("adam:ADAE._start", True),
+    # On no path: an output no cell of T-AE is of, an analysis no cell shows, a column only
+    # it reads, a working column of a column no analysis behind a cell reads.
+    ("ars:T-AGE", False), ("ars:A2", False), ("adam:ADSL.AGE", False),
+    ("adam:ADSL._race_any", False),
+])
+def test_a_decision_that_binds_one_element_alone_is_on_the_path_exactly_when_it_is(element, on):
+    """N7 of read-1e's review: each kind of element on the path of a cell (ADR-046, amendment
+    after score-parts, point 4) puts a decision that binds it and nothing else on the path;
+    an element on no path does not."""
+    key = ("planted.decision", "planted-unit")
+    found = layers.on_path(_shown(), {key: [element]}, {}, {"T-AE"})
+    assert found == ({key} if on else set()), element
+
+
 # ---- the gold of stage T (F1 of read-1e's review) -----------------------------------------
 
 

@@ -21,7 +21,11 @@ schema standard/schemas/round.schema.json, `specfirst/round@0`).
   share no kit (ADR-046, decision 8). `conditions.kit_sets` says how: "ledger"
   for a dev or test round of `round record --ledger FILE`, held to a ledger of
   kit sets that lies outside every checkout (it names kit IDs); "seeds" for a
-  round of the exam job; null for train.
+  round of the exam job; null for train. `round record --out DIR` of a dev
+  or test round still appends its line to the ledger: the number is then
+  held there (a record of the same number is refused, "in the ledger
+  already"), and `round check --ledger` says nothing of a line whose record
+  is not committed. Preview such a round with a scratch copy of the ledger.
 - Never changed, deleted or renamed: `specfirst round check` and the gate
   read-1d hold every file here, at any depth, to its name, its schema and the
   history of git. This README is the one file here that is no record.

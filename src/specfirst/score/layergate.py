@@ -251,9 +251,13 @@ def rows_check(root: Path, out: Out) -> bool:
     roundgate._copy_run(source, folder, lambda run: run["units"].__setitem__(module, "0" * 64))
     kits_dir, _ = roundgate._runs(root, out)
     planted = rounds.make(root, roundgate.UNIT, 1, [folder], kits_dir).record
+    # The same run unchanged is in the round of the 25 runs, and is not left out there
+    # (review N7 of read-1e).
+    honest = record["left_out"]["not_current"] == 0
     ok &= roundgate._holds(out, f"a run with another hash of {module}, on the path",
-                           ["left out as not_current"] if planted["left_out"][
-                               "not_current"] == 1 else [])
+                           ["left out as not_current; unchanged, in the round of the 25 "
+                            "runs, not left out"] if planted["left_out"]["not_current"] == 1
+                           and honest else [])
     secrets = roundcheck.secrets_of(root, made.kit_folders)
     other = copy.deepcopy(record)
     other["conditions"]["path"]["no-such-unit"] = "a" * 64

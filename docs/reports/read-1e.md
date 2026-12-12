@@ -15,7 +15,7 @@ USD 0.
 
 | Issue #52, point | How it is held | Where |
 | --- | --- | --- |
-| mark each ADaM variable with its layer, from the gold graph | `layers.mark`: printed (an analysis behind a gold cell reads it, in any role, or a column it derives from), used (a decision of the gold vector writes it, or a working column of it), conformance (the rest) (ADR-046, decision 1) | test_layers.py; gate check "layers on kits": the columns by layer of 5 kits on both datasets |
+| mark each ADaM variable with its layer, from the gold graph | `layers.mark`: printed (an analysis behind a gold cell reads it, in any role, or a column such an analysis reads derives from it), used (an analysis of the reporting event reads it; or a decision of the gold vector sets it, one of its working columns, or a column it derives from; or a column so used derives from it), conformance (the rest) (ADR-046, decision 1); the same on the gold of stage C and of stage T (review F1, below) | test_layers.py; gate check "layers on kits": the columns by layer of 5 kits on both datasets |
 | the share of equal values per layer, on the visible data and the twin | `layers.score` per dataset: `{right, of}` per layer, the values that wait, the results `{right, of, extra}` (decisions 2 and 3); `specfirst score kit` prints the line after each arm and stage (amendment, point 1); the round record holds them per line as `build.<dataset>.adam` and `.ard` | test_layers.py; test_score_kit.py; "layers on kits"; "end-to-end rows" |
 | conformance is CORE findings, credited to no one | the layer is counted and credited to no one; `adam.core` is null: CORE v1.0.0 has no rules for ADaMIG (decision 3) | schema; docs/rounds/README.md |
 | a planted error in a variable no output reads moves layer 2 or 3 only | the gold ADaM with one value of a used column changed, built through stage T: `used` moves, `printed`, the results and the cells do not; the same for a conformance column (decision 7) | "layers on kits": 10 plants of each, all found |
@@ -61,11 +61,36 @@ them (`specfirst.score.layergate.layers_check` and `rows_check`, then
 `roundgate.cleanup`). The lines that name the gate kits by ID are cut
 (`...`):
 
+The command, as the job script gave it to `resources hold` (the script
+cds into the worktree, sources scripts/env.sh and checks HEAD before and
+after):
+
 ```
-$ python -m specfirst.resources hold rounds-read1e-test2 -- python -m pytest -q -p no:cacheprovider tests/unit/test_rounds.py -rf --tb=short
+$ python -m specfirst.resources hold rounds-read1e-test2 -- bash -c '
+python -m pytest -q -p no:cacheprovider tests/unit/test_rounds.py -rf --tb=short 2>&1 | tail -n 80
+tests=${PIPESTATUS[0]}
+[ "$tests" -eq 0 ] || exit "$tests"
+python - <<PY
+import sys
+from specfirst.paths import repo_root
+from specfirst.score import layergate, roundgate
+root = repo_root()
+try:
+    one = layergate.layers_check(root, print)
+    print(f"== layers on kits: {one}")
+    two = layergate.rows_check(root, print)
+    print(f"== end-to-end rows: {two}")
+finally:
+    roundgate.cleanup()
+sys.exit(0 if one and two else 1)
+PY'
+```
+
+Its output:
+
+```
 ....................................                                     [100%]
 36 passed in 2272.03s (0:37:52)
-$ python -c 'layergate.layers_check(root, print); layergate.rows_check(root, print)'
 ...
 train kit 1: arms S and C, the stub reader on docs, person, extra:shells: passed
 train kit 2: arms S and C, the stub reader on docs, person, extra:shells: passed
@@ -142,6 +167,67 @@ R because what it leaves without a value waits and is not counted (the
 values that wait stand in `adam.waiting` and `outputs.waiting`); the
 results it gives that gold has not are the `+107`.
 
+### Review pass 1, the fix, and run 3 (on cc223c4)
+
+The fresh-context review of 55c3ea0 did not sign: F1 (below, "The
+review's findings"). The plants came first, in a commit of their own
+(5672405, tests only); the fix is edaed33. Each fix was then undone alone
+on a copy of the tree under /tmp (src, tests, standard, skills, PLAN.md,
+pyproject.toml, third_party/sources.yaml), and the plant beside it run
+there (`python <scratch>/mutate.py <copy> <fix>`, then pytest with
+`PYTHONPATH=<copy>/src`; the copy deleted afterwards):
+
+```
+== ruff: All checks passed!
+== worktree
+3 passed, 34 deselected in 35.67s
+31 passed in 4.41s
+== each fix undone alone (specfirst from the copy: yes)
+fail closed undone: refuses_a_run_whose_reason: 1 failed, 36 deselected in 1.35s | E       AssertionError: Regex pattern did not match. E         Expected regex: 'no kind a round counts'
+keys kind undone: refuses_a_run_whose_reason or first_reason_of_no_score: 2 failed, 35 deselected in 1.12s | E       AssertionError: assert {'canary', 'c... 'probe', ...} == {'canary', 'c...ad_back', ...}
+unpriced kind undone: every_reason_and_failure or first_reason_of_no_score: 2 failed, 35 deselected in 0.68s | E           AssertionError: unpriced
+no_record refusal undone: refuses_a_run_whose_reason: 1 failed, 36 deselected in 1.36s | E           Failed: DID NOT RAISE RoundError
+stage T edges undone: stage_t_is_marked: 1 failed, 30 deselected in 0.90s | E       AssertionError: assert {'adam:ADAE.A...ormance', ...} == {'adam:ADAE.A...printed', ...}
+whole dataset waits undone: waits_as_a_whole: 1 failed, 30 deselected in 0.82s | E       assert 0 == 18
+specfirst imported from /tmp/specfirst-rounds-before/src/specfirst/__init__.py
+removed /tmp/specfirst-rounds-before: yes
+```
+
+(`<scratch>` is C:\Users\<user>\AppData\Local\Temp\claude\s\660678083762\scratchpad.)
+The worktree lines are the kit-free plants of test_rounds.py and all of
+test_layers.py. A first run of the copy lacked skills/ and third_party/:
+two of its lines failed on that, not on their plants, and are not counted.
+
+Run 3: the test files the fix touches and read-3's plants of its
+amendment (test_api, test_harness, test_ledger, test_repeats: the base's
+"whichever of you merges second runs both sets of plants on the merge"),
+then the full `make test`, then `make lint`, under one slot, on cc223c4
+(the merge of main c1ee7b5 below, the plants, the fix, the review file),
+a commit nobody edited while it ran:
+
+```
+$ bash <scratch>/fixtest.sh
+== commit cc223c4 start 01:39:32
+$ python -m specfirst.resources hold rounds-fix-test -- bash -c '...'
+heavy lock /run/lock/specfirst-heavy.3.lock: taken after 110 min (slot 3, processors 12-15)
+$ python -m pytest -q tests/unit/test_layers.py tests/unit/test_score_kit.py \
+    tests/unit/test_rounds.py tests/unit/test_api.py tests/unit/test_harness.py \
+    tests/unit/test_ledger.py tests/unit/test_repeats.py tests/unit/test_roundledger.py \
+    tests/unit/test_schemas.py tests/unit/test_gates.py
+...
+588 passed in 4433.51s (1:13:53)
+== light tests exit 0 end 04:57:54
+$ make test
+...
+2841 passed, 96 deselected in 6499.90s (1:48:19)
+== make test exit 0 end 06:56:36
+== hold exit 0
+$ make lint
+All checks passed!
+== make lint exit 0
+== HEAD at the end cc223c4 (start cc223c4), changed files 0
+```
+
 ### The full unit tests before read-1e's code (on 481d23a)
 
 main through 377713d (score-parts) merged; light set, then `make test`,
@@ -169,7 +255,15 @@ $ python -m specfirst.release check
 release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
 ```
 
-The full unit tests on the code of the merge run in the clean-clone gate
+### The merge of main (c1ee7b5) into the branch
+
+96a3f0b merges main at c1ee7b5 (read-3a's amendment, K11 to K14:
+`runs.score_reasons` gives `unpriced`, `_read_back` gives `not_read_back`
+for a CLI run, started.json marks a run before its record; gates.py,
+docs/state/read.md, CHANGELOG.md). No conflict. Not docs only, so the
+full `make test` and `make lint` ran on it (run 3, above).
+
+The full unit tests of the final commit run again in the clean-clone gate
 (its check "unit tests"), below.
 
 ### The gate on a clean clone
@@ -188,21 +282,26 @@ LSFILES
    The README alone: round@0 takes the keys of decision 6 as its
    recommendation says.
 
-2. `unpriced` and `not_read_back` in `rounds.FAILURES`. `not_read_back`
-   (an API run, or a CLI run whose record holds answers, not all read
-   back into output files) is in `rounds.NO_SCORE`, planted since e899295.
-   `unpriced` is not a reason on main (cf80a27): `runs.score_reasons` gives
-   none for an API run whose model the price list does not know; the run is
-   marked over budget ("no price for ...") and scored, as `runs.no_score`
-   says. It comes with read-3's K13 (on `track/read`). A new test,
+2. `unpriced` and `not_read_back` in `rounds.FAILURES`: both are, with a
+   plant each. `not_read_back` (an API run, or a CLI run whose record
+   holds answers or whose out/decisions.jsonl does not read back) has been
+   in `rounds.NO_SCORE` since e899295. `unpriced` came to main with
+   read-3a's amendment (c1ee7b5) after this point was asked; rounds lands
+   second, so it adds it (edaed33). The guard,
    test_every_reason_and_failure_a_run_can_record_is_a_kind_a_round_counts,
-   reads the reasons of `runs.score_reasons`, the failures the API reader
-   writes (`_failure`) and the kinds of `api.classify` from their source and
-   holds each in `rounds.NO_SCORE` or `rounds.FAILURES`, so whichever of
-   read-3 and rounds lands second must add `unpriced` to `NO_SCORE`; it also
-   holds a CLI record whose answers are not all read back as
-   `not_read_back`. Every failure kind on main is in `rounds.FAILURES`; a
-   CLI run records no failure kind.
+   reads the reasons of `runs.score_reasons` from their source. Its first
+   form read literal pairs only and missed both of read-3a's new reasons:
+   `unpriced` stands in a conditional expression and the CLI's
+   `not_read_back` in the helper `_read_back`. It is widened (5672405) to
+   read both branches of a conditional, a name the module binds to a
+   string, and the functions of `runs` that `score_reasons` calls by name,
+   and it now asserts `unpriced` is found. The CLI plants of test_rounds.py
+   were adapted to main's `_read_back`: the record of a run that is scored
+   shows its decisions read back (`outputs.decisions.jsonl`: lines and
+   records); three records that do not read back (lines that are no JSON
+   object, no file, not UTF-8) and one with no `outputs` are planted as
+   `not_read_back`. Every failure kind the API reader writes on main is in
+   `rounds.FAILURES`; a CLI run records no failure kind.
 
 ## Found on the way, fixed here
 
@@ -223,13 +322,106 @@ LSFILES
 - `CHANGELOG.md` did not list ADR-046 after the merge of main
   (`python -m specfirst.release check` failed); listed in b3af128.
 
+## Read-3's reasons, and the round fails closed
+
+ADR-039, amendment of read-1e, point 4 (approved 2026-12-12 by the base
+session for the owner, with three edits of its words). Asked by the base
+session for the owner after read-3's second amendment of ADR-038:
+
+- `rounds.NO_SCORE` takes `unpriced` (read-3a's amendment, on main) and
+  `keys` (out/decisions.jsonl names a key twice or a key the task does not
+  ask for), read-3's second amendment, not on main yet; also `no_record`
+  (started.json and no run.json), a name the content check knows, which no
+  round counts: such a folder refuses the round. `keys` is planted through a stand-in for
+  `runs.score_reasons`, as read-3 gives it, not through read-3's code: a
+  kind the round counts, which the content check takes in `failed`.
+  round.schema.json is unchanged: its `failed` counts take a pattern, and
+  the closed list is the content check's (`rounds.FAILURES`).
+- `rounds.make` refuses a run whose reason for no score is no kind of
+  `rounds.FAILURES`, before anything is counted; the refusal names neither
+  the kind nor the run.
+- `rounds.find_runs` refuses a folder with started.json and no run.json,
+  given or in a folder given. Before, a folder of runs skipped it without
+  a word. The refusal says the run may still have cost money (read-3
+  charges its whole budget against the cap, the most it could have
+  cost), that a round counts
+  no run it cannot read, and that a run moved away is in no round record,
+  so it is named, with what it may have cost, in the round's report. It
+  names no folder, whose name may hold its kit's ID. read-3a's gate makes
+  a round of its folder runs-api, which holds no such folder.
+- Whether a run is scored is `runs.no_score`, never the record's `passed`:
+  read-1e did so already. A CLI run whose only problem of its output files
+  is not of its keys (a citation, say) is scored: the output-problem case
+  of test_the_kind_of_a_run_without_a_score_is_the_first_reason_of_no_score
+  and the plant "output" of
+  test_a_round_leaves_out_the_runs_no_score_leaves_out (a copy of the
+  stub's run that says `passed: false`, counted on its line).
+
+Plants: test_a_round_refuses_a_run_whose_reason_it_does_not_count (new),
+test_the_kind_of_a_run_without_a_score_is_the_first_reason_of_no_score and
+the guard, each failing with its fix undone alone (run 3, above).
+
+Until read-3's second amendment of ADR-038 is on main, no round record is
+written: before it, a CLI run whose decisions repeat a key or name one not
+asked for is scored on its first record of the key (review N2; point 4).
+
+## The review's findings (pass 1, on 55c3ea0)
+
+- F1 (blocking), fixed in edaed33. At stage T the scorer builds the gold
+  vector again on the stage-C gold's ADaM (`scorer.staged`), and a build
+  on given ADaM runs no ADaM (`Machine._build`): it had no `derives_from`
+  edges and no working columns. `layers.mark` and `layers.on_path` read
+  both, so on a stage-T line a column a printed column derives from went
+  to conformance, as did a column used only through derivation or a
+  working column, and a decision bound to such a column left the path.
+  `staged` now gives the stage-T gold the stage-C gold's edges and
+  working columns (the same values each time: the build is cached).
+  Attribution reads them too, but at stage T both builds stand on the same
+  ADaM, so it finds no ADaM difference to walk either way. Plants:
+  test_the_gold_of_stage_t_is_marked_and_walked_as_the_gold_of_stage_c
+  (test_layers.py, a machine that builds as `Machine._build` does) and, on
+  a kit, test_the_gold_of_both_stages_has_one_layer_per_column_and_one_path
+  and the per-layer `of` of arm C equal at both stages (test_score_kit.py).
+  The gate's rounds are of stage C, which is why nothing there saw it
+  (lesson 183).
+- N1, fixed in edaed33: a dataset left out as a whole (`adam:<DATASET>`
+  in the candidate's pending) counts every value of it as waiting, not
+  wrong. Plant: test_a_dataset_that_waits_as_a_whole_leaves_every_count_and_is_counted_apart.
+- N2, for the read track: a CLI run whose decisions.jsonl holds a key
+  twice or a key the task does not ask for is scored on the first record,
+  where an API run with the same file is `invalid_output`. read-3's reason
+  `keys` closes it, and point 4 of ADR-039's amendment states the
+  exception.
+- N3: the guard now reads conditional expressions, names bound to strings
+  and the helpers of `runs`; the kinds `api.classify` gives as a `.get`
+  default (`unexpected_stop`, `http_error`) stay listed by hand in
+  `rounds.API_FAILURES`. runs.py exporting its reasons would close it
+  (below, for other tracks).
+- N4: docs/rounds/README.md now says that `round record --out` of a dev or
+  test round still appends its line to the ledger.
+- N5: the first row of the table above names the whole of decision 1's
+  `used`; run 2 shows the command as given to `resources hold`.
+- N6: the two stale lines of "Left open" in docs/state/read.md are gone.
+- N7: test_a_decision_that_binds_one_element_alone_is_on_the_path_exactly_when_it_is
+  (test_layers.py) binds one element alone to a decision for each kind of
+  element on the path (the output, the analysis, its analysis set, data
+  subset, method and grouping, a column it reads, one that column derives
+  from, a working column), and four that are on no path; the gate's plant
+  of `not_current` now also holds that the same run, unchanged, is not
+  left out in the round of the 25 runs. round.schema.json has no invalid
+  examples for the new keys: standard/schemas/ changes only through an ADR,
+  and the content check's plants hold `adam.core` and `conditions.path`.
+
 ## Found, for other tracks (not changed here)
 
 - Base: the "Gates passed" list of `CHANGELOG.md` lacks read-1d (its
   report and review are on main), and "Schema versions" lacks round@0.
 - Read track: `runs.py` could export its reasons of no score as a
   constant; the round's test reads them from the source of
-  `score_reasons` meanwhile.
+  `score_reasons` meanwhile (review N3).
+- Read track (review N2): a CLI run with a key twice or a key the task
+  does not ask for is scored on its first record; read-3's `keys` closes
+  it.
 
 ## Limits
 

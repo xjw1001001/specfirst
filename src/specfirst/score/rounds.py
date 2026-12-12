@@ -135,8 +135,9 @@ PROVENANCE = ("fresh", "replayed", "stored", "none", "unknown")
 # A purpose other than reading is named as it is (the isolation probe). `unpriced` is
 # read-3a's amendment (K13); `keys` (a second record of a key, or a key the task does not
 # ask) and `no_record` (the mark of a run and no record) are read-3's second amendment of
-# ADR-038. A reason that is no kind here refuses the round (`make`; ADR-039, amendment of
-# read-1e, point 4).
+# ADR-038; `no_record` is a name the content check knows, which no round counts: such a
+# folder refuses the round (`find_runs`). A reason that is no kind here refuses the round
+# (`make`; ADR-039, amendment of read-1e, point 4).
 NO_SCORE = (*(purpose for purpose in runsmod.PURPOSES if purpose != "read"), "sealed",
             "canary", "task_folder", "not_read_back", "no_end", "unpriced", "keys",
             "no_record", "command", "tools")
@@ -195,10 +196,10 @@ def _record_of(folder: Path) -> Run | None:
 
 NO_RECORD = ("a folder holds the mark of a run of a model and no record (started.json, no "
              "run.json): its harness stopped between the reader and the record. The run "
-             "may still have cost money: read-3 charges it, at most its budget, against "
-             "the cap. A round counts no run it cannot read; move the folder away or make "
-             "its record first. A run moved away is in no round record: name it, and what "
-             "it may have cost, in the round's report")
+             "may still have cost money: read-3 charges its whole budget against the cap, "
+             "the most it could have cost. A round counts no run it cannot read; move the "
+             "folder away or make its record first. A run moved away is in no round "
+             "record: name it, and what it may have cost, in the round's report")
 
 
 def _no_record(folder: Path) -> bool:
