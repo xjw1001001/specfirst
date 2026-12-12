@@ -917,7 +917,8 @@ def _check_m1(root: Path, kit_dir: Path, manifest: dict, catalog: catalogs.Catal
         f"{len(outputs)} outputs: {len(summary['separated'])} separated "
         f"({len(summary['separated_by_refusal'])} only by a refusal), "
         f"{summary['applicable']} applicable, {len(summary['applicable_and_unseparated'])} "
-        f"applicable and unseparated, {summary['pairs_refused']} pairs refused")
+        f"applicable and unseparated, {summary['pairs_refused']} pairs refused, "
+        f"{summary.get('pairs_not_computed', 0)} pairs not computed")
     return problems
 
 

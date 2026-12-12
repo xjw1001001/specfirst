@@ -58,6 +58,7 @@ from specfirst.compile import catalog as catalogs
 from specfirst.compile import house as houses
 from specfirst.gen import decisions, display, gold, probes, reaches, reference, scopes
 from specfirst.machine import ars, graph
+from specfirst.machine import methods as machine_methods
 from specfirst.machine.canonical import read_jsonl
 
 Out = Callable[[str], None]
@@ -449,6 +450,22 @@ def refused_by(error: str) -> str | None:
     return next((name for name in REFUSALS if name in error), None)
 
 
+# A variant whose build the engines refuse under the bound of a method is not computed
+# (ADR-048, decision 7 as amended of gen-2c): counted apart, never a separation.
+NOT_COMPUTED_BOUND = (f"test.fisher.exact: more than {machine_methods.FISHER_MAX_TABLES} "
+                      "tables")
+NO_COMPUTED_VARIANT = "the engines computed no other value of the decision"
+
+
+def not_computed_by(error: Exception) -> str | None:
+    """The method under whose bound the engines refused a build: test.fisher.exact past its
+    count of tables (statement 6); None for any other error."""
+    if isinstance(error, machine_methods.MethodError) and \
+            str(error).startswith(NOT_COMPUTED_BOUND):
+        return "test.fisher.exact"
+    return None
+
+
 def mutate_outputs(root: Path, catalog: catalogs.Catalog, house: houses.House, kit_dir: Path,
                    which: str, design: dict, records: list[dict],
                    by_output: dict[str, dict[str, list[str]]], outputs: dict[str, str],
@@ -477,7 +494,14 @@ def mutate_outputs(root: Path, catalog: catalogs.Catalog, house: houses.House, k
 
     A build refused by a verification of `REFUSALS` is one outcome: it
     differs from every built output and from a refusal by another
-    verification. `only` limits the decisions mutated (a test).
+    verification. A build the engines refuse under the bound of
+    test.fisher.exact (`not_computed_by`) is not computed (decision 7 as
+    amended of gen-2c): its pairs are neither separated nor unfit, and a
+    decision is separated only when its gold pairs with a computed variant
+    are, at least one of them; a decision an output claims that no computed
+    variant separates is unfit. That refusal of the kit's own vector is a
+    defect: its design is drawn again first (decision 5 and its amendment).
+    `only` limits the decisions mutated (a test).
     """
     vector = scopes.as_vector(records)
     families = sorted(outputs)
@@ -531,6 +555,19 @@ def mutate_outputs(root: Path, catalog: catalogs.Catalog, house: houses.House, k
                 else:
                     views.append({family: {"refused": refused} for family in families})
                 continue
+            except machine_methods.MethodError as error:
+                bound = not_computed_by(error)
+                if bound is None:
+                    raise
+                if not views:   # the first value is the kit's own
+                    defects.append(f"{record['id']}@{record['unit']} = "
+                                   f"{label(choice, choices)}: the engines refuse the kit's "
+                                   f"own vector ({error}); its design is drawn again before "
+                                   "a kit is written (ADR-048, decision 5)")
+                    views.append({family: {"failed": str(error)} for family in families})
+                else:
+                    views.append({family: {"not_computed": bound} for family in families})
+                continue
             shown_by = {by_id[output]: made for output, made in shown.grids.items()
                         if output in by_id}
             views.append({family: table_view(shown_by.get(family)) for family in families})
@@ -543,36 +580,40 @@ def mutate_outputs(root: Path, catalog: catalogs.Catalog, house: houses.House, k
         read_by = sorted(by_id[output] for output in by_output.get(name, {})
                          if output in by_id)
         pairs = []
+        unfit_before = len(unfit)
         for first, second in combinations(range(len(choices)), 2):
             one, two = choices[first], choices[second]
+            not_computed = _not_computed(views[first][families[0]], views[second][families[0]])
             per_output = {}
             for each in families:
-                separated = views[first][each] != views[second][each]
+                separated = not not_computed and views[first][each] != views[second][each]
                 read = each in read_by
                 claimed = read and one != two and probes.holds(
                     (tables.get(each) or {}).get(record["id"], {"when": reaches.ALWAYS})["when"],
                     scopes.view(vector, each), parameters)
                 per_output[each] = {"read": read, "claimed": claimed, "separated": separated,
-                                    "cells": changed_cells(views[first][each],
-                                                           views[second][each])}
+                                    "cells": 0 if not_computed else changed_cells(
+                                        views[first][each], views[second][each])}
             pair = {"first": label(one, choices), "second": label(two, choices),
                     "gold": first == 0,
                     "separated": any(item["separated"] for item in per_output.values()),
                     "claimed": any(item["claimed"] for item in per_output.values()),
                     "refused": _refusals(views[first][families[0]],
                                          views[second][families[0]]),
+                    "not_computed": not_computed,
                     "outputs": per_output}
             pairs.append(pair)
-            if first != 0:
-                continue
+            if first != 0 or not_computed:
+                continue   # a pair not computed is neither separated nor unfit
             claiming = [each for each, item in per_output.items() if item["claimed"]]
             if claiming and not any(per_output[each]["separated"] for each in claiming):
                 unfit.append(f"{record['id']}@{record['unit']}: {pair['first']} and "
                              f"{pair['second']} can differ in {', '.join(claiming)} under "
                              "these decisions; the two builds on the twin give the same "
                              "outputs there")
-            if pair["refused"]:
-                continue   # a refusal stops every output: it is no change of one of them
+            if pair["refused"] or any("failed" in (views[side][families[0]] or {})
+                                      for side in (first, second)):
+                continue   # a refusal or a failure stops every output: no change of one
             for each, item in per_output.items():
                 if item["separated"] and not item["read"]:
                     defects.append(f"{record['id']}@{record['unit']}: {each} does not read "
@@ -582,13 +623,18 @@ def mutate_outputs(root: Path, catalog: catalogs.Catalog, house: houses.House, k
                     defects.append(f"{record['id']}@{record['unit']}: {each}: "
                                    f"{NOT_CLAIMED_BUT_SEPARATED} under {pair['second']}")
         of_gold = [pair for pair in pairs if pair["gold"]]
-        if of_gold and all(pair["separated"] for pair in of_gold):
+        computed = [pair for pair in of_gold if not pair["not_computed"]]
+        if computed and all(pair["separated"] for pair in computed):
             state, reason = "separated", ""
         elif not of_gold:
             state, reason = NO_ALTERNATIVE, ("the entry has one alternative, and its slot "
                                              "can take one value in this study")
         elif not read_by:
             state, reason = "unseparated", NOT_READ
+        elif not computed:
+            refused_values = ", ".join(pair["second"] for pair in of_gold)
+            state, reason = "unseparated", (f"{NO_COMPUTED_VARIANT}: {refused_values} not "
+                                            f"computed ({', '.join(of_gold[0]['not_computed'])})")
         else:
             same = ", ".join(pair["second"] for pair in of_gold if not pair["separated"])
             notes = sorted({(tables.get(each) or {}).get(record["id"], {}).get("note", "")
@@ -596,6 +642,13 @@ def mutate_outputs(root: Path, catalog: catalogs.Catalog, house: houses.House, k
             state = "unseparated"
             reason = NO_PROBE_M1 + (f"; {'; '.join(notes)}" if notes else "") + \
                 f": the same outputs under {same}"
+        if len(unfit) == unfit_before and any(pair["claimed"] for pair in of_gold) and \
+                not any(pair["separated"] for pair in computed):
+            unfit.append(f"{record['id']}@{record['unit']}: an output claims it, and no value "
+                         "the engines computed separates it on the twin ("
+                         + ", ".join(f"{pair['second']} not computed: "
+                                     f"{', '.join(pair['not_computed'])}"
+                                     for pair in of_gold if pair["not_computed"]) + ")")
         matrix.append({"id": record["id"], "unit": record["unit"], "read": bool(read_by),
                        "outputs": read_by,
                        "applicable": bool(of_gold) and all(pair["claimed"] for pair in of_gold),
@@ -629,6 +682,14 @@ def mutate_outputs(root: Path, catalog: catalogs.Catalog, house: houses.House, k
         "separated_by_refusal": sorted(
             _name(item) for item in matrix if item["identifiable"] == "separated"
             and any(pair["gold"] and pair["refused"] for pair in item["pairs"])),
+        # ADR-048, decision 7 as amended of gen-2c: the pairs with a variant the engines did
+        # not compute, by the method that refused it, and the decisions that have one.
+        "pairs_not_computed": sum(1 for item in matrix for pair in item["pairs"]
+                                  if pair["not_computed"]),
+        "not_computed": _not_computed_counts(matrix),
+        "decisions_not_computed": sorted(
+            _name(item) for item in matrix
+            if any(pair["not_computed"] for pair in item["pairs"])),
         "builds": builds, "runs_of_yamaa": bench.runs,
     }
     return {"data": which, "outputs": families, "summary": summary,
@@ -645,6 +706,22 @@ def _refusals(one: dict | None, two: dict | None) -> list[str]:
     compared."""
     return sorted({side["refused"] for side in (one, two)
                    if isinstance(side, dict) and "refused" in side})
+
+
+def _not_computed(one: dict | None, two: dict | None) -> list[str]:
+    """The methods under whose bound the engines refused either build of a pair; empty when
+    both were computed (or refused by a verification, or failed)."""
+    return sorted({side["not_computed"] for side in (one, two)
+                   if isinstance(side, dict) and "not_computed" in side})
+
+
+def _not_computed_counts(matrix: list[dict]) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for item in matrix:
+        for pair in item["pairs"]:
+            for name in pair["not_computed"]:
+                counts[name] = counts.get(name, 0) + 1
+    return dict(sorted(counts.items()))
 
 
 def _refusal_counts(matrix: list[dict]) -> dict[str, int]:

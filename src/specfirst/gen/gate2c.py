@@ -388,7 +388,9 @@ def separation_check(root: Path, out: Out, folder: Path, count: int = COUNT) -> 
         out(f"kit {number}: {summary['decisions']} decisions over {len(matrix['outputs'])} "
             f"outputs, {summary['read']} read, {summary['applicable']} applicable, "
             f"{len(summary['separated'])} separated ({_by_refusal(summary)}), "
-            f"{summary['pairs_refused']} pairs refused; "
+            f"{summary['pairs_refused']} pairs refused, "
+            f"{summary.get('pairs_not_computed', 0)} not computed "
+            f"({', '.join(summary.get('decisions_not_computed', [])) or 'no decision'}); "
             f"applicable and unseparated: {', '.join(bad) or 'none'}")
         ok = ok and not bad
     lines, holes = coverage(catalog, folder, count)
