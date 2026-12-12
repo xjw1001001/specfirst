@@ -1,0 +1,8 @@
+# The seen list (issue #37; docs/decisions/ADR-041.md; specfirst.gen.splits): dev and
+# test kits whose failure a person or the improver read beyond the aggregate scores,
+# per unit. Later scores of that unit on that kit are reported as seen, not blind. A
+# kit is named by its split and the seed_sha256 of its kit.yaml only; its number and
+# ID stay beside its seed file, outside the repository. Written by `specfirst gen seen
+# add`; a row is never removed.
+format: 1
+seen: []

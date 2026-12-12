@@ -46,10 +46,28 @@ Fields that read-3a adds to version 2, which change the meaning of none of the a
                 A record without the field, made before read-3a, reads as `unknown`, and
                 is never counted as fresh.
     repeat      the number of a fresh repeat of the same task (0 by default)
+
+A field that the amendment of K11 to K14 adds (docs/decisions/ADR-038.md), to the blocks
+of `outputs` of every run `runs.run` makes (arms S, C and R; an API run's record has
+none):
+
+    records     the lines of the file that are JSON objects: what the scorer reads back
+                of it; null when the file is missing or not UTF-8. A record without it,
+                made before the amendment, shows only a missing file (`lines` null).
+
+A field that the second amendment adds (ADR-038, K22), to the record of every run
+`runs.run` makes:
+
+    key_problems  the problems of the keys of out/decisions.jsonl: a key the task does
+                  not ask for, a second record of a key (`outputs.key_problems`). A CLI
+                  run of arm R with one has no score (`keys`). A record without it, made
+                  before the amendment, reads as before.
 """
 
 from __future__ import annotations
 
+import json
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 
 RECORD = 2  # the version of the run record
@@ -64,6 +82,7 @@ PRICES = {
     "claude-haiku-4-5": (1.00, 5.00, 1.25, 2.00, 0.10),
 }
 MODEL = "claude-opus-5-5"
+KINDS = ("input", "output", "cache_write", "cache_read")  # tokens by kind
 
 
 @dataclass(frozen=True)
@@ -165,8 +184,7 @@ def cost(result: dict | None, wall_seconds: float, asked: str = MODEL) -> dict:
     result = result or {}
     by_model = tokens_by_model(result, asked)
     usd, unknown = dollars(result, asked)
-    totals = {kind: sum(counts[kind] for counts in by_model.values())
-              for kind in ("input", "output", "cache_write", "cache_read")}
+    totals = {kind: sum(counts[kind] for counts in by_model.values()) for kind in KINDS}
     return {
         "tokens": totals,
         "tokens_by_model": by_model,
@@ -177,6 +195,62 @@ def cost(result: dict | None, wall_seconds: float, asked: str = MODEL) -> dict:
         "usd_cli": result.get("total_cost_usd"),
         "unpriced_models": unknown,
     }
+
+
+def priced(by_model: object) -> tuple[float, list[str]]:
+    """What tokens by model and kind (`cost.tokens_by_model`) cost at PRICES, those of the
+    checkout that reads them (rule R4: no clock), a cache write at the one-hour price, the
+    dearer, since tokens by kind keep no split; and the models with tokens and no price
+    (review of read-3a, third pass, K17 and K18; ADR-038, second amendment)."""
+    total, unknown = 0.0, []
+    for model, counts in sorted((by_model if isinstance(by_model, dict) else {}).items()):
+        counts = counts if isinstance(counts, dict) else {}
+        prices = price(str(model))
+        if prices is None:
+            if any(_number(counts, kind) for kind in KINDS):
+                unknown.append(str(model))
+            continue
+        inp, out, _, write1, read = prices
+        total += (_number(counts, "input") * inp + _number(counts, "output") * out
+                  + _number(counts, "cache_write") * write1
+                  + _number(counts, "cache_read") * read) / 1_000_000
+    return round(total, 6), unknown
+
+
+def transcript_tokens(lines: Iterable[str]) -> dict[str, dict[str, int]]:
+    """Tokens by model and kind from the assistant events of a CLI's transcript (its
+    lines, `outputs.split_lines`), each message once by its id: the events of one message
+    carry its usage each, so a message takes the largest count of each kind its events
+    give. A message with no id counts once for each event; one with no model counts as
+    `MODEL` (review of read-3a, third pass, K17). A line that is not JSON, or decodes to
+    something other than an object, is not an event (fourth pass, K24)."""
+    by_id: dict[str, tuple[str, dict[str, int]]] = {}
+    for number, line in enumerate(lines, start=1):
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(event, dict):
+            continue
+        message = event.get("message")
+        if not (event.get("type") == "assistant" and isinstance(message, dict)
+                and isinstance(message.get("usage"), dict)):
+            continue
+        usage = message["usage"]
+        counts = {"input": _number(usage, "input_tokens"),
+                  "output": _number(usage, "output_tokens"),
+                  "cache_write": _number(usage, "cache_creation_input_tokens"),
+                  "cache_read": _number(usage, "cache_read_input_tokens")}
+        key = f"id {message['id']}" if message.get("id") else f"line {number}"
+        model, held = by_id.get(key, (str(message.get("model") or MODEL), dict.fromkeys(
+            KINDS, 0)))
+        by_id[key] = (model, {kind: max(held[kind], counts[kind]) for kind in KINDS})
+    found: dict[str, dict[str, int]] = {}
+    for model, counts in by_id.values():
+        into = found.setdefault(model, dict.fromkeys(KINDS, 0))
+        for kind in KINDS:
+            into[kind] += counts[kind]
+    return dict(sorted(found.items()))
 
 
 FLOOR_USD = 1.0  # the least held for the next run under a cap (ADR-016, decision 7)
@@ -227,6 +301,14 @@ def budget_dict(budget: Budget) -> dict:
     return asdict(budget)
 
 
+def unpriced_line(models: object) -> str | None:
+    """The line of `over_budget` that names the models with no price, or None: the
+    reason `unpriced` of a run (`runs.score_reasons`; ADR-038, amendment of K11 to K14)."""
+    if not models or not isinstance(models, list):
+        return None
+    return f"no price for {', '.join(str(model) for model in models)}"
+
+
 def over_budget(record: dict) -> list[str]:
     """Why a run record is not a run that ended within its budget."""
     found = []
@@ -239,8 +321,9 @@ def over_budget(record: dict) -> list[str]:
         found.append(f"the reader ended with an error: {end.get('message')}")
     if end.get("stopped"):
         found.append("the harness stopped the reader at its time limit")
-    if spent.get("unpriced_models"):
-        found.append(f"no price for {', '.join(spent['unpriced_models'])}")
+    unpriced = unpriced_line(spent.get("unpriced_models"))
+    if unpriced:
+        found.append(unpriced)
     for name, limit, have in (("turns", budget.get("turns"), spent.get("turns")),
                               ("seconds", budget.get("seconds"), spent.get("wall_seconds")),
                               ("usd", budget.get("usd"), spent.get("usd"))):

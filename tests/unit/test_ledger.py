@@ -147,6 +147,18 @@ def test_the_runs_a_round_did_not_start_hold_their_place(round_six):
     assert ledger.problems(book, round_six) == []
 
 
+def test_a_kept_ledger_of_another_version_is_not_whole(round_six):
+    """Review of read-3a, pass 1, K9, planted with K14: a kept round is replayed
+    by the ledger it names; one of another version is not read as this version's."""
+    book = ledger.summary("6", 10.0, round_six)
+    assert ledger._kept_problems(book) == []
+    assert ledger._kept_problems({**book, "ledger": ledger.LEDGER - 1}) == [
+        f"a ledger of version {ledger.LEDGER - 1}, not {ledger.LEDGER}"]
+    assert ledger._kept_problems({key: value for key, value in book.items()
+                                  if key != "ledger"}) == [
+        f"a ledger of version None, not {ledger.LEDGER}"]
+
+
 def test_a_run_not_scored_without_a_failure_is_named(round_six):
     """The second review of read-2c, G6 (a): only a record not written by `api.run` gets
     here; the ledger names it, and a kept ledger with it is not whole."""

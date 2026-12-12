@@ -475,3 +475,11 @@ records:
   - {id: pv.h8-safety-rule-texts, layer: code, target: "probes.REACHES (the note of pop.safety.rule) and verify.NO_PROBE, the slice's GENERATOR",
      kind: correct a text, status: open, adr: ADR-048,
      reason: "the note says only a table on the safety set reads the rule, and an efficacy-evaluable table (a part of the safety set) reads it too; NO_PROBE says on any data of this design that follow SDTMIG v3.4, without the premise its row names (a randomization recorded for every subject with an arm). Both stand in gold/probes.jsonl and gold/identifiability.json of every slice kit, so correcting them bumps the slice's GENERATOR and makes read-2a's kept dry run again; reaches.REACHES_M1 and verify.NO_PROBE_M1 already say both rightly for m1 kits. Take H8 at the next GENERATOR bump of the slice, with that bump's remake of read-2a's kept dry run (the base session, 2026-12-12: a remake for two texts alone is not worth it). Source: docs/reports/gen-2b.review.md L743"}
+  # #40 (read-3a): what the canary scan does not decode (ADR-038, second amendment, item 4)
+  - {id: i40.canary-escapes, issue: 40, layer: code, target: "specfirst.harness.canary (strings_of, scan_transcript)",
+     kind: extend a check, status: open, adr: ADR-038,
+     reason: "a canary that a syntax other than JSON escapes (a YAML or Python string, for example) is not seen: the scan reads every file as raw text and decodes JSON only, whole and line by line"}
+  # #40 (read-3a): the forms of a canary (the gate read-2a on b80a769; the base session, 2026-12-12)
+  - {id: i40.canary-forms, issue: 40, layer: code, target: "specfirst.harness.canary (drawn, Canaries.find, the allow list)",
+     kind: extend a check, status: open, adr: ADR-038,
+     reason: "a canary drawn from the raw JSON of a source keeps its escapes: the allow list misses a sentence the task itself gives when it holds a quote, and a canary with an escape is found in raw text only; draw every canary from decoded strings, drop each one the task's own text holds (compared decoded), and search every scan for the decoded and the JSON-escaped form (with K28, before any live round)"}

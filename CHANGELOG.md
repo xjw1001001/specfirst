@@ -44,6 +44,16 @@ first commit.
   never scored, and a cost ledger per round. From read-3a the provenance
   of every run and score line, repeats of fresh runs and their spread
   (`specfirst run repeats`), and ADR-016's cap held for every repeat.
+  After its review (K11 to K14), a CLI run whose decisions do not all
+  read back, or that used a model with no price, has no score under a
+  reason of its own; a run stopped before its record is charged at its
+  budget, and the runs of a capped series are made one after another.
+  After its third pass (K17 to K22), a CLI run with no result event is
+  charged the most it could have cost, a price added later charges a
+  run's whole cost, a CLI run whose decisions name a key not asked or a
+  key twice has no score, and a run's JSON lines are split at line feeds
+  only; the canary scan decodes a JSON file whole as well as line by line,
+  and (fourth pass, K23) still finds every hit it found before.
 - Review tools: a standalone recomputation script per analysis, the
   calculation-first review page, the check by result,
   `specfirst rebuild --diff`, and the edit loop (`specfirst edit`).
@@ -70,6 +80,15 @@ first commit.
   provisional house defaults, known ambiguous wording, the subjects of
   ADSL as a decision, design features by definition, and the review list
   (`specfirst status --review`).
+- For held-out kits: where each item of the reading notes was learned
+  (`standard/provenance/`), the list of dev and test kits read beyond their
+  scores (`kits/seen.yaml`), and the exam: seeds encrypted to the owner's
+  key (`kits/seeds/`) and a job by hand in a protected environment that
+  refuses train, seen and recorded kits, a second sealed exam of a
+  freeze and a sealed exam whose code is not that of its freeze tag's
+  commit, runs the reader and returns round records, counts only; the
+  spread of fresh runs says, for each unit, how many kits of its set are
+  seen.
 
 ### Decision records
 
@@ -112,6 +131,7 @@ first commit.
 - ADR-038: Fresh runs, their provenance and their spread; the API reader in run.json (read-3a)
 - ADR-039: The round record: counts only, written once (read-1d)
 - ADR-040: A progress page built from git only, on GitHub Pages (issue #48)
+- ADR-041: Where each reading rule was learned, and which held-out kits are seen (exam-1, issue #37)
 - ADR-042: Reproduction kits (tier D): pharmaverse's public test data held to the machine (real-6)
 - ADR-043: The FOIA releases on phmpt.org as a test source (phmpt-assess)
 - ADR-045: Survival conventions in the method registry (issue #32)

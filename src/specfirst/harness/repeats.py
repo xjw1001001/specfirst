@@ -14,12 +14,16 @@ each kit:
     counted     a run whose provenance is `fresh`, read from its folder (a kept run is
                 `replayed`: `runs.provenance`), that has a score (`runs.no_score`: not
                 failed, not the isolation probe, nothing sealed opened, no canary hit, a
-                clean task folder, every answer read back, an end within its budget, the
-                deny rules in force, no tool rewritten)
+                clean task folder, every answer read back, an end within its budget, a
+                price for every model it used, no key the task does not ask and no key
+                twice, the deny rules in force, no tool rewritten)
     left out    every other run, by reason: not fresh (replayed, stored, none, unknown),
                 failed:<kind>, probe, sealed, canary, task_folder, not_read_back, no_end,
-                command, tools, kit_missing, kit_differs, no_gold; a condition with no
-                counted run is named, and is no condition of the line
+                unpriced, keys, command, tools, kit_missing, kit_differs, no_gold; and
+                no_record, a folder that holds the mark of a run of a model and no record
+                (`runs.STARTED_JSON`: its harness stopped before the record; ADR-038,
+                second amendment), on a line of its own; a condition with no counted run
+                is named, and is no condition of the line
     per kit     for each dimension of the reading score (value, status, quote, span) in
                 total, by class and by unit, the right count of each counted run: its
                 mean, lowest and highest; the count it is scored on is the kit's
@@ -35,6 +39,10 @@ each kit:
                 by class; the values are withheld (ADR-016)
     cost        per counted run: mean and range in USD (what the answer cost when it was
                 made: `usd_recorded` of an API run, `cost.usd` of a CLI run)
+    seen        per unit of the line, how many kits of the set the checkout's seen list
+                (kits/seen.yaml) marks for that unit, by the seed_sha256 of each kit
+                (`splits.seen_count`; issue #37, PLAN.md 6.7, ADR-041 decision 8): every
+                score line of a unit says "seen k of n kits"
 
 Every line of a report names the provenance of the runs it read. Nothing here calls a
 model or spends anything.
@@ -49,6 +57,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from specfirst.gen import kits as genkits
+from specfirst.gen import splits
 from specfirst.harness import record, runs
 from specfirst.harness import units as unit_hashes
 from specfirst.machine.canonical import json_text, sha256_file
@@ -71,6 +80,7 @@ class Draw:
     marks: dict[tuple[str, str, str], tuple[int, int]] = field(default_factory=dict)
     given: dict[tuple[str, str], tuple[str, str]] = field(default_factory=dict)
     usd: float = 0.0
+    seed: str = ""  # the seed_sha256 of its kit, for the seen list; "": none known
 
 
 def version_of(made: dict) -> str:
@@ -151,12 +161,45 @@ def run_folders(folders: Iterable[Path]) -> list[Path]:
     return sorted(found)
 
 
+def marked_folders(folders: Iterable[Path]) -> list[Path]:
+    """The folders under the folders given that hold the mark of a run of a model and no
+    record (`runs.STARTED_JSON`, no run.json): a run whose harness stopped before its
+    record (review of read-3a, third pass, K17)."""
+    found: set[Path] = set()
+    for folder in folders:
+        for pattern in (f"*/{runs.STARTED_JSON}", f"*/*/{runs.STARTED_JSON}"):
+            found.update(path.parent for path in folder.glob(pattern)
+                         if not (path.parent / runs.RUN_JSON).exists())
+    return sorted(found)
+
+
+def no_record(folder: Path) -> Draw:
+    """A folder with a mark and no record, left out as `no_record`. The mark names the
+    arm and the reader's adapter, not the line of the run, so it stands on a line of its
+    own. It is a run of a model (the mark is written for no other), so `fresh`. A mark cut
+    short (its harness stopped while writing it) names nothing; the folder is listed all
+    the same (review of read-3a, fourth pass, K24)."""
+    try:
+        mark = json.loads((folder / runs.STARTED_JSON).read_text(encoding="utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError):
+        mark = {}
+    mark = mark if isinstance(mark, dict) else {}
+    made = {"run": folder.name, "arm": mark.get("arm"),
+            "reader": {"adapter": mark.get("adapter")}}
+    return draw(made, None, "no_record", record.provenance("fresh"))
+
+
 def collect(root: Path, folders: Iterable[Path], kits_dir: Path) -> list[Draw]:
-    """Every run under `folders`, scored on its kit in `kits_dir` when it is counted."""
+    """Every run under `folders`, scored on its kit in `kits_dir` when it is counted, and
+    every folder with a mark and no record (`no_record`)."""
+    folders = list(folders)
     kits: dict[str, Path] = {}
+    seeds: dict[str, str] = {}
     for path in sorted(kits_dir.iterdir()):
         if (path / genkits.MANIFEST).is_file():
-            kits[genkits.read_manifest(path)["id"]] = path
+            manifest = genkits.read_manifest(path)
+            kits[manifest["id"]] = path
+            seeds[manifest["id"]] = str(manifest.get("seed_sha256") or "")
     built: dict[str, tuple] = {}
     found = []
     for folder in run_folders(folders):
@@ -181,6 +224,8 @@ def collect(root: Path, folders: Iterable[Path], kits_dir: Path) -> list[Draw]:
                 else:
                     reading = runs.reading_of(folder, made, kit, machine)
         found.append(draw(made, reading, left_out, given))
+        found[-1].seed = seeds.get(str(kit_id), "")
+    found += [no_record(folder) for folder in marked_folders(folders)]
     return found
 
 
@@ -248,10 +293,11 @@ def _changing(draws: list[Draw]) -> tuple[Counter, Counter, int, int]:
     return by_unit, by_class, changed, read
 
 
-def summary(draws: Iterable[Draw]) -> list[dict]:
+def summary(draws: Iterable[Draw], rows: Iterable[dict] = ()) -> list[dict]:
     """One summary per line: its runs by provenance and reason, its set of kits, the
     spread of every dimension per condition, the differences shown, the decisions that
-    change and the cost."""
+    change, the cost, and per unit how many kits of the set `rows` (the seen list) marks."""
+    rows = list(rows)
     lines: dict[tuple, list[Draw]] = defaultdict(list)
     for item in draws:
         lines[item.line].append(item)
@@ -300,6 +346,11 @@ def summary(draws: Iterable[Draw]) -> list[dict]:
             changing[condition] = {"changed": changed, "read": read,
                                    "by_unit": dict(sorted(by_unit.items())),
                                    "by_class": dict(sorted(by_class.items()))}
+        seed_of = {item.kit: item.seed for item in items if item.seed}
+        marked = [seed_of[kit] for kit in the_set if kit in seed_of]
+        seen = {unit: {"seen": splits.seen_count(rows, unit, marked)[0], "of": len(the_set)}
+                for unit in sorted({key[1] for key in keys if key[0] == "unit"})
+                } if the_set else {}
         cost = {}
         for condition in conditions:
             spent = [item.usd for item in counted if item.condition == condition]
@@ -324,6 +375,7 @@ def summary(draws: Iterable[Draw]) -> list[dict]:
             "differences": differences,
             "changing": changing,
             "cost": cost,
+            "seen": seen,
         })
     return found
 
@@ -331,6 +383,12 @@ def summary(draws: Iterable[Draw]) -> list[dict]:
 def _label(key: list[str] | tuple[str, ...]) -> str:
     by, name, dimension = key
     return dimension if by == "total" else f"{dimension}, {by} {name}"
+
+
+def _seen(item: dict, key: list[str] | tuple[str, ...]) -> str:
+    """For a line of a unit: how many kits of the set the seen list marks for it."""
+    count = item.get("seen", {}).get(key[1]) if key[0] == "unit" else None
+    return f", seen {count['seen']} of {count['of']} kits" if count else ""
 
 
 def lines(found: list[dict]) -> list[str]:
@@ -363,7 +421,8 @@ def lines(found: list[dict]) -> list[str]:
         for condition in item["conditions"]:
             for key, value in item["spread"][condition].items():
                 shown = Spread(**value)
-                said.append(f"  {condition}: {_label(key.split('/'))}: {shown.text()}; {tag}")
+                said.append(f"  {condition}: {_label(key.split('/'))}: {shown.text()}"
+                            f"{_seen(item, key.split('/'))}; {tag}")
         for diff in item["differences"]:
             first = Spread(**item["spread"][diff["first"]]["/".join(diff["key"])])
             second = Spread(**item["spread"][diff["second"]]["/".join(diff["key"])])
@@ -371,7 +430,8 @@ def lines(found: list[dict]) -> list[str]:
                        f"{diff['first'] if diff['shown'] > 0 else diff['second']} above "
                        f"(the ranges do not overlap)")
             said.append(f"  {diff['first']} against {diff['second']}: {_label(diff['key'])}: "
-                        f"means {first.mean:.1f} and {second.mean:.1f}: {verdict}; {tag}")
+                        f"means {first.mean:.1f} and {second.mean:.1f}: {verdict}"
+                        f"{_seen(item, diff['key'])}; {tag}")
         for condition in item["conditions"]:
             change = item["changing"][condition]
             said.append(

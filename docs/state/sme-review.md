@@ -948,18 +948,25 @@ gold/exceptions.yaml, counted from 0.
   decision of catalog@3 holds it: the house writes TRT01A on every
   record.
 - Options: A, TRT01A on every record (the house's rule). B, not in the
-  catalog, as the program: the treatment of the dose a record follows,
+  catalog, as the program: the treatment of the dose MDOSREF names; in
+  ADAE the dose AEREFID names (the dose an event is recorded against),
+  missing where it names none, and in ADVS the dose a record follows,
   missing before the first.
 - Recommended: none taken; the house's rule stands, the gap is recorded.
-  Source: 3819489-3819494-mad.txt L143-L263 (the macro trta); its call
-  for ADVS, 3819306-3819316-a20.txt L441.
+  Source: 3819489-3819494-mad.txt L143-L263 (the macro trta, which takes
+  MDOSREF where a dataset has one, L196-L219); ADAE's MDOSREF from
+  AEREFID, 3819222-3819230-a20.txt L171-L173, and its call, L336; ADVS's
+  MDOSREF by time, 3819306-3819316-a20.txt L190-L202, and its call, L441.
+  (Option B corrected at `d5973e9` of track/phmpt, after phmpt-1's
+  review, pass 1, F1: it said the dose a record follows for ADAE too.)
 - Current state: follows A on track/phmpt; B is the backlog record
   `ph.trta-by-dose`.
 - Numbers: TRTA is missing in the program's ADVS on 9038 records, 4800 of
   Screening, 45 of Screening Unscheduled 1 and 4193 of Visit 1 Day 1 at
   PRE-DOSE, and in its ADAE on the 2 events that start before the dose on
-  day 1; ours holds TRT01A on all of them. An SME should judge whether
-  the catalog needs a decision for TRTA by dose.
+  day 1, the 2 whose AEREFID names no dose; ours holds TRT01A on all of
+  them. An SME should judge whether the catalog needs a decision for
+  TRTA by dose.
 
 ## Track read
 

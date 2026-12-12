@@ -5,6 +5,7 @@ among fresh ones, a changing decision."""
 from __future__ import annotations
 
 import json
+import shutil
 
 import pytest
 
@@ -133,8 +134,14 @@ def made(**more: object) -> dict:
             "kit": {"id": "kit-0"}, "provenance": record.provenance("fresh"),
             "reader": {"adapter": "claude-code", "model": "m"},
             "end": {"result": True, "stopped": False}, "canary": {"hits": []},
-            "inputs": {"selection": "docs", "trace": {"problems": []}}, "task_problems": []}
+            "inputs": {"selection": "docs", "trace": {"problems": []}}, "task_problems": [],
+            "outputs": {"decisions.jsonl": {"lines": 3, "records": 3, "sha256": "d" * 64}}}
     return {**base, **more}
+
+
+def decisions(lines: int | None, records: int | None) -> dict:
+    return {"outputs": {"decisions.jsonl": {"lines": lines, "records": records,
+                                            "sha256": None if lines is None else "d" * 64}}}
 
 
 @pytest.mark.parametrize(("change", "reason"), [
@@ -158,6 +165,34 @@ def made(**more: object) -> dict:
     ({"reader": {"adapter": "claude-code", "model": "m", "command_problems": ["no deny"]}},
      "command"),
     ({"tools_changed": ["bin/ask"]}, "tools"),
+    # A CLI run whose decisions were not all read back (review of read-3a, K11):
+    # the file missing, not UTF-8, a line that is not a JSON object, or a record that does
+    # not show the file. The house default never stands in for a record lost.
+    (decisions(None, None), "not_read_back"),
+    (decisions(3, None), "not_read_back"),
+    (decisions(3, 2), "not_read_back"),
+    ({"outputs": {}}, "not_read_back"),
+    # A record made before the amendment names no count of records: only a missing file shows.
+    ({"outputs": {"decisions.jsonl": {"lines": 3, "sha256": "d" * 64}}}, None),
+    # A model the price list lacks (K13): its own reason, not `no_end`; a run that did not
+    # end gives `no_end` first.
+    ({"over_budget": ["no price for claude-new-6"],
+      "cost": {"unpriced_models": ["claude-new-6"]}}, "unpriced"),
+    ({"over_budget": ["the harness stopped the reader at its time limit",
+                      "no price for claude-new-6"], "end": {"result": True, "stopped": True},
+      "cost": {"unpriced_models": ["claude-new-6"]}}, "no_end"),
+    # A run over its turns or its USD that also used a model with no price (third pass,
+    # K19): `no_end` first, as a run that did not end; `over_budget` writes the price first.
+    ({"over_budget": ["no price for claude-new-6", "turns: 40 is over the budget of 30"],
+      "cost": {"unpriced_models": ["claude-new-6"]}}, "no_end"),
+    ({"over_budget": ["no price for claude-new-6", "usd: 6.1 is over the budget of 5.0"],
+      "cost": {"unpriced_models": ["claude-new-6"]}}, "no_end"),
+    # A key the task does not ask, or a key twice, in a CLI run's decisions (third pass,
+    # K22): the reason `keys`, as an API run's `invalid_output` (ADR-037, decision 15).
+    ({"key_problems": ["decisions.jsonl:4: a second record of pop.safety.rule (adsl)"]},
+     "keys"),
+    # A record made before the second amendment names no key problems: read as before.
+    ({"key_problems": []}, None),
 ])
 def test_why_a_run_is_left_out(change: dict, reason: str | None) -> None:
     given = made(**change)
@@ -212,6 +247,222 @@ def test_a_failed_run_of_either_reader_has_no_score(tmp_path) -> None:
     assert runs.score(tmp_path, tmp_path / "no-kit", folder)[0].startswith("failed: no_key")
 
 
+def test_a_decisions_file_not_read_back_and_an_unpriced_model_are_named() -> None:
+    """Review of read-3a, K11 and K13: what `no_score` gives for each."""
+    said = "not read back: no score ({})"
+    assert runs.no_score(made(**decisions(3, 2))) == said.format(
+        "1 of 3 lines of out/decisions.jsonl are not JSON objects")
+    assert runs.no_score(made(**decisions(None, None))) == said.format(
+        "out/decisions.jsonl is missing")
+    assert runs.no_score(made(**decisions(3, None))) == said.format(
+        "out/decisions.jsonl is not UTF-8")
+    assert runs.no_score(made(outputs={})) == said.format(
+        "the record does not show out/decisions.jsonl read back")
+    # The API reader's words stand as they were (ADR-037, decision 10).
+    assert runs.no_score(made(reader={"adapter": "api"}, answers={"records": 0})) == \
+        said.format("the record does not show every answer read back into output files")
+    assert runs.no_score(made(over_budget=["no price for claude-new-6"],
+                              cost={"unpriced_models": ["claude-new-6"]})) == \
+        "unpriced: no price for claude-new-6: no score"
+
+
+def charge(folder, usd: float = 0.5, unpriced: tuple = ()) -> None:
+    folder.mkdir(parents=True)
+    given = {"arm": "R", "reader": {"adapter": "claude-code"},
+             "provenance": record.provenance("fresh"),
+             "cost": {"usd": usd, "unpriced_models": list(unpriced)}}
+    (folder / runs.RUN_JSON).write_text(json.dumps(given), encoding="ascii")
+
+
+def test_a_run_whose_record_was_never_written_is_charged_at_its_budget(tmp_path) -> None:
+    """Review of read-3a, K12: run.json is written last; the mark a run of a
+    model leaves before its reader starts is charged at the run's budget until then."""
+    runs_dir = tmp_path / "runs"
+    charge(runs_dir / "R-a", 0.5)
+    (runs_dir / "R-b").mkdir()
+    (runs_dir / "R-b" / runs.STARTED_JSON).write_text(json.dumps(
+        {"arm": "R", "adapter": "claude-code", "budget_usd": 1.5}), encoding="ascii")
+    (runs_dir / "R-c").mkdir()  # an empty folder costs nothing
+    assert runs.charged(runs_dir / "R-b") == 1.5
+    assert runs.spent(runs_dir) == (2.0, 1.5, 2)
+    # When run.json is there, it is what counts: a harness stopped after the record and
+    # before the mark was removed leaves a run counted once, at what it cost.
+    charge(runs_dir / "R-d", 0.7)
+    (runs_dir / "R-d" / runs.STARTED_JSON).write_text(json.dumps(
+        {"arm": "R", "adapter": "claude-code", "budget_usd": 1.5}), encoding="ascii")
+    assert runs.charged(runs_dir / "R-d") == 0.7
+    assert runs.spent(runs_dir) == (2.7, 1.5, 3)
+    # A mark that names no budget: what the run cost is not known, and the cap is not held.
+    (runs_dir / "R-c" / runs.STARTED_JSON).write_text("{}", encoding="ascii")
+    with pytest.raises(runs.RunError, match="not the mark of a run"):
+        runs.spent(runs_dir)
+
+
+def test_under_a_cap_a_run_whose_cost_is_not_known_stops_the_series(tmp_path) -> None:
+    """Review of read-3a, K13: a charged run that used a model the price list
+    lacks cost more than its record says, so the cap cannot be held: no next run starts
+    under a cap until the price is added or the run moved away."""
+    runs_dir = tmp_path / "runs"
+    charge(runs_dir / "R-a")
+    charge(runs_dir / "R-b", unpriced=("claude-new-6",))
+    _, refused = runs.cap_budget(runs_dir, 25.0, record.BUDGETS["R"])
+    assert refused is not None and "R-b used claude-new-6, which has no price" in refused
+    shutil.rmtree(runs_dir / "R-b")
+    assert runs.cap_budget(runs_dir, 25.0, record.BUDGETS["R"])[1] is None
+
+
+def record_in(folder, **more: object) -> None:
+    """The record of a fresh CLI run of arm R with a budget of USD 1.5, changed by `more`."""
+    folder.mkdir(parents=True)
+    given = {"arm": "R", "reader": {"adapter": "claude-code"},
+             "provenance": record.provenance("fresh"),
+             "budget": {"turns": 30, "seconds": 5, "usd": 1.5},
+             "cost": {"usd": 0.0, "unpriced_models": []}, **more}
+    (folder / runs.RUN_JSON).write_text(json.dumps(given), encoding="ascii")
+
+
+def assistant(ident: str, output: int, model: str = record.MODEL) -> dict:
+    """An assistant event of a CLI's transcript, with the usage of its message."""
+    return {"type": "assistant", "message": {"id": ident, "model": model, "usage": {
+        "input_tokens": 0, "output_tokens": output, "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0}}}
+
+
+def test_a_cli_run_with_no_result_event_is_charged_the_most_it_could_have_cost(
+        tmp_path) -> None:
+    """Review of read-3a, third pass, K17: a CLI run of a model stopped at its time limit
+    has no result event, so its record says USD 0.0. It is charged its budget, or what its
+    transcript's assistant messages cost when that is more (each message once, by its id),
+    never less than its record's figure; the record stays as written. A run that ended,
+    an API run and a record with no `end` are charged their `cost.usd`, as before."""
+    runs_dir = tmp_path / "runs"
+    record_in(runs_dir / "R-a", end={"result": False, "stopped": True})
+    assert runs.charged(runs_dir / "R-a") == 1.5
+    record_in(runs_dir / "R-b", end={"result": False, "stopped": True})
+    events = [assistant("msg-1", 100_000), assistant("msg-1", 100_000),  # one message
+              assistant("msg-2", 10)]
+    (runs_dir / "R-b" / "transcript.jsonl").write_text(
+        "".join(json.dumps(event) + "\n" for event in events), encoding="ascii")
+    usd = round(100_010 * record.PRICES[record.MODEL][1] / 1_000_000, 6)
+    assert usd > 1.5 and runs.charged(runs_dir / "R-b") == usd
+    record_in(runs_dir / "R-c", end={"result": False}, cost={"usd": 2.0, "unpriced_models": []})
+    assert runs.charged(runs_dir / "R-c") == 2.0
+    record_in(runs_dir / "R-d", end={"result": True}, cost={"usd": 0.3, "unpriced_models": []})
+    assert runs.charged(runs_dir / "R-d") == 0.3
+    record_in(runs_dir / "R-e", reader={"adapter": "api"}, end={"result": False},
+              cost={"usd": 0.2, "unpriced_models": []})
+    assert runs.charged(runs_dir / "R-e") == 0.2
+    record_in(runs_dir / "R-f", cost={"usd": 0.4, "unpriced_models": []})  # no `end`
+    assert runs.charged(runs_dir / "R-f") == 0.4
+    assert json.loads((runs_dir / "R-a" / runs.RUN_JSON).read_text(
+        encoding="ascii"))["cost"]["usd"] == 0.0
+    assert runs.spent(runs_dir) == (round(1.5 + usd + 2.0 + 0.3 + 0.2 + 0.4, 6), usd, 6)
+    # A model of the transcript with no price: what the run cost is not known, and a
+    # capped series stops, as for a record that names one (K13).
+    record_in(runs_dir / "R-g", end={"result": False, "stopped": True})
+    (runs_dir / "R-g" / "transcript.jsonl").write_text(
+        json.dumps(assistant("msg-3", 10, "claude-new-6")) + "\n", encoding="ascii")
+    _, refused = runs.cap_budget(runs_dir, 25.0, record.BUDGETS["R"])
+    assert refused is not None and "R-g used claude-new-6, which has no price" in refused
+
+
+def test_a_cli_run_with_no_result_event_and_no_budget_stops_a_capped_series(
+        tmp_path) -> None:
+    """Review of read-3a, third pass, K17, failing closed (the base session's edit of the
+    second amendment): a run with no result event whose record names no `budget.usd` has a
+    cost that is not known, so a capped series stops, as for K13, until the run is moved
+    away; the refusal names the run and the one way out."""
+    for budget in ({"turns": 30, "seconds": 5}, None):
+        runs_dir = tmp_path / ("runs-none" if budget is None else "runs-no-usd")
+        charge(runs_dir / "R-a")
+        record_in(runs_dir / "R-h", end={"result": False, "stopped": True}, budget=budget)
+        assert runs.unpriced_runs(runs_dir) == ["R-h has no result event and no budget.usd"]
+        _, refused = runs.cap_budget(runs_dir, 25.0, record.BUDGETS["R"])
+        assert refused is not None and refused.startswith(
+            "R-h has no result event and no budget.usd: what it cost is not known")
+        assert refused.endswith("move the run away, which takes its whole cost off the cap")
+        assert "add the price" not in refused
+        shutil.rmtree(runs_dir / "R-h")
+        assert runs.cap_budget(runs_dir, 25.0, record.BUDGETS["R"])[1] is None
+
+
+def test_a_folder_with_a_mark_and_no_record_is_listed_as_left_out(tmp_path) -> None:
+    """Review of read-3a, third pass, K17: a run of a model whose harness stopped before
+    its record (the mark, no run.json) is charged at its budget (K12), and `run repeats`
+    lists it as left out, `no_record`, where it listed nothing."""
+    runs_dir = tmp_path / "runs"
+    (runs_dir / "R-x").mkdir(parents=True)
+    (runs_dir / "R-x" / runs.STARTED_JSON).write_text(json.dumps(
+        {"arm": "R", "adapter": "claude-code", "budget_usd": 1.5}), encoding="ascii")
+    (tmp_path / "kits").mkdir()
+    found = repeats.collect(tmp_path, [runs_dir], tmp_path / "kits")
+    assert [(item.run, item.left_out) for item in found] == [("R-x", "no_record")]
+    assert any("left out: no_record 1" in line
+               for line in repeats.lines(repeats.summary(found)))
+
+
+def test_a_price_added_after_the_run_lifts_the_stop_and_charges_the_whole_cost(
+        tmp_path, monkeypatch) -> None:
+    """Review of read-3a, third pass, K18: a run that used a model with no price stops a
+    capped series. Adding the price lifts the stop, and the run is charged its whole cost
+    at the prices of the checkout that charges it (its record stays as written); moving the
+    run away lifts it too and takes its whole cost off the cap, which the refusal says."""
+    runs_dir = tmp_path / "runs"
+    charge(runs_dir / "R-a")
+    tokens = {"claude-new-6": {"input": 0, "output": 100_000, "cache_write": 0,
+                               "cache_read": 0},
+              record.MODEL: {"input": 0, "output": 10_000, "cache_write": 0, "cache_read": 0}}
+    known = round(10_000 * record.PRICES[record.MODEL][1] / 1_000_000, 6)
+    record_in(runs_dir / "R-b", end={"result": True},
+              cost={"usd": known, "unpriced_models": ["claude-new-6"],
+                    "tokens_by_model": tokens})
+    _, refused = runs.cap_budget(runs_dir, 25.0, record.BUDGETS["R"])
+    assert refused is not None and "R-b used claude-new-6, which has no price" in refused
+    assert "takes its whole cost off the cap" in refused
+    monkeypatch.setitem(record.PRICES, "claude-new-6", record.PRICES[record.MODEL])
+    assert runs.unpriced_runs(runs_dir) == []
+    assert runs.charged(runs_dir / "R-b") == round(110_000 * record.PRICES[record.MODEL][1]
+                                                   / 1_000_000, 6) > known
+    assert runs.cap_budget(runs_dir, 25.0, record.BUDGETS["R"])[1] is None
+
+
+def test_a_run_priced_again_is_never_charged_less_than_its_recorded_cost(
+        tmp_path, monkeypatch) -> None:
+    """Review of read-3a, fourth pass, K25: a run priced again from its tokens by model
+    (K18) is charged its record's `cost.usd` when that is more: ADR-038, second amendment,
+    item 2, "never charges less than its `cost.usd`"."""
+    runs_dir = tmp_path / "runs"
+    tokens = {"claude-new-6": {"input": 0, "output": 1_000, "cache_write": 0,
+                               "cache_read": 0}}
+    record_in(runs_dir / "R-b", end={"result": True},
+              cost={"usd": 3.0, "unpriced_models": ["claude-new-6"],
+                    "tokens_by_model": tokens})
+    monkeypatch.setitem(record.PRICES, "claude-new-6", record.PRICES[record.MODEL])
+    assert record.priced(tokens) == (round(1_000 * record.PRICES[record.MODEL][1]
+                                           / 1_000_000, 6), [])
+    assert runs.charged(runs_dir / "R-b") == 3.0
+
+
+def test_a_transcript_line_that_is_json_but_not_an_object_is_passed_over() -> None:
+    """Review of read-3a, fourth pass, K24: a line of a transcript that decodes to a list,
+    a number or null is not an event; the cost of a run with no result event is read past
+    it."""
+    lines = ["[]", "null", "3", json.dumps(assistant("m1", 2_000))]
+    assert record.transcript_tokens(lines) == {
+        record.MODEL: {"input": 0, "output": 2_000, "cache_write": 0, "cache_read": 0}}
+
+
+def test_a_mark_cut_short_is_still_listed_as_no_record(tmp_path) -> None:
+    """Review of read-3a, fourth pass, K24: a mark cut short (the harness stopped while it
+    wrote started.json) leaves the folder listed as `no_record` by `run repeats`."""
+    runs_dir = tmp_path / "runs"
+    (runs_dir / "R-x").mkdir(parents=True)
+    (runs_dir / "R-x" / runs.STARTED_JSON).write_text('{"arm": "R", "adap', encoding="ascii")
+    (tmp_path / "kits").mkdir()
+    found = repeats.collect(tmp_path, [runs_dir], tmp_path / "kits")
+    assert [(item.run, item.left_out) for item in found] == [("R-x", "no_record")]
+
+
 def test_a_kept_run_is_never_counted_as_fresh_and_a_run_is_read_on_its_own_kit(
         tmp_path, monkeypatch) -> None:
     """Review of read-3a, K2 and K9: the provenance is read from the folder (a kept run is
@@ -238,6 +489,55 @@ def test_a_kept_run_is_never_counted_as_fresh_and_a_run_is_read_on_its_own_kit(
     (folder / runs.RUN_JSON).write_text(json.dumps(told), encoding="ascii")
     monkeypatch.setattr(runs, "machine_for", lambda root, kit_dir: (None, None, ["differs"]))
     assert read() == [("fresh", "no_gold")]
+
+
+def test_a_line_of_a_unit_says_how_many_of_the_set_are_seen() -> None:
+    """Review pass 4 of exam-1, P4-F3 (PLAN.md 6.7, ADR-041 decision 8): each score line of
+    a unit says how many kits of the set the seen list marks for that unit; a kit seen for
+    another unit, or out of the set, does not count."""
+    seeds = {f"kit-{k}": f"{k + 1:064x}" for k in range(5)}
+    draws = [planted(f"kit-{k}", "A", 20, n) for k in range(4) for n in range(3)]
+    draws += [planted("kit-4", "A", 20, 0)]  # one run: kit-4 is out of the set
+    for item in draws:
+        item.seed = seeds[item.kit]
+    rows = [{"kit": seeds["kit-1"], "unit": "adsl"}, {"kit": seeds["kit-2"], "unit": "adsl"},
+            {"kit": seeds["kit-3"], "unit": "adae"}, {"kit": seeds["kit-4"], "unit": "adsl"}]
+    item = the(repeats.summary(draws, rows))
+    assert item["set"] == ["kit-0", "kit-1", "kit-2", "kit-3"]
+    assert item["seen"] == {"adsl": {"seen": 2, "of": 4}}
+    said = repeats.lines([item])
+    assert "A: value, unit adsl: mean 80.0, range 80 to 80 of 88, seen 2 of 4 kits; " \
+           "provenance fresh 13" in [line.strip() for line in said]
+    assert not any("seen" in line for line in said if ", unit " not in line)
+    unseen = the(repeats.summary(draws))
+    assert unseen["seen"] == {"adsl": {"seen": 0, "of": 4}}
+    assert any("unit adsl" in line and "seen 0 of 4 kits" in line
+               for line in repeats.lines([unseen]))
+
+
+def test_run_repeats_reads_the_kit_seed_and_the_checkouts_seen_list(tmp_path,
+                                                                     monkeypatch) -> None:
+    """P4-F3: a run carries the seed_sha256 of its kit, and `specfirst run repeats` holds
+    the lines by unit to the checkout's seen list (kits/seen.yaml)."""
+    from specfirst.gen import splits
+
+    runs_dir, kits = tmp_path / "runs", tmp_path / "kits"
+    folder = runs_dir / "R-task"
+    folder.mkdir(parents=True)
+    (kits / "kit-0").mkdir(parents=True)
+    seed = "a" * 64
+    (kits / "kit-0" / "kit.yaml").write_text(f"id: kit-0\nseed_sha256: {seed}\n",
+                                             encoding="ascii")
+    told = made(kit={"id": "kit-0", "kit_yaml_sha256": sha256_file(kits / "kit-0" / "kit.yaml")})
+    (folder / runs.RUN_JSON).write_text(json.dumps(told), encoding="ascii")
+    monkeypatch.setattr(runs, "machine_for", lambda root, kit_dir: (None, None, ["differs"]))
+    assert [item.seed for item in repeats.collect(tmp_path, [runs_dir], kits)] == [seed]
+    given: list = []
+    monkeypatch.setattr(splits, "load", lambda root: [{"kit": seed, "unit": "adsl"}])
+    monkeypatch.setattr(repeats, "summary", lambda draws, rows=(): given.append(rows) or [])
+    assert command.main(tmp_path, ["repeats", "--runs", str(runs_dir), "--kits",
+                                   str(kits)]) == 0
+    assert given == [[{"kit": seed, "unit": "adsl"}]]
 
 
 def test_the_line_of_a_record() -> None:
