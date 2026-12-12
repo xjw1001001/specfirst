@@ -123,6 +123,19 @@ changed (`score.candidate` and `score.reading` did not), so the slice kits
 of the merge are those of the third compare; the fourth compare runs on the
 main that carries gen-3b.
 
+### Compare after the parts of gen-1b's J1: main cf80a27 against track/gen bdd2965 (2026-12-12)
+
+The parts that put a mean at a rounding half in the demographics and vital
+signs tables (gen-1b's report, finding J1) changed `probes`, `present`,
+`plant_demog`, `plant_vitals` and `terms`, which a slice kit's study goes
+through. Both trees written again from `git archive`: cf80a27, the main last
+merged here, and the branch at bdd2965; slot 1.
+
+```
+$ python slicecmp_diff.py /root/gen-rest/cmp4/kits-main /root/gen-rest/cmp4/kits-branch
+files: 1326 and 1326; only in one: 0; differ: 0
+```
+
 ### Fourth compare: after gen-3b is on main
 
 gen-3b lands first, changes the documents of every kit and bumps the

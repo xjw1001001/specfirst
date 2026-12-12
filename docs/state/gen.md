@@ -735,7 +735,29 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   would not be written; no kit 1 to 10 of gen-2c or gen-1b draws it.
   The probe check's line counted the two SOC/PT parts as probes ("57 of
   55"); `gate.probes_line` gives them apart (84ed8d8).
-- not started: the R7 reviews, the clean clones of the gates.
+- the R7 review of gen-1b, pass 1 (docs/reports/gen-1b.review.md, on
+  005aad5): not signed, J1 to J3 block, J4 to J10 do not. Answered in
+  bdd2965 and 017b45f (the report's section "The findings of the first
+  review"): the parts of decision 4 for the demographics and vital signs
+  tables (`statistic_at_rounding_half`, `category_with_zero_count`,
+  `data_decimals_differ_from_stated` at `@tfl-demographics`, the first at
+  `@tfl-vitals-by-visit` too; `probes.PER_TABLE`), the means at a half
+  planted last (`plant_demog.LATE`, `plant_vitals.LATE`) and given a column
+  or cell of a fitting size where none has one (`plant_demog._resize`:
+  subjects who withdraw before day 2, or no longer evaluable;
+  `plant_vitals._drop_values`: a test not done at a visit), kept only when
+  every line planted before is still found (`probes.lines_hold`); the
+  probe check by (entry, table) (`present.keys`, `present.serves`) and its
+  plant in `gate.planted_probe_defects`; the m1 rows of REACHES in the m1
+  log (J3); the amendment of ADR-048 for base's choice A (J4, proposed);
+  `_find_after_end` checks the window (J6); plants of J7;
+  `smefacts --pilot` (J9); Limits for J5, J8, J10.
+  `sparse_categorical_row` passes over a row whose Fisher walk is above a
+  quarter of `exact.MAX_TABLES` (kit 2 of the set gen-1b grew from 1.6 to
+  2.5 million partial tables after planting). Unit tests of the touched
+  files: 366 passed. The slice kits gen-2a 1 to 10: `differ: 0` against
+  main cf80a27 (bdd2965).
+- not started: the R7 review of gen-2c, the clean clones of the gates.
 
 ### What M1 is
 

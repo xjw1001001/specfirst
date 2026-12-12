@@ -164,6 +164,104 @@ $ pytest -q tests/unit/test_gen_gate.py
 The gate gen-1b was not affected: its probe check passes the units of the
 scope itself (`gate.units_of`).
 
+## The findings of the first review (J1 to J10)
+
+The first review (docs/reports/gen-1b.review.md, pass 1) found three
+points that block (J1 to J3) and seven that do not. Each is answered here;
+the code is at `bdd2965`.
+
+### J1: the parts for the demographics and vital signs tables
+
+Decision 4 asks the probes that serve the adverse event summary to serve
+every table the kit includes, each for that table's own analysis set,
+grouping, rounding rule and decimals. The parts now planted
+(`probes.PER_TABLE` names the table the probe itself serves):
+
+- `statistic_at_rounding_half@tfl-demographics` (`plant_demog._rounding_half`)
+  and `statistic_at_rounding_half@tfl-vitals-by-visit`
+  (`plant_vitals._rounding_half`): the mean of an integer measurement (the
+  age; a parameter of whole units at a visit after day 1) in one column, at
+  a rounding half exact in binary at the decimals of its row, so that the
+  two rules of `tfl.rounding.rule` print it apart. A mean of n whole
+  numbers lies at such a half at d decimals only when 2^(d+1) divides n
+  (`probes.at_half`). Both are planted last (`plant_demog.LATE`,
+  `plant_vitals.LATE`): a subject added after them would move the mean.
+  They move values of subjects whose values no line holds (a year of age, a
+  unit of a pressure or a pulse, two at most each) until the sum lies at
+  the half. Where no column or cell has a fitting size, the part gives one:
+  subjects who withdraw on day 3 to 5, before any visit after day 1, added
+  to a column of the safety or randomized set (`plant_demog._resize`,
+  "withdrawn"); free subjects of a column of the efficacy-evaluable set
+  that lose their values of the rule's test after day 1 or the rule's
+  visit ("not_evaluable"); values of a cell left out, a test not done at a
+  visit the subject attends (`plant_vitals._drop_values`). A size is kept
+  only when every line planted before is still found in the data
+  (`probes.lines_hold`, which runs `present.find` on each); the line names
+  the subjects added or changed and its finder checks them.
+- `category_with_zero_count@tfl-demographics` (`plant_demog._zero_count`):
+  a category of the table with a count of zero in one column, UNKNOWN of
+  RACE or ETHNIC (C17998, now in `terms`).
+- `data_decimals_differ_from_stated@tfl-demographics`
+  (`plant_demog._more_decimals`): a baseline weight or height with one
+  decimal more than the test's, on the row the vital signs probe does not
+  take (when the table shows the weight alone, the vital signs table's
+  Baseline weight row gets the decimal too, and the test says so).
+
+The probe check counts by (entry, table): a pair of an entry that several
+tables read is met for a table only by a line planted for that table, or by
+a structural or design line (`present.keys`, `present.serves`), and a
+problem names both ("tfl.rounding.rule (tfl-demographics): ..."). Planted
+first: `gate.planted_probe_defects` leaves the parts out of the log of an m1
+study and requires that problem; the unit tests of tests/unit/test_gen_parts.py
+undo each part per subject and per table (R5) and hold the m1 log's rows of
+REACHES to the m1 table (J3).
+
+<<J1-OUTPUT>>
+
+The choices of the parts (an age a year or two from the drawn one, a pressure
+a few units from it, a subject who withdraws before day 2, a test not done
+at one visit) are per recommendation, pending SME review (decision 10).
+They have no SME point of their own: the block SME-93 to SME-99 is full,
+and base decides whether one is needed.
+
+### J2: a total of the SME numbers
+
+"ETHNIC NOT REPORTED: 6; 16" summed the twins wrongly; the section below
+gives the counts again on the studies of this code (`bdd2965`), all of them
+recomputed.
+
+### J3: the rows of REACHES in an m1 log
+
+`probes.log` writes, for a study of the scope m1, the row of REACHES_M1 of
+the table each line serves (`probes._reach_rows`), so the note of
+pop.safety.rule is the m1 row's; a slice study keeps the slice's rows. The
+test `test_an_m1_log_names_the_rows_of_its_tables`
+(tests/unit/test_gen_parts.py) fails with the slice's rows in an m1 log.
+
+### J4: ADR-048 and base's choice A
+
+ADR-048 now ends with an amendment, proposed for base's approval: a slice
+kit keeps its files byte for byte (decisions 1, 3 and 8 as amended);
+`GENERATOR` stays "read-2b.1"; `GENERATOR_M1` is "gen-1b.1"; the one bump
+of `GENERATOR` at the merge is gen-3b's.
+
+### J5 to J10
+
+- J5 (a logged probe found where it cannot separate its pair) and J8 (the
+  bound of `plant_vitals._delta`): lines of the Limits below.
+- J6: `_find_after_end` now checks that the last value lies inside the
+  window of the follow-up visit under every window table that has it; the
+  other weak finders are lines of the Limits.
+- J7: plants for the two other roles of `only_unscheduled_predose_value`
+  (`test_each_role_of_the_unscheduled_probe_is_missed_when_undone`) and the
+  m1 branch of `gate.planted_probe_defects`
+  (`test_the_gate_sees_a_log_without_the_parts`); the table-level checks
+  that never decide are a line of the Limits.
+- J9: `python -m specfirst.gen.smefacts --pilot` gives the pilot's facts
+  for SME-94 to SME-96 (below), with the public source of each point or
+  "no public source".
+- J10: a line of the Limits.
+
 ## Numbers for SME-94 to SME-97
 
 ADR-048, decision 10: where catalog@3 and SDTMIG v3.4 leave a choice to the
