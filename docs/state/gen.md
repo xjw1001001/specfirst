@@ -770,7 +770,21 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   planted, no problem of the probe check, 4 tables refused by the Fisher
   bound), the gate's four checks by hand on 379d35d (pass), `smefacts`
   (SME totals recomputed, the pilot's lines from `--pilot`), the slice
-  compare (differ 0). Next: R7 pass 3.
+  compare (differ 0).
+- the R7 review of gen-1b, pass 3 (on 67d9f0d): not signed, J17 blocks
+  (the vital signs part took a cell the planned table does not show
+  before it gave a shown cell a size; kit 2 of gen-1b, whose table then
+  printed alike); J18, J19 slips of the report. Answered in 3e4ec01 (the
+  order of the cells and `plant_vitals.table_apart`, three tests that fail
+  on plant_vitals of 379d35d), e1ba922 and a3b28cf (the robustness run on
+  3e4ec01, all 70 designs: every part in every twin, no problem, 6
+  demographics tables refused by the Fisher bound; the ten gate studies'
+  probe logs byte for byte those of the gate run of 379d35d). 372 unit
+  tests of the gen files pass.
+- the R7 review of gen-1b, pass 4 (on a3b28cf): SIGNED; J20 (a docstring)
+  and J21 (the order of a block) do not block, answered in the next commit.
+  Left for gen-1b: the gate on a clean clone after gen-3b's merge, and
+  base's approval of the ADR-048 amendment of gen-1b (choice A).
 - open for gen-2c, found by the robustness run of 379d35d (a scratch
   script that plants the twin of 50 m1 designs and calculates each table
   by hand under the kit's own vector): the demographics table of four

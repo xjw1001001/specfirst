@@ -748,7 +748,10 @@ def _half_in_cells(p: probes.Planter, why: Counter, before: set[str],
 def table_apart(tables: dict[str, list[dict]], view: dict[str, dict]) -> bool:
     """Whether the vital signs table prints apart under the two rules of tfl.rounding.rule
     (a row whose texts differ); True when the study does not plan it or it cannot be
-    calculated, where the part's own cell decides (`mean_texts`)."""
+    calculated, where the part's own cell decides (`mean_texts`). A planned table that
+    cannot be calculated leaves `mean_texts` nothing to compare either, so nothing decides
+    for a cell it does not show: not met with catalog@3 (finding J20 of the fourth review
+    of gen-1b), and P2 refuses a kit whose table cannot be calculated."""
     other = {**view, "tfl.rounding.rule":
              {"rule": _OTHER_ROUNDING[view["tfl.rounding.rule"]["rule"]]}}
     try:

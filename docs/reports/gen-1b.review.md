@@ -1529,3 +1529,309 @@ corrected.
 
 Reviewer: a fresh-context agent (Claude, Opus 5.5) that did not write
 gen-1b
+
+## Pass 4 (2026-12-12, commit a3b28cf)
+
+Reviewer: a fresh-context agent (Claude, Opus 5.5) that did not write
+gen-1b; pass 4 of R7. Correctness only, no style.
+
+Commit reviewed: `a3b28cf` (HEAD of `track/gen`, a clean tree). Its code
+is that of `3e4ec01`: `git diff 67d9f0d..HEAD -- src/ tests/` lies in
+3e4ec01 (plant_vitals.py: `_rounding_half`, `_half_in_cells`,
+`_resizable`, the new `table_apart`, `_find_rounding_half`;
+tests/unit/test_gen_parts.py: kit 2 of gen-1b back in RESIZED and LEVERS,
+two new tests, the stand-in of the J11 test takes `hidden`), which also
+adds pass 3 to this file; `e1ba922` and `a3b28cf` change
+docs/reports/gen-1b.md only. I began on e1ba922; a3b28cf came while I
+reviewed and puts the output of the robustness run on 3e4ec01 into the
+report (the J1 paragraph "Robustness" and a line of the Limits); I held
+it to robust3.out.
+
+Result: SIGNED. J17, J18 and J19 are settled. J20 and J21 do not block.
+
+### What I read (pass 4)
+
+- CLAUDE.md; PLAN.md 2.2, 2.3, 6.8 and 13.5; docs/decisions/ADR-048.md,
+  decisions 1 to 10 and the amendment of gen-1b; passes 1 to 3 above, J17
+  in detail.
+- docs/reports/gen-1b.md at a3b28cf, all of it: "The findings of the
+  third review (J17 to J19)", the J16 item, the J1 paragraph
+  "Robustness", "The checks of the gate run again", the Limits.
+- `git diff 67d9f0d..a3b28cf -- src/ tests/ docs/`, and around it:
+  plant_vitals.py (`_view`, `_scope`, `_shown`, `cells`, `_row_decimals`,
+  `_values_kept`, `_candidates`, `_drop_values`, `_move_values`,
+  `mean_texts`, FINDERS, LATE) and its `_rounding_half` of 379d35d;
+  reference_vitals.py (`table`, `refused`); probes.py (`all_recipes`,
+  `plant`, `Planter.view`, `Planter.included`); scopes.py (`view`,
+  `included`); `subjects.assign_identifiers`; study.py (`simulate`,
+  `generate`: the log is visible, then twin); catalog@3 tfl.vs.scope (one
+  alternative, stated_lists) and tfl.vs.layout;
+  tests/unit/test_gen_parts.py, the tests of the parts and of the sizes.
+- The author's files, read only, in the gen session's scratch folder:
+  ut4.sh, ut4.out, ut5.sh, ut5.out, robust1.out (the walk sizes),
+  robust3.py, robust3.sh, robust3_launch.sh, robust3.out,
+  fill_robust3.py, g1bdry2.out (the visible parts by seed),
+  plants/plant_j17.py and plants/plant_vitals_379d35d.txt; the ten
+  gold/probes.jsonl of /root/gen-rest/g1b/scratch2/first.
+
+Every script of mine is under /root/gen-rest/review-1b4, outside the
+checkout; every plant is a pytest plugin there that changes the module in
+memory. No gate, kit build, CORE run or study folder was made; nothing on
+GitHub; no model call. Nothing in the checkout was changed but this file.
+
+### What I ran, with output (pass 4)
+
+All under WSL, `cd /mnt/d/trial_work/specfirst-gen && . scripts/env.sh`,
+on the code of 3e4ec01; the outputs are units4.out and units4b.out of
+/root/gen-rest/review-1b4. Unit tests, single files:
+
+```text
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_gen_parts.py
+34 passed in 155.08s (0:02:35)
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_gen_scopes.py
+11 passed in 5.65s
+```
+
+The author's plant_j17 (plant_vitals.py of 379d35d executed over the
+module; the text it reads has the SHA-256 of `git show
+379d35d:src/specfirst/gen/plant_vitals.py`, dddbde7b...) and two plants
+of mine, one test each. plant_order379: the order of attempts of 379d35d
+(every cell as it is, then every cell given a size), `table_apart` kept
+in the recipe and the finder. plant_norecipe: the order of 3e4ec01 kept,
+`_half_in_cells` no longer asks `table_apart`, the finder still does.
+T is tests/unit/test_gen_parts.py; A, B and C the tests
+test_a_shown_cell_is_given_a_size_before_a_hidden_cell_is_taken,
+test_a_hidden_cell_of_a_table_that_prints_alike_is_missed and
+test_each_lever_is_taken_where_it_is_needed:
+
+```text
+$ PYTHONPATH=<plants> python -m pytest -q -p no:cacheprovider \
+    --tb=line -p plant_j17 T::A
+.../tests/unit/test_gen_parts.py:551: assert (False)
+1 failed in 50.35s
+$ ... -p plant_j17 T::B
+.../tests/unit/test_gen_parts.py:565: assert False
+1 failed in 42.37s
+$ ... -p plant_j17 T::C
+.../tests/unit/test_gen_parts.py:480: AssertionError: assert
+  {('gen-1b', 9...ot_evaluable'} == {('gen-1b', 2...ot_evaluable'}
+1 failed in 49.06s
+$ ... -p plant_order379 T::A, T::B, T::C
+1 passed in 52.29s; 1 passed in 45.62s; 1 passed in 47.99s
+$ ... -p plant_norecipe T::A, T::B, T::C
+1 passed in 48.25s; 1 passed in 39.89s; 1 passed in 48.74s
+$ ... -p plant_order379 -p plant_norecipe T::A
+.../tests/unit/test_gen_parts.py:551: assert (False)
+1 failed in 49.32s
+```
+
+Logs and R4 (`logs4.py`): for a gate seed, the log of the probes made in
+memory (visible, then twin, written as study.generate writes
+probes.jsonl) against gold/probes.jsonl of the gate run of 379d35d; for
+kit 2 of gen-1b, made as test_gen_parts.py makes it, the SHA-256 (first
+16 hex) of the JSON of its log and twin SDTM, its part, the finder and
+`table_apart`; twice, in separate processes:
+
+```text
+$ PYTHONHASHSEED=1 python logs4.py gen-1b-7 kit:gen-1b,2
+gen-1b-7: lines 99 sha 3b3070074a033096 the same as the gate run of
+  379d35d: True; part twin SYSBP WEEK 10 'Placebo' n 32 shown False
+  resized None the study does not plan the table; visible SYSBP WEEK 14
+  'Medium Dose' n 40 shown False resized None the study does not plan
+  the table
+gen-1b 2: subjects 235 lines 61 digest cb78cd57950b11ab; part DIABP
+  WEEK 4 'TNB-108 100 mg once daily' n 64 shown True resized
+  {'dropped': 1}; finder []; table apart True
+$ cd /tmp && PYTHONHASHSEED=2 TZ=Pacific/Kiritimati LC_ALL=C \
+    python logs4.py gen-1b-7 kit:gen-1b,2
+(the same two lines, the same digests)
+```
+
+(A first run that also took gen-1b-2 stopped in my script, which looked
+for the vital signs part in gen-1b-2's visible log, where the sample
+leaves it out; robust3.out covers gen-1b-2.)
+
+The kept studies and the report's robustness block (`resized_grep.sh`,
+`quotes4.py`):
+
+```text
+$ grep -c '"resized"' .../scratch2/first/<seed>/gold/probes.jsonl
+gen-1b-1 0 ... gen-1b-10 0          (0 in each of the ten)
+$ python3 quotes4.py
+robustness block: lines 20 not in robust3.out []
+block equals the grep of robust3.out, in order: False
+parts total 458
+visible parts per seed (g1bdry2.out): [('gen-1b-1', 5), ('gen-1b-2', 2),
+  ('gen-1b-3', 3), ('gen-1b-4', 3), ('gen-1b-5', 5), ('gen-1b-6', 6),
+  ('gen-1b-7', 5), ('gen-1b-8', 6), ('gen-1b-9', 3), ('gen-1b-10', 0)]
+  sum 38
+$ grep "^REFUSED" robust3.out | sed 's/.*a size of \([0-9]*\).*/\1/'
+31229288 2767806500 88149056 5214434 1016902128 94361619
+$ grep -c "^done" robust3.out; tail -1 robust3.out
+70
+robust3 done
+```
+
+(The order of the block differs from the file in one line: J21.)
+
+### Findings (pass 4)
+
+#### J20. Does not block: where `table_apart` cannot calculate, nothing decides
+
+Where: src/specfirst/gen/plant_vitals.py:748-759 (`table_apart`: "True
+when the study does not plan it or it cannot be calculated, where the
+part's own cell decides (`mean_texts`)"), :727-729 (`_half_in_cells`)
+and :899-910 (`_find_rounding_half`).
+
+Failure scenario: `mean_texts` builds the same table cut to one parameter
+and visit, with the same rule of tfl.vs.scope, the same layout and the
+same rows of VS, so when `reference_vitals.table` raises CannotCalculate
+in `table_apart` for a planned table, `mean_texts` gives None too. For a
+cell that table does not show, the recipe then keeps the part (`texts is
+None`, `table_apart` True) and the finder reports nothing (its third
+branch): neither the cell nor the table is compared. Not reachable at
+HEAD: tfl.vs.scope has one alternative (stated_lists), both layouts are
+built, and `refused` does not fire on data planted for the view's
+bds.timepoint.handling (two_positions_at_one_time_point_in_one_visit is
+not plantable; two_time_points_of_one_parameter_in_one_visit follows the
+gold value); the robustness run refuses no vital signs table in 70
+designs.
+
+What would settle it: the docstring says that nothing decides there, or
+the finder reports a part in a hidden cell of a planned table that cannot
+be calculated, as it does for a shown cell.
+
+#### J21. Does not block: the robustness block is not in its command's order
+
+Where: docs/reports/gen-1b.md (a3b28cf), the J1 paragraph "Robustness":
+the command `grep -E '^(log of|REFUSED|...)' robust3.out` and below it
+the ten "log of" lines before every REFUSED line.
+
+Failure scenario: in robust3.out "REFUSED gate gen-1b-7 ..." (line 15)
+stands before "log of gen-1b-7 ..." (line 16), so the command prints it
+seventh, not eleventh (`fill_robust3.py` groups the lines by kind). Every
+line of the block is a line of the file (quotes4.py); no number changes.
+
+What would settle it: the block as the command prints it, or the command
+named as abridged and grouped.
+
+### Verdicts on pass 3's findings
+
+- J17: settled, as its "What would settle it" asks.
+  - Order: `_rounding_half` tries, for `hidden` False then True,
+    `_half_in_cells` on the cells as they are, then `_resizable(p,
+    hidden)` with `_drop_values`; a cell a planned table does not show is
+    tried only after every cell it shows, as it is and given a size.
+    `_resizable` keeps `hidden in (None, unseen)`, `_half_in_cells`
+    skips `unseen != hidden`; a cell given a size is tried with `only`,
+    which computes `unseen` again.
+  - The planned table: such a cell is kept only when `table_apart` (the
+    whole table under the view and under the other rule, with the view's
+    layout and Total column) finds rows that differ. It answers True for
+    a table the study does not plan (`reference_vitals.table` gives None;
+    it reads the family's tfl.output.include, as `Planter.included`
+    does), so an unplanned table plants as before (gen-1b-7: the same log
+    as at 379d35d).
+  - Finder: a line with `shown` False is reported when `table_apart` is
+    False on the data ("..., and the table prints alike under both rules
+    of tfl.rounding.rule").
+  - Tests: kit 2 of gen-1b plants DIABP WEEK 4, shown, one value left out
+    (as at ff13ecf, pass 3's kit2.py), its table apart, its finder [];
+    test A and the lever test fail on the plant of 379d35d, and test B
+    fails on it at :565, the finder's new branch. A remark, not a
+    finding: test A fails only when both guards go (plant_order379 and
+    plant_norecipe alone pass it, together they fail it), which is the
+    "or" of J17's settlement; the finder's check has its own plant (B).
+  - The J16 sentence is gone, with a note that points to J17; the J17
+    item says the old reason was wrong.
+- J18: settled. "The 46 subjects more a build (3669, 3623 before) came
+  with the parts of `bdd2965` and the choices of the recipes that moved
+  with them, not with the levers": 0 lines with `resized` in each
+  probes.jsonl of scratch2/first, and the twins had their 2054 subjects
+  at ff13ecf (pass 2).
+- J19: settled. The walk sizes in the Limits are those of robust1.out and
+  robust3.out (Race 2,767,806,500 for kit 2 and Age group 88,149,056 for
+  kit 5 of gen-1b-v3; Race 5,214,434 for kit 2 of gen-2c; Age group
+  1,016,902,128 and 94,361,619 for kits 12 and 14 of gen-rob, "1.0
+  billion and 94 million"); the block of test_gen_smefacts.py is "9
+  passed in 3.37s", the line of ut5.out; the robustness run on 3e4ec01
+  ended (70 "done" lines; "cases 70 failed 0 with problems 0 references
+  refused 6"; "robust3 exit 0"; "robust3 done"), and "6 in each of the
+  70 twins" holds: 458 parts counted, 38 of them in the visible data of
+  the gate seeds (g1bdry2.out, by seed as the report says), so 420 in
+  the twins, where each recipe of `all_recipes` runs once a study. The
+  order of the block: J21.
+
+J1 to J16 at HEAD: J2 and J11 to J16 stay settled, J3 to J10 too (the
+change touches none of their places). J1, reopened by J17 for designs
+outside the gate seeds, holds again: the probe check per table finds no
+problem in the 70 designs of the robustness run.
+
+### The questions of the brief (pass 4)
+
+1. J17: settled (above). The order of attempts, `table_apart`, its use in
+   `_half_in_cells` for a cell as it is and for a cell given a size, and
+   the finder's branch agree with the docstring of `_rounding_half` and
+   with the report's J17 item. The plant of 379d35d fails the three tests
+   the report names (units4.out), as in ut4.out.
+2. Nothing J1 to J16 settled breaks.
+   - Lost line: every cell kept still passes `probes.lines_hold` against
+     `before`, after `table_apart`.
+   - Undo: a refused cell gets its moved values back (the loop after the
+     if/else in `_half_in_cells` runs for a lost line and for a refusal by
+     the rules or by `table_apart`); a cell given a size and refused gets
+     its lists back (`subject.vitals = records`) before the next cell and
+     before any hidden cell is tried; the J11 test passes (34 passed). A
+     refusal by `table_apart` is counted in `why` as "the two rules print
+     the cell alike", which only the message of a RuntimeError shows.
+   - RuntimeError: a design planted at 379d35d in a cell a planned table
+     shows is planted the same (the same shown cells come first, in the
+     same order, under the same tests); one planted in an unplanned table
+     the same (`table_apart` True); only a design whose part sat in a
+     hidden cell of a planned table that prints alike (J17's defect) now
+     takes a shown cell given a size, a hidden cell whose table prints
+     apart, or raises. The robustness run: 0 FAILED, 0 PROBLEMS in 70
+     designs (gen-rob 11 to 30 included).
+   - A table the study does not plan: as before (gen-1b-7, above).
+   - Side by side layout and Total column: `table_apart` builds the whole
+     table under the view, with its layout and Total column; `mean_texts`
+     is unchanged.
+   - Gate seeds: the ten logs equal those of the gate run of 379d35d byte
+     for byte (robust3.out, "gate logs the same: 10 of 10"; gen-1b-7 also
+     by logs4.py). The part is planted last and its line names every
+     value it moves or leaves out, so the same log gives the same data,
+     and the gate checks of 379d35d's run stand for 3e4ec01, as the
+     report says.
+3. J18 and J19: corrected, and the corrected sentences hold against the
+   files (above); J21 is a small slip of the new block.
+4. R4: the new code draws nothing and iterates sorted cells and a fixed
+   tuple (False, True); kit 2 of gen-1b and gen-1b-7 give the same
+   digests under hash seeds 1 and 2, another folder, time zone and locale
+   (logs4.py). Slice: the part is planted only with a vector
+   (`probes.plant`: `"@" not in probe or vector is not None`), and
+   `table_apart`, `_resizable` and `_half_in_cells` are reached only from
+   the part and its finder; test_gen_scopes.py passes (slice kit 4 by
+   hash).
+
+### Not checked in pass 4
+
+- The gate gen-1b itself (determinism, CORE, terms, probes) on 3e4ec01 or
+  on a clean clone: not run; the report's checks are those of the run of
+  379d35d, carried to 3e4ec01 by the equal logs.
+- P4 of gen-2c on kit 2 of gen-1b (its table apart is the reference's,
+  not a build).
+- The studies of robust3.py's run: I read its output, not its data.
+- make test and the 372 tests of ut5.out: only test_gen_parts.py and
+  test_gen_scopes.py were run here.
+
+### Verdict (pass 4)
+
+SIGNED. J17 is settled in code and tests (a test on kit 2 of gen-1b that
+fails on the code of 379d35d, and a plant of the finder's new check), J18
+and J19 in the report, and nothing J1 to J16 settled moves (the gate
+seeds keep their logs; 70 designs plant every part with no problem). J20
+and J21 do not block. Still to come, as the report says: the gate gen-1b
+on a clean clone after the merge of gen-3b.
+
+Reviewer: a fresh-context agent (Claude, Opus 5.5) that did not write
+gen-1b

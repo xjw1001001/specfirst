@@ -253,11 +253,11 @@ log of gen-1b-3 the same as in the gate run of 379d35d
 log of gen-1b-4 the same as in the gate run of 379d35d
 log of gen-1b-5 the same as in the gate run of 379d35d
 log of gen-1b-6 the same as in the gate run of 379d35d
+REFUSED gate gen-1b-7 tfl-demographics Race: Fisher's exact test: the table [[0, 1, 0, 0], [1, 6, 6, 4], [5, 10, 6, 4], [1, 0, 0, 0], [4, 1, 1, 2], [4
 log of gen-1b-7 the same as in the gate run of 379d35d
 log of gen-1b-8 the same as in the gate run of 379d35d
 log of gen-1b-9 the same as in the gate run of 379d35d
 log of gen-1b-10 the same as in the gate run of 379d35d
-REFUSED gate gen-1b-7 tfl-demographics Race: Fisher's exact test: the table [[0, 1, 0, 0], [1, 6, 6, 4], [5, 10, 6, 4], [1, 0, 0, 0], [4, 1, 1, 2], [4
 REFUSED gen-1b-v3 2 tfl-demographics Race: Fisher's exact test: the table [[2, 1, 1, 3], [7, 7, 7, 5], [5, 9, 11, 15], [1, 1, 1, 0], [2, 2, 2, 2], [31
 REFUSED gen-1b-v3 5 tfl-demographics Age group: Fisher's exact test: the table [[13, 24, 30, 12], [3, 8, 4, 0], [13, 11, 21, 43], [3, 5, 4, 1]] is too
 REFUSED gen-2c 2 tfl-demographics Race: Fisher's exact test: the table [[8, 6, 9, 18], [10, 12, 13, 9], [30, 50, 45, 53]] is too large for an exact su
@@ -440,6 +440,16 @@ All checks passed!
 $ pytest -q tests/unit/test_gen_parts.py tests/unit/test_gen_plant_demog.py tests/unit/test_gen_plant_vitals.py tests/unit/test_gen_reference_vitals.py tests/unit/test_gen_reference_demog.py tests/unit/test_gen_probes.py tests/unit/test_gen_plant_socpt.py tests/unit/test_gen_scopes.py tests/unit/test_gen_reaches.py tests/unit/test_gen_smefacts.py tests/unit/test_gen_gate.py tests/unit/test_gen_gate2c.py tests/unit/test_gen_exact.py tests/unit/test_gen_conformance.py
 372 passed in 915.32s (0:15:15)
 ```
+
+## The fourth review: signed (J20, J21)
+
+Pass 4 (docs/reports/gen-1b.review.md, on `a3b28cf`) signed: J17 to J19
+settled, nothing J1 to J16 settled moved. Its two findings do not block
+and are answered as it asks: J20, the docstring of
+`plant_vitals.table_apart` says that nothing compares a cell a planned
+table does not show when that table cannot be calculated (not met with
+catalog@3; P2 refuses such a kit); J21, the robustness block under J1 is
+in the order its command prints the lines of robust3.out.
 
 ## The checks of the gate run again (379d35d, 2026-12-12)
 
