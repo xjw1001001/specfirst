@@ -886,8 +886,8 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   base before the commit (draft in the scratch folder), and the gate
   gen-3b run on the merge too; D2 fixed in 18bd37f; D3 to D5
   corrected in the report and the ADR. The seventh writing (18bd37f,
-  scratch k13) is queued; pass 3 after it, the robustness count and the
-  merge of gen-3b.
+  scratch k13): all ten kits the bytes of the sixth, kit 10's check as
+  before. Pass 3 after the merge of gen-3b and the gates.
 - SME block of this track's second part: SME-120 to SME-129 (base,
   2026-12-12); SME-120, which records a number of events counts, is
   written in docs/reports/gen-2c.md (recommended A, every ADAE record of

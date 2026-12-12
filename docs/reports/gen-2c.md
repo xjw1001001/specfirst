@@ -2028,9 +2028,45 @@ for it.) ADR-048's paragraph on decision 3 says so, without the limit.
 
 ### The seventh writing, on `18bd37f`
 
-(to come: queued under `python -m specfirst.resources hold gen-kits13`,
-scratch `k13/run.sh`: the ten kits, each compared with the sixth writing,
-and `kits.check` on kit 10 and on each kit that differs.)
+Under `python -m specfirst.resources hold gen-kits13` (scratch
+`k13/run.sh`), with the stand-in for gen-3b's `documents.home_of`: all
+ten kits are written, each byte for byte the kit of the sixth writing,
+so no kit has a pair that the fix reads anew, and none is unfit:
+
+```text
+$ python m1cmp.py   20:04:34
+written /root/gen-rest/k13/kits failed []
+written at 20:17:25
+$ python facts.py kits
+kit 1: written; study SFEF69JK; generator gen-2c.1; designs_drawn_before 0; redrawn []
+kit 2: written; study SFHEBKKQ; generator gen-2c.1; designs_drawn_before 12; redrawn [{'design': 2, 'reason': 'fisher_walk'}, {'design': 3, 'reason': 'fisher_walk_variant'}, {'design': 4, 'reason': 'fisher_walk'}, {'design': 7, 'reason': 'fisher_walk'}, {'design': 10, 'reason': 'fisher_walk'}, {'design': 11, 'reason': 'fisher_walk'}]
+kit 3: written; study SFCE5TJ7; generator gen-2c.1; designs_drawn_before 0; redrawn []
+kit 4: written; study SFMHUW6F; generator gen-2c.1; designs_drawn_before 2; redrawn []
+kit 5: written; study SFQVKN6N; generator gen-2c.1; designs_drawn_before 0; redrawn []
+kit 6: written; study SFSDBH3W; generator gen-2c.1; designs_drawn_before 1; redrawn []
+kit 7: written; study SFTUQZ4N; generator gen-2c.1; designs_drawn_before 0; redrawn []
+kit 8: written; study SFKGCYF5; generator gen-2c.1; designs_drawn_before 0; redrawn []
+kit 9: written; study SFNY62S2; generator gen-2c.1; designs_drawn_before 0; redrawn []
+kit 10: written; study SF4B2JJ2; generator gen-2c.1; designs_drawn_before 0; redrawn []
+$ python slicecmp_diff.py k12/kits/kit-1 k13/kits/kit-1
+files: 177 and 177; only in one: 0; differ: 0
+(kits 2 to 10 the same: differ 0 each, 165 to 177 files)
+kits that differ from the sixth writing: none
+$ python check.py /root/gen-rest/k13/kits/kit-10   20:17:28
+    kit sf4b2jj2 (test, scope m1): 175 files have the hashes of kit.yaml; 63 decision records; 4 outputs; documents: 63 of 63 decisions recovered
+      visible: P2 cells equal to the hand calculation: tfl-demographics 125 of 125; tfl-ae-summary 28 of 28; tfl-ae-soc-pt 140 of 140; tfl-vitals-by-visit 810 of 810; ADaM columns unused: 0 (SME-85: 70 of 86 printed or used, 16 in the layer conformance; the conformance list names 19 columns, 3 of them used here); engines: 1728 results in both, 0 disagree; largest relative difference 2.2e-16 (allow
+      twin: P2 cells equal to the hand calculation: tfl-demographics 130 of 130; tfl-ae-summary 28 of 28; tfl-ae-soc-pt 140 of 140; tfl-vitals-by-visit 810 of 810; ADaM columns unused: 0 (SME-85: 70 of 86 printed or used, 16 in the layer conformance; the conformance list names 19 columns, 3 of them used here); engines: 1738 results in both, 0 disagree; largest relative difference 2.2e-16 (allowed
+      twin: P4 154 builds of 63 decisions (of the kit's 63 with a value; 61 read by an output) over 4 outputs: 61 separated (0 only by a refusal), 61 applicable, 0 applicable and unseparated, 0 pairs refused, 0 pairs not computed
+/root/gen-rest/k13/kits/kit-10: 45 problems
+  documents, summary: the summary has 89 lines, more than 60
+(the lines "documents, readback" left out)
+```
+
+The writing took 12 min 51 s, the sixth 16 min 19 s on another load of
+the machine: asking a value's build for every pair costs no time that
+shows. The check of kit 10 gives what the sixth writing's gave: P2, P3
+and P4 hold, its matrix decided again equals the kit's, and its 45
+problems are the documents' (the 44 lines "readback" left out above).
 
 ## The merge of main b9ff762 (read-1e) and P3 through `layers.mark`
 
