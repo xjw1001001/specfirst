@@ -60,7 +60,7 @@ Done:
   the plant of `pin: column`, which the base session approved for the owner
   on 2026-12-09.
 
-- main merged in seven times: `4c86b7c` (issue #32) as `308f777`, with
+- main merged in eight times: `4c86b7c` (issue #32) as `308f777`, with
   one conflict, CHANGELOG.md; `2ef068f` and `14c3a6d` (docs only) as
   `a365922` and `d80fdf8`; `40d4b1d` (ops-1's four slots) as `ba7fa23`;
   `8f37da8` (catalog-4a, read-3a) as `e24497f`, git's own merge;
@@ -71,6 +71,8 @@ Done:
   same byte for byte), the base session's checks before a push, the mask
   test, A5-adapted and the checks of repo-1 and std-2c1 passed; the
   gates stand, as nothing of the branch's in src/ or tests/ conflicts.
+  `6a68fdf` (SME-90's option B corrected, docs only) as `e8acfe3`,
+  git's own merge; the checks before a push passed on it.
 - The gate phmpt-1 passed on a clean clone of `d5973e9` (the fix commit
   of the review's pass 1, on the merge `faff084`); on the checkout at
   `d5973e9` `make test` (2845 passed), real-6's reproduce and plants and
@@ -100,13 +102,13 @@ Done:
 - The review, pass 2, signed at `71b7efa`, six findings, none blocking:
   five of text (P2-1 to P2-5), fixed in the commit after the merge
   `b69b373`, in `bac37b5`; P2-6, SME-90's option B in
-  docs/state/sme-review.md, is the base session's. Pass 2b signed
+  docs/state/sme-review.md, corrected by the base session on main
+  (`c2de71d`, merged in as `e8acfe3`, docs only). Pass 2b signed
   `bac37b5` (the merge and those fixes), two findings of text, none
-  blocking, fixed in the commit after it.
+  blocking, fixed in `2abd454`.
 
 Next: "ready" to the base session, which merges to main (nothing is
-merged to main by this track). The base session corrects SME-90's option B in
-docs/state/sme-review.md to the sentence of ADR-047. phmpt-2: the six
+merged to main by this track). phmpt-2: the six
 records `ph.<slug>` of the review, the datasets the kit does not build,
 Pilot 7's second pin, `provenance.STUDY_SOURCES` once exam-1 is on main.
 
