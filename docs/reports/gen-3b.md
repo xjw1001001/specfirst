@@ -79,8 +79,8 @@ families and a test-only stand-in of the held-out one.
 | `specfirst.gen.documents` | a home for every M1 decision (`home_of`): the SAP section "Analysis visits and baseline values" and a subsection of "Planned outputs" per table family; a kit's paragraphs drawn from the families by its split and seed; `test_only` in the manifest of a kit written in the stand-in, and `documents.problems` holds the mark |
 | `specfirst.gen.decisions`, `.kits` | `HELD_OUT["phrasing"]`; the kit's split passed to the documents; `kits.check` fails a sealed kit with an open family or none of the held-out one, and any other kit with a paragraph of it (three lines agreed with gen-rest) |
 | `specfirst.gen.gate3b` | the checks of the gate `gen-3b`, each with its planted defects (the coverage of the sets, the test-only mark and the files of the calls planted after review pass 1) |
-| `specfirst.gen.gate3`, `.natural` | the checks of gen-3a on kits whose paragraphs come from the families; the store's records of a family end with their key (lesson 181) |
-| `specfirst.harness.knowledge`, `.runs` | the leak check of the skills reads the families (the literal runs of each template, six words), compared as words; the catalog's statements and meanings and the 16 runs `CATALOG_RUNS` names for catalog@3 are its own words (lesson 182, ADR-049 decision 10 as amended); the open families' texts are prose a reader may write, the held-out family's are not |
+| `specfirst.gen.gate3`, `.natural` | the checks of gen-3a on kits whose paragraphs come from the families; the store's records of a family end with their key (lesson 184) |
+| `specfirst.harness.knowledge`, `.runs` | the leak check of the skills reads the families (the literal runs of each template, six words), compared as words; the catalog's statements and meanings and the 16 runs `CATALOG_RUNS` names for catalog@3 are its own words (lesson 185, ADR-049 decision 10 as amended); the open families' texts are prose a reader may write, the held-out family's are not |
 | `specfirst gen natural` | the steps `requests`, `propose`, `stand-in`, `readback-requests`, `readback`, `void` (a writer's call with `--family`), `status`, now on templates, by family and by part; a used call ID is refused before any file is written |
 
 `GENERATOR` is `gen-1b.1`, the one bump shared with gen-1b (ADR-048
@@ -231,7 +231,7 @@ E           assert 'the demographics table' in 'The treatment columns of the adv
 ```
 
 In the 1,047 items of the second pass no question names another output
-than its paragraph. Lesson 180.
+than its paragraph. Lesson 183.
 
 ## Review pass 1, and what changed
 
@@ -308,7 +308,11 @@ the gate logs (G2). Three new findings, none blocking:
 - `bb67d83` brought ops-1's four slots of the heavy lock (`40d4b1d`).
   gen-3b's lessons became 159 to 161.
 - `e79aa35` brought read-3a, catalog-4a, read-1b and read-1c (`c3ecbfc`).
-  gen-3b's lessons are now 180 to 182, and their citations follow them.
+  gen-3b's lessons became 180 to 182.
+
+After review pass 3 signed, the base session asked for one more merge
+before gen-3b's slot in the merge queue. It is in "The merge of main after
+review pass 3", below.
 
 `main`'s side of the second merge changes nothing of the generator. The
 diff is taken from the merge base, so it does not show gen-3b's own
@@ -352,9 +356,10 @@ The gate read-2b failed on `e79aa35` in one check, "person inputs":
   src/specfirst/harness/gate2b.py` printed nothing.
 - gen-rest's gen-1b, which makes the same bump, takes the fix from `main`.
 - Review pass 3, G13 (not blocking): a kit of another generator still
-  fails the check without a line that names the cause. That is for read's
-  track or the base session to take up; gen-3b changes the file no
-  further.
+  fails the check without a line that names the cause. The record
+  `i40.person-inputs-cause` in standard/BACKLOG.yaml (open, layer code)
+  holds it, at the base session's request. read owns the fix; gen-3b
+  changes the file no further.
 - tests/unit/test_gate2b.py has three tests:
   - a kit of `GENERATOR` passes;
   - a kit of `read-2b.1` fails;
@@ -385,6 +390,53 @@ The gate of gen-3b ran on `3cf7a5e`, before the last two merges. On
 The gen-3b checks of the merged tree are therefore its unit suite, in
 `make test` on `bb67d83`, `e79aa35` and `d2c2b15`, and gen-3a, which
 writes kits with natural documents and ran on `bb67d83`.
+
+## The merge of main after review pass 3
+
+The base session gave gen-3b slot 5 in the merge queue of `main` and asked
+for `main` `7d59929` to be merged first (read-3a's second amendment, base's
+SME-90). Only docs/lessons.md conflicted:
+
+- read-3a's lessons took 180 to 182 on `main`;
+- gen-3b's three are now 183 to 185, with their citations in
+  src/specfirst/gen/natural.py and in this report.
+
+The merge commit also adds the record `i40.person-inputs-cause` to
+standard/BACKLOG.yaml (G13; open, read owns the fix).
+
+`main`'s side changes no file of the generator. It changes the harness:
+how a kept run's binding is read, the canary scan, the run record and
+the runs. So read-2a and read-2b, which read the kept dry run, run again
+on a clean clone of the merge, as does `make test`:
+
+```
+$ git diff --stat a74c2ee...7d59929 -- src/specfirst/gen tests/unit/test_gen*
+$ git diff --stat a74c2ee...7d59929 -- src/ tests/ standard/ env/ r/ scripts/ kits/ third_party/ docs/rounds/
+ src/specfirst/gates.py           |  17 ++
+ src/specfirst/harness/binding.py |   8 +-
+ src/specfirst/harness/canary.py  | 135 ++++++++--
+ src/specfirst/harness/gate3a.py  | 542 ++++++++++++++++++++++++++++++++++++++-
+ src/specfirst/harness/outputs.py |  23 +-
+ src/specfirst/harness/pilot.py   |   4 +-
+ src/specfirst/harness/record.py  |  91 ++++++-
+ src/specfirst/harness/repeats.py |  45 +++-
+ src/specfirst/harness/runs.py    | 259 +++++++++++++++++--
+ src/specfirst/resources.py       |  65 +++--
+ standard/BACKLOG.yaml            |   8 +
+ tests/conftest.py                |   4 +-
+ tests/unit/test_api.py           |  43 ++++
+ tests/unit/test_canary_lines.py  | 219 ++++++++++++++++
+ tests/unit/test_clean_clone.py   |  28 +-
+ tests/unit/test_harness.py       | 221 ++++++++++++++++
+ tests/unit/test_ledger.py        |  12 +
+ tests/unit/test_repeats.py       | 253 +++++++++++++++++-
+ tests/unit/test_resources.py     |  67 +++++
+ 19 files changed, 1946 insertions(+), 98 deletions(-)
+```
+
+(The first prints nothing.)
+
+(The results follow when they are in.)
 
 ## Limits, carried to gen-3c
 
