@@ -39,7 +39,7 @@ from pathlib import Path
 from specfirst.gen import display
 from specfirst.gen import gold as kitgold
 from specfirst.gen import kits as genkits
-from specfirst.harness import oracle
+from specfirst.harness import oracle, outputs
 from specfirst.harness import task as tasks
 from specfirst.machine import ars
 from specfirst.machine import registry as registries
@@ -133,7 +133,7 @@ def kept_form(name: str, text: str, redact: Callable[[object], object] = lambda 
     if name.endswith(".jsonl"):
         return "".join(json.dumps(redact(json.loads(line)), sort_keys=True,
                                   ensure_ascii=True) + "\n"
-                       for line in text.splitlines() if line.strip())
+                       for line in outputs.split_lines(text) if line.strip())
     if name.endswith(".json"):
         return json.dumps(redact(json.loads(text)), indent=1, sort_keys=True,
                           ensure_ascii=True) + "\n"
@@ -230,8 +230,8 @@ def replay(transcript: Path, asks: list[dict], texts: list[str]) -> tuple[dict[s
     problems: list[str] = []
     uses: dict[str, tuple[str, dict]] = {}
     pending = printed = 0
-    for number, line in enumerate(transcript.read_text(
-            encoding="utf-8", errors="replace").splitlines(), start=1):
+    for number, line in enumerate(outputs.split_lines(transcript.read_text(
+            encoding="utf-8", errors="replace")), start=1):
         try:
             event = json.loads(line)
         except json.JSONDecodeError:
