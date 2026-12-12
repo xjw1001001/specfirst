@@ -54,19 +54,20 @@ first commit.
   key twice has no score, and a run's JSON lines are split at line feeds
   only; the canary scan decodes a JSON file whole as well as line by line,
   and (fourth pass, K23) still finds every hit it found before. After the
-  fourth and fifth passes (K28 to K35), a text too deep to decode gives a
+  fourth to sixth passes (K28 to K38), a text too deep to decode gives a
   run no score; no reader of a run stops on a text too deep, a number too
   long to convert or a line the keep cannot write (the keep refuses the
   run). A JSON source also gives the canaries of its decoded strings, a
   canary is found as drawn and in its JSON-escaped forms, and a piece is
   no canary when the task gives it with its escapes undone, or gives its
   core, the piece with the JSON quotes and punctuation at its edges taken
-  off. So a sentence the task gives is no canary, except in two cases
-  named in standard/BACKLOG.yaml (i40.canary-forms), each a false alarm:
+  off, but the opening quote of a key's value. So a sentence the task
+  gives is no canary, except in the cases named in standard/BACKLOG.yaml
+  (i40.canary-forms), each a false alarm that fails closed: for example
   a text that holds, as JSON text, the key of a line of a JSON source and
   the words the task gives after it, as an honest reader's JSON notes may
-  (a key with its value stays a canary), and a piece that starts inside
-  an escape.
+  (a key with its value stays a canary, also where a piece boundary cuts
+  the two apart), or a piece that starts inside an escape.
 - Review tools: a standalone recomputation script per analysis, the
   calculation-first review page, the check by result,
   `specfirst rebuild --diff`, and the edit loop (`specfirst edit`).

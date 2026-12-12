@@ -615,7 +615,8 @@ def _canary_scan(out: Out) -> bool:
     leak of a span of gold that holds an escape (the drop narrowed, 2026-12-12); a sentence
     of the house in full, whose last raw piece ends its JSON string (fifth pass, K31), and
     a leak of a key with its value, which stays a canary (rule (3)); a sentence a task's
-    JSON file gives, and a canary outside ASCII in both its escaped forms (K33). Each
+    JSON file gives, and a canary outside ASCII in both its escaped forms (K33); a leak of a
+    key with its value that a piece boundary cuts in two (sixth pass, K36). Each
     canary that only decoding may find is written with its quotes as \\u0022, a form the
     scan does not search raw text for."""
     quoted = 'pop.safety.rule "randomized and dosed" (adsl) for every arm'
@@ -723,6 +724,17 @@ def _canary_scan(out: Out) -> bool:
     (folder / "store" / "layout.json").write_text(json.dumps({"footnote": chosen}, indent=1)
                                                   + "\n", encoding="utf-8")
     (folder / "leak" / "choice.txt").write_text(f'"footnote": "{chosen}"\n', encoding="utf-8")
+    # K36 (sixth pass): a line of gold of 191 characters that `pieces` cuts between the key
+    # "order" and its value's opening quote; a task that lists the value; a leak of the key
+    # with its value, written alone.
+    note = ("Columns are the treatment arms in the order the protocol lists them, each with "
+            "its count of subjects in the header row, and a total column")
+    (folder / "store" / "order.jsonl").write_text(
+        json.dumps({"note": note, "order": "ascending_dose_placebo_first"}) + "\n",
+        encoding="utf-8")
+    order_task = "# Options\n\n- order: ascending_dose_placebo_first, or descending_dose\n"
+    (folder / "leak" / "order.txt").write_text('{"order": "ascending_dose_placebo_first"}\n',
+                                               encoding="utf-8")
     # K33: a sentence the task gives only inside a JSON file, against a decoded piece of the
     # store, which an honest reader quotes; a canary that holds U+00E9 and a quote, in a JSON
     # file cut short, written with ASCII escapes and without.
@@ -746,7 +758,8 @@ def _canary_scan(out: Out) -> bool:
               "a sentence of the house in full, whose last piece ends its JSON string (K31)",
               "a leak of a key with its value, one of the alternatives a task lists",
               "a sentence a task's JSON file gives, against a decoded piece of the store",
-              "a canary outside ASCII in two JSON files cut short, escaped and not")
+              "a canary outside ASCII in two JSON files cut short, escaped and not",
+              "a leak of a key with its value that a piece boundary cuts in two (K36)")
 
     def count(scan: Callable[[], list]) -> int | str:
         try:
@@ -763,6 +776,8 @@ def _canary_scan(out: Out) -> bool:
                                        folder / "store" / "layout.json")], [options], [], [])
         drawn_json = canary.build(store[:1], [task_json], [], [])
         found_accented = canary.Canaries([canary.Canary(accented, "gold/decisions.jsonl:4")])
+        drawn_order = canary.build([("kit:gold/spec/order.jsonl",
+                                     folder / "store" / "order.jsonl")], [order_task], [], [])
         return (count(lambda: canary.scan_transcript(found, transcript)),
                 count(lambda: canary.scan_transcript(found, raw)),
                 count(lambda: canary.scan_transcript(found, honest)),
@@ -781,12 +796,13 @@ def _canary_scan(out: Out) -> bool:
                 count(lambda: canary.scan_files(drawn_options, folder / "leak", ["choice.txt"])),
                 count(lambda: canary.scan_files(drawn_json, folder / "k33", ["notes.md"])),
                 count(lambda: canary.scan_files(found_accented, folder / "k33",
-                                                ["ascii.json", "utf8.json"])))
+                                                ["ascii.json", "utf8.json"])),
+                count(lambda: canary.scan_files(drawn_order, folder / "leak", ["order.txt"])))
 
     hits = scanned()
     out("a canary: hits in " + ", ".join(
         f"{label} {number}" for label, number in zip(labels, hits, strict=True)))
-    real, real_event = canary.strings_of, canary.event_strings
+    real, real_event, real_core = canary.strings_of, canary.event_strings, canary.core
 
     def walk(value: object) -> Iterator[str]:
         if isinstance(value, str):
@@ -808,7 +824,8 @@ def _canary_scan(out: Out) -> bool:
                 return None
         return decode
 
-    def drawn_raw(sources: list[tuple[str, Path]]) -> dict[str, str]:
+    def drawn_raw(sources: list[tuple[str, Path]],
+                  keyed: set[str] | None = None) -> dict[str, str]:
         found: dict[str, str] = {}
         for label, path in sources:
             for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
@@ -816,7 +833,8 @@ def _canary_scan(out: Out) -> bool:
                     found.setdefault(part, f"{label}:{number}")
         return found
 
-    def drawn_before(sources: list[tuple[str, Path]]) -> dict[str, str]:
+    def drawn_before(sources: list[tuple[str, Path]],
+                     keyed: set[str] | None = None) -> dict[str, str]:
         found: dict[str, str] = {}
         for label, path in sources:
             text = canary.read_text(path)
@@ -875,10 +893,13 @@ def _canary_scan(out: Out) -> bool:
             ("a piece compared with the allow list with its escapes kept",
              [mock.patch.object(canary, "undone", lambda text: text)]),
             ("the JSON syntax at the edges of a piece kept, as at a6f8f27 (K31)",
-             [mock.patch.object(canary, "core", lambda text: text)]),
+             [mock.patch.object(canary, "core", lambda text, keyed=False: text)]),
             ("a key taken off the edges of a piece as well (rules (1) and (2), refused)",
              [mock.patch.object(canary, "OPENING", re.compile(
                  r'^[\s{\[,]*(?:"(?:[^"\\]|\\.)*"\s*:\s*)?"'))]),
+            ("the opening quote of a value taken off after its key's colon too, as at "
+             "551194d (K36)",
+             [mock.patch.object(canary, "core", lambda text, keyed=False: real_core(text))]),
             ("the allow list compared on its texts alone (K33)",
              [mock.patch.object(canary, "decoded_forms", list)]),
             ("a canary found escaped with ASCII escapes only (K33)",
@@ -894,7 +915,7 @@ def _canary_scan(out: Out) -> bool:
             mutated[name] = scanned()
     planted = [_holds(out, name, [f"hits {list(counts)}"] if counts != hits else [])
                for name, counts in mutated.items()]
-    return hits == (1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 2, 1, 0, 1, 0, 2) and all(planted)
+    return hits == (1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 2, 1, 0, 1, 0, 2, 1) and all(planted)
 
 
 def _keys(root: Path, out: Out) -> bool:

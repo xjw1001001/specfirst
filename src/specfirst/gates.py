@@ -1994,9 +1994,10 @@ GATES: dict[str, tuple[Check, ...]] = {
               "a line; a canary holding a quote, in a line with U+2028 or a JSON file "
               "over several lines, and every hit the scan found before, but none of a "
               "sentence the task gives, in a line that decodes, a line str.splitlines "
-              "breaks, a line that does not decode or a JSON file (but the two false alarms "
-              "of i40.canary-forms), while a key with its value stays a canary; a text too "
-              "deep to decode: no score; a key not asked or twice: keys",
+              "breaks, a line that does not decode or a JSON file (but the false alarms "
+              "i40.canary-forms names), while a key with its value stays a canary, also "
+              "where a piece boundary cuts the two apart; a text too deep to decode: no "
+              "score; a key not asked or twice: keys",
               _read3a("read_back")),
         Check("cap", "run arm --cap: a run stopped before its record charged at its budget; "
               "one run under a cap at a time in a folder of runs; run probe over a probe "
