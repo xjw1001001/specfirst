@@ -8,7 +8,9 @@ first (rule R5): in the record, and where the writer takes a label from its inpu
 
 from __future__ import annotations
 
+import ast
 import copy
+import inspect
 import json
 import shutil
 from fractions import Fraction
@@ -17,9 +19,11 @@ from types import SimpleNamespace
 
 import pytest
 
+from specfirst import outputid
 from specfirst.gen import kits as genkits
 from specfirst.harness import adapter, canary, gate, record, runs
 from specfirst.harness import task as tasks
+from specfirst.harness import units as unit_hashes
 from specfirst.machine.canonical import sha256_file
 from specfirst.score import roundcheck, rounds
 
@@ -102,8 +106,25 @@ def test_the_record_of_the_four_runs(root, made):
     assert record["replay_only"] is True
     assert record["cost"]["runs"] == 4 and record["cost"]["provenance"]["none"] == 4
     assert record["cost"]["calls"] == {"live": 0, "stored": 0, "retries": 0}
-    assert all(line["seen"] is None for line in record["lines"])
+    # The checkout's seen list marks no kit of the gate seed (issue #37).
+    assert all(line["seen"] == {"seen": 0, "of": line["kits"]} for line in record["lines"])
     assert rounds.content_problems(record) == []
+
+
+def test_a_kit_on_the_seen_list_counts_as_seen_for_its_unit_only(root, runs_dir, kits_dir,
+                                                                 kit_dir, monkeypatch):
+    """Issue #37 on the round record: `seen` counts, per line, the kits the seen list marks
+    for the record's unit (by seed_sha256); a kit seen for another unit is not seen here."""
+    kit_sha = str(genkits.read_manifest(kit_dir)["seed_sha256"])
+    row = {"kit": kit_sha, "split": "dev", "unit": UNIT, "by": "person", "read": "records",
+           "date": "2026-12-09"}
+    monkeypatch.setattr(rounds.seenlist, "load", lambda _root: [row])
+    record = rounds.make(root, UNIT, 1, [runs_dir], kits_dir).record
+    scored = [line for line in record["lines"] if line["kits"]]
+    assert scored and all(line["seen"] == {"seen": 1, "of": 1} for line in scored)
+    other = rounds.make(root, MODULE, 1, [runs_dir], kits_dir).record
+    assert all(line["seen"] == {"seen": 0, "of": line["kits"]} for line in other["lines"])
+    assert kit_sha not in json.dumps(record) and rounds.content_problems(record) == []
 
 
 def test_the_set_person_counts_what_it_gives_apart(made):
@@ -137,6 +158,126 @@ def test_a_module_has_the_outputs_it_reaches_and_the_cells_its_decisions_own(roo
     assert twin["outputs"] == 1 and twin["cells"] == alone["build"]["twin"]["cells"]["of"]
     assert 0 <= twin["owned"] <= twin["cells"] - alone["build"]["twin"]["cells"]["right"]
     assert _line(record, "C")["module"]["twin"]["owned"] == 0
+
+
+# ---- one end-to-end row per line (ADR-046, decisions 1 to 6; ADR-033's parts and plan) ------
+
+
+def test_a_line_reads_as_one_path_on_both_datasets(root, made):
+    """Arm C and a reader that reads gold right: every layer of ADaM, the results, the
+    outputs by verdict and the plan are all right on both datasets; arm S is counted on
+    the same keys; the units on the path are named with their hashes now."""
+    record = made.record
+    control, reader, alone = (_line(record, arm) for arm in ("C", "R", "S"))
+    for line in (control, reader):
+        for name in rounds.DATASETS:
+            build = line["build"][name]
+            adam, ard = build["adam"], build["ard"]
+            for layer in ("printed", "used", "conformance"):
+                assert adam[layer]["right"] == adam[layer]["of"], (name, layer)
+            assert adam["printed"]["of"] > 0 and adam["waiting"] == 0 and adam["core"] is None
+            assert ard["right"] == ard["of"] > 0 and ard["extra"] == 0
+            assert build["verdicts"] == {"identical": build["outputs"]["gold"], "accepted": 0,
+                                         "differs": 0}
+            cells = build["parts"]["cells"]
+            assert cells["identical"] == cells["gold"] > 0 and cells["differs"] == 0
+            assert build["planning"] == {"gold": 1, "planned": 1, "matched": 1,
+                                         "missing_by_axis": {}, "extra_by_axis": {}}
+    for name in rounds.DATASETS:
+        build = alone["build"][name]
+        assert all(0 <= build["adam"][layer]["right"] <= build["adam"][layer]["of"]
+                   for layer in ("printed", "used", "conformance"))
+        assert sum(build["verdicts"].values()) == build["outputs"]["gold"]
+    path = record["conditions"]["path"]
+    assert UNIT in path and any(name.startswith("mod-") for name in path)
+    assert path == {name: unit_hashes.unit_hash(root, name) for name in path}
+    shown = rounds.rows(record)
+    assert shown[0].startswith(f"round 001 of {UNIT} (table_family), train")
+    assert sum("ADaM printed" in line for line in shown) == 2 * len(record["lines"])
+    assert shown[-1].startswith("  units on the path: ") and UNIT in shown[-1]
+
+
+def test_a_run_holding_another_hash_of_a_unit_on_the_path_is_not_current(root, runs_dir,
+                                                                         kits_dir, tmp_path):
+    """ADR-046, decision 5: a run is left out when its record holds a hash of a unit on the
+    path that is not the checkout's; a run that holds no hash of that unit (the unit was not
+    in its task's scope) and one with another hash of a unit off the path are scored."""
+    path = rounds.make(root, UNIT, 1, [runs_dir], kits_dir).record["conditions"]["path"]
+    module = next(name for name in sorted(path) if name != UNIT)
+    held = json.loads((runs_dir / "R-stub-docs" / runs.RUN_JSON).read_text(encoding="utf-8"))
+    off_path = sorted(set(held["units"]) - set(path))
+
+    def other_hash(made: dict) -> None:
+        made["units"][module] = "0" * 64
+
+    def no_hash(made: dict) -> None:
+        made["units"].pop(module, None)
+
+    def other_off_path(made: dict) -> None:
+        made["units"][off_path[0] if off_path else module] = "0" * 64
+
+    for change, left in ((other_hash, 1), (no_hash, 0)) + (
+            ((other_off_path, 0),) if off_path else ()):
+        folder = tmp_path / change.__name__
+        _copy_run(runs_dir, "R-stub-docs", folder, change)
+        record = rounds.make(root, UNIT, 1, [folder], kits_dir).record
+        assert record["left_out"]["not_current"] == left, change.__name__
+        assert sum(line["runs"] for line in record["lines"]) == 1 - left, change.__name__
+
+
+def test_the_content_check_holds_the_units_on_the_path(root, made):
+    record = made.record
+    planted = copy.deepcopy(record)
+    name = next(iter(planted["conditions"]["path"]))
+    planted["conditions"]["path"][name] = "a" * 64
+    found = roundcheck.problems(root, planted, roundcheck.secrets_of(root, made.kit_folders))
+    assert f"conditions/path/{name}: not that of the checkout now" in found
+    assert rounds.content_problems(planted) == []  # a committed record: its hash by its form
+    planted = copy.deepcopy(record)
+    planted["conditions"]["path"]["no-such-unit"] = "a" * 64
+    found = rounds.content_problems(planted)
+    assert "conditions/path: a key is no unit of a catalog" in found
+    assert not any("no-such-unit" in problem for problem in found)
+    planted["conditions"]["path"] = {name: "A" * 64}
+    assert any(problem.startswith("schema: conditions/path/")
+               for problem in rounds.content_problems(planted))
+
+
+def test_the_plan_of_a_table_family_counts_its_own_family():
+    gold = (outputid.variant("tfl-ae-summary"), outputid.variant("tfl-demographics"))
+    planned = (outputid.variant("tfl-ae-summary", {"population": "itt"}),
+               outputid.variant("tfl-demographics"))
+    planning = outputid.plan(gold, planned)
+    assert rounds.planning_counts(planning, "tfl-ae-summary") == {
+        "gold": 1, "planned": 1, "matched": 0, "missing_by_axis": {"population": 1},
+        "extra_by_axis": {"population": 1}}
+    assert rounds.planning_counts(planning, None)["matched"] == 1  # a module: every output
+    assert rounds.planning_counts(None, "tfl-ae-summary") is None
+
+
+def test_a_count_that_is_none_adds_nothing_and_takes_the_first_count():
+    line: dict = {}
+    rounds._add(line, {"planning": None, "verdicts": {"identical": 1}})
+    rounds._add(line, {"planning": {"gold": 1, "missing_by_axis": {}}, "verdicts": None})
+    rounds._add(line, {"planning": {"gold": 2, "missing_by_axis": {"cut": 1}},
+                       "verdicts": {"identical": 2}})
+    assert line == {"planning": {"gold": 3, "missing_by_axis": {"cut": 1}},
+                    "verdicts": {"identical": 3}}
+
+
+def test_round_show_prints_the_rows_and_never_a_refused_record(root, made, kit_dir, tmp_path):
+    written = rounds.write(root, made, tmp_path)
+    said: list[str] = []
+    assert rounds.main(root, ["show", str(written)], said.append) == 0
+    assert said == rounds.rows(made.record)
+    planted = copy.deepcopy(made.record)
+    planted["unit_note"] = _decision_id(kit_dir)
+    refused = tmp_path / "refused.json"
+    refused.write_text(json.dumps(planted), encoding="ascii")
+    said = []
+    assert rounds.main(root, ["show", str(refused)], said.append) == 1
+    assert len(said) == 1 and "the content check refuses it" in said[0]
+    assert _decision_id(kit_dir) not in said[0]
 
 
 # ---- the content check: every refused kind, planted (rule R5) ------------------------------
@@ -404,6 +545,40 @@ def test_runs_left_out_are_counted_by_reason(root, runs_dir, kits_dir, tmp_path)
         rounds.make(root, UNIT, 3, [tmp_path / "in" / "old"])
 
 
+def test_a_round_leaves_out_the_runs_no_score_leaves_out(root, runs_dir, kits_dir, tmp_path):
+    """read-3a (ADR-038): a round leaves out exactly the runs `runs.no_score` leaves out,
+    by the kind of its first reason, so the ledger, `run repeats` and the round count the
+    same runs. Planted on copies of the stub's run of arm R that still say `passed`, which
+    the count before read-1e scored: the isolation probe, a sealed build, a run with no
+    end, a command line without its deny rules. A run whose output files have a problem
+    is scored, as no_score scores it (the count before read-1e left it out). A kept run
+    whose record says fresh is replayed (K16 of read-3a's review): no round of it is fresh."""
+    name = "R-stub-docs"
+    plants = {
+        "probe": lambda m: m.update({"purpose": "probe"}),
+        "sealed": lambda m: m["inputs"].setdefault("trace", {}).update(
+            {"problems": ["planted"]}),
+        "no_end": lambda m: m["end"].update({"result": False}),
+        "command": lambda m: m["reader"].update({"command_problems": ["planted"]}),
+        "output": lambda m: m.update({"passed": False, "valid": False,
+                                      "problems": ["planted"]}),
+        "kept": lambda m: m.update({"provenance": {"source": "fresh", "id": None}}),
+    }
+    for label, change in plants.items():
+        _copy_run(runs_dir, name, tmp_path / "in", change)
+        assert json.loads((tmp_path / "in" / name / runs.RUN_JSON).read_text(
+            encoding="utf-8")).get("passed") is (label != "output"), label
+        (tmp_path / "in" / name).rename(tmp_path / "in" / label)
+    (tmp_path / "in" / "kept" / "binding.json").write_text("{}\n", encoding="utf-8")
+    record = rounds.make(root, UNIT, 4, [tmp_path / "in"], kits_dir).record
+    left = {"command": 1, "no_end": 1, "probe": 1, "sealed": 1}
+    assert record["left_out"]["failed"] == left
+    assert [(line["runs"], line["failed"]) for line in record["lines"]] == [(2, left)]
+    assert record["cost"]["provenance"]["replayed"] == 1
+    assert record["replay_only"] is True
+    assert rounds.content_problems(record) == []
+
+
 def test_a_round_holds_the_runs_of_one_split(root, runs_dir, kits_dir, kit_dir, tmp_path):
     """A copy of the kit that says it is a dev kit, with another ID: a run on it and the
     runs on the train kit are refused together; a sealed round needs its freeze tag."""
@@ -423,6 +598,172 @@ def test_a_round_holds_the_runs_of_one_split(root, runs_dir, kits_dir, kit_dir, 
         rounds.make(root, UNIT, 4, [runs_dir, tmp_path / "dev"], tmp_path / "kits")
     with pytest.raises(rounds.RoundError, match="freeze"):
         rounds.make(root, UNIT, 4, [runs_dir], kits_dir, freeze="freeze-1")
+
+
+def _on_split(runs_dir: Path, kit_dir: Path, into: Path, split: str) -> tuple[Path, Path]:
+    """A copy of the kit that says it is of `split`, with another ID, and a copy of the run
+    of arm S on it: a kits folder and a runs folder."""
+    manifest = genkits.read_manifest(kit_dir)
+    other = into / "kits" / f"kit-{split}"
+    shutil.copytree(kit_dir, other)
+    text = (other / "kit.yaml").read_text(encoding="ascii")
+    changed = text.replace("split: train", f"split: {split}").replace(
+        f"id: {manifest['id']}", f"id: {manifest['id']}{split[0]}")
+    assert changed.count(f"split: {split}") == 1 and changed != text
+    (other / "kit.yaml").write_text(changed, encoding="ascii")
+    _copy_run(runs_dir, "S-" + _task_id(runs_dir, "S"), into / "runs", lambda m: m[
+        "kit"].update({"id": f"{manifest['id']}{split[0]}",
+                       "kit_yaml_sha256": sha256_file(other / "kit.yaml")}))
+    return into / "kits", into / "runs"
+
+
+def test_make_records_how_the_kit_sets_of_a_round_are_held(root, runs_dir, kits_dir, kit_dir,
+                                                           tmp_path):
+    """ADR-046, decision 8: `kit_sets` is "ledger" (`round record --ledger`) or "seeds" (the
+    exam job). A train round holds none, a sealed round is written by the exam job, a dev
+    or test round names one; nothing else is taken."""
+    with pytest.raises(rounds.RoundError, match="kit_sets is 'ledger' or 'seeds'"):
+        rounds.make(root, UNIT, 5, [runs_dir], kits_dir, kit_sets="file")
+    train = rounds.make(root, UNIT, 5, [runs_dir], kits_dir, kit_sets="seeds")
+    assert train.record["conditions"]["kit_sets"] is None
+    dev_kits, dev_runs = _on_split(runs_dir, kit_dir, tmp_path / "dev", "dev")
+    with pytest.raises(rounds.RoundError, match="a dev or test round names how its kit sets"):
+        rounds.make(root, UNIT, 5, [dev_runs], dev_kits)
+    for held in rounds.KIT_SETS:
+        made = rounds.make(root, UNIT, 5, [dev_runs], dev_kits, kit_sets=held)
+        assert made.record["conditions"]["kit_sets"] == held
+        assert sorted(made.kit_sets, key=repr) == sorted(
+            (tuple(line[name] for name in rounds.KEY_FIELDS) for line in made.record["lines"]),
+            key=repr)
+    sealed_kits, sealed_runs = _on_split(runs_dir, kit_dir, tmp_path / "sealed", "sealed")
+    for held in (None, "ledger"):
+        with pytest.raises(rounds.RoundError, match="a sealed round is written by the exam"):
+            rounds.make(root, UNIT, 5, [sealed_runs], sealed_kits, "freeze-1", kit_sets=held)
+    sealed = rounds.make(root, UNIT, 5, [sealed_runs], sealed_kits, "freeze-1",
+                         kit_sets="seeds")
+    assert sealed.record["conditions"]["kit_sets"] == "seeds"
+
+
+def _exam_round(root, runs_dir, kit_dir, into: Path, split: str, tag: str | None,
+                monkeypatch, real_make=None) -> tuple[int, list[str], list[dict]]:
+    """The record step of the exam job (`job.record_round`, exam-2) on a copy of the kit of
+    `split` and the run of arm S on it, through the real `find_runs` and `make` (or
+    `real_make`): its exit, what it printed, the records it would write. The record is
+    one kit's, so the five-kit rule of the content check (held by its own tests) and the
+    freeze of a sealed round (held by exam's) are taken out here."""
+    from specfirst.exam import freeze as freezes
+    from specfirst.exam import job
+
+    written: list[dict] = []
+
+    def write(root, made, out):
+        written.append(made.record)
+        path = rounds.path_of(out, made.record["unit"], made.record["round"])
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("{}", encoding="ascii")
+        return path
+    monkeypatch.setattr(rounds, "write", write)
+    monkeypatch.setattr(rounds, "content_problems", lambda record: [])
+    monkeypatch.setattr(freezes, "record_problems", lambda root, records, repo, tag: [])
+    if real_make is not None:
+        monkeypatch.setattr(rounds, "make", real_make)
+    kits, found = _on_split(runs_dir, kit_dir, into, split)
+    # The step makes one record per unit of the runs' tasks: the run is scoped to UNIT
+    # alone, so make scores it once (a unit test, not minutes per unit).
+    for path in found.glob(f"*/{runs.RUN_JSON}"):
+        copied = json.loads(path.read_text(encoding="utf-8"))
+        copied["task"]["units"] = [UNIT]
+        path.write_text(json.dumps(copied, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    work = into / "work"
+    (work / "runs").mkdir(parents=True)
+    shutil.move(str(found), str(work / "runs" / job.round_name(1)))
+    printed: list[str] = []
+    code = job.record_round(root, "1", kits, work, into / "out", tag, printed.append)
+    return code, printed, written
+
+
+def test_the_exam_jobs_record_step_names_seeds_to_make_on_a_dev_and_a_sealed_round(
+        root, runs_dir, kit_dir, tmp_path, monkeypatch):
+    """read-1e changes make's contract (ADR-046, decision 8): the record step of the exam
+    job names how the kit sets of its rounds are held, "seeds", so make writes its dev and
+    its sealed rounds. Through the real make, not a stand-in (review P3-F1 of read-1e)."""
+    for split, tag in (("dev", None), ("sealed", "freeze-1")):
+        code, printed, written = _exam_round(root, runs_dir, kit_dir, tmp_path / split, split,
+                                             tag, monkeypatch)
+        assert code == 0 and printed[-1] == "exam: ok", printed
+        assert [item["unit"] for item in written] == [UNIT]
+        for item in written:
+            assert item["conditions"]["split"] == split
+            assert item["conditions"]["kit_sets"] == "seeds"
+            assert item["conditions"]["freeze"] == tag
+
+
+def test_the_exam_jobs_record_step_without_kit_sets_fails_through_the_real_make(
+        root, runs_dir, kit_dir, tmp_path, monkeypatch):
+    """The same step with `kit_sets` taken out of its call fails on a dev and on a sealed
+    round: the real make refuses both (ADR-046, decision 8), and nothing is written. A
+    stand-in of make can no longer hide a call without it (review P3-F1 of read-1e)."""
+    real = rounds.make
+
+    def without(*args, kit_sets=None, **named):
+        return real(*args, **named)
+    for split, tag in (("dev", None), ("sealed", "freeze-1")):
+        code, printed, written = _exam_round(root, runs_dir, kit_dir, tmp_path / split, split,
+                                             tag, monkeypatch, real_make=without)
+        assert (code, printed, written) == (1, ["exam: FAILED (RoundError)"], [])
+
+
+def test_round_record_refuses_a_freeze_tag_and_writes_nothing(root, runs_dir, kits_dir,
+                                                              tmp_path):
+    """A sealed round is written by the exam job (ADR-046, decision 8; ADR-041)."""
+    out = tmp_path / "out"
+    said: list[str] = []
+    code = rounds.main(root, ["record", "--unit", UNIT, "--round", "1", "--runs",
+                              str(runs_dir), "--kits", str(kits_dir), "--out", str(out),
+                              "--freeze", "freeze-1"], said.append)
+    assert code == 1 and not out.exists()
+    assert said == ["round record: a sealed round is written by the exam job (specfirst exam "
+                    "record, ADR-041); round record takes no --freeze"]
+
+
+def test_a_round_holds_an_api_run_that_failed_sealed_or_without_its_task_folder(root):
+    """K15 of read-3a's review: an API run fails as `sealed` (a sealed build) or
+    `task_folder` (no task folder); a round that holds one is written, with the kind
+    counted, not refused as a kind outside the closed lists."""
+    for kind in ("sealed", "task_folder"):
+        assert kind in rounds.API_FAILURES and kind in rounds.FAILURES
+        planted = copy.deepcopy(_valid_examples(root)[0])
+        planted["lines"][0]["failed"] = {kind: 1}
+        planted["left_out"]["failed"] = {kind: 1}
+        assert rounds.content_problems(planted) == [], kind
+
+
+def test_the_kit_sets_of_a_round_pair_with_its_split(root, made):
+    """The content check (ADR-046, decision 8): train with null, sealed with "seeds", dev or
+    test with "ledger" or "seeds"; each wrong pairing planted."""
+    secrets = _secrets(root, made)
+    assert made.record["conditions"]["kit_sets"] is None
+
+    def found(split: str, kit_sets: str | None) -> list[str]:
+        planted = copy.deepcopy(made.record)
+        planted["conditions"].update({"split": split, "kit_sets": kit_sets,
+                                      "freeze": "freeze-1" if split == "sealed" else None})
+        planted["kits"]["by_split"] = {split: planted["kits"]["count"]}
+        return [p for p in roundcheck.problems(root, planted, secrets) if "kit_sets" in p]
+
+    for split, kit_sets in (("train", None), ("dev", "ledger"), ("dev", "seeds"),
+                            ("test", "ledger"), ("test", "seeds"), ("sealed", "seeds")):
+        assert found(split, kit_sets) == [], (split, kit_sets)
+    train = "conditions/kit_sets: a train round holds no kit sets"
+    sealed = "conditions/kit_sets: a sealed round is written by the exam job"
+    other = "conditions/kit_sets: a dev or test round names how its kit sets are held"
+    for (split, kit_sets), words in {("train", "ledger"): train, ("train", "seeds"): train,
+                                     ("sealed", "ledger"): sealed, ("sealed", None): sealed,
+                                     ("dev", None): other, ("test", None): other}.items():
+        problems = found(split, kit_sets)
+        assert len(problems) == 1 and problems[0].startswith(words), (split, kit_sets,
+                                                                     problems)
+    assert any(p.startswith("schema: conditions/kit_sets") for p in found("dev", "file"))
 
 
 def _task_id(runs_dir: Path, arm: str) -> str:
@@ -482,14 +823,183 @@ def test_an_api_run_in_run_json_is_read_as_one(tmp_path):
     assert rounds.asks_of(run, units_of) == {("pop.efficacy.rule", "mod-populations")}
 
 
-def test_a_cli_run_that_did_not_pass_has_the_first_kind_that_holds():
-    honest = {"passed": True}
-    assert rounds.cli_failure(honest) is None
-    assert rounds.cli_failure({"passed": False, "over_budget": ["usd"]}) == "over_budget"
-    assert rounds.cli_failure({"passed": False, "over_budget": ["usd"],
-                               "canary": {"hits": ["x"]}}) == "canary"
-    assert rounds.cli_failure({"passed": False, "inputs": {"trace": {"problems": ["x"]}},
-                               "canary": {"hits": ["x"]}}) == "trace"
+def test_the_kind_of_a_run_without_a_score_is_the_first_reason_of_no_score():
+    """read-3a (ADR-038): the kind a round counts is the run's own failure, else the first
+    reason of `runs.score_reasons`; a run has one exactly when `runs.no_score` gives a
+    reason. Each reason planted; every kind is one the content check takes. A CLI run reads
+    back every line of out/decisions.jsonl (`outputs`, read-3a's amendment, K11); its
+    decisions name a key the task does not ask, or a key twice: `keys` (`key_problems`,
+    read-3's second amendment of ADR-038, K22)."""
+    read = {"arm": "R", "passed": True, "end": {"result": True},
+            "outputs": {"decisions.jsonl": {"lines": 1, "records": 1}}}
+    assert rounds.failure_kind(read) is None
+    planted = {
+        "probe": {**read, "purpose": "probe"},
+        "sealed": {**read, "inputs": {"trace": {"problems": ["x"]}}},
+        "canary": {**read, "canary": {"hits": ["x"]}},
+        "task_folder": {**read, "task_problems": ["x"]},
+        "no_end": {**read, "end": {"result": True, "stopped": True}},
+        "command": {**read, "reader": {"command_problems": ["x"]}},
+        "tools": {**read, "tools_changed": ["x"]},
+        "keys": {**read, "key_problems": ["x"]},
+        "unpriced": {**read, "over_budget": [record.unpriced_line(["m"])],
+                     "cost": {"unpriced_models": ["m"]}},
+        "not_read_back": {"arm": "R", "reader": {"adapter": "api"},
+                          "answers": {"records": []}},
+        "rate_limited": {**read, "reader": {"adapter": "api"},
+                         "failure": {"kind": "rate_limited"}},
+    }
+    for kind, made in planted.items():
+        assert rounds.failure_kind(made) == kind, kind
+        assert runs.no_score(made) is not None and kind in rounds.FAILURES, kind
+    # `no_record` is no reason of a record: a folder with the mark of a run and no record
+    # refuses the round (`find_runs`; the last test of the kinds).
+    assert set(rounds.NO_SCORE) == {kind for kind in planted if kind != "rate_limited"} | {
+        "no_record"}
+    # The CLI's decisions not all read back (K11): lines that are no JSON object, none.
+    for held in ({"lines": 2, "records": 1}, {"lines": None}, {"lines": 1, "records": None}):
+        assert rounds.failure_kind({**read, "outputs": {"decisions.jsonl": held}}) == (
+            "not_read_back"), held
+    assert rounds.failure_kind({key: value for key, value in read.items()
+                                if key != "outputs"}) == "not_read_back"
+    # Over its budget a run may be cut short: no_score's words, a run with no end.
+    assert rounds.failure_kind({**read, "over_budget": ["usd"]}) == "no_end"
+    assert rounds.failure_kind({**read, "inputs": {"trace": {"problems": ["x"]}},
+                                "canary": {"hits": ["x"]}}) == "sealed"
+    # A problem of the output files is the scorer's to grade: the run has a score.
+    output = {**read, "passed": False, "valid": False, "problems": ["x"]}
+    assert rounds.failure_kind(output) is None and runs.no_score(output) is None
+    # Arms S and C start no reader: only what reaches every arm leaves them out.
+    assert rounds.failure_kind({"arm": "S", "end": {}}) is None
+
+
+def _strings(node: ast.AST, module) -> set[str]:
+    """The strings an expression can be: a literal, either branch of a conditional
+    expression (read-3a's amendment gave `"unpriced" if ... else "no_end"`), or a name the
+    module binds to a string."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return {node.value}
+    if isinstance(node, ast.IfExp):
+        return _strings(node.body, module) | _strings(node.orelse, module)
+    if isinstance(node, ast.Name) and isinstance(getattr(module, node.id, None), str):
+        return {getattr(module, node.id)}
+    return set()
+
+
+def _first_strings(function, call: str | None = None) -> set[str]:
+    """The first items of the pairs in a function, or of the calls of `call`, with those of
+    the functions of its own module it calls by name (runs.score_reasons calls
+    `_read_back` and `_budget_reasons`)."""
+    module = inspect.getmodule(function)
+    found: set[str] = set()
+    seen: set[str] = set()
+    todo = [function]
+    while todo:
+        tree = ast.parse(inspect.getsource(todo.pop()))
+        for node in ast.walk(tree):
+            items = (node.args if call and isinstance(node, ast.Call)
+                     and getattr(node.func, "id", None) == call
+                     else node.elts if not call and isinstance(node, ast.Tuple)
+                     and len(node.elts) == 2 else [])
+            if items:
+                found |= _strings(items[0], module)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+                called = getattr(module, node.func.id, None)
+                if (inspect.isfunction(called) and called.__module__ == module.__name__
+                        and node.func.id not in seen):
+                    seen.add(node.func.id)
+                    todo.append(called)
+    return found
+
+
+def test_every_reason_and_failure_a_run_can_record_is_a_kind_a_round_counts():
+    """A reason `runs.score_reasons` gives, and a failure the API reader writes, are kinds
+    the round counts, read from their source: a reason added there fails here until
+    rounds.NO_SCORE takes it, and the content check would refuse a round that holds it.
+    The source is read through conditional expressions and the helpers it calls (read-3a's
+    amendment gave `unpriced` in one and `not_read_back` in `_read_back`, which the first
+    form of this test missed; its second amendment gives `unpriced` in `_budget_reasons`
+    and `keys`). The CLI's record whose answers are not all read back is
+    `not_read_back` as the API's is."""
+    from specfirst.harness import api as apis
+
+    reasons = _first_strings(runs.score_reasons)
+    assert {"sealed", "not_read_back", "no_end", "unpriced", "keys", "command",
+            "tools"} <= reasons
+    assert reasons <= set(rounds.NO_SCORE), sorted(reasons - set(rounds.NO_SCORE))
+    written = _first_strings(apis, "_failure")
+    assert {"cache_miss", "sealed", "invalid_output", "canary"} <= written
+    assert written <= set(rounds.FAILURES), sorted(written - set(rounds.FAILURES))
+    classified = _first_strings(apis.classify)
+    assert classified <= set(rounds.FAILURES), sorted(classified - set(rounds.FAILURES))
+    cli = {"arm": "R", "reader": {"adapter": "cli"}, "answers": {"records": []}}
+    assert rounds.failure_kind(cli) == "not_read_back" and runs.no_score(cli) is not None
+
+
+def test_a_round_refuses_a_run_whose_reason_it_does_not_count(root, tmp_path, monkeypatch):
+    """Fail closed (ADR-039, amendment of read-1e, point 4): a run whose reason for no score
+    is no kind of rounds.FAILURES refuses the round, before anything is counted, and the
+    refusal names neither the kind nor the run. read-3's `keys` (a second record of a key,
+    or a key the task does not ask) is planted through score_reasons too, as read-3's
+    second amendment of ADR-038 gives it: a kind the round counts and the content check
+    takes. A
+    folder that holds the mark of a run of a model and no record (started.json, no
+    run.json; read-3's `no_record`) refuses the round, given alone or in a folder of runs:
+    the run may have cost money, and no round record would hold it."""
+    folder = tmp_path / "runs" / "R-planted-0"
+    folder.mkdir(parents=True)
+    made = {"record_version": 2, "arm": "R", "stage": "C", "task": {"units": [UNIT]},
+            "kit": {"id": "sfaaaaaa"}, "passed": True}
+    (folder / runs.RUN_JSON).write_text(json.dumps(made), encoding="utf-8")
+    monkeypatch.setattr(runs, "score_reasons", lambda made: [("brand_new", "planted")])
+    with pytest.raises(rounds.RoundError, match="no kind a round counts") as refused:
+        rounds.make(root, UNIT, 5, [tmp_path / "runs"])
+    assert "brand_new" not in str(refused.value) and "planted" not in str(refused.value)
+    monkeypatch.setattr(runs, "score_reasons", lambda made: [("keys", "planted")])
+    assert rounds.failure_kind(made) == "keys" and runs.no_score(made) is not None
+    assert "keys" in rounds.FAILURES
+    example = copy.deepcopy(_valid_examples(root)[0])
+    example["left_out"]["failed"] = {"keys": 1}
+    for line in example["lines"]:
+        line["failed"] = {"keys": 1}
+    assert rounds.content_problems(example) == []
+    example["left_out"]["failed"] = {"brand_new": 1}
+    assert rounds.content_problems(example) != []
+    monkeypatch.undo()
+    started = tmp_path / "runs" / "R-planted-1"
+    started.mkdir()
+    (started / runs.STARTED_JSON).write_text(json.dumps(
+        {"arm": "R", "adapter": "claude-code", "budget_usd": 2.0, "run": started.name}),
+        encoding="utf-8")
+    for given in (tmp_path / "runs", started):
+        with pytest.raises(rounds.RoundError, match="may still have cost money") as refused:
+            rounds.find_runs([given])
+        assert started.name not in str(refused.value)
+        assert "sfaaaaaa" not in str(refused.value)
+        assert "round's report" in str(refused.value)
+
+
+def test_a_kept_run_is_replayed_whatever_its_record_says(tmp_path):
+    """K16 of read-3a's review: a kept run (a folder with its binding file, ADR-017) is
+    replayed, as `runs.provenance` reads it, even when its record says fresh: never fresh,
+    its call never live."""
+    made = {"record_version": 2, "arm": "R", "stage": "C", "kit": {"id": "sfaaaaaa"},
+            "reader": {"model": "claude-opus-5-5"}, "cost": {"usd": 1.25},
+            "provenance": {"source": "fresh", "id": None}, "passed": True}
+    folder = tmp_path / "R-task-0"
+    folder.mkdir()
+    (folder / runs.RUN_JSON).write_text(json.dumps(made), encoding="utf-8")
+    (run,) = rounds.find_runs([folder])
+    assert run.kept is None
+    assert rounds.provenance_of(run.record, run.kept) == "fresh"
+    assert rounds.cost_counts(run.record, run.api, run.kept)["calls"]["live"] == 1
+    (folder / "binding.json").write_text("{}\n", encoding="utf-8")
+    (run,) = rounds.find_runs([folder])
+    assert run.kept == "R-task-0"
+    assert rounds.provenance_of(run.record, run.kept) == "replayed"
+    counted = rounds.cost_counts(run.record, run.api, run.kept)
+    assert counted["calls"]["live"] == 0 and counted["provenance"]["replayed"] == 1
+    assert runs.provenance(folder, run.record)["source"] == "replayed"
 
 
 # ---- counting ------------------------------------------------------------------------------
@@ -602,7 +1112,7 @@ def test_every_file_of_the_folder_of_rounds_is_checked(root, repo, git):
     _commit_file(repo, git, f"docs/rounds/{UNIT}/round-001.json", text)
     assert roundcheck.committed_problems(repo) == []
     sealed = copy.deepcopy(dev)
-    sealed["conditions"].update({"split": "sealed", "freeze": KIT_FORM})
+    sealed["conditions"].update({"split": "sealed", "freeze": KIT_FORM, "kit_sets": "seeds"})
     sealed["kits"]["by_split"] = {"sealed": sealed["kits"]["count"]}
     sealed["round"] = 9
     _commit_file(repo, git, "docs/rounds/round-009.json", rounds.text_of(sealed))

@@ -38,6 +38,7 @@ from specfirst.compile.standard_form import StandardForm, decision_record
 from specfirst.gen import display
 from specfirst.machine.canonical import content_hash
 from specfirst.score import attribute, build, reading
+from specfirst.score import layers as layersmod
 from specfirst.score.candidate import Arms, Build, Data, Hooks, Key, Machine, pending_cells, vector
 from specfirst.score.parts import Accept
 
@@ -70,6 +71,10 @@ class Case:
     # The features of the study's design: a house default may depend on them (ADR-020,
     # `pop.safety.rule` of open-default@2). None: no default by design is taken.
     features: dict[str, bool] | None = None
+    # The split of a generated kit, and the units for which the seen list has it (issue
+    # #37, specfirst.gen.splits). None: no generated kit (the hand-made study, the pilot).
+    split: str | None = None
+    seen: tuple[str, ...] = ()
     # Which output each output of gold is (output ID -> variant; issue #38, ADR-033), as
     # the kit of the case states it. None: each output the gold decisions plan is the one
     # output of its table family.
@@ -102,6 +107,12 @@ class Result:
     # Decisions without a value that the build needs (ADR-014): per dataset, the gold
     # cells that wait for each. Such a decision is neither silent nor behind.
     pending: dict[Key, dict[str, int]] = field(default_factory=dict)
+    # Per dataset, when asked (`run(..., layers=True)`): ADaM's shares by layer and the
+    # results' share (specfirst.score.layers.score; ADR-046, decisions 1 to 3).
+    layers: dict[str, dict] = field(default_factory=dict)
+    # The case's split and the units it is seen for (issue #37): the column `seen`.
+    split: str | None = None
+    seen: tuple[str, ...] = ()
 
     @property
     def perfect(self) -> bool:
@@ -120,7 +131,13 @@ def staged(machine: Machine, case: Case, name: str) -> tuple[Data, Build]:
         # The ADaM of gold is named by the gold vector: a build is known by the name
         # of its data, and two gold vectors on one dataset give two sets of ADaM.
         data = Data(f"{data.name}/T/{content_hash(records)[:12]}", adam=gold.adam)
-        gold = machine.build(records, data, case.arms(records))
+        given = machine.build(records, data, case.arms(records))
+        # A build on given ADaM runs no ADaM (`Machine._build`), so it holds no
+        # `derives_from` edges and no working columns: they are the stage-C gold's, whose
+        # ADaM it was given. The layers and the path read them (ADR-046, decisions 1 and
+        # 5; F1 of read-1e's review). The same values each time: the build is cached.
+        given.edges, given.through = list(gold.edges), dict(gold.through)
+        gold = given
     return data, gold
 
 
@@ -168,12 +185,14 @@ def planning(case: Case, gold: Build, made: Build) -> outputid.Planning | None:
 def run(machine: Machine, case: Case, candidate: list[dict], arm: str = "R",
         asked: set[Key] | None = None, unmapped: set[tuple[str, str]] | None = None,
         hooks: Hooks | None = None, documents: reading.Documents | None = None,
-        prove: bool = True) -> Result:
+        prove: bool = True, layers: bool = False) -> Result:
     """Score the records of a candidate on a case.
 
     `hooks` plants a defect in the candidate's builds. With `prove`, every
     claim of the attribution is run: the candidate is built again with
     decisions at their gold values, and an owner is a claim that held.
+    With `layers`, each dataset also gets ADaM's shares by layer and the
+    results' share (ADR-046), marked with what the gold vector binds.
     Without `asked`, a record of the candidate with the status `asked` counts
     as asked (the arms and the plants of the scorer); a run of a reader gives
     the questions it asked, and then only they count.
@@ -195,8 +214,9 @@ def run(machine: Machine, case: Case, candidate: list[dict], arm: str = "R",
                          documents or case.documents, asked, unmapped, set())
     ours = vector(machine.catalog, machine.house, case.gold, candidate, case.units,
                   case.features)
-    builds, owners, axes = {}, {}, {}
+    builds, owners, axes, shares = {}, {}, {}, {}
     waiting: dict[Key, dict[str, int]] = {}
+    binds = gold_binds(machine, case) if layers else {}
     for name in case.data:
         data, gold = staged(machine, case, name)
         made = machine.build(ours, data, case.arms(ours), hooks)
@@ -218,6 +238,8 @@ def run(machine: Machine, case: Case, candidate: list[dict], arm: str = "R",
         owners[name], axes[name] = attribute.attribute(machine, gold, made, scored.wrong(),
                                                        other_axes, rebuild)
         builds[name] = scored
+        if layers:
+            shares[name] = layersmod.score(gold, made, binds)
     # A claim that failed when it was run owns nothing: its decision is listed below.
     owning = {key for name in case.data for owner in [*owners[name], *axes[name]]
               if owner.confirmed is not False for key in owner.decisions}
@@ -232,7 +254,16 @@ def run(machine: Machine, case: Case, candidate: list[dict], arm: str = "R",
         else:
             silent.append(item.key)
     return Result(case.id, arm, case.stage, read, builds, owners, axes, silent, behind,
-                  dict(sorted(waiting.items())))
+                  dict(sorted(waiting.items())), shares, split=case.split, seen=case.seen)
+
+
+def gold_binds(machine: Machine, case: Case) -> dict[Key, list[str]]:
+    """What each decision of the gold vector sets (the compile's `binds`: ADaM columns,
+    working columns included, and ARS elements)."""
+    compiled = machine.compile(case.gold_vector())
+    if isinstance(compiled, str):
+        raise ScoreError(f"{case.id}: the gold decisions do not compile: {compiled}")
+    return dict(compiled.binds)
 
 
 def _alone(machine: Machine, case: Case, key: Key, value: object) -> dict[str, int]:
@@ -287,9 +318,10 @@ def separation(machine: Machine, case: Case, datasets: tuple[str, ...] | None = 
     return found
 
 
-def standard_alone(machine: Machine, case: Case, prove: bool = True) -> Result:
+def standard_alone(machine: Machine, case: Case, prove: bool = True,
+                   layers: bool = False) -> Result:
     """Arm S: the house standard alone. No decision is given."""
-    return run(machine, case, [], arm="S", prove=prove)
+    return run(machine, case, [], arm="S", prove=prove, layers=layers)
 
 
 def control_records(machine: Machine, case: Case) -> tuple[list[dict], reading.Documents]:
@@ -349,7 +381,8 @@ def control_records(machine: Machine, case: Case) -> tuple[list[dict], reading.D
     return records, documents
 
 
-def control(machine: Machine, case: Case, prove: bool = True) -> Result:
+def control(machine: Machine, case: Case, prove: bool = True, layers: bool = False) -> Result:
     """Arm C on a case."""
     records, documents = control_records(machine, case)
-    return run(machine, case, records, arm="C", documents=documents, prove=prove)
+    return run(machine, case, records, arm="C", documents=documents, prove=prove,
+               layers=layers)

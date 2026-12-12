@@ -1339,6 +1339,24 @@ def _api(name: str) -> Callable[[Context], bool]:
     return run
 
 
+def _exam1(name: str) -> Callable[[Context], bool]:
+    """A check of exam-1 (specfirst.exam.gate1), by its function name."""
+    def run(ctx: Context) -> bool:
+        from specfirst.exam import gate1
+
+        return getattr(gate1, name)(ctx.root, ctx.out)
+    return run
+
+
+def _exam2(name: str) -> Callable[[Context], bool]:
+    """A check of exam-2 (specfirst.exam.sealgate), by its function name."""
+    def run(ctx: Context) -> bool:
+        from specfirst.exam import sealgate
+
+        return getattr(sealgate, name)(ctx.root, ctx.out)
+    return run
+
+
 def _read3a(name: str) -> Callable[[Context], bool]:
     """A check of read-3a (specfirst.harness.gate3a), by its function name."""
     def run(ctx: Context) -> bool:
@@ -1354,6 +1372,15 @@ def _rounds(name: str) -> Callable[[Context], bool]:
         from specfirst.score import roundgate
 
         return getattr(roundgate, name)(ctx.root, ctx.out)
+    return run
+
+
+def _layers(name: str) -> Callable[[Context], bool]:
+    """A check of read-1e (specfirst.score.layergate), by its function name."""
+    def run(ctx: Context) -> bool:
+        from specfirst.score import layergate
+
+        return getattr(layergate, name)(ctx.root, ctx.out)
     return run
 
 
@@ -2057,6 +2084,53 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),
+    # exam-1 (issue #37; docs/decisions/ADR-041.md): every item of the reading notes
+    # records where it was learned; no rule from a held-out kit; pruning is one way; a
+    # held-out kit read beyond its aggregate scores is seen for that unit, and its
+    # scores say so. No check calls a model.
+    "exam-1": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("provenance", "specfirst run provenance: the notes of every catalog version "
+              "against standard/provenance/", _exam1("provenance_check")),
+        Check("provenance plants", "the example of issue #37 and one plant per rule, on a "
+              "draft after the last version", _exam1("plants")),
+        Check("seen list", "specfirst gen seen; kit 6 of a throwaway seed marked seen in a "
+              "scratch list", _exam1("seen_list")),
+        Check("seen column", "kit 6 scored (arm C) with the committed and the scratch list",
+              _exam1("seen_column")),
+        Check("scratch removed", "the copies, the kit and the seed file of the gate",
+              _exam1("done")),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # exam-2 (issue #57; docs/decisions/ADR-041.md, decisions 10 to 16): seed files
+    # encrypted to a key only the environment `exam` and the owner's copy hold; the job
+    # that opens one, refuses, runs the reader and writes the round records, counts only.
+    # A throwaway key pair and planted API answers: no check calls a model.
+    "exam-2": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("seeds", "specfirst exam check --history: no plaintext seed in git or its "
+              "history; a throwaway key pair; each plant", _exam2("seeds_check")),
+        Check("not run", "before the owner's steps: reported, no kit, the job ends well",
+              _exam2("not_run_check")),
+        Check("refusals", "specfirst exam kits: each refusal before any kit is written; a "
+              "second sealed exam refused", _exam2("refusals_check")),
+        Check("the job", "exam kits, round (a planted API), record as processes on five dev "
+              "kits, then on five sealed kits held to their freeze tag; their output "
+              "against #47's content check", _exam2("job_check")),
+        Check("workflow", "specfirst exam workflow: .github/workflows/exam.yml; a plant "
+              "per rule", _exam2("workflow_check")),
+        Check("scratch removed", "the key, the seeds, the state, the kits, the runs and the "
+              "records of the gate", _exam2("done")),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
     # The round record (issue #47; docs/decisions/ADR-039.md): what a round of runs scored
     # for one unit, as counts, written once after a content check; no committed round
     # file ever changes. Kits 1 to 5 of the gate seed; no check calls a model.
@@ -2065,6 +2139,30 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("pins", "specfirst fetch --verify", _pins),
         Check("lint", "ruff check .", _lint),
         Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("content check", "specfirst.score.roundcheck.problems: the record of 25 runs on "
+              "5 kits; every refused kind planted, in the record and in a run", _rounds("content")),
+        Check("round record", "specfirst round record --unit tfl-ae-summary --round 1 --runs "
+              "RUNS --kits KITS --out DIR: lines, spread, gap, sets apart; written once; P1; "
+              "a module", _rounds("record_check")),
+        Check("rounds frozen", "specfirst round check; planted on a repository of its own",
+              _rounds("frozen")),
+        Check("scratch removed", "the kits, tasks and runs of the gate", _rounds("done")),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # ADaM in three layers and one end-to-end row per line of a round (issue #52;
+    # docs/decisions/ADR-046.md). The kits and runs of read-1d's gate; no check calls a model.
+    "read-1e": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("layers on kits", "specfirst.score.layergate.layers_check: the layer of every "
+              "ADaM column of the gold builds of 5 kits, P1; a used, a conformance and a "
+              "printed value planted", _layers("layers_check")),
+        Check("end-to-end rows", "specfirst round record and round show on the 25 runs: ADaM "
+              "by layer, results, parts, verdicts, plan, units on the path; three plants",
+              _layers("rows_check")),
         Check("content check", "specfirst.score.roundcheck.problems: the record of 25 runs on "
               "5 kits; every refused kind planted, in the record and in a run", _rounds("content")),
         Check("round record", "specfirst round record --unit tfl-ae-summary --round 1 --runs "
