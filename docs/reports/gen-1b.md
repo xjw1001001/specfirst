@@ -336,9 +336,9 @@ J10 settled in the code, did not sign, and found:
 - J16: the "withdrawn" lever is not tried for a randomized set under
   randomized_with_postbaseline; `test_each_lever_is_taken_where_it_is_needed`
   holds which lever each resized kit takes (kit 9 of gen-1b: withdrawn;
-  kits 3 and 10 of gen-1b-v3: a value left out, not evaluable). Kit 2 of
-  gen-1b needs no lever since the sparse row moved off RACEGR1 (J13). The
-  wording of J3 above follows `probes._reach_rows`.
+  kits 3 and 10 of gen-1b-v3: a value left out, not evaluable). The
+  wording of J3 above follows `probes._reach_rows`. (Kit 2 of gen-1b was
+  taken out of the resized kits here for a wrong reason; see J17.)
 
 Each plant is a pytest plugin of the session's scratch folder (not
 committed) that puts the old code back in memory: the old undo of J11, a
@@ -357,6 +357,68 @@ $ pytest -q -p plant_j15 tests/unit/test_gen_parts.py::test_a_move_that_loses_a_
 1 failed in 9.43s
 $ pytest -q tests/unit/test_gen_parts.py tests/unit/test_gen_plant_demog.py tests/unit/test_gen_plant_vitals.py tests/unit/test_gen_reference_vitals.py tests/unit/test_gen_reference_demog.py tests/unit/test_gen_probes.py tests/unit/test_gen_plant_socpt.py tests/unit/test_gen_scopes.py tests/unit/test_gen_reaches.py tests/unit/test_gen_smefacts.py tests/unit/test_gen_gate.py tests/unit/test_gen_gate2c.py tests/unit/test_gen_exact.py tests/unit/test_gen_conformance.py
 370 passed in 690.47s (0:11:30)
+```
+
+## The findings of the third review (J17 to J19)
+
+Pass 3 (docs/reports/gen-1b.review.md, on `67d9f0d`) found J11 to J16 and
+J2 settled, J3 to J10 still settled, and did not sign:
+
+- J17 (blocks): the change made for J14 let the vital signs part take a
+  cell the planned table does not show as it stands before it gave a cell
+  the table shows a size (`plant_vitals._rounding_half` tried
+  `_resizable` only after every cell as it is), and the part's own cell
+  printed apart where the kit's table did not. Kit 2 of gen-1b planted
+  DIABP FOLLOW-UP, a visit the table does not show; its table prints alike
+  under both rules of tfl.rounding.rule, while the probe check counted the
+  pair met. At `ff13ecf` the kit left one value of DIABP WEEK 4 out. The
+  report's reason for taking the kit out of the resized kits (the sparse
+  row) was wrong: the sparse row lies on ETHNIC either way. The fix
+  (`3e4ec01`): the part tries the cells the table shows, as they are and
+  then given a size, before any cell it does not show; a cell a planned
+  table does not show is taken only when that table prints apart under the
+  two rules all the same (`plant_vitals.table_apart`, as `ff13ecf` held such
+  a cell), and the finder reports a part there otherwise. When the study
+  does not plan the table every cell is one it does not show, and the part
+  sits in its own cell as before. Tests: kit 2 of gen-1b back among the
+  resized kits, with the lever "dropped"
+  (`test_each_lever_is_taken_where_it_is_needed`);
+  `test_a_shown_cell_is_given_a_size_before_a_hidden_cell_is_taken`
+  (its part in a cell the table shows, given a size); and
+  `test_a_hidden_cell_of_a_table_that_prints_alike_is_missed` (planted as
+  before the fix, the finder reports it). The plant `plant_j17` executes
+  plant_vitals.py of `379d35d` over the module in memory; each of the three
+  fails on it.
+- J18: the reason given for 3669 subjects a build; corrected in "The
+  checks of the gate run again" below (no line of the ten studies carries
+  `resized`: `grep -c '"resized"'` gives 0 for each probes.jsonl of
+  /root/gen-rest/g1b/scratch2/first).
+- J19: the walk sizes of kits 2 and 5 of gen-1b-v3 were swapped in the
+  Limits (corrected); the output of test_gen_smefacts.py was an old one
+  (run again below); the robustness run had stopped at its 51st case
+  (run again on `3e4ec01`, all 70 designs, under J1 above).
+
+```text
+$ pytest -q tests/unit/test_gen_parts.py
+34 passed in 215.71s (0:03:35)
+$ pytest -q -p plant_j17 tests/unit/test_gen_parts.py::test_a_shown_cell_is_given_a_size_before_a_hidden_cell_is_taken
+tests/unit/test_gen_parts.py:551: assert (False)
+1 failed in 68.82s (0:01:08)
+$ pytest -q -p plant_j17 tests/unit/test_gen_parts.py::test_a_hidden_cell_of_a_table_that_prints_alike_is_missed
+tests/unit/test_gen_parts.py:565: assert False
+1 failed in 51.14s
+$ pytest -q -p plant_j17 tests/unit/test_gen_parts.py::test_each_lever_is_taken_where_it_is_needed
+tests/unit/test_gen_parts.py:480: AssertionError: assert {('gen-1b', 9...ot_evaluable'} == {('gen-1b', 2...ot_evaluable'}
+1 failed in 58.36s
+```
+
+The unit tests of the gen files that the parts reach, on `3e4ec01`:
+
+```text
+$ ruff check src/specfirst/gen tests/unit
+All checks passed!
+$ pytest -q tests/unit/test_gen_parts.py tests/unit/test_gen_plant_demog.py tests/unit/test_gen_plant_vitals.py tests/unit/test_gen_reference_vitals.py tests/unit/test_gen_reference_demog.py tests/unit/test_gen_probes.py tests/unit/test_gen_plant_socpt.py tests/unit/test_gen_scopes.py tests/unit/test_gen_reaches.py tests/unit/test_gen_smefacts.py tests/unit/test_gen_gate.py tests/unit/test_gen_gate2c.py tests/unit/test_gen_exact.py tests/unit/test_gen_conformance.py
+372 passed in 915.32s (0:15:15)
 ```
 
 ## The checks of the gate run again (379d35d, 2026-12-12)
@@ -434,9 +496,12 @@ results {'identical hashes': True, 'CDISC CORE': True, 'controlled terms': True,
 What changed since `c0eca9d`: the probe check counts by (entry, table), so
 62 or 63 decisions apply with 100 or 109 pairs (44 or 45 and 76 or 79
 before), and each twin carries the 6 parts of a probe for one table; the
-log of the twin no longer counts 57 of 55 probes. The levers add subjects
-(3669 a build, 3623 before), and UNKNOWN (C17998) in the codelists of RACE
-and of ETHNIC are the two terms more (103). A new planted defect of
+log of the twin no longer counts 57 of 55 probes. The 46 subjects more a
+build (3669, 3623 before) came with the parts of `bdd2965` and the choices
+of the recipes that moved with them, not with the levers: no line of the
+ten studies carries `resized` (finding J18); the levers are reached by the
+unit tests and the robustness run. UNKNOWN (C17998) in the codelists of
+RACE and of ETHNIC are the two terms more (103). A new planted defect of
 the probe check leaves the parts out of an m1 log and is seen. CORE needs
 the same 18 entries of `core_findings.yaml`, none spare and none missing.
 
@@ -555,11 +620,12 @@ The unit tests of `specfirst.gen.smefacts` hold each count on rows made by
 hand and plant what it counts (a record in another time point's position,
 an unscheduled visit named otherwise, a body mass index that is not the
 weight over the square of the height, a subject without a race that no probe
-planted):
+planted; and the pilot's lines of `--pilot`), run again on `3e4ec01`
+(finding J19):
 
 ```text
 $ pytest -q tests/unit/test_gen_smefacts.py
-8 passed in 4.27s
+9 passed in 3.37s
 ```
 
 ## Limits
@@ -637,10 +703,11 @@ $ pytest -q tests/unit/test_gen_smefacts.py
   see it apart). `sparse_categorical_row` passes over a row whose walk is
   above a quarter of the bound (`plant_demog._SPARSE_WALK`), so that the
   subjects later recipes add do not carry it over. The robustness run
-  (above, under J1) finds 4 such designs of 50: besides gen-1b-7, kits 2
-  and 5 of the set gen-1b-v3 (88 million and 2.8 billion partial tables)
-  and kit 2 of gen-2c, the seed of the gate gen-2c (5.2 million); what the
-  kit writer does with them is gen-2c's to decide (docs/state/gen.md).
+  (above, under J1) finds such designs: besides gen-1b-7, kits 2 and 5 of
+  the set gen-1b-v3 (Race, 2.8 billion partial tables; Age group, 88
+  million) and kit 2 of gen-2c, the seed of the gate gen-2c (Race, 5.2
+  million); what the kit writer does with them is gen-2c's to decide
+  (docs/state/gen.md).
 - EPOCH on the first dose date is decided by date (finding J10;
   `sdtm.epoch_of`, SE by date): untimed records of that date carry EPOCH
   TREATMENT and VSLOBXFL Y, while in m1 the flag compares times. The slice
