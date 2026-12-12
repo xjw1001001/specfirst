@@ -862,14 +862,15 @@ def _ards(row: dict) -> list[str]:
     return [ard for cell in row["cells"] for ard in cell.get("ard") or []]
 
 
-def _level_of(row: dict) -> str | None:
-    """The analysis of a row a data-driven level gives: every ARD row it names is of one
-    analysis and names a value (`/=`); None for any other row."""
+def _level_of(row: dict) -> tuple[str, ...] | None:
+    """The analyses of a row a data-driven level gives: every ARD row it names names a
+    value (`/=`); None for any other row. Mostly one analysis; under tfl.ae.socpt.counts
+    `subjects_and_events` two, the subjects and the events of the level (open-default@3,
+    layout ae-soc-pt.yaml; kits 3, 6 and 9 of the seed gen-2c)."""
     ards = _ards(row)
-    analyses = {ard.split(":", 1)[-1].split("/", 1)[0] for ard in ards}
-    if len(analyses) != 1 or not all("/=" in ard for ard in ards):
+    if not ards or not all("/=" in ard for ard in ards):
         return None
-    return analyses.pop()
+    return tuple(sorted({ard.split(":", 1)[-1].split("/", 1)[0] for ard in ards}))
 
 
 def _same_rows(shell: list[dict], made: list[dict]) -> bool:
@@ -879,7 +880,8 @@ def _same_rows(shell: list[dict], made: list[dict]) -> bool:
     columns and ARD rows. A run of placeholder rows stands for the rows of the grid up to
     the next fixed row, none or more (ADR-011: the values of a level are those that
     occur): each of the shape of one placeholder of the run, the first of the first; each
-    a row a level gives (`_level_of`), and the rows of one placeholder of one analysis.
+    a row a level gives (`_level_of`), and the rows of one placeholder of the same
+    analyses.
     """
     at = 0
     place = 0
@@ -897,7 +899,7 @@ def _same_rows(shell: list[dict], made: list[dict]) -> bool:
             place += 1
         following = shell[place]["label"] if place < len(shell) else None
         shapes = [_shape(row) for row in run]
-        analyses: dict[int, str] = {}
+        analyses: dict[int, tuple[str, ...]] = {}
         first = True
         while at < len(made) and made[at]["label"] != following:
             shape, level = _shape(made[at]), _level_of(made[at])
