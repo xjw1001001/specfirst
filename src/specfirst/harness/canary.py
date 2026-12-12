@@ -30,7 +30,8 @@ character JSON escapes, such as a quote (ADR-038, second amendment, item 4);
 they are split at every line boundary `str.splitlines` knows as well, as the
 scan did before, so no hit it found is lost (review of read-3a, fourth pass,
 K23). A text that does not decode, or nests deeper than the decoder goes,
-is read as raw text only. A canary that another syntax escapes (a YAML or
+is read as raw text only; what the decoder takes is walked whole, however
+deep (K27). A canary that another syntax escapes (a YAML or
 Python string) is not seen (standard/BACKLOG.yaml, i40.canary-escapes). Binary files
 (Parquet) are neither drawn from nor scanned: every SDTM table of a kit has
 a Dataset-JSON copy, which is drawn from; the ADaM Parquet of gold has none.
@@ -193,15 +194,20 @@ def mostly_in(text: str, grams: set[str]) -> bool:
 
 
 def json_strings(value: object) -> Iterator[str]:
-    if isinstance(value, str):
-        yield value
-    elif isinstance(value, dict):
-        for key, item in value.items():
-            yield str(key)
-            yield from json_strings(item)
-    elif isinstance(value, list):
-        for item in value:
-            yield from json_strings(item)
+    """Every string of a decoded JSON value, keys too, in the order they stand. The walk
+    keeps a stack of its own, so a value nested deeper than Python's recursion limit is
+    walked whole (review of read-3a, fourth pass, K27)."""
+    stack = [value]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, str):
+            yield item
+        elif isinstance(item, dict):
+            for key, child in reversed(list(item.items())):
+                stack.append(child)
+                stack.append(str(key))
+        elif isinstance(item, list):
+            stack.extend(reversed(item))
 
 
 def scan_transcript(canaries: Canaries, path: Path, label: str = "transcript") -> list[Hit]:
@@ -280,12 +286,14 @@ def _piece_strings(text: str, skip: list[str]) -> list[str]:
 
 def _decoded(text: str) -> list[str]:
     """The strings of a text decoded as one JSON document, or none: none for a text that
-    is not JSON, and for one that nests deeper than the decoder goes (RecursionError),
-    which is read as raw text only (review of read-3a, fourth pass, K23)."""
+    is not JSON, and for one that nests deeper than the decoder goes (RecursionError from
+    `json.loads`), which is read as raw text only (review of read-3a, fourth pass, K23).
+    What the decoder takes is walked whole (`json_strings`, K27)."""
     try:
-        return list(json_strings(json.loads(text)))
+        value = json.loads(text)
     except (json.JSONDecodeError, RecursionError):
         return []
+    return list(json_strings(value))
 
 
 def reader_views(records: list[dict], documents: tuple[str, ...]) -> list[str]:

@@ -36,7 +36,7 @@ import json
 import shutil
 import sys
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from unittest import mock
 
@@ -459,7 +459,9 @@ def workflow_check(root: Path, out: Out) -> bool:
 #                  finds: records on lines split at U+2028, the raw JSON of a transcript
 #                  event, a file nested too deep to decode (mutations: a transcript line
 #                  without its raw text; lines split at line feeds only; a decoder that
-#                  lets RecursionError through)
+#                  lets RecursionError through); K27: a line the decoder takes, nested
+#                  deeper than the recursion limit, is walked whole (mutation: a walk that
+#                  recurses, its RecursionError caught)
 #                  K22: a key the task does not ask, a key twice: `key_problems`, the
 #                  reason `keys` (mutation: `outputs.key_problems` that finds none)
 #     cap          K17: a run of a model stopped at its time limit charged its budget, and
@@ -612,6 +614,8 @@ def _canary_scan(out: Out) -> bool:
     depth = 100_000
     (folder / "deep.json").write_text("[\n" * depth + quoted + "\n" + "]\n" * depth,
                                       encoding="utf-8")
+    (folder / "deep-line.json").write_text("[" * 3000 + json.dumps(said) + "]" * 3000
+                                           + "\n", encoding="utf-8")
     transcript = folder / adapter.TRANSCRIPT
     transcript.write_text(json.dumps({"type": "system", "subtype": "init"}) + "\n" + json.dumps(
         {"type": "assistant", "message": {"content": [{"type": "text",
@@ -622,7 +626,8 @@ def _canary_scan(out: Out) -> bool:
         {"type": "tool_use", "id": "t1", "name": "Note",
          "input": {"record": gold, "note": "one" + SEPARATORS + "two"}}]}},
         ensure_ascii=False) + "\n", encoding="utf-8")
-    names = ("out/decisions.jsonl", "notes.json", "plain.json", "split.jsonl", "deep.json")
+    names = ("out/decisions.jsonl", "notes.json", "plain.json", "split.jsonl", "deep.json",
+             "deep-line.json")
     labels = ("the transcript event with U+2028", "the raw JSON of a transcript event",
               *names)
 
@@ -649,6 +654,23 @@ def _canary_scan(out: Out) -> bool:
         except json.JSONDecodeError:
             return []
 
+    def walk(value: object) -> Iterator[str]:
+        if isinstance(value, str):
+            yield value
+        elif isinstance(value, dict):
+            for key, item in value.items():
+                yield str(key)
+                yield from walk(item)
+        elif isinstance(value, list):
+            for item in value:
+                yield from walk(item)
+
+    def decoded_recursive(text: str) -> list[str]:
+        try:
+            return list(walk(json.loads(text)))
+        except (json.JSONDecodeError, RecursionError):
+            return []
+
     mutated = {}
     for name, patch in (
             ("str.splitlines for outputs.split_lines",
@@ -662,12 +684,14 @@ def _canary_scan(out: Out) -> bool:
             ("a scan that splits lines at line feeds only",
              mock.patch.object(canary, "_pieces", outputs.split_lines)),
             ("a decoder that lets RecursionError through",
-             mock.patch.object(canary, "_decoded", decoded_shallow))):
+             mock.patch.object(canary, "_decoded", decoded_shallow)),
+            ("a walk that recurses, its RecursionError caught",
+             mock.patch.object(canary, "_decoded", decoded_recursive))):
         with patch:
             mutated[name] = scanned()
     planted = [_holds(out, name, [f"hits {list(counts)}"] if counts != hits else [])
                for name, counts in mutated.items()]
-    return hits == (1, 1, 1, 1, 1, 1, 1) and all(planted)
+    return hits == (1, 1, 1, 1, 1, 1, 1, 1) and all(planted)
 
 
 def _keys(root: Path, out: Out) -> bool:
