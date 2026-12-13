@@ -85,3 +85,47 @@ def test_the_plant_of_the_coverage_of_p4_needs_a_check_that_sees_it(tmp_path, mo
     said.clear()
     assert not gate2c.planted_coverage(said.append, kit_dir)
     assert said and "was not seen" in said[0]
+
+
+def test_the_plant_of_an_unused_adam_column_copies_what_p3_of_a_whole_kit_opens(
+        tmp_path, monkeypatch):
+    """The plant of P3 adds a column nothing uses to ADSL in a copy of the twin. P3 of a
+    whole kit resolves the kit's project (conformance.through_of), so the copy holds the
+    specs too: without them the check stopped with a RunnerError before it saw the plant
+    (the clean-clone gate gen-2c on 0715a89)."""
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    from specfirst.gen import gold, verify
+    from specfirst.machine import runner
+    from specfirst.machine.canonical import write_jsonl
+
+    kit_dir = gate2c.kit_folder(tmp_path, 1)
+    sdtm_dir, place = gold.PLACES["twin"]
+    (kit_dir / place / gold.ADAM).mkdir(parents=True)
+    pq.write_table(pa.table({"USUBJID": ["S1", "S2"]}),
+                   kit_dir / place / gold.ADAM / "adsl.parquet")
+    (kit_dir / sdtm_dir).mkdir(parents=True)
+    pq.write_table(pa.table({"USUBJID": ["S1", "S2"]}), kit_dir / sdtm_dir / "dm.parquet")
+    (kit_dir / gold.PROJECT).parent.mkdir(parents=True)
+    (kit_dir / gold.PROJECT).write_text("project: kit\n", encoding="ascii")
+    write_jsonl(kit_dir / gold.DECISIONS, [])
+
+    def p3(root, copy_of, which, records, catalog, whole=False):
+        assert whole and which == "twin"
+        if not (copy_of / gold.PROJECT).is_file():
+            raise runner.RunnerError(f"the project file {gold.PROJECT} is not in the kit")
+        names = pq.read_schema(copy_of / place / gold.ADAM / "adsl.parquet").names
+        return [], [f"adam:ADSL.{name}: an ADaM column in the layer conformance"
+                    for name in names if name != "USUBJID"]
+
+    monkeypatch.setattr(gate2c.gate2, "planted_p3", lambda *args: True)
+    monkeypatch.setattr(verify, "p3", p3)
+    said: list[str] = []
+    assert gate2c.planted_p3(tmp_path, said.append, kit_dir, None)
+    assert said == ["planted defect: an ADaM column that nothing uses: adam:ADSL.XORPHAN: an "
+                    "ADaM column in the layer conformance"]
+    monkeypatch.setattr(verify, "p3", lambda *args, **options: ([], []))
+    said.clear()
+    assert not gate2c.planted_p3(tmp_path, said.append, kit_dir, None)
+    assert said and "did not see an ADaM column that nothing uses" in said[0]

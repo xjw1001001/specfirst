@@ -151,8 +151,10 @@ def planted_p3(root: Path, out: Out, kit_dir: Path, catalog: catalogs.Catalog) -
     place = gold.PLACES["twin"][1]
     copy_of = Path(tempfile.mkdtemp(prefix="specfirst-gen2c-p3-"))
     try:
-        shutil.copytree(kit_dir / place, copy_of / place)
-        shutil.copytree(kit_dir / gold.PLACES["twin"][0], copy_of / gold.PLACES["twin"][0])
+        # The twin's build and SDTM, and the specs: P3 of a whole kit resolves the kit's
+        # project to find what each rule passes through (conformance.through_of).
+        for part in (place, gold.PLACES["twin"][0], gold.SPEC):
+            shutil.copytree(kit_dir / part, copy_of / part)
         path = copy_of / place / gold.ADAM / "adsl.parquet"
         table = pq.read_table(path)
         table = table.append_column("XORPHAN", pa.array(["X"] * table.num_rows))
