@@ -59,7 +59,39 @@ first commit.
   run's whole cost, a CLI run whose decisions name a key not asked or a
   key twice has no score, and a run's JSON lines are split at line feeds
   only; the canary scan decodes a JSON file whole as well as line by line,
-  and (fourth pass, K23) still finds every hit it found before.
+  and (fourth pass, K23) still finds every hit it found before. After the
+  fourth to sixth passes (K28 to K38), a text too deep to decode gives a
+  run no score; no reader of a run stops on a text too deep, a number too
+  long to convert or a line the keep cannot write (the keep refuses the
+  run). A JSON source also gives the canaries of its decoded strings, a
+  canary is found as drawn and in its JSON-escaped forms, and a piece is
+  no canary when the task gives it with its escapes undone, or gives its
+  core, the piece with the JSON quotes and punctuation at its edges taken
+  off, when that core holds no quote that no backslash escapes. A piece
+  whose core holds one (a key with its value, or parts of two strings),
+  a piece cut at a value's opening quote right after a colon, and a
+  piece at or inside a string of at most 80 characters (escapes undone)
+  that no colon follows are compared raw only, as before read-3a. The
+  allow list also holds what a line of out/decisions.jsonl holds of each
+  value the catalog offers for a key the task asks (with its unit, as a
+  line with sorted keys ends), and of its statement as the catalog
+  renders it. So a sentence the task gives is no canary,
+  except in the cases named in standard/BACKLOG.yaml (i40.canary-forms),
+  each a false alarm that fails closed: for example a text that holds,
+  as JSON text, the key of a line of a JSON source and the words the task
+  gives after it, as an honest reader's JSON notes may, or a piece that
+  starts inside an escape. Tested: on the gate's kit, a line of
+  out/decisions.jsonl that json.dumps writes for each alternative of each
+  key the task asks, with gold's status and source, its keys in the
+  schema's order, the value first or its keys sorted, gives no hit; on the sweep of read-3a (values of 23,
+  28, 64 and 80 characters and two object values, at the end of a line,
+  second in a list or alone in a list, bare or quoted in Markdown, YAML
+  or JSON) a leak of a key with its value is found at every offset where
+  main's drawing finds it. Known misses: a piece inside a value longer
+  than 80 characters, or at its opening quote after a comma, an `=` or a
+  backslash, is compared by its core, so such a value whose words the
+  task gives is found only through the piece that holds its key or
+  starts at its opening quote right after the key's colon.
 - Review tools: a standalone recomputation script per analysis, the
   calculation-first review page, the check by result,
   `specfirst rebuild --diff`, and the edit loop (`specfirst edit`).
@@ -94,7 +126,8 @@ first commit.
   freeze and a sealed exam whose code is not that of its freeze tag's
   commit, runs the reader and returns round records, counts only; the
   spread of fresh runs says, for each unit, how many kits of its set are
-  seen.
+  seen, and each line of a round record how many of the kits it counted,
+  never more (ADR-041, the amendment of 2026-12-12).
 
 ### Decision records
 

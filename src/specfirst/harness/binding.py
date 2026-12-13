@@ -127,18 +127,35 @@ def bytes_part(manifest: dict[str, str]) -> dict:
 # ---- the kept files ------------------------------------------------------------------------
 
 
+class NotKept(ValueError):
+    """A file of a run the keep cannot write again: a line that does not decode, or a value
+    nested deeper than the keep walks (review of read-3a, fifth pass, K32)."""
+
+
 def kept_form(name: str, text: str, redact: Callable[[object], object] = lambda v: v) -> str:
     """A file of a run as `runs.keep` writes it: JSON lines and JSON in canonical form
-    (sorted keys, ASCII), any other text in ASCII; `redact` replaces the local paths."""
+    (sorted keys, ASCII), any other text in ASCII; `redact` replaces the local paths. A
+    line or a file it cannot write again raises `NotKept`."""
     if name.endswith(".jsonl"):
-        return "".join(json.dumps(redact(json.loads(line)), sort_keys=True,
-                                  ensure_ascii=True) + "\n"
-                       for line in outputs.split_lines(text) if line.strip())
+        return "".join(_canonical(f"{name}:{number}", line, redact) + "\n"
+                       for number, line in enumerate(outputs.split_lines(text), start=1)
+                       if line.strip())
     if name.endswith(".json"):
-        return json.dumps(redact(json.loads(text)), indent=1, sort_keys=True,
-                          ensure_ascii=True) + "\n"
+        return _canonical(name, text, redact, indent=1) + "\n"
     kept = str(redact(text))
     return kept.encode("ascii", errors="backslashreplace").decode("ascii")
+
+
+def _canonical(where: str, text: str, redact: Callable[[object], object],
+               indent: int | None = None) -> str:
+    try:
+        value = json.loads(text)
+    except (ValueError, RecursionError) as error:
+        raise NotKept(f"{where}: not JSON, so the keep cannot write it again") from error
+    try:
+        return json.dumps(redact(value), indent=indent, sort_keys=True, ensure_ascii=True)
+    except RecursionError as error:
+        raise NotKept(f"{where}: nested deeper than the keep walks") from error
 
 
 def kept_files(kept: Path) -> dict[str, str]:
@@ -234,7 +251,7 @@ def replay(transcript: Path, asks: list[dict], texts: list[str]) -> tuple[dict[s
             encoding="utf-8", errors="replace")), start=1):
         try:
             event = json.loads(line)
-        except json.JSONDecodeError:
+        except (ValueError, RecursionError):  # K28, K32
             continue
         message = event.get("message") if isinstance(event, dict) else None
         content = (message or {}).get("content") if isinstance(message, dict) else None

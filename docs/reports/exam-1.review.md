@@ -1523,3 +1523,328 @@ texts of `ee5b7da`. Not the author's `make test` on `3fc0610`, its
 clean-clone gates, or a later merge of main.
 
 Verdict (pass 8): signed
+
+## Pass 9 (on `355c8cf`): read-1e's P3-N2 and the docstring of `write_kits`, with the merge of main `b9ff762`
+
+Reviewer: a fresh context (rule R7), asked by the base session; it wrote
+none of the work and none of passes 1 to 8, and read the earlier passes
+for their style only. Date: 2026-12-12. Commits reviewed on `track/exam`
+(HEAD `355c8cf`) against main `b9ff762`: `b922978` (the docstring of
+`job.write_kits`, review P12-N4 of exam-2); `6b027e5`, the merge of main
+`b9ff762` (read-1e), parents `310393a` and `b9ff762`, one conflict
+(docs/state/exam.md); and P3-N2 in three commits, `55b267c` (ADR-041's
+amendment of 2026-12-12, its Status paragraph, the description of a
+line's `seen` in standard/schemas/round.schema.json, CHANGELOG.md),
+`71f6338` (the plant, tests/unit/test_rounds.py only) and `355c8cf`
+(`roundcheck.seen_problems`, the docstrings of roundcheck and rounds;
+src/ only). The worktree was clean at `355c8cf` (Windows git; every file
+below hashes as its blob). Nothing was written into the worktree; the
+scripts lay in a scratch folder of the session, outside every checkout.
+Under WSL: PYTHONDONTWRITEBYTECODE=1, `pytest -p no:cacheprovider`, `ruff
+--no-cache`. One test was run, the one the brief allows (it needs no
+kit); no `make test`, no gate, no clean clone, no kit generated, no model,
+no spend; nothing committed, pushed or posted.
+
+### Files read, SHA-256 at 355c8cf
+
+    aa85edaf495f660470b2449b30558387db325c978dc1e1bfd4456d84943d5622  src/specfirst/score/roundcheck.py
+    a3b0780552cad03d66a8691e03915165c4bd6f742066d97488ea88062682f5b9  src/specfirst/score/rounds.py
+    48947ca27fb14ab4fc333e9c2746155c2f3241adde81ac320c93a09709f308f3  src/specfirst/gen/splits.py
+    c6a82091243f933c6cb9b69a19738047f89c0bc5b39d705faebad9311b0d5cb8  src/specfirst/exam/job.py
+    25591c93bad7a42a72df67c68e9081f40102fa6cf7ba304ffd81f24be7426e5e  src/specfirst/exam/freeze.py
+    3c686960bc906346cbadb0c9b785e8b9ab8f96ebaaa754ead8ea86c659b136b7  src/specfirst/harness/units.py
+    6525923419e828f7bfe6598849470181ded76cfb5ebfcea1abce1eeabe2aadb0  standard/schemas/round.schema.json
+    0163fe5b79f2a0ee81c379fac1fc7cea1c6bff35c7cc61d4944deebbe477eb52  standard/schemas/examples/round.examples.json
+    ef99aa6d9f4f77aa90905bd784e9b7bcfe5fa2bd07732d1a9f4eb9f6149b9bcc  tests/unit/test_rounds.py
+    1cfbd98f478e289e5d0a8fc2461779ac789706cd30cfcd29d7bc9780108c6420  tests/unit/test_schemas.py
+    c667f73819a9c1ef3ce9cf64b048aeca1f76587456dc2f49766420d5949d8aa2  docs/decisions/ADR-041.md
+    9859255badd1aef03db894716ef4ccd6e29098b97479415874a16ae73463f288  docs/state/exam.md
+    b413f633749ad86adb4f5739ac46134ad89ee01c0ae6ff499726a061219d9902  docs/reports/read-1e.review.md
+    b4fbb5dfd294bf869943637973159c120ab218a3bb2dec77c353b9b4f30712ac  CHANGELOG.md
+    160788233fa2b447a769b736b7dcd2eeaf916e6e922097bb2510f2328c05e0b9  docs/reports/exam-1.review.md
+
+splits.py hashes as in pass 7. Also read (Windows git): `git diff b9ff762
+355c8cf` (in full for src/, standard/, tests/, CHANGELOG.md and ADR-041);
+`git show --remerge-diff 6b027e5`; the messages of `6b027e5`, `55b267c`,
+`71f6338` and `355c8cf`; `git
+show 71f6338:src/specfirst/score/roundcheck.py`; `git log -S` of
+`found["seen"]` and `seen_count` in rounds.py; the catalog.yaml of
+catalog@1 to @4 for `units.<unit>.code`; read-1e.review.md lines 790 to
+830 (P3-N2); docs/state/exam.md lines 60 to 170 (the approved text).
+
+### What was run
+
+1. The test of the plant and ruff (WSL, in the worktree, ended 17:38
+   UTC; Python 3.12.3):
+
+       $ python -m pytest -q -p no:cacheprovider "tests/unit/test_rounds.py::test_a_lines_seen_counts_no_more_kits_than_it_counted"
+       .                                                                        [100%]
+       1 passed in 298.43s (0:04:58)
+       $ python -m ruff check --no-cache src/specfirst/score/roundcheck.py tests/unit/test_rounds.py
+       All checks passed!
+
+   `git status --short --untracked-files=all` before and after: empty.
+
+2. The schema, `b9ff762` against `355c8cf` (Windows Python 3.13, `-I
+   -B`, both blobs by `git show`):
+
+       shape equal without descriptions: True
+       $defs/line/properties/seen equals approved: True
+       differing leaves: ['$defs/line/properties/seen/description']
+
+3. A probe of `seen_problems` (Windows Python, `-I -B`): the function's
+   source read by `ast` from `git show HEAD:src/specfirst/score/
+   roundcheck.py` and run alone (it imports nothing), on the dev example
+   `valid[0]` of round.examples.json as the test plants it. The test's
+   assertions, replayed on the function's own lines (the only lines that
+   start with `lines/1/seen: ` in those records), and on mutants:
+
+       real function: pass
+       dev line 1: runs 5 kits 5 spread.kits 5
+       mutant 'no seen>of check': test replay -> above_of
+       mutant 'no of>kits check': test replay -> above_kits
+       mutant 'seen>=of': test replay -> valid case refused: {'seen': 0, 'of': 0}
+       mutant 'of>=kits': test replay -> valid case refused: {'seen': 0, 'of': 5}
+       mutant 'seen>of+1': test replay -> above_of
+       mutant 'of>kits+1': test replay -> above_kits
+       mutant 'kits read from runs': test replay -> pass
+       mutant 'isinstance not type': test replay -> other type
+       mutant "of==kits (read-1e's words)": test replay -> valid case refused: {'seen': 0, 'of': 0}
+
+   Values of other types and odd shapes, on the real function:
+
+       seen null: []            seen 0 of 0: []          bool seen: []
+       bool of: []              float: []                string: []
+       list: []                 missing of: []
+       negative: ['lines/1/seen: -1 seen of -5: `seen` is at most `of` (ADR-041, ...)']
+       of above kits: ["lines/1/seen: of 6, above the line's 5 kits: `of` is at most `kits` (...)"]
+       lines not list (str): []   lines with non-dicts: []   line kits bool: []   no lines: []
+       lines an int: TypeError (the caller, roundcheck.problems, catches TypeError)
+       huge int: ValueError (caught by the caller's except): Exceeds the limit (4300 digits) ...
+       json.loads of a 5000-digit int: ValueError: Exceeds the limit (4300 digits) ...
+       valid[0]: []   valid[1]: []   valid[2]: []   (valid[2], train: 0 seen of 1 on 1 kit)
+
+   (A negative is refused by the schema too, `count` is `minimum: 0`;
+   the line prints integers only.)
+
+4. The merge (Windows git): `git show --remerge-diff 6b027e5` (one hunk,
+   docs/state/exam.md); for job.py, docs/reports/exam-2.md and
+   exam-2.review.md the changed lines of `git diff -U0 17bc6c3 310393a`
+   (exam's side) equal those of `git diff -U0 b9ff762 6b027e5`: "same
+   changed lines" for all three; `git diff 17bc6c3 b9ff762 --
+   src/specfirst/exam/` is read-1e's `kit_sets="seeds"` alone.
+
+5. ASCII: every changed file at `355c8cf` (CHANGELOG.md, ADR-041,
+   job.py, roundcheck.py, rounds.py, round.schema.json, test_rounds.py,
+   exam.md, exam-2.md, exam-2.review.md): 0 lines with a byte outside
+   printable ASCII and tab.
+
+### Answers to the questions of the brief
+
+1. **What `seen_problems` refuses, on both paths.** It refuses a line
+   whose `seen` is an object with integer `seen` above integer `of`, and
+   one with integer `of` above the line's integer `kits` (roundcheck.py,
+   `seen_problems`; `type(x) is int`, so a boolean is no integer), and
+   nothing else (run 3: every valid example, and the five values within
+   the bound, give no line of it). It is called last in
+   `_place_problems`, which `roundcheck.problems` calls for both kinds of
+   record: `strict=False` for a committed record (`rounds.content_problems`,
+   which the exam job also runs after `write`; `round show` and
+   `committed_problems` call `problems(..., strict=False)` themselves),
+   and `strict=True` in `rounds.write` (`roundcheck.problems(root,
+   record, secrets)`, before the file is opened). The test plants
+   each refusal on both paths (`for strict in (False, True)`).
+   `rounds.make` cannot write a line it refuses: `_line` writes `kits =
+   len(kits_of)` and `seen = seen_of(seen_rows, unit, [kit_seeds[ident]
+   for ident in per_kit.get(key, {})])` over the same dict, one
+   `seed_sha256` per kit ID (`kit_seeds` is keyed by kit ID);
+   `splits.seen_count` gives `of = len(set(kit_sha256s))`, at most that
+   list's length, and `seen` counts members of that set, at most `of`. A
+   line with failed runs only has no entry in `per_kit`: 0 seen of 0, 0
+   kits. **"At most" is right, and "is the line's `kits`" would not be:**
+   `of` counts distinct `seed_sha256` strings, not kit IDs; two kit IDs
+   with one string (a kit with no `seed_sha256` gives `str(None)`, as the
+   real kits of kits/ would) give `of` below `kits`. For generated kits
+   the two agree in practice (the ID comes from the design the seed
+   draws), but nothing in `make` guarantees it, and the content check
+   holds what `make` guarantees. The test pins "at most" against
+   equality: it accepts 0 of 0 on a line of 5 kits (run 3, mutant `of !=
+   kits` fails it). The price is that a record that understates `of` (0
+   of 0 on 5 kits) passes; a committed record is checked with no kit, so
+   no check could know its true seen count anyway.
+2. **No problem repeats what it refuses; other types raise nothing.** The
+   two messages interpolate only the line's index and the integers
+   `seen`, `of` and `kits`, each only once `type(...) is int` holds; no
+   string of the record enters them. A string, float, boolean, list or
+   missing field is skipped (run 3) and left to the schema and the string
+   walker (the test checks `schema: lines/1/seen` for `"3"`). A line that
+   is no object, or `lines` that is no list, never reaches the function
+   without the earlier loop of `_place_problems` raising first, and
+   `problems` catches AttributeError, KeyError, TypeError and ValueError
+   into one plain line. Even an integer of more than 4300 digits (its
+   f-string raises ValueError) is caught there, and `json.loads` refuses
+   one before (run 3).
+3. **The plant came first and is a real plant of the bound.** `71f6338`
+   changes only tests/unit/test_rounds.py, and `355c8cf` changes no test
+   (the file hashes alike at both, `ef99aa6d...`). At `71f6338`
+   roundcheck.py holds no `seen` at all, and nothing else can give a line
+   that starts with `lines/1/seen: ` for the planted integers (schema
+   lines start with `schema: `, the string walker reports no integer,
+   and its line for a string value is `lines/1/seen/seen (value): ...`).
+   So every value within the bound gives `[]`, and the first assertion
+   that fails is the one of 3 seen of 2: `assert [] == [above_of]`, the
+   failure the author reports. The narrowing of the filter to
+   `lines/1/seen: ` does not weaken the plant: it keeps exactly the
+   function's lines and drops the walker's line for `"3"`, which the
+   wider filter caught. Run 3 replays the test's assertions on mutants of
+   the function: dropping either refusal, `>=` for `>`, `of + 1` and
+   `kits + 1`, `isinstance` for `type(...) is int`, and equality for "at
+   most" each fail it. One mutant passes: reading the line's `runs` for
+   its `kits` (P9-N1). The three commits carry one author and committer
+   second (12:26:26 -0500), so git does not show when each test run was
+   made; the trees show that the committed test fails on its parent's
+   code, which is what R5 asks of it.
+4. **The schema changes only text; no hash reads it or score/.** The JSON
+   of round.schema.json at `b9ff762` and `355c8cf`, without its
+   descriptions, is equal, and the one leaf that differs is
+   `$defs/line/properties/seen/description`, which equals the approved
+   text byte for byte (run 2). units.py hashes a unit's entries, notes,
+   phrasings, compile templates, probes, house defaults and templates,
+   `skills/<unit>/` and the paths of `units.<unit>.code`, which no
+   catalog.yaml of catalog@1 to @4 names; `SHARED` is `core`
+   (skills/core-reader) and `machine` (src/specfirst/compile,
+   src/specfirst/machine). Neither standard/schemas/ nor
+   src/specfirst/score/ is among them, and nothing in skills/ or those
+   two folders names the round schema or the old text. A task folder
+   copies only the decision-record schemas (harness/task.py,
+   `RECORD_SCHEMAS`). So no unit, core or machine hash, no kit's
+   `registry_sha256`, `GENERATOR` or the kept dry run's binding moves. A
+   freeze of a sealed exam holds src/ and standard/ (exam/freeze.py,
+   `NAMED`), as it holds every code change; no freeze tag exists (`git
+   tag`: catalog and house labels only).
+5. **The ADR text, the merge, the docstring.** The amendment's title,
+   point 1 (the description quoted whole, "The shape does not change")
+   and its Consequences match the approved text of docs/state/exam.md,
+   with the base session's two edits (the gates read-1d, read-1e and
+   exam-2 "on a clean clone of the commit"; the sentence on round@0,
+   quoted). Point 2 says more than the approved text, not otherwise: the
+   writer's check beside `rounds.content_problems`, the function's name,
+   the reason, "planted first (R5)". The claims of the Consequences hold:
+   CHANGELOG's only section is `[Unreleased]` ("No version has been
+   released yet"), and docs/rounds/ holds README.md only. In `6b027e5`
+   the conflict keeps read-1e's account of the kit_sets follow-up (main's
+   wording, the more exact one) and exam's approved text of P3-N2, and
+   drops main's older P3-N2 bullet ("the proposed text goes to the base
+   session first"), which the approval supersedes (remerge-diff). For
+   job.py, docs/reports/exam-2.md and exam-2.review.md, the lines exam's
+   side changed over the merge base `17bc6c3` equal what the merge changed
+   over main (run 4), so each is main's file plus exam's change: job.py
+   holds read-1e's `kit_sets="seeds"` (line 503) and `b922978`'s
+   docstring. That docstring is right in the merged code: `repo` goes
+   only to `freezes.kits_problems(root, root if repo is None else repo,
+   freeze)`, which finds the tag's commit in it (`commit_of(repo, tag)`)
+   and hashes the tree there (`hashes_of(repo, tag, ...)`); its default
+   is `root`, the checkout. The rest of the docstring (`state`, `mask`)
+   is unchanged by `b922978` and by the merge.
+6. **What of P3-N2 is left.** Its check and its schema text are done.
+   Its third clause rests on a premise that does not hold:
+   round.examples.json has held a `seen` that is not null since read-1d
+   (`123d7de`), the train example `valid[2]` with 0 seen of 1, at
+   read-1e's `9fc57fd` as now, and it passes the new check (run 3). What
+   it lacks is a `seen` above 0, and an
+   invalid example of the bound cannot be written there:
+   test_schemas.py's `test_planted_defect_is_rejected` asks the schema to
+   refuse every invalid example, and the schema cannot compare two
+   fields. The plants of the bound are in test_rounds.py instead. Leaving
+   the examples file unchanged is right, and it is the approved text's
+   scope: standard/schemas/ changes only through the ADR (P9-N2).
+
+### Findings (must change)
+
+None.
+
+### Notes
+
+- **P9-N1. The plant does not tell the line's `kits` from its `runs`.**
+  In the dev example's line 1, `runs`, `kits` and `spread.kits` are all
+  5, so a `seen_problems` that read `line.get("runs")` passes the test
+  (run 3; the code reads `kits`, as the amendment says). Setting the
+  planted line's `runs` to another number (say `kits + 3`) in `found`
+  would bind the field. The values within the bound are asserted on the
+  function's lines only; that the whole record passes is shown by the
+  existing test of the valid examples (`content_problems` of each is
+  `[]`), not by this one.
+- **P9-N2. read-1e's third clause is half true.** The account of P3-N2 in
+  the report could say that `valid[2]` already holds 0 seen of 1, that
+  no example holds a `seen` above 0, and that an invalid example of the
+  bound cannot exist in round.examples.json (the schema accepts it),
+  rather than only "the approved text does not cover it".
+- **P9-N3. Two phrases of the approved text are loose; no change asked.**
+  "`rounds.make` writes it on every line from exam-1 on" (now in the
+  schema and the ADR): the code that writes it is exam-2's `433fb1d`
+  (read-1d's `make` wrote null); exam-1 and exam-2 reached main together
+  in `b3e7a87`, so it holds of main. "One sentence of a schema's
+  description" and "in place of 'Null until that is on main'": the whole
+  description was replaced, its first sentence too ("(ADR-041)",
+  "(kits/seen.yaml)", ", by seed_sha256"), as point 1 quotes it whole.
+  The committed text matches what the base session approved, which is
+  what the brief asks; a later amendment may tighten them.
+- **P9-N4. ADR-041's Status paragraph still says "`standard/schemas/`
+  ... are not changed"** (exam-1's sentence), three sentences before the
+  new one that says the amendment of 2026-12-12 changes
+  standard/schemas/round.schema.json. Read in order it is history, but a
+  reader who stops early is told the wrong thing; "were not changed by
+  decisions 1 to 16" would end the tension.
+- **P9-N5. The account of `55b267c` to `355c8cf` is not written yet.**
+  docs/state/exam.md still gives the amendment as "Next", and no report
+  shows the run of the plant on `71f6338`'s code (R8), `make test` of
+  `355c8cf`, or the clean-clone gates read-1d, read-1e and exam-2 the
+  amendment's Consequences name. Expected at this point; they come before
+  "ready".
+
+### What the signature covers
+
+`b922978`'s docstring of `write_kits` in the merged code; exam's share of
+the merge `6b027e5` (its conflict in docs/state/exam.md and job.py, which
+holds both changes); P3-N2 as code, tests and text: `seen_problems` and
+its call, the plant of `71f6338` and its order, the description of `seen`
+(text only, the approved words), ADR-041's amendment and Status paragraph
+against the approved text, CHANGELOG.md, and the docstrings of roundcheck
+and rounds. Not the author's `make test` on `355c8cf`, the clean-clone
+gates read-1d, read-1e and exam-2, the rest of test_rounds.py (not run:
+its module fixtures generate a kit), the report's account of this work,
+or a later merge of main.
+
+Verdict (pass 9): signed
+
+### Addendum (on `8696f1a`): P9-N1
+
+`8696f1a` (parent `355c8cf`) changes tests/unit/test_rounds.py only, by
+two lines inside `found()`: a comment, and `planted["lines"][1]["runs"] =
+kits + 7` before `seen` is planted (`git show 8696f1a`; `git diff --stat
+355c8cf 8696f1a`: 1 file, 2 insertions). Every plant of the bound goes
+through `found()` and so carries `runs` 12 against `kits` 5. The last
+plant (the schema's refusal of `"3"`) builds its own record and does not
+need it. 12 is a valid `count`, and no place check reads `runs`, so
+nothing else in the planted record changes; the filter is unchanged.
+roundcheck.py is the same at `355c8cf`, at `8696f1a` and in the worktree
+(`aa85edaf...` all three), so the author's restored copy is the
+committed one. The worktree was clean (`git status`, no lines). The new
+line is 89 characters (line-length 100) and ASCII. No test was run here
+(the author's `make test` holds the worktree). Instead, the probe of run 3
+was replayed with the commit's `found()` on `seen_problems` of
+`8696f1a`:
+
+    test sets runs = kits + 7: True
+    real function: pass
+    mutant 'kits read from runs': test replay -> above_kits
+    mutant 'kits read from spread.kits': test replay -> pass
+    (the other eight mutants of run 3 fail it as before)
+
+`above_kits` is the assertion the author's failing run names (`assert []
+== ["lines/1/see...ine's 5 kits"]`). P9-N1 is answered. One mutant still
+passes, reading `spread.kits`. `_line` writes `spread.kits` as
+`len(kits_of)`, the same number as `kits`, or a null `spread`, so that
+mutant could only miss a line whose `spread` is null. No note follows from it.
+
+Verdict (pass 9, with 8696f1a): signed

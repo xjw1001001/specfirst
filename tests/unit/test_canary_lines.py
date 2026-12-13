@@ -120,12 +120,15 @@ def test_a_canary_in_the_raw_json_of_a_transcript_event_is_found(tmp_path):
 
 def test_a_file_nested_too_deep_to_decode_is_scanned_as_raw_text(tmp_path):
     """K23: a file over several lines that nests deeper than the decoder goes (it raises
-    RecursionError) is scanned as raw text, as before item 4, and the scan goes on."""
+    RecursionError) is scanned as raw text, as before item 4, and the scan goes on; K28: it
+    is not read whole, so the scan reports that too, and the run has no score."""
     depth = 100_000
     (tmp_path / "deep.json").write_text("[\n" * depth + DRAWN.text + "\n" + "]\n" * depth,
                                         encoding="utf-8")
-    assert found(canary.scan_files(canary.Canaries([DRAWN]), tmp_path,
-                                   ["deep.json"])) == [DRAWN]
+    hits = canary.scan_files(canary.Canaries([DRAWN]), tmp_path, ["deep.json"])
+    assert DRAWN in found(hits)
+    assert [hit.line() for hit in hits if hit.canary != DRAWN] == [
+        "workspace:deep.json: nested deeper than the JSON decoder goes: not read whole"]
 
 
 def test_a_canary_in_a_document_nested_deeper_than_the_recursion_limit_is_found(tmp_path):

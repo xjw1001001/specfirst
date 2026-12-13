@@ -242,7 +242,7 @@
         },
         "cost": { "$ref": "#/$defs/cost" },
         "seen": {
-          "description": "Issue #37: of the kits of the line, how many exam's seen list marks for this unit (specfirst.gen.splits.seen_count); never a hash. Null until that is on main.",
+          "description": "Issue #37 (ADR-041): of the kits of the line, how many exam's seen list (kits/seen.yaml) marks for this unit (specfirst.gen.splits.seen_count, by seed_sha256); never a hash. `seen` is at most `of`, and `of` at most the line's `kits`; the content check holds both. `rounds.make` writes it on every line from exam-1 on; null stays allowed for a record written before.",
           "oneOf": [
             { "type": "null" },
             {

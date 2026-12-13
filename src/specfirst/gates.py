@@ -2379,8 +2379,16 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("read back", "specfirst run arm --arm R: out/decisions.jsonl cut short or "
               "missing, counted when the run is made: not_read_back, no score; U+2028 in "
               "a line; a canary holding a quote, in a line with U+2028 or a JSON file "
-              "over several lines, and every hit the scan found before, but none in the "
-              "raw JSON of an honest transcript line; a key not asked or twice: keys",
+              "over several lines, and every hit the scan found before, but none of a "
+              "sentence the task gives, in a line that decodes, a line str.splitlines "
+              "breaks, a line that does not decode or a JSON file (but the false alarms "
+              "i40.canary-forms names), while a key with its value stays a canary, against "
+              "a task that quotes the value, where a piece boundary cuts it at the key's "
+              "colon, at the value's opening quote, or inside a value of at most 80 "
+              "characters or an object value; a line of out/decisions.jsonl for each "
+              "alternative of each key the task asks, its keys in any of three orders: no "
+              "canary; a text too deep to decode: "
+              "no score; a key not asked or twice: keys",
               _read3a("read_back")),
         Check("cap", "run arm --cap: a run stopped before its record charged at its budget; "
               "one run under a cap at a time in a folder of runs; run probe over a probe "

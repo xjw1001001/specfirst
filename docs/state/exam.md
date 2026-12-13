@@ -14,6 +14,11 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
   into main 7d59929 (2026-12-12, the base session's slot for code merges);
   CI of main green (ci, reader, pages). Every checkout runs `make
   install` once for pyrage (the base session warns the sessions).
+- The issues stay open on the base session's list for the owner
+  (2026-12-12): #37 waits only on the seen add of the dev kits 5, 6, 7
+  and 15; #57 on its first real run, since only a GitHub runner's log
+  proves its point 3, after the owner's steps 1 to 7 of docs/exam.md.
+  The base session closes each when the owner's act is done and checked.
 - Before that, track/exam merged main up to 7d59929:
   25bcb8f merges a9f80b1 (catalog-4a, methods #32, ops' four slots,
   read-3a), c1216c9 merges 8f37da8 (docs only), the next merge c3ecbfc
@@ -67,9 +72,47 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
   clean-clone gates read-3a, exam-2 and exam-1 of 3fc0610 pass, each with
   3024 passed. The base session held code merges into main for exam
   until this merge landed; "ready" went to it with these results.
-- Next: the follow-ups below, each on the base session's word.
-- Left for the next change of code: the docstring of `job.write_kits`
-  ("`repo` the tag", review P12-N4).
+- b922978 changes the docstring of `job.write_kits` (`repo` is the
+  repository of the freeze tag, review P12-N4): `make test` 3024 passed,
+  96 deselected; no gate's check is described there (the base session:
+  make test is enough); review pass 14 signed, no finding. It is not
+  merged alone: it lands with P3-N2 as one code merge, so that the other
+  tracks merge main once (the base session, 2026-12-12). track/exam is
+  therefore not merged into main until then, not even for docs.
+- P3-N2 (read-1e's review), as the base session asked (2026-12-12):
+  6b027e5 merges main b9ff762 (read-1e; one conflict, this file: main's
+  kit_sets account, then exam's approved P3-N2, main's older P3-N2
+  bullet dropped); 55b267c writes ADR-041's amendment of 2026-12-12 (the
+  approved text, below) and the description of `seen`; 71f6338 plants
+  the refusals (failed on its parent's code); 355c8cf adds
+  `roundcheck.seen_problems`; 8696f1a, the final code commit, binds the
+  plant to `kits` (review P9-N1 of exam-1). `make test` of 8696f1a: 3116
+  passed, 96 deselected; the clean-clone gates read-1d, read-1e and
+  exam-2 of 8696f1a pass, and site-1 and site-2 too (their round-file
+  check calls `rounds.content_problems`), each with 3116 passed.
+  Review pass 9 of exam-1 (fresh, on 355c8cf with an addendum on
+  8696f1a): signed, no finding; its notes answered in
+  docs/reports/exam-1.md (section "The `seen` of a round line") and in
+  ADR-041's Status paragraph (P9-N4).
+- Ready on 8696f1a (the base session, 2026-12-12): `make test`, the five
+  clean-clone gates and review pass 9 with its addendum; P9-N4's Status
+  text approved, P9-N2 and P9-N3 as left. Slot 7 in the order of ready
+  reports, after catalog-4b, gen-3b and refcheck. ab1acdb merges main
+  151a4ac (phmpt-1) without a conflict; its `make test` and gates were
+  stopped at the base session's ask, since each slot before exam's moves
+  main again.
+- Slot 7 (2026-12-13): e868083 merges main f4086c6 (catalog-4b, gen-3b,
+  refcheck) without a conflict; no lock changed. Six gates ran again on
+  clean clones of e868083, each named with its reason (the base session
+  agreed): exam-2, read-1d, read-1e, exam-1, site-1 and site-2, each
+  with 3661 passed, 109 deselected; exam-2's pytest stands in for `make
+  test`. No new review pass (no exam src change since pass 9's
+  addendum). The account: docs/reports/exam-1.md, section "The merges of
+  main `151a4ac` and `f4086c6`".
+- Next: "ready to merge" to the base session; at its go, fetch again
+  (merge main again if it moved), tell the base session before pushing
+  main, merge track/exam into main as one code merge (b922978 with
+  P3-N2) and push.
 - No slot is taken by hand: `specfirst gate`, `specfirst build`,
   scripts/clean_clone_gate.sh and `python -m specfirst.resources hold JOB
   -- CMD` take a free one of the four themselves (ADR-034, second
@@ -94,11 +137,33 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
   real `make` on a dev and a sealed round and one without `kit_sets`;
   the gate exam-2 passed on a clean clone of 7bae15f, read-1e's
   final code commit. Exam does not change job.py for it.
-- Now that exam is on main, read-1e's reviewer note P3-N2: the content
-  check accepts a line whose `seen` exceeds its `of`, and the round
-  schema's text still says "Null until that is on main". The schema text
-  changes only through an ADR: the proposed text goes to the base session
-  first.
+- read-1e's reviewer note P3-N2: the content check accepted a line whose
+  `seen` exceeds its `of`, and the round schema's text still said "Null
+  until that is on main". Written after read-1e landed (Status above).
+  Its amendment of ADR-041, approved by the base session for the owner on
+  2026-12-12 with two edits (the gates; the sentence on round@0), as
+  written:
+  - Title: "Amendment of 2026-12-12: the `seen` of a round line
+    (read-1e's review, P3-N2)".
+  - 1. The description of a line's `seen` in
+    standard/schemas/round.schema.json, in place of "Null until that is
+    on main": "Issue #37 (ADR-041): of the kits of the line, how many
+    exam's seen list (kits/seen.yaml) marks for this unit
+    (specfirst.gen.splits.seen_count, by seed_sha256); never a hash.
+    `seen` is at most `of`, and `of` at most the line's `kits`; the
+    content check holds both. `rounds.make` writes it on every line from
+    exam-1 on; null stays allowed for a record written before." The
+    shape does not change (null or {seen, of}).
+  - 2. `rounds.content_problems` refuses a line whose `seen` has `seen`
+    above `of`, or `of` above the line's `kits`; each refusal planted
+    first (R5).
+  - Consequences: one sentence of a schema's description and one check
+    of the content check; the gates read-1d, read-1e and exam-2 run again
+    on a clean clone. JSON Schema cannot compare two fields, so the check
+    holds the bound. "round@0 is unreleased (CHANGELOG: no version
+    released) and docs/rounds/ holds no record, so a description edit of
+    round@0 breaks no record and no release." That is why it is an edit
+    of round@0, not a round@1.
 - Handed over (the base session, 2026-12-12): the items below go to the
   sessions of gen-3b (gen-docs: the test-only refusal and the gate's
   `sealed-1` kits, whose way past the refusal it proposes to exam first)
@@ -132,5 +197,8 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
   tfl.ae.socpt.threshold says 13 of 300, 4.3%; 6 + 3 + 3 is 12, 4.0%),
   P4-N5 ("provenance" names a run's answers and a note's items).
 - The PLAN.md text of point G waits for the base session.
-- Review pass 9's notes P9-N1 to P9-N3 (docs/exam.md step 3 b and the
-  texts of the limit) are open for a later pass.
+- Review pass 9 of exam-2's notes P9-N1 to P9-N3 (docs/exam.md step 3 b
+  and the texts of the limit) are open for a later pass. (Pass 9 of
+  exam-1, on P3-N2, is another review; its notes are answered.)
+- Review pass 9 of exam-1, P9-N2: no example of round.examples.json holds
+  a `seen` above 0; adding one would need an ADR text first.
