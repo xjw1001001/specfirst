@@ -146,6 +146,27 @@ def test_the_own_files_of_the_pilot_kit_can_be_read(root):
     outputs = [layouts.read(folder / d.layout).output for spec in kit.results
                for d in spec.displays]
     assert outputs == [d.output for spec in kit.results for d in spec.displays]
+    # Issues #43 and #39 (ADR-032): the entries of the texts, the reference records, the
+    # sign-offs and the log of re-pins, as a check reads them.
+    from specfirst.machine import accepted, references
+
+    with_reference = [d.output for spec in kit.results for d in spec.displays
+                      if d.reference is not None]
+    texts = csr.load_text_exceptions(folder / kit.exceptions)
+    assert set(texts) <= set(with_reference)
+    assert accepted.load(root, kit.accepted).label == kit.accepted == "accepted@1"
+    assert [record.output for record in kit.references] == sorted(with_reference)
+    assert {(d.reference.engine, d.reference.release) for spec in kit.results
+            for d in spec.displays if d.reference is not None} == {("SAS", "not stated")}
+    signed, wrong = references.read_jsonl(folder / kit.signoffs, references.SIGNOFF_KEYS,
+                                          "a sign-off")
+    assert wrong == [] and {line["reference"] for line in signed} <= set(with_reference)
+    assert {line["role"] for line in signed} <= set(references.ROLES)
+    logged, wrong = references.read_jsonl(folder / kit.reference_log, references.LOG_KEYS,
+                                          "a line of the log")
+    assert wrong == []
+    assert {line["output"]: line["now"] for line in logged} == {
+        record.output: record.as_dict() for record in kit.references}
 
 
 def with_results(**changes) -> dict:

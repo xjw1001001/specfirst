@@ -1,0 +1,16 @@
+{"items": [
+{"item": "r010b45cab6f0", "pick": "at_or_after_first_dose_time", "values": {}, "exact": true},
+{"item": "r0cf70334f5e3", "pick": "none", "values": {}, "exact": true},
+{"item": "r100cbff76155", "pick": "last_before_first_dose", "values": {}, "exact": true},
+{"item": "r1ae7f10667d4", "pick": "active_arms", "values": {"control": ["Placebo"]}, "exact": true},
+{"item": "r3840a83d25a0", "pick": "one_decimal_zero_blank", "values": {"decimals": ["1"]}, "exact": true},
+{"item": "r7265195ac8fe", "pick": "at_visit", "values": {"visit": ["SCREENING 1"]}, "exact": true},
+{"item": "r73fafa73a223", "pick": "included", "values": {}, "exact": true},
+{"item": "r7b0671b36791", "pick": "first_day_of_month", "values": {}, "exact": true},
+{"item": "r90723aebcb7e", "pick": "closest_then_later", "values": {}, "exact": true},
+{"item": "rad1865048b12", "pick": "sas5", "values": {}, "exact": true},
+{"item": "rbfa8c2a6790f", "pick": "last_on_treatment_value", "values": {}, "exact": true},
+{"item": "rc1483eb59776", "pick": "first_ex_treatment", "values": {}, "exact": true},
+{"item": "rd1ecab7226de", "pick": "by_time_when_collected", "values": {}, "exact": true}
+],
+"filler": []}

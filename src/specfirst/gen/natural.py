@@ -127,11 +127,31 @@ def _read_jsonl(path: Path) -> list[dict]:
         return [json.loads(line) for line in handle if line.strip()]
 
 
-def _write_jsonl(path: Path, records: list[dict]) -> None:
+def _ordered(value: object) -> object:
+    """A value with the keys of every dict in it sorted."""
+    if isinstance(value, dict):
+        return {key: _ordered(value[key]) for key in sorted(value)}
+    if isinstance(value, list):
+        return [_ordered(item) for item in value]
+    return value
+
+
+def _write_jsonl(path: Path, records: list[dict], last: str | None = None) -> None:
+    """One record a line, keys sorted; `last`, when given, is the last key of each line.
+    A record of a family ends with its key, a hash: the canary scan of a run cuts a long
+    line into pieces of 80 characters, and a last piece that held only
+    `"unit": "<unit>"}` was what a reader's question line ends with (lesson 202)."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    text = "".join(json.dumps(record, sort_keys=True, ensure_ascii=True) + "\n"
-                   for record in records)
-    path.write_text(text, encoding="ascii", newline="\n")
+    lines = []
+    for record in records:
+        ordered = _ordered(record)
+        if last is not None and last in ordered:
+            ordered[last] = ordered.pop(last)
+        lines.append(json.dumps(ordered, ensure_ascii=True) + "\n")
+    path.write_text("".join(lines), encoding="ascii", newline="\n")
+
+
+FAMILIES_FOLDER = "families"  # gen-3b: families/<family>.jsonl, rewrites of templates
 
 
 @dataclasses.dataclass
@@ -140,19 +160,27 @@ class Store:
     paragraphs: dict[str, dict]  # statement key -> record
     filler: dict[str, dict]  # filler key -> record
     calls: list[dict]
+    # gen-3b (ADR-049): phrasing family -> template key -> record (`natural_families`)
+    families: dict[str, dict[str, dict]] = dataclasses.field(default_factory=dict)
 
     @classmethod
     def load(cls, folder: Path | None = None) -> Store:
         folder = folder or store_dir()
         paragraphs = {record["key"]: record for record in _read_jsonl(folder / PARAGRAPHS)}
         filler = {record["key"]: record for record in _read_jsonl(folder / FILLER)}
-        return cls(folder, paragraphs, filler, _read_jsonl(folder / CALLS))
+        families = {path.stem: {record["key"]: record for record in _read_jsonl(path)}
+                    for path in sorted((folder / FAMILIES_FOLDER).glob("*.jsonl"))}
+        return cls(folder, paragraphs, filler, _read_jsonl(folder / CALLS), families)
 
     def save(self) -> None:
         _write_jsonl(self.folder / PARAGRAPHS,
                      [self.paragraphs[k] for k in sorted(self.paragraphs)])
         _write_jsonl(self.folder / FILLER, [self.filler[k] for k in sorted(self.filler)])
         _write_jsonl(self.folder / CALLS, self.calls)
+        for family in sorted(self.families):
+            records = self.families[family]
+            _write_jsonl(self.folder / FAMILIES_FOLDER / f"{family}.jsonl",
+                         [records[k] for k in sorted(records)], last="key")
 
     def accepted(self, statement: str) -> dict | None:
         """The accepted attempt of a statement, or None."""
@@ -162,9 +190,11 @@ class Store:
         return record["attempts"][record["accepted"] - 1]
 
     def accepted_filler(self) -> list[dict]:
-        """The filler paragraphs read back as stating nothing, by key."""
+        """The filler paragraphs read back as stating nothing, by key; a filler read again
+        (gen-3b: against the questions of every M1 unit) must state nothing every time."""
         return [self.filler[key] for key in sorted(self.filler)
-                if (self.filler[key].get("readback") or {}).get("states") == []]
+                if (self.filler[key].get("readback") or {}).get("states") == []
+                and all(item.get("states") == [] for item in self.filler[key].get("again") or [])]
 
     def failed(self, record: dict) -> int:
         return sum(1 for attempt in record["attempts"]
@@ -178,12 +208,22 @@ class Store:
         return str(found.get("abstention", NONE))
 
     def readbacks(self, attempt: dict) -> list[dict]:
-        """The read-backs of an attempt that count: a pick that is also the abstention
-        marker of its call tells agreement from abstention apart only when no alternative
-        has that ID, so it does not count (lesson 57)."""
+        """The read-backs of an attempt that count.
+
+        A pick equal to the abstention marker of its call is `ambiguous` when an alternative
+        of the entry has that ID: it cannot tell agreement from abstention and does not
+        count (lesson 57). Otherwise it is a real abstention (`abstained`): the paragraph
+        states none of the alternatives, a failed read-back (review of gen-3a, D14). A
+        read-back recorded before the two marks (call `readback-1`) whose pick is the
+        marker is the ambiguous case."""
         found = [attempt.get("readback"), *(attempt.get("again") or [])]
-        return [item for item in found if item and item["pick"] != self.abstention(
-            item["by"])]
+        return [item for item in found if item and not item.get("ambiguous") and (
+            "abstained" in item or item["pick"] != self.abstention(item["by"]))]
+
+    def voided(self, call: str) -> bool:
+        """Whether a call was voided by a defect of its request: it is kept with its
+        request, answer and tokens, and counts for nothing (gen-3b, defect fa0a047)."""
+        return any(item["call"] == call and item.get("voided") for item in self.calls)
 
     def add_call(self, call: dict) -> None:
         if any(item["call"] == call["call"] for item in self.calls):
@@ -523,7 +563,7 @@ def readback_request(catalog: catalogs.Catalog, store: Store) -> dict:
             "Judge from the text only; do not read any other file.",
         ],
         "items": items, "filler": filler, "filler_questions": questions,
-        "answer": {"items": [{"item": "<id>", "pick": "<alternative id or none>"}],
+        "answer": {"items": [{"item": "<id>", "pick": f"<alternative id, or {NONE}>"}],
                    "filler": [{"item": "<id>", "states": []}]},
     }
 
@@ -542,9 +582,15 @@ def readback(catalog: catalogs.Catalog, store: Store, answer: dict, call: str) -
             item = item_of(record["entry"], attempt["text"])
             if store.readbacks(attempt) or attempt["slots"] or item not in picks:
                 continue
-            # A pick that is also the abstention marker of this call agrees with nothing.
-            agrees = picks[item] == record["value"]["rule"] != store.abstention(call)
+            # A pick that is also the abstention marker of this call agrees with nothing: it
+            # is ambiguous when an alternative has that ID, else a real abstention, which is
+            # a failed read-back (`Store.readbacks`).
+            marker = store.abstention(call)
+            agrees = picks[item] == record["value"]["rule"] != marker
             made = {"pick": picks[item], "agrees": agrees, "by": call}
+            if picks[item] == marker:
+                ids = {one.id for one in catalog.entries[record["entry"]].alternatives}
+                made["ambiguous" if marker in ids else "abstained"] = True
             if attempt.get("readback") is None:
                 attempt["readback"] = made
             else:   # read again: the first read-back does not count (`Store.readbacks`)
