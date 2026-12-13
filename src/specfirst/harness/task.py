@@ -557,9 +557,9 @@ def render(catalog: Catalog, units: tuple[str, ...], keys: tuple[tuple[str, str]
             f"- `{ADAM}/`: the analysis datasets ADSL and ADAE of the study (Parquet),\n"
             "  already built. Only the table decisions are asked here. A table's analysis\n"
             "  set is a population flag of ADSL. Match an analysis set to its flag by the\n"
-            "  flag's label first (the column's label in the Parquet file's field\n"
-            "  metadata), then by the plan's definition of the set, never by the\n"
-            "  variable's name alone.")
+            "  flag's label first, where the data has one (the column's label in the\n"
+            "  Parquet file's field metadata), then by the plan's definition of the set,\n"
+            "  never by the variable's name alone.")
     lines = [
         "# Reading task",
         "",

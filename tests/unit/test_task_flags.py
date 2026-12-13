@@ -13,9 +13,9 @@ from specfirst.harness import task as tasks
 from specfirst.paths import repo_root
 
 UNITS = ("tfl-ae-summary",)
-RULE = ("Match an analysis set to its flag by the flag's label first (the column's label "
-        "in the Parquet file's field metadata), then by the plan's definition of the set, "
-        "never by the variable's name alone.")
+RULE = ("Match an analysis set to its flag by the flag's label first, where the data has "
+        "one (the column's label in the Parquet file's field metadata), then by the plan's "
+        "definition of the set, never by the variable's name alone.")
 
 
 def text(stage: str, real: bool = False) -> str:

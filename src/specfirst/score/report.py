@@ -52,7 +52,8 @@ def reading_lines(read: Reading, split: str | None = None,
                 "stands in its document; span: a quote stands inside an anchor that gold cites; "
                 "seen: of the unit's kits, how many the seen list has for it, not blind)")
     said.append(_rate("asks", read.asks, "decisions with the status asked"))
-    ambiguous = [item for item in read.decisions if item.ambiguous]
+    # Of the decisions scored on their value, as `guessed` is (review, second pass, S3).
+    ambiguous = [item for item in read.decisions if item.ambiguous and item.scored]
     if ambiguous:
         guessed = read.guessed()
         said.append(f"  guessed an ambiguous reading: {len(guessed)} of {len(ambiguous)} "

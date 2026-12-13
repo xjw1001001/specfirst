@@ -8,7 +8,8 @@ main `e28212b` (catalog-4b merged), as the base session asked on
 2026-12-12 ("4c next, as planned").
 
 Commits on track/catalog4, first parent (`git log --oneline
---first-parent e28212b..HEAD`): `15f6761` (the scoring of asks, the
+--first-parent e28212b..HEAD`): `7d45ffa` (catalog-4b's record of its
+merge into main, track only), `15f6761` (the scoring of asks, the
 stage-T paragraph), `d083d6c` (the stated design, PLAN.md 8 and 9.1,
 BACKLOG), `f2d0f99` (the gate catalog-4c, the callers of `pilot_arms`,
 the state, lesson 221, the draft report), `63b5eb5` (the merge of main
@@ -16,7 +17,9 @@ the state, lesson 221, the draft report), `63b5eb5` (the merge of main
 facts of the kept dry run), `a9755e8` (the review's first pass),
 `ace9ca7` (its fixes and the report's last sections, section "The
 review"), `51e676b` (the merge of main `27580f6`, read-3a; the lesson is
-224 from it), then the gates' records. What the part adds over main:
+224 from it), `cd1cde2` (the first gates' logs, documents), then the fixes
+of the review's second pass and the gates' records. What the part adds
+over main:
 `git diff --stat 27580f6 HEAD`.
 
 ## Acceptance
@@ -61,8 +64,14 @@ scored: a rule choice or a reference error of gold is not (review F9).
   reading, read without the ask: a guessed ambiguous reading". A house
   default that stands in for a record the candidate left out is no
   reading, so it guesses nothing (its value still fails, as before).
+- So `guessed` counts one kind of decision only: gold `asked` that cites
+  a document of the study (a wording with more than one known reading),
+  scored on its value, which the candidate gave without the ask. An ask
+  about silence, and a value read without the ask where a document states
+  the decision plainly, are not counted there (review, second pass, S5).
 - `specfirst.score.report.reading_lines` prints one line after the asks,
-  only when gold holds such a decision:
+  only when gold holds such a decision scored on its value; the line's
+  total is of those, as `guessed` is (review, second pass, S3):
 
       guessed an ambiguous reading: 1 of 1 decisions stated in a wording with more than one known reading (a value without the ask): a.threshold (mod-x)
 
@@ -86,13 +95,16 @@ At stage T, where the reader works on delivered ADaM (ADR-016), TASK.md
 now says, after "Only the table decisions are asked here.":
 
     A table's analysis set is a population flag of ADSL. Match an analysis
-    set to its flag by the flag's label first (the column's label in the
-    Parquet file's field metadata), then by the plan's definition of the
-    set, never by the variable's name alone.
+    set to its flag by the flag's label first, where the data has one (the
+    column's label in the Parquet file's field metadata), then by the
+    plan's definition of the set, never by the variable's name alone.
 
 (The clause on where the label stands came with the review, F10: on the
 pilot's ADSL it is the field metadata `yamaa:label`, "Safety Population
-Flag" for SAFFL.)
+Flag" for SAFFL. "where the data has one" came with the second pass, S2:
+a generated kit's ADaM is written by `canonical.write_parquet`, which
+keeps no field metadata, so its flags have no label to read and the plan's
+definition decides.)
 
 A task of a real study (`render_real`, the pilot) takes the same lines; a
 task of stage C, which builds its own ADaM, has none. No score changes.
@@ -434,29 +446,63 @@ a build; on the pilot's data the arms are the same either way (section
 "The pilot's record"), which is why only such a test can see a caller
 that drops the record.
 
+The fixes of the review's second pass: the tests of the report's total
+(S3) and of the clause on the label (S2) failed first (3 failed, 52
+passed); the test of an exposure within a later element of treatment
+(S1) passed at once, the rule being right already, so it is held to a
+plant, and so are the other two (`plant_4c_pass2.py`):
+
+    $ python plant_4c_pass2.py
+    plant start-after-any-end: caught: 1 failed, 54 passed in 14.58s
+        FAILED tests/unit/test_kit_design.py::test_an_exposure_within_a_later_element_of_treatment_is_not_listed
+    plant report-counts-unscored: caught: 1 failed, 54 passed in 14.24s
+        FAILED tests/unit/test_reading_asks.py::test_an_ambiguous_quirk_whose_value_is_not_scored_is_no_guessed_reading
+    plant flag-label-always-there: caught: 2 failed, 53 passed in 14.24s
+        FAILED tests/unit/test_task_flags.py::test_a_task_of_stage_t_matches_a_population_flag_by_its_meaning
+        FAILED tests/unit/test_task_flags.py::test_the_real_study_s_task_says_so_too
+    clean: 55 passed in 12.73s
+    == plants caught 3 of 3
+
 ## The tests
+
+Each run on the worktree with the tree it names, just before that commit
+was made (so a count is of the test files then; test_kit_design.py grew
+after each):
+
+On the tree of `15f6761` (the scoring of asks, the stage-T paragraph):
 
     $ ruff check (changed files)
     All checks passed!
     $ pytest tests/unit/test_task_flags.py tests/unit/test_reading_asks.py tests/unit/test_score_reading.py tests/unit/test_answers.py tests/unit/test_records_v1_slice.py -q
     100 passed in 18.64s
 
+On the tree of `d083d6c` (the stated design), then of `f2d0f99` (the
+gate):
+
+    $ pytest tests/unit/test_kit_design.py tests/unit/test_kit.py tests/unit/test_separation.py -q
+    107 passed in 197.30s (0:03:17)
     $ ruff check (changed files)
     All checks passed!
     $ pytest tests/unit/test_gates.py tests/unit/test_kit_design.py -q
     60 passed in 6.72s
-    $ pytest tests/unit/test_kit_design.py tests/unit/test_kit.py tests/unit/test_separation.py -q
-    107 passed in 197.30s (0:03:17)
 
-The fixes of the review's first pass:
+The fixes of the review's first pass, on the tree of `ace9ca7`:
 
     $ ruff check (changed files)
     All checks passed!
     $ pytest tests/unit/test_kit_design.py tests/unit/test_reading_asks.py tests/unit/test_task_flags.py tests/unit/test_score_reading.py tests/unit/test_answers.py -q
     127 passed in 15.00s
-    $ python -c "std1.backlog_check(root, print)"
+    $ python -c "specfirst.compile.gate.backlog_check(root, print)"
     standard/BACKLOG.yaml: 185 records for 37 issues; 64 open, 19 accepted, 75 done, 27 waits
     backlog: 0 problems
+
+The fixes of the review's second pass (section "The review"), on the
+tree of their commit:
+
+    $ ruff check src/specfirst/score/report.py src/specfirst/harness/task.py tests/unit/test_kit_design.py tests/unit/test_reading_asks.py tests/unit/test_task_flags.py
+    All checks passed!
+    $ pytest tests/unit/test_kit_design.py tests/unit/test_reading_asks.py tests/unit/test_task_flags.py tests/unit/test_score_reading.py tests/unit/test_answers.py -q
+    128 passed in 19.03s
 
 The whole unit suite and lint ran on a clean clone of `ace9ca7` (the
 fixes) as the checks "lint" and "unit tests" of the gate catalog-4c,
@@ -564,6 +610,22 @@ name, and the report's missing sections filled. What became of each:
 | F10: the stage-T paragraph did not say where a flag's label stands | note | the clause added (TASK.md at stage T; no kept run is bound by it) |
 | F11: no script holds a citation's anchor | note | listed under "What it does not do" and in docs/state/std.md |
 | F12: the report was a draft | note | the commits, acceptance, "What it does not do", the merge, this section and "The gate" |
+
+A second fresh-context reviewer (another subagent, a new context) read
+the fixes, the merge `51e676b` and the documents of `cd1cde2`, and signed
+on conditions (the same file, section "Second pass"): S1 to S3 fixed with
+tests or deferred by name, and this report's section "The gate" complete.
+What became of each:
+
+| Finding | Severity | What was done |
+| --- | --- | --- |
+| S1: no test held "the start after every end" of the period check | should fix | a test with two elements of treatment (an exposure between their ends is not listed), held to the plant `any` for `all` |
+| S2: the clause on the label is true of the pilot only; a generated kit's ADaM keeps no field metadata | should fix | "where the data has one" added to the clause, with its test and a plant |
+| S3: the report line's total counted an unscored ambiguous decision | should fix | the total is of the decisions scored on their value, with a test and a plant |
+| S4: BACKLOG `i43.arm-map` still says it waits for the record | note | left as it is: the record is refcheck's and its part (4d, as proposed) is the base session's call; the report of "ready" says the record now stands |
+| S5: the report did not say in one sentence which decisions `guessed` counts | note | the sentence added (section "The scoring of asks") |
+| S6: the older test blocks named no commit; `std1.backlog_check`; `7d45ffa` missing | note | each block names the tree it ran on; the function's module named; `7d45ffa` in the list of commits |
+| S7: the held texts of catalog-4d are only in the session's scratchpad | note | as below; said again to the base session in the report of "ready" |
 
 The held texts of catalog-4d (the reader's rules and their tests) are in
 the session's scratchpad; a copy to the shared notes folder of the

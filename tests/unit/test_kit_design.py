@@ -183,6 +183,21 @@ def test_a_treatment_after_the_planned_period_is_listed():
     assert found(design(), sdtm(DM, ex, se, ta))["after_period"].subjects == ("2",)
 
 
+def test_an_exposure_within_a_later_element_of_treatment_is_not_listed():
+    """An arm with several elements of treatment (the pilot's Xan_Hi has three, the
+    titration): an exposure that starts after the first element ends and before the last
+    one ends is within the planned period; only a start after every end is listed (review,
+    second pass, S1)."""
+    se = {"USUBJID": ["3", "3"], "ETCD": ["HI1", "HI2"],
+          "SESTDTC": ["2020-01-01", "2020-01-15"], "SEENDTC": ["2020-01-15", "2020-02-01"]}
+    ta = {"ARMCD": ["Hi", "Hi"], "ETCD": ["HI1", "HI2"], "EPOCH": ["Treatment"] * 2}
+    ex = copy.deepcopy(EX)
+    ex["EXSTDTC"][2] = "2020-01-20"  # subject 3, after HI1 ends, before HI2 ends
+    assert "after_period" not in found(design(), sdtm(DM, ex, se, ta))
+    ex["EXSTDTC"][2] = "2020-02-02"
+    assert found(design(), sdtm(DM, ex, se, ta))["after_period"].subjects == ("3",)
+
+
 def test_several_dose_levels_within_one_arm_are_listed():
     ex = {key: [*values, values[2]] for key, values in EX.items()}
     ex["EXDOSE"][2] = 54.0  # subject 3 is titrated: 54 mg, then 81 mg

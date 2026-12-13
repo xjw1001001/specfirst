@@ -140,3 +140,10 @@ def test_an_ambiguous_quirk_whose_value_is_not_scored_is_no_guessed_reading():
                    DOCUMENTS, asked={SILENT})
     item = item_of(result, AMBIGUOUS)
     assert item.ambiguous and not item.scored and not item.guessed
+    # Nor does the report count it among the ambiguous decisions: the line's total is of
+    # the scored ones, so with none scored there is no line (review, second pass, S3).
+    assert not any("ambiguous" in line for line in report.reading_lines(result))
+    both = score([quirk, GOLD[1], {**GOLD[0], "id": "a.other"}],
+                 [read_as(READ), answer(SILENT, CUT, 1)], {}, UNITS, DOCUMENTS, asked={SILENT})
+    line = next(line for line in report.reading_lines(both) if "ambiguous" in line)
+    assert line.startswith("  guessed an ambiguous reading: 0 of 1 decisions")

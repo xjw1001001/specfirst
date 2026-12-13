@@ -405,3 +405,390 @@ Conditions:
    and output; and the targeted tests of the fixes.
 
 F7 to F11 are notes; fix them where it is cheap.
+
+## Second pass
+
+- Commits reviewed, first parent on track/catalog4 after the first
+  pass: `a9755e8` (the first pass), `ace9ca7` (the fixes of F1 to
+  F12), `51e676b` (merges main `27580f6`: read-3a, exam) and `cd1cde2`
+  (documents). Diffs read: `git diff f3ea112 ace9ca7` (12 files, 750
+  insertions, 54 deletions, 407 of them the first pass);
+  `git diff 27580f6 51e676b --stat` against `git diff f4086c6 ace9ca7
+  --stat` (the same 21 files and counts, 2074 insertions, 42
+  deletions); `git diff 51e676b cd1cde2` (5 files: three gate logs, the
+  report, std.md). `git diff ace9ca7 cd1cde2` also holds all of main's
+  `27580f6` (60 files), as the merge lies between; the documents commit
+  alone is its diff from its first parent.
+- Reviewer: a fresh context, a new one (not the first pass's)
+- Date: 2026-12-13
+
+### What I checked and how
+
+- Read CLAUDE.md, ADR-030 decisions 4 to 8, the first pass, the report,
+  std.md's entries "catalog-4c", "For catalog-4d, from catalog-4c" and
+  "After catalog-4d, from catalog-4c", BACKLOG i42.kit-design,
+  i34.conflict-tier and i43.arm-map, then every changed source and test
+  file. The worktree is at `cd1cde2`, `git status --short` empty;
+  origin/main is `27580f6`. Python ran under WSL from scripts in a
+  scratch folder of my own, with `nice -n 19`; no file of the worktree
+  but this one was written and no source file was changed (the one
+  plant below is in memory).
+- Targeted tests and lint at `cd1cde2`:
+
+  ```
+  $ pytest -q -p no:cacheprovider tests/unit/test_kit_design.py tests/unit/test_reading_asks.py
+  51 passed in 8.32s
+  $ pytest -q -p no:cacheprovider tests/unit/test_task_flags.py tests/unit/test_score_reading.py
+  23 passed in 8.54s
+  $ pytest -q -p no:cacheprovider (those four) tests/unit/test_answers.py
+  127 passed in 17.08s
+  $ ruff check (the 8 .py files of git diff f3ea112 ace9ca7)
+  All checks passed!
+  ```
+
+  The third is the report's run of the fixes ("127 passed").
+- F1 to F12 (question 1):
+  - F1: `git grep -n -i "four asks" cd1cde2 -- docs/reports/catalog-4c.md
+    docs/state/std.md` finds only the row of the review table; line 163
+    says "both asks of the kept run were answered".
+  - F2: `git grep -n -i -E "N ?= ?0|count of 0|with N" cd1cde2 -- src
+    tests kits PLAN.md standard/BACKLOG.yaml docs/state/std.md
+    docs/reports/catalog-4c.md`: no text of the part says that a planned
+    arm without subjects is a column today. "A column with a count of 0"
+    stands only as catalog@4's rule that waits for the slice's move
+    (report lines 192 and 504, std.md line 559, BACKLOG
+    i42.planned-arms), and "N = 0" in ADR-030 itself. The finding now
+    reads "planned arm Lo has no subject in DM", held by equality in
+    the test.
+  - F3: `i34.conflict-tier` (waits, "a part of the generator after
+    catalog-4d"), std.md's line "After catalog-4d, from catalog-4c" and
+    the report's "What it does not do" name it. The last part, one
+    sentence on which decisions `guessed` counts: S5.
+  - F4: `git diff f4086c6 ace9ca7 -- src/specfirst/harness/oracle.py |
+    wc -l` prints 0, and so do the diffs of that file from `f4086c6`
+    and from `27580f6` to `cd1cde2`. gen/documents.py (the `rule` of
+    oracle.yaml) is not in the part's diff, and no test of the oracle's
+    text was ever added (the part's test files are test_gates, test_kit,
+    test_kit_design, test_reading_asks and test_task_flags). The three
+    texts are named for catalog-4d in std.md and the report, a point
+    for the base session.
+  - F5: the tests are there (house and answers; a record without a
+    value; the three callers; both consistency rules the other way),
+    and plant_4c_review.out shows ten plants caught and "clean: 51
+    passed". I read each plant against the code: each replaces exactly
+    the line it names. Every caller reaches `separate.pilot_arms` and
+    `separate.pilot_data` through the module (separate.py:507-513 and
+    536-542, rebuild.py:1214-1216), so the tests' monkeypatch takes, and
+    a caller that passes no design gives `[None]`.
+  - F6: `i42.kit-design` is `done` for catalog@4; compile/backlog.py
+    holds only an `accepted` record of a frozen version to be a
+    problem, so `done` for a draft passes. Its reason's "the pilot's
+    features left the code in read-1b": `git log -S _KitFeatures --
+    src/specfirst/score/pilot.py` prints `b339de6` (read-1b and read-1c).
+  - F7: probes of `kitdesign.parse`: single_group with three arms is
+    refused (the test); with one arm accepted; with one arm and
+    design.multiple_arms true refused by the rule of the arms; with no
+    arms and design.multiple_arms true accepted (F7's second half: no
+    arms to hold it against; no defect).
+  - F8: `_later` on pairs: ("2020-03-15", "2020-03") False,
+    ("2020-04-01", "2020-03") True, ("2020-03", "2020-03-10") False,
+    ("2020-04", "2020-03-31") True, ("2021", "2020-12-31") True, ("",
+    "2020-01-01") False. Right. What no test holds: S1.
+  - F9: `guessed` now needs `item.scored`, which the class gives before
+    reading.py:327. The denominator of the report's line: S3.
+  - F10: the clause is in `render` and in test_task_flags.py's RULE.
+    Where it does not hold: S2.
+  - F11: in "What it does not do" and in std.md.
+  - F12: the commits, "Acceptance", "What it does not do", both merges
+    and "The review" are there; "The gate" is `GATE_PLACEHOLDER`
+    (question 5).
+- The new rules and R5 (question 2). By reading, each has a test that
+  fails without it: the single group (a parametrized case), the month
+  (the two asserts after "review F8"), the quirk
+  (`test_an_ambiguous_quirk_whose_value_is_not_scored_is_no_guessed_reading`),
+  the label clause (RULE in both stage-T tests), and the message of one
+  arm in the singular. The report's "7 failed, 47 passed" is 54 tests
+  (test_kit_design 42, test_reading_asks 9, test_task_flags 3), seven
+  of them those rules (the clause twice) and the empty arm's message:
+  consistent. The plant dates-as-text puts back `_day(start) >
+  max(...)`; the other half of the new rule, the start after every
+  end, no plant tried. I planted it in memory only (a pytest plugin
+  that sets `kitdesign.all = any`, a module global that hides the
+  builtin there; no file changed), and probed a subject with two
+  treatment elements:
+
+  ```
+  $ pytest -q -p no:cacheprovider -p plant_any_plugin tests/unit/test_kit_design.py tests/unit/test_gates.py
+  75 passed in 8.53s
+  probe: arm Hi, SE elements HIS (end 2020-01-19) and HIM (end 2020-02-28),
+         exposure 54 mg from 2020-01-01 and 81 mg from 2020-01-20
+  all(): ['dose_levels']
+  any(): ['after_period', 'dose_levels']
+  ```
+
+  See S1.
+- The report (question 3):
+  - Commits: `git log --oneline --first-parent e28212b..HEAD` prints
+    the nine the report names and `cd1cde2`, and also `7d45ffa`
+    (catalog-4b's record, track only), which it does not name (S6).
+    Parents: `63b5eb5` is `f2d0f99` and `f4086c6`, `51e676b` is
+    `ace9ca7` and `27580f6`; `git rev-list --count f2d0f99..f4086c6`
+    prints 75 ("75 commits").
+  - The logs: docs/reports/catalog-4c.catalog-4c.ace9ca7.gate.log
+    begins "gate catalog-4c at commit
+    ace9ca7e8e806ec2eb39e8bb16c3bc3ebabc34d4 (clean)", its lint prints
+    "All checks passed!", its unit tests "3715 passed, 109 deselected in
+    2930.42s (0:48:50)", its check "stated design" "1 findings of the
+    data (they warn)", and it ends "GATE catalog-4c: PASS". The read-2a
+    and read-2b logs: the same commit, clean, "3715 passed, 109
+    deselected", read-2a's "arm R, kept dry run" PASS (both asks of the
+    kept run answered), "GATE read-2a: PASS", "GATE read-2b: PASS". The
+    Makefile's `test` is `pytest -m "not evidence" -q` and `lint` is
+    `ruff check .`: the gate's two checks are those commands.
+  - The merged tree, at `cd1cde2` (documents only after `51e676b`):
+
+    ```
+    $ python -m specfirst.lessons --against origin/main
+    lessons: 224 rows, numbered 1 to 224, and none of the new ones is on origin/main
+    $ specfirst.compile.gate.backlog_check
+    standard/BACKLOG.yaml: 191 records for 37 issues; 70 open, 19 accepted, 75 done, 27 waits
+    backlog: 0 problems
+    $ python -m specfirst.asciicheck
+    ASCII check: 2003 files checked, 0 with non-ASCII bytes
+    $ python -m specfirst.release check
+    release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+    $ python kept_taskmd.py   (the first pass's script)
+    TASK.md rendered (knowledge order core, then the units): d328664335ad, recorded d328664335ad: same
+    knowledge/core-reader/SKILL.md: same   (and the four unit skills: same)
+    $ specfirst unit current src/specfirst/harness/kept/R-task-6cf99148646a/run.json
+    ... the four units and core: current; machine: not current (older code)
+    ```
+
+    2003 is the report's 2000 on `51e676b` and the three logs of
+    `cd1cde2`; 2000 is the gate's 1979 on `ace9ca7` and the 21 files
+    main added (`git diff --diff-filter=A --name-only ace9ca7 51e676b |
+    wc -l`). 191 records are the gate's 185 and main's six new i40
+    records.
+  - "What it does not do" and the table of "The review": each deferral
+    stands where the table says (i34.reader-asks; the oracle's text
+    with 11.3 in std.md's list; i34.conflict-tier; the columns from the
+    arms in std.md's list and i42.planned-arms; sequential_cohorts and
+    the pilot's two features in std.md's list; i43.arm-map proposed;
+    the anchors in std.md; i38.cut-repeat-rule). SME-61's line "with
+    the merge into main" rests on the base session's word, which I
+    cannot check.
+- The merge `51e676b` (question 4):
+
+  ```
+  $ diff <(git show 27580f6:docs/lessons.md) <(git show 51e676b:docs/lessons.md | grep -v "^| 224 | catalog-4c")
+  (no output)
+  $ diff (row 221 of ace9ca7) (row 224 of 51e676b), the number cut off
+  (no output)
+  $ diff <(git diff f4086c6 ace9ca7, changed lines) <(git diff 27580f6 51e676b, changed lines)
+  7c7: "+| 221 | catalog-4c | ..." against "+| 224 | catalog-4c | ..." (the rest of the row the same)
+  $ git show --remerge-diff 51e676b --stat
+  docs/lessons.md | 5 +----
+  ```
+
+  So the merge is main and the part's own lines, but the lesson's
+  number. Both sides changed three files (`comm -12` of the two name
+  lists): docs/lessons.md, src/specfirst/gates.py (main: the text of
+  read-3a's check "read back" only) and standard/BACKLOG.yaml (main:
+  i40.canary-forms changed, six i40 records added); the merge's diff
+  from main holds none of main's lines, so all are kept. No code file
+  of main is a file of the part. By call: main's harness calls
+  `tasks.build`, whose stage-T branch the part changed, but api.py's
+  default stage is C and gate3a renders no stage-T task; the canary
+  scan now forgives "a sentence the task gives", and the paragraph
+  holds no decision value. Main's rounds, roundcheck and repeats read
+  no field of `DecisionScore` (`git grep -E
+  "asdict|dataclasses.fields|fields\(|vars\("` under score/, harness/
+  and exam/: a budget in record.py and the spread objects of
+  repeats.py:373), so `ambiguous` and `guessed` reach no round record.
+  Main's binding.py change (`NotKept`, the keep's canonical form)
+  touches nothing the report says of the kept run.
+- The choice of gates (question 5): sound. On `ace9ca7` the seven are
+  the gates whose checks read what the part changed: catalog-4c (the
+  suite, lint, "stated design"), read-2a and read-2b (harness/task.py
+  at stage T, rendered by harness/gate.py:180 and gate2b.py:420; the
+  kept run), read-1a (`score pilot`), std-2b and std-3
+  (`rebuild.study`: gates.py:1232, edit/loop.py:559 and 630) and std-2d
+  (`own_matrix`). `pilot_matrix` is called only by `specfirst gen
+  separate --vector house` (gen/command.py:337), which no gate runs; its
+  wiring has its test now. On `51e676b` main's code meets the part only
+  in read-2a and read-2b, and catalog-4c runs the whole suite and lint
+  of the merged tree; read-1a, std-2b, std-3 and std-2d read no file
+  main changed, and main's own gates read nothing the part changed
+  (above). What the section must show is in the signature.
+
+### Findings
+
+#### S1 (should fix; R5): the start "after every end" of the period check is held by no test
+
+Where: src/specfirst/kitdesign.py:249-254;
+tests/unit/test_kit_design.py:167-183.
+
+What: the test's SE has one element per subject, so `all` and `any`
+over a subject's ends agree there, and the plant any-for-all passes all
+75 tests of test_kit_design.py and test_gates.py (above). On the pilot
+this is the case that counts: Xan_Hi has three treatment elements (HIS,
+HIM and HIE, epoch Treatment in TA), and its titrated subjects start
+81 mg after HIS ends, so with `any` the check would list them as
+exposed after the planned period (the probe: `after_period` appears),
+and nothing would fail, as the findings warn and the gate check only
+prints them. Fix: in the period test, one subject with two treatment
+elements and an exposure that starts after the first ends and before
+the second: no finding; a plant of `any` (or of `min` over the ends)
+is then caught.
+
+#### S2 (should fix; F10's clause, claims more than it shows): on a generated kit no field metadata holds a flag's label
+
+Where: src/specfirst/harness/task.py:557-562 (the stage-T paragraph);
+the report, lines 85-95; test_task_flags.py's RULE.
+
+What: the paragraph is rendered for every task of stage T (`render`,
+the branch of `stage != "C"`), a generated kit's too: read-2a's check
+"task" builds one (harness/gate.py:180). A generated kit's gold ADaM,
+which a stage-T task ships as inputs/data/adam/, is written by
+`gen.gold` through `machine.canonical.write_parquet` (gen/gold.py:549),
+and `canonical_table` drops the metadata of every field. The probe
+(`canonical.write_parquet` on a one-column table, into a temporary
+folder):
+
+```
+before: {b'yamaa:label': b'Safety Population Flag'}
+after canonical.write_parquet: field metadata None ; schema metadata keys []
+```
+
+So a reader of a generated kit is sent to a label that is not there;
+define.xml reaches a task only with `--inputs extra:define`. The clause
+holds for the pilot, whose task copies the reference ADaM byte for byte
+(harness/pilot.py:178-181), and the pilot's ADSL is all the first
+pass's F10 looked at. It also shows that decision 6's "label first" has
+nothing to read on a generated kit at stage T. No score changes, and no
+kept run binds stage-T text (both kept runs are stage C). Fix: word the
+clause for both ("its label, in the Parquet file's field metadata where
+the file has one"), or keep the labels in a generated kit's gold ADaM (a
+change of every generated kit's bytes, so with catalog-4d's remake); and
+a line in std.md's list for catalog-4d either way. Deferring it to
+catalog-4d by name, where TASK.md changes anyway with the reader's
+rules, is acceptable.
+
+#### S3 (should fix; F9's fix is half done): the report's line counts an unscored ambiguous decision in its denominator
+
+Where: src/specfirst/score/report.py:55-60; src/specfirst/score/reading.py:324-329.
+
+What: after the fix `item.ambiguous` is still true for gold `asked`
+with `scoring: rule_choice` (the new test asserts it), and
+`reading_lines` counts every `ambiguous` item, while `guessed` counts
+only scored ones. The probe, the new test's records through the report:
+
+```
+quirk: ambiguous True scored False guessed False class gold_quirk
+report lines with 'ambiguous': ['guessed an ambiguous reading: 0 of 1 decisions stated in a wording with more than one known reading (a value without the ask)']
+```
+
+The report says "It is counted only where gold's value is scored"; the
+printed "of 1" counts it. Not reached today (no gold holds such a
+record; the pilot's three asked records cite nothing), but F9's case is
+the pilot's records after catalog-4d gives them their review. Fix: count
+`item.ambiguous and item.scored` in the line (or set `ambiguous` for the
+scored classes only), with a test of `reading_lines` on the quirk: no
+line.
+
+#### S4 (note; BACKLOG): i43.arm-map still waits for "catalog-4: the design record of kit.yaml (ADR-030)"
+
+That record exists since `7ffe0bc`, and the report proposes catalog-4d
+for the arm map, pending the base session. Once it decides, the record's
+`for` should name that part, so that BACKLOG does not read as waiting
+for what is done.
+
+#### S5 (note; F3's last part): which decisions `guessed` counts is not said in one sentence
+
+The report (lines 56-63 and 293-301) and PLAN.md 9.1's row say "a
+value given for such a decision without the ask ... counted apart"
+after naming all three kinds; the code counts apart the ambiguous
+wording only: silence keeps the value error of `study_input` without
+the count, and a conflict is not scored (i34.conflict-tier).
+test_reading_asks.py's docstring says it ("Silence keeps its score");
+one sentence in "The scoring of asks" would.
+
+#### S6 (note; R8): small things in the report's commands
+
+- "The tests" keeps the blocks of earlier commits without naming them:
+  "pytest tests/unit/test_gates.py tests/unit/test_kit_design.py -q /
+  60 passed" gives 75 now. Name the commit of each block.
+- `python -c "std1.backlog_check(root, print)"` is shorthand: there is
+  no module std1; the gate's check 14 runs
+  `specfirst.compile.gate.backlog_check` and prints the same line. Spell
+  it as the block of the merge does.
+- The commits paragraph's `git log --oneline --first-parent
+  e28212b..HEAD` also prints `7d45ffa` (catalog-4b's record).
+
+#### S7 (note): the held texts of catalog-4d are still only in a session's scratchpad
+
+hold4d/ (SKILL.md.4d, core-reader.patch, test_core_reader.py, dated
+2026-12-12). The report and std.md say where they are and that a copy
+was refused; a WIP commit on a side branch of the track would survive a
+cleanup. A point for the base session.
+
+### Signature
+
+Signed on conditions, by a fresh context (second pass), for `ace9ca7`,
+`51e676b` and `cd1cde2` on top of the first pass's `f3ea112`.
+
+The fixes do what the first pass asked: F1, F2, F4 and F6 fixed; F2's
+build part, F3 and F4's three texts deferred by name (BACKLOG, std.md,
+the report); each of F5's conditions held by a test that a plant fails;
+F7 to F11 taken; the report complete but for "The gate".
+`harness.oracle` is main's byte for byte, and no text of the part says
+that a planned arm without subjects is a column today. The merge
+`51e676b` is main `27580f6` and the part's own lines, with the lesson
+renumbered 224 and nothing else; main's code shares no file with the
+part, and neither side reaches the other's gate checks beyond read-2a
+and read-2b. The numbers of "The tests" and of the merge are those of
+the logs and of the checkout. The choice of gates is sound.
+
+Conditions:
+
+1. S1, S2 and S3 fixed, each with its test (for S2 the text and
+   RULE), or each deferred by name in the report and std.md (S2 to
+   catalog-4d is fine). A fix that changes code after `51e676b` runs
+   the gate catalog-4c again on its commit (the suite and lint), and
+   read-2a with it for S2's text; or the report says why not.
+2. "The gate" shows:
+   - for each of the seven gates on `ace9ca7` (catalog-4c, read-2a,
+     read-2b, read-1a, std-2b, std-3, std-2d): the command
+     (`scripts/clean_clone_gate.sh <wp>`), its log committed as
+     docs/reports/catalog-4c.<wp>.ace9ca7.gate.log, whose first line is
+     "gate <wp> at commit ace9ca7e8e8... (clean)" and whose last is
+     "GATE <wp>: PASS", and a table of the verdicts with each log's
+     unit-test line;
+   - for catalog-4c, read-2a and read-2b on `51e676b`: the same, the
+     logs named with `51e676b` and their first lines "at commit
+     51e676b... (clean)"; catalog-4c's lint "All checks passed!" and its
+     unit-test line, which I expect to read 3830 passed, 109 deselected
+     (main's 3775 at `27580f6`, from read-3a's slot-8 log of `aa5c4f0`,
+     whose src/ and tests/ are those of `27580f6`, and the part's 55:
+     test_kit_design 42, test_reading_asks 9, test_task_flags 3,
+     test_gates 1), or a sentence on why not; read-2a's "arm R, kept
+     dry run" PASS on the merge (main changed harness/binding.py);
+   - one line each on why the others do not run again: read-1a, std-2b,
+     std-3 and std-2d (main's files reach none of their checks; their
+     unit tests run in catalog-4c's rerun); main's gates read-3a,
+     read-2c, read-1d, read-1e, exam-1 and exam-2 (the part's code
+     reaches none of their checks: the new report line needs gold
+     `asked` that cites a document, which no generated kit has; the
+     stage-T paragraph only at stage T, which read-2a and read-2b
+     render; no generated kit has a record `design`); and the gates that
+     check the pilot's kit (issue-43, issue-39, real-1 to real-6,
+     std-2a, read-1b, read-1c): kit.yaml's new key `design` is read
+     only by `kitdesign.parse`, which runs wherever the kit loads, so in
+     each of the seven, and by the readers of `Kit.design`, which those
+     gates call only through std-2b, std-3 and std-2d; the pilot's task
+     folder copies the features alone;
+   - a gate that fails or is stopped: the failure, its cause, the fix
+     and the run again, each with its log;
+   - std.md's line "Gates on clean clones: ..." matching what passed.
+
+S4 to S7 are notes; fix them where it is cheap.
