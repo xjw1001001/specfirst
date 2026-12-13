@@ -91,6 +91,11 @@ difference and its proof, every cell traced. Worktree
   project and list (a likely merge conflict of two lines: keep both).
   `recompute` runs on the reference ADaM: an analysis of a dataset of our
   own is for the part to settle there.
+- Main `65f7022` (exam) merged here as `c53d633` (2026-12-13; report,
+  "The merge of main 65f7022"): full `make test` 3726 passed and 14
+  errors, all of tests/unit/test_units.py from one copy to /tmp that ran
+  out of memory while four clean-clone gates ran beside it; the module
+  alone passes (14 passed). Pushed with 2b and the proof `as_printed`.
 - Methods (issue #32) merged to main as `8ee14f0`; main merged here as
   `1c50d36` (2026-12-09). Shared piece 4 of the report, the three registry
   entries of ADR-044 decision 7, is built (report, "Shared piece 4"):

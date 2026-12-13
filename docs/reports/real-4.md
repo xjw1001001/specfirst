@@ -17,6 +17,9 @@ classes of the differences and the review follow in later sections.
   kit scaffolding) is built before piece 1 (the parser), so that the parts
   can start (section "Shared piece 2"); piece 3 (the layout kinds) follows
   the parts' needs.
+- Shared piece 2b (a project of our own) and the cell proof `as_printed`
+  are built; main `65f7022` is merged as `c53d633` (section "The merge of
+  main 65f7022").
 - No table is built, compared or classified yet. No difference has a class.
 
 ## What was read, and how
@@ -913,3 +916,61 @@ All checks passed!
 ```
 
 csrparse.py is not changed, so no record is re-pinned.
+
+## The merge of main 65f7022: exam (2026-12-13)
+
+Main `65f7022` (track/exam: the seen of a round line, ADR-041's amendment
+of 2026-12-12, and the docstring of `job.write_kits`) was merged into
+`track/real4` as `c53d633`, with no conflict. It changes code
+(src/specfirst/exam/job.py, src/specfirst/score/roundcheck.py and
+rounds.py) and a schema (standard/schemas/round.schema.json, through
+ADR-041's amendment on main), so the merge needs the full `make test`. It
+brings no lock in env/ and no change of the method registry:
+env/engines.json is the manifest of the checkout without being written
+again.
+
+One full `make test` on `c53d633`, through the code's heavy lock. Four
+clean-clone gates of other checkouts held the four slots when it started;
+slot 3 came free after 3 minutes:
+
+```
+$ python -m specfirst.resources hold real4-maketest3 -- make test
+heavy lock /run/lock/specfirst-heavy.3.lock: taken after 3 min (slot 3, processors 12-15)
+. scripts/env.sh && python -m pytest -m "not evidence" -q
+ERROR tests/unit/test_units.py::test_every_unit_of_the_catalog_has_a_hash_of_its_own
+  (13 more lines of tests/unit/test_units.py)
+3726 passed, 109 deselected, 14 errors in 11245.85s (3:07:25)
+make: *** [Makefile:35: test] Error 1
+```
+
+The 14 errors are the 14 tests of tests/unit/test_units.py, and each is the
+same error of one module fixture: `copy_of` copies the catalog to /tmp
+(`tmp_path_factory.mktemp("units-base")`), and the copy of one file failed
+with `[Errno 12] Cannot allocate memory`; no test of the module ran. The
+module alone, on the same commit, after the run:
+
+```
+$ free -m
+               total        used        free      shared  buff/cache   available
+Mem:           15858        2251         941           3       12918       13606
+$ pytest -q tests/unit/test_units.py
+14 passed in 29.16s
+```
+
+So the full suite holds on `c53d633`: 3726 passed in the run and 14 in the
+rerun of the module the copy stopped. An error of memory while four
+clean-clone gates run beside a full `make test` is a failure of the
+machine, not of the code; the full run on `c4b7987` had no such error.
+
+```
+$ specfirst engines manifest --check
+engines: env/engines.json is the manifest of the checkout
+$ python -m specfirst.lessons --against origin/main
+lessons: 220 rows, numbered 1 to 220, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ make ascii
+ASCII check: 1998 files checked, 0 with non-ASCII bytes
+$ make lint
+All checks passed!
+```
