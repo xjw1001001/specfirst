@@ -3,9 +3,10 @@
 Branch: `track/gen3`. Part gen-3b of PLAN.md section 13.5 (gen-3 for every
 M1 family). Choices: docs/decisions/ADR-049.md (accepted by the base
 session for the owner, 2026-12-10). Review: docs/reports/gen-3b.review.md.
-`main` was `a257938` when the part began. It was merged in five times:
+`main` was `a257938` when the part began. It was merged in six times:
 `8ee14f0` (commit `223bc61`), `14c3a6d` (`1b98893`), `40d4b1d` (`bb67d83`),
-`c3ecbfc` (`e79aa35`) and, after review pass 3, `7d59929` (`722f484`).
+`c3ecbfc` (`e79aa35`), after review pass 3 `7d59929` (`722f484`), and for
+its slot in the merge queue `e28212b` (`b4c0576`).
 
 ## Verdict
 
@@ -29,7 +30,10 @@ read's gate". The gate of gen-3b ran on a clean clone. The other gates ran
 in the checkout, each on a clean tree, as their headers say. After review
 pass 3, `main` `7d59929` was merged in (`722f484`); `make test` and read-2a
 and read-2b on clean clones passed on the merge ("The merge of main after
-review pass 3").
+review pass 3"). For its slot in the merge queue, `main` `e28212b` was
+merged in (`b4c0576`); gen-3b, read-1a, read-2a, read-2b and read-2c
+passed again on clean clones of it ("The merge of main for gen-3b's slot
+in the queue").
 
 ```
 bash scripts/clean_clone_gate.sh gen-3b
@@ -46,6 +50,11 @@ python -m specfirst.resources hold gen3b-make-test-fix -- make test      # d2c2b
 bash scripts/clean_clone_gate.sh read-2a "" 722f4845c4d0589b49d0c62f0023b09c4496acb0
 bash scripts/clean_clone_gate.sh read-2b "" 722f4845c4d0589b49d0c62f0023b09c4496acb0
 python -m specfirst.resources hold gen3b-make-test-722f484 -- make test  # 722f484
+bash scripts/clean_clone_gate.sh gen-3b "" b4c0576409164e762865d26f85bfc90c09711989
+bash scripts/clean_clone_gate.sh read-1a "" b4c0576409164e762865d26f85bfc90c09711989
+bash scripts/clean_clone_gate.sh read-2a "" b4c0576409164e762865d26f85bfc90c09711989
+bash scripts/clean_clone_gate.sh read-2b "" b4c0576409164e762865d26f85bfc90c09711989
+bash scripts/clean_clone_gate.sh read-2c "" b4c0576409164e762865d26f85bfc90c09711989
 ```
 
 | Gate | Commit | Ended (UTC) | Time of the checks | Checks | Unit suite | Result | Log |
@@ -61,6 +70,11 @@ python -m specfirst.resources hold gen3b-make-test-722f484 -- make test  # 722f4
 | read-2c | `d2c2b15` | 12-12 11:43 | 6187 s | 18 | 2771 passed, 96 deselected | GATE read-2c: PASS | docs/reports/gen-3b.read-2c.gate.log |
 | read-2a (clean clone) | `722f484` | 12-12 14:09 | 2240 s | 19 | 2819 passed, 96 deselected | GATE read-2a: PASS (the kept dry run: provenance `replayed`) | docs/reports/gen-3b.read-2a.722f484.gate.log |
 | read-2b (clean clone) | `722f484` | 12-12 16:52 | 2803 s | 15 | 2819 passed, 96 deselected | GATE read-2b: PASS (as on `d2c2b15`) | docs/reports/gen-3b.read-2b.722f484.gate.log |
+| gen-3b (clean clone) | `b4c0576` | 12-13 02:35 | 2187 s | 20 | 3307 passed, 106 deselected | GATE gen-3b: PASS | docs/reports/gen-3b.b4c0576.gate.log |
+| read-1a (clean clone) | `b4c0576` | 12-13 03:36 | 3283 s | 14 | 3307 passed, 106 deselected | GATE read-1a: PASS | docs/reports/gen-3b.read-1a.b4c0576.gate.log |
+| read-2a (clean clone) | `b4c0576` | 12-13 02:19 | 2436 s | 19 | 3307 passed, 106 deselected | GATE read-2a: PASS (the kept dry run: provenance `replayed`) | docs/reports/gen-3b.read-2a.b4c0576.gate.log |
+| read-2b (clean clone) | `b4c0576` | 12-13 02:59 | 2127 s | 15 | 3307 passed, 106 deselected | GATE read-2b: PASS (as on `722f484`) | docs/reports/gen-3b.read-2b.b4c0576.gate.log |
+| read-2c (clean clone) | `b4c0576` | 12-13 03:40 | 2145 s | 18 | 3307 passed, 106 deselected | GATE read-2c: PASS | docs/reports/gen-3b.read-2c.b4c0576.gate.log |
 
 `make test`, the unit suite alone, on each merge and on the fix:
 
@@ -70,6 +84,7 @@ python -m specfirst.resources hold gen3b-make-test-722f484 -- make test  # 722f4
 | `e79aa35` | 12-11 20:37 | 2768 passed, 96 deselected in 1:50:12 |
 | `d2c2b15` | 12-12 08:29 | 2771 passed, 96 deselected in 1:36:58 |
 | `722f484` | 12-12 16:02 | 2819 passed, 96 deselected in 2:09:05 |
+| `b4c0576` | 12-13 02:35 | 3307 passed, 106 deselected in 0:33:53: the check "unit tests" of gen-3b's clean clone stands for it (no separate run; see "The merge of main for gen-3b's slot in the queue") |
 
 read-2c's first try, on `e79aa35`, found no free slot of the heavy lock in
 its 360 minutes and refused to start (exit 75, no check run). It ran on
@@ -495,6 +510,127 @@ The lessons check fails, and is meant to wait: `main` moved on to
 `449dcaf` while the runs went (exam-1 and exam-2, lessons 183 to 190).
 gen-3b's three lessons take the numbers after `main`'s last at the merge
 of its slot in the queue, with the other tracks' merges before it.
+
+## The merge of main for gen-3b's slot in the queue
+
+The base session gave gen-3b slot 5 in the merge queue of `main` once
+exam-1, exam-2, read-1e, phmpt-1 and catalog-4b had landed: `main`
+`e28212b`, merged into `track/gen3` as `b4c0576`. Four files conflicted:
+
+- CHANGELOG.md: both sides' decision records (ADR-046, ADR-047, then
+  ADR-049) and gates passed (gen-3b beside read-1d, read-1e, exam-1 and
+  exam-2);
+- docs/lessons.md: `main`'s lessons end at 200 (catalog-4b's 196 to 200),
+  so gen-3b's three are now 201 to 203, with their citations in
+  src/specfirst/gen/natural.py and in this report;
+- src/specfirst/gen/command.py: gen-3b's `_part` and `_families` and
+  exam-1's `_seen` (the seen list) stand side by side, each as its side
+  wrote it;
+- standard/BACKLOG.yaml: read-1e's record `i52.keys-before-amendment` and
+  gen-3b's `i40.person-inputs-cause`, `main`'s first.
+
+`make install` ran once in the worktree (exam-2 adds pyrage to the lock).
+A separate `make test` of the merge was queued and cancelled before it
+had a slot (`python -m specfirst.resources cancel
+gen3b-make-test-b4c0576`, the base session's call to save slots): the
+check "unit tests" of every clean clone below runs the same pytest
+(`pytest -m "not evidence" -q`) on the same commit after a fresh
+install, and that of gen-3b's clean clone stands for it. Lint and the
+light set ran on the merge in the worktree.
+
+Which gates ran again, and why. A gate runs again where the merge
+conflicts in src/ or tests/, or where `main`'s new code changes a file
+that the gate's own checks read (the base session's rule):
+
+- gen-3b: its checks call `specfirst.gen.gate3`, which imports
+  `specfirst.score.gate` (and through it `scorer`, `kit`, `report`,
+  `candidate`, `build`), and `specfirst.harness.runs`, which imports
+  `specfirst.score.kit` and `specfirst.score.scorer`; read-1e and
+  catalog-4b changed those modules (not `score.gate` itself), and
+  src/specfirst/gen/command.py conflicted.
+- read-2a and read-2b: harness/ changed (`knowledge.provenance_problems`,
+  `provenance`, `repeats`), and both read the kept dry run.
+- read-1a: the gate of the scorer; score/ changed (`scorer`, `kit`,
+  `report`, `candidate`, `build`, `parts`), and `main`'s scorer had not
+  met kits of `gen-1b.1`.
+- read-2c: `specfirst.harness.apigate` scores through `specfirst.score.gate`,
+  whose scorer changed; nobody had run read-2c on `main` since catalog-4b
+  changed score/ (the base session).
+
+Which did not, one line each:
+
+- gen-3a: its 15 checks are 15 of gen-3b's 20, the same functions of
+  `specfirst.gen.gate3` on the same ten kits, so gen-3b's run is theirs.
+- gen-2a and gen-2b: of the code `specfirst.gen.gate2` reads, `main`
+  changed only catalog-4b's screen of unconfirmed decisions
+  (`allow_proposed=True` in gen/gold.py and gen/layoutcheck.py, the
+  refusal in compile/compiler.py), and `unconfirmed.screen` returns
+  nothing for a catalog whose records carry no review: the kits are of
+  catalog@3.
+
+The runs, each on a clean clone of `b4c0576`, each waiting up to 24
+hours for its slot of the heavy lock (`SPECFIRST_HEAVY_WAIT=86400`):
+
+```
+bash scripts/clean_clone_gate.sh gen-3b "" b4c0576409164e762865d26f85bfc90c09711989
+bash scripts/clean_clone_gate.sh read-1a "" b4c0576409164e762865d26f85bfc90c09711989
+bash scripts/clean_clone_gate.sh read-2a "" b4c0576409164e762865d26f85bfc90c09711989
+bash scripts/clean_clone_gate.sh read-2b "" b4c0576409164e762865d26f85bfc90c09711989
+bash scripts/clean_clone_gate.sh read-2c "" b4c0576409164e762865d26f85bfc90c09711989
+```
+
+| Gate (clean clone) | Ended (UTC) | Time of the checks | Checks | Unit suite | Result | Log |
+| --- | --- | --- | --- | --- | --- | --- |
+| gen-3b | 12-13 02:35 | 2187 s | 20 | 3307 passed, 106 deselected | GATE gen-3b: PASS | docs/reports/gen-3b.b4c0576.gate.log |
+| read-1a | 12-13 03:36 | 3283 s | 14 | 3307 passed, 106 deselected | GATE read-1a: PASS | docs/reports/gen-3b.read-1a.b4c0576.gate.log |
+| read-2a | 12-13 02:19 | 2436 s | 19 | 3307 passed, 106 deselected | GATE read-2a: PASS | docs/reports/gen-3b.read-2a.b4c0576.gate.log |
+| read-2b | 12-13 02:59 | 2127 s | 15 | 3307 passed, 106 deselected | GATE read-2b: PASS | docs/reports/gen-3b.read-2b.b4c0576.gate.log |
+| read-2c | 12-13 03:40 | 2145 s | 18 | 3307 passed, 106 deselected | GATE read-2c: PASS | docs/reports/gen-3b.read-2c.b4c0576.gate.log |
+
+Each header names `b4c0576` and "(clean)". read-2a's check "arm R, kept
+dry run" scores the kept dry run as on `722f484`, decision for decision;
+its table has one column more, `seen` (exam-1: of the unit's kits, how
+many the seen list has for it), which reads `train` in each row. read-2b's checks
+"person inputs" and "kept dry run" print what they printed on `722f484`,
+the times aside.
+
+read-2c passes all 18 checks. Its check "round" scores an answered run
+of the planted reader (the gate runs with no key) through
+`main`'s scorer, with the same counts as on `d2c2b15`; only the trailing
+blanks of three lines of the table differ.
+
+So the merge of `main` `e28212b` changes nothing the gates of gen-3b
+hold. The light set, on `b4c0576` with this report's changes and the
+five logs (12-13 03:45 UTC, before the read-2c lines were written; again
+after them, below; the pytest line keeps its last line):
+
+```
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 1955 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: 203 rows, numbered 1 to 203, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ python -m pytest tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_progress.py tests/unit/test_gates.py tests/unit/test_reviewlist.py -q
+148 passed in 286.27s (0:04:46)
+```
+
+Again with the read-2c lines and its log (12-13 03:51 UTC):
+
+```
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 1956 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: 203 rows, numbered 1 to 203, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ python -m pytest tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_progress.py tests/unit/test_gates.py tests/unit/test_reviewlist.py -q
+148 passed in 283.20s (0:04:43)
+```
 
 ## Limits, carried to gen-3c
 

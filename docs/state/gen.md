@@ -69,8 +69,8 @@ section 13.5), first for the slice "adverse event summary first" (ADR-005).
   docs/reports/gen-2b.review.md (pass 1 not signed, pass 2 signed; H8 not
   blocking: two texts in the bytes of every kit wait for the next
   GENERATOR, see "Open").
-- gen-3b (2026-12-12), gates passed, review signed (the merge into `main`
-  waits for its slot after exam):
+- gen-3b (2026-12-12; merged 2026-12-13), gates passed, review signed,
+  merged into `main` (slot 5 of the merge queue):
   the rest of gen-3 for every M1 family (ADR-049, accepted by the base
   session for the owner; PLAN.md and the schemas unchanged). The natural
   documents of every M1 unit of catalog@3 come from a store of rewrites of
@@ -85,7 +85,9 @@ section 13.5), first for the slice "adverse event summary first" (ADR-005).
   - read-2a and read-1a on `e79aa35`;
   - read-2b and read-2c on `d2c2b15`;
   - read-2a and read-2b again on clean clones of `722f484`, the merge of
-    `main` `7d59929` after review pass 3, with `make test`.
+    `main` `7d59929` after review pass 3, with `make test`;
+  - gen-3b, read-1a, read-2a, read-2b and read-2c again on clean clones of
+    `b4c0576`, the merge of `main` `e28212b` for gen-3b's slot in the queue.
 
   `d2c2b15` fixes read-2b's check "person inputs", in read's file: it holds
   a kit to the generator of the checkout, not to a name that starts with
@@ -578,7 +580,7 @@ How to run things:
 ## gen-3b: what it holds (2026-12-12, session gen-docs)
 
 Worktree `specfirst-gen3`, branch `track/gen3`, from `main` `a257938`,
-with `main` merged in five times, the last `7d59929` (`722f484`). The
+with `main` merged in six times, the last `e28212b` (`b4c0576`). The
 rest of gen-3 (PLAN.md 13.5) for every M1 family. Choices:
 docs/decisions/ADR-049.md, accepted by the base session for the owner on
 2026-12-10 (it supersedes the plan this section held before). Report:
@@ -644,7 +646,8 @@ specfirst gen natural status
 
 Done for the merge of gen-3b: `make test` on each merge of `main` and on
 `d2c2b15`; read-2a and read-2b on clean clones of `722f484` (`main`'s
-harness changed); the gates (see "Passed"; the table is in the report's
+harness changed); gen-3b, read-1a, read-2a, read-2b and read-2c on clean
+clones of `b4c0576` (`main`'s harness and scorer changed); the gates (see "Passed"; the table is in the report's
 Verdict); the review, signed in pass 3; read-2a's kept dry run made again
 after the bump (`R-task-6cf99148646a`, USD 0.7380, the base session's
 approval for the owner).
