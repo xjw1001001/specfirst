@@ -97,6 +97,63 @@ def test_the_records_of_refcheck_ignore_the_outputs_of_the_parts(monkeypatch, tm
     assert len(read) == len(gates.TEXTS)
 
 
+# The other side (ADR-044, amendment of 2026-12-13, item 5): an output inside TEXTS still
+# fails each check on a planted defect, with the outputs of the parts beside it.
+
+def test_an_output_of_refcheck_still_fails_its_texts(monkeypatch, tmp_path):
+    first = next(iter(gates.TEXTS))
+    planted = counts()
+    planted[0] = {**planted[0], "problems": ["a planted problem"]}
+    monkeypatch.setattr(gates, "_first_build", lambda ctx: tmp_path)
+    monkeypatch.setattr(build, "display_checks", lambda *args: (True, planted))
+    ctx = Ctx(tmp_path)
+    assert not gates._texts(ctx)
+    assert any(line.startswith(f"texts: {first}: the gate asks for") for line in ctx.lines)
+    texts = counts()
+    texts[0] = {**texts[0], "texts": {**texts[0]["texts"], "identical": 0}}
+    monkeypatch.setattr(build, "display_checks", lambda *args: (True, texts))
+    assert not gates._texts(Ctx(tmp_path))
+
+
+def test_an_output_of_refcheck_still_fails_its_completeness(monkeypatch, tmp_path):
+    first = next(iter(gates.TEXTS))
+    words = {output: entry[4] for output, entry in gates.TEXTS.items()}
+    monkeypatch.setattr(gates, "_first_build", lambda ctx: tmp_path)
+    monkeypatch.setattr(kits, "load_kit", lambda root, kit: kit_with_extra())
+    monkeypatch.setattr(csrparse, "parse", lambda text, table: {})
+    order = iter([*gates.TEXTS])
+    monkeypatch.setattr(csrparse, "grid_words", lambda grid: Counter({"w": words[next(order)]}))
+    texts = iter([" ".join(["w"] * words[output]) for output in gates.TEXTS])
+    monkeypatch.setattr(csrparse, "page_text", lambda pdf, page: next(texts))
+    dropped = iter([["1 words of the page are in no field"]] + [[]] * (len(gates.TEXTS) - 1))
+    monkeypatch.setattr(csrparse, "completeness", lambda text, grid: next(dropped))
+    ctx = Ctx(tmp_path)
+    assert not gates._completeness(ctx)
+    assert any(line.startswith(f"completeness: {first}: 1 words") for line in ctx.lines)
+
+
+def test_an_output_of_refcheck_still_fails_its_record(monkeypatch, tmp_path):
+    first = next(iter(gates.TEXTS))
+    monkeypatch.setattr(gates, "_first_build", lambda ctx: tmp_path)
+    monkeypatch.setattr(kits, "load_kit", lambda root, kit: kit_with_extra())
+    monkeypatch.setattr(csrparse, "read_table", lambda pdf, page, table: {"grid": True})
+    monkeypatch.setattr(csrparse, "grid_sha256", lambda grid: "a" * 64)
+    monkeypatch.setattr(csrparse, "parser_sha256", lambda: "b" * 64)
+    monkeypatch.setattr(csrparse, "poppler_version", lambda: "24.02.0")
+    monkeypatch.setattr(references, "problems", lambda kit, display, table: [
+        "the record pins another grid"] if display.output == first else [])
+    monkeypatch.setattr(references, "checks", lambda root, kit, out: True)
+    ctx = Ctx(tmp_path)
+    assert not gates._references(ctx)
+    assert "references: the record pins another grid" in ctx.lines
+    # A record of TEXTS that is missing fails too, though the parts' records are there.
+    kit = kit_with_extra()
+    kit.references = [record for record in kit.references if record.output != first]
+    monkeypatch.setattr(kits, "load_kit", lambda root, name: kit)
+    monkeypatch.setattr(references, "problems", lambda kit, display, table: [])
+    assert not gates._references(Ctx(tmp_path))
+
+
 # The gate real-4 (ADR-044): its tables come from kit.yaml, its counts are pinned at
 # integration.
 

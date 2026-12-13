@@ -55,6 +55,14 @@ class of footnote [1] of Table 14-3.13), SME-59 (three footnotes reworded).
   passed: nine on `36c343a`, six on `b911b6d`, the merge with its review
   ("The merge of main 377713d", "The gates").
 
+  Correction of 2026-12-13 (real-4): the gates issue-43 and issue-39 hold
+  the texts, the completeness and the records of the five outputs of
+  `gates.TEXTS` only; they failed on any other output with a CSR
+  reference, which the parts of real-4 add. `specfirst check` still
+  compares every output with a CSR reference, the sign-offs and the log of
+  every record are still checked, and the gate real-4 holds the sixteen
+  tables (ADR-044, amendment of 2026-12-13, item 5).
+
 ## What the issue asks for, and where it stands
 
 | The issue asks | Where |

@@ -721,4 +721,24 @@ $ pytest -q tests/unit/test_gates_real4.py tests/unit/test_gates.py
 The test of the check `descriptive` plants seven defects (a table without
 an output, two outputs of a table, counts not pinned, other counts, a
 problem, a difference without a class, a table not built); it fails on
-each.
+each. The other side of refcheck's gates, asked by the base session: an
+output inside `gates.TEXTS` still fails each of the three checks on a
+planted defect (a problem or a text count for the texts, a dropped word
+for the completeness, a record that pins another grid or is missing for
+the records), with the outputs of the parts beside it:
+
+```
+$ pytest -q tests/unit/test_gates_real4.py
+8 passed in 4.57s
+```
+
+### The amendments after refcheck (approved 2026-12-13)
+
+The base session approved for the owner the amendment of ADR-044 after
+refcheck (items 1, 2, 4 and 6 as drafted; item 2 with a unit test of the
+five efficacy grids' hashes under the new parser; item 5 with the planted
+tests above and a dated correction under the line of
+docs/reports/issue-43.md, which is not rewritten) and, for item 3, option
+A: a cell proof `as_printed` for the cells of the line of counts, written
+as an amendment of ADR-032 by real-4. Both amendments are in the decision
+records; the proof is built with piece 1, tests first.

@@ -65,15 +65,19 @@ difference and its proof, every cell traced. Worktree
   page images, and its exceptions), and one final review of real-4 before
   main.
 - Refcheck (ADR-032) is on main as `f4086c6`, merged here as `f9a5189`
-  (2026-12-13; with ops' `40d4b1d`, catalog-4, exam). A draft amendment of
-  ADR-044 after refcheck is with the base session (shared notes,
-  real4.ADR-044.amendment-refcheck.draft.md): items 1, 2, 4 to 6, and a
-  choice for a typing error in a count of 14-5.02 (item 3; recommended: a
-  cell proof `as_printed` for the line of counts).
+  (2026-12-13; with ops' `40d4b1d`, catalog-4, exam). The amendment of
+  ADR-044 after refcheck is approved (2026-12-13) and written; item 3 is
+  the cell proof `as_printed` for the line of counts, an amendment of
+  ADR-032 by real-4, to build with piece 1: tests first, planted cases
+  digits that differ, a value mark added, dropped or changed, the same
+  numbers in another order, the same texts in a body cell; counted apart
+  by proof in the check's line. Item 2 asks for a unit test that the five
+  efficacy grids' canonical JSON hashes are unchanged under the new
+  parser.
 - Shared piece 2 built before piece 1 (report, "Shared piece 2"):
   exceptions a list (gold/exceptions/csr-real-4a.yaml to 4d.yaml, empty),
   specfirst.machine.kitexceptions, refcheck's gates held to `gates.TEXTS`
-  (item 5 of the draft, ahead of its approval), the gate `real-4` with
+  (item 5, with planted tests on both sides), the gate `real-4` with
   `REAL4_TABLES` and `REAL4_COUNTS` (pinned at integration). Not done: the
   CLAUDE.md sentence on the kit folder (the permission rules refused the
   edit; for the owner), and `build.own_project` (gold/adam/, ADR-044
