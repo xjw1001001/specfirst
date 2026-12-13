@@ -141,6 +141,19 @@ class ResultSet:
 
 
 @dataclass(frozen=True)
+class OwnProject:
+    """A yamaa project of our own (`build.own_project`, ADR-044 decision 5): its project
+    file and the specification files it runs, files of our own under gold/adam/."""
+
+    project: str
+    specs: tuple[str, ...]
+
+
+# The folder of a project of our own in a kit folder (ADR-044, decision 5).
+OWN_ADAM = "gold/adam/"
+
+
+@dataclass(frozen=True)
 class Kit:
     id: str
     title: str
@@ -195,6 +208,9 @@ class Kit:
     # matched by other columns than specfirst.reproduce.KEYS name (`build.keys`; the
     # sponsor's ADVS of mrna-1273-p201-d57 has no DTYPE and no ATPTN, ADR-047).
     keys: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    # A yamaa project of our own, run after `project` on the kit's SDTM and the datasets
+    # `project` built (`build.own_project`, ADR-044 decision 5), or None.
+    own_project: OwnProject | None = None
 
     def keys_of(self, dataset: str) -> tuple[str, ...] | None:
         """The key columns `build.keys` names for a dataset; None: the default keys."""
@@ -209,7 +225,8 @@ class Kit:
         events = [spec.ars for spec in self.results if spec.ars not in self.paths()]
         named = [name for name in (*self.exceptions, *self.decisions, self.sockets,
                                    self.signoffs, self.reference_log) if name]
-        return sorted({*layouts, *events, *named})
+        own = (self.own_project.project, *self.own_project.specs) if self.own_project else ()
+        return sorted({*layouts, *events, *named, *own})
 
     def displays(self) -> dict[str, Display]:
         """Every output the kit builds as a grid, by its ID, in the order of the kit."""
@@ -428,6 +445,7 @@ def parse_kit(data: object) -> Kit:
             problems.append(f"build.{key}: must be a .jsonl file of our own under gold/, "
                             f"outside {', '.join(PINNED_AREAS)}")
         taken.append(name)
+    own_project = _own_project(build, own, taken, compiled, problems)
     standard, accepted = None, None
     pair = data.get("standard")
     if pair is not None:
@@ -598,6 +616,12 @@ def parse_kit(data: object) -> Kit:
         problems.append("build: sign-offs and a reference log go with outputs that have a "
                         "reference")
 
+    if own_project is not None:
+        others = {item.layout for spec in result_sets for item in spec.displays} | {
+            spec.ars for spec in result_sets}
+        if others & {own_project.project, *own_project.specs}:
+            problems.append("build.own_project: a file of the project is also a layout or a "
+                            "reporting event of the kit")
     if problems:
         raise KitError("; ".join(problems))
     return Kit(
@@ -613,7 +637,36 @@ def parse_kit(data: object) -> Kit:
         compile=compiled, mask=tuple(mask),
         keys=tuple(sorted((name, tuple(columns)) for name, columns in keys.items())),
         features=None if features is None else dict(sorted(features.items())),
+        own_project=own_project,
     )
+
+
+def _own_project(build: dict, own, taken: list, compiled: tuple[str, ...],
+                 problems: list[str]) -> OwnProject | None:
+    """`build.own_project` (ADR-044, decision 5): `project`, the project file, and `specs`,
+    the specification files it runs, each a .yaml file of our own under gold/adam/, each
+    once; only beside a pinned project (not `compile`)."""
+    given = build.get("own_project")
+    if given is None:
+        return None
+    specs = given.get("specs") if isinstance(given, dict) else None
+    names = [given.get("project"), *specs] if isinstance(specs, list) and specs else []
+
+    def ours(name: object) -> bool:
+        return (own(name) and name.startswith(OWN_ADAM) and name.endswith(".yaml")
+                and name not in taken)
+
+    if (not isinstance(given, dict) or set(given) != {"project", "specs"} or not names
+            or len(set(map(str, names))) != len(names) or not all(ours(n) for n in names)):
+        problems.append(f"build.own_project: names the 'project' file and its 'specs', each a "
+                        f".yaml file of our own under {OWN_ADAM}, each once, such as "
+                        f"{{project: {OWN_ADAM}project.yaml, specs: [{OWN_ADAM}adcm.yaml]}}")
+        return None
+    if compiled:
+        problems.append("build.own_project: runs after the kit's pinned project; a kit that "
+                        "compiles its datasets (build.compile) has none")
+        return None
+    return OwnProject(names[0], tuple(names[1:]))
 
 
 def cut(kit: Kit, outputs: list[str]) -> list[Display]:

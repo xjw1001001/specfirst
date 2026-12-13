@@ -762,3 +762,77 @@ ASCII check: 1991 files checked, 0 with non-ASCII bytes
 $ make lint
 All checks passed!
 ```
+
+## Shared piece 2b: a project of our own (2026-12-13)
+
+ADR-044, decision 5: kit.yaml may name `build.own_project`, a yamaa
+project of our own for data the reference ADaM lacks (14-7.04 of real-4b,
+14-6.03 of real-4d).
+
+- The manifest names the project file and the specification files it runs:
+  `own_project: {project: gold/adam/project.yaml, specs: [gold/adam/...]}`.
+  The specs are listed, not only read from the project, because the check
+  of the kit folder (`kit.tracked_data_problems`) and `kit assemble` take
+  each file of our own from the manifest. Each is a .yaml file of our own
+  under `gold/adam/`, each once, none also an exceptions file, a decision
+  file, a layout or a reporting event; a kit that compiles its datasets
+  (`build.compile`) has none.
+- `specfirst build` runs it after the pinned project
+  (`build.run_own_project`). An input that no specification of our own
+  produces may be a dataset the first project built, named by its file
+  name as an SDTM input is (`runner.run_project(..., upstream=...)`). A
+  dataset of our own with the name of one of the first project's fails the
+  build; so does a listed spec the project does not run.
+- Its datasets join the build's ADaM folder, the graph and the trace like
+  the others; build.json lists them under `own_datasets` (the key is there
+  only when the kit has some, so the build of every other kit is the same
+  byte for byte). P2 prints `<name>: no reference (a dataset of our own,
+  ADR-044 decision 5)` and compares the first project's datasets only.
+- What reads only the first project: `check --by-result` (byresult.py)
+  and the pilot's data facts (smefacts.py), which build the reference
+  datasets; `recompute`, which runs on the reference ADaM, so an analysis
+  of a dataset of our own is for real-4b and real-4d to settle there.
+- cdiscpilot01 names no project of our own yet: a project needs at least
+  one spec, and real-4b writes the first (an ADCM-like dataset for
+  14-7.04); real-4d adds its own to the same project.
+
+Tests first (rule R5), on the toy kit with a project of our own in
+`gold/adam/` (one spec, ADOWN, reading the first project's ADSL and the
+SDTM AE):
+
+```
+$ pytest -q tests/unit/test_own_project.py          (before the code)
+16 failed, 1 passed in 19.70s                         (the one that passes: a kit
+                                                       without one builds as before)
+$ pytest -q tests/unit/test_own_project.py
+17 passed in 5.15s
+```
+
+Each check planted away in turn (the scratch script restores the files):
+
+```
+== a dataset that replaces one of the first project
+1 failed, 16 passed in 6.66s
+== a listed spec the project does not run
+1 failed, 16 passed in 6.51s
+== P2 compares a dataset of our own
+1 failed, 16 passed in 6.58s
+== a spec outside gold/adam/
+2 failed, 15 passed in 6.30s
+== beside build.compile
+1 failed, 16 passed in 6.26s
+== restored
+17 passed in 5.56s
+```
+
+The neighbouring tests first found that the toy kit's own `make` named
+its exceptions file `own` too, which hid the new parameter (five tests of
+test_build failed with "'PosixPath' object has no attribute 'items'");
+the local name is now `kept`:
+
+```
+$ pytest -q tests/unit/test_build.py tests/unit/test_own_project.py
+38 passed in 68.11s (0:01:08)
+$ ruff check .
+All checks passed!
+```

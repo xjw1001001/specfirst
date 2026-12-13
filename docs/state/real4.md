@@ -80,8 +80,17 @@ difference and its proof, every cell traced. Worktree
   (item 5, with planted tests on both sides), the gate `real-4` with
   `REAL4_TABLES` and `REAL4_COUNTS` (pinned at integration). Not done: the
   CLAUDE.md sentence on the kit folder (the permission rules refused the
-  edit; for the owner), and `build.own_project` (gold/adam/, ADR-044
-  decision 5), which comes before real-4b and real-4d need it.
+  edit; for the owner). Pushed as `95aebf5` with the amendments after
+  refcheck (full make test: 3704 passed); the base session was told.
+- Shared piece 2b, `build.own_project` (report, "Shared piece 2b"):
+  kit.yaml names `{project: gold/adam/project.yaml, specs: [...]}`; the
+  build runs it after the pinned project, its inputs the kit's SDTM and the
+  first project's datasets by file name; build.json `own_datasets`; P2
+  "no reference". cdiscpilot01 names none yet: real-4b adds the block with
+  its first spec (ADCM-like, 14-7.04), real-4d appends its own to the same
+  project and list (a likely merge conflict of two lines: keep both).
+  `recompute` runs on the reference ADaM: an analysis of a dataset of our
+  own is for the part to settle there.
 - Methods (issue #32) merged to main as `8ee14f0`; main merged here as
   `1c50d36` (2026-12-09). Shared piece 4 of the report, the three registry
   entries of ADR-044 decision 7, is built (report, "Shared piece 4"):
@@ -123,9 +132,12 @@ difference and its proof, every cell traced. Worktree
   than ten: ask the base session for a block before committing. Each point
   goes to the base session once its commit is public: the question, where,
   the options, the recommendation, the current state and the numbers.
-- Tell the base session when piece 2 is pushed (it starts real-4a and
-  real-4b). Then `build.own_project` (gold/adam/), then piece 1, the parser:
-  today it reads 8 of the 89 pages (14-1.01, 14-1.02, 14-2.01's three pages
+- Next: piece 1, the parser (scratch design: probe/DESIGN.md in the
+  session's scratch folder; join of pages works there, 5 of 16 tables, all
+  13 one-page grids unchanged). First the unit test of the five efficacy
+  grids' hashes under the new parser (amendment item 2), then the cell
+  proof `as_printed` (ADR-032's amendment, tests first). Today the parser
+  reads 8 of the 89 pages (14-1.01, 14-1.02, 14-2.01's three pages
   each alone, 14-4.01, 14-7.04's two pages); every grid it reads today must
   stay byte for byte (the five efficacy pages 49, 51, 53, 59 and 61
   included), so their sign-offs stand. Then the layout kinds in the order

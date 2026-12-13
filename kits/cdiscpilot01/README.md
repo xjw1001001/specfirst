@@ -10,7 +10,9 @@ real-4 in `gold/exceptions/` (ADR-044, decision 6), one layout per output in
 `gold/events/` and their decision records in `gold/decisions/` (real-5a,
 ADR-015; real-5b, its amendment), and the sign-offs and the change log of
 the reference records, `gold/signoffs.jsonl` and `gold/references.log.jsonl`
-(issue #39, ADR-032). It holds nothing else. The study data and documents are not
+(issue #39, ADR-032), and, once a part of real-4 names `build.own_project`,
+a yamaa project of our own and its specifications in `gold/adam/` (ADR-044,
+decision 5). It holds nothing else. The study data and documents are not
 ours to redistribute
 (rule 4 of PLAN.md section 2.1, E20). They are fetched at pinned commits and
 assembled on demand:
@@ -46,6 +48,8 @@ gold/                    never placed in an agent's workspace
   claims/                Pilot 7's reviewed claims, one file per dataset
   exceptions.yaml        a copy of ours: the classified differences from the references
   exceptions/            a copy of ours: the same, one file per part of real-4
+  adam/                  a copy of ours, once kit.yaml names build.own_project: the
+                         project of our own and its specifications (ADR-044, decision 5)
   layout/                a copy of ours: one layout per output that is built as a grid
   events/                a copy of ours: the reporting events of the efficacy tables
   decisions/             a copy of ours: the decision records of the efficacy tables

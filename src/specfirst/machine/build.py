@@ -120,6 +120,8 @@ def build(root: Path, kit_id: str, into: Path | None = None, out: Out = print,
             target.unlink()
     try:
         plans = runner.run_project(dest, kit.project, kit.sdtm)
+        own = run_own_project(kit, dest, plans)
+        plans = [*plans, *own]
         trace = graph.build_graph(kit, dest, plans)
     except (runner.RunnerError, graph.GraphError) as error:
         out(f"build {kit_id}: FAIL ({error})")
@@ -138,6 +140,8 @@ def build(root: Path, kit_id: str, into: Path | None = None, out: Out = print,
         "engines": {runner.ENGINE: installed, "pyarrow": pyarrow.__version__},
         "datasets": [plan.name for plan in plans],
     }
+    if own:  # datasets of our own: no reference ADaM, P2 compares nothing (ADR-044, 5)
+        record["own_datasets"] = [plan.name for plan in own]
     displays: list[graph.Display] = []
     if kit.results:
         try:
@@ -169,6 +173,21 @@ def build(root: Path, kit_id: str, into: Path | None = None, out: Out = print,
     out(f"build {kit_id}: {len(plans)} datasets, {len(trace.nodes)} nodes, "
         f"{len(trace.edges)} edges, {len(files)} files in {into}")
     return 0
+
+
+def run_own_project(kit: kits.Kit, dest: Path, first: list) -> list:
+    """The datasets of the kit's project of our own (`build.own_project`, ADR-044 decision
+    5), built after the first project on the kit's SDTM and the datasets `first` built;
+    none for a kit without one. Every file `build.own_project.specs` lists is one the
+    project runs."""
+    if kit.own_project is None:
+        return []
+    own = runner.run_project(dest, kit.own_project.project, kit.sdtm, upstream=first)
+    unused = runner.unused_specs(own, kit.own_project.specs)
+    if unused:
+        raise runner.RunnerError(f"{kit.own_project.project} does not run {', '.join(unused)}, "
+                                 "which build.own_project lists")
+    return own
 
 
 def reviewed_records(root: Path, kit: kits.Kit, folder: Path) -> tuple | None:
@@ -936,7 +955,9 @@ def _built(root: Path, kit_id: str, folder: Path | None, out: Out):
 
 
 def reproduction(root: Path, kit_id: str, folder: Path | None = None, out: Out = print) -> bool:
-    """P2: every built ADaM dataset equals the reference dataset of the same name."""
+    """P2: every built ADaM dataset equals the reference dataset of the same name. A
+    dataset of our own (`build.own_project`) has none and is listed as such (ADR-044,
+    decision 5)."""
     import pyarrow.parquet as pq
 
     found = _built(root, kit_id, folder, out)
@@ -944,7 +965,9 @@ def reproduction(root: Path, kit_id: str, folder: Path | None = None, out: Out =
         return False
     kit, folder = found
     dest = folder
-    datasets = read_manifest(folder)["datasets"]
+    record = read_manifest(folder)
+    own = record.get("own_datasets", [])
+    datasets = [name for name in record["datasets"] if name not in own]
     references = sorted(
         Path(entry.path).stem.upper() for entry in kit.files
         if entry.path.startswith(kit.reference + "/") and entry.path.endswith(".parquet")
@@ -952,6 +975,8 @@ def reproduction(root: Path, kit_id: str, folder: Path | None = None, out: Out =
     problems = []
     if sorted(datasets) != references:
         problems.append(f"built {sorted(datasets)}, the kit has references for {references}")
+    for name in own:
+        out(f"{name}: no reference (a dataset of our own, ADR-044 decision 5)")
     results = []
     for name in datasets:
         reference = dest / kit.reference / f"{name.lower()}.parquet"

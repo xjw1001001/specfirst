@@ -8,6 +8,12 @@ run; any other input is the SDTM file of the same name in the kit's inputs.
 The specifications themselves are not changed, and nothing is written next to
 them (`save()` is never called).
 
+A project of our own (`build.own_project`, ADR-044 decision 5) is run after the
+kit's pinned project with that project's plans as `upstream`: an input that no
+specification of our own produces may then be a dataset the first project built,
+named by its file name, as an SDTM input is. A dataset of our own never has the
+name of one of the first project's.
+
 `resolve_project` reads no study data: it composes each specification and
 records where every element was written (file and line), which the graph
 builder uses.
@@ -112,7 +118,8 @@ def _open(kit_dir: Path, project: str):
     return yamaa, yamaa.project(str(path))
 
 
-def _plans(kit_dir: Path, project: str, sdtm: str) -> tuple[list[SpecPlan], dict[str, object]]:
+def _plans(kit_dir: Path, project: str, sdtm: str, upstream: frozenset[str] = frozenset()
+           ) -> tuple[list[SpecPlan], dict[str, object]]:
     yamaa, handle = _open(kit_dir, project)
     try:
         names = handle.names
@@ -131,6 +138,11 @@ def _plans(kit_dir: Path, project: str, sdtm: str) -> tuple[list[SpecPlan], dict
         for resource in entry["resources"]:
             if resource["role"] == "output_data":
                 produced[resource["location"]["path"]] = name
+    replaced = sorted(set(names) & upstream)
+    if replaced:
+        raise RunnerError(f"{project}: {', '.join(replaced)} is a dataset of the first project; "
+                          "a project of our own adds datasets and replaces none (ADR-044, "
+                          "decision 5)")
     plans = []
     for name in names:
         entry = entries[name]
@@ -144,6 +156,9 @@ def _plans(kit_dir: Path, project: str, sdtm: str) -> tuple[list[SpecPlan], dict
             alias, location = match.group(1), resource["location"]["path"]
             if location in produced:
                 inputs.append(InputSource(alias, "adam", produced[location], None))
+                continue
+            if Path(location).stem.upper() in upstream:  # built by the first project
+                inputs.append(InputSource(alias, "adam", Path(location).stem.upper(), None))
                 continue
             file = f"{sdtm}/{Path(location).name}"
             if not (kit_dir / file).is_file():
@@ -171,16 +186,20 @@ def resolve_project(kit_dir: Path, project: str, sdtm: str) -> list[SpecPlan]:
 
 
 def run_project(kit_dir: Path, project: str, sdtm: str,
-                given: dict[str, pa.Table] | None = None) -> list[SpecPlan]:
+                given: dict[str, pa.Table] | None = None,
+                upstream: list[SpecPlan] | None = None) -> list[SpecPlan]:
     """Build every dataset of the project in memory, in run order.
 
     `given` (std-2b, `specfirst.edit.rebuild`): datasets of the project taken
     as they are and not run; a dataset that reads one gets the given table.
+    `upstream` (ADR-044, decision 5): the built plans of the kit's pinned project,
+    whose datasets a project of our own reads.
     """
     import pyarrow.parquet as pq
     import yamaa
 
-    plans, specs = _plans(kit_dir, project, sdtm)
+    first = {plan.name: plan.table for plan in upstream or []}
+    plans, specs = _plans(kit_dir, project, sdtm, frozenset(first))
     given = given or {}
     unknown = sorted(set(given) - {plan.name for plan in plans})
     if unknown:
@@ -198,7 +217,9 @@ def run_project(kit_dir: Path, project: str, sdtm: str,
             continue
         inputs = {}
         for source in plan.inputs:
-            if source.layer == "adam":
+            if source.layer == "adam" and source.dataset in first:
+                inputs[source.alias] = first[source.dataset]
+            elif source.layer == "adam":
                 if source.dataset not in built:
                     raise RunnerError(
                         f"{plan.name}: input {source.alias} is the output of {source.dataset}, "
@@ -223,3 +244,11 @@ def run_project(kit_dir: Path, project: str, sdtm: str,
         plan.table = table.to_arrow()
         built[plan.name] = plan.table
     return plans
+
+
+def unused_specs(plans: list[SpecPlan], listed: tuple[str, ...]) -> list[str]:
+    """The files of `listed` (`build.own_project.specs`) that no plan of the project runs
+    as its entry or one of its layers (ADR-044, decision 5)."""
+    used = {path for plan in plans for entry in plan.record["entries"]
+            for path in (entry["entry"], *entry["layers"])}
+    return [name for name in listed if name not in used]

@@ -173,6 +173,67 @@ columns:
         - otherwise: "''"
 """
 
+# A project of our own (ADR-044, decision 5): its one specification reads the ADSL the
+# first project built and the SDTM AE, and writes a dataset no reference has.
+OWN_PROJECT = """\
+yamaa: "1.0"
+type: project
+adam:
+  specs:
+    - adown.yaml
+"""
+
+ADOWN = """\
+yamaa: "1.0"
+type: spec
+model: ADaM
+domain: ADOWN
+keys:
+  - USUBJID
+  - AESEQ
+input:
+  AE:
+    path: ../data/sdtm/ae.parquet
+    relative_to: entry
+  ADSL:
+    path: ../data/adam/adsl.parquet
+    relative_to: entry
+    schema: ../spec/adsl.yaml
+base: AE
+output:
+  path: ../data/adam/adown.parquet
+  relative_to: entry
+  columns:
+    - USUBJID
+    - AESEQ
+    - AGEGR1
+  order_by:
+    - variable: USUBJID
+      nulls: last
+    - variable: AESEQ
+      nulls: last
+intermediates:
+  - id: SBJ
+    dataset: ADSL
+    key:
+      - USUBJID
+columns:
+  - name: USUBJID
+    type: str
+    label: Unique Subject Identifier
+    derivation: AE.USUBJID
+  - name: AESEQ
+    type: float
+    label: Sequence Number
+    derivation: AE.AESEQ
+  - name: AGEGR1
+    type: str
+    label: Age Group
+    derivation: SBJ.AGEGR1
+"""
+
+OWN = {"project.yaml": OWN_PROJECT, "adown.yaml": ADOWN}
+
 DEFINE = """\
 <?xml version="1.0" encoding="UTF-8"?>
 <ODM>
@@ -377,13 +438,16 @@ def make(
     root: Path, real_root: Path, *, tier: str = "A", engine_version: str | None = None,
     reference_age: float = 70.0, adsl: str = ADSL, adae: str = ADAE, gaps: str = "{}",
     layout: dict[str, str] | None = None, results: bool = False,
-    exceptions: str | None = EXCEPTIONS,
+    exceptions: str | None = EXCEPTIONS, own: dict[str, str] | None = None,
+    own_specs: list[str] | None = None,
 ) -> Path:
     """Write the toy checkout into `root` and return `root`.
 
     With `results`, the kit also has the reporting event above, the method
     registry of the real checkout, and (unless `exceptions` is None) its
-    gold/exceptions.yaml.
+    gold/exceptions.yaml. With `own` (file name -> text), the kit folder holds a
+    project of our own in gold/adam/ (`build.own_project`), its specs those of
+    `own_specs` (default: every file of `own` but project.yaml).
     """
     import pyarrow.parquet as pq
 
@@ -402,15 +466,24 @@ def make(
         if exceptions is not None:
             head = head.replace("  claims: gold/claims\n",
                                 "  claims: gold/claims\n  exceptions: gold/exceptions.yaml\n")
-            own = root / "kits" / "toy" / "gold" / "exceptions.yaml"
-            own.parent.mkdir(parents=True, exist_ok=True)
-            own.write_text(exceptions, encoding="ascii", newline="\n")
+            kept = root / "kits" / "toy" / "gold" / "exceptions.yaml"
+            kept.parent.mkdir(parents=True, exist_ok=True)
+            kept.write_text(exceptions, encoding="ascii", newline="\n")
         for folder in ("standard/methods", "tests/methods", "r/specfirstr"):
             shutil.copytree(real_root / folder, root / folder, dirs_exist_ok=True,
                             ignore=shutil.ignore_patterns("__pycache__", "*.py"))
         ard_schema = Path("standard") / "schemas" / "ard.schema.json"
         (root / ard_schema).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(real_root / ard_schema, root / ard_schema)
+    if own is not None:
+        folder = root / "kits" / "toy" / "gold" / "adam"
+        folder.mkdir(parents=True, exist_ok=True)
+        for name, text in own.items():
+            (folder / name).write_text(text, encoding="ascii", newline="\n")
+        specs = own_specs if own_specs is not None else sorted(set(own) - {"project.yaml"})
+        head = head.replace("  claims: gold/claims\n", "  claims: gold/claims\n  own_project:\n"
+                            "    project: gold/adam/project.yaml\n    specs:\n"
+                            + "".join(f"      - gold/adam/{name}\n" for name in specs))
     for name, text in texts.items():
         (cache / name).parent.mkdir(parents=True, exist_ok=True)
         (cache / name).write_text(text, encoding="ascii", newline="\n")
