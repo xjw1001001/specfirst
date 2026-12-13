@@ -313,14 +313,23 @@ records:
      kind: mark provisional, status: accepted, version: open-default@4, adr: ADR-029,
      reason: "the safety set by design and the fatal row by AESDTH are proposals; ADAE carries SAFFL and ITTFL; per recommendation, pending SME review"}
   - {id: i35.build-refusal, issue: 35, layer: code, target: specfirst.compile and specfirst.score,
-     kind: add a check, status: waits, for: catalog-4b (ADR-030), adr: ADR-030,
-     reason: "a build refuses a rejected record and, without a flag, an unconfirmed one; the stamp of what is unconfirmed; the two scores"}
+     kind: add a check, status: accepted, version: catalog@4, adr: ADR-030,
+     reason: "a build refuses a rejected record and, without a flag, an unconfirmed one; the stamp of what is unconfirmed; the two scores (catalog-4b)"}
+  - {id: i35.generator-stamp, issue: 35, layer: code, target: specfirst.gen.gold,
+     kind: add a check, status: waits, for: catalog-4d (ADR-030), adr: ADR-030,
+     reason: "the gold grids of a generated kit carry the stamp of its provisional defaults once the generator moves to version 4 (ADR-030, point B); gen.layoutcheck.compare, which holds a kit's grid to its rebuilt one, then leaves the stamp out (unconfirmed.without_stamp)"}
+  - {id: i35.kit-review-lines, issue: 35, layer: code, target: a kit's gold/decisions/reviews.log.jsonl,
+     kind: add a check, status: waits, for: catalog-4d (ADR-030), adr: ADR-030,
+     reason: "the review lines of a kit's records: which records file the first line follows where a kit has two (one log a file, or the files in a fixed order), a check of the kit that reads the log, and kit lock that knows the file; loop.log_problems reads the lines from catalog-4b"}
+  - {id: i35.one-stamp-rule, issue: 35, layer: code, target: compile.unconfirmed.without_stamp and score.parts.without_stamp,
+     kind: fix a rule, status: waits, for: catalog-4d (ADR-030), adr: ADR-030,
+     reason: "one rule for the stamp in both: score.parts leaves out the stamp only as the last footnote, compile.unconfirmed wherever it stands; pick one by ADR-030, decision 1 (the stamp is the last footnote), with a test of a stamp that is not last"}
   - {id: i35.review-list, issue: 35, layer: code, target: specfirst status --review,
      kind: add a generator, status: accepted, version: catalog@4, adr: ADR-030,
      reason: "the review list from the records and the defaults, and its check against docs/state/sme-review.md (catalog-4a)"}
   - {id: i35.review-list-gate, issue: 35, layer: code, target: the gate check review list,
-     kind: add a gate check, status: waits, for: catalog-4b (ADR-030), adr: ADR-030,
-     reason: "a gate holds the points of the data to docs/state/sme-review.md"}
+     kind: add a gate check, status: accepted, version: catalog@4, adr: ADR-030,
+     reason: "a gate holds the points of the data to docs/state/sme-review.md (catalog-4b)"}
   # #36 which subjects ADSL holds (ADR-029; catalog-4)
   - {id: i36.adsl-subjects, issue: 36, layer: catalog, target: pop.adsl.subjects,
      kind: add an entry, status: accepted, version: catalog@4, adr: ADR-029,

@@ -39,7 +39,18 @@ from specfirst.gen import display
 from specfirst.machine.canonical import content_hash
 from specfirst.score import attribute, build, reading
 from specfirst.score import layers as layersmod
-from specfirst.score.candidate import Arms, Build, Data, Hooks, Key, Machine, pending_cells, vector
+from specfirst.score.candidate import (
+    Arms,
+    Build,
+    Data,
+    Hooks,
+    Key,
+    Machine,
+    pending_cells,
+    unconfirmed_cells,
+    vector,
+    with_reach,
+)
 from specfirst.score.parts import Accept
 
 STAGES = ("C", "T")
@@ -85,7 +96,11 @@ class Case:
     accept: Accept | None = None
 
     def gold_vector(self) -> list[dict]:
-        return [{"id": r["id"], "unit": r["unit"], "value": r["value"]} for r in self.gold
+        """Gold's decisions with a value: id, unit and value, and the record's review where
+        it has one (record version 2 on; ADR-030), which the build's stamp and the two
+        scores read."""
+        return [{"id": r["id"], "unit": r["unit"], "value": r["value"],
+                 **({"review": r["review"]} if r.get("review") else {})} for r in self.gold
                 if r.get("value") is not None]
 
 
@@ -137,7 +152,9 @@ def staged(machine: Machine, case: Case, name: str) -> tuple[Data, Build]:
         # ADaM it was given. The layers and the path read them (ADR-046, decisions 1 and
         # 5; F1 of read-1e's review). The same values each time: the build is cached.
         given.edges, given.through = list(gold.edges), dict(gold.through)
-        gold = given
+        # Nor has it a graph: the cells gold's decisions reach are those of the build its
+        # ADaM came from (ADR-030, decision 2), on a copy that keeps the edges above.
+        gold = with_reach(given, gold) if given.reviewed else given
     return data, gold
 
 
@@ -229,7 +246,7 @@ def run(machine: Machine, case: Case, candidate: list[dict], arm: str = "R",
                 waiting[key][name] += 1
         scored = build.score(name, gold.grids, made.grids, made.ok, made.failure,
                              made.not_produced, cells, planning(case, gold, made),
-                             case.accept)
+                             case.accept, unconfirmed=unconfirmed_cells(gold))
         other_axes = [(output.output, axis) for output in scored.outputs if output.produced
                       for axis, equal in (("rows", output.rows_equal),
                                           ("columns", output.columns_equal)) if not equal]

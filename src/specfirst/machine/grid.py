@@ -31,6 +31,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from specfirst import schemas
+from specfirst.compile import unconfirmed
 from specfirst.machine import ars, methods, results
 from specfirst.machine import layout as layouts
 
@@ -796,8 +797,9 @@ def compare_reference(event: ars.Event, layout: layouts.Layout, grid: dict, rows
     if len(by_id) != len(planned.rows):
         found.problems.append(f"the grid has {len(by_id)} rows, the layout gives "
                               f"{len(planned.rows)}")
-    if (grid.get("titles"), grid.get("footnotes")) != (list(planned.titles),
-                                                       list(planned.footnotes)):
+    # The stamp of unconfirmed decisions is the build's, not the layout's (ADR-030).
+    if (grid.get("titles"), unconfirmed.without_stamp(grid.get("footnotes"))) != (
+            list(planned.titles), list(planned.footnotes)):
         found.problems.append("the titles or the footnotes of the grid are not those of the "
                               "layout")
     shown: set[str] = set()
