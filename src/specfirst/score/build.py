@@ -77,6 +77,15 @@ from `produced`: an output that is planned and does not build is not produced;
 an output that was never planned is missing. Grids are paired by output ID,
 never by the order in which a build or a delivery lists them.
 
+Two scores (ADR-030, decision 2; PLAN.md section 9.3). Where the gold build is of a
+catalog of record version 2, a gold cell that an unconfirmed gold decision or a
+provisional house rule reaches by the graph (`unconfirmed`: cell ID -> their IDs, from
+`specfirst.score.candidate.unconfirmed_cells`) is "unconfirmed", any other "confirmed
+only". One line gives the cells correct of all gold cells, then of each group, with the
+names of what reaches the second. A cell that an unconfirmed custom record reaches
+(`custom:<slug>`, a decision the catalog does not hold) is counted apart, as "unconfirmed
+custom". Pending cells are in no group.
+
 For the layers below the grid (section 9.2, "values"), `adam_differences`
 and `ard_differences` say which ADaM columns and which results differ;
 attribution walks them (`specfirst.score.attribute`).
@@ -170,6 +179,7 @@ class OutputScore:
     # are in none of the counts above.
     pending: dict[str, tuple] = field(default_factory=dict)
     waiting: bool = False  # not built, and every gold cell waits: the output waits
+    counted: list[str] = field(default_factory=list)  # the IDs of the gold cells counted
     # The rows the second pass pairs: (the row of gold, the candidate's row), another
     # label on the same cells. Their cells are counted as those of a row both have.
     relabelled_rows: list[tuple[RowKey, RowKey]] = field(default_factory=list)
@@ -341,12 +351,13 @@ def compare_output(output: str, gold: dict, candidate: dict | None,
              if pending and cell["id"] in pending}
     counted = {key: cell for key, cell in ours.cells.items() if key not in waits}
     waited = {ours.cells[key]["id"]: keys for key, keys in waits.items()}
+    ids = [cell["id"] for cell in counted.values()]
     if candidate is None:
         if ours.cells and not counted:
             return OutputScore(output, False, why_not or "the candidate did not build it",
                                pending=waited, waiting=True)
         found = OutputScore(output, False, why_not or "the candidate did not build it",
-                            gold_cells=len(counted), pending=waited)
+                            gold_cells=len(counted), pending=waited, counted=ids)
         found.wrong = [WrongCell(output, row, column, cell["id"], cell["text"], None,
                                  "not_produced") for (row, column), cell in counted.items()]
         return found
@@ -354,7 +365,7 @@ def compare_output(output: str, gold: dict, candidate: dict | None,
     rows, columns = (axes_without(ours, set(waits)) if waits else (ours.rows, ours.columns))
     found = OutputScore(output, True, gold_cells=len(counted),
                         rows_equal=rows == theirs.rows,
-                        columns_equal=columns == theirs.columns, pending=waited)
+                        columns_equal=columns == theirs.columns, pending=waited, counted=ids)
     their_rows, their_columns = set(theirs.rows), set(theirs.columns)
     paired = second_pass(ours, theirs, rows, counted) if pair_again else {}
     found.relabelled_rows = [(row, paired[row]) for row in rows if row in paired]
@@ -410,6 +421,9 @@ class BuildScore:
     # The outputs the candidate planned against those of gold, by variant ID (issue #38).
     # None: the plan was not read (the decisions do not compile, or the caller gave none).
     planning: Planning | None = None
+    # Gold of a catalog of record version 2: gold cell ID -> the unconfirmed decisions and
+    # provisional rules that reach it (ADR-030, decision 2); None for an earlier version.
+    unconfirmed: dict[str, tuple[str, ...]] | None = None
 
     @property
     def in_gold(self) -> int:
@@ -506,6 +520,34 @@ class BuildScore:
                 found.update(keys)
         return dict(sorted(found.items()))
 
+    def two_scores(self) -> dict[str, object] | None:
+        """The cells correct of all gold cells, of those only confirmed decisions reach and
+        of the others, with the names of what reaches them (ADR-030, decision 2); None
+        when gold has no review."""
+        if self.unconfirmed is None:
+            return None
+        wrong = {cell.cell for cell in self.wrong()}
+        counted = [cell for output in self.outputs for cell in output.counted]
+        reached = [cell for cell in counted if self.unconfirmed.get(cell)]
+        custom = [cell for cell in reached
+                  if any(name.startswith("custom:") for name in self.unconfirmed[cell])]
+        apart = set(custom)
+        catalog = [cell for cell in reached if cell not in apart]
+
+        def right(cells: list[str]) -> int:
+            return sum(1 for cell in cells if cell not in wrong)
+
+        def named(cells: list[str], custom_only: bool) -> list[str]:
+            return list(dict.fromkeys(name for cell in cells for name in self.unconfirmed[cell]
+                                      if name.startswith("custom:") == custom_only))
+
+        confirmed = [cell for cell in counted if cell not in set(reached)]
+        return {"cells": [right(counted), len(counted)],
+                "confirmed_only": [right(confirmed), len(confirmed)],
+                "unconfirmed": [right(catalog), len(catalog)],
+                "names": named(catalog, False),
+                "custom": [right(custom), len(custom)], "custom_names": named(custom, True)}
+
     @property
     def perfect(self) -> bool:
         return (self.valid and not self.extra_outputs and self.strict == self.in_gold
@@ -548,13 +590,23 @@ class BuildScore:
         if self.extra_outputs:
             said.append(f"{self.dataset}: outputs built that gold does not have: "
                         + ", ".join(self.extra_outputs))
+        two = self.two_scores()
+        if two is not None:
+            said.append(
+                f"{self.dataset}: cells {two['cells'][0]} of {two['cells'][1]}; confirmed only "
+                f"{two['confirmed_only'][0]} of {two['confirmed_only'][1]}; unconfirmed "
+                f"{two['unconfirmed'][0]} of {two['unconfirmed'][1]}"
+                + (f": {', '.join(two['names'])}" if two["names"] else "")
+                + (f"; unconfirmed custom {two['custom'][0]} of {two['custom'][1]}: "
+                   f"{', '.join(two['custom_names'])}" if two["custom"][1] else ""))
         return said
 
 
 def score(dataset: str, gold: dict[str, dict], candidate: dict[str, dict], valid: bool = True,
           failure: str | None = None, not_produced: dict[str, str] | None = None,
           pending: dict[str, tuple] | None = None,
-          planning: Planning | None = None, accept: Accept | None = None) -> BuildScore:
+          planning: Planning | None = None, accept: Accept | None = None, *,
+          unconfirmed: dict[str, tuple[str, ...]] | None = None) -> BuildScore:
     """Compare the grids of a candidate build with the gold grids, by output ID.
 
     `not_produced` gives, for an output the candidate did not build, the
@@ -564,14 +616,17 @@ def score(dataset: str, gold: dict[str, dict], candidate: dict[str, dict], valid
     (`specfirst.outputid.plan`). A grid of gold is paired with the grid of
     the candidate that has its output ID, wherever each side lists it.
     `accept` is the closed catalogue of accepted text differences (issue
-    #43; `specfirst.score.parts.Accept`).
+    #43; `specfirst.score.parts.Accept`). `unconfirmed` maps a gold cell to
+    the unconfirmed decisions and provisional rules that reach it, for the
+    two scores (ADR-030, decision 2; None for gold of an earlier version).
     """
     reasons = not_produced or {}
     outputs = [compare_output(name, grid, candidate.get(name), reasons.get(name) or failure,
                               pending, accept)
                for name, grid in sorted(gold.items())]
     return BuildScore(dataset, valid, failure, outputs,
-                      extra_outputs=sorted(set(candidate) - set(gold)), planning=planning)
+                      extra_outputs=sorted(set(candidate) - set(gold)), planning=planning,
+                      unconfirmed=unconfirmed)
 
 
 # ---- the layers below the grid --------------------------------------------------------

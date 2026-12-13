@@ -84,6 +84,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_build.add_argument(
         "--into", type=Path, help="assemble and build here, not in build/kits/<kit>"
     )
+    p_build.add_argument("--allow-proposed", action="store_true",
+                         help="build a kit whose records nobody confirmed (a catalog of "
+                              "record version 2; ADR-030)")
 
     p_methods = commands.add_parser(
         "methods", help="list the method registry and check standard/methods/registry.json"
@@ -130,6 +133,9 @@ def build_parser() -> argparse.ArgumentParser:
                            help="also N random edits of one to three decisions, seeded (std-3)")
     p_rebuild.add_argument("--seed", default="std-3", metavar="TEXT",
                            help="the seed of --random (default std-3)")
+    p_rebuild.add_argument("--allow-proposed", action="store_true",
+                           help="rebuild a vector that holds decisions nobody confirmed "
+                                "(a catalog of record version 2; ADR-030)")
     p_rebuild.add_argument("--strict", action="store_true",
                            help="also fail on a predicted cell that did not change (the strict "
                                 "reading of PLAN.md 13.4, ADR-028)")
@@ -159,6 +165,9 @@ def build_parser() -> argparse.ArgumentParser:
                         help="with a custom edit: a hand-written fragment kept with its "
                              "proposal (not built)")
     p_edit.add_argument("--by", help="who makes the edit: goes into the log")
+    p_edit.add_argument("--allow-proposed", action="store_true",
+                        help="build a vector that holds decisions nobody confirmed (a "
+                             "catalog of record version 2; ADR-030)")
     p_edit.add_argument("--time", help="the time of the log line (default: the clock, UTC); "
                                        "a scripted demo fixes it")
     p_edit.add_argument("--page", action="store_true",
@@ -218,6 +227,9 @@ def build_parser() -> argparse.ArgumentParser:
                            help="where the ADaM specs read SDTM, relative to <out>/adam")
     p_compile.add_argument("--adam", default=".",
                            help="where the ADaM specs write ADaM, relative to <out>/adam")
+    p_compile.add_argument("--allow-proposed", action="store_true",
+                           help="compile decisions nobody confirmed (a catalog of record "
+                                "version 2) and list them in compile.json (ADR-030)")
     _pair_arguments(p_compile)
 
     p_render = commands.add_parser(
@@ -361,7 +373,8 @@ def _compile(root: Path, args: argparse.Namespace) -> int:
     reference = compiler.relative_reference(standard.directory, out / "adam")
     try:
         compiled = compiler.compile_decisions(known, standard, records, reference,
-                                              sdtm_dir=args.sdtm, adam_dir=args.adam)
+                                              sdtm_dir=args.sdtm, adam_dir=args.adam,
+                                              allow_proposed=args.allow_proposed)
     except compiler.CompileError as error:
         for problem in error.problems:
             print(f"cannot compile: {problem}")
@@ -371,6 +384,9 @@ def _compile(root: Path, args: argparse.Namespace) -> int:
     arstext.annotate(known, standard, records, compiled)
     compiled.write(out)
     print(f"compiled {len(records)} decisions into {len(compiled.files) + 1} files in {out}")
+    if compiled.unconfirmed:
+        print(f"unconfirmed ({len(compiled.unconfirmed)}): "
+              + ", ".join(item["id"] for item in compiled.unconfirmed))
     return 0
 
 
@@ -508,7 +524,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         from specfirst.machine import build
 
         return _heavy(root, "build", args.kit, args.into or build_dir(root),
-                      lambda: build.build(root, args.kit, into=args.into))
+                      lambda: build.build(root, args.kit, into=args.into,
+                                          allow_proposed=args.allow_proposed))
     if args.command == "check":
         if args.by_result:
             from specfirst.machine import byresult
@@ -522,14 +539,14 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         return rebuild.main(root, args.study, args.edit, args.set, args.decisions, args.diff,
                             args.full, args.out, random_edits=args.random, seed=args.seed,
-                            strict=args.strict)
+                            strict=args.strict, allow_proposed=args.allow_proposed)
     if args.command == "edit":
         from specfirst.edit import loop
 
         return loop.main(root, args.study, args.folder, args.set, args.reason, args.statement,
                          args.fragment, args.full, args.show,
                          args.list or None, args.list is not None, args.page, args.time,
-                         args.by)
+                         args.by, allow_proposed=args.allow_proposed)
     if args.command == "recompute":
         from specfirst.recompute import run as recompute
 

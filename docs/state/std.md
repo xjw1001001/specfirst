@@ -458,13 +458,54 @@ base session's word: no move of main by documents alone now).
   amendment of ADR-003), the design features by definition, the review
   list (`specfirst status --review`), the gate catalog-4a. Report:
   docs/reports/catalog-4a.md.
+- catalog-4b (ADR-030, decisions 1 to 3): `compile`, `build`, `rebuild`
+  and `edit` refuse a rejected record and, without `--allow-proposed`, a
+  decision nobody confirmed; `compile.json` and the build's manifest list
+  the unconfirmed decisions and the provisional rules reached (a rule
+  names its columns, `binds`); the stamp "Unconfirmed decisions (N): ..."
+  on every grid they reach by the graph, in the scorer's chain, a partial
+  rebuild and `specfirst build`, read by no comparison; the two scores
+  (`BuildScore.two_scores`, one line, custom records apart); review lines
+  in std-3's log check; the gate catalog-4b (catalog-4a's checks and
+  "review list"); PLAN.md 7.6 and 9.3. The loaders of `rebuild` and
+  `edit` and the scorer's gold keep the records' reviews (a house default
+  takes the house's, `house.review_of_default`); an edit drops only the
+  edited decision's, so on version 4 an edit needs `--allow-proposed`.
+  Report: docs/reports/catalog-4b.md. On track/catalog4: `c6885dc`,
+  `c26b0ac`, `1751c1c`, `1d0d1e9`, `708c16c` (the review's first pass,
+  G1 to G7, fixed), `3ac8586`, the merges of main `bc79492` (cf80a27,
+  with the conflicts the base session approved) and `1015407` (c1ee7b5);
+  the eight gates pass on clean clones of `1015407`, and the fresh review
+  signed in its second pass (docs/reports/catalog-4b.review.md). In slot
+  4 of the base session's queue: the merges of main `b7b1278` (7d59929),
+  `00b274d` (5d3a10f: exam, read-1e, phmpt; scorer.py's `staged` keeps
+  read-1e's edges and catalog-4b's reach, as the base session approved),
+  `a9aa894` (the test of that combined stage-T path, lesson 200) and
+  `cee7276` (151a4ac, documents); on `cee7276` catalog-4b, read-1a,
+  read-1e and real-6 pass again on clean clones (the report says why the
+  other four gates did not run again), then the merge into main.
 - The default pair stays version 3 until catalog-4d: no kit, task, kept
   run or score names version 4.
-- Next: catalog-4b (the compile refuses what nobody reviewed,
-  `--allow-proposed`, the stamp "Unconfirmed decisions (N): ...", two
-  scores; its pieces in machine/build.py, score/, edit/rebuild.py,
-  gen/kits.py and machine/csr.py wait for the sessions that own those
-  files to merge), catalog-4c (core-reader sections 4 and 5 with #38's
+- For catalog-4d, from catalog-4b: the generator's gold grids take the
+  stamp when the generator moves (BACKLOG `i35.generator-stamp`,
+  `gen.gold.show` builds them outside the scorer's chain); once the
+  pilot's records are `proposed`, `specfirst build cdiscpilot01` refuses
+  them without `--allow-proposed`, so the gates that build the pilot and
+  the two builds of P1 (`build.determinism`) need the flag, to be agreed
+  with the base session, and so do `specfirst edit` and `rebuild --edit`
+  on such a study; the round record's `review` counts get their values;
+  `gen.layoutcheck.compare` leaves the stamp out once the generator
+  stamps; `reproduce.build` screens a kit's records (review, G10); a
+  kit's review lines (BACKLOG `i35.kit-review-lines`: which records file
+  the log follows, a check of the kit that reads it, `kit lock`); the
+  custom group of the two scores has no producer until a custom record is
+  built and scored (G9); one rule for the stamp in `score.parts` and
+  `compile.unconfirmed` (BACKLOG `i35.one-stamp-rule`, with a test of a
+  stamp that is not last, and `score.parts.BUILD_STAMP`, which no code
+  reads since the merge of main `cf80a27`); a score at stage T through
+  `scorer.run` with reviewed gold, holding the cell IDs of gold's grids at
+  stages C and T equal (review, second pass, G13).
+- Next: catalog-4c (core-reader sections 4 and 5 with #38's
   reading rule of the data cut, the scoring of asks, the stated design in
   kit.yaml), the owner's freeze, catalog-4d (the slice on version 4; the
   pilot's kit.yaml states design.crossover and
@@ -475,15 +516,17 @@ base session's word: no move of main by documents alone now).
   adae.population-flags); the domain points of catalog-4 are SME-60 to
   SME-74, per recommendation, pending SME review.
 - For other tracks: a record of `catalog@4` without `review` counts as
-  proposed. catalog-4b adds `compile.unconfirmed.is_stamp`, the one test
-  of the stamp, which score/parts.py (its BUILD_STAMP) and machine/csr.py
-  then use. The review lines of a kit go
+  proposed. catalog-4b adds `compile.unconfirmed.is_stamp` and
+  `without_stamp`; score/parts.py (read-1c) tests its last footnote with
+  `is_stamp` since the merge of main `cf80a27` and keeps its own rule (the
+  stamp only as the last footnote) until `i35.one-stamp-rule`;
+  machine/csr.py reads no footnote, and a test
+  holds that the stamp changes none of its comparisons. The review lines of a kit go
   to kits/<kit>/gold/decisions/reviews.log.jsonl in std-3's line form
-  (ADR-030, "What does not change"). PLAN.md section 7.6 and the
-  description of `review` in decision-record.v2 still name
-  decisions.log.jsonl: catalog-4b's amendment of section 7.6 names the
-  file, and the schema's sentence changes only through an ADR (review
-  F10).
+  (ADR-030, "What does not change"). PLAN.md section 7.6 names that file
+  since catalog-4b; the description of `review` in decision-record.v2
+  still names decisions.log.jsonl, and the schema's sentence changes only
+  through an ADR (review F10).
 - Readers of `record_schema` that compare it with version 1 alone
   (score/scorer.py, harness/oracle.py, harness/outputs.py, harness/task.py,
   harness/gate.py, edit/loop.py's `edited_record` and `custom_record`) take

@@ -781,3 +781,14 @@ def test_the_built_display_of_an_output_and_what_must_not_pass(root, event, spec
     del broken["rows"][0]["cells"][0]["ard"]
     compared, said = judged_display(root, reference, spec, rows, broken, shell)
     assert compared.cells == 0 and said and said[0].startswith("grid: ")
+
+
+def test_the_stamp_of_unconfirmed_decisions_is_left_out_of_the_comparison(spec, made, rows):
+    """A build stamps a grid that unconfirmed decisions reach with a last footnote; the
+    layout does not hold it, and the comparison leaves it out (ADR-030, decision 1)."""
+    from specfirst.compile import unconfirmed
+
+    value = copy.deepcopy(made)
+    value["footnotes"].append(unconfirmed.stamp(["pop.safety.rule"]))
+    assert compared(displays.reference(rows), spec, value, rows).problems == \
+        compared(displays.reference(rows), spec, made, rows).problems
