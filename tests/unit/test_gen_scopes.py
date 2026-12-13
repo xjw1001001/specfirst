@@ -33,6 +33,13 @@ SLICE_STUDY_GEN_2A_4 = "40c956dc7fe92760933167b640f362c99e93532680915b08e71d546a
 SLICE_STUDY_JSON_GEN_2A_4 = "b1d0cdd8837c09cc0284d3fe2da2d22aac2f11b55ca0907d74b42601ada1955d"
 SLICE_PROBES_GEN_2A_4 = "5cb4d8648644452d27db01ef364d0c1fe967fa2e75569229494642786b816804"
 
+# The version of the generator those files name: main 40d4b1d's GENERATOR. Each file of a
+# study names the version (in Parquet's metadata too, so study.json's hashes follow it),
+# and the bump of a version alone is no change of a slice study's SDTM, design or truth:
+# the test writes the study under this version (gen-3b's bump to gen-1b.1 on main 2327578
+# changed the stamp and nothing else; the clean-clone gates on 0715a89).
+SLICE_STUDY_GENERATOR = "read-2b.1"
+
 # The field paths of the ten slice designs of the seed gen-2a as main drew them before
 # ADR-048 (an item of a list is "[]"), and their vital sign tests. ADR-048 decision 4:
 # a slice design draws no new field; what m1 needs is added to an m1 design only.
@@ -161,7 +168,12 @@ def test_a_kit_is_of_the_slice_unless_its_caller_names_the_scope():
         assert inspect.signature(function).parameters["scope"].default == scopes.SLICE
 
 
-def test_a_slice_study_keeps_its_sdtm_design_and_truth(root, catalog, house, tmp_path):
+def test_a_slice_study_keeps_its_sdtm_design_and_truth(root, catalog, house, tmp_path,
+                                                       monkeypatch):
+    import specfirst.gen
+
+    for module in (specfirst.gen, study, pgfix):
+        monkeypatch.setattr(module, "GENERATOR", SLICE_STUDY_GENERATOR)
     seed, split = kits.kit_seed("gen-2a", 4), kits.split_of(4)
     scenario = decisions.SCENARIOS[kits.scenario_of(seed, 4)]
     design, _ = kits.sample_design(seed, study.catalog_label(catalog), split, scenario)
