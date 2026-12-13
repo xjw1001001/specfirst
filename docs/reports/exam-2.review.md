@@ -4012,3 +4012,45 @@ Not the author's `make test` on `3fc0610`, its clean-clone gates, or a
 later merge of main.
 
 Verdict (pass 13): signed
+
+## Pass 14 (on `b922978`): the docstring of `job.write_kits` (P12-N4)
+
+Checked with `git show b922978` and `git show --stat b922978`; the code
+of `write_kits` (`grep -n repo src/specfirst/exam/job.py`); the line
+lengths (`awk 'length>100'` on job.py, against `line-length = 100` in
+pyproject.toml). Not rerun: the author's `make test` (3024 passed).
+
+- **The docstring is right.** `repo` is a `Path | None`; line 376 passes
+  `root if repo is None else repo` to `freezes.kits_problems` as the
+  repository whose tag is the freeze. "The repository that holds the tag
+  of a sealed seed's freeze (default: the checkout)" says that, and
+  matches `record_round`'s docstring ("its freeze tag in `repo`").
+- **Nothing else changed.** One file, `src/specfirst/exam/job.py`, 3
+  lines added and 2 removed, all inside the docstring. No code line, no
+  gate check text (sealgate.py and gate1.py are not in the commit).
+- **Line lengths.** The new lines are at most 92 characters; none is
+  over 100.
+
+### Findings (must change)
+
+None.
+
+### Notes (not blocking)
+
+None.
+
+### What the signature covers
+
+The docstring of `write_kits` in `b922978`, as text only. Not a rerun of
+the author's `make test`, or the gates.
+
+Verdict (pass 14): signed
+
+## After pass 14: the review of `b922978` with P3-N2 (pass 9 of exam-1)
+
+`b922978` is not merged alone: it lands with read-1e's P3-N2 (ADR-041's
+amendment of 2026-12-12) as one code merge (the base session,
+2026-12-12). A fresh reviewer read its docstring again in the merged code,
+with the merge of main `b9ff762` and P3-N2: pass 9 of
+docs/reports/exam-1.review.md, on `355c8cf`, with an addendum on
+`8696f1a`. Verdict there: signed, no finding. This file holds no new pass.

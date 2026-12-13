@@ -43,6 +43,7 @@ from specfirst.compile import records as recordsmod
 from specfirst.compile.standard_form import StandardForm
 from specfirst.gen import design as designs
 from specfirst.gen import natural, sdtm
+from specfirst.gen import natural_families as families
 from specfirst.gen.rng import Stream
 
 TIERS = ("full", "standard", "ask")
@@ -82,9 +83,16 @@ _SAP_SECTIONS = {
     "ae.teae.end": "ae",
     "demo.age.groups": "baseline", "demo.race.pooling": "baseline",
     "demo.baseline.record": "baseline", "demo.bmi.rule": "baseline",
+    "bds.timepoint.handling": "visits", "bds.baseline.rule": "visits",
+    "bds.window.table": "visits", "bds.window.tiebreak": "visits",
+    "bds.unscheduled.use": "visits", "bds.eot.record": "visits",
     "tfl.output.include": "outputs",
 }
-# The sections of a natural document: key, heading, parent. Empty sections are left out.
+# The section of the SAP that states the other decisions of a table family (gen-3b).
+_TABLE_SECTIONS = {"tfl-demographics": "demographics", "tfl-ae-summary": "tables",
+                   "tfl-ae-soc-pt": "socpt", "tfl-vitals-by-visit": "vstable"}
+# The sections of a natural document: key, heading, parent. Empty sections are left out,
+# so a kit of the slice has the sections it had under gen-3a.
 SECTIONS = {
     "protocol": (("synopsis", "Synopsis", None), ("design", "Study design", None),
                  ("treatment", "Study treatment", None), ("assessments", "Assessments", None),
@@ -97,8 +105,12 @@ SECTIONS = {
             ("treatment", "Study treatment and study days", None),
             ("disposition", "Disposition", None), ("ae", "Adverse events", None),
             ("baseline", "Baseline characteristics", None),
+            ("visits", "Analysis visits and baseline values", None),
             ("outputs", "Planned outputs", None),
-            ("tables", "Summary of adverse events", "outputs")),
+            ("demographics", "Demographic and baseline characteristics", "outputs"),
+            ("tables", "Summary of adverse events", "outputs"),
+            ("socpt", "Adverse events by system organ class and preferred term", "outputs"),
+            ("vstable", "Vital signs by visit", "outputs")),
 }
 # The neutral filler sections a rewriter writes once (specfirst.gen.natural, filler).
 FILLER = {
@@ -108,14 +120,18 @@ FILLER = {
 }
 
 
-def home_of(entry_id: str) -> tuple[str, str]:
-    """The document and the section of the natural form that state a decision."""
+def home_of(entry_id: str, unit: str | None = None) -> tuple[str, str]:
+    """The document and the section of the natural form that state a decision. A table
+    decision other than the output's inclusion stands in the section of its family; without
+    a unit, in that of the adverse event summary (the slice of gen-3a)."""
     if entry_id in _PROTOCOL_SECTIONS:
         return "protocol", _PROTOCOL_SECTIONS[entry_id]
     if entry_id in _SAP_SECTIONS:
         return "sap", _SAP_SECTIONS[entry_id]
     if entry_id.startswith("tfl."):
-        return "sap", "tables"
+        if unit is not None and unit not in _TABLE_SECTIONS:
+            raise KeyError(f"no section states the decisions of the table family {unit}")
+        return "sap", _TABLE_SECTIONS.get(unit or "tfl-ae-summary")
     raise KeyError(f"no document states the decision {entry_id}")
 
 
@@ -259,11 +275,13 @@ def sap_paragraphs(design: dict, tier: str, house: houses.House) -> dict[str, li
 
 def write(catalog: catalogs.Catalog, house: houses.House, design: dict, listed: list[dict],
           tier: str, units: tuple[str, ...], stream: Stream, kit_dir: Path,
-          store: natural.Store | None = None) -> tuple[list[dict], dict]:
+          store: natural.Store | None = None, split: str | None = None
+          ) -> tuple[list[dict], dict]:
     """Write the documents of a kit for a decision vector. Returns the decision records
     with status, class, statement and citations, and what the manifest says of them.
 
-    `listed` holds `id`, `unit` and `value` of every decision of the kit.
+    `listed` holds `id`, `unit` and `value` of every decision of the kit. The split decides
+    the phrasing families its natural form is drawn from (a sealed kit: the held-out one).
     """
     store = store or natural.Store.load()
     form = StandardForm(catalog)
@@ -279,7 +297,7 @@ def write(catalog: catalogs.Catalog, house: houses.House, design: dict, listed: 
     standard_cite: dict[tuple[str, str], dict] = {}
     texts: dict[str, str] = {}
     for doc in ("protocol", "sap"):
-        mine = [r for r in stated if home_of(r["id"])[0] == doc]
+        mine = [r for r in stated if home_of(r["id"], r["unit"])[0] == doc]
         preface = (f"This document states, one statement each, the decisions of study {study} "
                    f"that its {TITLES[doc].lower()} states, in the standard form of the decision "
                    "catalog. It is gold: a reader gets the natural form.",)
@@ -298,6 +316,7 @@ def write(catalog: catalogs.Catalog, house: houses.House, design: dict, listed: 
     natural_cite: dict[tuple[str, str], dict] = {}
     record = {"natural": FORMAT, "tier": tier, "documents": {}}
     sources = {"model": 0, "template": 0, "missing": 0}
+    counted = {family: 0 for family in families.FAMILIES}
     fixed = {"protocol": design_paragraphs(design), "sap": sap_paragraphs(design, tier, house)}
     filler = store.accepted_filler()
     for doc in ("protocol", "sap"):
@@ -305,23 +324,30 @@ def write(catalog: catalogs.Catalog, house: houses.House, design: dict, listed: 
         by_section: dict[str, list[dict]] = {key: [] for key, _, _ in SECTIONS[doc]}
         for section, paragraphs in fixed[doc].items():
             by_section[section] += [{"kind": "design", "text": text} for text in paragraphs]
-        mine = [r for r in stated if home_of(r["id"])[0] == doc]
+        mine = [r for r in stated if home_of(r["id"], r["unit"])[0] == doc]
         decided: dict[str, list[dict]] = {}
         for item in mine:
             key = (item["id"], item["unit"])
-            accepted = store.accepted(statements[key])
-            if accepted is not None:
-                text, source = accepted["text"], ("template" if accepted["by"] == "template"
-                                                  else "model")
+            # gen-3b (ADR-049): a rewrite of the statement's template, from a family of the
+            # kit's split drawn by the kit's seed, rendered with the decision's value.
+            template = families.template_of(catalog, item["id"], item["value"]["rule"])
+            family = families.choose(store, template, split,
+                                     draw.child("family", item["id"], item["unit"]))
+            if family is not None:
+                accepted = families.accepted(store, family, template)
+                text = families.render(catalog, item["id"], item["unit"], item["value"],
+                                       accepted["text"])
+                source = "template" if accepted["by"] == "template" else "model"
                 attempt = accepted["n"]
+                counted[family] += 1
             else:
                 text = natural.phrasing(catalog, item["id"], item["unit"], item["value"])
                 source, attempt = "missing", None
             sources[source] += 1
-            decided.setdefault(home_of(item["id"])[1], []).append({
+            decided.setdefault(home_of(item["id"], item["unit"])[1], []).append({
                 "kind": "decision", "text": text, "entry": item["id"], "unit": item["unit"],
                 "statement_key": natural.key_of(statements[key]), "source": source,
-                "attempt": attempt})
+                "family": family, "template_key": template.key, "attempt": attempt})
         for section, items in decided.items():
             by_section[section] += draw.child(section).shuffled(
                 sorted(items, key=lambda one: (one["entry"], one["unit"])))
@@ -386,7 +412,11 @@ def write(catalog: catalogs.Catalog, house: houses.House, design: dict, listed: 
                 "record": RECORD, "oracle": ORACLE, "summary": SUMMARY,
                 "stated": sum(1 for s in state.values() if s == "stated"),
                 "asked": [a["decision"] for a in asked],
-                "paragraphs": sources}
+                "paragraphs": sources, "families": counted}
+    # A kit written in a stand-in says so: no exam may count it (ADR-049, decision 4).
+    stand_ins = [family for family in families.TEST_ONLY if counted.get(family)]
+    if stand_ins:
+        manifest["test_only"] = stand_ins
     return records, manifest
 
 
@@ -478,14 +508,41 @@ def paragraphs(text: str) -> dict[str, str]:
 # ---- the summary page ----------------------------------------------------------------------
 
 MAX_LINES, MAX_WIDTH = 60, 100
+# A kit that states the decisions of more than one table family has about 63 records, and
+# a row names the unit of an entry the kit holds in several: its page may hold 80 lines of
+# 110 characters (ADR-049, decision 9, amending ADR-009's 60 of 100).
+MAX_LINES_FAMILIES, MAX_WIDTH_FAMILIES = 80, 110
 _TWIN = {"separated": "yes", "unseparated": "no"}
 
 
-def _cited(cite: dict, entry_id: str) -> str:
+def _several_families(records: list[dict]) -> bool:
+    return len({r["unit"] for r in records
+                if r["unit"] in _TABLE_SECTIONS and r["id"] != "tfl.output.include"}) > 1
+
+
+def max_lines(records: list[dict]) -> int:
+    """The lines of a kit's summary page, at most."""
+    return MAX_LINES_FAMILIES if _several_families(records) else MAX_LINES
+
+
+def max_width(records: list[dict]) -> int:
+    """The characters of a line of a kit's summary page, at most."""
+    return MAX_WIDTH_FAMILIES if _several_families(records) else MAX_WIDTH
+
+
+def _row_name(record: dict, records: list[dict]) -> str:
+    """The name of a decision in the summary: its entry, and its unit where the kit holds
+    the entry in more than one unit."""
+    several = sum(1 for other in records if other["id"] == record["id"]) > 1
+    return f"{record['id']} ({record['unit']})" if several else record["id"]
+
+
+def _cited(cite: dict, entry_id: str, unit: str | None = None) -> str:
     """A citation as "doc anchor". An anchor by entry ID (the house standard of
-    open-default@2) is shown by what follows the ID: the Decision column names it."""
+    open-default@2) is shown by what follows the ID: the Decision column names it, and
+    names the unit too where `unit` is given."""
     anchor = str(cite["anchor"])
-    if anchor == entry_id:
+    if anchor == entry_id or (unit and anchor == f"{entry_id}/{unit}"):
         return str(cite["doc"])
     if anchor.startswith(entry_id + "/"):
         return f"{cite['doc']} /{anchor[len(entry_id) + 1:]}"
@@ -513,10 +570,13 @@ def summary(manifest: dict, design: dict, records: list[dict], visible: list[str
              "", "| Decision | Value | Status | Where | Twin |", "| --- | --- | --- | --- | --- |"]
     for record in records:
         cited = record.get("citations") or []
+        name = _row_name(record, records)
         where = (f"{cited[1]['doc']} {cited[1]['anchor']} ({cited[0]['anchor']})"
-                 if len(cited) > 1 else _cited(cited[0], record["id"]) if cited else "")
-        unit = f" ({record['unit']})" if record["id"] == "tfl.output.include" else ""
-        lines.append(f"| {record['id']}{unit} | {record['value']['rule']} | {record['status']} | "
+                 if len(cited) > 1 else _cited(cited[0], record["id"], record["unit"]
+                                               if name != record["id"] else None)
+                 if cited else "")
+        lines.append(f"| {name} | {record['value']['rule']} | "
+                     f"{record['status']} | "
                      f"{where or 'oracle'} | {_TWIN.get(record.get('identifiable'), '-')} |")
     lines += ["", "Visible probes: " + ", ".join(visible) + "."]
     wrapped = []
@@ -533,26 +593,28 @@ def summary_problems(text: str, records: list[dict]) -> list[str]:
     """Why a summary is not one page that names every decision of its kit."""
     lines = text.rstrip("\n").split("\n")
     problems = []
-    if len(lines) > MAX_LINES:
-        problems.append(f"the summary has {len(lines)} lines, more than {MAX_LINES}")
-    long = [line for line in lines if len(line) > MAX_WIDTH]
+    if len(lines) > max_lines(records):
+        problems.append(f"the summary has {len(lines)} lines, more than {max_lines(records)}")
+    long = [line for line in lines if len(line) > max_width(records)]
     if long:
         problems.append(f"{len(long)} lines of the summary are too long")
     for record in records:
-        unit = f" ({record['unit']})" if record["id"] == "tfl.output.include" else ""
-        if not any(line.startswith(f"| {record['id']}{unit} |") for line in lines):
-            problems.append(f"the summary does not name {record['id']}{unit}")
+        name = _row_name(record, records)
+        if not any(line.startswith(f"| {name} |") for line in lines):
+            problems.append(f"the summary does not name {name}")
     return problems
 
 
 # ---- the checks of the documents of a written kit --------------------------------------------
 
-CHECKS = ("parser", "slots", "readback", "layout", "tiers", "citations", "probes", "summary")
+CHECKS = ("parser", "slots", "readback", "families", "layout", "tiers", "citations", "probes",
+          "summary")
 
 
 def problems(catalog: catalogs.Catalog, house: houses.House, kit_dir: Path, manifest: dict,
              records: list[dict], design: dict, log: list[dict],
-             store: natural.Store | None = None) -> tuple[dict[str, list[str]], dict]:
+             store: natural.Store | None = None, with_probes: bool = True
+             ) -> tuple[dict[str, list[str]], dict]:
     """Why the documents of a written kit are not what section 6.6 asks, by check, and
     what was counted.
 
@@ -571,6 +633,11 @@ def problems(catalog: catalogs.Catalog, house: houses.House, kit_dir: Path, mani
     probes     the kit lists the probes of its log by dataset, and every
                visible probe is found in the visible data
     summary    one page that names every decision
+    families   (gen-3b) every decision paragraph comes from a phrasing family of
+               the kit's split
+
+    Without `with_probes`, the documents alone (no data): the check of the probes is
+    left out.
     """
     from specfirst.compile.standard_form import StandardFormError
     from specfirst.gen import present, study
@@ -580,7 +647,7 @@ def problems(catalog: catalogs.Catalog, house: houses.House, kit_dir: Path, mani
     units = tuple(manifest.get("units") or ())
     found: dict[str, list[str]] = {name: [] for name in CHECKS}
     counted = {"decisions": len(records), "recovered": 0, "paragraphs": 0, "filler": 0,
-               "citations": 0, "visible probes": 0}
+               "citations": 0, "visible probes": 0, "families": {}}
     try:
         texts = read_texts(kit_dir)
         record = read_record(kit_dir)
@@ -619,7 +686,7 @@ def problems(catalog: catalogs.Catalog, house: houses.House, kit_dir: Path, mani
     answers = {(a["decision"], a["unit"]): a for a in oracle.get("answers") or []}
     for key, gold in by_key.items():
         if gold["status"] == "stated":
-            ok = parsed_keys.get(key) == home_of(key[0])[0]
+            ok = parsed_keys.get(key) == home_of(*key)[0]
         elif gold["status"] == "default":
             ok = defaults.get(key) == gold["value"] and key not in parsed_keys
         else:
@@ -669,7 +736,7 @@ def problems(catalog: catalogs.Catalog, house: houses.House, kit_dir: Path, mani
                                              "did not read back as stating nothing")
             elif item["kind"] == "decision":
                 key = (item.get("entry"), item.get("unit"))
-                if key not in stated or home_of(key[0])[0] != doc:
+                if key not in stated or home_of(*key)[0] != doc:
                     found["layout"].append(f"{doc}#{item['anchor']}: a paragraph of {key[0]}, "
                                            f"which is not stated in {doc}")
                     continue
@@ -680,13 +747,31 @@ def problems(catalog: catalogs.Catalog, house: houses.House, kit_dir: Path, mani
                 if item.get("source") == "missing":
                     found["readback"].append(f"{doc}#{item['anchor']} ({key[0]}): the store has "
                                              "no accepted text for its statement")
-                for problem in natural.paragraph_problems(catalog, store, by_key[key], body):
-                    kind = "slots" if problem.startswith("slot check") else "readback"
+                    checked = [f"slot check: {problem}" for problem in natural.slot_problems(
+                        body, natural.token_groups(catalog, key[0], key[1],
+                                                   by_key[key]["value"]))]
+                elif "family" in item:  # gen-3b: a rewrite of a template, from a family
+                    counted["families"][item["family"]] = \
+                        counted["families"].get(item["family"], 0) + 1
+                    checked = families.paragraph_problems(catalog, store, by_key[key], body,
+                                                          item["family"], manifest.get("split"))
+                else:  # a kit of gen-3a: a rewrite of the statement
+                    checked = natural.paragraph_problems(catalog, store, by_key[key], body)
+                for problem in checked:
+                    kind = ("slots" if problem.startswith("slot check") else "families"
+                            if problem.startswith("family") else "readback")
                     found[kind].append(f"{doc}#{item['anchor']} ({key[0]}): {problem}")
             else:
                 found["layout"].append(f"{doc}#{item['anchor']}: unknown kind {item['kind']}")
     for key in sorted(stated - set(placed)):
         found["layout"].append(f"{key[0]} ({key[1]}): stated, and no natural paragraph states it")
+    # A kit written in a stand-in says so in kit.yaml, and no other kit does (ADR-049,
+    # decision 4): no exam may count it (review of gen-3b, G8).
+    stand_ins = [family for family in families.TEST_ONLY if counted["families"].get(family)]
+    marked = (manifest.get("documents") or {}).get("test_only")
+    if marked != (stand_ins or None):
+        found["families"].append(f"kit.yaml marks the kit test-only {marked}; its paragraphs "
+                                 f"ask {stand_ins or None}")
     for key, (doc, anchor) in placed.items():
         cited = by_key[key].get("citations") or []
         if len(cited) < 2 or (cited[1]["doc"], cited[1]["anchor"]) != (doc, anchor):
@@ -739,15 +824,16 @@ def problems(catalog: catalogs.Catalog, house: houses.House, kit_dir: Path, mani
     # probes
     lists = {which: sorted({line["probe"] for line in log if line["data"] == which})
              for which in ("visible", "twin")}
-    if manifest.get("probes") != lists:
-        found["probes"].append("kit.yaml does not list the probes of the log by dataset")
-    if not lists["visible"]:
-        found["probes"].append("the kit has no visible probe")
-    _, _, missing = present.coverage(catalog, design, log, study.read_tables(kit_dir, "visible"),
-                                     "visible")
-    found["probes"] += [f"visible data: {problem}" for problem in missing
-                        if problem.startswith("probe ")]
-    counted["visible probes"] = len(lists["visible"])
+    if with_probes:
+        if manifest.get("probes") != lists:
+            found["probes"].append("kit.yaml does not list the probes of the log by dataset")
+        if not lists["visible"]:
+            found["probes"].append("the kit has no visible probe")
+        _, _, missing = present.coverage(catalog, design, log,
+                                         study.read_tables(kit_dir, "visible"), "visible")
+        found["probes"] += [f"visible data: {problem}" for problem in missing
+                            if problem.startswith("probe ")]
+        counted["visible probes"] = len(lists["visible"])
 
     # summary
     try:

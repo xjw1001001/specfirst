@@ -301,6 +301,34 @@ records:
   - {id: i33.compare-check, issue: 33, layer: code, target: a comparison with a reference,
      kind: add a check, status: done, version: open-default@2, adr: ADR-020,
      reason: "names, types and labels of a built dataset against a reference, a label-only difference classified"}
+  # #43 the whole delivered output is compared; #39 a frozen record of each reference
+  - {id: i43.accepted-catalogue, issue: 43, layer: catalog, target: standard/accepted@1/accepted.yaml,
+     kind: add a catalogue, status: done, version: accepted@1, adr: ADR-032,
+     reason: "the closed list of accepted text differences, five entries, with the vocabularies of analysis sets and methods its rules read"}
+  - {id: i43.header-rule, issue: 43, layer: code, target: specfirst.machine.accepted,
+     kind: add a check, status: done, version: accepted@1, adr: ADR-032,
+     reason: "another arm, dose, N or number, another analysis set or method the vocabularies name, and a negation more or less, are never accepted; what a footnote or a population line holds besides the facts read (its numbers, marks, and the words of the lists relation_words and number_words) is compared as it stands, in one sequence in the order of the text (a word no vocabulary or list names is not read; facts, not their roles); titles, column labels, population lines and footnotes get a verdict"}
+  - {id: i43.read-once, issue: 43, layer: code, target: specfirst.machine.accepted (marks_of),
+     kind: read a fact, status: open, adr: ADR-032,
+     reason: "a known gap of accepted@1 (review of issue #43, pass 4): a number said again is read once, where it first stands, so a bound, a sign, a mark or a word of the lists around it where it stands again is not read (pass 5, F28; pass 6, F34); 'Weeks 2 and 4: more than 2 and 4 points' against 'Weeks 2 and 4: 2 and more than 4 points' is accepted (tests/unit/test_accepted.py, test_a_number_said_again_is_read_once_the_known_gap). Every number read where it stands reads it, but takes the accepted footnote 1 of the pilot's Table 14-3.11, where the CSR says a number twice and ours once; a later version may read a number where it stands next to a relation or a sign only"}
+  - {id: i43.and-bound, issue: 43, layer: code, target: specfirst.machine.accepted (marks_of),
+     kind: read a fact, status: open, adr: ADR-032,
+     reason: "a known gap of accepted@1 (review of issue #43, pass 6, F33): a word of relation_words after 'and' is read apart from it, so '4 points and more', a bound, is accepted against '4 points more than at baseline', a difference: they differ only by words the lists lack ('and', 'than', 'at', 'baseline'); tests/unit/test_accepted.py, test_a_word_of_a_relation_after_and_is_read_apart_the_known_gap. A later version may read 'and' before a word of relation_words as 'or' is read (pass 5, F27); in the reviewer's model that moves no verdict of the pilot"}
+  - {id: i43.completeness, issue: 43, layer: code, target: specfirst.machine.csrparse,
+     kind: add a check, status: done, version: accepted@1, adr: ADR-032,
+     reason: "every word of a CSR page stands in exactly one field of its parsed grid"}
+  - {id: i43.arm-map, issue: 43, layer: code, target: the arm map of arm_code_vs_name,
+     kind: read the stated design, status: waits, for: "catalog-4: the design record of kit.yaml (ADR-030)", adr: ADR-032,
+     reason: "a kit check gives the entry no arm map until kit.yaml states the planned arms; the entry then accepts nothing there"}
+  - {id: i39.reference-records, issue: 39, layer: code, target: kit.yaml (references) and specfirst.machine.references,
+     kind: add a check, status: done, version: accepted@1, adr: ADR-032,
+     reason: "a record per reference output, hashes only; a re-pin with a line in the kit's change log; append-only sign-offs by role"}
+  - {id: i39.other-method, issue: 39, layer: code, target: specfirst.machine.csr (method_not_in_registry),
+     kind: add a class, status: done, version: accepted@1, adr: ADR-032,
+     reason: "a reference made by a method the registry has no option for, proved on its own printed counts and counted apart"}
+  - {id: i39.engine-cache, issue: 39, layer: code, target: engines in a content-addressed cache,
+     kind: bind by hash, status: waits, for: the session of issue 39 item 3, adr: ADR-032,
+     reason: "item 3 of the issue is not part of ADR-032"}
   # #35 pending review as data (ADR-029, ADR-030; catalog-4)
   - {id: i35.review-field, issue: 35, layer: schema, target: decision-record.v2.schema.json,
      kind: add a field, status: accepted, version: catalog@4, adr: ADR-029,
@@ -618,3 +646,7 @@ records:
   - {id: i52.keys-before-amendment, issue: 52, layer: code, target: "specfirst.score.rounds (a CLI run of arm R recorded before ADR-038's second amendment)",
      kind: extend a check, status: open, adr: ADR-039,
      reason: "ADR-038, second amendment, item 5: a CLI run of arm R recorded before that amendment has no key_problems and reads as before, so a run whose decisions name a key twice, or a key the task does not ask, is scored on its first record of the key, where an API run is invalid_output (review N2 of read-1e; ADR-039, amendment of read-1e, point 4). No run a round can count today is such a run with a key problem: the runs of round 001 are made by the gate at the checkout's code, so their records hold key_problems, and the stub reader writes each asked key once, from gold; read-2a's kept run of arm R (src/specfirst/harness/kept/) was recorded before the amendment and holds no key_problems, but its out/decisions.jsonl has 23 lines for the 23 keys of its task and outputs.key_problems finds none in it at 8016f2b; the kept probe writes no decisions and has no score. The record is for later rounds over old folders: read the keys of such a record from its out/decisions.jsonl against its task.json (outputs.key_problems), or refuse it, before a round counts it"}
+  # #40 (gen-3b): read-2b's check "person inputs" names no cause when the generator is it (review pass 3 of gen-3b, G13; the base session, 2026-12-12)
+  - {id: i40.person-inputs-cause, issue: 40, layer: code, target: "specfirst.harness.gate2b (person inputs)",
+     kind: extend a check, status: open, adr: ADR-031,
+     reason: "the generator is a condition of the check's result and of nothing it prints: on e79aa35 the log shows the kit's generator, 'the check of the generator on the kit: no problem' and eight plants found, then FAIL person inputs with no line that names the cause; print one, such as 'kit 4 is of generator X, the checkout writes Y'. read owns the fix (d2c2b15 kept the silent condition)"}

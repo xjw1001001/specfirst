@@ -1,0 +1,189 @@
+{
+ "family": "m2",
+ "rules": [
+  "Each item is the template of one statement of a clinical study protocol or statistical analysis plan. Write one paragraph per item: one to three sentences in the voice of such a document.",
+  "Keep every placeholder in curly braces, such as {days} or {output}, exactly once and spelled exactly as given; a script puts the value in its place. {output} names a table, for example 'the demographics table'. A list or a map is put in as written in the example, so write the placeholder where the whole list may stand.",
+  "Keep every number, variable name (such as DM.ARMCD), quoted value and word in capitals of the template exactly as written. Do not write any other number or word in capitals.",
+  "Say the same rule and nothing else: add no rule, no condition, no exception, no example, no value and no reason, and leave nothing of the rule out. Do not mention a standard form, a catalog, a template or a placeholder.",
+  "One line of plain ASCII text: no line breaks, no Markdown, no brackets around a placeholder other than its curly braces, no curly quotes, no dashes other than the ASCII hyphen.",
+  "Move well away from the wording of the template: build the sentence another way (start from another part of the rule, turn a clause into a sentence of its own, active for passive or passive for active), and replace its ordinary words with others of the same meaning. Placeholders may stand in another order than in the template where the meaning allows. The meaning must stay exactly the same."
+ ],
+ "items": [
+  {
+   "key": "0741fc165b19f6ab",
+   "template": "System organ classes and preferred terms are sorted alphabetically.",
+   "slots": []
+  },
+  {
+   "key": "1cad1629d1b4632b",
+   "template": "The safety set holds every subject who received at least one dose of study treatment.",
+   "slots": []
+  },
+  {
+   "key": "1efe42ab10b9c501",
+   "template": "The treatment end date is the latest end date of an exposure record with a dose, or the end-of-study disposition date when no such record has an end date.",
+   "slots": [],
+   "meaning": "The disposition date is the start date of the end-of-study record (decision disp.status.record). It is taken only for a subject with a treatment start."
+  },
+  {
+   "key": "21b675726f2c58e7",
+   "template": "An adverse event is related to study treatment when its causality is one of {values}.",
+   "slots": [
+    {
+     "name": "values",
+     "example": "\"POSSIBLE\", \"PROBABLE\""
+    }
+   ],
+   "meaning": "The causality is the collected value of AEREL, compared exactly."
+  },
+  {
+   "key": "319618b43848b9ec",
+   "template": "Baseline is the last non-missing value at the scheduled visit {visit}.",
+   "slots": [
+    {
+     "name": "visit",
+     "example": "\"BASELINE\""
+    }
+   ],
+   "meaning": "A value dated after the treatment start date is post-baseline, and so is a value on that date at another visit when both its time and the time of the first dose were collected and its time is not earlier."
+  },
+  {
+   "key": "343f577ba94d4340",
+   "template": "Treatment emergence has no end date.",
+   "slots": [],
+   "meaning": "Every event that starts on or after the start of treatment emergence is treatment-emergent, however long after the treatment end date (the on-study reading of the FDA guide)."
+  },
+  {
+   "key": "37bc7d145e4615bc",
+   "template": "The treatment columns of {output} are in the order in which the protocol lists the arms.",
+   "slots": []
+  },
+  {
+   "key": "3a2e10592092e9ba",
+   "template": "Baseline is the last non-missing value on or before the treatment start date.",
+   "slots": [],
+   "meaning": "Dates are compared; times are ignored. A value on the treatment start date may be baseline whatever its time, and is never post-baseline."
+  },
+  {
+   "key": "40baf1791b394606",
+   "template": "The end-of-study record is the disposition event record of the subject with the subcategory {subcategory}.",
+   "slots": [
+    {
+     "name": "subcategory",
+     "example": "\"STUDY PARTICIPATION\""
+    }
+   ],
+   "meaning": "The DS record with DSCAT equal to DISPOSITION EVENT and DSSCAT equal to the named subcategory. Of several such records the last by DSSEQ is taken."
+  },
+  {
+   "key": "4b2d6444026b6b87",
+   "template": "A parameter is analyzed with one time point and one position per visit; vital signs data with records of two time points or two positions of one parameter in one visit are refused.",
+   "slots": [],
+   "meaning": "Baseline, the analysis visits and the end-of-treatment record are taken per parameter. The analysis data set is not built when a subject has, for one parameter in one visit, records of more than one time point (VSTPT) or more than one position (VSPOS); a record without a time point or a position adds none. Several records of one parameter in one visit are otherwise analyzed as bds.window.tiebreak says."
+  },
+  {
+   "key": "4d1a3eade1a6665c",
+   "template": "Continuous rows of the demographics table show n, mean, standard deviation, median, minimum and maximum.",
+   "slots": []
+  },
+  {
+   "key": "508847478607adea",
+   "template": "The randomized set holds every randomized subject with at least one post-baseline value of the vital sign {test}.",
+   "slots": [
+    {
+     "name": "test",
+     "example": "SYSBP"
+    }
+   ],
+   "meaning": "A post-baseline value is a non-missing result dated after the treatment start date. The set is a modified intent-to-treat set (mITT): a predefined part of the randomized set, still written to ITTFL."
+  },
+  {
+   "key": "60e8b7d9c29dd752",
+   "template": "Of several records in one analysis visit, the last one is analyzed.",
+   "slots": []
+  },
+  {
+   "key": "66ced24ebe8d9f3c",
+   "template": "System organ classes and preferred terms are sorted by descending frequency over all arms, and alphabetically on a tie.",
+   "slots": []
+  },
+  {
+   "key": "6c405fa9d8516229",
+   "template": "Records of unscheduled visits compete for baseline and for analysis visits.",
+   "slots": []
+  },
+  {
+   "key": "6d06c335b56f41b2",
+   "template": "A partial adverse event start date with a known month is completed with the first day of that month.",
+   "slots": [],
+   "meaning": "A date with an unknown month is not completed."
+  },
+  {
+   "key": "70ca1083f40518bd",
+   "template": "The adverse event table by system organ class and preferred term counts subjects.",
+   "slots": []
+  },
+  {
+   "key": "797afc14cb8af564",
+   "template": "Displayed numbers in {output} are rounded half to even.",
+   "slots": []
+  },
+  {
+   "key": "7e7cfc6c006fc407",
+   "template": "The efficacy-evaluable set holds every subject of the safety set who attended the visit {visit}.",
+   "slots": [
+    {
+     "name": "visit",
+     "example": "\"WEEK 24\""
+    }
+   ],
+   "meaning": "A subject attended a visit when the subject visits domain (SV) has a record of it."
+  },
+  {
+   "key": "8b3652474b14bf53",
+   "template": "Study day 1 is the treatment start date.",
+   "slots": []
+  },
+  {
+   "key": "a41c9d8183cf6d66",
+   "template": "The end-of-study record is the disposition event record of the subject.",
+   "slots": [],
+   "meaning": "The DS record with DSCAT equal to DISPOSITION EVENT. Of several such records the last by DSSEQ is taken."
+  },
+  {
+   "key": "a7ca87aa229a7862",
+   "template": "Age groups are below 65, 65 to 80 (80 included), and above 80 years.",
+   "slots": [],
+   "meaning": "The groups are labelled <65, 65-80 and >80. An age of exactly 80 is in 65-80."
+  },
+  {
+   "key": "ac6fd32912bf2afd",
+   "template": "Planned treatment is the planned arm of the subject (DM.ARM).",
+   "slots": []
+  },
+  {
+   "key": "ba919980cbfdd2cd",
+   "template": "A partial adverse event start date with a known month is completed with the first day of that month, or with the treatment start date when it falls in that month.",
+   "slots": [],
+   "meaning": "A date with an unknown month is not completed."
+  },
+  {
+   "key": "cf0dabde3a6775d3",
+   "template": "The treatment start date is the earliest start date of any exposure record.",
+   "slots": []
+  },
+  {
+   "key": "f7e6bdb2b827166c",
+   "template": "The analysis set of {output} is the randomized set.",
+   "slots": []
+  }
+ ],
+ "answer": {
+  "items": [
+   {
+    "key": "<key>",
+    "text": "<paragraph with its placeholders>"
+   }
+  ]
+ }
+}

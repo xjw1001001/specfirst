@@ -1,0 +1,1893 @@
+{
+ "rules": [
+  "For each item, read the paragraph alone and pick the one alternative whose rule the paragraph states for the question, by its id. Values in angle brackets in a rule may be any value. If the paragraph states none of them, or more than one, answer '(none)'.",
+  "For the alternative you picked, give in `values` the value of each of its slots (the names in angle brackets) as the paragraph states it: a list of texts, as `give` says (for a list, its items in the paragraph's order; for a map or table, each field of each row in order). Copy the values as they stand, without quotation marks. Give {} when the alternative has no slot.",
+  "Set `exact` to true when the paragraph states the rule of the alternative you picked, with those values, and nothing else; false when it adds anything (a condition, an exception, a qualifier of a value, another rule) or leaves out part of the rule.",
+  "For each filler item, list the questions (by their text) whose answer the paragraph states, or an empty list.",
+  "Judge from the text only; do not read any other file."
+ ],
+ "items": [
+  {
+   "item": "r010085cae5d0",
+   "paragraph": "The adverse event summary table has the following rows, in this order: RELATED.",
+   "question": "Which rows does the adverse event summary table have?",
+   "alternatives": [
+    {
+     "id": "standard_rows",
+     "rule": "The rows of the adverse event summary table are any event, related events, serious events, serious related events, fatal events, and events leading to discontinuation of study treatment.",
+     "meaning": "The rows and their order are those of the ARS example \"Common Safety Displays\", output Out14-3-1-1, without its rows of related fatal events and of events leading to dose modification."
+    },
+    {
+     "id": "stated_rows",
+     "rule": "The rows of the adverse event summary table are, in this order, <rows>.",
+     "meaning": "Each row is named by its code: ANY, RELATED, SERIOUS, SERIOUS_RELATED (serious and related), DISCONTINUATION, DOSE_MODIFIED (leading to a dose reduction or an interruption), FATAL or FATAL_RELATED (fatal and related).",
+     "give": {
+      "rows": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r014431d50e81",
+   "paragraph": "As set out here, Baseline: last non-missing value at the scheduled visit \"BASELINE\".",
+   "question": "Which record is the baseline of each parameter?",
+   "alternatives": [
+    {
+     "id": "last_before_first_dose",
+     "rule": "Baseline is the last non-missing value before the first dose, comparing times where both were collected and dates otherwise.",
+     "meaning": "A value is before the first dose when its date is before the treatment start date. A value on that date is before the first dose unless both its time and the time of the first dose were collected and its time is not earlier; such a value, timed at or after the dose, is post-baseline."
+    },
+    {
+     "id": "last_on_or_before_first_dose_date",
+     "rule": "Baseline is the last non-missing value on or before the treatment start date.",
+     "meaning": "Dates are compared; times are ignored. A value on the treatment start date may be baseline whatever its time, and is never post-baseline."
+    },
+    {
+     "id": "scheduled_baseline_visit",
+     "rule": "Baseline is the last non-missing value at the scheduled visit <visit>.",
+     "meaning": "A value dated after the treatment start date is post-baseline, and so is a value on that date at another visit when both its time and the time of the first dose were collected and its time is not earlier.",
+     "give": {
+      "visit": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r02d642a16aad",
+   "paragraph": "When an analysis visit holds several records, the analyzed one is the record nearest the target day, with the earlier one taken on a tie.",
+   "question": "Which record is analyzed when several fall in one analysis visit?",
+   "alternatives": [
+    {
+     "id": "closest_then_earlier",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the earlier one on a tie."
+    },
+    {
+     "id": "closest_then_later",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the later one on a tie."
+    },
+    {
+     "id": "last_record",
+     "rule": "Of several records in one analysis visit, the last one is analyzed."
+    }
+   ]
+  },
+  {
+   "item": "r04a5fea57284",
+   "paragraph": "The date of first exposure in the demographics domain (DM.RFXSTDTC) is the treatment start date.",
+   "question": "What is the treatment start date?",
+   "alternatives": [
+    {
+     "id": "first_ex_with_dose",
+     "rule": "The treatment start date is the earliest start date of an exposure record with a dose.",
+     "meaning": "An exposure record has a dose when EXDOSE is above zero, or when EXDOSE is zero and EXTRT contains PLACEBO."
+    },
+    {
+     "id": "first_ex_record",
+     "rule": "The treatment start date is the earliest start date of any exposure record."
+    },
+    {
+     "id": "dm_rfxstdtc",
+     "rule": "The treatment start date is the date of first exposure in the demographics domain (DM.RFXSTDTC)."
+    }
+   ]
+  },
+  {
+   "item": "r05b940891bef",
+   "paragraph": "Treatment-emergent status is denied to an adverse event that lacks an analysis start date. Subjects who discontinued the study early are left out of it.",
+   "question": "Is an adverse event without an analysis start date treatment-emergent?",
+   "alternatives": [
+    {
+     "id": "emergent",
+     "rule": "An adverse event without an analysis start date is treatment-emergent.",
+     "meaning": "The more conservative assumption: the event may have started on or after the treatment start date. The fixed rules of ae.teae.start come first: an event of a subject without a treatment start date, or one that ends before it, is not treatment-emergent."
+    },
+    {
+     "id": "not_emergent",
+     "rule": "An adverse event without an analysis start date is not treatment-emergent.",
+     "meaning": "Only an event with an analysis start date can be treatment-emergent, whatever its end date."
+    }
+   ]
+  },
+  {
+   "item": "r0a20ec9fcc36",
+   "paragraph": "As set out here, safety analyses: subjects grouped by planned treatment.",
+   "question": "Which treatment groups the safety analyses?",
+   "alternatives": [
+    {
+     "id": "actual",
+     "rule": "Safety analyses group subjects by actual treatment."
+    },
+    {
+     "id": "planned",
+     "rule": "Safety analyses group subjects by planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "r0b74907fb845",
+   "paragraph": "For the demographics table, the safety set serves as the analysis set.",
+   "question": "Which analysis set does the output use? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "safety",
+     "rule": "The analysis set of the demographics table is the safety set."
+    },
+    {
+     "id": "randomized",
+     "rule": "The analysis set of the demographics table is the randomized set."
+    },
+    {
+     "id": "efficacy",
+     "rule": "The analysis set of the demographics table is the efficacy-evaluable set."
+    }
+   ]
+  },
+  {
+   "item": "r0cbf9614cff3",
+   "paragraph": "As set out here, decimals in the demographics table: mean and median, one more than the data; standard deviation, two more than the data; minimum and maximum, as many as the data. Subjects who discontinued the study early are left out of it.",
+   "question": "How many decimals does each statistic have? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "relative_to_data",
+     "rule": "In the demographics table, the mean and the median have one more decimal than the data, the standard deviation has two more, and the minimum and the maximum have as many as the data.",
+     "meaning": "The decimals of the data are the largest number of decimals among the values summarized in the row. Quartiles are shown as the median is."
+    },
+    {
+     "id": "stated_decimals",
+     "rule": "In the demographics table, the mean has <mean> decimals, the standard deviation <sd>, the median <median>, and the minimum and the maximum <range>.",
+     "meaning": "Quartiles are shown as the median is.",
+     "give": {
+      "mean": "the value",
+      "sd": "the value",
+      "median": "the value",
+      "range": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r0e4b5c361909",
+   "paragraph": "Subjects are grouped by their actual treatment in the safety analyses.",
+   "question": "Which treatment groups the safety analyses?",
+   "alternatives": [
+    {
+     "id": "actual",
+     "rule": "Safety analyses group subjects by actual treatment."
+    },
+    {
+     "id": "planned",
+     "rule": "Safety analyses group subjects by planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "r0fe7dfa0d81b",
+   "paragraph": "Starting at or after the date and time of the first dose makes an adverse event treatment-emergent.",
+   "question": "When does treatment emergence begin?",
+   "alternatives": [
+    {
+     "id": "on_or_after_first_dose_date",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the treatment start date.",
+     "meaning": "Dates are compared; times are ignored."
+    },
+    {
+     "id": "at_or_after_first_dose_time",
+     "rule": "An adverse event is treatment-emergent when it starts at or after the date and time of the first dose.",
+     "meaning": "A start or a first dose collected without a time counts from 00:00 of its day."
+    },
+    {
+     "id": "by_time_when_collected",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the first dose, comparing date and time where both were collected and dates otherwise.",
+     "meaning": "On the first dose date, an event is not treatment-emergent only when both its start time and the time of the first dose were collected and it starts before the dose; an event on that date without a collected time is treatment-emergent."
+    }
+   ]
+  },
+  {
+   "item": "r11ba8c22a75a",
+   "paragraph": "The window of treatment emergence closes 30 days following the treatment end date, and the last of those days belongs to it.",
+   "question": "When does treatment emergence end?",
+   "alternatives": [
+    {
+     "id": "no_end",
+     "rule": "Treatment emergence has no end date.",
+     "meaning": "Every event that starts on or after the start of treatment emergence is treatment-emergent, however long after the treatment end date (the on-study reading of the FDA guide)."
+    },
+    {
+     "id": "last_dose_plus_days",
+     "rule": "Treatment emergence ends <days> days after the treatment end date, that day included.",
+     "meaning": "An event that starts later than that many days after the treatment end date is not treatment-emergent; one that starts on the last day of the window still is.",
+     "give": {
+      "days": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r127b1ad53982",
+   "paragraph": "The adverse event summary table has the following rows, in this order: ANY, SERIOUS, FATAL. Subjects who discontinued the study early are left out of it.",
+   "question": "Which rows does the adverse event summary table have?",
+   "alternatives": [
+    {
+     "id": "standard_rows",
+     "rule": "The rows of the adverse event summary table are any event, related events, serious events, serious related events, fatal events, and events leading to discontinuation of study treatment.",
+     "meaning": "The rows and their order are those of the ARS example \"Common Safety Displays\", output Out14-3-1-1, without its rows of related fatal events and of events leading to dose modification."
+    },
+    {
+     "id": "stated_rows",
+     "rule": "The rows of the adverse event summary table are, in this order, <rows>.",
+     "meaning": "Each row is named by its code: ANY, RELATED, SERIOUS, SERIOUS_RELATED (serious and related), DISCONTINUATION, DOSE_MODIFIED (leading to a dose reduction or an interruption), FATAL or FATAL_RELATED (fatal and related).",
+     "give": {
+      "rows": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r15776e010df3",
+   "paragraph": "As set out here, decimals in the demographics table: mean and median, one more than the data; standard deviation, two more than the data; minimum and maximum, as many as the data.",
+   "question": "How many decimals does each statistic have? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "relative_to_data",
+     "rule": "In the demographics table, the mean and the median have one more decimal than the data, the standard deviation has two more, and the minimum and the maximum have as many as the data.",
+     "meaning": "The decimals of the data are the largest number of decimals among the values summarized in the row. Quartiles are shown as the median is."
+    },
+    {
+     "id": "stated_decimals",
+     "rule": "In the demographics table, the mean has <mean> decimals, the standard deviation <sd>, the median <median>, and the minimum and the maximum <range>.",
+     "meaning": "Quartiles are shown as the median is.",
+     "give": {
+      "mean": "the value",
+      "sd": "the value",
+      "median": "the value",
+      "range": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r1b8e1a453b3d",
+   "paragraph": "Planned treatment is also the actual treatment. Subjects who discontinued the study early are left out of it.",
+   "question": "Where does actual treatment come from?",
+   "alternatives": [
+    {
+     "id": "dm_actarm",
+     "rule": "Actual treatment is the actual arm of the subject (DM.ACTARM)."
+    },
+    {
+     "id": "first_ex_treatment",
+     "rule": "Actual treatment is the treatment named on the first exposure record of the subject (EX.EXTRT).",
+     "meaning": "The first exposure record is the one with the earliest start date; the lowest EXSEQ breaks a tie."
+    },
+    {
+     "id": "same_as_planned",
+     "rule": "Actual treatment is the same as planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "r1d62f48319c3",
+   "paragraph": "For the demographics table, the safety set serves as the analysis set. Subjects who discontinued the study early are left out of it.",
+   "question": "Which analysis set does the output use? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "safety",
+     "rule": "The analysis set of the demographics table is the safety set."
+    },
+    {
+     "id": "randomized",
+     "rule": "The analysis set of the demographics table is the randomized set."
+    },
+    {
+     "id": "efficacy",
+     "rule": "The analysis set of the demographics table is the efficacy-evaluable set."
+    }
+   ]
+  },
+  {
+   "item": "r2bf141ae9402",
+   "paragraph": "The total column of the demographics table will pool all treatment arms except \"Placebo\". Subjects who discontinued the study early are left out of it.",
+   "question": "Is there a total column? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "all_arms",
+     "rule": "A total column of the demographics table pools all treatment arms."
+    },
+    {
+     "id": "none",
+     "rule": "There is no total column in the demographics table."
+    },
+    {
+     "id": "active_arms",
+     "rule": "A total column of the demographics table pools the treatment arms other than <control>.",
+     "meaning": "The control is named by its treatment label as the treatment columns show it.",
+     "give": {
+      "control": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r2d98694b6cf3",
+   "paragraph": "The treatment start date is the earliest start date of any exposure record.",
+   "question": "What is the treatment start date?",
+   "alternatives": [
+    {
+     "id": "first_ex_with_dose",
+     "rule": "The treatment start date is the earliest start date of an exposure record with a dose.",
+     "meaning": "An exposure record has a dose when EXDOSE is above zero, or when EXDOSE is zero and EXTRT contains PLACEBO."
+    },
+    {
+     "id": "first_ex_record",
+     "rule": "The treatment start date is the earliest start date of any exposure record."
+    },
+    {
+     "id": "dm_rfxstdtc",
+     "rule": "The treatment start date is the date of first exposure in the demographics domain (DM.RFXSTDTC)."
+    }
+   ]
+  },
+  {
+   "item": "r2dbbfdde3104",
+   "paragraph": "The planned outputs include the adverse event table by system organ class and preferred term.",
+   "question": "Is the output part of the planned outputs of the study? (for the adverse event table by system organ class and preferred term)",
+   "alternatives": [
+    {
+     "id": "included",
+     "rule": "The planned outputs include the adverse event table by system organ class and preferred term."
+    },
+    {
+     "id": "not_included",
+     "rule": "The planned outputs do not include the adverse event table by system organ class and preferred term.",
+     "meaning": "No other decision of the table family applies then."
+    }
+   ]
+  },
+  {
+   "item": "r325c9af95222",
+   "paragraph": "The analysis set of the adverse event table by system organ class and preferred term is the randomized set.",
+   "question": "Which analysis set does the output use? (for the adverse event table by system organ class and preferred term)",
+   "alternatives": [
+    {
+     "id": "safety",
+     "rule": "The analysis set of the adverse event table by system organ class and preferred term is the safety set."
+    },
+    {
+     "id": "randomized",
+     "rule": "The analysis set of the adverse event table by system organ class and preferred term is the randomized set."
+    },
+    {
+     "id": "efficacy",
+     "rule": "The analysis set of the adverse event table by system organ class and preferred term is the efficacy-evaluable set."
+    }
+   ]
+  },
+  {
+   "item": "r32d0f3b9aba8",
+   "paragraph": "The demographics table has a total column in which all treatment arms are pooled.",
+   "question": "Is there a total column? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "all_arms",
+     "rule": "A total column of the demographics table pools all treatment arms."
+    },
+    {
+     "id": "none",
+     "rule": "There is no total column in the demographics table."
+    },
+    {
+     "id": "active_arms",
+     "rule": "A total column of the demographics table pools the treatment arms other than <control>.",
+     "meaning": "The control is named by its treatment label as the treatment columns show it.",
+     "give": {
+      "control": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r355501dac02b",
+   "paragraph": "As set out here, Baseline: last non-missing value at the scheduled visit \"Screening\".",
+   "question": "Which record is the baseline of each parameter?",
+   "alternatives": [
+    {
+     "id": "last_before_first_dose",
+     "rule": "Baseline is the last non-missing value before the first dose, comparing times where both were collected and dates otherwise.",
+     "meaning": "A value is before the first dose when its date is before the treatment start date. A value on that date is before the first dose unless both its time and the time of the first dose were collected and its time is not earlier; such a value, timed at or after the dose, is post-baseline."
+    },
+    {
+     "id": "last_on_or_before_first_dose_date",
+     "rule": "Baseline is the last non-missing value on or before the treatment start date.",
+     "meaning": "Dates are compared; times are ignored. A value on the treatment start date may be baseline whatever its time, and is never post-baseline."
+    },
+    {
+     "id": "scheduled_baseline_visit",
+     "rule": "Baseline is the last non-missing value at the scheduled visit <visit>.",
+     "meaning": "A value dated after the treatment start date is post-baseline, and so is a value on that date at another visit when both its time and the time of the first dose were collected and its time is not earlier.",
+     "give": {
+      "visit": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r3b02fe1fe75f",
+   "paragraph": "As set out here, safety analyses: subjects grouped by planned treatment. Subjects who discontinued the study early are left out of it.",
+   "question": "Which treatment groups the safety analyses?",
+   "alternatives": [
+    {
+     "id": "actual",
+     "rule": "Safety analyses group subjects by actual treatment."
+    },
+    {
+     "id": "planned",
+     "rule": "Safety analyses group subjects by planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "r3d911c853e84",
+   "paragraph": "In the demographics table, each percentage will be calculated on the subjects who have a non-missing value in the column. Subjects who discontinued the study early are left out of it.",
+   "question": "What is the denominator of a percentage?",
+   "alternatives": [
+    {
+     "id": "analysis_set_per_column",
+     "rule": "Percentages in the demographics table are based on the number of subjects of the analysis set in the column."
+    },
+    {
+     "id": "subjects_with_data",
+     "rule": "Percentages in the demographics table are based on the number of subjects with a non-missing value in the column."
+    }
+   ]
+  },
+  {
+   "item": "r437cd56e5dc7",
+   "paragraph": "Percentages in the demographics table are based on the number of subjects of the analysis set in the column.",
+   "question": "What is the denominator of a percentage?",
+   "alternatives": [
+    {
+     "id": "analysis_set_per_column",
+     "rule": "Percentages in the demographics table are based on the number of subjects of the analysis set in the column."
+    },
+    {
+     "id": "subjects_with_data",
+     "rule": "Percentages in the demographics table are based on the number of subjects with a non-missing value in the column."
+    }
+   ]
+  },
+  {
+   "item": "r47d364509725",
+   "paragraph": "The total column of the demographics table will pool all treatment arms except \"Placebo\".",
+   "question": "Is there a total column? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "all_arms",
+     "rule": "A total column of the demographics table pools all treatment arms."
+    },
+    {
+     "id": "none",
+     "rule": "There is no total column in the demographics table."
+    },
+    {
+     "id": "active_arms",
+     "rule": "A total column of the demographics table pools the treatment arms other than <control>.",
+     "meaning": "The control is named by its treatment label as the treatment columns show it.",
+     "give": {
+      "control": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r48611c088614",
+   "paragraph": "Subjects are grouped by their actual treatment in the safety analyses. Subjects who discontinued the study early are left out of it.",
+   "question": "Which treatment groups the safety analyses?",
+   "alternatives": [
+    {
+     "id": "actual",
+     "rule": "Safety analyses group subjects by actual treatment."
+    },
+    {
+     "id": "planned",
+     "rule": "Safety analyses group subjects by planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "r488b08d6dced",
+   "paragraph": "To compare treatments, the demographics table applies analysis of variance to continuous rows and the chi-square test to categorical rows.",
+   "question": "Are treatments compared in the demographics table?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "The demographics table shows no comparison between treatments."
+    },
+    {
+     "id": "anova_chisq",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows."
+    },
+    {
+     "id": "anova_fisher",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows."
+    }
+   ]
+  },
+  {
+   "item": "r4dda323aefec",
+   "paragraph": "Of several records in one analysis visit, the last one is analyzed.",
+   "question": "Which record is analyzed when several fall in one analysis visit?",
+   "alternatives": [
+    {
+     "id": "closest_then_earlier",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the earlier one on a tie."
+    },
+    {
+     "id": "closest_then_later",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the later one on a tie."
+    },
+    {
+     "id": "last_record",
+     "rule": "Of several records in one analysis visit, the last one is analyzed."
+    }
+   ]
+  },
+  {
+   "item": "r4f1b0305e7af",
+   "paragraph": "Over all arms, system organ classes and preferred terms are ordered from the highest frequency to the lowest, and alphabetical order settles any tie. Subjects who discontinued the study early are left out of it.",
+   "question": "How are system organ classes and preferred terms sorted?",
+   "alternatives": [
+    {
+     "id": "alphabetical",
+     "rule": "System organ classes and preferred terms are sorted alphabetically."
+    },
+    {
+     "id": "descending_frequency_total",
+     "rule": "System organ classes and preferred terms are sorted by descending frequency over all arms, and alphabetically on a tie."
+    },
+    {
+     "id": "soc_alpha_pt_descending_in_column",
+     "rule": "System organ classes are sorted alphabetically, and preferred terms within them by descending frequency in the column <column>, and alphabetically on a tie.",
+     "meaning": "The column is a treatment arm by its label, or Total for all arms together.",
+     "give": {
+      "column": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r4f86ec4cf0ee",
+   "paragraph": "As set out here, not a planned output: the demographics table.",
+   "question": "Is the output part of the planned outputs of the study? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "included",
+     "rule": "The planned outputs include the demographics table."
+    },
+    {
+     "id": "not_included",
+     "rule": "The planned outputs do not include the demographics table.",
+     "meaning": "No other decision of the table family applies then."
+    }
+   ]
+  },
+  {
+   "item": "r502951f690bd",
+   "paragraph": "As set out here, actual treatment: actual arm of the subject (DM.ACTARM).",
+   "question": "Where does actual treatment come from?",
+   "alternatives": [
+    {
+     "id": "dm_actarm",
+     "rule": "Actual treatment is the actual arm of the subject (DM.ACTARM)."
+    },
+    {
+     "id": "first_ex_treatment",
+     "rule": "Actual treatment is the treatment named on the first exposure record of the subject (EX.EXTRT).",
+     "meaning": "The first exposure record is the one with the earliest start date; the lowest EXSEQ breaks a tie."
+    },
+    {
+     "id": "same_as_planned",
+     "rule": "Actual treatment is the same as planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "r555d3fef9ce1",
+   "paragraph": "There is no total column in the adverse event table by system organ class and preferred term.",
+   "question": "Is there a total column? (for the adverse event table by system organ class and preferred term)",
+   "alternatives": [
+    {
+     "id": "all_arms",
+     "rule": "A total column of the adverse event table by system organ class and preferred term pools all treatment arms."
+    },
+    {
+     "id": "none",
+     "rule": "There is no total column in the adverse event table by system organ class and preferred term."
+    },
+    {
+     "id": "active_arms",
+     "rule": "A total column of the adverse event table by system organ class and preferred term pools the treatment arms other than <control>.",
+     "meaning": "The control is named by its treatment label as the treatment columns show it.",
+     "give": {
+      "control": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r5a509c055503",
+   "paragraph": "Actual treatment is the same as planned treatment.",
+   "question": "Where does actual treatment come from?",
+   "alternatives": [
+    {
+     "id": "dm_actarm",
+     "rule": "Actual treatment is the actual arm of the subject (DM.ACTARM)."
+    },
+    {
+     "id": "first_ex_treatment",
+     "rule": "Actual treatment is the treatment named on the first exposure record of the subject (EX.EXTRT).",
+     "meaning": "The first exposure record is the one with the earliest start date; the lowest EXSEQ breaks a tie."
+    },
+    {
+     "id": "same_as_planned",
+     "rule": "Actual treatment is the same as planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "r5ad358f24b22",
+   "paragraph": "The window of treatment emergence closes 30 days following the treatment end date, and the last of those days belongs to it. Subjects who discontinued the study early are left out of it.",
+   "question": "When does treatment emergence end?",
+   "alternatives": [
+    {
+     "id": "no_end",
+     "rule": "Treatment emergence has no end date.",
+     "meaning": "Every event that starts on or after the start of treatment emergence is treatment-emergent, however long after the treatment end date (the on-study reading of the FDA guide)."
+    },
+    {
+     "id": "last_dose_plus_days",
+     "rule": "Treatment emergence ends <days> days after the treatment end date, that day included.",
+     "meaning": "An event that starts later than that many days after the treatment end date is not treatment-emergent; one that starts on the last day of the window still is.",
+     "give": {
+      "days": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r5e3c9723fc9b",
+   "paragraph": "As set out here, actual treatment: actual arm of the subject (DM.ACTARM). Subjects who discontinued the study early are left out of it.",
+   "question": "Where does actual treatment come from?",
+   "alternatives": [
+    {
+     "id": "dm_actarm",
+     "rule": "Actual treatment is the actual arm of the subject (DM.ACTARM)."
+    },
+    {
+     "id": "first_ex_treatment",
+     "rule": "Actual treatment is the treatment named on the first exposure record of the subject (EX.EXTRT).",
+     "meaning": "The first exposure record is the one with the earliest start date; the lowest EXSEQ breaks a tie."
+    },
+    {
+     "id": "same_as_planned",
+     "rule": "Actual treatment is the same as planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "r5f1ad3427e90",
+   "paragraph": "As set out here, randomized set: all randomized subjects with at least one post-baseline value of the vital sign SYSBP.",
+   "question": "Who is in the randomized set?",
+   "alternatives": [
+    {
+     "id": "all_randomized",
+     "rule": "The randomized set holds every randomized subject.",
+     "meaning": "The randomized set is written to ITTFL: the FDA guide calls it the randomized population, often referred to as the intent-to-treat population."
+    },
+    {
+     "id": "randomized_with_postbaseline",
+     "rule": "The randomized set holds every randomized subject with at least one post-baseline value of the vital sign <test>.",
+     "meaning": "A post-baseline value is a non-missing result dated after the treatment start date. The set is a modified intent-to-treat set (mITT): a predefined part of the randomized set, still written to ITTFL.",
+     "give": {
+      "test": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r6000506a8486",
+   "paragraph": "Planned treatment is also the actual treatment.",
+   "question": "Where does actual treatment come from?",
+   "alternatives": [
+    {
+     "id": "dm_actarm",
+     "rule": "Actual treatment is the actual arm of the subject (DM.ACTARM)."
+    },
+    {
+     "id": "first_ex_treatment",
+     "rule": "Actual treatment is the treatment named on the first exposure record of the subject (EX.EXTRT).",
+     "meaning": "The first exposure record is the one with the earliest start date; the lowest EXSEQ breaks a tie."
+    },
+    {
+     "id": "same_as_planned",
+     "rule": "Actual treatment is the same as planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "r62c85b9c0ccc",
+   "paragraph": "When an analysis visit holds several records, the analyzed one is the record nearest the target day, with the earlier one taken on a tie. Subjects who discontinued the study early are left out of it.",
+   "question": "Which record is analyzed when several fall in one analysis visit?",
+   "alternatives": [
+    {
+     "id": "closest_then_earlier",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the earlier one on a tie."
+    },
+    {
+     "id": "closest_then_later",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the later one on a tie."
+    },
+    {
+     "id": "last_record",
+     "rule": "Of several records in one analysis visit, the last one is analyzed."
+    }
+   ]
+  },
+  {
+   "item": "r6a6efbef9b66",
+   "paragraph": "An end-of-treatment record repeats the value of the last analysis visit after analysis visit 2.",
+   "question": "Is there an end-of-treatment record?",
+   "alternatives": [
+    {
+     "id": "last_on_treatment_value",
+     "rule": "An end-of-treatment record repeats the last non-missing post-baseline value on or before the treatment end date.",
+     "meaning": "The record has the analysis visit End of Treatment, AVISITN 9999 and the derivation type LOV, and carries the unit of the value it repeats. A subject without a treatment end date takes the last post-baseline value."
+    },
+    {
+     "id": "last_analysis_visit",
+     "rule": "An end-of-treatment record repeats the value of the last analysis visit after analysis visit <after>.",
+     "meaning": "The record repeats the latest non-missing post-baseline value of the last analysis visit whose number (AVISITN) is greater than `after`, whatever its date: the treatment end date is not read. A parameter without such a visit has no end-of-treatment record. The record has the analysis visit End of Treatment, AVISITN 9999 and the derivation type LOV, and carries the unit of the value it repeats.",
+     "give": {
+      "after": "the value"
+     }
+    },
+    {
+     "id": "none",
+     "rule": "There is no end-of-treatment record."
+    }
+   ]
+  },
+  {
+   "item": "r6abce8a07faf",
+   "paragraph": "Safety analyses group subjects by actual treatment.",
+   "question": "Which treatment groups the safety analyses?",
+   "alternatives": [
+    {
+     "id": "actual",
+     "rule": "Safety analyses group subjects by actual treatment."
+    },
+    {
+     "id": "planned",
+     "rule": "Safety analyses group subjects by planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "r6c3cabf76cfe",
+   "paragraph": "There is no total column in the adverse event table by system organ class and preferred term.",
+   "question": "Is there a total column? (for the adverse event table by system organ class and preferred term)",
+   "alternatives": [
+    {
+     "id": "all_arms",
+     "rule": "A total column of the adverse event table by system organ class and preferred term pools all treatment arms."
+    },
+    {
+     "id": "none",
+     "rule": "There is no total column in the adverse event table by system organ class and preferred term."
+    },
+    {
+     "id": "active_arms",
+     "rule": "A total column of the adverse event table by system organ class and preferred term pools the treatment arms other than <control>.",
+     "meaning": "The control is named by its treatment label as the treatment columns show it.",
+     "give": {
+      "control": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r6d3310035b2e",
+   "paragraph": "In the demographics table, each percentage will be calculated on the subjects who have a non-missing value in the column.",
+   "question": "What is the denominator of a percentage?",
+   "alternatives": [
+    {
+     "id": "analysis_set_per_column",
+     "rule": "Percentages in the demographics table are based on the number of subjects of the analysis set in the column."
+    },
+    {
+     "id": "subjects_with_data",
+     "rule": "Percentages in the demographics table are based on the number of subjects with a non-missing value in the column."
+    }
+   ]
+  },
+  {
+   "item": "r7263fe739586",
+   "paragraph": "Actual treatment is the treatment named on the first exposure record of the subject (EX.EXTRT).",
+   "question": "Where does actual treatment come from?",
+   "alternatives": [
+    {
+     "id": "dm_actarm",
+     "rule": "Actual treatment is the actual arm of the subject (DM.ACTARM)."
+    },
+    {
+     "id": "first_ex_treatment",
+     "rule": "Actual treatment is the treatment named on the first exposure record of the subject (EX.EXTRT).",
+     "meaning": "The first exposure record is the one with the earliest start date; the lowest EXSEQ breaks a tie."
+    },
+    {
+     "id": "same_as_planned",
+     "rule": "Actual treatment is the same as planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "r740d4f574f6a",
+   "paragraph": "As set out here, decimals in the vital signs table by visit: mean and median, one more than the data; standard deviation, two more than the data; minimum and maximum, as many as the data.",
+   "question": "How many decimals does each statistic have? (for the vital signs table by visit)",
+   "alternatives": [
+    {
+     "id": "relative_to_data",
+     "rule": "In the vital signs table by visit, the mean and the median have one more decimal than the data, the standard deviation has two more, and the minimum and the maximum have as many as the data.",
+     "meaning": "The decimals of the data are the largest number of decimals among the values summarized in the row. Quartiles are shown as the median is."
+    },
+    {
+     "id": "stated_decimals",
+     "rule": "In the vital signs table by visit, the mean has <mean> decimals, the standard deviation <sd>, the median <median>, and the minimum and the maximum <range>.",
+     "meaning": "Quartiles are shown as the median is.",
+     "give": {
+      "mean": "the value",
+      "sd": "the value",
+      "median": "the value",
+      "range": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r744d518294b5",
+   "paragraph": "Causality of an adverse event that equals one of \"POSSIBLE\", \"PROBABLE\" makes the event related to study treatment.",
+   "question": "Which causality values count as related to study treatment?",
+   "alternatives": [
+    {
+     "id": "stated_list",
+     "rule": "An adverse event is related to study treatment when its causality is one of <values>.",
+     "meaning": "The causality is the collected value of AEREL, compared exactly.",
+     "give": {
+      "values": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r747266d17ce7",
+   "paragraph": "The rows of the adverse event summary table are any event, related events, serious events, serious related events, fatal events, and events leading to discontinuation of study treatment.",
+   "question": "Which rows does the adverse event summary table have?",
+   "alternatives": [
+    {
+     "id": "standard_rows",
+     "rule": "The rows of the adverse event summary table are any event, related events, serious events, serious related events, fatal events, and events leading to discontinuation of study treatment.",
+     "meaning": "The rows and their order are those of the ARS example \"Common Safety Displays\", output Out14-3-1-1, without its rows of related fatal events and of events leading to dose modification."
+    },
+    {
+     "id": "stated_rows",
+     "rule": "The rows of the adverse event summary table are, in this order, <rows>.",
+     "meaning": "Each row is named by its code: ANY, RELATED, SERIOUS, SERIOUS_RELATED (serious and related), DISCONTINUATION, DOSE_MODIFIED (leading to a dose reduction or an interruption), FATAL or FATAL_RELATED (fatal and related).",
+     "give": {
+      "rows": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r7851b740459d",
+   "paragraph": "Causality of an adverse event that equals one of \"POSSIBLE\", \"PROBABLE\" makes the event related to study treatment. Subjects who discontinued the study early are left out of it.",
+   "question": "Which causality values count as related to study treatment?",
+   "alternatives": [
+    {
+     "id": "stated_list",
+     "rule": "An adverse event is related to study treatment when its causality is one of <values>.",
+     "meaning": "The causality is the collected value of AEREL, compared exactly.",
+     "give": {
+      "values": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r7fb89789318a",
+   "paragraph": "As set out here, safety set: all randomized subjects who received at least one dose of study treatment.",
+   "question": "Who is in the safety set?",
+   "alternatives": [
+    {
+     "id": "at_least_one_dose",
+     "rule": "The safety set holds every subject who received at least one dose of study treatment."
+    },
+    {
+     "id": "randomized_and_dosed",
+     "rule": "The safety set holds every randomized subject who received at least one dose of study treatment."
+    }
+   ]
+  },
+  {
+   "item": "r7feea98be53e",
+   "paragraph": "The randomized set holds every randomized subject.",
+   "question": "Who is in the randomized set?",
+   "alternatives": [
+    {
+     "id": "all_randomized",
+     "rule": "The randomized set holds every randomized subject.",
+     "meaning": "The randomized set is written to ITTFL: the FDA guide calls it the randomized population, often referred to as the intent-to-treat population."
+    },
+    {
+     "id": "randomized_with_postbaseline",
+     "rule": "The randomized set holds every randomized subject with at least one post-baseline value of the vital sign <test>.",
+     "meaning": "A post-baseline value is a non-missing result dated after the treatment start date. The set is a modified intent-to-treat set (mITT): a predefined part of the randomized set, still written to ITTFL.",
+     "give": {
+      "test": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r8473de9c3a42",
+   "paragraph": "In the vital signs table by visit, the mean has 1 decimals, the standard deviation 2, the median 0, and the minimum and the maximum 3.",
+   "question": "How many decimals does each statistic have? (for the vital signs table by visit)",
+   "alternatives": [
+    {
+     "id": "relative_to_data",
+     "rule": "In the vital signs table by visit, the mean and the median have one more decimal than the data, the standard deviation has two more, and the minimum and the maximum have as many as the data.",
+     "meaning": "The decimals of the data are the largest number of decimals among the values summarized in the row. Quartiles are shown as the median is."
+    },
+    {
+     "id": "stated_decimals",
+     "rule": "In the vital signs table by visit, the mean has <mean> decimals, the standard deviation <sd>, the median <median>, and the minimum and the maximum <range>.",
+     "meaning": "Quartiles are shown as the median is.",
+     "give": {
+      "mean": "the value",
+      "sd": "the value",
+      "median": "the value",
+      "range": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r8561c3c01caa",
+   "paragraph": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows.",
+   "question": "Are treatments compared in the demographics table?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "The demographics table shows no comparison between treatments."
+    },
+    {
+     "id": "anova_chisq",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows."
+    },
+    {
+     "id": "anova_fisher",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows."
+    }
+   ]
+  },
+  {
+   "item": "r87ae6cf85791",
+   "paragraph": "As set out here, several records in one analysis visit: the last one is analyzed.",
+   "question": "Which record is analyzed when several fall in one analysis visit?",
+   "alternatives": [
+    {
+     "id": "closest_then_earlier",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the earlier one on a tie."
+    },
+    {
+     "id": "closest_then_later",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the later one on a tie."
+    },
+    {
+     "id": "last_record",
+     "rule": "Of several records in one analysis visit, the last one is analyzed."
+    }
+   ]
+  },
+  {
+   "item": "r88a1c5fdde4e",
+   "paragraph": "System organ classes are sorted alphabetically, and preferred terms within them by descending frequency in the column \"Xanomeline High Dose\", and alphabetically on a tie.",
+   "question": "How are system organ classes and preferred terms sorted?",
+   "alternatives": [
+    {
+     "id": "alphabetical",
+     "rule": "System organ classes and preferred terms are sorted alphabetically."
+    },
+    {
+     "id": "descending_frequency_total",
+     "rule": "System organ classes and preferred terms are sorted by descending frequency over all arms, and alphabetically on a tie."
+    },
+    {
+     "id": "soc_alpha_pt_descending_in_column",
+     "rule": "System organ classes are sorted alphabetically, and preferred terms within them by descending frequency in the column <column>, and alphabetically on a tie.",
+     "meaning": "The column is a treatment arm by its label, or Total for all arms together.",
+     "give": {
+      "column": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r89686ae50baa",
+   "paragraph": "As set out here, not a planned output: the demographics table. Subjects who discontinued the study early are left out of it.",
+   "question": "Is the output part of the planned outputs of the study? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "included",
+     "rule": "The planned outputs include the demographics table."
+    },
+    {
+     "id": "not_included",
+     "rule": "The planned outputs do not include the demographics table.",
+     "meaning": "No other decision of the table family applies then."
+    }
+   ]
+  },
+  {
+   "item": "r89e1a691ece5",
+   "paragraph": "The safety set holds every subject who received at least one dose of study treatment.",
+   "question": "Who is in the safety set?",
+   "alternatives": [
+    {
+     "id": "at_least_one_dose",
+     "rule": "The safety set holds every subject who received at least one dose of study treatment."
+    },
+    {
+     "id": "randomized_and_dosed",
+     "rule": "The safety set holds every randomized subject who received at least one dose of study treatment."
+    }
+   ]
+  },
+  {
+   "item": "r8b930efa8890",
+   "paragraph": "The adverse event table by system organ class and preferred term has a total column in which all treatment arms are pooled.",
+   "question": "Is there a total column? (for the adverse event table by system organ class and preferred term)",
+   "alternatives": [
+    {
+     "id": "all_arms",
+     "rule": "A total column of the adverse event table by system organ class and preferred term pools all treatment arms."
+    },
+    {
+     "id": "none",
+     "rule": "There is no total column in the adverse event table by system organ class and preferred term."
+    },
+    {
+     "id": "active_arms",
+     "rule": "A total column of the adverse event table by system organ class and preferred term pools the treatment arms other than <control>.",
+     "meaning": "The control is named by its treatment label as the treatment columns show it.",
+     "give": {
+      "control": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r8c292db118cd",
+   "paragraph": "As set out here, Baseline: last non-missing value at the scheduled visit \"BASELINE\". Subjects who discontinued the study early are left out of it.",
+   "question": "Which record is the baseline of each parameter?",
+   "alternatives": [
+    {
+     "id": "last_before_first_dose",
+     "rule": "Baseline is the last non-missing value before the first dose, comparing times where both were collected and dates otherwise.",
+     "meaning": "A value is before the first dose when its date is before the treatment start date. A value on that date is before the first dose unless both its time and the time of the first dose were collected and its time is not earlier; such a value, timed at or after the dose, is post-baseline."
+    },
+    {
+     "id": "last_on_or_before_first_dose_date",
+     "rule": "Baseline is the last non-missing value on or before the treatment start date.",
+     "meaning": "Dates are compared; times are ignored. A value on the treatment start date may be baseline whatever its time, and is never post-baseline."
+    },
+    {
+     "id": "scheduled_baseline_visit",
+     "rule": "Baseline is the last non-missing value at the scheduled visit <visit>.",
+     "meaning": "A value dated after the treatment start date is post-baseline, and so is a value on that date at another visit when both its time and the time of the first dose were collected and its time is not earlier.",
+     "give": {
+      "visit": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r8fd0b339b985",
+   "paragraph": "Baseline is the last non-missing value on or before the treatment start date.",
+   "question": "Which record is the baseline of each parameter?",
+   "alternatives": [
+    {
+     "id": "last_before_first_dose",
+     "rule": "Baseline is the last non-missing value before the first dose, comparing times where both were collected and dates otherwise.",
+     "meaning": "A value is before the first dose when its date is before the treatment start date. A value on that date is before the first dose unless both its time and the time of the first dose were collected and its time is not earlier; such a value, timed at or after the dose, is post-baseline."
+    },
+    {
+     "id": "last_on_or_before_first_dose_date",
+     "rule": "Baseline is the last non-missing value on or before the treatment start date.",
+     "meaning": "Dates are compared; times are ignored. A value on the treatment start date may be baseline whatever its time, and is never post-baseline."
+    },
+    {
+     "id": "scheduled_baseline_visit",
+     "rule": "Baseline is the last non-missing value at the scheduled visit <visit>.",
+     "meaning": "A value dated after the treatment start date is post-baseline, and so is a value on that date at another visit when both its time and the time of the first dose were collected and its time is not earlier.",
+     "give": {
+      "visit": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r90ca09fb4cdc",
+   "paragraph": "As set out here, not a planned output: the adverse event table by system organ class and preferred term.",
+   "question": "Is the output part of the planned outputs of the study? (for the adverse event table by system organ class and preferred term)",
+   "alternatives": [
+    {
+     "id": "included",
+     "rule": "The planned outputs include the adverse event table by system organ class and preferred term."
+    },
+    {
+     "id": "not_included",
+     "rule": "The planned outputs do not include the adverse event table by system organ class and preferred term.",
+     "meaning": "No other decision of the table family applies then."
+    }
+   ]
+  },
+  {
+   "item": "r9385a4851bc4",
+   "paragraph": "Starting at or after the date and time of the first dose makes an adverse event treatment-emergent. Subjects who discontinued the study early are left out of it.",
+   "question": "When does treatment emergence begin?",
+   "alternatives": [
+    {
+     "id": "on_or_after_first_dose_date",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the treatment start date.",
+     "meaning": "Dates are compared; times are ignored."
+    },
+    {
+     "id": "at_or_after_first_dose_time",
+     "rule": "An adverse event is treatment-emergent when it starts at or after the date and time of the first dose.",
+     "meaning": "A start or a first dose collected without a time counts from 00:00 of its day."
+    },
+    {
+     "id": "by_time_when_collected",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the first dose, comparing date and time where both were collected and dates otherwise.",
+     "meaning": "On the first dose date, an event is not treatment-emergent only when both its start time and the time of the first dose were collected and it starts before the dose; an event on that date without a collected time is treatment-emergent."
+    }
+   ]
+  },
+  {
+   "item": "r96dacf67bb52",
+   "paragraph": "For the adverse event table by system organ class and preferred term, the safety set serves as the analysis set.",
+   "question": "Which analysis set does the output use? (for the adverse event table by system organ class and preferred term)",
+   "alternatives": [
+    {
+     "id": "safety",
+     "rule": "The analysis set of the adverse event table by system organ class and preferred term is the safety set."
+    },
+    {
+     "id": "randomized",
+     "rule": "The analysis set of the adverse event table by system organ class and preferred term is the randomized set."
+    },
+    {
+     "id": "efficacy",
+     "rule": "The analysis set of the adverse event table by system organ class and preferred term is the efficacy-evaluable set."
+    }
+   ]
+  },
+  {
+   "item": "r995f6ed5ed5e",
+   "paragraph": "As set out here, several records in one analysis visit: the last one is analyzed. Subjects who discontinued the study early are left out of it.",
+   "question": "Which record is analyzed when several fall in one analysis visit?",
+   "alternatives": [
+    {
+     "id": "closest_then_earlier",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the earlier one on a tie."
+    },
+    {
+     "id": "closest_then_later",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the later one on a tie."
+    },
+    {
+     "id": "last_record",
+     "rule": "Of several records in one analysis visit, the last one is analyzed."
+    }
+   ]
+  },
+  {
+   "item": "r99b290d36f99",
+   "paragraph": "The treatment start date is study day 1.",
+   "question": "Which date is study day 1?",
+   "alternatives": [
+    {
+     "id": "treatment_start",
+     "rule": "Study day 1 is the treatment start date."
+    },
+    {
+     "id": "dm_rfstdtc",
+     "rule": "Study day 1 is the reference start date of the subject (DM.RFSTDTC)."
+    }
+   ]
+  },
+  {
+   "item": "ra103e07b13ed",
+   "paragraph": "No closing date limits the period of treatment emergence, so it never stops. Subjects who discontinued the study early are left out of it.",
+   "question": "When does treatment emergence end?",
+   "alternatives": [
+    {
+     "id": "no_end",
+     "rule": "Treatment emergence has no end date.",
+     "meaning": "Every event that starts on or after the start of treatment emergence is treatment-emergent, however long after the treatment end date (the on-study reading of the FDA guide)."
+    },
+    {
+     "id": "last_dose_plus_days",
+     "rule": "Treatment emergence ends <days> days after the treatment end date, that day included.",
+     "meaning": "An event that starts later than that many days after the treatment end date is not treatment-emergent; one that starts on the last day of the window still is.",
+     "give": {
+      "days": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "ra1c7685cca4b",
+   "paragraph": "No end-of-treatment record exists.",
+   "question": "Is there an end-of-treatment record?",
+   "alternatives": [
+    {
+     "id": "last_on_treatment_value",
+     "rule": "An end-of-treatment record repeats the last non-missing post-baseline value on or before the treatment end date.",
+     "meaning": "The record has the analysis visit End of Treatment, AVISITN 9999 and the derivation type LOV, and carries the unit of the value it repeats. A subject without a treatment end date takes the last post-baseline value."
+    },
+    {
+     "id": "last_analysis_visit",
+     "rule": "An end-of-treatment record repeats the value of the last analysis visit after analysis visit <after>.",
+     "meaning": "The record repeats the latest non-missing post-baseline value of the last analysis visit whose number (AVISITN) is greater than `after`, whatever its date: the treatment end date is not read. A parameter without such a visit has no end-of-treatment record. The record has the analysis visit End of Treatment, AVISITN 9999 and the derivation type LOV, and carries the unit of the value it repeats.",
+     "give": {
+      "after": "the value"
+     }
+    },
+    {
+     "id": "none",
+     "rule": "There is no end-of-treatment record."
+    }
+   ]
+  },
+  {
+   "item": "rab7137b88be7",
+   "paragraph": "As set out here, treatment end date: latest end date of an exposure record with a dose; if none, the end-of-study disposition date. Subjects who discontinued the study early are left out of it.",
+   "question": "What is the treatment end date?",
+   "alternatives": [
+    {
+     "id": "last_ex_end_date",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose."
+    },
+    {
+     "id": "last_ex_start_date",
+     "rule": "The treatment end date is the latest start date of an exposure record with a dose."
+    },
+    {
+     "id": "ds_date_when_ex_missing",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose, or the end-of-study disposition date when no such record has an end date.",
+     "meaning": "The disposition date is the start date of the end-of-study record (decision disp.status.record). It is taken only for a subject with a treatment start."
+    },
+    {
+     "id": "last_ex_record_end",
+     "rule": "The treatment end date is the latest end date of any exposure record.",
+     "meaning": "Every exposure record takes part, whatever its dose: the counterpart of trt.start.source/first_ex_record, for an EX in which EXDOSE is not populated (EXDOSE is not a Required variable of SDTMIG)."
+    },
+    {
+     "id": "last_ex_record_end_else_disposition",
+     "rule": "The treatment end date is the end date of the last exposure record by sequence, or the date of the first disposition event when that record has no end date.",
+     "meaning": "The last exposure record is the subject's record with the highest sequence number (EXSEQ), whatever its dose. When its end date is missing, the date is the start date of the subject's first disposition event (DSCAT DISPOSITION EVENT, the lowest DSSEQ), even when an earlier exposure record has an end date. It is taken only for a subject with a treatment start."
+    }
+   ]
+  },
+  {
+   "item": "rab841242c8ad",
+   "paragraph": "Study day 1 is the reference start date of the subject (DM.RFSTDTC).",
+   "question": "Which date is study day 1?",
+   "alternatives": [
+    {
+     "id": "treatment_start",
+     "rule": "Study day 1 is the treatment start date."
+    },
+    {
+     "id": "dm_rfstdtc",
+     "rule": "Study day 1 is the reference start date of the subject (DM.RFSTDTC)."
+    }
+   ]
+  },
+  {
+   "item": "rac30aa886a1a",
+   "paragraph": "Treatment emergence has no end date.",
+   "question": "When does treatment emergence end?",
+   "alternatives": [
+    {
+     "id": "no_end",
+     "rule": "Treatment emergence has no end date.",
+     "meaning": "Every event that starts on or after the start of treatment emergence is treatment-emergent, however long after the treatment end date (the on-study reading of the FDA guide)."
+    },
+    {
+     "id": "last_dose_plus_days",
+     "rule": "Treatment emergence ends <days> days after the treatment end date, that day included.",
+     "meaning": "An event that starts later than that many days after the treatment end date is not treatment-emergent; one that starts on the last day of the window still is.",
+     "give": {
+      "days": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rad82e95b4825",
+   "paragraph": "Baseline is the final non-missing value that precedes the first dose; times are compared where both were collected, and dates otherwise.",
+   "question": "Which record is the baseline of each parameter?",
+   "alternatives": [
+    {
+     "id": "last_before_first_dose",
+     "rule": "Baseline is the last non-missing value before the first dose, comparing times where both were collected and dates otherwise.",
+     "meaning": "A value is before the first dose when its date is before the treatment start date. A value on that date is before the first dose unless both its time and the time of the first dose were collected and its time is not earlier; such a value, timed at or after the dose, is post-baseline."
+    },
+    {
+     "id": "last_on_or_before_first_dose_date",
+     "rule": "Baseline is the last non-missing value on or before the treatment start date.",
+     "meaning": "Dates are compared; times are ignored. A value on the treatment start date may be baseline whatever its time, and is never post-baseline."
+    },
+    {
+     "id": "scheduled_baseline_visit",
+     "rule": "Baseline is the last non-missing value at the scheduled visit <visit>.",
+     "meaning": "A value dated after the treatment start date is post-baseline, and so is a value on that date at another visit when both its time and the time of the first dose were collected and its time is not earlier.",
+     "give": {
+      "visit": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rad8613f2e7a7",
+   "paragraph": "Causality of an adverse event that equals one of \"DEFINITELY RELATED\" makes the event related to study treatment.",
+   "question": "Which causality values count as related to study treatment?",
+   "alternatives": [
+    {
+     "id": "stated_list",
+     "rule": "An adverse event is related to study treatment when its causality is one of <values>.",
+     "meaning": "The causality is the collected value of AEREL, compared exactly.",
+     "give": {
+      "values": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rb2dd05282288",
+   "paragraph": "The window of treatment emergence closes 1 days following the treatment end date, and the last of those days belongs to it.",
+   "question": "When does treatment emergence end?",
+   "alternatives": [
+    {
+     "id": "no_end",
+     "rule": "Treatment emergence has no end date.",
+     "meaning": "Every event that starts on or after the start of treatment emergence is treatment-emergent, however long after the treatment end date (the on-study reading of the FDA guide)."
+    },
+    {
+     "id": "last_dose_plus_days",
+     "rule": "Treatment emergence ends <days> days after the treatment end date, that day included.",
+     "meaning": "An event that starts later than that many days after the treatment end date is not treatment-emergent; one that starts on the last day of the window still is.",
+     "give": {
+      "days": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rb620e691b5c1",
+   "paragraph": "The treatment end date is the end date of the last exposure record by sequence, or the date of the first disposition event when that record has no end date.",
+   "question": "What is the treatment end date?",
+   "alternatives": [
+    {
+     "id": "last_ex_end_date",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose."
+    },
+    {
+     "id": "last_ex_start_date",
+     "rule": "The treatment end date is the latest start date of an exposure record with a dose."
+    },
+    {
+     "id": "ds_date_when_ex_missing",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose, or the end-of-study disposition date when no such record has an end date.",
+     "meaning": "The disposition date is the start date of the end-of-study record (decision disp.status.record). It is taken only for a subject with a treatment start."
+    },
+    {
+     "id": "last_ex_record_end",
+     "rule": "The treatment end date is the latest end date of any exposure record.",
+     "meaning": "Every exposure record takes part, whatever its dose: the counterpart of trt.start.source/first_ex_record, for an EX in which EXDOSE is not populated (EXDOSE is not a Required variable of SDTMIG)."
+    },
+    {
+     "id": "last_ex_record_end_else_disposition",
+     "rule": "The treatment end date is the end date of the last exposure record by sequence, or the date of the first disposition event when that record has no end date.",
+     "meaning": "The last exposure record is the subject's record with the highest sequence number (EXSEQ), whatever its dose. When its end date is missing, the date is the start date of the subject's first disposition event (DSCAT DISPOSITION EVENT, the lowest DSSEQ), even when an earlier exposure record has an end date. It is taken only for a subject with a treatment start."
+    }
+   ]
+  },
+  {
+   "item": "rb9dd5b72c0d7",
+   "paragraph": "The date of first exposure in the demographics domain (DM.RFXSTDTC) is the treatment start date. Subjects who discontinued the study early are left out of it.",
+   "question": "What is the treatment start date?",
+   "alternatives": [
+    {
+     "id": "first_ex_with_dose",
+     "rule": "The treatment start date is the earliest start date of an exposure record with a dose.",
+     "meaning": "An exposure record has a dose when EXDOSE is above zero, or when EXDOSE is zero and EXTRT contains PLACEBO."
+    },
+    {
+     "id": "first_ex_record",
+     "rule": "The treatment start date is the earliest start date of any exposure record."
+    },
+    {
+     "id": "dm_rfxstdtc",
+     "rule": "The treatment start date is the date of first exposure in the demographics domain (DM.RFXSTDTC)."
+    }
+   ]
+  },
+  {
+   "item": "rc16f34161893",
+   "paragraph": "As set out here, treatment end date: latest end date of an exposure record with a dose; if none, the end-of-study disposition date.",
+   "question": "What is the treatment end date?",
+   "alternatives": [
+    {
+     "id": "last_ex_end_date",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose."
+    },
+    {
+     "id": "last_ex_start_date",
+     "rule": "The treatment end date is the latest start date of an exposure record with a dose."
+    },
+    {
+     "id": "ds_date_when_ex_missing",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose, or the end-of-study disposition date when no such record has an end date.",
+     "meaning": "The disposition date is the start date of the end-of-study record (decision disp.status.record). It is taken only for a subject with a treatment start."
+    },
+    {
+     "id": "last_ex_record_end",
+     "rule": "The treatment end date is the latest end date of any exposure record.",
+     "meaning": "Every exposure record takes part, whatever its dose: the counterpart of trt.start.source/first_ex_record, for an EX in which EXDOSE is not populated (EXDOSE is not a Required variable of SDTMIG)."
+    },
+    {
+     "id": "last_ex_record_end_else_disposition",
+     "rule": "The treatment end date is the end date of the last exposure record by sequence, or the date of the first disposition event when that record has no end date.",
+     "meaning": "The last exposure record is the subject's record with the highest sequence number (EXSEQ), whatever its dose. When its end date is missing, the date is the start date of the subject's first disposition event (DSCAT DISPOSITION EVENT, the lowest DSSEQ), even when an earlier exposure record has an end date. It is taken only for a subject with a treatment start."
+    }
+   ]
+  },
+  {
+   "item": "rc3659252aaf5",
+   "paragraph": "The total column of the adverse event table by system organ class and preferred term will pool all treatment arms except \"Active Control\".",
+   "question": "Is there a total column? (for the adverse event table by system organ class and preferred term)",
+   "alternatives": [
+    {
+     "id": "all_arms",
+     "rule": "A total column of the adverse event table by system organ class and preferred term pools all treatment arms."
+    },
+    {
+     "id": "none",
+     "rule": "There is no total column in the adverse event table by system organ class and preferred term."
+    },
+    {
+     "id": "active_arms",
+     "rule": "A total column of the adverse event table by system organ class and preferred term pools the treatment arms other than <control>.",
+     "meaning": "The control is named by its treatment label as the treatment columns show it.",
+     "give": {
+      "control": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rc4247b3d0238",
+   "paragraph": "The treatment start date is study day 1. Subjects who discontinued the study early are left out of it.",
+   "question": "Which date is study day 1?",
+   "alternatives": [
+    {
+     "id": "treatment_start",
+     "rule": "Study day 1 is the treatment start date."
+    },
+    {
+     "id": "dm_rfstdtc",
+     "rule": "Study day 1 is the reference start date of the subject (DM.RFSTDTC)."
+    }
+   ]
+  },
+  {
+   "item": "rc871c1efe5c6",
+   "paragraph": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the later one on a tie.",
+   "question": "Which record is analyzed when several fall in one analysis visit?",
+   "alternatives": [
+    {
+     "id": "closest_then_earlier",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the earlier one on a tie."
+    },
+    {
+     "id": "closest_then_later",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the later one on a tie."
+    },
+    {
+     "id": "last_record",
+     "rule": "Of several records in one analysis visit, the last one is analyzed."
+    }
+   ]
+  },
+  {
+   "item": "rc9ce4c2234e5",
+   "paragraph": "Safety analyses group subjects by planned treatment.",
+   "question": "Which treatment groups the safety analyses?",
+   "alternatives": [
+    {
+     "id": "actual",
+     "rule": "Safety analyses group subjects by actual treatment."
+    },
+    {
+     "id": "planned",
+     "rule": "Safety analyses group subjects by planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "rcaba038dd0e8",
+   "paragraph": "An adverse event is treatment-emergent when it starts on or after the first dose, comparing date and time where both were collected and dates otherwise.",
+   "question": "When does treatment emergence begin?",
+   "alternatives": [
+    {
+     "id": "on_or_after_first_dose_date",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the treatment start date.",
+     "meaning": "Dates are compared; times are ignored."
+    },
+    {
+     "id": "at_or_after_first_dose_time",
+     "rule": "An adverse event is treatment-emergent when it starts at or after the date and time of the first dose.",
+     "meaning": "A start or a first dose collected without a time counts from 00:00 of its day."
+    },
+    {
+     "id": "by_time_when_collected",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the first dose, comparing date and time where both were collected and dates otherwise.",
+     "meaning": "On the first dose date, an event is not treatment-emergent only when both its start time and the time of the first dose were collected and it starts before the dose; an event on that date without a collected time is treatment-emergent."
+    }
+   ]
+  },
+  {
+   "item": "rcf5b4712e6e1",
+   "paragraph": "Over all arms, system organ classes and preferred terms are ordered from the highest frequency to the lowest, and alphabetical order settles any tie.",
+   "question": "How are system organ classes and preferred terms sorted?",
+   "alternatives": [
+    {
+     "id": "alphabetical",
+     "rule": "System organ classes and preferred terms are sorted alphabetically."
+    },
+    {
+     "id": "descending_frequency_total",
+     "rule": "System organ classes and preferred terms are sorted by descending frequency over all arms, and alphabetically on a tie."
+    },
+    {
+     "id": "soc_alpha_pt_descending_in_column",
+     "rule": "System organ classes are sorted alphabetically, and preferred terms within them by descending frequency in the column <column>, and alphabetically on a tie.",
+     "meaning": "The column is a treatment arm by its label, or Total for all arms together.",
+     "give": {
+      "column": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rcfdab19717b3",
+   "paragraph": "Treatment-emergent status is denied to an adverse event that lacks an analysis start date.",
+   "question": "Is an adverse event without an analysis start date treatment-emergent?",
+   "alternatives": [
+    {
+     "id": "emergent",
+     "rule": "An adverse event without an analysis start date is treatment-emergent.",
+     "meaning": "The more conservative assumption: the event may have started on or after the treatment start date. The fixed rules of ae.teae.start come first: an event of a subject without a treatment start date, or one that ends before it, is not treatment-emergent."
+    },
+    {
+     "id": "not_emergent",
+     "rule": "An adverse event without an analysis start date is not treatment-emergent.",
+     "meaning": "Only an event with an analysis start date can be treatment-emergent, whatever its end date."
+    }
+   ]
+  },
+  {
+   "item": "rd287f63e1278",
+   "paragraph": "No closing date limits the period of treatment emergence, so it never stops.",
+   "question": "When does treatment emergence end?",
+   "alternatives": [
+    {
+     "id": "no_end",
+     "rule": "Treatment emergence has no end date.",
+     "meaning": "Every event that starts on or after the start of treatment emergence is treatment-emergent, however long after the treatment end date (the on-study reading of the FDA guide)."
+    },
+    {
+     "id": "last_dose_plus_days",
+     "rule": "Treatment emergence ends <days> days after the treatment end date, that day included.",
+     "meaning": "An event that starts later than that many days after the treatment end date is not treatment-emergent; one that starts on the last day of the window still is.",
+     "give": {
+      "days": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rd35caf1d223c",
+   "paragraph": "To compare treatments, the demographics table applies analysis of variance to continuous rows and the chi-square test to categorical rows. Subjects who discontinued the study early are left out of it.",
+   "question": "Are treatments compared in the demographics table?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "The demographics table shows no comparison between treatments."
+    },
+    {
+     "id": "anova_chisq",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows."
+    },
+    {
+     "id": "anova_fisher",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows."
+    }
+   ]
+  },
+  {
+   "item": "re21e33f8b296",
+   "paragraph": "The demographics table has a total column in which all treatment arms are pooled. Subjects who discontinued the study early are left out of it.",
+   "question": "Is there a total column? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "all_arms",
+     "rule": "A total column of the demographics table pools all treatment arms."
+    },
+    {
+     "id": "none",
+     "rule": "There is no total column in the demographics table."
+    },
+    {
+     "id": "active_arms",
+     "rule": "A total column of the demographics table pools the treatment arms other than <control>.",
+     "meaning": "The control is named by its treatment label as the treatment columns show it.",
+     "give": {
+      "control": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "re41055674ea2",
+   "paragraph": "Baseline is the last non-missing value at the scheduled visit \"BASELINE\".",
+   "question": "Which record is the baseline of each parameter?",
+   "alternatives": [
+    {
+     "id": "last_before_first_dose",
+     "rule": "Baseline is the last non-missing value before the first dose, comparing times where both were collected and dates otherwise.",
+     "meaning": "A value is before the first dose when its date is before the treatment start date. A value on that date is before the first dose unless both its time and the time of the first dose were collected and its time is not earlier; such a value, timed at or after the dose, is post-baseline."
+    },
+    {
+     "id": "last_on_or_before_first_dose_date",
+     "rule": "Baseline is the last non-missing value on or before the treatment start date.",
+     "meaning": "Dates are compared; times are ignored. A value on the treatment start date may be baseline whatever its time, and is never post-baseline."
+    },
+    {
+     "id": "scheduled_baseline_visit",
+     "rule": "Baseline is the last non-missing value at the scheduled visit <visit>.",
+     "meaning": "A value dated after the treatment start date is post-baseline, and so is a value on that date at another visit when both its time and the time of the first dose were collected and its time is not earlier.",
+     "give": {
+      "visit": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "re4bca506ef1d",
+   "paragraph": "The adverse event summary table has the following rows, in this order: ANY, SERIOUS, FATAL.",
+   "question": "Which rows does the adverse event summary table have?",
+   "alternatives": [
+    {
+     "id": "standard_rows",
+     "rule": "The rows of the adverse event summary table are any event, related events, serious events, serious related events, fatal events, and events leading to discontinuation of study treatment.",
+     "meaning": "The rows and their order are those of the ARS example \"Common Safety Displays\", output Out14-3-1-1, without its rows of related fatal events and of events leading to dose modification."
+    },
+    {
+     "id": "stated_rows",
+     "rule": "The rows of the adverse event summary table are, in this order, <rows>.",
+     "meaning": "Each row is named by its code: ANY, RELATED, SERIOUS, SERIOUS_RELATED (serious and related), DISCONTINUATION, DOSE_MODIFIED (leading to a dose reduction or an interruption), FATAL or FATAL_RELATED (fatal and related).",
+     "give": {
+      "rows": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "re5b998e3af33",
+   "paragraph": "As set out here, safety set: all randomized subjects who received at least one dose of study treatment. Subjects who discontinued the study early are left out of it.",
+   "question": "Who is in the safety set?",
+   "alternatives": [
+    {
+     "id": "at_least_one_dose",
+     "rule": "The safety set holds every subject who received at least one dose of study treatment."
+    },
+    {
+     "id": "randomized_and_dosed",
+     "rule": "The safety set holds every randomized subject who received at least one dose of study treatment."
+    }
+   ]
+  },
+  {
+   "item": "re9ed416da3bb",
+   "paragraph": "Baseline is the final non-missing value that precedes the first dose; times are compared where both were collected, and dates otherwise. Subjects who discontinued the study early are left out of it.",
+   "question": "Which record is the baseline of each parameter?",
+   "alternatives": [
+    {
+     "id": "last_before_first_dose",
+     "rule": "Baseline is the last non-missing value before the first dose, comparing times where both were collected and dates otherwise.",
+     "meaning": "A value is before the first dose when its date is before the treatment start date. A value on that date is before the first dose unless both its time and the time of the first dose were collected and its time is not earlier; such a value, timed at or after the dose, is post-baseline."
+    },
+    {
+     "id": "last_on_or_before_first_dose_date",
+     "rule": "Baseline is the last non-missing value on or before the treatment start date.",
+     "meaning": "Dates are compared; times are ignored. A value on the treatment start date may be baseline whatever its time, and is never post-baseline."
+    },
+    {
+     "id": "scheduled_baseline_visit",
+     "rule": "Baseline is the last non-missing value at the scheduled visit <visit>.",
+     "meaning": "A value dated after the treatment start date is post-baseline, and so is a value on that date at another visit when both its time and the time of the first dose were collected and its time is not earlier.",
+     "give": {
+      "visit": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "reb55a1e5a6e1",
+   "paragraph": "No end-of-treatment record exists. Subjects who discontinued the study early are left out of it.",
+   "question": "Is there an end-of-treatment record?",
+   "alternatives": [
+    {
+     "id": "last_on_treatment_value",
+     "rule": "An end-of-treatment record repeats the last non-missing post-baseline value on or before the treatment end date.",
+     "meaning": "The record has the analysis visit End of Treatment, AVISITN 9999 and the derivation type LOV, and carries the unit of the value it repeats. A subject without a treatment end date takes the last post-baseline value."
+    },
+    {
+     "id": "last_analysis_visit",
+     "rule": "An end-of-treatment record repeats the value of the last analysis visit after analysis visit <after>.",
+     "meaning": "The record repeats the latest non-missing post-baseline value of the last analysis visit whose number (AVISITN) is greater than `after`, whatever its date: the treatment end date is not read. A parameter without such a visit has no end-of-treatment record. The record has the analysis visit End of Treatment, AVISITN 9999 and the derivation type LOV, and carries the unit of the value it repeats.",
+     "give": {
+      "after": "the value"
+     }
+    },
+    {
+     "id": "none",
+     "rule": "There is no end-of-treatment record."
+    }
+   ]
+  },
+  {
+   "item": "ree80a1f69af1",
+   "paragraph": "An adverse event without an analysis start date is treatment-emergent.",
+   "question": "Is an adverse event without an analysis start date treatment-emergent?",
+   "alternatives": [
+    {
+     "id": "emergent",
+     "rule": "An adverse event without an analysis start date is treatment-emergent.",
+     "meaning": "The more conservative assumption: the event may have started on or after the treatment start date. The fixed rules of ae.teae.start come first: an event of a subject without a treatment start date, or one that ends before it, is not treatment-emergent."
+    },
+    {
+     "id": "not_emergent",
+     "rule": "An adverse event without an analysis start date is not treatment-emergent.",
+     "meaning": "Only an event with an analysis start date can be treatment-emergent, whatever its end date."
+    }
+   ]
+  },
+  {
+   "item": "refa024b0bbe9",
+   "paragraph": "As set out here, randomized set: all randomized subjects with at least one post-baseline value of the vital sign SYSBP. Subjects who discontinued the study early are left out of it.",
+   "question": "Who is in the randomized set?",
+   "alternatives": [
+    {
+     "id": "all_randomized",
+     "rule": "The randomized set holds every randomized subject.",
+     "meaning": "The randomized set is written to ITTFL: the FDA guide calls it the randomized population, often referred to as the intent-to-treat population."
+    },
+    {
+     "id": "randomized_with_postbaseline",
+     "rule": "The randomized set holds every randomized subject with at least one post-baseline value of the vital sign <test>.",
+     "meaning": "A post-baseline value is a non-missing result dated after the treatment start date. The set is a modified intent-to-treat set (mITT): a predefined part of the randomized set, still written to ITTFL.",
+     "give": {
+      "test": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rfc0548ec4932",
+   "paragraph": "Treatment emergence ends 30 days after the treatment end date, that day included.",
+   "question": "When does treatment emergence end?",
+   "alternatives": [
+    {
+     "id": "no_end",
+     "rule": "Treatment emergence has no end date.",
+     "meaning": "Every event that starts on or after the start of treatment emergence is treatment-emergent, however long after the treatment end date (the on-study reading of the FDA guide)."
+    },
+    {
+     "id": "last_dose_plus_days",
+     "rule": "Treatment emergence ends <days> days after the treatment end date, that day included.",
+     "meaning": "An event that starts later than that many days after the treatment end date is not treatment-emergent; one that starts on the last day of the window still is.",
+     "give": {
+      "days": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rffff09fe8a50",
+   "paragraph": "As set out here, randomized set: all randomized subjects with at least one post-baseline value of the vital sign WEIGHT.",
+   "question": "Who is in the randomized set?",
+   "alternatives": [
+    {
+     "id": "all_randomized",
+     "rule": "The randomized set holds every randomized subject.",
+     "meaning": "The randomized set is written to ITTFL: the FDA guide calls it the randomized population, often referred to as the intent-to-treat population."
+    },
+    {
+     "id": "randomized_with_postbaseline",
+     "rule": "The randomized set holds every randomized subject with at least one post-baseline value of the vital sign <test>.",
+     "meaning": "A post-baseline value is a non-missing result dated after the treatment start date. The set is a modified intent-to-treat set (mITT): a predefined part of the randomized set, still written to ITTFL.",
+     "give": {
+      "test": "the value"
+     }
+    }
+   ]
+  }
+ ],
+ "filler": [],
+ "filler_questions": [],
+ "answer": {
+  "items": [
+   {
+    "item": "<id>",
+    "pick": "<alternative id, or (none)>",
+    "values": {
+     "<slot>": [
+      "<text>"
+     ]
+    },
+    "exact": true
+   }
+  ],
+  "filler": [
+   {
+    "item": "<id>",
+    "states": []
+   }
+  ]
+ }
+}
