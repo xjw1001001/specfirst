@@ -14,7 +14,7 @@ with the owner is listed at the end. Added since: SME-32 (2026-11-23),
 SME-33 and SME-34 (2026-11-27), SME-35 to SME-42 (2026-12-04), SME-43 to
 SME-53 (2026-12-06), SME-54 to SME-74 (2026-12-07), SME-75 to SME-78
 (2026-12-08), SME-79 to SME-85, SME-91 and SME-92 (2026-12-09,
--0500), SME-86 to SME-90 (2026-12-11, -0500);
+-0500), SME-86 to SME-90 (2026-12-11, -0500), SME-120 (2026-12-12);
 SME-26's recommendation (the owner's answer of 2026-11-23) was recorded
 here on 2026-11-27 and is still pending SME review. Checked against
 `main` at `8cdb852` (gen-2b and real-3 merged) on 2026-12-04, and again
@@ -35,13 +35,16 @@ base session adds it here. A fresh-context review checked every point
 against its sources (docs/reports/sme-review.review.md). Each point names
 its source: check the source before acting on a point.
 
-92 points: track real 38 (SME-01 to SME-26, SME-33, SME-57 to SME-59,
+93 points: track real 38 (SME-01 to SME-26, SME-33, SME-57 to SME-59,
 SME-76 to SME-78, SME-86 to SME-90), read 5 (SME-27, SME-54 to SME-56,
-SME-75), gen 6 (SME-28, SME-29, SME-32, SME-34, SME-91 and SME-92), std
-36 (SME-30, SME-31, SME-35 to SME-53 and SME-60 to SME-74), methods 6
-(SME-79 to SME-84), rounds 1 (SME-85). SME-93 to SME-99 are held for
-gen-rest, and real4's start at SME-100; they come into the list once
-each track sends its points to the base session. SME-54 to SME-92 come
+SME-75), gen 7 (SME-28, SME-29, SME-32, SME-34, SME-91, SME-92 and
+SME-120), std 36 (SME-30, SME-31, SME-35 to SME-53 and SME-60 to SME-74),
+methods 6 (SME-79 to SME-84), rounds 1 (SME-85). SME-93 to SME-99 are
+held for gen-rest, and real4's start at SME-100; they come into the list
+once each track sends its points to the base session. SME-120 to SME-129
+are gen-rest's second block (the base session, 2026-12-12): SME-120 is
+in the list (track/gen, written in docs/reports/gen-2c.md at `ea2ce4d`);
+SME-121 to SME-129 are not used. SME-54 to SME-92 come
 from branches not yet on `main` (track/real, track/rounds, track/gen3),
 except SME-54 to SME-56 (track/score, on `main` since `377713d`),
 SME-60 to SME-74 (track/catalog4, on `main` since `a9f80b1`), SME-75
@@ -1255,6 +1258,48 @@ printed it, from the store src/specfirst/gen/rewrites/ at `c51f3b7`.
   signs by visit). The protocol keeps the analysis sets and the causality
   values that count as related. A section without a decision of the kit is
   left out, so a kit of the slice has the sections it had under gen-3a.
+
+### A count of records (gen-2c, ADR-048; at `ea2ce4d`)
+
+Checked at `ea2ce4d` of track/gen (public), the part gen-2c; on `main`
+with the merge of track/gen. The numbers are in docs/reports/gen-2c.md,
+"SME-120: which records a number of events counts", from the m1 kits of
+the seed gen-2c (scratch `facts.py`, its output in the report).
+
+#### SME-120 Which records a number of events counts
+
+- Question: under `tfl.ae.socpt.counts` `subjects_and_events`, the number
+  of events in a cell of the table by organ class and term. Is it every
+  treatment-emergent ADAE record of the cell, or events told apart another
+  way?
+- Where: ADR-048, amendment of gen-2c, "A method for a count of records";
+  standard/methods/count.records.yaml, statements 1 to 4; the house
+  open-default@3, ars/ae-soc-pt.yaml (`Mth_EventCount` on ADAE.AESEQ, data
+  subset `Dss_TEAE`) and ars/common.yaml (`Mth_EventCount`: "Method
+  registry: count.records").
+- Options: A, every record of the cell whose analysis variable (AESEQ) is
+  not missing, one per ADAE record (taken). B, distinct events: records
+  told apart by subject, preferred term and analysis start date, so a
+  record repeated with the same term and start counts once. C, every
+  record of the cell, a missing analysis variable included.
+- Recommended: A, per recommendation, pending SME review (2026-12-12;
+  approved as written by the base session for the owner). Sources: SDTMIG
+  v3.4, AE: one record per adverse event per subject, AESEQ unique within
+  a subject; catalog@3, knowledge/tfl.ae.socpt.counts.md: a subject with
+  several events of one term counts once as a subject and once per event
+  in the number of events.
+- Current state: follows A on track/gen (`ac6da2a`: the entry
+  `count.records`, Python and R, with vectors and a recompute template).
+  No house file changed: the line `Method registry: count.records` is in
+  open-default@1 to @3.
+- Numbers: in generated kits of the scope m1 only. Of the ten kits of
+  gen-2c, five count events (kits 2, 3, 6, 9 and 10: 123, 205, 123, 68 and
+  164 cells of events, 31, 47, 27, 5 and 53 of them above their cell of
+  subjects); the other five count subjects only. No event cell lacks a
+  cell of subjects and no ADAE record lacks AESEQ, so C gives A's numbers
+  in every kit. B differs from A in kits 2, 3 and 10 only: kits 2 and 3
+  each have one treatment-emergent record with the subject, term and
+  start date of another, and kit 10 has two; A counts them, B does not.
 
 ## Track std
 
