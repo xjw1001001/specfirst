@@ -2576,7 +2576,8 @@ ADR-032) and track/exam (the seen of a round line). They touch no file
 of src/specfirst/gen, no gen test and nothing of standard/methods, so no
 kit changes. One conflict, docs/lessons.md: main's rows run to 220, so
 track/gen's 204 and 205 are now 221 and 222, and the lessons of the two
-failures are 223 and 224. The checks before the push:
+failures are 223 and 224 (224 to 227 after the merge of main
+`27580f6`, below). The checks before the push:
 
 ```text
 lessons: 224 rows, numbered 1 to 224, and none of the new ones is on origin/main

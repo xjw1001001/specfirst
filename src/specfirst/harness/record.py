@@ -228,7 +228,7 @@ def transcript_tokens(lines: Iterable[str]) -> dict[str, dict[str, int]]:
     for number, line in enumerate(lines, start=1):
         try:
             event = json.loads(line)
-        except json.JSONDecodeError:
+        except (ValueError, RecursionError):  # K28, K32
             continue
         if not isinstance(event, dict):
             continue

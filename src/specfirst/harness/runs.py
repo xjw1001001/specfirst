@@ -218,15 +218,20 @@ def store_prose(store: Path) -> list[str]:
 
 
 def _texts_of(value: object) -> list[str]:
-    """The text of a value's slots: every string in it but the ID of its rule."""
-    if isinstance(value, str):
-        return [value]
-    if isinstance(value, dict):
-        return [text for key, item in value.items() if key != "rule"
-                for text in _texts_of(item)]
-    if isinstance(value, list):
-        return [text for item in value for text in _texts_of(item)]
-    return []
+    """The text of a value's slots: every string in it but the ID of its rule, in the order
+    they stand. The walk keeps a stack of its own, so a value nested deeper than Python's
+    recursion limit is walked whole (review of read-3a, fifth pass, K32)."""
+    found: list[str] = []
+    stack = [value]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, str):
+            found.append(item)
+        elif isinstance(item, dict):
+            stack.extend(reversed([child for key, child in item.items() if key != "rule"]))
+        elif isinstance(item, list):
+            stack.extend(reversed(item))
+    return found
 
 
 def own_records(catalog, written: list[dict], known: str = "") -> list[dict]:
@@ -286,6 +291,12 @@ def kit_canaries(root: Path, kit_dir: Path, texts: list[str], arm: str, kit_sha:
     allowed += [oracle.NO_ANSWER, oracle.UNKNOWN]
     gold = genkits.read_decisions(kit_dir)
     allowed += canary.reader_views(gold, tuple(tasks.DOCUMENTS))
+    # What a correct answer writes of a value: never a canary (the base session, 2026-12-12;
+    # review of read-3a, ninth pass).
+    manifest = genkits.read_manifest(kit_dir)
+    named = catalogs.load(catalogs.default_dir(root, tasks.kit_catalog(root, manifest)))
+    allowed += canary.answer_forms(*answers_offered(
+        named, tasks.keys_of(named, tuple(manifest.get("units") or ()))))
     if arm == "C":
         allowed += [(kit_dir / path).read_text(encoding="ascii") for path in sorted(reads)]
     atoms = [str(r.get("statement")) for r in gold if r.get("statement")] + answers
@@ -304,6 +315,41 @@ def kit_canaries(root: Path, kit_dir: Path, texts: list[str], arm: str, kit_sha:
     if seed:
         always.append(("seed", seed))
     return canary.build(sources, allowed, atoms, always)
+
+
+def answers_offered(catalog, keys: tuple[tuple[str, str], ...]
+                    ) -> tuple[list[dict], list[str], list[tuple[str, dict]]]:
+    """Every value the catalog offers for the keys, its statement as the catalog renders it
+    for each unit, and each pair of a unit and a value (`canary.answer_forms`): for each
+    entry, each alternative as `{"rule": <its ID>}`, or, with slots, one value for each
+    example of its slots, as `answers.probes` makes them. From the catalog, never from gold
+    (the base session, 2026-12-12)."""
+    from specfirst.compile.standard_form import StandardForm, StandardFormError
+
+    form = StandardForm(catalog)
+    values: list[dict] = []
+    statements: set[str] = set()
+    answered: list[tuple[str, dict]] = []
+    for entry_id in dict.fromkeys(entry for entry, _ in keys):
+        offered = []
+        for alternative in catalog.entries[entry_id].alternatives:
+            slots = alternative.slots
+            if not slots:
+                offered.append({"rule": alternative.id})
+                continue
+            most = max(len(slot.examples) for slot in slots)
+            offered += [{"rule": alternative.id, **{
+                slot.name: slot.examples[min(index, len(slot.examples) - 1)]
+                for slot in slots}} for index in range(most)]
+        values += [value for value in offered if value not in values]
+        for unit in (unit for entry, unit in keys if entry == entry_id):
+            answered += [(unit, value) for value in offered if (unit, value) not in answered]
+            for value in offered:
+                try:
+                    statements.add(form.render(entry_id, unit, value))
+                except (StandardFormError, KeyError, TypeError, ValueError):
+                    continue
+    return values, sorted(statements), answered
 
 
 def design_features(manifest: dict) -> list[str]:
@@ -353,7 +399,7 @@ def tool_writes(transcript: Path) -> list[str]:
             encoding="utf-8", errors="replace")), start=1):
         try:
             event = json.loads(line)
-        except json.JSONDecodeError:
+        except (ValueError, RecursionError):  # K28, K32
             continue
         message = event.get("message") if isinstance(event, dict) else None
         content = (message or {}).get("content") if isinstance(message, dict) else None
@@ -830,20 +876,33 @@ def keep(made: Run, task_dir: Path, kit_dir: Path, root: Path, store: Path = STO
     if sha256_file(kit_dir / genkits.MANIFEST) != made.record["kit"]["kit_yaml_sha256"]:
         raise RunError(f"the kit.yaml of {kit_dir} is not the one the run read")
     pairs = redactions(task_dir, made.folder, kit_dir, root)
-    target = store / made.folder.name
-    shutil.rmtree(target, ignore_errors=True)
-    target.mkdir(parents=True)
     names = [name for name in KEPT if (made.folder / name).is_file()]
     names += [path.relative_to(made.folder).as_posix() for path in sorted(
         (made.folder / WORKSPACE).rglob("*")) if path.is_file()]
-    for name in names:
-        text = (made.folder / name).read_bytes().decode("utf-8", errors="replace")
-        kept = binding.kept_form(name, text, lambda value: _redact(value, pairs))
+    forms = _kept_forms(made.folder, names, pairs)
+    target = store / made.folder.name
+    shutil.rmtree(target, ignore_errors=True)
+    target.mkdir(parents=True)
+    for name, kept in forms.items():
         (target / name).parent.mkdir(parents=True, exist_ok=True)
         (target / name).write_text(kept, encoding="ascii", newline="\n")
     binding.save(target, binding.make(kit_dir, task_dir, told["manifest"], target,
                                       made.record))
     return target
+
+
+def _kept_forms(folder: Path, names: list[str], pairs: list[tuple[str, str]]) -> dict[str, str]:
+    """The files of a run as `keep` writes them, each read first: a file with a line the
+    keep cannot read (`binding.NotKept`) refuses the run before anything is written (review
+    of read-3a, fifth pass, K32)."""
+    forms = {}
+    for name in names:
+        text = (folder / name).read_bytes().decode("utf-8", errors="replace")
+        try:
+            forms[name] = binding.kept_form(name, text, lambda value: _redact(value, pairs))
+        except binding.NotKept as error:
+            raise RunError(f"{error}: the run is not kept") from error
+    return forms
 
 
 def check(root: Path, kept: Path, kit_dir: Path, tasks_dir: Path,
@@ -917,7 +976,7 @@ def transcript_events(transcript: Path) -> tuple[dict, dict | None]:
     for line in outputs.split_lines(transcript.read_text(encoding="utf-8", errors="replace")):
         try:
             event = json.loads(line)
-        except json.JSONDecodeError:
+        except (ValueError, RecursionError):  # K28, K32
             continue
         if isinstance(event, dict) and event.get("subtype") == "init" and not init:
             init = event
@@ -1254,7 +1313,8 @@ def no_score(made: dict) -> str | None:
     (ADR-037, decision 10), and its record must show every answer read back into output
     files. A run of the CLI reader names none: it has no score when it is the isolation
     probe, when the steps before it opened what is sealed (no reader started), when a
-    canary of the kit reached it, when its task folder holds what a reader may not get,
+    canary of the kit reached it or its scan met a text too deep to read whole (K28),
+    when its task folder holds what a reader may not get,
     when it did not end within its budget (no result, an error result, stopped, over its
     turns, seconds or USD: what it wrote may be cut short), when it used a model with no
     price (`unpriced`: what it cost is not known), when its decisions were not all read
@@ -1294,8 +1354,13 @@ def score_reasons(made: dict) -> list[tuple[str, str]]:
     reasons = []
     if ((made.get("inputs") or {}).get("trace") or {}).get("problems"):
         reasons.append(("sealed", "the steps before the run opened what is sealed"))
-    if (made.get("canary") or {}).get("hits"):
+    held = (made.get("canary") or {}).get("hits") or []
+    if any(canary.DEEP_WORDS not in str(hit) for hit in held):
         reasons.append(("canary", "a canary of the kit reached the run"))
+    if any(canary.DEEP_WORDS in str(hit) for hit in held):
+        # A text the scan cannot read whole (review of read-3a, fourth pass, K28).
+        reasons.append(("canary", "a text the canary scan cannot read whole (nested deeper "
+                        "than the decoder goes)"))
     if made.get("task_problems"):
         reasons.append(("task_folder", "the task folder holds what a reader may not get"))
     if unit_hashes.adapter_of(made) == "api" or "answers" in made:

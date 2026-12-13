@@ -955,43 +955,96 @@ The gates read-3a, read-2a, read-2c, read-2b and read-1d passed on clean
 clones of `481b4b1`; with its scan, read-2a's kept dry run and read-2c's
 kept replies give no canary hit.
 
-Open, from review pass 4 (the base session, 2026-12-12: none of them
-holds the merge; each is fixed with the K28 change, before any live
-round):
+K28 to K30 and `i40.canary-forms`, then K31 to K35 of review pass 5,
+K36 to K38 of review pass 6, K39 to K42 of review pass 7, K43 to K47
+of review pass 8 and K48 to K53 of review pass 9, are closed on
+track/read (plants first: `be69d70`, `8cdcbca`, `ee4b4ab`, `180bef2`,
+`abd3d9b`, `c7e1a69`, `9ab3285`; changes `67cfc6c`, `a6f8f27`,
+`551194d`, `8f6bd53`, `7333da0`, `4a0b4e7`, `144a658`; each approved by the
+base session for the owner, 2026-12-12; docs/reports/read-3a.md, "K28
+to K35 and i40.canary-forms"). Review pass 10 signed `144a658`; its K58
+(make test failed: a unit test of the reader's records judged its case
+with the answer forms in) is fixed in `6b6d911`, and K54 to K57 are open
+records under i40 (`i40.canary-stray-quote`, `i40.canary-answer-order`,
+`i40.canary-words`, `i40.canary-planted-store`). Review pass 11 signed
+`6b6d911`; its K59 to K61, words of those records, are fixed in
+`2ffd775`, which its addendum signed. make test (3138 passed) and the
+gates read-3a, read-2a, read-2c, read-2b and read-1d passed on `2ffd775`
+and again on `8b48893`, its merge with main's read-1e (clean clones;
+docs/reports/read-3a.k28*.gate.log; make test 3229 passed on the merge):
 
-- K28: the canary scan fails open on a JSON text nested deeper than the
-  decoder takes (about 10,000 levels; 9994 in the reviewer's probe): it
-  is read as raw text only, so a canary holding a quote at its bottom is
-  missed, where `c1ee7b5` stopped with RecursionError. The next change
-  refuses such a run (no score; it is not scanned as raw text alone) and
-  adds the limit to standard/BACKLOG.yaml, plants first, the deep text
-  built in memory in the test, never as a file under kits/ or tests/.
-  It goes before any live round and before any round record of a fresh
-  run.
-- `i40.canary-forms`, with K28: draw every canary from decoded strings,
-  drop each one the task's own text holds (compared decoded), and search
-  every scan for the decoded and the JSON-escaped form. If that changes
-  the canary set a kept run's record or binding names, the base session
-  is told before it is built.
-- K29 (pass 4, its third subsection), with `i40.canary-forms`: the false
-  positive is narrowed, not gone: the house sentence still gives the
-  store's escaped canary in a transcript line that `str.splitlines`
-  breaks (U+2028, U+2029 or U+0085 in it), in a transcript line that
-  does not decode, and in a workspace JSON file that quotes it, as at
-  `c1ee7b5` (fail-closed: an honest run may be refused, no leak is
-  hidden). Two texts claim more than the code does: canary.py's
-  docstring ("The raw JSON of a line that decodes is not read") and
-  gates.py's description of "read back" ("none in the raw JSON of an
-  honest transcript line"); both are to say "unless `str.splitlines`
-  breaks it" or better, and the three cases go into the reason of
-  `i40.canary-forms`. The words go to the base session first, with the
-  K28 change.
-- K30 (the same subsection): the gate read-3a's canary part has no plant
-  of a transcript line that does not decode; a mutation that drops the
-  raw read of such a line passes it (the unit guard catches it), and its
-  mutation "no piece of a line that does not decode" drops that read
-  too. With the K28 change, a plant of such a line in that part, failing
-  before the fix and passing after; it goes to the base session first.
+- K28: a RecursionError in decoding a text, in `json.loads` or in the
+  walk, makes it a text the scan cannot read whole: a CLI run has no
+  score under the reason `canary` ("a text the canary scan cannot read
+  whole (nested deeper than the decoder goes)"), an API run fails as
+  `canary`; no reader of a run stops on it. The limit is
+  standard/BACKLOG.yaml `i40.canary-depth` (open).
+- `i40.canary-forms` (open): a JSON source gives the canaries of its
+  decoded strings; a raw piece with a backslash stays a canary unless
+  the allow list holds it raw or with its escapes undone; a candidate is
+  dropped too when the allow list holds its core, the piece with the
+  JSON quotes and punctuation at its edges taken off (K31, rule (3): no
+  key is taken off, since a key with its value can say which of the
+  alternatives a task lists gold chose); both only when the core holds
+  no quote that no backslash escapes (fix Q of K48, K49: a piece whose
+  core spans JSON structure is compared raw only, as on main), and a
+  piece cut at a value's opening quote right after a colon, or at or
+  inside a string of at most 80 characters (escapes undone) that no colon
+  follows, is compared raw only (K36; fix A of K39, K40; fix D of K44).
+  The allow list holds the answer forms: for each key the task asks and
+  each alternative the catalog offers, `, "value": V}`, `, "unit": U,
+  "value": V}` and the statement the catalog renders, as a line of
+  decisions.jsonl holds them (the base session, 2026-12-12: a text a
+  correct answer writes is no canary). Tested: on the gate kit a line for
+  every alternative of every key, written six ways, gives no hit (gate
+  read-3a, `_answers`); on the sweep (values of 23, 28, 64 and 80
+  characters and two objects, at the end of a line, second or alone in a
+  list, bare or quoted in Markdown, YAML or JSON) a leak of a key with
+  its value is found at every offset main's drawing finds it. Known
+  misses (i40.canary-forms): a piece inside a value longer than 80
+  characters, or at its opening quote after a comma, an `=` or a
+  backslash, is compared by its core. Every canary is found as drawn and
+  in its JSON-escaped forms. On the gate kit 32438 canaries: K31
+  dropped 33 and the answer forms 51, all of the store, none of
+  gold. `in_short`'s cost on a long string with escapes is
+  `i40.canary-short-cost` (open).
+- Six false alarms are known, each failing closed, named in the record
+  (K37): of this change, a text that holds, as JSON text, the key of a
+  line of a JSON source and the words the task gives after it (an
+  honest reader's JSON notes or quotes; the likeliest; the code of main
+  gave the same hits), a piece that starts inside an escape other than
+  `\"` (K34), and a piece compared raw, in any source, held by a text
+  that quotes its words with what follows them (K36, K40, K41, K43, K45,
+  as at `a6f8f27` and on main); older, a piece that ends or starts with the
+  quotes between two strings, and a surrogate pair a piece boundary
+  cuts. No check of
+  the harness refuses a citation whose quote the task's documents do
+  not hold; the reading score's dimension `quote` marks it, but a run
+  with a canary hit has no score.
+- K29 and K31: a sentence the task gives, held escaped by a JSON file of
+  the store, gives no hit in a transcript line `str.splitlines` breaks,
+  a line that does not decode, a citation or a workspace JSON file. K30
+  and K33: the gate read-3a's canary part held 17 cases and 19
+  mutations (22 and 23 since `144a658`). K32: every reader of a run catches ValueError around
+  `json.loads` alone (an integer over 4300 digits); the scan decodes
+  integers as floats; `runs.keep` reads every file before it writes one
+  and refuses a line it cannot write again (`binding.NotKept`; `run arm
+  --keep` prints "not kept" and exits 2; K38 plants both). K34: a
+  surrogate pair is undone whole. K35: the allow list's strings are
+  joined by U+001F.
+
+Slot 8 (2026-12-13): the track merged main `65f7022` (gen-3b, refcheck,
+exam) as `aa5c4f0`; one conflict, docs/lessons.md (read-3a's rows are 221
+to 223). Every gate of the track reads a file main changed, so all six
+ran again on clean clones of `aa5c4f0` and passed: read-3a, read-2a,
+read-2c, read-2b, read-1d and exam-2, each with 3775 unit tests passed
+(standing in for make test); logs docs/reports/read-3a.slot8*.gate.log.
+The gate kit holds 40692 canaries against 38585 of main's scan on the
+same kit: 2274 added, 167 dropped, none of gold; each dropped piece is a
+text the task gives with JSON at its edge (101) or an answer form of the
+catalog (66). gen-3b's pre-check on the trial merge passed before it
+landed. Ready to merge into main at the base session's word (report:
+docs/reports/read-3a.md, the section of the merge queue).
 
 Item 5 of the second amendment: the rounds track takes `keys` and
 `no_record`, and `round record` then refuses a run whose reason it does
