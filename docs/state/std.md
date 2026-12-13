@@ -476,8 +476,14 @@ base session's word: no move of main by documents alone now).
   G1 to G7, fixed), `3ac8586`, the merges of main `bc79492` (cf80a27,
   with the conflicts the base session approved) and `1015407` (c1ee7b5);
   the eight gates pass on clean clones of `1015407`, and the fresh review
-  signed in its second pass (docs/reports/catalog-4b.review.md); not
-  merged into main yet: the base session gives the slot for the merge.
+  signed in its second pass (docs/reports/catalog-4b.review.md). In slot
+  4 of the base session's queue: the merges of main `b7b1278` (7d59929),
+  `00b274d` (5d3a10f: exam, read-1e, phmpt; scorer.py's `staged` keeps
+  read-1e's edges and catalog-4b's reach, as the base session approved),
+  `a9aa894` (the test of that combined stage-T path, lesson 200) and
+  `cee7276` (151a4ac, documents); on `cee7276` catalog-4b, read-1a,
+  read-1e and real-6 pass again on clean clones (the report says why the
+  other four gates did not run again), then the merge into main.
 - The default pair stays version 3 until catalog-4d: no kit, task, kept
   run or score names version 4.
 - For catalog-4d, from catalog-4b: the generator's gold grids take the

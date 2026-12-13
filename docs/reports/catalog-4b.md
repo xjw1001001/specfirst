@@ -28,8 +28,14 @@ docstring and G12's time; lesson 199), `3ac8586` (this report of the
 fixes and the review's first pass), `bc79492` (merges main `cf80a27`:
 read-1b, read-1c and ops-1 K2, with code; see "The merge of main
 `cf80a27`"), `1015407` (merges main `c1ee7b5`, read-3a's amendment), `fc6dc26`
-(the gates and the review's signature), and `b7b1278` (merges main
-`7d59929`, read-3a's second amendment, ahead of the merge into main).
+(the gates and the review's signature), `b7b1278` (merges main
+`7d59929`, read-3a's second amendment, ahead of the merge into main),
+`3a9a0e0` (this report of that merge), `00b274d` (merges main `5d3a10f`:
+exam, read-1e and phmpt, with the conflict in scorer.py the base session
+approved; see "The merge of main `5d3a10f`"), `a9aa894` (a test of the
+combined stage-T path of `scorer.staged`; lesson 200), `cee7276` (merges
+main `151a4ac`, documents only), and the commit of this report and the
+state.
 The lessons of catalog-4b were 174 to 177 until `bc79492`, then 180 to
 183, follow main's 182 as 183 to 186 from `b7b1278`, and follow main's 195
 as 196 to 199 from the merge of main `5d3a10f`; the review's
@@ -606,13 +612,263 @@ run again are chosen then by the base session's rule (a conflict in src/
 or tests/, or new code of main in a file a gate reads), and named to it
 before main is pushed.
 
+## The merge of main `5d3a10f`
+
+In slot 4 of the base session's queue of merges into main, main held
+exam-1 and exam-2 (src/specfirst/exam/, gen/splits.py, kit.py,
+harness/provenance.py, harness/repeats.py, score/rounds.py, scorer.py),
+read-1e (score/rounds.py, scorer.py, roundcheck.py, the layers) and
+phmpt-1 (its kit, reproduce.py, xpt.py, sources.py, fetch.py) beyond
+`7d59929`. exam added pyrage to env/requirements.lock, so `make install`
+ran once in the worktree first (`R packages: 99 wanted, 0 to install`;
+`doctor: ok`; pyrage imports).
+
+The merge `00b274d` conflicted in docs/lessons.md, CLAUDE.md and
+src/specfirst/score/scorer.py; cli.py, gates.py, PLAN.md and BACKLOG
+merged by themselves. The conflict in src/ went to the base session
+before it was resolved, and it approved the resolution as described:
+
+- scorer.py, the imports: both sides (read-1e's `layers`, catalog-4b's
+  `unconfirmed_cells` and `with_reach`).
+- scorer.py, `staged` at stage T. Both sides filled the same gap, a
+  build on given ADaM has no graph: read-1e copies the stage-C gold's
+  `derives_from` edges and working columns into the cached build (the
+  layers and the path read them, ADR-046); catalog-4b gives gold the
+  stage-C reach and stamp on a copy (`with_reach`, ADR-030, decision 2).
+  read-1e's lines stay first, then
+  `gold = with_reach(given, gold) if given.reviewed else given`; the
+  copy is made by `dataclasses.replace`, so it keeps the edges. On
+  catalog@3 (`reviewed` false) stage T is main's code byte for byte.
+- CLAUDE.md: main's text with catalog-4b's two additions.
+- docs/lessons.md: catalog-4b's lessons follow main's 195 as 196 to 199,
+  and this report cites the new numbers.
+
+Every caller of `build.score` keeps its arguments, with `unconfirmed`
+keyword-only and None by default: score/pilot.py, score/rounds.py,
+scorer.py (twice), read-1e's score/layergate.py, and the tests that pass
+`pending=` and `planning=`.
+
+As the base session asked, `a9aa894` adds a test of the one path neither
+side's tests reached, `test_at_stage_t_gold_keeps_the_edges_and_the_reach_of_its_stage_c_build`
+(tests/unit/test_two_scores.py): HAND01 on the draft pair, gold reviewed
+with `trt.start.source` proposed; at stage T the build `staged` returns
+holds the stage-C gold's edges and working columns and its reach, and
+every grid carries the stamp. Each line planted away alone fails it (a
+script of the session plants, runs and puts the file back):
+
+```
+merge-edges: planted in src/specfirst/score/scorer.py; test_at_stage_t_gold_keeps_the_edges_and_the_reach_of_its_stage_c_build: 1 failed in 13.02s; caught
+merge-reach: planted in src/specfirst/score/scorer.py; test_at_stage_t_gold_keeps_the_edges_and_the_reach_of_its_stage_c_build: 1 failed in 8.41s; caught
+clean: test_at_stage_t_gold_keeps_the_edges_and_the_reach_of_its_stage_c_build: 1 passed in 8.66s
+```
+
+(`merge-edges` puts `pass` for read-1e's line, `merge-reach` puts
+`gold = given` for catalog-4b's.) Before the commit, the resolution in
+the tree passed `ruff check src/specfirst/score/scorer.py` and
+`pytest tests/unit/test_two_scores.py tests/unit/test_review_loaders.py
+tests/unit/test_unconfirmed.py tests/unit/test_layers.py
+tests/unit/test_score_hand.py`: 132 passed; the one failure of that run
+was the new test's own first assertion of the data's name (HAND01's
+data is `hand01/visible`), corrected before the plants.
+
+Main then moved by documents only to `151a4ac` (phmpt's state and the
+CHANGELOG's gates passed); its merge `cee7276` had no conflict. The
+checks below are on `cee7276`, whose code is that of `a9aa894` (a
+script of the session; the light checks with `nice`, the tests that
+build through `python -m specfirst.resources hold`):
+
+```
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 1822 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: 199 rows, numbered 1 to 199, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ pytest tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_progress.py tests/unit/test_gates.py tests/unit/test_reviewlist.py -q
+148 passed in 343.74s (0:05:43)
+$ python -c "... specfirst.compile.gate.backlog_check ..."   # the check "backlog" of std-2c1 and catalog-4b
+standard/BACKLOG.yaml: 174 records for 35 issues; 61 open, 19 accepted, 69 done, 25 waits
+backlog: 0 problems
+$ python -c "... specfirst.compile.reviewlist.check ..."   # the check "review list" of catalog-4b
+review list: items from the data 5 (provisional defaults 4, provisional rules 1, records nobody confirmed 0); with a point of docs/state/sme-review.md: 5
+review list: 0 problems
+$ python -c "... specfirst.exam.gate1.provenance_check ..."   # the check "provenance" of exam-1, on catalog-4b's draft
+catalog@1: 479 items, 479 new, 0 removed; items with evidence that is public 478, train 0, held out 1
+catalog@2: 494 items, 97 new, 82 removed; items with evidence that is public 489, train 0, held out 7
+catalog@3: 522 items, 32 new, 4 removed; items with evidence that is public 513, train 0, held out 16
+catalog@4: 542 items, 25 new, 5 removed; items with evidence that is public 533, train 0, held out 20
+to prune (items of catalog@1 to catalog@3, whose provenance was reconstructed, with held-out evidence alone): 9
+provenance: ok
+$ python -c "... kit.tracked_data_problems over asciicheck.maintained_files ..."   # the data-in-git part of the checks "kit" of std-2d and real-6
+data in git (E20): 1822 maintained files checked, 0 problems
+$ SPECFIRST_STRICT=1 pytest tests/rebuild -s -q   # the check "planted defects" of std-2b
+9 passed in 121.96s (0:02:01)
+$ make test
+FAILED tests/unit/test_registry.py::test_a_folder_of_entries_is_checked_as_a_whole
+1 failed, 3278 passed, 106 deselected in 8754.09s (2:25:54)
+$ pytest tests/unit/test_registry.py -q   # alone, right after
+26 passed in 13.96s
+```
+
+The one failure of `make test` was the machine's, not the code's:
+`OSError: [Errno 12] Cannot allocate memory` in `shutil.copytree` of
+standard/methods on the Windows drive, while the shared machine ran four
+clean clones besides. The file passes alone, and the same suite
+(`pytest -m "not evidence" -q`, which `make test` runs and which is the
+check "unit tests" of every gate) passed on the clean clones of
+`cee7276` below: catalog-4b in 2039.6 s, read-1e in 2194.8 s, read-1a
+in 2105.8 s and real-6 in 1936.3 s.
+
+### The gates run again, and those that were not
+
+The base session's rule: a whole gate runs again on a clean clone where
+the merge conflicts in src/ or tests/, or where main's new code is in a
+file the gate reads; for this conflict, every gate that runs the
+scorer's stage T or its layers, read-1e among them, and any of the eight
+that calls `build.score`. The checks every gate has (environment, pins,
+lint, unit tests, cache untouched, ASCII) are covered by `make test`,
+`make lint` and `make ascii` on `cee7276` and by the four clean clones
+below, each of which installs, fetches and verifies the merged tree.
+Main's new code that a gate's own checks reach was found from what each
+check imports, then read.
+
+Run again on clean clones of `cee7276`:
+
+- catalog-4b: the gate of this part. Its unit tests run the scorer's
+  stage T (tests/unit/test_two_scores.py, the new test among them); its
+  check "backlog" reads compile/backlog.py (main: the IDs `ph.<slug>`)
+  and the merged BACKLOG.yaml; its check "review list" reads
+  docs/state/sme-review.md, which main changed, and the kits' records
+  (main added mrna-1273-p201-d57).
+- read-1a: it calls `build.score` and the scorer's stage T on HAND01, on
+  the pilot and on the kits of gen-2a (`score kits` prints read-1e's
+  layers); the conflict is in scorer.py.
+- read-1e: main's gate; its layers and its path read the edges and the
+  working columns on the stage-T path the conflict joins.
+- real-6: it calls no `build.score`, but main changed the code of its
+  own checks "kit", "reproduce" and "P1 determinism": gates.py
+  (`_kit_assembles`, `_reproduces`, `_reproduces_again`), reproduce.py,
+  xpt.py, and `kit.tracked_data_problems`, which now leaves kits/seeds/
+  out of a tree that holds it.
+
+Not run again:
+
+- std-3: its edit demo, P1 of the loop, random edits and tests/edit run
+  edit.loop, edit.rebuild and score.candidate on the pilot and sep01,
+  none of which main changed; of the scorer they call only
+  `score.pilot.features` (not changed), never `build.score` or
+  `staged`.
+- std-2b: its rebuild and P1 of the diff run on the pilot and sep01 with
+  code main did not change; its planted defects also rebuild a generated
+  kit through `score.kit.case`, which main changed (a kit's split and
+  seen units, exam-1) and whose gold vector and arms alone the rebuild
+  reads; tests/rebuild was run on `cee7276` (above): 9 passed.
+- std-2d: by result, matrix and reproducible run machine.byresult and
+  gen.separate on the pilot, which main did not change (they call only
+  `score.pilot.features` of the scorer); its check "kit" scans the maintained
+  files with `kit.tracked_data_problems`, the same function on the same
+  tree as real-6's check "kit", run again, and run alone above: 0
+  problems.
+- gen-2a: gen.gate2 writes and checks the kits of its seed with code of
+  specfirst.gen that main did not change (it does not import
+  gen/splits.py), and runs tests/methods and tests/pilot; no scorer.
+- std-2c1: the checks of catalog@3 and "layout v0" (gen.layoutcheck, no
+  scorer) read nothing main changed; its check "backlog" is the same
+  function on the same tree as catalog-4b's, run again, and run alone
+  above: 0 problems.
+
+Run again, on clean clones of `cee7276` (a script of the session runs
+`scripts/clean_clone_gate.sh` for each, in two chains; the script takes
+a free slot itself, and the waits were for slots that other checkouts
+held):
+
+```
+$ bash scripts/clean_clone_gate.sh catalog-4b <shared repository> cee7276   # 20:58:10 to 22:07:14 UTC; slot taken after 29 min (slot 2, processors 8-11)
+gate catalog-4b at commit cee7276a26f1586510a99bccece5ae04e5d51179 (clean)
+PASS  environment          0.8 s
+PASS  pins                 1.3 s
+PASS  lint                 0.1 s
+PASS  unit tests        2039.6 s
+PASS  frozen               0.2 s
+PASS  catalog              1.2 s
+PASS  public sources       0.0 s
+PASS  round trip           0.5 s
+PASS  yamaa check         20.6 s
+PASS  yamaa run           14.1 s
+PASS  ARS schema           1.3 s
+PASS  house standard       0.8 s
+PASS  migration            0.5 s
+PASS  backlog              0.2 s
+PASS  defaults             0.0 s
+PASS  templates            0.3 s
+PASS  review list          0.1 s
+PASS  cache untouched      0.6 s
+PASS  ASCII                0.1 s
+GATE catalog-4b: PASS
+
+$ bash scripts/clean_clone_gate.sh read-1e <shared repository> cee7276   # 22:07:14 to 23:11:22 UTC; slot taken (slot 2, processors 8-11)
+gate read-1e at commit cee7276a26f1586510a99bccece5ae04e5d51179 (clean)
+PASS  environment          0.5 s
+PASS  pins                 1.6 s
+PASS  lint                 0.1 s
+PASS  unit tests        2194.8 s
+PASS  layers on kits     116.4 s
+PASS  end-to-end rows    171.3 s
+PASS  content check       27.9 s
+PASS  round record      1028.6 s
+PASS  rounds frozen        2.1 s
+PASS  scratch removed      0.2 s
+PASS  cache untouched      0.9 s
+PASS  ASCII                0.2 s
+GATE read-1e: PASS
+
+$ bash scripts/clean_clone_gate.sh read-1a <shared repository> cee7276   # 20:58:10 to 00:00:58 UTC; slot taken after 112 min (slot 0, processors 0-3)
+gate read-1a at commit cee7276a26f1586510a99bccece5ae04e5d51179 (clean)
+PASS  environment          0.7 s
+PASS  pins                 1.1 s
+PASS  lint                 0.1 s
+PASS  unit tests        2105.8 s
+PASS  hand-made study      2.5 s
+PASS  separation          70.6 s
+PASS  parser control       3.2 s
+PASS  standard alone       4.9 s
+PASS  planted defects     18.8 s
+PASS  pilot                1.8 s
+PASS  pilot tests          6.2 s
+PASS  kits of gen-2a    1416.6 s
+PASS  cache untouched      0.5 s
+PASS  ASCII                0.1 s
+GATE read-1a: PASS
+
+$ bash scripts/clean_clone_gate.sh real-6 <shared repository> cee7276   # 00:00:58 to 00:45:45 UTC; slot taken (slot 0, processors 0-3)
+gate real-6 at commit cee7276a26f1586510a99bccece5ae04e5d51179 (clean)
+PASS  environment          0.6 s
+PASS  pins                 1.4 s
+PASS  lint                 0.1 s
+PASS  unit tests        1936.3 s
+PASS  kit                  0.3 s
+PASS  reproduce           51.7 s
+PASS  P1 determinism      50.4 s
+PASS  planted defects    340.4 s
+PASS  cache untouched      0.4 s
+PASS  ASCII                0.1 s
+GATE real-6: PASS
+```
+
+Each clone was deleted when its gate ended; its build/gates/<wp>/ is
+copied to build/gates/<wp>/clone/ (ignored by git).
+
 ## The gate
 
 The eight gates on clean clones of the merge `1015407` (a script of the
 session runs `scripts/clean_clone_gate.sh` for each, in two chains, and
 the script takes a free slot itself; the waits were for slots that other
 checkouts held). The gate catalog-4b runs the full unit suite (`pytest -m
-"not evidence"`), which covers `make test` on both merges of main:
+"not evidence"`), which covers `make test` on both merges of main. Four
+of them ran again on `cee7276`, after the merge of main `5d3a10f`, and
+the section of that merge says why the other four did not:
 
 ```
 $ bash scripts/clean_clone_gate.sh catalog-4b <shared repository> 1015407   # 00:23:35 to 00:58:40 UTC; slot taken after 30 s (slot 1, processors 4-7)
