@@ -18,9 +18,11 @@ section states, cited there, never derived from the records (catalog@4, `design_
 `check` holds the data to the record and warns: it lists, for a person, the subjects of
 what the records show and the design does not state (a subject exposed to the treatments
 of two arms, a treatment after the planned period, several dose levels within one arm),
-and the arms and doses of the data that are not the record's. It changes nothing: the
-feature stays what the design states, and a planned arm without subjects is a column with
-N = 0. A generated kit carries no record before part catalog-4d.
+and the arms and doses of the data that are not the record's, and a planned arm without
+subjects. It changes nothing: the feature stays what the design states. (The columns of a
+build still come from the arms found in the data; that a planned arm nobody entered is a
+column with a count of 0, catalog@4's tfl.columns.arms, comes with the slice's move to
+version 4.) A generated kit carries no record before part catalog-4d.
 """
 
 from __future__ import annotations
@@ -129,9 +131,12 @@ def parse(record: dict, documents: set[str],
                         f"{str(stated['design.crossover']).lower()} disagree")
     if arms and "design.multiple_arms" in stated and \
             stated["design.multiple_arms"] != (len(arms) > 1):
-        problems.append(f"design: {len(arms)} planned arms and the feature "
-                        f"design.multiple_arms {str(stated['design.multiple_arms']).lower()} "
-                        "disagree")
+        problems.append(f"design: {len(arms)} planned arm{'s' if len(arms) != 1 else ''} "
+                        "and the feature design.multiple_arms "
+                        f"{str(stated['design.multiple_arms']).lower()} disagree")
+    if model == "single_group" and len(arms) > 1:
+        problems.append(f"design: the model single_group plans one arm, and the record "
+                        f"states {len(arms)}")
     return Design(model, tuple(cites), tuple(arms), ()), problems
 
 
@@ -147,6 +152,13 @@ def _rows(table, *columns: str) -> list[tuple]:
 
 def _day(value: object) -> str:
     return str(value)[:10] if value else ""
+
+
+def _later(one: str, other: str) -> bool:
+    """One ISO 8601 date after another at the precision both have: an end known to the
+    month holds every day of that month, so only a later month is after it."""
+    shared = min(len(one), len(other))
+    return shared > 0 and one[:shared] > other[:shared]
 
 
 def _sorted(subjects) -> tuple[str, ...]:
@@ -179,7 +191,7 @@ def check(design: Design, sdtm: dict, features: dict[str, bool] | None = None) -
         for arm in design.arms:
             if not any(code == arm.code for code in arm_of.values()):
                 found.append(Finding("planned_arm_empty", f"planned arm {arm.code} has no "
-                                     "subject: a column with N = 0"))
+                                     "subject in DM"))
             doses = [float(dose) for subject, _, dose in records
                      if arm_of[subject] == arm.code and dose is not None]
             if doses and max(doses) != arm.dose:
@@ -234,12 +246,12 @@ def _after_period(sdtm: dict, arm_of: dict) -> list[Finding]:
         return []
     treatment = {(code, element) for code, element, epoch in _rows(ta, "ARMCD", "ETCD", "EPOCH")
                  if str(epoch or "").upper() == "TREATMENT"}
-    ends: dict[str, str] = {}
+    ends: dict[str, list[str]] = defaultdict(list)
     for subject, element, end in _rows(se, "USUBJID", "ETCD", "SEENDTC"):
         if (arm_of.get(subject), element) in treatment and _day(end):
-            ends[subject] = max(ends.get(subject, ""), _day(end))
+            ends[subject].append(_day(end))
     late = [subject for subject, start in _rows(sdtm["ex"], "USUBJID", "EXSTDTC")
-            if subject in ends and _day(start) > ends[subject]]
+            if subject in ends and all(_later(_day(start), end) for end in ends[subject])]
     return [Finding("after_period", "exposure that starts after the planned period of "
                     "treatment ends (SE, TA)", _sorted(late))] if late else []
 

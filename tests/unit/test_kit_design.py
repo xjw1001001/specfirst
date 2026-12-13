@@ -111,6 +111,14 @@ def test_every_key_is_optional():
      r"design: the model parallel and the feature design.crossover true"),
     ({"features": {"design.multiple_arms": False}},
      r"design: 3 planned arms and the feature design.multiple_arms false"),
+    # Each rule in its other direction too (review F5).
+    ({"model": "crossover", "features": {"design.crossover": False}},
+     r"design: the model crossover and the feature design.crossover false"),
+    ({"arms": [ARMS[0]], "features": {"design.multiple_arms": True}},
+     r"design: 1 planned arm and the feature design.multiple_arms true"),
+    # A single group plans one arm (review F7).
+    ({"model": "single_group"}, r"design: the model single_group plans one arm, and the "
+                                r"record states 3"),
 ])
 def test_a_record_that_is_not_a_design_record_is_refused(change, match):
     refused(dict(copy.deepcopy(RECORD), **change), match)
@@ -166,6 +174,13 @@ def test_a_treatment_after_the_planned_period_is_listed():
     ex["EXSTDTC"][1] = "2020-03-01T10:00"
     finding = found(design(), sdtm(DM, ex, se, ta))["after_period"]
     assert finding.subjects == ("2",)
+    # Dates compare at the precision both have: an end known to the month holds every day
+    # of that month, so only a start in a later month is after it (review F8).
+    se["SEENDTC"][1] = "2020-03"
+    ex["EXSTDTC"][1] = "2020-03-15"
+    assert "after_period" not in found(design(), sdtm(DM, ex, se, ta))
+    ex["EXSTDTC"][1] = "2020-04-01"
+    assert found(design(), sdtm(DM, ex, se, ta))["after_period"].subjects == ("2",)
 
 
 def test_several_dose_levels_within_one_arm_are_listed():
@@ -184,7 +199,7 @@ def test_the_arms_and_doses_of_the_data_are_held_to_the_record():
     findings = found(design(), sdtm(dm, ex))
     assert findings["arm_not_planned"].subjects == ("2",)
     assert findings["planned_arm_empty"].text.startswith("planned arm Lo")
-    assert "a column with N = 0" in findings["planned_arm_empty"].text
+    assert findings["planned_arm_empty"].text == "planned arm Lo has no subject in DM"
     assert "Hi" in findings["dose"].text and "81" in findings["dose"].text
     assert findings["unit"].subjects == ("1",)
 
@@ -326,3 +341,53 @@ def test_the_findings_of_the_data_warn_and_do_not_fail_the_gate_check(tmp_path, 
     assert any("design check (warns, changes nothing)" in line for line in said)
     assert said[-1].endswith("findings of the data (they warn)")
     assert " 0 findings" not in said[-1]
+
+
+# ---- the callers that take the pilot's arms from its record (review F5) -------------------
+
+
+class _Sentinel(Exception):
+    pass
+
+
+def _catch_design(monkeypatch):
+    """`pilot_arms` replaced by one that keeps the design it is given; the pilot's data are
+    not read (they are in the fetch cache)."""
+    given = []
+
+    def arms(data, design=None):
+        given.append(design)
+        raise _Sentinel
+
+    monkeypatch.setattr(separate, "pilot_arms", arms)
+    monkeypatch.setattr(separate, "pilot_data", lambda root: SimpleNamespace(sdtm={}))
+    return given
+
+
+def test_the_pilot_matrix_takes_the_arms_of_the_record(root, monkeypatch):
+    given = _catch_design(monkeypatch)
+    monkeypatch.setattr(separate, "house_vector", lambda *args, **kwargs: [])
+    machine = SimpleNamespace(catalog=None, house=None)
+    with pytest.raises(_Sentinel):
+        separate.pilot_matrix(root, machine=machine)
+    assert given == [kits.load_kit(root, "cdiscpilot01").design] and len(given[0].arms) == 3
+
+
+def test_the_own_matrix_takes_the_arms_of_the_record(root, monkeypatch):
+    from specfirst.edit import rebuild
+
+    given = _catch_design(monkeypatch)
+    monkeypatch.setattr(rebuild, "pilot_vector", lambda machine, root: [])
+    with pytest.raises(_Sentinel):
+        separate.own_matrix(root, machine=SimpleNamespace())
+    assert given == [kits.load_kit(root, "cdiscpilot01").design] and len(given[0].arms) == 3
+
+
+def test_the_study_of_rebuild_takes_the_arms_of_the_record(root, monkeypatch):
+    from specfirst.edit import rebuild
+
+    given = _catch_design(monkeypatch)
+    monkeypatch.setattr(rebuild, "pilot_vector", lambda machine, root: [])
+    with pytest.raises(_Sentinel):
+        rebuild.study(root, "cdiscpilot01", machine=SimpleNamespace())
+    assert given == [kits.load_kit(root, "cdiscpilot01").design] and len(given[0].arms) == 3

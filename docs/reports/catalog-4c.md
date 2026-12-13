@@ -7,8 +7,34 @@ owner's standing answer, through the base session. The part starts from
 main `e28212b` (catalog-4b merged), as the base session asked on
 2026-12-12 ("4c next, as planned").
 
-DRAFT: this report is written as the part goes; the sections marked
-"to come" are not done yet.
+Commits on track/catalog4, first parent (`git log --oneline
+--first-parent e28212b..HEAD`): `15f6761` (the scoring of asks, the
+stage-T paragraph), `d083d6c` (the stated design, PLAN.md 8 and 9.1,
+BACKLOG), `f2d0f99` (the gate catalog-4c, the callers of `pilot_arms`,
+the state, lesson 221, the draft report), `63b5eb5` (the merge of main
+`f4086c6`, refcheck), `7ffe0bc` (the pilot's record), `f3ea112` (the
+facts of the kept dry run), then the fixes of the review's first pass
+and the report's last sections (section "The review"). What the part
+adds over main: `git diff --stat f4086c6 HEAD`.
+
+## Acceptance
+
+Each point of ADR-030 that this part takes, where it holds, and the test
+that failed on its planted defect first (section "Planted defects"):
+
+| Point | Where | Held by |
+| --- | --- | --- |
+| Decision 4: gold `asked` citing a study document is an ambiguous statement | `score.reading.asks_about_a_statement` | test_reading_asks.py; plants silence-as-ambiguous, asks-any-citation |
+| Decision 4: a value without the ask is a value error, also when it equals gold, counted apart | `score.reading.score`, `Reading.guessed`, `score.report.reading_lines` | test_reading_asks.py; plants guessed-never-set, ask-ignored, default-counts, report-line-dropped, guessed-without-value, guessed-unscored |
+| Decision 4: the reader's rules (core-reader 4 and 5, TASK.md) | moved to catalog-4d with the kept dry run's remake | written, five planted tests held outside the checkout |
+| Decision 4: a conflict tier of the generator is a BACKLOG record | `i34.conflict-tier` | `specfirst status` backlog check, 0 problems |
+| Decision 5: the record `design` (model, features, cites, arms, periods; arms need model and cites) | `specfirst.kitdesign.parse`, `kit.parse_kit` | test_kit_design.py; plants arms-without-cites (first, as the base session asked) and 14 more |
+| Decision 5: the check of the data warns and changes nothing | `kitdesign.check`, `kitdesign.lines` | test_kit_design.py; plants two-arms-off to more-not-said, dates-as-text |
+| Decision 5: the pilot's record, cited from its SAP | kits/cdiscpilot01/kit.yaml | test_kit_design.py; the gate check "stated design"; plants pilot-* |
+| Decision 5: pilot_arms reads the record | `separate.pilot_arms` and its three callers | test_kit_design.py; plants arms-from-data, *-without-record |
+| Decision 6: population flags by meaning at stage T | `harness.task.render` | test_task_flags.py (failed first) |
+| Decision 8: PLAN.md 8 and 9.1 | PLAN.md | the texts the owner approved through the base session |
+| The gate | `gates.GATES["catalog-4c"]` | test_gates.py; section "The gate" |
 
 ## What the part makes
 
@@ -22,7 +48,8 @@ nothing (the generator's tier check refuses an asked decision that cites
 a document, `gen.documents`), so the citation tells the two cases apart:
 `specfirst.score.reading.asks_about_a_statement` is true for a gold record
 that is `asked` and cites a document of the study (any document but the
-house standard and `answers`).
+house standard and `answers`). It is counted only where gold's value is
+scored: a rule choice or a reference error of gold is not (review F9).
 
 - A value the candidate gives for such a decision without the ask is a
   value error, also when it equals gold: the rule of `study_input` that
@@ -42,11 +69,14 @@ house standard and `answers`).
   (`standard/schemas/round.schema.json`) does not take the count: a
   schema changes only through an ADR the owner approves.
 
-The oracle's text of no answer names the three cases it answers (silence
-without a default, a wording with more than one known reading, two
-documents that disagree). It still begins "No answer.", which is all
-`harness.binding` reads of it, and the four asks of read-2a's kept dry run
-were all answered, so nothing it replays changes.
+The oracle answers these asks as it answers silence: from gold, which is
+`asked` for both. Its text of no answer stays main's ("answers only about
+a decision that has no house default and that the documents do not
+state"): the part first wrote one that names the three cases, but PLAN.md
+section 11.3 and the rule of every generated `gold/oracle.yaml` still say
+silence only, and no kit plants an ambiguous ask before catalog-4d. The
+three change together there (review F4; docs/state/std.md, a point for
+the base session).
 
 ### Population flags by meaning (#42, item 6; ADR-030, decision 6)
 
@@ -54,8 +84,13 @@ At stage T, where the reader works on delivered ADaM (ADR-016), TASK.md
 now says, after "Only the table decisions are asked here.":
 
     A table's analysis set is a population flag of ADSL. Match an analysis
-    set to its flag by the flag's label first, then by the plan's
-    definition of the set, never by the variable's name alone.
+    set to its flag by the flag's label first (the column's label in the
+    Parquet file's field metadata), then by the plan's definition of the
+    set, never by the variable's name alone.
+
+(The clause on where the label stands came with the review, F10: on the
+pilot's ADSL it is the field metadata `yamaa:label`, "Safety Population
+Flag" for SAFFL.)
 
 A task of a real study (`render_real`, the pilot) takes the same lines; a
 task of stage C, which builds its own ADaM, has none. No score changes.
@@ -121,10 +156,9 @@ The unit hashes of its record:
 `machine` is the hash of src/specfirst/compile/ and src/specfirst/machine/
 (`harness.units`), which this part does not touch; since `a65aa76`,
 catalog-4b and track real (issue #43) changed 21 files there. As ADR-031
-says, "not current" is reported, not failed. The oracle's new text of no
-answer is not replayed either: `binding.ask_texts` rebuilds it only for
-an ask that had no answer, and both asks of the kept run were answered
-(asks.jsonl).
+says, "not current" is reported, not failed. The oracle's text is
+main's (above); `binding.ask_texts` would rebuild it only for an ask that
+had no answer, and both asks of the kept run were answered (asks.jsonl).
 
 ### The stated design (#42, items 1, 3 and 5; ADR-030, decision 5)
 
@@ -140,23 +174,29 @@ record, read-1b's `features` unchanged):
   optional; a kit that states its arms states its model and its cites.
   Where the record states the features design.crossover and
   design.multiple_arms, the model and the number of arms must agree with
-  them. `specfirst.kit` refuses a record that breaks any of these, and
-  keeps the rest as `Kit.design` (its features stay `Kit.features`).
+  them, and a single group plans one arm (review F7). `specfirst.kit`
+  refuses a record that breaks any of these, and keeps the rest as
+  `Kit.design` (its features stay `Kit.features`).
 - `kitdesign.check` holds a kit's SDTM to the record and warns: for a
   person it lists the subjects of a treatment of two arms (a treatment
   most of another arm's subjects take and few of their own), of exposure
   after the planned period of treatment (the elements of SE, their epoch
-  from TA, compared in any case), of several dose levels in one subject,
-  of an arm the design does not plan, a planned arm without subjects (a
-  column with N = 0), and a dose or a unit that is not the record's. It
-  changes nothing: the feature stays what the design states. The checks
+  from TA, compared in any case; dates at the precision both have, so an
+  end known to the month holds that month, review F8), of several dose
+  levels in one subject, of an arm the design does not plan, a planned
+  arm without subjects in DM, and a dose or a unit that is not the
+  record's. It changes nothing: the feature stays what the design states.
+  (The columns of a build still come from the arms found in the data;
+  that a planned arm nobody entered is a column with a count of 0,
+  catalog@4's `tfl.columns.arms`, comes with the slice's move: review F2,
+  docs/state/std.md.) The checks
   of two arms and of the period are not run for a design that states
   design.crossover.
 - `separate.pilot_arms` takes the planned arms from a stated design when
   given one: the protocol's order, the record's dose, a planned arm
-  without subjects kept; the texts that name an arm are the record's
-  name, the ARM of its subjects and the treatment names no other arm's
-  exposure has. The pilot's separation (`pilot_matrix`, `own_matrix`) and
+  without subjects kept in its list; the texts that name an arm are the
+  record's name, the ARM of its subjects and the treatment names no other
+  arm's exposure has. The pilot's separation (`pilot_matrix`, `own_matrix`) and
   its study of `rebuild` pass the pilot's record; without arms in it they
   take the arms from the data as before.
 - The gate catalog-4c adds the check "stated design" (`kitdesign.run` on
@@ -365,6 +405,33 @@ check on the pilot's own SAP and SDTM, under a heavy slot:
     clean: 36 passed in 10.09s
     == plants caught 7 of 7
 
+The fixes of the review's first pass. The tests of the new rules failed
+first (the message of an empty arm, the one arm of a single group, an
+end known to the month, an asked quirk, the clause on the label: 7
+failed, 47 passed); the tests the review asked for of conditions that
+already held (F5) passed at once, so each is held to a plant
+(`plant_4c_review.py`):
+
+    $ python plant_4c_review.py
+    plant asks-any-citation: caught: 1 failed, 50 passed in 9.14s
+    plant guessed-without-value: caught: 1 failed, 50 passed in 8.92s
+    plant guessed-unscored: caught: 1 failed, 50 passed in 8.97s
+    plant pilot-matrix-without-record: caught: 1 failed, 50 passed in 7.99s
+    plant own-matrix-without-record: caught: 1 failed, 50 passed in 7.50s
+    plant rebuild-study-without-record: caught: 1 failed, 50 passed in 7.58s
+    plant crossover-one-way: caught: 1 failed, 50 passed in 7.77s
+    plant multiple-arms-one-way: caught: 1 failed, 50 passed in 7.78s
+    plant single-group-unchecked: caught: 1 failed, 50 passed in 7.59s
+    plant dates-as-text: caught: 1 failed, 50 passed in 8.10s
+    clean: 51 passed in 6.91s
+    == plants caught 10 of 10
+
+The three callers' tests replace `pilot_arms` by one that keeps the
+design it is given and stops, so they read neither the pilot's data nor
+a build; on the pilot's data the arms are the same either way (section
+"The pilot's record"), which is why only such a test can see a caller
+that drops the record.
+
 ## The tests
 
     $ ruff check (changed files)
@@ -379,4 +446,86 @@ check on the pilot's own SAP and SDTM, under a heavy slot:
     $ pytest tests/unit/test_kit_design.py tests/unit/test_kit.py tests/unit/test_separation.py -q
     107 passed in 197.30s (0:03:17)
 
-To come: make test, make lint, the gate on a clean clone.
+The fixes of the review's first pass:
+
+    $ ruff check (changed files)
+    All checks passed!
+    $ pytest tests/unit/test_kit_design.py tests/unit/test_reading_asks.py tests/unit/test_task_flags.py tests/unit/test_score_reading.py tests/unit/test_answers.py -q
+    127 passed in 15.00s
+    $ python -c "std1.backlog_check(root, print)"
+    standard/BACKLOG.yaml: 185 records for 37 issues; 64 open, 19 accepted, 75 done, 27 waits
+    backlog: 0 problems
+
+MAKE_TEST_PLACEHOLDER
+
+## What it does not do
+
+- The reader's rules of decision 4 (core-reader sections 4 and 5,
+  TASK.md's sentence on asking): catalog-4d, with read-2a's kept dry run
+  made again.
+- The oracle's text, the rule of every generated `gold/oracle.yaml` and
+  PLAN.md section 11.3 for the ambiguous ask: catalog-4d, with the tier
+  `ask` that plants it (review F4; a point for the base session, as 11.3
+  is not among decision 8's sections).
+- A conflict: no tier of the generator plants one and a gold `conflict` is
+  not scored (BACKLOG `i34.conflict-tier`, review F3).
+- Generated kits carry no record `design` until catalog-4d.
+- The columns of a build from the planned arms (an arm nobody entered as
+  a column with a count of 0): with the slice's move (review F2).
+- The model `sequential_cohorts` against design.ascending_dose_cohorts,
+  and the pilot's features design.crossover and
+  design.ascending_dose_cohorts: catalog-4d, when catalog@4 is the
+  slice's catalog (review F7).
+- The arm map of accepted@1 (BACKLOG `i43.arm-map`): proposed for
+  catalog-4d (section "The arm map of the accepted text differences").
+- No script holds a design citation's anchor to the section it names;
+  the quote is held to the document (review F11). Both of the pilot's
+  anchors were read by hand: section 4 "Study design", section 1.2
+  "Description of Clinical Study".
+- Issue #38, item 4 (a repeat at another data cut): BACKLOG
+  `i38.cut-repeat-rule`, option A.
+- docs/state/sme-review.md, SME-61: its "Current state" line, as the base
+  session approved it, comes with the merge into main.
+
+## The merge of main f4086c6
+
+`63b5eb5` merges main `f4086c6` (refcheck: issues #43 and #39, ADR-032,
+75 commits). One conflict, docs/lessons.md: main's rows 201 to 220 kept,
+catalog-4c's lesson renumbered 221. Git merged the rest without a
+conflict; in src/specfirst/kit.py, `Kit(...)` takes refcheck's
+`accepted`, `references`, `signoffs` and `reference_log` and catalog-4c's
+`design`, and the pilot's kit.yaml got its record after the merge
+(section "The pilot's record"). The kept dry run main brought
+(`a65aa76`, gen-3b) is the one section "The reader's rules wait for
+catalog-4d" checks.
+
+## The review
+
+A fresh-context reviewer (a subagent of this session, R7) read the part
+on `f3ea112` and signed it on conditions (docs/reports/catalog-4c.review.md,
+first pass): no finding that must be fixed; F1 to F6 fixed or deferred by
+name, and the report's missing sections filled. What became of each:
+
+| Finding | Severity | What was done |
+| --- | --- | --- |
+| F1: the report said "four asks" of the kept dry run; it has two | should fix | fixed (section "The scoring of asks") |
+| F2: "a planned arm without subjects is a column with N = 0" is not true of a build | should fix | the claim taken out of `kitdesign` (message, docstring), `pilot_arms` and the report; the columns from the planned arms deferred to catalog-4d (docs/state/std.md) |
+| F3: the conflict half of decision 4 has no BACKLOG record; a gold conflict is not scored | should fix | BACKLOG `i34.conflict-tier` (waits, after catalog-4d); deferred by name |
+| F4: the oracle's new text describes version 4 while PLAN.md 11.3 and oracle.yaml say silence only | should fix | the text taken back to main's; the three change together in catalog-4d; a point for the base session |
+| F5: conditions no test could fail | should fix | five tests (house and answers filter, a record without a value, the three callers, the other direction of both consistency rules) and ten plants, all caught |
+| F6: BACKLOG `i42.kit-design` still waited for catalog-4c | should fix | done for catalog@4, its reason says what came and what waits |
+| F7: a single group with two arms was accepted | note | refused (`kitdesign.parse`), with a test and a plant; the cohort model deferred |
+| F8: the period check compared dates as text | note | dates compared at the precision both have, with a test and a plant |
+| F9: an asked quirk citing a document was counted as guessed | note | counted only where gold's value is scored, with a test and a plant |
+| F10: the stage-T paragraph did not say where a flag's label stands | note | the clause added (TASK.md at stage T; no kept run is bound by it) |
+| F11: no script holds a citation's anchor | note | listed under "What it does not do" and in docs/state/std.md |
+| F12: the report was a draft | note | the commits, acceptance, "What it does not do", the merge, this section and "The gate" |
+
+The held texts of catalog-4d (the reader's rules and their tests) are in
+the session's scratchpad; a copy to the shared notes folder of the
+sessions was refused by the session's permission check, so the session
+said so to the owner and the base session.
+
+## The gate
+
+GATE_PLACEHOLDER

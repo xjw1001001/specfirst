@@ -5,12 +5,10 @@ the wrapper runs `specfirst ask` with the run folder and the task folder.
 The oracle answers from the run's copy of the kit's `gold/oracle.yaml`
 (`private/oracle.json`, written by the run outside the task folder), and
 only a decision that the file lists: one that has no house default and
-that the documents do not state (ADR-009, decision 4), or, from version 4,
-one that they state in a wording the entry lists as ambiguous or on which
-they disagree (ADR-030, decision 4; the generator plants these from
-catalog-4d). Any other decision gets no answer. Every ask is written to the
-run's `asks.jsonl`, which the scorer reads (`scorer.run(asked=...)`), and to
-the task's `out/questions.jsonl`.
+that the documents do not state (ADR-009, decision 4). Any other decision
+gets no answer. Every ask is written to the run's `asks.jsonl`, which the
+scorer reads (`scorer.run(asked=...)`), and to the task's
+`out/questions.jsonl`.
 """
 
 from __future__ import annotations
@@ -29,9 +27,7 @@ ANSWER = "Answer: {answer}"
 # the citation quotes the answer.
 CITE = " Cite it as doc answers, anchor ask-{n}, and quote the answer."
 NO_ANSWER = ("No answer. The person who knows the study answers only about a decision "
-             "that has no house default and that the documents do not state, that they "
-             "state in a wording with more than one known reading, or on which they "
-             "disagree.")
+             "that has no house default and that the documents do not state.")
 UNKNOWN = "No answer. The catalog has no entry '{decision}'."
 
 

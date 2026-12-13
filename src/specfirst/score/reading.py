@@ -322,7 +322,9 @@ def score(gold: list[dict], candidate: list[dict], defaults: dict[Key, dict],
             else:
                 item.value = equal
         item.ambiguous = asks_about_a_statement(record)
-        if item.ambiguous and source == "given" and not item.asked \
+        # Only where gold's value is scored: a rule choice or a reference error is not
+        # (review F9).
+        if item.ambiguous and item.scored and source == "given" and not item.asked \
                 and (ours or {}).get("value") is not None:
             item.guessed = True
             item.notes.append("a wording with more than one known reading, read without "

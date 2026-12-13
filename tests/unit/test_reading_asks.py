@@ -105,3 +105,38 @@ def test_the_report_counts_the_guessed_readings_apart():
     # Without such a decision in gold the report has no line for it (version 3 and before).
     plain = score(GOLD[1:], [answer(SILENT, CUT, 1)], {}, UNITS, DOCUMENTS, asked={SILENT})
     assert not any("ambiguous" in line for line in report.reading_lines(plain))
+
+
+def test_an_ask_that_cites_the_house_or_the_answers_is_no_ambiguous_statement():
+    """Only a document of the study marks the wording: gold `asked` that cites the house
+    standard or the answers of a person is still silence (review F5)."""
+    from specfirst.score.reading import asks_about_a_statement
+
+    for doc in ("house", "answers"):
+        record = {**GOLD[0], "citations": [{"doc": doc, "anchor": "x", "quote": "q"}]}
+        assert not asks_about_a_statement(record), doc
+        result = score([record, GOLD[1]], [read_as(READ), answer(SILENT, CUT, 1)], {}, UNITS,
+                       DOCUMENTS, asked={SILENT})
+        assert not item_of(result, AMBIGUOUS).guessed, doc
+    assert asks_about_a_statement(GOLD[0]) and not asks_about_a_statement(GOLD[1])
+
+
+def test_a_record_that_gives_no_value_guesses_no_reading():
+    """The candidate wrote the decision without a value and did not ask: a miss, not a
+    guessed reading (review F5)."""
+    empty = {**read_as(READ), "value": None}
+    result = score(GOLD, [empty, answer(SILENT, CUT, 1)], {}, UNITS, DOCUMENTS,
+                   asked={SILENT})
+    item = item_of(result, AMBIGUOUS)
+    assert item.ambiguous and not item.guessed and item.value is False
+    assert result.guessed() == []
+
+
+def test_an_ambiguous_quirk_whose_value_is_not_scored_is_no_guessed_reading():
+    """A rule choice or a reference error of gold is not scored by its value, so a value
+    read without the ask is not counted as a guessed reading either (review F9)."""
+    quirk = {**GOLD[0], "scoring": "rule_choice"}
+    result = score([quirk, GOLD[1]], [read_as(READ), answer(SILENT, CUT, 1)], {}, UNITS,
+                   DOCUMENTS, asked={SILENT})
+    item = item_of(result, AMBIGUOUS)
+    assert item.ambiguous and not item.scored and not item.guessed

@@ -510,7 +510,7 @@ base session's word: no move of main by documents alone now).
   asks (gold `asked` that cites a document of the study is a wording with
   more than one known reading; a value given for it without the ask is a
   value error, counted apart as "guessed an ambiguous reading",
-  `score.reading`, `score.report`), the oracle's text of no answer, the
+  `score.reading`, `score.report`; only where gold's value is scored), the
   stage-T paragraph on population flags by meaning (`harness.task`), the
   stated design of a kit (`specfirst.kitdesign`: the record `design` of
   kit.yaml, read into `kit.Kit.design`; its check of the data, which warns
@@ -522,8 +522,10 @@ base session's word: no move of main by documents alone now).
   of Xan_Hi with two dose levels (the titration). Its `arms` give the arm
   map of accepted@1's arm_code_vs_name (`machine.accepted.Arm(code,
   name)`), which no check passes yet (BACKLOG `i43.arm-map`). Report:
-  docs/reports/catalog-4c.md. On track/catalog4: `15f6761`, `d083d6c`,
-  `f2d0f99`, the merge of main `63b5eb5` (f4086c6).
+  docs/reports/catalog-4c.md; review: docs/reports/catalog-4c.review.md.
+  On track/catalog4: `15f6761`, `d083d6c`, `f2d0f99`, the merge of main
+  `63b5eb5` (f4086c6), `7ffe0bc`, `f3ea112`, then the fixes of the
+  review's first pass.
 - For catalog-4d, from catalog-4c:
   - the reader's rules (core-reader sections 4 and 5; TASK.md's sentence
     on when to ask, `harness.task`, to the same three cases), with read-2a's
@@ -542,6 +544,23 @@ base session's word: no move of main by documents alone now).
   - `gen.documents`' tier check refuses an asked decision that cites a
     document: the tier `ask` plants the ambiguous sentence, whose gold
     `asked` cites it, and the oracle answers it;
+  - with that tier, the oracle's text of no answer
+    (`harness.oracle.NO_ANSWER`), the rule of every generated
+    `gold/oracle.yaml` and PLAN.md section 11.3 ("The oracle answers only
+    decisions that have no house default and are not stated") name the
+    three cases together; section 11.3 is not among ADR-030's sections of
+    PLAN.md (decision 8): a point for the base session (review F4). The
+    text catalog-4c wrote for it was taken back, so that main says what
+    the oracle answers today;
+  - the columns of a build from the planned arms of the stated design: a
+    planned arm nobody entered is a column with a count of 0 (catalog@4,
+    `tfl.columns.arms`, BACKLOG `i42.planned-arms`); today the columns
+    come from the arms found in the data (`resolve_groupings`), and
+    `pilot_arms` keeps such an arm only in its list (review F2);
+  - the model `sequential_cohorts` held to the feature
+    design.ascending_dose_cohorts once catalog@4 is the slice's catalog
+    (`kitdesign.parse` holds crossover, multiple arms and a single
+    group's one arm today; review F7);
   - the pilot's kit.yaml states design.crossover and
     design.ascending_dose_cohorts, both false, cited;
   - BACKLOG `i43.arm-map`, if the base session agrees: `build.csr_against`
@@ -551,6 +570,12 @@ base session's word: no move of main by documents alone now).
   - #38, item 4 (a repeat at another data cut): no rule for the reader in
     catalog-4c or 4d; BACKLOG `i38.cut-repeat-rule` waits for the table
     variants (the base session's answer of 2026-12-12, option A).
+- After catalog-4d, from catalog-4c: the conflict of two documents
+  (ADR-030, decision 4) has no tier of the generator and no score: BACKLOG
+  `i34.conflict-tier` (gold's form of a conflict, an ask about it a right
+  ask, a value without it a value error); until then a gold `conflict` is
+  not scored (review F3). No script holds a design citation's anchor to
+  the section it names, only its quote to the document (review F11).
 - Next: the rest of catalog-4c, the owner's freeze, catalog-4d (the slice
   on version 4).
 - The provisional defaults and the provisional rule of open-default@4

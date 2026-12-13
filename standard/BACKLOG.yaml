@@ -397,6 +397,9 @@ records:
   - {id: i34.per-comparison, issue: 34, layer: catalog, target: tfl.ae.socpt.threshold,
      kind: add an alternative, status: waits, for: "a table family with one part per comparison (#23, item 3)", adr: ADR-029,
      reason: "in a table whose rows all arms share, the reading per comparison shows the rows of min_percent_any_arm on any data, so no probe separates the two"}
+  - {id: i34.conflict-tier, issue: 34, layer: code, target: "specfirst.gen (a tier of two documents that disagree) and specfirst.score.reading",
+     kind: add a tier, status: waits, for: "a part of the generator after catalog-4d", adr: ADR-030,
+     reason: "ADR-030, decision 4: generated kits plant no conflict yet; the tier plants two documents that disagree, with gold's form of the decision (status conflict, both citations) and its score (an ask about it a right ask; a value without the ask a value error); until then a gold conflict is not scored"}
   - {id: i34.reader-asks, issue: 34, layer: docs, target: skills/core-reader/SKILL.md,
      kind: change the reader's rules, status: waits, for: "catalog-4d, with read-2a's kept dry run made again (it binds the skill and TASK.md by bytes)", adr: ADR-030,
      reason: "ask on a known ambiguous wording and on a conflict; the gold status asked citing the sentence and the guessed ambiguous reading counted apart are in specfirst.score.reading from catalog-4c"}
@@ -412,8 +415,8 @@ records:
      kind: fix a definition, status: accepted, version: catalog@4, adr: ADR-029,
      reason: "the columns are the planned arms of the stated design, headed by the protocol's names; an arm nobody entered is a column with a count of 0; per recommendation, pending SME review"}
   - {id: i42.kit-design, issue: 42, layer: code, target: kit.yaml (design) and specfirst.score.pilot,
-     kind: add a record, status: waits, for: catalog-4c (ADR-030), adr: ADR-030,
-     reason: "the stated design of a kit with its citations; the pilot's features leave the code; a consistency check that warns and never triggers"}
+     kind: add a record, status: done, version: catalog@4, adr: ADR-030,
+     reason: "the stated design of a kit with its citations (specfirst.kitdesign, catalog-4c; the pilot's record); the pilot's features left the code in read-1b; a consistency check that warns and never triggers; generated kits state it from catalog-4d"}
   # #38 item 4: the reading rule of a repeat at another data cut (ADR-033)
   - {id: i38.cut-repeat-rule, issue: 38, layer: catalog, target: "knowledge/ (the reading notes) with the table variants",
      kind: add a reading rule, status: waits, for: the next catalog version (i23.table-variants), adr: ADR-033,

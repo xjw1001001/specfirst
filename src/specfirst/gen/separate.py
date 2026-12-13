@@ -445,7 +445,7 @@ def pilot_design(root: Path) -> kitdesign.Design | None:
 def pilot_arms(data: Data, design: kitdesign.Design | None = None) -> Arms:
     """The arms of the pilot. From its stated design (`design.arms` of kit.yaml, ADR-030,
     decision 5) when one is given: the planned arms in the protocol's order, each with its
-    code and dose, a planned arm without subjects kept (a column with N = 0); the data are
+    code and dose, a planned arm without subjects kept in the list; the data are
     held to the record by `specfirst.kitdesign.check`, which warns. Without one, from the
     SDTM, in the order of their dose: code (ARMCD), dose (the highest EXDOSE of the arm's
     exposure records: the high dose of the pilot is titrated, 54 mg and then 81 mg); an
