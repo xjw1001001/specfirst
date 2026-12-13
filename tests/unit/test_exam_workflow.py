@@ -28,6 +28,33 @@ def _step(flow: dict, words: str) -> dict:
 
 def test_the_committed_workflow_keeps_its_rules():
     assert workflow.check(repo_root()) == []
+
+
+def test_neither_exam_kits_nor_a_script_of_the_job_reaches_allow_test_only():
+    """ADR-041, the amendment of 2026-12-13: `job.write_kits(allow_test_only=True)` is the
+    gate exam-2's way for its throwaway seed. The command line `exam kits` has no option
+    that reaches it, and no script of exam.yml passes it; each plant is found (R5)."""
+    source = (repo_root() / workflow.COMMAND).read_text(encoding="ascii")
+    text = (repo_root() / workflow.PATH).read_text(encoding="ascii")
+    assert workflow.test_only_problems(source, (*workflow.RUN_SCRIPTS, text)) == []
+    call = "round_text=args.round, mask=mask)"
+    option = 'p_kits.add_argument("--freeze"'
+    planted = {
+        "an option of exam kits": source.replace(
+            option, 'p_kits.add_argument("--allow-test-only", action="store_true")\n'
+            "    " + option),
+        "the keyword in the call": source.replace(call, call[:-1] + ", allow_test_only=True)"),
+        "keywords spread into the call": source.replace(call, call[:-1] + ", **extra)"),
+    }
+    for name, changed in planted.items():
+        assert changed != source, name
+        assert workflow.test_only_problems(changed, workflow.RUN_SCRIPTS), name
+    scripts = (workflow.KITS_SCRIPT.replace("--mask-fd 3", "--mask-fd 3 --allow-test-only"),
+               ".venv/bin/python -c 'from specfirst.exam import job; "
+               "job.write_kits(allow_test_only=True)'\n")
+    for script in scripts:
+        assert script not in workflow.RUN_SCRIPTS
+        assert workflow.test_only_problems(source, (script,)), script
     assert workflow.problems(_text(_flow())) == []
 
 

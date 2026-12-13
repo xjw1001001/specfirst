@@ -13,8 +13,8 @@ import pytest
 from pyrage import x25519
 
 from specfirst.exam import freeze, job, seeds
+from specfirst.gen import decisions, splits
 from specfirst.gen import kits as genkits
-from specfirst.gen import splits
 from specfirst.gen.rng import seed_sha256
 from specfirst.score import roundcheck
 
@@ -64,10 +64,14 @@ def _fake_generator(monkeypatch):
     monkeypatch.setattr(freeze, "record_problems", lambda root, records, repo, tag: [])
 
 
-def _kits(root, environ, tmp_path, freeze=None, round_text="1"):
+def _kits(root, environ, tmp_path, freeze=None, round_text="1", allow_test_only=True):
+    """The kits of the seed exam-a. Its sealed exams are throwaway seeds, as the gate
+    exam-2's: `allow_test_only` lets them be written while the held-out family is the
+    test-only stand-in (ADR-041, the amendment of 2026-12-13); the tests of that refusal
+    pass False."""
     printed: list[str] = []
     code = job.write_kits(root, "exam-a", tmp_path / "kits", freeze, printed.append,
-                          environ, round_text=round_text)
+                          environ, round_text=round_text, allow_test_only=allow_test_only)
     return code, printed
 
 
@@ -135,6 +139,60 @@ def test_a_sealed_exam_runs_only_on_the_code_of_its_freeze(tmp_path, monkeypatch
     root, environ = _root(tmp_path / "dev")
     monkeypatch.setattr(freeze, "kits_problems", lambda root, repo, tag: [differs])
     assert _kits(root, environ, tmp_path / "dev")[0] == 0  # no freeze, no check
+
+
+TEST_ONLY = "exam: refused: the sealed kits would be written in the test-only family h0-test"
+
+
+def test_a_sealed_seed_is_refused_while_its_kits_would_be_test_only(tmp_path, monkeypatch):
+    """ADR-041, the amendment of 2026-12-13 (ADR-049, decision 4): a sealed kit draws every
+    paragraph from the held-out family, now the test-only stand-in h0-test, so a sealed seed
+    is refused before any kit is written. The gate's keyword lets a throwaway seed through;
+    the real family lifts the refusal with no change of the job; a dev seed never meets it."""
+    root, environ = _root(tmp_path, "sealed")
+    code, printed = _kits(root, environ, tmp_path, TAG, "5", allow_test_only=False)
+    assert code == 1 and TEST_ONLY in printed and printed[-1] == "exam: FAILED", printed
+    assert not (tmp_path / "kits").exists()
+    assert job.log_problems("\n".join(printed), {"a line of the seed": [SEED.strip()]}) == []
+    code, printed = _kits(root, environ, tmp_path, TAG, "5", allow_test_only=True)
+    assert code == 0 and TEST_ONLY not in printed, printed
+    dev, dev_environ = _root(tmp_path / "dev")
+    assert _kits(dev, dev_environ, tmp_path / "dev", allow_test_only=False)[0] == 0
+    shutil.rmtree(tmp_path / "kits")
+    monkeypatch.setitem(decisions.HELD_OUT, "phrasing", "m1")  # a family not test-only
+    code, printed = _kits(root, environ, tmp_path, TAG, "5", allow_test_only=False)
+    assert code == 0 and TEST_ONLY not in printed, printed
+
+
+def test_a_kit_whose_manifest_says_test_only_is_refused_and_the_kits_removed(
+        tmp_path, monkeypatch):
+    """ADR-041, the amendment of 2026-12-13: after each kit is written its manifest is read;
+    a kit of any split that says `documents.test_only` is refused, and the kits written are
+    removed from the folder of the kits, so no round reads them."""
+    fake = genkits.generate
+
+    def generate(root, seed, out, split="train", with_r=True, say=None, number=None,
+                 tier=None):
+        manifest = fake(root, seed, out, split, with_r, say, number, tier)
+        if number == 7:  # the third kit of the set
+            manifest["documents"] = {"test_only": ["h0-test"]}
+            genkits.write_manifest(out, manifest)
+        return manifest
+    monkeypatch.setattr(genkits, "generate", generate)
+    root, environ = _root(tmp_path)
+    line = "exam: refused: kit 7 of the set is of the test-only family h0-test"
+    code, printed = _kits(root, environ, tmp_path, allow_test_only=False)
+    assert code == 1 and line in printed and printed[-1] == "exam: FAILED", printed
+    assert not (tmp_path / "kits").exists()
+    assert job.log_problems("\n".join(printed), {"a line of the seed": [SEED.strip()]}) == []
+    given = tmp_path / "given"  # an empty folder the job was given stays, empty
+    given.mkdir()
+    printed = []
+    code = job.write_kits(root, "exam-a", given, None, printed.append, environ,
+                          allow_test_only=False)
+    assert code == 1 and line in printed and given.is_dir() and not any(given.iterdir())
+    code, printed = _kits(root, environ, tmp_path, allow_test_only=True)
+    assert code == 0, printed
 
 
 def test_one_seed_under_a_sealed_name_and_another_is_refused(tmp_path):

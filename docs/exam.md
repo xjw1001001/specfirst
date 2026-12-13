@@ -252,8 +252,17 @@ holds them to every rule again, in case the index was written by hand.
   once (ADR-039), and every unit of an exam takes the same number.
 - A seed in plaintext in a file or in the history of the checkout (`exam
   check --history`, the job's first step).
+- A sealed seed while its kits would be written in a test-only phrasing
+  family (ADR-041, the amendment of 2026-12-13; ADR-049, decision 4): a
+  sealed kit draws every paragraph from the held-out family, and until
+  gen-3c that is the stand-in `h0-test`, so the job refuses every sealed
+  seed until then. The gate exam-2 alone writes its throwaway seed's kits,
+  through a keyword the command line does not have.
 
-All refusals come before any kit is written. After the round, `exam record`
+All refusals but one come before any kit is written. The one after: a kit
+of any split whose manifest says `documents.test_only` is refused once it
+is written, and the kits written are removed, so no round reads them.
+After the round, `exam record`
 keeps no record, and uploads nothing, of a sealed round whose record of a
 unit scores no line, or of a round with a line that holds some of the kits
 and not all.

@@ -415,6 +415,9 @@ def refusals_check(root: Path, out: Out) -> bool:
         ("a second sealed exam of the freeze, its record committed (acceptance)",
          "sealed-1", "recorded", None, FREEZE, "4",
          f"exam: refused: a sealed round of the freeze {FREEZE} exists (1 record)"),
+        ("a sealed seed while its kits would be written in the test-only stand-in "
+         "(ADR-041, the amendment of 2026-12-13)", "sealed-1", None, None, FREEZE, "1",
+         "exam: refused: the sealed kits would be written in the test-only family h0-test"),
     )
     good = True
     saved = seeds.load(state)
@@ -472,7 +475,8 @@ if step == "kits":
         code = job.write_kits(root, given["name"], Path(given["out"]), given["freeze"],
                               print, None, given["round"], Path(given["state"]),
                               lambda line: masks.write(line + "\n"),
-                              Path(given["repo"]) if given.get("repo") else None)
+                              Path(given["repo"]) if given.get("repo") else None,
+                              allow_test_only=given.get("allow_test_only") is True)
 elif step == "round":
     folders = job.kit_folders(Path(given["kits"]))
     code = job.run_round(root, given["round"], Path(given["kits"]), Path(given["work"]),
@@ -593,9 +597,11 @@ def _sealed_round(root: Path, out: Out, state: Path, environ: dict[str, str]) ->
     masks = _scratch() / "sealed-masks.txt"
     out("  a sealed round:")
     log = ""
+    # The throwaway seed's kits are of the test-only stand-in h0-test, as every sealed kit
+    # until gen-3c: the gate lets them through (ADR-041, the amendment of 2026-12-13).
     code, text = _step(root, "kits", {"name": "sealed-1", "out": str(kits), "freeze": FREEZE,
                                       "round": "2", "state": str(state), "masks": str(masks),
-                                      "repo": str(repo)}, environ)
+                                      "repo": str(repo), "allow_test_only": True}, environ)
     log += text
     folders = job.kit_folders(kits)
     good = _passes(out, f"exam kits: {len(folders)} sealed kits written, the code that of "
@@ -640,7 +646,8 @@ def _sealed_round(root: Path, out: Out, state: Path, environ: dict[str, str]) ->
         shutil.copyfile(path, target)
     code, text = _step(root, "kits", {"name": "sealed-1", "out": str(_scratch() / "again"),
                                       "freeze": FREEZE, "round": "3", "state": str(state),
-                                      "masks": str(masks), "repo": str(repo)}, environ)
+                                      "masks": str(masks), "repo": str(repo),
+                                      "allow_test_only": True}, environ)
     second = (f"exam: refused: a sealed round of the freeze {FREEZE} exists "
               f"({len(written)} record{'' if len(written) == 1 else 's'})")
     good = _holds(out, "a second sealed exam of the freeze, on the records the job wrote "
