@@ -766,6 +766,41 @@ def test_the_kit_sets_of_a_round_pair_with_its_split(root, made):
     assert any(p.startswith("schema: conditions/kit_sets") for p in found("dev", "file"))
 
 
+def test_a_lines_seen_counts_no_more_kits_than_it_counted(root):
+    """Issue #37 (ADR-041, the amendment of 2026-12-12; read-1e's review, P3-N2): a line's
+    `seen` is at most its `of`, and `of` at most the line's `kits`. JSON Schema cannot
+    compare two fields, so the content check holds the bound: each breach planted, in a
+    committed record and in the writer's check."""
+    dev = _valid_examples(root)[0]  # a dev round, every `seen` null
+    kits = dev["lines"][1]["kits"]
+
+    def found(seen: object, strict: bool = False) -> list[str]:
+        planted = copy.deepcopy(dev)
+        # `runs` apart from `kits`, so that the bound is read from `kits` (review P9-N1).
+        planted["lines"][1]["runs"] = kits + 7
+        planted["lines"][1]["seen"] = seen
+        problems = (roundcheck.problems(root, planted) if strict
+                    else rounds.content_problems(planted))
+        return [p for p in problems if p.startswith("lines/1/seen: ")]
+
+    for seen in (None, {"seen": 0, "of": 0}, {"seen": 0, "of": kits},
+                 {"seen": kits, "of": kits}, {"seen": 1, "of": kits - 1}):
+        assert found(seen) == [] and found(seen, strict=True) == [], seen
+    above_of = "lines/1/seen: 3 seen of 2: `seen` is at most `of`"
+    above_kits = f"lines/1/seen: of {kits + 1}, above the line's {kits} kits"
+    for strict in (False, True):
+        assert [p[:len(above_of)] for p in found({"seen": 3, "of": 2}, strict)] == [
+            above_of], strict
+        assert [p[:len(above_kits)] for p in found({"seen": 0, "of": kits + 1}, strict)] == [
+            above_kits], strict
+        assert len(found({"seen": kits + 2, "of": kits + 1}, strict)) == 2, strict
+    # A value of another type is the schema's to refuse: no bound is read from it.
+    assert found({"seen": "3", "of": 2}) == [] and found({"seen": True, "of": 0}) == []
+    planted = copy.deepcopy(dev)
+    planted["lines"][1]["seen"] = {"seen": "3", "of": 2}
+    assert any(p.startswith("schema: lines/1/seen") for p in rounds.content_problems(planted))
+
+
 def _task_id(runs_dir: Path, arm: str) -> str:
     return next(path.name for path in sorted(runs_dir.iterdir())
                 if path.name.startswith(f"{arm}-"))[2:]
