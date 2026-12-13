@@ -28,6 +28,7 @@ from pathlib import Path
 
 from specfirst import kit as kits
 from specfirst.machine import (
+    accepted,
     ard,
     ars,
     compare,
@@ -35,6 +36,7 @@ from specfirst.machine import (
     graph,
     grid,
     methods,
+    references,
     render,
     rengine,
     results,
@@ -76,11 +78,17 @@ def _assembled(
     return None if problems else (kit, dest)
 
 
-def build(root: Path, kit_id: str, into: Path | None = None, out: Out = print) -> int:
+def build(root: Path, kit_id: str, into: Path | None = None, out: Out = print,
+          allow_proposed: bool = False) -> int:
     """`specfirst build <kit>`: assemble, check the pins, run, write. Returns 0 or 1.
 
     The kit is assembled in the folder it is built in, so a build stands on
     its own, and two builds in two folders share no path (P1).
+
+    A kit whose `standard` names a catalog of record version 2 (ADR-030, decision 1):
+    a rejected record of the kit stops the build, and so does an unconfirmed one unless
+    `allow_proposed`; the manifest lists the unconfirmed records and the provisional house
+    rules the build reaches (`unconfirmed`), and each grid they reach carries the stamp.
     """
     import pyarrow
 
@@ -95,6 +103,14 @@ def build(root: Path, kit_id: str, into: Path | None = None, out: Out = print) -
         out(f"build {kit_id}: FAIL (the kit pins {runner.ENGINE} {wanted}, "
             f"{installed} is installed)")
         return 1
+    reviewed = reviewed_records(root, kit, dest)
+    if reviewed is not None:
+        from specfirst.compile import unconfirmed
+
+        refused = unconfirmed.refused(reviewed[0], reviewed[2], allow_proposed)
+        if refused:
+            out(f"build {kit_id}: FAIL ({'; '.join(refused)})")
+            return 1
     for stale in (RESOLVED, ADAM, GRAPH, ARD, ARS_OUT, GRID, PAGES, WORK, MANIFEST):
         target = into / stale
         if target.is_dir():
@@ -121,8 +137,8 @@ def build(root: Path, kit_id: str, into: Path | None = None, out: Out = print) -
         "engines": {runner.ENGINE: installed, "pyarrow": pyarrow.__version__},
         "datasets": [plan.name for plan in plans],
     }
+    displays: list[graph.Display] = []
     if kit.results:
-        displays: list[graph.Display] = []
         try:
             written += build_results(root, kit, into, record, out, displays)
         except (ars.ArsError, ard.EngineError, rengine.REngineError, results.ResultsError,
@@ -141,11 +157,102 @@ def build(root: Path, kit_id: str, into: Path | None = None, out: Out = print) -
             out(f"build {kit_id}: FAIL ({error})")
             return 1
     written += graph.write_graph(into / GRAPH, trace)
+    if reviewed is not None:
+        listed = review_stamp(reviewed, plans, trace, displays, into)
+        if listed:
+            record["unconfirmed"] = listed
+            out(f"build {kit_id}: unconfirmed ({len(listed)}): "
+                + ", ".join(item["id"] for item in listed))
     files = {path.relative_to(into).as_posix(): sha256_file(path) for path in sorted(written)}
     write_json(into / MANIFEST, {**record, "files": files})
     out(f"build {kit_id}: {len(plans)} datasets, {len(trace.nodes)} nodes, "
         f"{len(trace.edges)} edges, {len(files)} files in {into}")
     return 0
+
+
+def reviewed_records(root: Path, kit: kits.Kit, folder: Path) -> tuple | None:
+    """(catalog, house, the kit's decision records) where the kit's `standard` names a
+    catalog of record version 2 (ADR-030); None for any other kit."""
+    if kit.standard is None or not kit.decisions:
+        return None
+    from specfirst.compile import house as houses
+    from specfirst.compile import unconfirmed
+    from specfirst.machine import decisions
+
+    catalog, house = houses.load_pair(root, *kit.standard)
+    if not unconfirmed.reviewed(catalog):
+        return None
+    return catalog, house, [record for name in kit.decisions
+                            for record in decisions.load(folder / name)]
+
+
+def kit_cells(displays: list[graph.Display], columns: dict[str, set[str]], edges: list[dict],
+              elements: set[str]) -> set[str]:
+    """The printed cells of a kit's grids that spec elements reach by the graph alone,
+    as `specfirst.edit.rebuild.static_cells` reaches them in the scorer's chain: the
+    columns along the derives_from edges, the analyses that read one, whose ARS element is
+    named or that use a grouping that may list other groups (named, or data-driven on a
+    reached column), and every cell of an output that is named. The stamp goes on a grid
+    one of whose cells is reached, so the cells of a grid whose rows may move are not
+    counted apart. Unlike `static_cells` it follows no working column (a bind to one
+    reaches nothing) and reads no `layout:` element; no record of a kit binds either
+    (catalog-4d moves the kits to version 4)."""
+    from specfirst.edit import rebuild
+    from specfirst.score.candidate import cell_paths
+
+    derived = [edge for edge in edges if edge["type"] == "derives_from"]
+    reached = rebuild.reach_columns(elements, columns, derived, [])
+    found: set[str] = set()
+    for display in displays:
+        event = display.event
+        moving = {name for name, grouping in event.groupings.items()
+                  if f"ars:{name}" in elements or (grouping.get("dataDriven") and graph.adam_id(
+                      grouping.get("groupingDataset"), grouping.get("groupingVariable"))
+                      in reached)}
+        affected = rebuild.affected_analyses(event, set(elements), set(reached), moving)
+        paths = cell_paths(event, display.grid, results.by_id(display.rows))
+        whole = rebuild.EVENT in elements or f"ars:{display.grid['output_id']}" in elements
+        found |= {cell for cell, path in paths.items()
+                  if whole or set(path.analyses) & affected}
+    return found
+
+
+def review_stamp(reviewed: tuple, plans: list, trace: graph.Graph,
+                 displays: list[graph.Display], into: Path) -> list[dict]:
+    """The unconfirmed records of a kit of record version 2 and the provisional rules of
+    its house whose columns the build writes, as the manifest lists them; each grid one of
+    them reaches gets the stamp as its last footnote, and its page is written again. A
+    record without `binds` reaches every cell: the reach may call too many, never too few
+    (ADR-030, decisions 1 and 2)."""
+    from specfirst.compile import unconfirmed
+    from specfirst.edit import rebuild
+
+    catalog, house, records = reviewed
+    proposed, _ = unconfirmed.screen(catalog, records)
+    columns = {plan.name: set(plan.table.column_names) for plan in plans}
+    listed = unconfirmed.listed(proposed) + unconfirmed.rules_reached(
+        house, {name: sorted(names) for name, names in columns.items()})
+    if not listed:
+        return []
+    binds = {(str(r.get("id")), str(r.get("unit"))): r.get("binds") for r in records}
+    reach = {}
+    for item in listed:
+        elements = (item.get("binds") if item["kind"] == "rule"
+                    else binds.get((item["id"], item["unit"])))
+        reach[item["id"]] = kit_cells(displays, columns, trace.edges,
+                                      set(elements or [rebuild.EVENT]))
+    for display in displays:
+        cells = {cell["id"] for row in display.grid["rows"] for cell in row["cells"]}
+        names = list(dict.fromkeys(name for name, found in reach.items() if found & cells))
+        if not names:
+            continue
+        display.grid["footnotes"] = [*unconfirmed.without_stamp(display.grid["footnotes"]),
+                                     unconfirmed.stamp(names)]
+        write_json(into / display.grid_file, display.grid)
+        page = into / PAGES / f"{Path(display.grid_file).stem}.html"
+        page.parent.mkdir(parents=True, exist_ok=True)
+        page.write_bytes(render.html(display.grid).encode("utf-8"))
+    return listed
 
 
 @dataclass
@@ -499,33 +606,63 @@ def csr_reference_dir(root: Path, kit_id: str) -> Path:
 
 def csr_comparison(root: Path, kit: kits.Kit, folder: Path, display: kits.Display,
                    event: ars.Event, layout: layouts.Layout, made: dict, rows: results.Rows,
-                   entries: list[dict]) -> csr.Comparison:
+                   entries: list[dict], texts: list[dict] | None = None,
+                   catalogue: accepted.Catalogue | None = None) -> csr.Comparison:
     """P2 for a grid whose reference is a CSR table: parse the page again, compare every
-    cell, and hold each difference against its one entry (specfirst.machine.csr)."""
+    cell and every text, and hold each difference against its one entry
+    (specfirst.machine.csr)."""
     reference = display.reference
     table = csr.read_table(folder / reference.file, reference.page, reference.table)
     write_json(csr_reference_dir(root, kit.id) / f"{reference.table}.json", table)
     decisions: dict[str, dict] = {}
     for name in kit.decisions:
         decisions.update({record["id"]: record for record in read_jsonl(folder / name)})
-    return csr_against(made, table, event, layout, rows, entries, decisions)
+    compared = csr_against(made, table, event, layout, rows, entries, decisions, texts,
+                           catalogue, references.cell_signoffs(root, kit))
+    # The parse made now against the kit's record of the reference (issue #39, ADR-032):
+    # a reference that moved with the parser fails here, before its cells count.
+    compared.problems[:0] = references.problems(kit, display, table)
+    return compared
 
 
 def csr_against(made: dict, table: dict, event: ars.Event, layout: layouts.Layout,
                 rows: results.Rows, entries: list[dict],
-                decisions: set[str] | dict[str, dict]) -> csr.Comparison:
+                decisions: set[str] | dict[str, dict], texts: list[dict] | None = None,
+                catalogue: accepted.Catalogue | None = None,
+                signed: set[tuple[str, str]] | None = None) -> csr.Comparison:
     """A grid against a parsed CSR table, each difference held against its entry.
 
     `decisions`: the kit's decision records by ID (or their IDs alone, which
-    holds neither what a record binds nor an other analysis of a proof)."""
-    compared = csr.compare(made, table)
+    holds neither what a record binds nor an other analysis of a proof);
+    `texts`: the entries of the output's texts (the `texts` section of the
+    exceptions file); `catalogue`: the catalogue of accepted text differences
+    (ADR-032; the default version when none is given); `signed`: the cells a person's
+    role signed off (`references.cell_signoffs`), which a printed_counts proof needs."""
     planned = grid.plan(event, layout, rows)
     cells = {f"cell:{made['output_id']}/r{number}/{cell.column}":
              (grid.template_of(row, cell, rows), cell.shown)
              for number, row in enumerate(planned.rows, start=1) for cell in row.cells}
+    shown = {item.analysis for _, parts in cells.values() for item in parts}
+    population = csr.population_of(event.sets, event.analyses, shown)
+    compared = csr.compare(made, table, catalogue, population)
+    if population is None and table.get("population") is not None:
+        compared.problems.append("the CSR prints a population line, and the analyses the "
+                                 "grid shows name no analysis set")
     csr.judge(compared, entries, cells, {key: row["raw_value"] for key, row in rows.items()},
-              decisions, event.analyses)
+              decisions, event.analyses, event.methods, signed)
+    csr.judge_texts(compared, texts or [], cells, entries, decisions, event.analyses)
     return compared
+
+
+def catalogue_problem(kit: kits.Kit) -> str | None:
+    """Why a kit's texts have no catalogue of accepted text differences, or None. A kit
+    with no CSR reference compares no text and needs none; one with a CSR reference
+    names it (`standard.accepted`; review of issue #43, F10)."""
+    if kit.accepted is None and any(display.reference is not None for spec in kit.results
+                                    for display in spec.displays):
+        return ("kit.yaml names no catalogue of accepted text differences "
+                "(standard.accepted), and the kit has CSR references")
+    return None
 
 
 def display_checks(root: Path, kit_id: str, folder: Path | None = None,
@@ -547,11 +684,20 @@ def display_checks(root: Path, kit_id: str, folder: Path | None = None,
     try:
         listed = results.load_exceptions(folder / kit.exceptions) if kit.exceptions else {}
         cell_entries = csr.load_exceptions(folder / kit.exceptions) if kit.exceptions else {}
+        text_entries = csr.load_text_exceptions(
+            folder / kit.exceptions) if kit.exceptions else {}
         formats = results.load_formats(folder / kit.exceptions) if kit.exceptions else {}
         outputs = {display.output for spec in kit.results for display in spec.displays
                    if display.reference is not None}
-        for output in sorted(set(cell_entries) - outputs):
-            out(f"grids: the exceptions name cells of {output}, which has no CSR reference")
+        # The catalogue of accepted text differences the kit names (ADR-032): the default
+        # is read only to go on with the check.
+        if (unnamed := catalogue_problem(kit)) is not None:
+            out(f"grids: {unnamed}")
+            passed = False
+        catalogue = accepted.load(root, kit.accepted or accepted.DEFAULT) if outputs else None
+        for output in sorted((set(cell_entries) | set(text_entries)) - outputs):
+            out(f"grids: the exceptions name cells or texts of {output}, which has no CSR "
+                "reference")
             passed = False
         # A difference of display is read for the result sets with grids only: an entry of
         # any other key would be read by nothing (the review of issue #31, F5).
@@ -592,7 +738,9 @@ def display_checks(root: Path, kit_id: str, folder: Path | None = None,
                     # The reference is a CSR table: the event embeds no formatted value.
                     against = csr_comparison(root, kit, folder, display, inputs.event, layout,
                                              made, rows["Python"],
-                                             cell_entries.get(display.output, []))
+                                             cell_entries.get(display.output, []),
+                                             text_entries.get(display.output, []),
+                                             catalogue)
                     problems += against.problems
                     for line in against.lines():
                         out(line)
@@ -608,6 +756,8 @@ def display_checks(root: Path, kit_id: str, folder: Path | None = None,
                         "equal": against.equal, "differing": len(against.differing),
                         "classified": len(against.classified),
                         "classes": dict(Counter(against.classified.values())),
+                        "texts": {**against.by_status(), "entries": against.by_entry(),
+                                  "classified": len(against.texts_classified)},
                         "problems": len(problems)})
                     continue
                 for line in compared.lines():
@@ -636,8 +786,8 @@ def display_checks(root: Path, kit_id: str, folder: Path | None = None,
                     "of a built grid of the result set differs by it")
                 passed = False
     except (ars.ArsError, ard.EngineError, results.ResultsError, registries.RegistryError,
-            layouts.LayoutError, csr.CsrError, grid.GridError, shells.ShellError, OSError,
-            ValueError) as error:
+            layouts.LayoutError, csr.CsrError, grid.GridError, shells.ShellError,
+            accepted.AcceptedError, OSError, ValueError) as error:
         out(f"grids: {error}")
         passed = False
     out(f"grids: {len(counts)} outputs, {'pass' if passed else 'FAIL'}")
@@ -887,4 +1037,5 @@ def check(root: Path, kit_id: str, folder: Path | None = None, twice: bool = Fal
     passed.append(trace(root, kit_id, folder, out))
     passed.append(result_checks(root, kit_id, folder, out)[0])
     passed.append(display_checks(root, kit_id, folder, out)[0])
+    passed.append(references.checks(root, kit_id, out))
     return 0 if all(passed) else 1

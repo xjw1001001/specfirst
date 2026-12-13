@@ -1,0 +1,2 @@
+{"decision": "pop.efficacy.rule", "question": "Which subjects of the safety set form the efficacy-evaluable set (for example: baseline and post-baseline value of a named vital sign, attendance at a named visit, or post-baseline records of named questionnaires)?", "unit": "mod-populations"}
+{"decision": "ae.related.values", "question": "Which of the collected causality values (NOT RELATED, UNLIKELY RELATED, POSSIBLY RELATED, PROBABLY RELATED, RELATED) count as related to study treatment?", "unit": "mod-ae-emergence"}
