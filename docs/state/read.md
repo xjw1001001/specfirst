@@ -1043,19 +1043,33 @@ The gate kit holds 40692 canaries against 38585 of main's scan on the
 same kit: 2274 added, 167 dropped, none of gold; each dropped piece is a
 text the task gives with JSON at its edge (101) or an answer form of the
 catalog (66). gen-3b's pre-check on the trial merge passed before it
-landed. Ready to merge into main at the base session's word (report:
-docs/reports/read-3a.md, the section of the merge queue).
+landed. Merged into main as `27580f6` (2026-12-13, on the base session's
+word; report: docs/reports/read-3a.md, the section of the merge queue).
+Lesson 224 (a push piped into `tail` hides the hook's failure) is on
+track/read and goes to main with a later docs merge.
+
+What is left of read-3:
+
+- The first live round, below: its amount and its path are the owner's.
+  The code it needed (K17, K18, K28, K29, K30) is on main.
+- Then the real SAP report and the ask demo of PLAN.md 13.6.
+- Open records under i40 from read-3a's review, none blocking under rule
+  2 of the base session ("only a leak main finds and this misses, or a
+  correct answer that hits, blocks"): `i40.canary-escapes` (a YAML or
+  Python escape is not decoded), `i40.canary-forms` (its known misses as
+  built), `i40.canary-depth` (K28), `i40.canary-short-cost` (K53),
+  `i40.canary-stray-quote` (K54, K59), `i40.canary-answer-order` (K55),
+  `i40.canary-words` (K56, words only), `i40.canary-planted-store` (K57).
 
 Item 5 of the second amendment: the rounds track takes `keys` and
 `no_record`, and `round record` then refuses a run whose reason it does
-not know. Until that is on main, no round record is written from a run
-made after this amendment. On `c1ee7b5`, `round record` files a CLI run
+not know. Both reasons are on main (specfirst.score.rounds). On `c1ee7b5`, `round record` files a CLI run
 whose only problem is a key as `invalid_output`, refuses a folder with
 started.json and no run.json given alone, and passes over one inside a
 folder of runs.
 
-A live round needs K17, K18, K28, K29 and K30 on main; the base session
-tells the owner so when it puts the round to them.
+A live round needed K17, K18, K28, K29 and K30 on main; all are there
+since `27580f6`.
 
 Left for read-3 itself: the first live round. Its amount is the owner's
 (ADR-038, "The cost of the first live round": the next five dev kits of
