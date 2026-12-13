@@ -1054,3 +1054,347 @@ slot check of `demo.age.groups` are gen-3b's; the summary is not (D1).
 
 Reviewer: a fresh-context agent (Claude, Opus 5.5) that did not write
 gen-2c
+
+## Pass 3 (2026-12-13, commit 0715a89)
+
+Commit: `0715a89334a6bc48c01070607fe1fef85a0e16a3`, HEAD of track/gen,
+working tree clean. New since pass 2: `27fc9a8`, `18bd37f` (D2);
+`c4ea335`, `922b470`, `5a8a6b1`, `37a2c54` (D3 to D5, base's answer on
+D1, the robustness count, the seventh writing); `ea2ce4d` (base's
+approval of six texts); `3d59980` (the merge of main `2327578`: gen-3b,
+catalog-4b, exam, read-1e, phmpt-1); `e3896bd` (the m1 kits take gen-3b's
+phrasing families; a summary of several families holds 100 lines);
+`aa2e4e2` (ADR-049's amendment of decision 9, SME-120, the comment of
+`GENERATOR_M1`); `0715a89` (docs: the fourth slice compare, the eighth
+writing, the gates of the change). The rules of pass 1 hold; my scripts
+and outputs are in /root/gen-rest/review-2c3 under WSL. The 18
+clean-clone gates on 0715a89 were running when I wrote this (`<scratch>`
+g3/A.out and g3/B.out at 05:23 UTC: gen-2c and read-2a, the first gate
+of each chain, started at 05:04); I did not wait for them.
+
+### What I read
+
+- `git diff a3fdfbb..0715a89` of src/specfirst/gen/ (verify.py,
+  kits.py, documents.py, gold.py, `__init__.py`, layoutcheck.py) and the
+  new tests (the two of test_gen_mutate_outputs.py,
+  test_gen_m1_phrasing.py, test_gen_summary_lines.py); `git show --cc
+  3d59980` and, for each of its six conflicted files, the lines of each
+  parent that the merge does not hold; `git diff e3896bd 0715a89`.
+- docs/decisions/ADR-048.md, the amendment of gen-2c (fisher_walk_variant,
+  decision 3, the P2 half rule, C3, C6); ADR-049 decisions 4 and 9 and
+  the amendment of decision 9; standard/BACKLOG.yaml
+  `pv.fisher-large-tables`; docs/state/sme-review.md, SME-120;
+  docs/lessons.md, rows 196 to 205.
+- docs/reports/gen-2c.md at 0715a89: the robustness count, D2 of the
+  second review, the answers to pass 1, the merge of 2327578, the
+  phrasing families, the summary of 100 lines, the eighth writing,
+  SME-120 and the comment, "What the change reaches", "Gates".
+- src/specfirst/gates.py: the checks of every gate, for which of them
+  call code the change touches; `git diff 2327578 0715a89` of
+  src/specfirst/gen/gate.py and layoutcheck.py; score/gate.py
+  (`write_kits`), score/roundgate.py, harness/gate3a.py (`_kits`),
+  compile/reviewlist.py, compile/gate.py (`backlog_check`);
+  tests/unit/test_gen_gate.py; docs/reports/catalog-4b.md (std-2c1).
+- `<scratch>`: k14/run.out; m3/pre.out, lines.out, plant2.out, t1.out,
+  decdiff.out; k9/robust4.out; k13/marks.out and marks.py; g3/chain.sh,
+  launch.sh, A.out, B.out.
+- /root/gen-rest/k14/kits (read only): kit.yaml and gold/summary.md of
+  the ten kits.
+
+### What I ran
+
+Windows git read only; Python under WSL in the checkout with
+scripts/env.sh sourced, by pass3.sh in /root/gen-rest/review-2c3; the
+kits read from Git Bash over the WSL share. All at 0715a89. No kit
+written, no gate, build or CORE run, no model called. Long lines are
+wrapped; "[...]" marks a cut or a note.
+
+The slice's `GENERATOR` over the commits of the change (D6):
+
+```text
+$ git rev-parse --short origin/main
+2327578
+$ git rev-list --count origin/main..0715a89
+89
+$ for c in $(git rev-list origin/main..0715a89); do git show
+  $c:src/specfirst/gen/__init__.py | grep '^GENERATOR = '; done
+  | sort | uniq -c
+      4 GENERATOR = "gen-1b.1"
+     85 GENERATOR = "read-2b.1"
+$ git show origin/main:src/specfirst/gen/__init__.py | grep '^GENERATOR = '
+GENERATOR = "gen-1b.1"
+[the four commits with gen-1b.1: 3d59980, e3896bd, aa2e4e2, 0715a89]
+$ git ls-tree --name-only 0715a89 src/specfirst/harness/kept/
+src/specfirst/harness/kept/R-task-6cf99148646a
+src/specfirst/harness/kept/probe-task-50024a8d7ca2
+```
+
+The merge: the lines of each parent that 3d59980 does not hold
+(`comm -23` of the sorted unique lines), then the lines main added since
+the merge base `b9ff762` that it does not hold:
+
+```text
+file                    ea2ce4d  2327578  main's added lines
+CHANGELOG.md                  4        0        0
+standard/BACKLOG.yaml         4        0        0
+docs/lessons.md               2        0        0
+docs/state/gen.md             2       25        6
+src/specfirst/gen/__init__.py 1        0        0
+src/specfirst/gen/gold.py     1       22        0
+[track lines dropped: CHANGELOG's list of gates passed as main rewrote
+ it; the "waits" lines of two catalog-4b records, done on main; lessons
+ 196 and 197 (now 204 and 205); in gen.md the lesson number and
+ "documents.py and gate3.py; gen-1b and gen-2c do not touch them" (no
+ longer true); GENERATOR "read-2b.1"; the compile line without
+ allow_proposed. gold.py's 22 lines of main are lines the track
+ rewrote, none changed on main since the base; gen.md's 6 are main's
+ old Next section, rewritten in the track (gen-3c next, line 559).]
+```
+
+pass3.sh: ruff, seven single test files, my plant of D2's old
+condition, and two test files of mine. test_recheck2.py is pass 2's (a
+stand-in Bench for `bds.eot.record`, whose own value none sets
+nothing). test_limit3.py builds on it: D2's case, the
+vital signs table read only in the builds of the two other values, and
+the twin giving none's table under one or both of them; it asserts the
+kit unfit, each (build, output) asked once, and the check of the written
+kit giving the same matrix, defects and unfit. plant_separatedonly puts
+back `if not read and separated:`.
+
+```text
+$ ruff check src/specfirst/gen/verify.py src/specfirst/gen/kits.py
+  src/specfirst/gen/documents.py src/specfirst/gen/gold.py
+  src/specfirst/gen/__init__.py
+All checks passed!
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_gen_mutate_outputs.py
+17 passed in 5.46s
+$ [the same] tests/unit/test_gen_gold_reads.py
+4 passed in 3.25s
+$ [the same] tests/unit/test_gen_m1_phrasing.py
+4 passed in 3.81s
+$ [the same] tests/unit/test_gen_summary_lines.py
+3 passed in 2.70s
+$ [the same] tests/unit/test_gen_conformance.py
+11 passed in 3.48s
+$ [the same] tests/unit/test_gen_m1_defects.py
+5 passed in 6.49s
+$ [the same] tests/unit/test_m1_refusals.py
+5 passed in 6.39s
+$ PYTHONPATH=/root/gen-rest/review-2c3 python -m pytest -q
+  -p no:cacheprovider -p plant_separatedonly
+  tests/unit/test_gen_mutate_outputs.py
+FAILED [...]::test_a_claimed_pair_read_only_through_the_other_value_
+  that_does_not_separate_is_unfit
+FAILED [...]::test_a_value_s_build_reads_the_decision_for_every_pair_of_it
+2 failed, 15 passed in 5.50s
+$ PYTHONPATH=<checkout>:/root/gen-rest/review-2c3 python -m pytest -q -s
+  -p no:cacheprovider -p tests.conftest test_limit3.py test_recheck2.py
+[both values give none's table] asked [(last_analysis_visit, Out_DM),
+  (last_analysis_visit, Out_VS), (last_on_treatment_value, Out_DM),
+  (last_on_treatment_value, Out_VS)]; defects []; unfit
+  ['bds.eot.record@mod-bds-visits: [...]']
+  read True; outputs []; read_through_variants ['tfl-vitals-by-visit'];
+  identifiable unseparated; applicable True
+  none | last_on_treatment_value: VS read True, claimed True,
+    separated False
+  none | last_analysis_visit: VS read True, claimed True, separated False
+  last_on_treatment_value | last_analysis_visit: VS read True,
+    claimed True, separated False
+[last_on_treatment_value gives none's table] [the same asks, no defect,
+  the kit unfit; none | last_on_treatment_value separated False, the
+  other two pairs separated True]
+[the four cases of test_recheck2.py as in pass 2: both variants read VS,
+  gold reads DM and VS through variants, the two variants give one VS:
+  no defect, not unfit; only one variant reads VS: the defect "does not
+  read what the decision sets"; the check the same in each]
+6 passed in 3.34s
+exit 0
+$ [the same, test_limit3.py alone, with -p plant_separatedonly]
+FAILED [...]test_limit3.py::[...][both values give none's table]
+FAILED [...]test_limit3.py::[...][last_on_treatment_value gives none's
+  table]
+2 failed in 2.27s
+```
+
+The summaries of the eighth writing, read from the kits:
+
+```text
+$ for n in 1 .. 10: wc -l and the widest line of gold/summary.md, and
+  scope and generator of kit.yaml, under /root/gen-rest/k14/kits/kit-$n
+kit-1 lines 87 widest 108 scope: m1 generator: gen-2c.1
+kit-2 lines 91 widest 99   kit-3 lines 90 widest 108
+kit-4 lines 89 widest 101  kit-5 lines 89 widest 99
+kit-6 lines 86 widest 108  kit-7 lines 87 widest 97
+kit-8 lines 88 widest 99   kit-9 lines 89 widest 105
+kit-10 lines 89 widest 99  [every kit: scope m1, generator gen-2c.1]
+```
+
+And the robustness count of the report against its output:
+
+```text
+$ diff <(sed -n 1489,1560p docs/reports/gen-2c.md)
+  <(grep -v '^held-done\|^\$ ' <scratch>/k9/robust4.out | tail -72)
+  && echo "same 72 lines"
+same 72 lines
+```
+
+### What holds
+
+- D2 is settled. `mutate_outputs` asks a value's build for every pair of
+  it (`if not read:`), once per (value, output) (`asked`), and a claimed
+  gold pair no claiming output separates is unfit. Both of D2's cases
+  now make the kit unfit, and the check of the written kit finds the same
+  matrix. The two new tests fail on the old condition, and so do mine.
+  The seventh writing shows no kit changed bytes, so none of the 27
+  decisions written unseparated and not read is read through a variant
+  (my open point of pass 2). Decision 3 of ADR-048 says what the code
+  does; its "a claimed pair the twin does not separate is unfit" stands
+  "as before", for the gold pairs (`verify.mutate_outputs`' docstring:
+  "a gold pair that an output claims"), as my case "the two variants give
+  one VS" shows.
+- D1 is settled by base's option (a): ADR-049's amendment of decision 9
+  (100 lines of 110 for a summary of several families),
+  `documents.MAX_LINES_FAMILIES, MAX_WIDTH_FAMILIES = 100, 110`, and
+  test_gen_summary_lines.py, which fails at 80, 99 and 101 and passes at
+  100 (m3/lines.out), with the slice still at 60 lines and one family
+  plus tfl.output.include counted as the slice (m3/plant2.out). The ten
+  summaries hold 86 to 91 lines, at most 108 wide; the eighth writing's
+  kits.check gives 0 problems for each kit (k14/run.out).
+- D3 is settled: the robustness count is in the report, its 72 lines are
+  robust4.out's, and `pv.fisher-large-tables` holds its counts
+  (fisher_walk 11: the hand calculation's walk 7, the engines' bound 4;
+  fisher_walk_variant 1; kept 58) and C3's "fails closed". D4: the marks
+  of the stand-in and `layers.mark` on both data of the ten kits of the
+  sixth writing are the same (k13/marks.out, a symmetric difference).
+  D5: the C6 sentence names each rule's halves.
+- The merge 3d59980: `GENERATOR = "gen-1b.1"` (main's, the bump shared
+  by gen-1b and gen-3b) with `GENERATOR_M1 = "gen-2c.1"`, and
+  `compile_records` with `house_view(house, datasets)` and
+  `allow_proposed=True`, are right. Main's lines all survive in the six
+  files, and the track lines it drops are ones main rewrote or that no
+  longer hold (table above). Lessons: 205 rows, 196 to 203 main's, 204
+  and 205 gen-2c's (m3/pre.out).
+- e3896bd: `_attempt_m1` hands the split to `documents.write`;
+  `phrasing_problems` (the held-out family in every paragraph of a sealed
+  kit, in none of another) serves `check` and `_check_m1`; the plants of
+  m3/t1.out each fail one test. The ten kits draw from m1 and m2 only,
+  `test_only` None (m3/decdiff.out), as they must, no kit being sealed.
+  `git diff e3896bd 0715a89` touches docs and one comment of
+  `__init__.py` only, so the eighth writing stands for the final commit.
+- `GENERATOR_M1` riding gen-3b's documents: I agree. ADR-049 asks a
+  bump of it only "if an m1 kit has been kept under its first value".
+  origin/main has no `GENERATOR_M1`; kits/seeds/seeds.yaml holds
+  `seeds: {}` and kits/seen.yaml `seen: []`; the kept dry run is a slice
+  kit. No kit of the scope m1 has left the track under gen-2c.1 either,
+  so the kits of the merged commit are the first named gen-2c.1.
+- The reason for leaving out real-1 to real-6, issue-31 and phmpt-1
+  holds. Against main the machine gains a branch for `count.records`
+  alone (ard.py +2, methods.py +5, the R engine likewise); no file under
+  kits/ names count.records or "Count of records"; the ARS binding goes
+  by a method's name, and the new name is its own; their check
+  "registry" is issue-32's and repo-1's, which run; a real kit pins
+  yamaa, not the registry. std-2a and std-2d (the pilot) stand on the
+  same reason.
+- Other gates that read files the change edits are held by the unit
+  tests every gate runs: standard/BACKLOG.yaml by test_versions.py
+  (`backlog.problems(root) == []`, the problems of `backlog_check`);
+  docs/state/sme-review.md by test_reviewlist.py (the review list of the
+  data against the real file; SME-120 is a heading no data names yet).
+  The compile reads no method registry, so the checks of catalog@n do not
+  meet count.records.
+- m3/pre.out: lessons, ASCII (1999 files), ruff, the release check and
+  `pushcheck commits origin/main..HEAD` (89 commits, 0 findings) pass.
+
+### Findings
+
+D6. BLOCKS (text only). "What the change reaches" states as fact for
+the read-2a bullet something that is false at the reviewed commit.
+
+- Where: docs/reports/gen-2c.md, the read-2a bullet: "The slice's
+  `GENERATOR` is `read-2b.1` in every commit of the change", with the
+  output of `git rev-list --count origin/main..HEAD` (59) and 59 commits
+  of read-2b.1; and the bullet's head, the kept run
+  src/specfirst/harness/kept/R-task-65d0aae26078.
+- Failure scenario: at 0715a89 the change has 89 commits, 85 with
+  read-2b.1 and 4 with gen-1b.1 (above), and R-task-65d0aae26078 is gone
+  from kept/. A reader who runs the printed commands gets other numbers
+  (rule R8). What the bullet needs holds: the change sets no slice
+  `GENERATOR` of its own (the final commit's is main's gen-1b.1), and
+  the kept run of the final commit, R-task-6cf99148646a, binds the same
+  four entries with `pins` unbound, as its last sentence says.
+- What would settle it: the bullet written for the final commit, with
+  the kept run R-task-6cf99148646a and an output that shows the change
+  sets no `GENERATOR` against main (for example `git diff origin/main
+  HEAD -- src/specfirst/gen/__init__.py | grep '^[-+]GENERATOR'`, which
+  should show only `GENERATOR_M1`).
+
+D7. BLOCKS (the gates). The list of the gates the change reaches leaves
+out, without a reason, gates whose checks run code the change edits or
+write slice kits with the changed generator, the rule by which the list
+takes the eight of the seed gen-2a, exam-1, exam-2 and read-1e.
+
+- gen-1a: its four checks call src/specfirst/gen/gate.py, which the
+  change rewrites for both scopes: `design_of`, `decided`, `units_of`;
+  `planted_probe_defects` with a new first plant ("no unit, so no
+  decision of the study to check") and the plant of the parts of the
+  per-table probes; `nothing_to_check`; the line of the probes. The slice
+  studies also pass through study.py, sdtm.py, subjects.py, terms.py
+  and pgfix.py, all edited. Its last clean-clone log
+  (build/gates/gen-1a/clone/gate.log) is of 2026-11-23, commit 4de3db2.
+  test_the_gate_checks_see_their_planted_defects runs the determinism
+  and probe checks with their plants on one slice seed in every gate's
+  unit tests; CORE and the controlled terms on the ten slice seeds run
+  only in gen-1a. "The gate gen-1a stays as it is" (docs/state/gen.md,
+  gen-1b) names its definition, not a run.
+- std-2c1: its check "layout v0" writes the ten slice kits of gen-2a and
+  runs `layoutcheck.check`, to which the change adds `m1_refusal`;
+  catalog-4b edited layoutcheck.py on main (`c6885dc`), and the two
+  edits meet first in 3d59980. catalog-4b ran std-2c1 on main's side
+  only (1015407, docs/reports/catalog-4b.md).
+- read-3a: `gate3a._kits` writes kits 4 and 5 of the slice of
+  `gate2.SEED` by `kits.generate(..., with_r=False)`, through kits.py,
+  which the change edits. The fourth compare covers those kits as
+  written with R; the harness is unchanged against main. Low risk, but
+  by the list's rule it belongs.
+- read-1d: its four checks (content check, round record, rounds frozen,
+  scratch removed) are four of read-1e's, which is in the list. A line
+  saying so is enough.
+- Failure scenario: a gate the change breaks (gen-1a's CORE or probe
+  check on a slice seed, std-2c1's layout v0 with both edits of
+  layoutcheck) is first found after the merge into main.
+- What would settle it: gen-1a, std-2c1 and read-3a on clean clones of
+  the final commit (gen-1a about 20 minutes, most of it CORE; std-2c1
+  writes ten kits), or a reason for each that base accepts, in the list;
+  read-1d named as covered by read-1e.
+
+### What I did not check
+
+- Every gate (running), including the ones D7 names.
+- The kits of the eighth writing beyond kit.yaml and gold/summary.md;
+  their documents' read-back and slot checks stand on k14/run.out
+  (kits.check, 0 problems each).
+- The work merged by 3d59980 (catalog-4b, exam, read-1e, phmpt-1, gen-3b)
+  beyond the six resolutions and where it meets gen-2c
+  (`gold.compile_records`, layoutcheck.py, the phrasing families,
+  the summary limits); each was reviewed in its own package.
+- Kits written with `with_r=False` (read-3a's path) against kits written
+  with R.
+- The domain of SME-120 (counts only).
+
+### Verdict
+
+NOT SIGNED while the gates run. D1 to D5 are settled: D2 in code with
+tests that fail on the old condition, D1 by base's amendment of ADR-049
+and a limit the ten kits keep with 9 lines to spare, D3 to D5 in the
+documents. The merge's resolutions are right, and I agree that gen-3b's
+document changes may ride on gen-2c.1 and that real-*, issue-31 and
+phmpt-1 may stay out. D6 (a stale paragraph and output in the impact
+list) and D7 (gen-1a, std-2c1 and read-3a reached but neither run nor
+left out with a reason; read-1d covered by read-1e) block. I sign when
+the 18 gates and D7's pass on clean clones of the final commit, or base
+accepts the reasons, and D6 is corrected.
+
+Reviewer: a fresh-context agent (Claude, Opus 5.5) that did not write
+gen-2c
+
+Result: waiting for the gates

@@ -960,8 +960,10 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   phmpt-1 are left out: no real kit names count.records (only the house
   ARS of the SOC/PT table, which real kits do not build), the machine's
   change is a branch for count.records alone, and their check "registry"
-  is the one issue-32 and repo-1 run. Then review pass 3, the impact
-  list, and "ready" to base for a merge slot.
+  is the one issue-32 and repo-1 run. Review pass 3 (D7) added gen-1a,
+  std-2c1 and read-3a (a third chain); read-1d's checks are read-1e's.
+  Pass 3 waits for the gates (D6, the read-2a bullet of the impact list,
+  fixed). Then "ready" to base for a merge slot.
 
 ### What M1 is
 

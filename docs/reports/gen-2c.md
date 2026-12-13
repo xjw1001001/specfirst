@@ -2462,6 +2462,21 @@ The writing took 15 min 41 s, the ten checks 31 min 43 s.
   gen-3b's documents: no kit of the scope m1 has left the track, so no
   bump (the same reason as for the fixes of the third writing).
 
+### Review pass 3 (on `0715a89`): D6 and D7
+
+Pass 3 settles D1 to D5 and the merge, and agrees that gen-3b's document
+changes ride on `GENERATOR_M1` `gen-2c.1`. It is not signed while the
+gates run. Two findings block:
+
+- D6: the read-2a bullet of "What the change reaches" showed the output
+  of 59 commits and the kept run R-task-65d0aae26078. Rewritten for
+  `0715a89` (89 commits; the kept run R-task-6cf99148646a), with fresh
+  output.
+- D7: gen-1a, std-2c1 and read-3a reach the change by the list's own
+  rule and were left out with no reason. They run in a third chain on
+  clean clones of `0715a89`; read-1d's checks are all read-1e's (in the
+  list).
+
 ## What the change reaches (base's impact list)
 
 Base asked for a list of every artifact that names `registry_sha256` or
@@ -2472,31 +2487,47 @@ src/specfirst/machine (methods.py, ard.py). The second and third parts
 change `specfirst.gen` for kits of the scope m1 only (`GENERATOR_M1`
 gen-2c.1).
 
-- read-2a's kept dry run (src/specfirst/harness/kept/R-task-65d0aae26078,
-  kit 4 of the seed gen-2a, a slice kit). No remake.
+- read-2a's kept dry run (src/specfirst/harness/kept/R-task-6cf99148646a,
+  made again by gen-3b for its bump to `gen-1b.1`; kit 4 of the seed
+  gen-2a, a slice kit). No remake. (Before the merge of gen-3b it was
+  R-task-65d0aae26078; the same held for it.)
   - binding.json binds the registry by the entries the slice reaches,
     `registry.reached`: count.subjects, display.pattern,
     display.round.half_even and percent.subjects. count.records is not
     among them, and none of the four changes.
   - `registry_sha256` stands under kit.yaml's `pins`, which the binding
-    leaves unbound (`binding.UNBOUND`). The slice's `GENERATOR` stays.
+    leaves unbound (`binding.UNBOUND`). The change sets no slice
+    `GENERATOR` of its own (below).
   - The task folder's registry.json is the one file of the task not bound
     by bytes (`binding`, decision 1).
   - Its `machine` hash changes with src/specfirst/machine. That is
     reported as not current and does not fail the check (ADR-031,
     decision 4).
   - The gate read-2a on a clean clone of the final commit is the proof.
-  After gen-3b is merged here, the kept run is gen-3b's
-  R-task-6cf99148646a; the same holds for it.
 
-  The slice's `GENERATOR` is `read-2b.1` in every commit of the change:
+  The change sets no slice `GENERATOR` of its own: each of its commits
+  has main's value of the time, `read-2b.1` before the merge of gen-3b and
+  `gen-1b.1` (gen-3b's bump) from it on, and the final commit's is
+  main's. Only `GENERATOR_M1` changes (review pass 3, D6: the output
+  below is that of `0715a89`):
 
   ```text
-  $ git rev-list --count origin/main..HEAD
-  59
-  $ for c in $(git rev-list origin/main..HEAD); do git show $c:src/specfirst/gen/__init__.py | grep -c '^GENERATOR = "read-2b.1"$'; done | sort | uniq -c
-       59 1
-  $ git log -p --format='commit %h' origin/main..HEAD -- src/specfirst/gen/__init__.py | grep -E "^commit|^[-+]GENERATOR"
+  $ git rev-list --count origin/main..0715a89
+  89
+  $ for c in $(git rev-list origin/main..0715a89); do git show $c:src/specfirst/gen/__init__.py | grep '^GENERATOR = '; done | sort | uniq -c
+        4 GENERATOR = "gen-1b.1"
+       85 GENERATOR = "read-2b.1"
+  $ for c in $(git rev-list origin/main..0715a89); do git show $c:src/specfirst/gen/__init__.py | grep -q '^GENERATOR = "gen-1b.1"$' && git log -1 --format=%h $c; done
+  0715a89 aa2e4e2 e3896bd 3d59980
+  $ git show origin/main:src/specfirst/gen/__init__.py | grep '^GENERATOR = '
+  GENERATOR = "gen-1b.1"
+  $ git diff origin/main 0715a89 -- src/specfirst/gen/__init__.py | grep -E '^[-+](GENERATOR|def version)'
+  +GENERATOR_M1 = "gen-2c.1"
+  +def version(design: dict) -> str:
+  $ git log -p --format='commit %h' origin/main..0715a89 -- src/specfirst/gen/__init__.py | grep -E "^commit|^[-+]GENERATOR"
+  commit aa2e4e2
+  commit 3d59980
+  commit 91ab717
   commit 4768f94
   -GENERATOR_M1 = "gen-1b.1"
   +GENERATOR_M1 = "gen-2c.1"
@@ -2504,8 +2535,11 @@ gen-2c.1).
   +GENERATOR_M1 = "gen-1b.1"
   ```
 
-  and `registry_sha256` is under `pins` (`kits._generate`), which
-  `binding.UNBOUND = ("pins",)` leaves out of what binds the kept run.
+  The four commits with `gen-1b.1` are the merge of main `2327578` and
+  the three after it; `git log -p` shows no diff of a merge, and aa2e4e2
+  and 91ab717 change comments only. `registry_sha256` is under `pins`
+  (`kits._generate`), which `binding.UNBOUND = ("pins",)` leaves out of
+  what binds the kept run.
 - read-2b's binding: format 2 of binding.json holds the record's unit,
   `core` and `machine` hashes. The `machine` hash is no longer the
   checkout's: reported as not current, not failed. The gate read-2b on a
@@ -2547,8 +2581,8 @@ gen-2c.1).
   `verify.NO_PROBE_M1`).
 
 The gates the change reaches run whole on clean clones of the final
-commit, in two chains of one gate after another (scratch `g3/chain.sh`,
-each gate taking its own slot of the heavy lock):
+commit, in chains of one gate after another (scratch `g3/chain.sh`, each
+gate taking its own slot of the heavy lock):
 
 - gen-1b and gen-2c (this change), gen-3b (base's D1: the summary limit
   is in gen-3b's module);
@@ -2562,6 +2596,23 @@ each gate taking its own slot of the heavy lock):
   of the engine manifest;
 - std-2b and std-3: `specfirst.edit.rebuild` refuses a kit of the scope
   m1 (`rebuild.m1_refusal`), and these gates rebuild.
+
+Review pass 3 (D7) found three more the list's own rule reaches, now a
+third chain on the same commit:
+
+- gen-1a: the change rewrites its check code in `gen/gate.py` (new
+  plants, `nothing_to_check`, `design_of`, `decided`) and edits the slice
+  study modules; CDISC CORE and the controlled terms on the ten slice
+  seeds run only in this gate;
+- std-2c1: its check "layout v0" writes the ten slice kits of gen-2a, and
+  `gen/layoutcheck.py` was edited by this change (`m1_refusal`) and by
+  catalog-4b, the two edits first meeting in the merge `3d59980`;
+- read-3a: it writes slice kits 4 and 5 (`with_r=False`) through
+  `gen/kits.py`, which the change edits.
+
+read-1d needs no run of its own: its checks (the environment, pins,
+lint, unit tests, content check, round record, rounds frozen, scratch
+removed) are all read-1e's, and read-1e is in chain B.
 
 The real-* gates (real-1 to real-6), issue-31 and phmpt-1 are left out,
 though the first impact list named them. No real kit names count.records
