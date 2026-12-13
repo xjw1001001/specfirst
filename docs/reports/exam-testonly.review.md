@@ -20,6 +20,13 @@ test` and the gate exam-2, each on a clean clone, after a merge of `main`)
 have not run; what they must show is in the section "What the gates must
 show".
 
+Result of pass 2 (`659c97c..2e5aadb`): SIGNED. The fixes of T1, T4 to T9
+do what they say, T2 and T3 are settled as backlog records, and the
+gate's new condition on the real kits holds on the documents the real
+generator writes for the gate's ten kits. Four new findings, none
+blocking (T10 to T13; section "Pass 2" at the end). Pass 1's result,
+below, is kept as it was written.
+
 Result: SIGNED, for `2327578..659c97c` and the report as read. No finding
 blocks; T1 to T9 do not. The job refuses every sealed seed while the
 held-out family is the stand-in, before any kit is written; the check
@@ -581,5 +588,267 @@ of `job.write_kits`, and each plant fails without its code. T1 to T9 are
 small corrections of tests and texts; T2 needs the base session. The
 gates and the report's Verdict remain; a later commit of code needs a
 pass 2 of its delta.
+
+Reviewer: a fresh-context subagent of the session gen-docs, 2026-12-13
+
+## Pass 2 (659c97c..2e5aadb)
+
+Reviewed: two commits on `track/gen3`. `6536a8b` fixes T1, T4 to T9 (and
+commits this file as pass 1 left it); `2e5aadb` puts T2 in the base
+session's words and adds two records to standard/BACKLOG.yaml for T2 and
+T3 (docs and backlog only). `git diff --stat 659c97c 2e5aadb`, without
+this file: docs/decisions/ADR-041.md, docs/exam.md,
+docs/reports/exam-testonly.md, src/specfirst/exam/job.py, sealgate.py,
+standard/BACKLOG.yaml, tests/unit/test_exam_job.py,
+tests/unit/test_exam_workflow.py. The working tree is clean at
+`2e5aadb`.
+
+### How pass 2 was done
+
+- As in pass 1: each commit exported with `git archive` into a scratch
+  copy under WSL's /tmp (`/tmp/fcr2-6536`, `/tmp/fcr2-2e5a`), the tests,
+  plants and probes run there with `PYTHONPATH` on the copy's src/; each
+  probe prints the module it imported. My scripts this time carry names
+  of their own (`fcr2-run.sh`, `fcr2-head.sh`, `fcr2-docs-probe.py`,
+  `fcr2-probe2.py`; pass 1's `r5b.sh` took the name of a script of the
+  session's, which it overwrote). No gate, build, clean clone or full
+  `make test`; test_exam_freeze.py was not run again (it, freeze.py and
+  the parts of job.py it reads are unchanged; the session's run of the
+  three files gives 102).
+- Read: the whole delta; documents.py lines 405 to 420 and kits.py lines
+  191 to 205, 264 to 352 and 420 to 445 again (where a kit's mark comes
+  from); rounds.py lines 40 to 50, 683 to 745 and 1095 to 1106 (what
+  `round record` and `rounds.make` do with sealed kits, for the record
+  `i57.round-test-only`).
+
+### What I ran, with the key output
+
+```text
+== Q. the commit 6536a8b: the -k set
+4 passed, 88 deselected in 1.05s
+== R. test_exam_job.py and test_exam_workflow.py in full; ruff; exam workflow
+92 passed in 1.86s
+All checks passed!
+.github/workflows/exam.yml: the key of the exam only in the step of the environment exam, every action pinned, counts only
+== plant M1: test_only_marks returns none
+E       AssertionError: ['exam: seed exam-a (dev), 5 kits, round 1', 'exam: 5 kits written (dev)', 'exam: ok']
+E           AssertionError: {'test_only': ['h0-test']}
+E           assert [] == ['h0-test']
+FAILED tests/unit/test_exam_job.py::test_a_kit_whose_manifest_says_test_only_is_refused_and_the_kits_removed
+FAILED tests/unit/test_exam_job.py::test_the_marks_of_a_kit_and_those_a_sealed_kit_has_now
+2 failed, 30 deselected in 0.44s
+== plant M2: _sealed_marks returns none
+E       AssertionError: assert [] == ['h0-test']
+FAILED tests/unit/test_exam_job.py::test_the_marks_of_a_kit_and_those_a_sealed_kit_has_now
+1 failed, 31 deselected in 0.56s
+```
+
+S. The documents section of the kit.yaml the real generator writes for
+the gate exam-2's ten kits (`fcr2-docs-probe.py`, on `6536a8b`). For each
+kit it builds what `kits._generate` gives `documents.write` (the kit's
+seed `<seed>\n/kit-<n>`, its scenario, design, values, tier and stream),
+calls `documents.write` into a temporary folder, writes the result as a
+kit.yaml's `documents` and reads it back with `job.test_only_marks`, as
+the gate's conditions do. The SDTM data are not made: no input of
+`documents.write` depends on them.
+
+```text
+_sealed_marks(): ['h0-test']
+  sealed-1 kit 1: split sealed, tier full, stated 30, families {'m1': 0, 'm2': 0, 'h0-test': 30}, test_only ['h0-test'], marks ['h0-test']: the gate's condition holds
+  sealed-1 kit 2: split sealed, tier standard, stated 11, families {'m1': 0, 'm2': 0, 'h0-test': 11}, test_only ['h0-test'], marks ['h0-test']: the gate's condition holds
+  sealed-1 kit 3: split sealed, tier full, stated 30, families {'m1': 0, 'm2': 0, 'h0-test': 30}, test_only ['h0-test'], marks ['h0-test']: the gate's condition holds
+  sealed-1 kit 4: split sealed, tier ask, stated 11, families {'m1': 0, 'm2': 0, 'h0-test': 11}, test_only ['h0-test'], marks ['h0-test']: the gate's condition holds
+  sealed-1 kit 5: split sealed, tier standard, stated 11, families {'m1': 0, 'm2': 0, 'h0-test': 11}, test_only ['h0-test'], marks ['h0-test']: the gate's condition holds
+  dev-1 kit 5: split dev, tier standard, stated 16, families {'m1': 8, 'm2': 8, 'h0-test': 0}, test_only None, marks []: the gate's condition holds
+  dev-1 kit 7: split dev, tier ask, stated 11, families {'m1': 3, 'm2': 8, 'h0-test': 0}, test_only None, marks []: the gate's condition holds
+  dev-1 kit 15: split dev, tier standard, stated 12, families {'m1': 4, 'm2': 8, 'h0-test': 0}, test_only None, marks []: the gate's condition holds
+  dev-1 kit 16: split dev, tier full, stated 30, families {'m1': 11, 'm2': 19, 'h0-test': 0}, test_only None, marks []: the gate's condition holds
+  dev-1 kit 17: split dev, tier ask, stated 11, families {'m1': 5, 'm2': 6, 'h0-test': 0}, test_only None, marks []: the gate's condition holds
+```
+
+T to V, on `2e5aadb` (`fcr2-head.sh`, `fcr2-probe2.py`):
+
+```text
+== T. 2e5aadb: backlog.problems, the backlog tests
+problems: []
+['i57.round-test-only', 'i57.test-only-guard-ast']
+3 passed in 1.44s
+== U. the planted row's state: no sealed record yet (only round 2, dev)
+   exam: refused: the sealed kits would be written in the test-only family h0-test
+== V. a mark that is no list: what the job's printer prints
+   ['exam: a line withheld by the content check'] | allowed: True
+```
+
+Every file of the delta is ASCII and LF (a byte count of CR and non-ASCII
+bytes at `6536a8b` and `2e5aadb`: 0 each), and none names a user folder.
+
+### Could the gate's new condition fail the real gate?
+
+Not on what the generator writes now. The dev condition is that no dev
+kit's marks are non-empty: kits.py line 348 always writes `documents`,
+`test_only_marks` gives `[]` when `documents` or `test_only` is absent (the
+unit test's cases `{}` and no `documents`), and `documents.write` sets
+`test_only` only for a family of `TEST_ONLY` it drew from (documents.py
+lines 417 to 419), which a dev kit never does (`families_of`, and
+`kits.check`); S shows `None` on all five dev kits. The sealed condition
+is equality with `_sealed_marks()`, `["h0-test"]`: `documents.write`
+writes the list `[family for family in TEST_ONLY if counted.get(family)]`,
+so a sealed kit with at least one natural paragraph has exactly
+`["h0-test"]`, in that form, through the YAML round trip. The one way to
+fail would be a sealed kit with no stated decision in the natural form
+(tiers standard and ask state only what differs from the house); S shows
+11 to 30 stated decisions, every one in h0-test, on each of the five
+sealed kits, tiers full, standard and ask among them. The kits are a
+function of the fixed seeds, so this holds on every run. What S does not
+make is the rest of each kit; the gate's run on the clean clone is the
+full confirmation. After gen-3c, with a real family outside `TEST_ONLY`,
+`_sealed_marks()` and every sealed kit's marks are both `[]`.
+
+### The answers, finding by finding
+
+T1: settled. The planted row is now at sealgate.py lines 429 to 431,
+before "recorded" (lines 432 to 434), and the sealed record is written
+only in that row (line 443); before it the state holds round 2 of a dev
+unit only (line 395), the index is restored after each row, the freeze
+repository is the good one and no kit is seen. So the planted row's job
+meets the test-only refusal alone (U). Every other row passes the
+keyword (line 461), and the unit test of one seed under two names does
+too (test_exam_job.py line 227).
+
+T2: settled in the amendment. ADR-041 line 855 to 858 at `2e5aadb` no
+longer cites a decision that is not written: "A third guard,
+`rounds.make` refusing a sealed round that holds a kit of a test-only
+family, is not written yet: it is the record `i57.round-test-only` of
+standard/BACKLOG.yaml (docs/state/read.md)", which is true (no code under
+score/ or harness/ reads `test_only`; read.md line 1150). The record's
+reason says one thing more than is true (T10).
+
+T3: settled as an open record, `i57.test-only-guard-ast`, and the
+report's Limits. Its reason names what the guard holds and misses as P2
+and P5 of pass 1 show; its proposed rule needs one more exception (T11).
+
+T4: settled. docs/exam.md lines 164 to 167, step 5: "Until gen-3c writes
+the held-out phrasing family, the job refuses every sealed seed ...: make
+no freeze for a sealed exam before then, or its tag and seed name are
+spent."
+
+T5: settled. job.py's module docstring lists both refusals (lines 36 to
+43), sealgate.py's lists the planted row, the keyword on the other rows
+and the driver's constant with the new conditions. One phrase says less
+than the code (T13).
+
+T6: (b) settled: `_remove_kits` calls `shutil.rmtree(out)` without
+`ignore_errors` (job.py line 363), so a failed removal raises and the job
+fails through its generic handler. (a), (c) and (d) are in the report's
+Limits, which is what I asked; one sentence there about (d) is not what
+the code does (T13).
+
+T7: settled (test_exam_workflow.py line 31).
+
+T8: settled. (a) Limits name the reach of the guard and the record; (b)
+the table says the planted row comes before the record row; (c) "no
+other module runs it, and only workflow.py's docstring and the unit test
+name it", line 516 (right at `6536a8b`), and the command quoted in full;
+(d) five lines of `write_kits`, `given = out.exists()` among them, and
+the agreement with gen-rest marked "not yet on any branch"; (e) the
+Verdict waits for the gates, as it should.
+
+T9: settled. `job.test_only_marks` (job.py lines 348 to 355) is the one
+predicate: the job's check after each kit uses it (line 447), and the
+gate's kits steps hold it on the real kits (sealgate.py lines 557 to 561:
+no dev kit marked; lines 636 to 641: every sealed kit's marks equal
+`_sealed_marks()`, lines 538 to 542). The new unit test holds both
+functions, and M1 and M2 show it fails without each (M1 also fails the
+test of the check after each kit, as the report quotes). S shows the
+condition holds on the gate's ten real kits (above).
+
+### New findings
+
+#### T10. The record i57.round-test-only says a round from such kits "would count" (does not block)
+
+File: standard/BACKLOG.yaml, the record `i57.round-test-only`, its
+reason ("a round recorded from such kits outside the job would count").
+
+What is wrong: outside the job no command writes a round from such kits.
+Only a sealed kit carries the mark (documents.py lines 417 to 419;
+`kits.check` fails a train, dev or test kit with a paragraph of
+`h0-test`), and a sealed round is the exam job's alone: `round record`
+refuses `--freeze` (rounds.py lines 1102 to 1104, `EXAM_JOB`), and
+`rounds.make` refuses runs on sealed kits unless `kit_sets` is "seeds"
+(lines 739 and 740), which only the exam job's `exam record` passes. What
+the third guard would add is a guard inside that path: a sealed round
+from marked kits that reach `exam record` or a call of `rounds.make` with
+"seeds" (as the gate exam-2's throwaway round does on purpose), should
+the kits step's two refusals be bypassed. The record is still worth
+keeping; its reason overstates the gap.
+
+What would settle it: "nothing in `rounds.make` reads documents.test_only:
+a sealed round from such kits that reached `exam record` (the gate
+exam-2 makes one on purpose) would be recorded; outside the job `round
+record` writes no sealed round (rounds.EXAM_JOB)". The base session gave
+leave for the record, so the wording goes to it too.
+
+#### T11. The rule proposed by i57.test-only-guard-ast would flag write_kits itself (does not block)
+
+File: standard/BACKLOG.yaml, the record `i57.test-only-guard-ast`, its
+reason.
+
+What is wrong: "every other call of write_kits and refusals in the
+package passes no allow_test_only and no ** (the gate's in-process
+refusals check excepted)" also catches `write_kits`' own call of
+`refusals`, which forwards the keyword (job.py line 425 at `2e5aadb`,
+`allow_test_only=allow_test_only`). And the list of what the guard misses
+names `write_kits` under another name "in command.py" only; the same
+alias in the driver passes too (P5 of pass 1, third case), though "the
+driver has one call of write_kits" would catch it.
+
+What would settle it: add "`write_kits`' forwarding to `refusals`" to the
+exceptions, and drop "in command.py" after the alias. Wording only.
+
+#### T12. The gate's two new conditions fail without saying why (does not block)
+
+File: src/specfirst/exam/sealgate.py lines 557 to 561 (dev kits) and 636
+to 641 (sealed kits).
+
+What is wrong: when a kit's marks are wrong, the check prints the last
+three lines of the step's output instead of a cause, and those lines
+would read "exam: 5 kits written (sealed)", "exam: ok": nothing names the
+mark. The same silent condition as gen-3b's G13 (the generator in
+read-2b's check).
+
+What would settle it: a problem line such as "kit-003: marks [], not
+['h0-test']" when the marks fail. For the next change of the gate.
+
+#### T13. Three phrases say a little more or less than the code (does not block)
+
+- job.py lines 38 to 40: the keyword "which only the gate exam-2's driver
+  passes, as a constant": the gate's check "refusals" passes it too, in
+  process and not as a constant (sealgate.py line 461). "Which only the
+  gate exam-2 passes (its driver as a constant)" would be exact.
+- job.py line 359 (`_remove_kits`' docstring) and the report's table: a
+  failed removal makes the job print "exam: FAILED (OSError)"; it prints
+  the class of the error (`type(error).__name__`), for example
+  `PermissionError`.
+- The report's Limits, third item: a mark that is not a list "is refused
+  with the line, `True` in place of the family, which the log check then
+  refuses as no line of the exam's own". The job's printer withholds that
+  line when it prints it (it is no form of LINE_FORMS), so the log holds
+  "exam: a line withheld by the content check", which the log check
+  passes, then "exam: FAILED" (V). The job is refused either way.
+
+### What the gates must show, pass 2
+
+As in pass 1, and in the check "the job": "exam kits: 5 dev kits
+written, a process of its own" and "exam kits: 5 sealed kits written,
+the code that of the freeze gate-freeze-1" passing with the marks
+conditions (S predicts both hold); in the check "refusals", the planted
+row refused with the test-only line alone.
+
+Verdict, pass 2: SIGNED. The delta `659c97c..2e5aadb` fixes what it says,
+adds no blocking defect, and the gate's new conditions hold on the
+documents the real generator writes for the gate's kits. T10 to T13 are
+wording and a diagnostic, none blocking; T10 and T11 are records the base
+session gave leave for, so their words go to it. The gates and the
+report's Verdict remain.
 
 Reviewer: a fresh-context subagent of the session gen-docs, 2026-12-13

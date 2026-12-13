@@ -37,7 +37,7 @@ Refused before any kit is written:
 - a sealed seed while its kits would be written in a test-only phrasing family (until
   gen-3c every sealed seed: the held-out family is the stand-in h0-test; ADR-041, the
   amendment of 2026-12-13), unless the keyword `allow_test_only`, which only the gate
-  exam-2's driver passes, as a constant.
+  exam-2 passes: its driver as a constant, its check "refusals" in its own process.
 
 Refused once a kit is written, the kits written removed: a kit of any split whose
 manifest names a test-only family (`documents.test_only`; the same amendment).
@@ -356,7 +356,7 @@ def test_only_marks(folder: Path) -> list:
 
 def _remove_kits(out: Path, given: bool) -> None:
     """The kits written into `out`, removed; `out` too when the job made it. A removal
-    that fails raises, and the job fails as "exam: FAILED (OSError)"."""
+    that fails raises, and the job fails as "exam: FAILED (<the OSError's class>)"."""
     import shutil
 
     if not given:

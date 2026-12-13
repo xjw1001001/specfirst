@@ -555,10 +555,11 @@ def job_check(root: Path, out: Out) -> bool:
     log += text
     folders = job.kit_folders(kits)
     good = _passes(out, f"exam kits: {len(folders)} dev kits written, a process of its own",
-                   [] if code == 0 and len(folders) == 5 and {
+                   ([f"{folder.name} is marked test-only {job.test_only_marks(folder)}"
+                     for folder in folders if job.test_only_marks(folder)])
+                   if code == 0 and len(folders) == 5 and {
                        genkits.read_manifest(folder)["split"] for folder in folders} == {
-                       "dev"} and not any(job.test_only_marks(folder) for folder in folders)
-                   else text.splitlines()[-3:])
+                       "dev"} else text.splitlines()[-3:])
     code, text = _step(root, "round", {"kits": str(kits), "work": str(work), "round": "1",
                                        "cap": CAP_USD}, {})
     log += text
@@ -633,12 +634,13 @@ def _sealed_round(root: Path, out: Out, state: Path, environ: dict[str, str]) ->
     folders = job.kit_folders(kits)
     good = _passes(out, f"exam kits: {len(folders)} sealed kits written, the code that of "
                    f"the freeze {FREEZE}",
-                   [] if code == 0 and len(folders) == len(KITS) and {
+                   ([f"{folder.name} is marked {job.test_only_marks(folder)}, not "
+                     f"{_sealed_marks()}" for folder in folders
+                     if job.test_only_marks(folder) != _sealed_marks()])
+                   if code == 0 and len(folders) == len(KITS) and {
                        genkits.read_manifest(folder)["split"] for folder in folders} == {
                        "sealed"} and f"exam: the code is that of the freeze {FREEZE}"
-                   in text.splitlines() and all(
-                       job.test_only_marks(folder) == _sealed_marks() for folder in folders)
-                   else text.splitlines()[-3:])
+                   in text.splitlines() else text.splitlines()[-3:])
     code, text = _step(root, "round", {"kits": str(kits), "work": str(work), "round": "2",
                                        "cap": CAP_USD}, {})
     log += text
