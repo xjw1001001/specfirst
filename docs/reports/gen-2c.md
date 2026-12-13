@@ -145,15 +145,38 @@ $ python slicecmp_diff.py /root/gen-rest/cmp4/kits-main /root/gen-rest/cmp5/kits
 files: 1326 and 1326; only in one: 0; differ: 0
 ```
 
-### Fourth compare: after gen-3b is on main
+### Fourth compare: main 2327578 (gen-3b) against track/gen e3896bd (2026-12-13)
 
-gen-3b lands first, changes the documents of every kit and bumps the
-GENERATOR to `gen-1b.1`. Once it is on main and merged here, the compare
-runs again against that main; the slice kits of the branch must equal
-main's byte for byte, and then no second remake of read-2a's dry run is
-needed for gen-1b. Not run: gen-3b is not on main at the time of this
-report. The compare is a step of the merge of gen-3b into the branch
-(docs/state/gen.md).
+gen-3b landed first, changed the documents of every kit and bumped the
+GENERATOR to `gen-1b.1`. After its merge here (`3d59980`) and the m1
+lines of e3896bd ("The merge of main 2327578 (gen-3b)", below), both
+trees written again from `git archive`: main `2327578` and the branch at
+`e3896bd`, under `python -m specfirst.resources hold gen-kits14` (slot 3;
+scratch `k14/run.sh`):
+
+```text
+$ python slicecmp_diff.py slice-main slice-branch
+files: 1326 and 1326; only in one: 0; differ: 10
+   kit-1/kit.yaml
+   (kit-10/kit.yaml, kit-2/kit.yaml to kit-9/kit.yaml the same)
+$ diff slice-main/kit-4/kit.yaml slice-branch/kit-4/kit.yaml
+19c19
+<   registry_sha256: 6e0b3af7c3f4d9c1255a6da929c25adbeb296c3d8483ec3184149683543def9b
+---
+>   registry_sha256: c803841ee369f1903a317c21e3e17d3ae9980a1be74a67c3f4f7709b507110b6
+$ diff of every kit.yaml, the lines alone:
+     10 <   registry_sha256: <sha256>
+     10 >   registry_sha256: <sha256>
+```
+
+Every file of the ten slice kits is main's, byte for byte, but the line
+`registry_sha256` under `pins` of each kit.yaml: count.records is a new
+entry of the method registry (section (1), below). That line is what the
+binding of read-2a's kept dry run leaves unbound (`binding.UNBOUND =
+("pins",)`), and the kept run binds the registry by the entries the slice
+reaches, of which count.records is none. So no second remake of read-2a's
+dry run is needed for gen-1b and gen-2c; the gate read-2a on a clean
+clone of the final commit is the proof (under "Gates").
 
 ## The m1 kit: two defects of the first build
 
@@ -2198,6 +2221,247 @@ FAILED tests/unit/test_gen_fisher_redraw.py::test_a_decision_no_output_claims_is
 - C8, the new SDTM shapes of the three parts and CORE: the gates gen-1b
   and gen-2c on the final commit run CORE on them (below).
 
+## The merge of main 2327578 (gen-3b)
+
+gen-3b of the session gen-docs landed on main as `2327578` (ADR-049),
+with catalog-4b, exam-1, exam-2, read-1e and phmpt-1 merged before it.
+Merged here as `3d59980`. Six conflicts:
+
+- `gen/__init__.py`: main's `GENERATOR = "gen-1b.1"` (the one bump
+  shared by gen-1b and gen-3b, made by the part that reached main first)
+  with this track's `GENERATOR_M1 = "gen-2c.1"` and `version`;
+- `gen/gold.py`: `compile_records` keeps the datasets of the view (m1)
+  and takes catalog-4b's `allow_proposed=True` (the gold of a generated
+  kit holds the provisional defaults, ADR-030 decision 1);
+- CHANGELOG.md and standard/BACKLOG.yaml: both sides' lines;
+- docs/lessons.md: main's 196 to 203 first, gen-2c's 196 and 197 now 204
+  and 205;
+- docs/state/gen.md: this track's section "Next", with gen-3b on main.
+
+`gen/command.py` and `gen/kits.py` merged without a conflict.
+
+### The m1 kits take the phrasing families (e3896bd)
+
+As agreed with gen-docs, the second part to reach main writes the lines
+of `kits._attempt_m1` and `_check_m1`:
+
+- `_attempt_m1` hands the split to `documents.write`, as gen-3b's
+  `_attempt` does: a kit of the scope m1 draws its natural form from the
+  families of its split, a sealed kit from the held-out one alone.
+- `kits.phrasing_problems`: gen-3b's three lines of the held-out
+  phrasing family (none in an open kit, it alone in a sealed kit), now
+  one function that `check` (slice) and `_check_m1` both call.
+
+gen-3b's `documents.home_of` states the entries of mod-bds-visits in the
+SAP section "Analysis visits and baseline values", which the stand-in of
+the earlier writings (scratch `m1patch.py`) did by hand. The stand-in is
+dropped. A unit test holds each line, and each fails first on a plant
+(each plant edits a copy of the tree; tests/unit/test_gen_m1_phrasing.py):
+
+```text
+$ ruff check src/specfirst/gen/kits.py src/specfirst/gen/documents.py tests/unit/test_gen_m1_phrasing.py tests/unit/test_gen_summary_lines.py
+All checks passed!
+$ pytest -q tests/unit/test_gen_m1_phrasing.py tests/unit/test_gen_summary_lines.py
+.......                                                                  [100%]
+7 passed in 5.41s
+$ plant: _check_m1 without the held-out check
+FAILED tests/unit/test_gen_m1_phrasing.py::test_the_m1_check_holds_the_kit_to_the_held_out_family
+1 failed, 3 passed in 0.80s
+$ plant: _attempt_m1 without the split
+FAILED tests/unit/test_gen_m1_phrasing.py::test_the_m1_attempt_hands_the_split_to_the_documents
+1 failed, 3 passed in 0.57s
+$ plant: a sealed kit may mix families
+FAILED tests/unit/test_gen_m1_phrasing.py::test_a_sealed_kit_holds_the_held_out_family_alone
+1 failed, 3 passed in 0.72s
+$ pytest -q tests/unit/test_gen_kits.py -k held_out_phrasing
+.                                                                        [100%]
+1 passed, 11 deselected in 101.24s (0:01:41)
+```
+
+The last line is gen-3b's own test of the three lines on a slice kit,
+which still passes through the shared function.
+
+### The summary of a kit of several families: 100 lines (base's D1)
+
+Base, for the owner (2026-12-12), D1 of the second review, option (a): a
+summary page of a kit of several table families may hold 100 lines of
+110 characters, a slice kit keeps 60 by 100. ADR-049's amendment of
+decision 9 (the text base approved) is in `aa2e4e2`. The plant first
+(R5): tests/unit/test_gen_summary_lines.py, run on a copy of the tree
+with `documents.MAX_LINES_FAMILIES` at 80 (the value on main), 99, 101 and
+100:
+
+```text
+$ (MAX_LINES_FAMILIES = 80) pytest tests/unit/test_gen_summary_lines.py
+E       AssertionError: assert ['the summary...more than 80'] == []
+FAILED tests/unit/test_gen_summary_lines.py::test_a_summary_of_several_families_holds_100_lines_and_not_101
+1 failed, 2 passed in 0.21s
+$ (MAX_LINES_FAMILIES = 99) pytest tests/unit/test_gen_summary_lines.py
+E       AssertionError: assert ['the summary...more than 99'] == []
+FAILED tests/unit/test_gen_summary_lines.py::test_a_summary_of_several_families_holds_100_lines_and_not_101
+1 failed, 2 passed in 0.22s
+$ (MAX_LINES_FAMILIES = 101) pytest tests/unit/test_gen_summary_lines.py
+E       AssertionError: assert [] == ['the summary...ore than 100']
+FAILED tests/unit/test_gen_summary_lines.py::test_a_summary_of_several_families_holds_100_lines_and_not_101
+1 failed, 2 passed in 0.27s
+$ (MAX_LINES_FAMILIES = 100) pytest tests/unit/test_gen_summary_lines.py
+3 passed in 0.24s
+```
+
+and two plants on the slice side, each on a copy with the limit 100:
+
+```text
+$ plant: MAX_LINES 61
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+FAILED tests/unit/test_gen_summary_lines.py::test_a_slice_summary_keeps_60_lines
+1 failed, 2 passed in 0.30s
+$ plant: tfl.output.include counted as a family
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+FAILED tests/unit/test_gen_summary_lines.py::test_a_slice_summary_keeps_60_lines
+1 failed, 2 passed in 0.33s
+```
+
+Then `MAX_LINES_FAMILIES = 100` in e3896bd. The probes line is not
+wrapped at 110 (base: "Don't wrap the probes line at 110").
+
+### The eighth writing, on `e3896bd` (2026-12-13)
+
+In the same run (`k14/run.sh`, slot 3), the ten kits of the seed gen-2c
+from the tree of `e3896bd`, with gen-3b's documents and no stand-in. All
+ten are written; each draws the designs the seventh writing drew:
+
+```text
+$ python m1cmp.py   04:12:06
+written /root/gen-rest/k14/kits failed []
+written at 04:27:47
+$ python facts.py kits
+kit 1: written; study SFEF69JK; generator gen-2c.1; designs_drawn_before 0; redrawn []
+kit 2: written; study SFHEBKKQ; generator gen-2c.1; designs_drawn_before 12; redrawn [{'design': 2, 'reason': 'fisher_walk'}, {'design': 3, 'reason': 'fisher_walk_variant'}, {'design': 4, 'reason': 'fisher_walk'}, {'design': 7, 'reason': 'fisher_walk'}, {'design': 10, 'reason': 'fisher_walk'}, {'design': 11, 'reason': 'fisher...
+kit 3: written; study SFCE5TJ7; generator gen-2c.1; designs_drawn_before 0; redrawn []
+kit 4: written; study SFMHUW6F; generator gen-2c.1; designs_drawn_before 2; redrawn []
+kit 5: written; study SFQVKN6N; generator gen-2c.1; designs_drawn_before 0; redrawn []
+kit 6: written; study SFSDBH3W; generator gen-2c.1; designs_drawn_before 1; redrawn []
+kit 7: written; study SFTUQZ4N; generator gen-2c.1; designs_drawn_before 0; redrawn []
+kit 8: written; study SFKGCYF5; generator gen-2c.1; designs_drawn_before 0; redrawn []
+kit 9: written; study SFNY62S2; generator gen-2c.1; designs_drawn_before 0; redrawn []
+kit 10: written; study SF4B2JJ2; generator gen-2c.1; designs_drawn_before 0; redrawn []
+```
+
+Against the seventh writing (`k13`), six files of each kit differ, the
+same six in every kit: the documents (gold/docs/natural.json,
+inputs/docs/protocol.md, inputs/docs/sap.md, gold/summary.md), the
+decision records (their citations, which point into the documents) and
+kit.yaml (the hashes of those files and the documents' counts). Every
+other file keeps its bytes: the SDTM of both datasets, the ADaM, the
+results, the grids and gold/identifiability.json, the matrix of P4. No
+output of these kits is read only through a variant, so each keeps its
+matrix, as base asked to see (2026-12-12).
+
+```text
+$ the files that differ from the seventh writing (k13), by kit:
+kit-1: files 177 and 177; only in one 0; differ 6
+  differ gold/decisions.jsonl
+  differ gold/docs/natural.json
+  differ gold/summary.md
+  differ inputs/docs/protocol.md
+  differ inputs/docs/sap.md
+  differ kit.yaml
+(kits 2 to 10: the same six files, 165 to 177 files each)
+$ diff of kit 10 gold/decisions.jsonl (seventh, eighth): the fields that differ
+63 63 records; fields that differ: {'citations': 28}
+value, id, unit equal in every record: True
+$ the phrasing families of each kit (gold/docs/natural.json)
+kit-1 train {'m1': 34, 'm2': 29} test_only None
+kit-2 train {'m1': 17, 'm2': 12} test_only None
+kit-3 train {'m2': 35, 'm1': 27} test_only None
+kit-4 train {'m2': 18, 'm1': 10} test_only None
+kit-5 dev {'m2': 16, 'm1': 10} test_only None
+kit-6 dev {'m2': 33, 'm1': 29} test_only None
+kit-7 dev {'m2': 13, 'm1': 9} test_only None
+kit-8 test {'m2': 10, 'm1': 15} test_only None
+kit-9 test {'m2': 37, 'm1': 26} test_only None
+kit-10 test {'m1': 19, 'm2': 9} test_only None
+$ diff k13 k14 kit-10/kit.yaml, the lines
+      1 <     missing: 22
+      1 <     model: 6
+      1 <   gold/decisions.jsonl: <sha256>
+      1 <   gold/docs/natural.json: <sha256>
+      1 <   gold/summary.md: <sha256>
+      1 <   inputs/docs/protocol.md: <sha256>
+      1 <   inputs/docs/sap.md: <sha256>
+      1 >     h0-test: 0
+      1 >     m1: 19
+      1 >     m2: 9
+      1 >     missing: 0
+      1 >     model: 28
+      1 >   families:
+      1 >   gold/decisions.jsonl: <sha256>
+      1 >   gold/docs/natural.json: <sha256>
+      1 >   gold/summary.md: <sha256>
+      1 >   inputs/docs/protocol.md: <sha256>
+      1 >   inputs/docs/sap.md: <sha256>
+```
+
+Each open kit draws its paragraphs from m1 and m2 alone, none from the
+held-out stand-in. The summary pages, under the limit of 100 by 110:
+
+```text
+$ wc -l kit-*/summary (the summary pages) and the widest line
+kit 1: 87 lines, widest 108
+kit 2: 91 lines, widest 99
+kit 3: 90 lines, widest 108
+kit 4: 89 lines, widest 101
+kit 5: 89 lines, widest 99
+kit 6: 86 lines, widest 108
+kit 7: 87 lines, widest 97
+kit 8: 88 lines, widest 99
+kit 9: 89 lines, widest 105
+kit 10: 89 lines, widest 99
+```
+
+`kits.check` of all ten (the check "kits" of the gate gen-2c; P1 aside,
+P2 to P4 decided again, the documents, the held-out family, the person
+inputs):
+
+```text
+$ python check.py kits 1 to 10   04:27:50
+  twin: P4 155 builds of 63 decisions (of the kit's 63 with a value; 60 read by an output) over 4 outputs: 58 separated (0 only by a refusal), 58 applicable, 0 applicable and unseparated, 0 pairs refused, 2 pairs not computed
+/root/gen-rest/k14/kits/kit-1: 0 problems
+  twin: P4 154 builds of 63 decisions (of the kit's 63 with a value; 61 read by an output) over 4 outputs: 59 separated (0 only by a refusal), 59 applicable, 0 applicable and unseparated, 0 pairs refused, 0 pairs not computed
+/root/gen-rest/k14/kits/kit-2: 0 problems
+  twin: P4 148 builds of 62 decisions (of the kit's 62 with a value; 59 read by an output) over 4 outputs: 56 separated (1 only by a refusal), 56 applicable, 0 applicable and unseparated, 1 pairs refused, 2 pairs not computed
+/root/gen-rest/k14/kits/kit-3: 0 problems
+  twin: P4 152 builds of 63 decisions (of the kit's 63 with a value; 59 read by an output) over 4 outputs: 56 separated (0 only by a refusal), 56 applicable, 0 applicable and unseparated, 0 pairs refused, 2 pairs not computed
+/root/gen-rest/k14/kits/kit-4: 0 problems
+  twin: P4 152 builds of 63 decisions (of the kit's 63 with a value; 58 read by an output) over 4 outputs: 53 separated (1 only by a refusal), 53 applicable, 0 applicable and unseparated, 1 pairs refused, 0 pairs not computed
+/root/gen-rest/k14/kits/kit-5: 0 problems
+  twin: P4 149 builds of 62 decisions (of the kit's 62 with a value; 58 read by an output) over 4 outputs: 56 separated (1 only by a refusal), 56 applicable, 0 applicable and unseparated, 1 pairs refused, 2 pairs not computed
+/root/gen-rest/k14/kits/kit-6: 0 problems
+  twin: P4 149 builds of 62 decisions (of the kit's 62 with a value; 43 read by an output) over 3 outputs: 43 separated (1 only by a refusal), 42 applicable, 0 applicable and unseparated, 1 pairs refused, 2 pairs not computed
+/root/gen-rest/k14/kits/kit-7: 0 problems
+  twin: P4 155 builds of 63 decisions (of the kit's 63 with a value; 62 read by an output) over 4 outputs: 62 separated (0 only by a refusal), 62 applicable, 0 applicable and unseparated, 0 pairs refused, 2 pairs not computed
+/root/gen-rest/k14/kits/kit-8: 0 problems
+  twin: P4 154 builds of 63 decisions (of the kit's 63 with a value; 59 read by an output) over 4 outputs: 58 separated (0 only by a refusal), 58 applicable, 0 applicable and unseparated, 0 pairs refused, 0 pairs not computed
+/root/gen-rest/k14/kits/kit-9: 0 problems
+  twin: P4 154 builds of 63 decisions (of the kit's 63 with a value; 61 read by an output) over 4 outputs: 61 separated (0 only by a refusal), 61 applicable, 0 applicable and unseparated, 0 pairs refused, 0 pairs not computed
+/root/gen-rest/k14/kits/kit-10: 0 problems
+k14 done 04:59:33
+```
+
+0 problems in each kit. The 45 problems of the documents in the checks of
+the sixth and seventh writings are gone: the read-back and slot texts
+come from gen-3b's store, and the pages fit the limit of the amendment.
+The writing took 15 min 41 s, the ten checks 31 min 43 s.
+
+### SME-120 and the comment of GENERATOR_M1 (aa2e4e2)
+
+- docs/state/sme-review.md: SME-120 (A, pending SME review, as base
+  approved), the count of points 92 to 93, and the block SME-120 to
+  SME-129 of gen-rest (SME-121 to SME-129 not used).
+- `GENERATOR_M1` stays `gen-2c.1`. Its comment now says it takes in
+  gen-3b's documents: no kit of the scope m1 has left the track, so no
+  bump (the same reason as for the fixes of the third writing).
+
 ## What the change reaches (base's impact list)
 
 Base asked for a list of every artifact that names `registry_sha256` or
@@ -2282,14 +2546,31 @@ gen-2c.1).
   For m1 kits both texts are right already (`reaches.REACHES_M1`,
   `verify.NO_PROBE_M1`).
 
-The gates a registry change reaches run whole on clean clones of the
-final commit: methods (the gate of the method registry), recompute
-(issue-29), the real-* checks (the real kits build and check), read-2a,
-read-2b, and the gates of the gen track (gen-1b, gen-2c and the eight of
-the seed gen-2a: gen-2a, gen-2b, gen-3a, read-1a, read-2a, read-2b,
-read-2c, issue-29), exam-1 and exam-2, which write slice kits, and
-read-1e (main `b9ff762`), whose check "layers on kits" writes five. Their
-results are under "Gates".
+The gates the change reaches run whole on clean clones of the final
+commit, in two chains of one gate after another (scratch `g3/chain.sh`,
+each gate taking its own slot of the heavy lock):
+
+- gen-1b and gen-2c (this change), gen-3b (base's D1: the summary limit
+  is in gen-3b's module);
+- the eight of the seed gen-2a, which write slice kits: gen-2a, gen-2b,
+  gen-3a, read-1a, read-2a, read-2b, read-2c, issue-29 (also the gate of
+  the recomputation scripts, which `count.records` gives a template);
+- exam-1 and exam-2, which write slice kits, and read-1e, whose check
+  "layers on kits" writes five;
+- issue-32 and repo-1: the check "registry" (`specfirst methods`: the
+  registry written again and every vector in both engines) and the check
+  of the engine manifest;
+- std-2b and std-3: `specfirst.edit.rebuild` refuses a kit of the scope
+  m1 (`rebuild.m1_refusal`), and these gates rebuild.
+
+The real-* gates (real-1 to real-6), issue-31 and phmpt-1 are left out,
+though the first impact list named them. No real kit names count.records
+(`grep -rl "count.records\|Mth_EventCount" kits/` finds none; only the
+house ARS of the SOC/PT table names it, which no real kit builds), and
+the machine's change is a branch taken for `count.records` alone
+(`ard.Engine`, `methods.count_records`), so no build of theirs reaches
+it. Their check "registry" is the one issue-32 and repo-1 run, and a real
+kit pins only the version of yamaa (`pins.engines`), not the registry.
 
 ## Gates
 

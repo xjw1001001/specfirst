@@ -934,17 +934,34 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   ADR-049 amendment of decision 9 (committed in the merge of gen-3b, with
   "approved by the base session 2026-12-12"; draft in the scratch folder,
   adr049-amend.md), C3 fail closed (in pv.fisher-large-tables), C4 as
-  written. Next: gen-3b lands (slot 5, after catalog-4b), the merge of it
-  here, the final writing (compared kit by kit with the seventh: a kit
-  where no output is read only through a variant keeps its matrix and
-  its bytes, base 2026-12-12; the gate's `kits.check` holds each matrix
-  to the kit's), the clean-clone gates gen-1b, gen-2c and
-  gen-3b and the rest on the final commit, review pass 3, the impact
-  list, then "ready" for a merge slot.
-- gates: wait for gen-3b on main and its merge here (home_of, the store
-  of the m1 statements, the summary rule); then the final writing and the
-  gates the registry change reaches, on clean clones of the final commit
-  (docs/reports/gen-2c.md, "What the change reaches").
+  written (ADR-049's amendment and SME-120 committed in `aa2e4e2`).
+- gen-3b is on main (`2327578`), merged here (`3d59980`; lessons 196 and
+  197 of gen-2c are 204 and 205). `e3896bd`: `_attempt_m1` hands the split
+  to `documents.write`; `kits.phrasing_problems`, gen-3b's held-out lines,
+  shared by `check` and `_check_m1`; `MAX_LINES_FAMILIES = 100`, plants
+  first. The stand-in `m1patch.py` is dropped (gen-3b's `home_of`).
+- Fourth slice compare (main `2327578` against `e3896bd`): every file of
+  the ten slice kits is main's but kit.yaml's `registry_sha256` (pins,
+  unbound by read-2a's kept run). Eighth writing on `e3896bd`: all ten m1
+  kits, the same designs, data, results, grids and matrices as the
+  seventh; documents, decision citations and kit.yaml differ;
+  `kits.check` 0 problems in each (docs/reports/gen-2c.md).
+- exam/job.py `write_kits`, agreed with gen-docs (2026-12-13): its
+  test_only refusal (track/gen3 `659c97c`) takes the signature, the
+  refusals call and a block after `secrets += [...]`; exam's scope item of
+  this track adds only `scope=entry.get("scope")` to the
+  `genkits.generate` call, with the scope in the seed's entry of
+  kits/seeds/seeds.yaml (`exam encrypt --scope`, checked by `exam
+  check`). After the merge of gen-2c; whoever lands second resolves.
+- Gates, on clean clones of the final commit, two chains (scratch
+  `g3/chain.sh`): gen-1b, gen-2c, gen-3b, gen-2a, gen-2b, gen-3a,
+  issue-29, exam-1, exam-2; read-1a, read-2a, read-2b, read-2c, read-1e,
+  issue-32, repo-1, std-2b, std-3. The real-* gates, issue-31 and
+  phmpt-1 are left out: no real kit names count.records (only the house
+  ARS of the SOC/PT table, which real kits do not build), the machine's
+  change is a branch for count.records alone, and their check "registry"
+  is the one issue-32 and repo-1 run. Then review pass 3, the impact
+  list, and "ready" to base for a merge slot.
 
 ### What M1 is
 
