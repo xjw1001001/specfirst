@@ -443,6 +443,220 @@ on the code before the change (2 failed: one with `AttributeError: 'Draw'
 object has no attribute 'seed'`, the other with a `TypeError`, since
 `repeats.summary` took no seen list; review pass 5 ran them again).
 
+## The `seen` of a round line (read-1e's review, P3-N2)
+
+Review pass 3 of read-1e (its note P3-N2) found that the content check of
+a round record accepted a line whose `seen` counts more kits than its
+`of`, and that the description of `seen` in
+standard/schemas/round.schema.json still said "Null until that is on
+main". ADR-041's amendment of 2026-12-12, approved by the base session
+for the owner with two edits (the gates; the sentence on round@0),
+changes that description and adds the bound to the content check. It
+lands with `b922978` (exam-2's docstring of `job.write_kits`) as one code
+merge (the base session, 2026-12-12). The commits on track/exam:
+
+- `6b027e5` merges main `b9ff762` (read-1e, issue #52). One conflict,
+  docs/state/exam.md: main's account of the kit_sets follow-up, then this
+  track's approved text of P3-N2; main's older P3-N2 bullet, which the
+  approval supersedes, is dropped. git merged src/specfirst/exam/job.py
+  (read-1e's `kit_sets="seeds"` and `b922978`'s docstring). Light checks:
+  ASCII (1801 files), the lessons (195 rows), the release check, the
+  pushcheck of the tree.
+- `55b267c`: the amendment, ADR-041's Status paragraph, the description
+  of `seen` (text only: the schema's shape does not change) and
+  CHANGELOG.md.
+- `71f6338`, tests/unit/test_rounds.py only: the plant
+  `test_a_lines_seen_counts_no_more_kits_than_it_counted`. On line 1 of
+  the dev example of round.examples.json (5 kits) it plants `seen` above
+  `of`, `of` above the line's `kits`, and both, each through
+  `rounds.content_problems` and through the writer's strict check; null
+  and four values within the bound give no problem; a string and a
+  boolean give no problem of the bound (they are the schema's to refuse).
+- `355c8cf`: `roundcheck.seen_problems`, called by `_place_problems`, and
+  the docstrings of roundcheck and rounds.
+- `8696f1a`, tests only: the plant sets the line's `runs` apart from its
+  `kits` (review pass 9 of exam-1, P9-N1, below).
+
+Planted first (R5). On the code of `71f6338` the test failed at its first
+refusal. That run was made with the filter `lines/1/seen`; the committed
+test narrows it to `lines/1/seen: `, which drops only the string walker's
+line for the string `"3"`, a later plant, so the first assertion fails
+alike under both (review pass 9, answer 3):
+
+```text
+$ python -m pytest -q -p no:cacheprovider \
+    "tests/unit/test_rounds.py::test_a_lines_seen_counts_no_more_kits_than_it_counted"
+E           assert [] == ['lines/1/see...at most `of`']
+E             Right contains one more item: 'lines/1/seen: 3 seen of 2: `seen` is at most `of`'
+FAILED tests/unit/test_rounds.py::test_a_lines_seen_counts_no_more_kits_than_it_counted
+1 failed in 165.59s (0:02:45)
+```
+
+After the change `make lint` passes ("All checks passed!"), and the plant
+passes with the tests of test_rounds.py that need no kit and the schema
+tests:
+
+```text
+$ python -m pytest -q -p no:cacheprovider \
+    "tests/unit/test_rounds.py::test_a_lines_seen_counts_no_more_kits_than_it_counted" \
+    "tests/unit/test_rounds.py::test_no_problem_of_a_committed_record_repeats_what_it_refuses" \
+    "tests/unit/test_rounds.py::test_a_record_of_another_shape_gives_problems_not_an_error" \
+    "tests/unit/test_rounds.py::test_the_checkout_holds_no_round_file_that_fails" \
+    tests/unit/test_schemas.py
+203 passed in 312.04s (0:05:12)
+```
+
+Review P9-N1: in the dev example's line 1, `runs`, `kits` and
+`spread.kits` were all 5, so a check that read the line's `runs` for its
+`kits` passed the plant. `8696f1a` sets the planted line's `runs` to
+`kits + 7`. The plant on the real check, then on that mutant
+(roundcheck.py copied aside, `line.get("kits")` replaced by
+`line.get("runs")`, then restored from the copy and compared with `cmp`;
+`git status` showed only the test):
+
+```text
+$ python -m pytest -q -p no:cacheprovider \
+    "tests/unit/test_rounds.py::test_a_lines_seen_counts_no_more_kits_than_it_counted"
+1 passed in 296.00s (0:04:56)
+$ sed -i 's/line.get("kits")$/line.get("runs")/' src/specfirst/score/roundcheck.py
+$ python -m pytest -q -p no:cacheprovider \
+    "tests/unit/test_rounds.py::test_a_lines_seen_counts_no_more_kits_than_it_counted"
+E           assert [] == ["lines/1/see...ine's 5 kits"]
+E             Right contains one more item: "lines/1/seen: of 6, above the line's 5 kits"
+FAILED tests/unit/test_rounds.py::test_a_lines_seen_counts_no_more_kits_than_it_counted
+1 failed in 158.70s (0:02:38)
+```
+
+`make test` on `8696f1a`, through a hold, after 4 minutes' wait for slot
+2 (more tests than at `3fc0610`: read-1e's came with the merge):
+
+```text
+. scripts/env.sh && python -m pytest -m "not evidence" -q
+3116 passed, 96 deselected in 9244.06s (2:34:04)
+```
+
+The gates read-1d, read-1e and exam-2 (those the amendment's
+Consequences name), then site-1 and site-2, ran on clean clones of
+`8696f1a`, one after another (2026-12-12, UTC; a time includes the wait
+for a slot), each with `3116 passed, 96 deselected`. site-1 and site-2
+were run too because their check of the round files calls
+`rounds.content_problems` (`roundfiles.content_check`), the check this
+change extends:
+
+| Gate | Time (UTC) | Checks | Unit tests | Result |
+| --- | --- | --- | --- | --- |
+| read-1d | 17:50 to 19:04 | 10 | 2400 s | GATE read-1d: PASS |
+| read-1e | 19:04 to 20:04 | 12 | 2011 s | GATE read-1e: PASS |
+| exam-2 | 20:04 to 20:57 | 12 | 2253 s | GATE exam-2: PASS |
+| site-1 | 20:57 to 22:23 | 8 | 2118 s | GATE site-1: PASS |
+| site-2 | 22:23 to 23:04 | 11 | 2140 s | GATE site-2: PASS |
+
+The gate exam-2's log of `8696f1a`: docs/reports/exam-2.gate.log.
+
+Review pass 9 of exam-1 (a fresh reviewer; docs/reports/exam-1.review.md),
+on `355c8cf`: signed, no finding. It covers `b922978`'s docstring in the
+merged code, exam's share of the merge `6b027e5`, and P3-N2 as code,
+tests and text. Its notes:
+
+- P9-N1, the plant did not tell `kits` from `runs`: `8696f1a` (above).
+  The reviewer's addendum on `8696f1a`: signed. One mutant still passes,
+  one that reads `spread.kits`, which `rounds.make` writes as the same
+  number as `kits` or leaves null; no note follows from it.
+- P9-N2, the examples file: round.examples.json has held a `seen` that is
+  not null since read-1d (`123d7de`): the train example `valid[2]`, 0
+  seen of 1 kit, which passes the new check. No example holds a `seen`
+  above 0, and an invalid example of the bound cannot stand there, since
+  test_schemas.py asks the schema to refuse every invalid example and the
+  schema cannot compare two fields. The plants of the bound are in
+  test_rounds.py instead, and the examples file is not changed:
+  standard/schemas/ changes only through the ADR, and the approved text
+  does not name it. An example with a `seen` above 0 would need an ADR
+  text first.
+- P9-N3, two phrases of the approved text are loose: "`rounds.make`
+  writes it on every line from exam-1 on" (the code that writes it is
+  exam-2's `433fb1d`; exam-1 and exam-2 reached main together in
+  `b3e7a87`, so it holds of main), and "one sentence of a schema's
+  description" (the whole description was replaced, as point 1 quotes
+  it). The committed text is the approved text; no change was asked.
+- P9-N4, ADR-041's Status paragraph said "`standard/schemas/` ... are not
+  changed" before the sentence on the amendment: it now says decisions 1
+  to 16 change none of those, and that the amendment of 2026-12-12
+  changes one description in standard/schemas/.
+- P9-N5, this account: this section.
+
+## The merges of main `151a4ac` and `f4086c6` (slot 7, 2026-12-13)
+
+`ab1acdb` merges main `151a4ac` (phmpt-1) without a conflict. Its `make
+test` and gates were stopped at the base session's ask before they began
+(this checkout's two waiting jobs cancelled, no clone made), since each
+slot before exam's moved main again. At slot 7 `e868083` merges main
+`f4086c6` (catalog-4b, gen-3b, refcheck) without a conflict (git merged
+CHANGELOG.md itself). Neither merge changes env/, r/, scripts/ or
+.github/, so no lock changed and `make install` was not run. No exam
+file in src/ or tests/ changed after review pass 9's addendum, so there
+is no new review pass (the base session agreed).
+
+Lint and the quick checks on `e868083`, with this account staged (the
+light set's pytest files ran in the clean clones' pytest, below):
+
+```text
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 1977 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: 220 rows, numbered 1 to 220, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+```
+
+Main's code since `8696f1a`'s merge of `b9ff762` reaches every gate of
+this change's account, so all of them ran again on clean clones of
+`e868083`, and exam-1's own gate too (the base session agreed on the six):
+
+- every clean clone: phmpt-1's fetch.py and sources.py (a fresh fetch),
+  kit.py and gates.py;
+- exam-2: its check "the job" writes five dev and five sealed kits
+  through gen (gen-3b's documents.py, natural.py, natural_families.py,
+  kits.py, decisions.py, gold.py and the rewrites), runs the reader on a
+  planted API (harness runs.py and knowledge.py) and scores (score
+  build.py, candidate.py, parts.py, scorer.py);
+- read-1d: round records from generated kits and their scores (gen-3b,
+  score/);
+- read-1e: built kits (refcheck's machine/build.py), generated kits
+  (gen-3b) and the parts of an output (score/parts.py);
+- exam-1: the check "seen column" writes kit 6 and scores it (gen,
+  score/), and the provenance check reads compile/versions.py
+  (catalog-4b);
+- site-1 and site-2: the progress gate imports compile/house.py and
+  compile/versions.py (catalog-4b); their round-file check calls
+  `rounds.content_problems`, which P3-N2 extends.
+
+The gates ran two or three at once, as the slots freed (2026-12-13, UTC;
+a time includes the wait for a slot; read-1e waited 57 minutes for
+one), each with `3661 passed, 109 deselected`. exam-2's pytest stands in
+for `make test` (the base session):
+
+```text
+. scripts/env.sh && python -m pytest -m "not evidence" -q
+3661 passed, 109 deselected in 2556.20s (0:42:36)
+```
+
+| Gate | Time (UTC) | Checks | Unit tests | Result |
+| --- | --- | --- | --- | --- |
+| exam-2 | 14:29 to 15:26 | 12 | 2558 s | GATE exam-2: PASS |
+| read-1d | 14:31 to 15:44 | 10 | 2688 s | GATE read-1d: PASS |
+| read-1e | 14:31 to 16:40 | 12 | 2437 s | GATE read-1e: PASS |
+| exam-1 | 15:44 to 16:34 | 11 | 2655 s | GATE exam-1: PASS |
+| site-2 | 16:34 to 17:24 | 11 | 2681 s | GATE site-2: PASS |
+| site-1 | 16:40 to 17:29 | 8 | 2641 s | GATE site-1: PASS |
+
+The logs, each of `e868083` (clean): docs/reports/exam-2.gate.log (that
+of `8696f1a` is at `79f4af1`), docs/reports/exam-1.gate.log (that of
+`3fc0610` is at `25b144c`), and docs/reports/exam-1.read-1d.e868083,
+exam-1.read-1e.e868083, exam-1.site-1.e868083 and
+exam-1.site-2.e868083 (each `.gate.log`).
+
 ## For the owner
 
 Nothing is spent and no setting is asked. Points A to D and F3 of ADR-041

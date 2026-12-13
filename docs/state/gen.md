@@ -737,8 +737,8 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   the merge. make test 5 on a9290a7: 1 failed, 2961 passed; the failure
   was `test_the_gate_checks_see_their_planted_defects`, which still counted
   three plants of the probe check after 44f40f8 added a fourth (no unit);
-  the test now counts four and names the new one (lesson 204, 196 before
-  the merge of main 2327578). The unit
+  the test now counts four and names the new one (lesson 221: 204 before
+  the merge of main 65f7022, 196 before that of 2327578). The unit
   suite on a clean clone of c0eca9d (`scripts/clean_clone_gate.sh ops-1`,
   base's choice instead of make test in place): 2962 passed, gate ops-1
   passed; pushed 2026-12-11. main cf80a27 (ops-1 K2) merged as efb93c6.

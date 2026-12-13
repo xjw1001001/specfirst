@@ -718,6 +718,40 @@ and the job's log and the sealed round's log pass #47's content check:
   the sealed round's log passes #47's content check, its mask commands past it: passes
 ```
 
+`3fc0610` came to main as `b3e7a87` (2026-12-12; CI green: ci, reader,
+pages), its state as `449dcaf` (docs only).
+
+### The docstring of `job.write_kits` (review P12-N4)
+
+`b922978` changes the docstring of `job.write_kits` only: `repo` is the
+repository that holds the tag of a sealed seed's freeze, not the tag, as
+the docstring of `record_round` says. No check of a gate is described
+there, so no gate runs again (the base session, 2026-12-12). `make lint`
+passes; `make test` on `b922978`, through a hold, after 60 s' wait for
+slot 1:
+
+```text
+. scripts/env.sh && python -m pytest -m "not evidence" -q
+3024 passed, 96 deselected in 8336.76s (2:18:56)
+```
+
+Review pass 14 (on `b922978`, a fresh reviewer): signed, no finding and
+no note (its section in docs/reports/exam-2.review.md).
+
+`b922978` is not merged alone: it lands with read-1e's P3-N2 (ADR-041's
+amendment of 2026-12-12) as one code merge, at `8696f1a` (the base
+session, 2026-12-12). Its review with the merge of main `b9ff762` and
+P3-N2 is pass 9 of exam-1 (docs/reports/exam-1.review.md): signed.
+`make test` and the clean-clone gates of `8696f1a`, exam-2 among them,
+stand in docs/reports/exam-1.md, section "The `seen` of a round line";
+the gate exam-2's log of `8696f1a` is at `79f4af1` (that of `3fc0610` at
+`25b144c`). At slot 7 (2026-12-13) track/exam merged main `151a4ac` and
+`f4086c6` without a conflict (`ab1acdb`, `e868083`), and six gates, exam-2
+among them, passed again on clean clones of `e868083`:
+docs/reports/exam-1.md, section "The merges of main `151a4ac` and
+`f4086c6`"; the gate exam-2's log of `e868083` is
+docs/reports/exam-2.gate.log.
+
 ## For the owner
 
 - The steps, in order: docs/exam.md, "The owner's steps" (ADR-041, point
