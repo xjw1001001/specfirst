@@ -6574,3 +6574,401 @@ passes on the head; nothing in the repository runs a kit command the
 guard now refuses. The addendum signs `1cd7ad5`.
 
 Verdict: SIGNED
+
+## Addendum 4 to pass 7: the merge of main 2327578 and the fix 71eebd6
+
+- Commits reviewed: the merge `4d15138`
+  (4d1513843ae2b21d356ff48a36e2aae4b0d0eea8; parents `a372c26`,
+  track/real, and `2327578`, main), for its hand resolution of
+  src/specfirst/kit.py; and `71eebd6`
+  (71eebd6389fcc82057abe89b91f91b60cef21996, on `4d15138`), the head
+  of the local branch `track/real` in the worktree, which was clean
+  (run 66).
+- Reviewer: a fresh context, from the request of the session real for
+  an addendum 4 (rule R7). I wrote neither commit and no earlier pass.
+- Date: 2026-12-13 (UTC).
+
+### What I read (addendum 4)
+
+CLAUDE.md; `git show 71eebd6` (csr.py, the test, lesson 220);
+src/specfirst/compile/unconfirmed.py (`stamp`, `is_stamp`,
+`without_stamp`); `csr.compare` in full, `build.csr_comparison`,
+`build.csr_against`, `build.display_check`, the part of
+`build.display_checks` that loads the built grid, `build.review_stamp`
+and `build.reviewed_records`; `grid.compare_reference` (the stamp left
+out at line 801); `score.parts.without_stamp` (the last footnote only;
+BACKLOG `i35.one-stamp-rule`); ADR-030 decision 1; the `standard` of
+the three kits; the fixtures of tests/unit/test_efficacy.py (its page
+is invented for the test). For the merge: `git show --remerge-diff
+--format= 4d15138` (the file list; kit.py and accepted.py in full);
+`git diff 7d59929 a372c26` and `git diff 7d59929 2327578` of kit.py
+(7d59929 is the merge base); the merged `Kit` dataclass and
+`parse_kit` (lines 144-199, 270-320, 405-440, 560-612); every reader
+of the six fields that `git grep` found: build.py
+(`catalogue_problem`, `display_checks`), gates.py lines 836 and 969,
+references.py (records, sign-offs, change log), `Kit.own_files`,
+reproduce.py lines 1143-1153, the header of
+tests/phmpt/test_reproduce_phmpt.py; every `Kit(` in src and tests
+(all by keyword).
+
+Where commands ran: Git Bash commands began `cd
+/d/trial_work/specfirst-real &&`, with Windows git; `git grep` on
+named paths (src, tests, kits, standard). One WSL script,
+run_review26.sh, with plant_fix.py, plant_kit.py and csr_merge.py (the
+text of `git show 4d15138:src/specfirst/machine/csr.py`), in
+<scratchpad>/review26
+(/mnt/c/Users/<user>/AppData/Local/Temp/claude/s/314556960102/scratchpad/review26),
+began with the two lines of the request and was started with
+`MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- bash -l <script>`, its
+output through `tr -d '\000'`. Two test files, then eight plant
+processes, each plant in memory (`python -B`, `-p no:cacheprovider`);
+no gate, build, make target or suite; nothing written in a tracked
+file but this section.
+
+SHA-256 at `71eebd6` (`git show 71eebd6:<file> | sha256sum`), and of
+the merge's csr.py:
+
+```text
+7013f63e310c5c0799a4550a4d4487838f317512ca7f31e337efa0aa84519b42  src/specfirst/machine/csr.py
+cd66f71a4d4cc1c299c8b9d94be7ab70e7138c1b70d5e2f7a3eeb055c18222f9  tests/unit/test_efficacy.py
+89d4bde047497959ea2d9eee18b5ba78fe03a8ec65a9d93b83a696e97fe7b396  src/specfirst/kit.py
+33640055cc98fc970d18825f26715b1dcc6065181dc7d5f0a13a54733f8ea706  src/specfirst/compile/unconfirmed.py
+efbe3ddcb2b9849e43fedc10fc1db61fbc4bc6102521d2129ee2ab39e320163e  csr_merge.py (4d15138's csr.py)
+```
+
+### What I ran (addendum 4)
+
+Run 66, the head and the merge (Windows git):
+
+```text
+$ git rev-parse HEAD; git status --porcelain | wc -l
+71eebd6389fcc82057abe89b91f91b60cef21996
+0
+$ git log -1 --format="%H %P" 4d15138
+4d1513843ae2b21d356ff48a36e2aae4b0d0eea8 a372c266a4982310962e1fa223315c4837e2d142 232757811db8eb429973da9fbd7b5c64c39c1023
+$ git log -1 --format="%H %P" 71eebd6
+71eebd6389fcc82057abe89b91f91b60cef21996 4d1513843ae2b21d356ff48a36e2aae4b0d0eea8
+$ git merge-base a372c26 2327578
+7d59929dbc65d9874cf9fbf5e202dfb40f7c65bb
+$ git diff --stat 4d15138 71eebd6
+ docs/lessons.md              | 1 +
+ src/specfirst/machine/csr.py | 8 +++++++-
+ tests/unit/test_efficacy.py  | 7 ++++---
+ 3 files changed, 12 insertions(+), 4 deletions(-)
+$ git show --remerge-diff --format= 4d15138 | grep "^remerge CONFLICT\|^diff --git"
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+remerge CONFLICT (content): Merge conflict in CHANGELOG.md
+diff --git a/docs/decisions/ADR-032.md b/docs/decisions/ADR-032.md
+diff --git a/docs/lessons.md b/docs/lessons.md
+remerge CONFLICT (content): Merge conflict in docs/lessons.md
+diff --git a/docs/reports/issue-39.md b/docs/reports/issue-39.md
+diff --git a/docs/reports/issue-43.md b/docs/reports/issue-43.md
+diff --git a/docs/state/real.md b/docs/state/real.md
+diff --git a/docs/state/sme-review.md b/docs/state/sme-review.md
+diff --git a/src/specfirst/kit.py b/src/specfirst/kit.py
+remerge CONFLICT (content): Merge conflict in src/specfirst/kit.py
+diff --git a/src/specfirst/machine/accepted.py b/src/specfirst/machine/accepted.py
+$ git show --remerge-diff --format= 4d15138 -- src/specfirst/machine/accepted.py | grep "^[-+][^-+]"
+-fails toward `differs` (lesson 193). So does a range written with a dash
++fails toward `differs` (lesson 214). So does a range written with a dash
+-    wherever it stands: the verdict fails toward `differs` (lesson 193).
++    wherever it stands: the verdict fails toward `differs` (lesson 214).
+$ git show --remerge-diff --format= 4d15138 -- src/specfirst/kit.py
+remerge CONFLICT (content): Merge conflict in src/specfirst/kit.py
+@@ -601,14 +601,10 @@ def parse_kit(data: object) -> Kit:
+         claims=claims.rstrip("/") if claims else None,
+         documents=tuple(documents), files=tuple(files), trace_gaps=dict(gaps),
+         results=tuple(result_sets), exceptions=exceptions, decisions=decisions,
+-<<<<<<< a372c26 (Review: issue #39, addendum to pass 5 on the fix of CI's two cases, signed)
+         standard=standard, sockets=sockets, accepted=accepted,
+         references=tuple(references), signoffs=signoffs, reference_log=reference_log,
+-        compile=compiled,
+-=======
+-        standard=standard, sockets=sockets, compile=compiled, mask=tuple(mask),
++        compile=compiled, mask=tuple(mask),
+         keys=tuple(sorted((name, tuple(columns)) for name, columns in keys.items())),
+->>>>>>> 2327578 (Merge track/gen3: ...)
+         features=None if features is None else dict(sorted(features.items())),
+     )
+```
+
+The readers of the stamp in src (`git grep -n
+"without_stamp\|unconfirmed\.stamp\|STAMP\|is_stamp" -- src`, the
+lines outside unconfirmed.py), the kits' standards, and the path of a
+stamped grid into the second engine's comparison:
+
+```text
+src/specfirst/edit/page.py:278:            a, b = unconfirmed.without_stamp(a), unconfirmed.without_stamp(b)
+src/specfirst/edit/rebuild.py:1352:        footnotes = [*unconfirmed.without_stamp(made.get("footnotes")),
+src/specfirst/machine/build.py:249:        display.grid["footnotes"] = [*unconfirmed.without_stamp(display.grid["footnotes"]),
+src/specfirst/machine/csr.py:748:                                     unconfirmed.without_stamp(grid.get("footnotes")),
+src/specfirst/machine/grid.py:801:    if (grid.get("titles"), unconfirmed.without_stamp(grid.get("footnotes"))) != (
+src/specfirst/machine/separation.py:186:        "footnotes": unconfirmed.without_stamp(grid.get("footnotes")),
+src/specfirst/score/build.py:406:            "footnotes", partsmod.without_stamp(gold.get("footnotes") or []),
+src/specfirst/score/parts.py:72:    return texts[:-1] if texts and unconfirmed.is_stamp(texts[-1]) else texts
+$ git grep -n -A3 "^standard" -- 'kits/*/kit.yaml' | grep catalog:
+kits/cdiscpilot01/kit.yaml-63-  catalog: catalog@3
+kits/mrna-1273-p201-d57/kit.yaml-46-  catalog: catalog@3
+kits/pharmaverse-generic/kit.yaml-56-  catalog: catalog@3
+$ git grep -n "Unconfirmed decisions (" -- standard kits
+(nothing)
+src/specfirst/machine/build.py:251:        write_json(into / display.grid_file, display.grid)
+src/specfirst/machine/build.py:322:            grid=made[""], grid_file=f"{GRID}/{display.output}.json", event=event,
+src/specfirst/machine/build.py:582:        if grid.build(event, layout, other_rows) != made:
+src/specfirst/machine/build.py:724:                made = _read_json(folder / GRID / f"{display.output}.json")
+$ git log --format="%h %s" -S"grid.build(event, layout, other_rows) != made" -- src/specfirst/machine/build.py | tail -1
+faa8a5f real-3a: the check of a built display as one function, with planted defects; lessons 29 and 30
+```
+
+The only callers of `csr.compare` in src are `build.csr_against`
+(line 647), itself called by `build.csr_comparison` only; the tests
+call both. Lesson numbers: main's last row at `2327578` is 203,
+track/real's at `a372c26` is 198; on the head the rows run 1 to 220
+without a gap, the branch's at 204 to 220.
+
+Run 67, run_review26.sh (WSL, 2026-12-13T05:09:22Z to 05:13:42Z).
+Part 1 runs the changed test file and test_unconfirmed.py on the head.
+Part 2: plant_fix.py, one process per plant, sets the plant, runs the
+test of the checkout under `pytest.main` in the same process, checks
+that the test module's `csr` is the module loaded there, and prints
+the problems and the footnote verdicts of three comparisons on the
+test's invented page: the grid as made, the stamp appended (the new
+test), the stamp alone (catalog-4b's test). Plants: `real` (none),
+`identity` (`unconfirmed.without_stamp` returns its list unchanged),
+`droplast` (it drops the last footnote, stamp or not), `merge_csr`
+(specfirst.machine.csr loaded from the merge's csr.py). Part 3:
+plant_kit.py compiles kit.py with the resolved call replaced by one
+side of the conflict into the module `specfirst.kit` before anything
+imports it (`ours`: track/real's call, without `mask` and `keys`;
+`theirs`: main's call, without `accepted`, `references`, `signoffs`,
+`reference_log`), prints the six fields of each kit of kits/, and runs
+tests/unit/test_references.py and tests/unit/test_kit.py. Progress
+dots and, under `droplast` and `theirs`, repeated traceback lines are
+left out here.
+
+```text
+== part 1: the changed test file, and the files that hold the stamp, on the head
+55 passed in 108.49s (0:01:48)
+== part 2: plants of the fix
+== plant run: real
+1 passed in 3.66s
+pytest exit 0
+the test ran on the csr module loaded here: True | reads without_stamp: True
+plain: problems []; texts [('footnote 1', 'identical')]; equal to plain: True
+stamp appended (new test): problems []; texts [('footnote 1', 'identical')]; equal to plain: True
+stamp alone (catalog-4b's test): problems ['the grid has 0 footnotes, the CSR 1']; texts []; equal to plain: False
+== plant run: identity
+      Differing items:
+      {'problems': ['the grid has 2 footnotes, the CSR 1']} != {'problems': []}
+tests/unit/test_efficacy.py:418: AssertionError
+FAILED tests/unit/test_efficacy.py::test_the_stamp_of_unconfirmed_decisions_is_not_compared_with_the_csr
+1 failed in 2.89s
+pytest exit 1
+the test ran on the csr module loaded here: True | reads without_stamp: True
+plain: problems []; texts [('footnote 1', 'identical')]; equal to plain: True
+stamp appended (new test): problems ['the grid has 2 footnotes, the CSR 1']; texts [('footnote 1', 'identical')]; equal to plain: False
+stamp alone (catalog-4b's test): problems []; texts [('footnote 1', 'differs')]; equal to plain: False
+== plant run: droplast
+      Differing items:
+      {'texts': [Text(part='title 1', ...)]} != {'texts': [Text(part='title 1', ...)]}
+      {'problems': []} != {'problems': ...
+tests/unit/test_efficacy.py:418: AssertionError
+FAILED tests/unit/test_efficacy.py::test_the_stamp_of_unconfirmed_decisions_is_not_compared_with_the_csr
+1 failed in 2.89s
+pytest exit 1
+plain: problems ['the grid has 0 footnotes, the CSR 1']; texts []; equal to plain: True
+stamp appended (new test): problems []; texts [('footnote 1', 'identical')]; equal to plain: False
+stamp alone (catalog-4b's test): problems ['the grid has 0 footnotes, the CSR 1']; texts []; equal to plain: True
+== plant run: merge_csr
+csr.py loaded from the merge's text efbe3ddcb2b9849e
+      Differing items:
+      {'problems': ['the grid has 2 footnotes, the CSR 1']} != {'problems': []}
+tests/unit/test_efficacy.py:418: AssertionError
+FAILED tests/unit/test_efficacy.py::test_the_stamp_of_unconfirmed_decisions_is_not_compared_with_the_csr
+1 failed in 2.91s
+pytest exit 1
+the test ran on the csr module loaded here: True | reads without_stamp: False
+plain: problems []; texts [('footnote 1', 'identical')]; equal to plain: True
+stamp appended (new test): problems ['the grid has 2 footnotes, the CSR 1']; texts [('footnote 1', 'identical')]; equal to plain: False
+stamp alone (catalog-4b's test): problems []; texts [('footnote 1', 'differs')]; equal to plain: False
+== part 3: plants of the resolution of kit.py
+== plant run: real
+mode real | kit.py on disk 89d4bde047497959 | planted text 89d4bde047497959
+cdiscpilot01: accepted=accepted@1 references=5 signoffs=gold/signoffs.jsonl reference_log=gold/references.log.jsonl compile=() mask=() keys=() own files with signoffs/log: ['gold/references.log.jsonl', 'gold/signoffs.jsonl']
+mrna-1273-p201-d57: accepted=None references=0 signoffs=None reference_log=None compile=('ADSL', 'ADAE', 'ADVS') mask=('USUBJID',) keys=(('ADVS', ('USUBJID', 'PARAMCD', 'VSSEQ')),) own files with signoffs/log: []
+pharmaverse-generic: accepted=None references=0 signoffs=None reference_log=None compile=('ADSL', 'ADAE', 'ADVS') mask=() keys=() own files with signoffs/log: []
+88 passed in 38.55s
+pytest exit 0
+kit.py on disk unchanged: True
+== plant run: ours
+mode ours | kit.py on disk 89d4bde047497959 | planted text 0dfb35cc02980cf3
+@@ -606,2 +606 @@
+-        compile=compiled, mask=tuple(mask),
+-        keys=tuple(sorted((name, tuple(columns)) for name, columns in keys.items())),
++        compile=compiled,
+cdiscpilot01: accepted=accepted@1 references=5 signoffs=gold/signoffs.jsonl reference_log=gold/references.log.jsonl compile=() mask=() keys=() own files with signoffs/log: ['gold/references.log.jsonl', 'gold/signoffs.jsonl']
+mrna-1273-p201-d57: accepted=None references=0 signoffs=None reference_log=None compile=('ADSL', 'ADAE', 'ADVS') mask=() keys=() own files with signoffs/log: []
+pharmaverse-generic: accepted=None references=0 signoffs=None reference_log=None compile=('ADSL', 'ADAE', 'ADVS') mask=() keys=() own files with signoffs/log: []
+88 passed in 39.96s
+pytest exit 0
+kit.py on disk unchanged: True
+== plant run: theirs
+mode theirs | kit.py on disk 89d4bde047497959 | planted text ecf7ae8b3f43ae33
+@@ -604,3 +604 @@
+-        standard=standard, sockets=sockets, accepted=accepted,
+-        references=tuple(references), signoffs=signoffs, reference_log=reference_log,
+-        compile=compiled, mask=tuple(mask),
++        standard=standard, sockets=sockets, compile=compiled, mask=tuple(mask),
+cdiscpilot01: accepted=None references=0 signoffs=None reference_log=None compile=() mask=() keys=() own files with signoffs/log: []
+mrna-1273-p201-d57: accepted=None references=0 signoffs=None reference_log=None compile=('ADSL', 'ADAE', 'ADVS') mask=('USUBJID',) keys=(('ADVS', ('USUBJID', 'PARAMCD', 'VSSEQ')),) own files with signoffs/log: []
+pharmaverse-generic: accepted=None references=0 signoffs=None reference_log=None compile=('ADSL', 'ADAE', 'ADVS') mask=() keys=() own files with signoffs/log: []
+E   AssertionError: assert (None == 'accepted@1')
+tests/unit/test_references.py:74: AssertionError
+E   specfirst.machine.references.ReferencesError: kit.yaml names no change log (build.reference_log)
+E   AssertionError: assert ['kit.yaml na...1 references'] == []
+      Left contains one more item: 'kit.yaml names no sign-offs (build.signoffs) for its 1 references'
+E   AssertionError: assert 'kit.yaml names no catalogue of accepted text differences (standard.accepted), and the kit has CSR references' is None
+tests/unit/test_references.py:575: AssertionError
+E   AssertionError: assert ['kits/cdiscp...nothing else'] == []
+      Left contains 2 more items, first extra item: 'kits/cdiscpilot01/gold/references.log.jsonl: a tier C kit folder holds kit.yaml, README.md and the files of our own its manifest names (the exceptions, the layouts), nothing else'
+tests/unit/test_kit.py:521: AssertionError
+FAILED tests/unit/test_references.py::test_a_kit_names_its_records_its_sign_offs_and_what_made_a_reference
+(32 more FAILED lines of tests/unit/test_references.py, then:)
+FAILED tests/unit/test_references.py::test_a_kit_with_a_csr_reference_names_its_catalogue
+FAILED tests/unit/test_kit.py::test_the_own_files_of_the_pilot_kit_can_be_read
+FAILED tests/unit/test_kit.py::test_the_repository_tracks_no_study_data - Ass...
+36 failed, 52 passed in 35.13s
+pytest exit 1
+kit.py on disk unchanged: True
+end 2026-12-13T05:13:42Z
+```
+
+### The points of the request
+
+1. The fix is right. `csr.compare` now reads the grid's footnotes
+   through `unconfirmed.without_stamp`, the helper grid.py,
+   separation.py, edit/page.py and edit/rebuild.py use; the CSR's
+   footnotes are read as before, and the titles, columns, population
+   line and cells are untouched (the diff is the import, two comment
+   lines, the docstring and the one argument). It is called by
+   attribute, so the plant `identity` reaches it. A build puts the
+   stamp last (build.py:249, after `without_stamp` of the grid's own
+   footnotes), so the numbers of the parts ("footnote 1", ...) that
+   entries of the `texts` section and the `cells_reproduced` proof name
+   are those of the table's own footnotes, as before. Note:
+   `unconfirmed.without_stamp` drops a stamp anywhere, `score.parts`
+   only the last; the fix follows grid.py, the divergence is main's and
+   waits for BACKLOG `i35.one-stamp-rule`, and no layout or kit text
+   begins as a stamp does (run 66), so no finding.
+2. No other comparison of this work reads a grid's footnotes where the
+   stamp could be: the only caller of `csr.compare` in src is
+   `csr_against`; `judge_texts` and `judge` read the parts
+   `compare` made; references.py and csrparse.py's `grid_words` read
+   the parsed CSR grid, never ours; the gate's counts of texts come
+   from `compare`. One comparison outside this work does read it: the
+   second engine's grid against the built grid in
+   `build.display_check` (F39). Today no grid that the check of a real
+   kit reads carries a stamp: every kit names `catalog@3` (run 66) and
+   `catalog@4` is a draft, so `reviewed_records` returns None and
+   nothing is stamped. The fix is thus defensive for the CSR
+   comparison until the kits move to version 4 (catalog-4d), which is
+   what ADR-030 decision 1 asks of every comparison.
+3. The changed test still tests what ADR-030 asks: a grid with the
+   stamp where a build puts it (after the grid's own footnotes, as
+   test_kit_review.py holds of `review_stamp`) compares with the CSR
+   exactly as the grid without it, every field of the `Comparison`
+   (problems, texts with their verdicts, cells). catalog-4b's form
+   could not stay: with the stamp alone it fails on the fix too ("the
+   grid has 0 footnotes, the CSR 1", run 67, `real`) and on the merge
+   (footnote 1 `differs`); its premise, that the comparison reads no
+   footnote, ended with ADR-032. The docstring now says so.
+4. R5 holds. The test fails on the merge's own csr.py (`merge_csr`,
+   loaded from the text of `4d15138`, hash efbe3ddcb2b9849e) and on the
+   plant `identity`, both with "the grid has 2 footnotes, the CSR 1",
+   as the commit message says; it also fails on `droplast`, a rule that
+   drops the last footnote whatever it is, since the test compares
+   with the unstamped grid too. It passes on the head, and so do the
+   other 54 tests of test_efficacy.py and test_unconfirmed.py.
+5. The resolution of kit.py is right and complete. git's merge left
+   only the closing `Kit(...)` call in conflict; the dataclass merged
+   on its own, with track/real's `accepted`, `references`, `signoffs`,
+   `reference_log` after `sockets` and main's `mask`, `keys` and
+   `keys_of` after `compile`, all with defaults, and every `Kit(` in
+   src and tests is by keyword, so the order of fields breaks nothing.
+   The resolution takes every argument of both sides, once, each bound
+   to the value its own side's parse computed (`accepted` from
+   `standard`, `references` from the block, `signoffs` and
+   `reference_log` from `build`; `mask` and `keys` from `build`, after
+   `compiled`). Neither side's validation reads the other's keys, and
+   `build` has no list of allowed keys, so neither refuses the other.
+   The readers agree with what the parse gives: `accepted` in
+   `catalogue_problem`, `display_checks` and gates.py line 836;
+   `references` in references.py and gates.py line 969; `signoffs` and
+   `reference_log` in references.py and `own_files`; `mask` and
+   `keys_of` in reproduce.py lines 1143-1153. On the three kits the
+   six fields are what each kit.yaml says (run 67, part 3, `real`), and
+   main's mrna kit names no CSR reference, so track/real's demands
+   (a catalogue, records, sign-offs) do not reach it. Plants: main's
+   call alone (`theirs`) fails 36 of the 88 tests; track/real's call
+   alone (`ours`) fails none of them (F40).
+6. Lesson 220 states what happened: the remerge-diff shows three
+   conflicts, of which kit.py is the only code (CHANGELOG.md and
+   docs/lessons.md are the others); accepted.py and ADR-032 differ
+   from git's merge only by renumbered lessons (193 to 214, and the
+   like). Its number follows main's 203 and the branch's 204 to 219.
+
+### New findings (addendum 4)
+
+#### F39 (not blocking): the second engine's comparison in `build.display_check` reads the stamp
+
+`display_checks` loads the built grid from grid/<output>.json
+(build.py:724), the file `review_stamp` rewrites with the stamp
+(build.py:249-251, `grid_file` at line 322), and `display_check`
+compares it whole with the grid the R engine's rows give, which has
+no stamp: `if grid.build(event, layout, other_rows) != made` (line
+582, real-3a, `faa8a5f`). On a real kit whose `standard` names a
+catalog of record version 2 with an unconfirmed decision, every
+stamped grid would fail with "the rows of the second engine give
+another grid". Not reachable today (every kit names `catalog@3`, and
+no kit may name the draft `catalog@4`), not code of this work and not
+changed by the merge or the fix: by reading only, not run. Fix, when
+catalog-4d moves the kits to version 4 or now: compare `made` with its
+footnotes through `unconfirmed.without_stamp` there, as grid.py line
+801 does, with a test of a stamped grid.
+
+#### F40 (not blocking): no light test holds main's two arguments in the resolved `Kit(...)` call
+
+With `mask=tuple(mask)` and `keys=...` dropped (`ours`, track/real's
+side of the conflict), the mrna kit parses with `mask=()` and
+`keys=()`, and all 88 tests of test_references.py and test_kit.py
+pass; no test under tests/unit reads `kit.mask` or `kit.keys_of` of a
+parsed kit (`git grep` finds them in tests/phmpt only). The holders are
+the evidence tests of tests/phmpt (H8-mask, and the comparison of ADVS
+by `keys_of`), which run under the gate phmpt-1 with the fetch cache;
+I did not run them. The resolution itself is right (point 5), so
+nothing is wrong on the head; the gap is one of main's light set,
+which lesson 218 asks to close for a hand resolution. Fix, if wanted:
+a unit test that loads kits/mrna-1273-p201-d57/kit.yaml and asserts
+its `mask` and `keys_of("ADVS")`.
+
+### What I did not check (addendum 4)
+
+- The gates on clean clones of `71eebd6` (ten running), make test,
+  make lint and make ascii: not run here.
+- tests/phmpt and the gate phmpt-1 (F40's holders): not run.
+- The rest of the merge `4d15138` (CHANGELOG.md, the lessons
+  renumbered, the documents) beyond the remerge-diff's file list and
+  accepted.py.
+- F39 on a stamped real kit: not built (by reading).
+
+The fix makes the CSR comparison leave out the stamp, as ADR-030
+decision 1 asks; the test holds that where a build puts the stamp,
+fails on the merge's csr.py and on two other plants, and passes on the
+head; no other comparison of this work reads the stamp. The resolution
+of kit.py keeps both sides' arguments, each read where its side reads
+it. F39 and F40 are not blocking. The addendum signs `71eebd6` and the
+resolution of kit.py in `4d15138`.
+
+Reviewer (fresh context)
+
+Verdict: SIGNED
