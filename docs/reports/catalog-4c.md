@@ -90,14 +90,18 @@ table variants, because ADR-033 scores the plan and writes no rule for
 the reader, and no output has a data-cut variant to plant or score it on
 (the base session's answer of 2026-12-12, option A).
 
-Nothing the kept dry run binds by bytes changed. Its TASK.md, rendered
-from this checkout as `tasks.build` lists the knowledge (the core reader,
-then the units in the task's order), has the SHA-256 the run recorded,
-and so has every skill its task ships (`kept_taskmd.py` in the session's
-scratchpad):
+Nothing the kept dry run binds by bytes changed. The run is
+`R-task-6cf99148646a` since gen-3b made it again for its generator
+(`a65aa76`, on main with refcheck's merge `f4086c6`). Its TASK.md,
+rendered from this checkout as `tasks.build` lists the knowledge (the
+core reader, then the units in the task's order), has the SHA-256 the
+run recorded, and so has every skill its task ships (`kept_taskmd.py` in
+the session's scratchpad; the sorted order is shown to say which order
+counts):
 
     $ python kept_taskmd.py
     TASK.md rendered (knowledge order core, then the units): d328664335ad, recorded d328664335ad: same
+    TASK.md rendered (knowledge order sorted): 0be162a757f1, recorded d328664335ad: DIFFERENT
     knowledge/core-reader/SKILL.md: same
     knowledge/mod-ae-emergence/SKILL.md: same
     knowledge/mod-populations/SKILL.md: same
@@ -106,19 +110,21 @@ scratchpad):
 
 The unit hashes of its record:
 
-    $ specfirst unit current src/specfirst/harness/kept/R-task-65d0aae26078/run.json
-    run R-task-65d0aae26078: mod-ae-emergence: current
-    run R-task-65d0aae26078: mod-populations: current
-    run R-task-65d0aae26078: mod-treatment: current
-    run R-task-65d0aae26078: tfl-ae-summary: current
-    run R-task-65d0aae26078: core: current
-    run R-task-65d0aae26078: machine: not current (older code)
+    $ specfirst unit current src/specfirst/harness/kept/R-task-6cf99148646a/run.json
+    run R-task-6cf99148646a: mod-ae-emergence: current
+    run R-task-6cf99148646a: mod-populations: current
+    run R-task-6cf99148646a: mod-treatment: current
+    run R-task-6cf99148646a: tfl-ae-summary: current
+    run R-task-6cf99148646a: core: current
+    run R-task-6cf99148646a: machine: not current (older code)
 
 `machine` is the hash of src/specfirst/compile/ and src/specfirst/machine/
-(`harness.units`), which this part does not touch; catalog-4a and 4b
-changed compile/ (22 files differ between `f762bf2`, where the run was
-made again, and `e28212b`). As ADR-031 says, "not current" is reported,
-not failed.
+(`harness.units`), which this part does not touch; since `a65aa76`,
+catalog-4b and track real (issue #43) changed 21 files there. As ADR-031
+says, "not current" is reported, not failed. The oracle's new text of no
+answer is not replayed either: `binding.ask_texts` rebuilds it only for
+an ask that had no answer, and both asks of the kept run were answered
+(asks.jsonl).
 
 ### The stated design (#42, items 1, 3 and 5; ADR-030, decision 5)
 
