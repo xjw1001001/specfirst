@@ -101,12 +101,18 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
   151a4ac (phmpt-1) without a conflict; its `make test` and gates were
   stopped at the base session's ask, since each slot before exam's moves
   main again.
-- Next, at slot 7 (the base session): merge main; `make install` if the
-  lock changed; `make test`, lint and the light set; a gate runs again
-  only where the merge conflicts in src/ or tests/, or where main's new
-  code touches a file that gate reads, each named with its reason; then
-  merge track/exam into main as one code merge (b922978 with P3-N2),
-  tell the base session before pushing main, and push.
+- Slot 7 (2026-12-13): e868083 merges main f4086c6 (catalog-4b, gen-3b,
+  refcheck) without a conflict; no lock changed. Six gates ran again on
+  clean clones of e868083, each named with its reason (the base session
+  agreed): exam-2, read-1d, read-1e, exam-1, site-1 and site-2, each
+  with 3661 passed, 109 deselected; exam-2's pytest stands in for `make
+  test`. No new review pass (no exam src change since pass 9's
+  addendum). The account: docs/reports/exam-1.md, section "The merges of
+  main `151a4ac` and `f4086c6`".
+- Next: "ready to merge" to the base session; at its go, fetch again
+  (merge main again if it moved), tell the base session before pushing
+  main, merge track/exam into main as one code merge (b922978 with
+  P3-N2) and push.
 - No slot is taken by hand: `specfirst gate`, `specfirst build`,
   scripts/clean_clone_gate.sh and `python -m specfirst.resources hold JOB
   -- CMD` take a free one of the four themselves (ADR-034, second

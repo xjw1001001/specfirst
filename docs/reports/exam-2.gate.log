@@ -1,7 +1,7 @@
-gate exam-2 at commit 8696f1a32a4222884da798f5fc3612c9ac878cc7 (clean)
+gate exam-2 at commit e868083a6ee803e87e6ad0bfae0730d5df7d6409 (clean)
 
 == [1/12] environment: specfirst doctor
-python     3.12.3  (/tmp/specfirst-clean-5E9zZP/env/venv-specfirst-2440070926/bin/python)
+python     3.12.3  (/tmp/specfirst-clean-3Ye5zE/env/venv-specfirst-1777756472/bin/python)
 python lock: 24 packages pinned, 0 differ
 R          R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
 R lock: 99 packages pinned, 0 differ
@@ -13,17 +13,17 @@ note: system package ca-certificates: installed 20261130ubuntu0.24.04.1, lock ha
 note: system package git: installed 1:2.43.0-1ubuntu7.5, lock has 1:2.43.0-1ubuntu7.4
 note: system package libssl-dev: installed 3.0.13-0ubuntu3.18, lock has 3.0.13-0ubuntu3.16
 lock script: env/lock.sh writes 4 lock files, 0 problems
-resources  976.0 GB free on the build path; 976.0 GB free on the temporary folder; 437.0 GB free on the host drive C: of the WSL disk (registry); 13.1 GB of memory available
-resources  heavy lock slot 0 /run/lock/specfirst-heavy.lock (processors 0-3): held by pid 1456269: read-mt127 in specfirst-read, since 2026-12-12T17:53:22Z
-resources  heavy lock slot 1 /run/lock/specfirst-heavy.1.lock (processors 4-7): held by the caller
-resources  heavy lock slot 2 /run/lock/specfirst-heavy.2.lock (processors 8-11): held by pid 1498796: exam-make-test-8696f1a in specfirst-exam, since 2026-12-12T17:54:56Z
-resources  heavy lock slot 3 /run/lock/specfirst-heavy.3.lock (processors 12-15): held by pid 1531556: gen-kits13 in specfirst-gen, since 2026-12-12T20:04:32Z
+resources  973.7 GB free on the build path; 973.7 GB free on the temporary folder; 432.7 GB free on the host drive C: of the WSL disk (assumed); 14.5 GB of memory available
+resources  heavy lock slot 0 /run/lock/specfirst-heavy.lock (processors 0-3): held by pid 390728: clean-clone issue-29 in specfirst-gen, since 2026-12-13T14:05:40Z
+resources  heavy lock slot 1 /run/lock/specfirst-heavy.1.lock (processors 4-7): held by pid 396704: clean-clone repo-1 in specfirst-gen, since 2026-12-13T14:21:51Z
+resources  heavy lock slot 2 /run/lock/specfirst-heavy.2.lock (processors 8-11): held by the caller
+resources  heavy lock slot 3 /run/lock/specfirst-heavy.3.lock (processors 12-15): held by pid 401949: clean-clone read-1d in specfirst-exam, since 2026-12-13T14:31:20Z
 resources  CORE lock /run/lock/specfirst-core.lock: free
 doctor: ok
--- PASS environment (0.7 s)
+-- PASS environment (0.6 s)
 
 == [2/12] pins: specfirst fetch --verify
-cache: /tmp/specfirst-clean-5E9zZP/env/cache
+cache: /tmp/specfirst-clean-3Ye5zE/env/cache
 ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
 ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
 ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
@@ -40,63 +40,71 @@ ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjans
 ok   pharmaversesdtm present  0357d9c44f22d2665db2c746fc7aa13b01be736b  (pharmaverse/pharmaversesdtm)
 ok   pharmaverseadam present  c7d3881173b01504286cf6784622420401ddaa41  (pharmaverse/pharmaverseadam)
 ok   admiral         present  3d82115b59ffc8ed1b1e15a39f0a96021ec85f4a  (pharmaverse/admiral)
+ok   phmpt-p201      present  44 member(s) as pinned  (https://mdata0612.s3.us-east-2.amazonaws.com/mdocs/multiple/)
 ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
 ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
 ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
 fetch: every pin verified
--- PASS pins (1.5 s)
+-- PASS pins (2.2 s)
 
 == [3/12] lint: ruff check .
 All checks passed!
 -- PASS lint (0.1 s)
 
 == [4/12] unit tests: pytest -m "not evidence" -q
-........................................................................ [  2%]
-........................................................................ [  4%]
-........................................................................ [  6%]
+........................................................................ [  1%]
+........................................................................ [  3%]
+........................................................................ [  5%]
+........................................................................ [  7%]
 ........................................................................ [  9%]
 ........................................................................ [ 11%]
 ........................................................................ [ 13%]
-........................................................................ [ 16%]
-........................................................................ [ 18%]
-........................................................................ [ 20%]
+........................................................................ [ 15%]
+........................................................................ [ 17%]
+........................................................................ [ 19%]
+........................................................................ [ 21%]
 ........................................................................ [ 23%]
 ........................................................................ [ 25%]
 ........................................................................ [ 27%]
-........................................................................ [ 30%]
-........................................................................ [ 32%]
-........................................................................ [ 34%]
-........................................................................ [ 36%]
+........................................................................ [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 33%]
+........................................................................ [ 35%]
+........................................................................ [ 37%]
 ........................................................................ [ 39%]
 ........................................................................ [ 41%]
 ........................................................................ [ 43%]
-........................................................................ [ 46%]
-........................................................................ [ 48%]
-........................................................................ [ 50%]
+........................................................................ [ 45%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
 ........................................................................ [ 53%]
 ........................................................................ [ 55%]
 ........................................................................ [ 57%]
+........................................................................ [ 59%]
 ........................................................................ [ 60%]
 ........................................................................ [ 62%]
 ........................................................................ [ 64%]
-........................................................................ [ 67%]
-........................................................................ [ 69%]
-........................................................................ [ 71%]
-........................................................................ [ 73%]
+........................................................................ [ 66%]
+........................................................................ [ 68%]
+........................................................................ [ 70%]
+........................................................................ [ 72%]
+........................................................................ [ 74%]
 ........................................................................ [ 76%]
 ........................................................................ [ 78%]
 ........................................................................ [ 80%]
-........................................................................ [ 83%]
-........................................................................ [ 85%]
-........................................................................ [ 87%]
+........................................................................ [ 82%]
+........................................................................ [ 84%]
+........................................................................ [ 86%]
+........................................................................ [ 88%]
 ........................................................................ [ 90%]
 ........................................................................ [ 92%]
 ........................................................................ [ 94%]
-........................................................................ [ 97%]
-........................................................................ [ 99%]
-....................                                                     [100%]
-3116 passed, 96 deselected in 2251.26s (0:37:31)
--- PASS unit tests (2252.9 s)
+........................................................................ [ 96%]
+........................................................................ [ 98%]
+.............................................................            [100%]
+3661 passed, 109 deselected in 2556.20s (0:42:36)
+-- PASS unit tests (2558.1 s)
 
 == [5/12] seeds: specfirst exam check --history: no plaintext seed in git or its history; a throwaway key pair; each plant
   kits/seeds/ and every maintained file of the checkout: passes
@@ -111,7 +119,7 @@ All checks passed!
   planted, the seed of the set of a seen kit, on a command line: refused (notes.md: holds a seed in plaintext)
   planted, a private key: refused (notes.md: holds a private age key)
   every blob of the history of the checkout: passes
-  seeds: the history: 5857 blobs read
+  seeds: the history: 6048 blobs read
   planted, a seed committed and removed later (the tree is clean: 0 problems): refused (history: notes.md (blob cce6d4c0ac9f): holds a seed in plaintext)
   planted, a file the index does not list: refused (kits/seeds/spare.age: a file the index does not list)
   planted, a second recipient: refused (kits/seeds/seeds.yaml has a recipient already; a new key is a decision of its own (ADR), and every seed is encrypted again)
@@ -125,7 +133,7 @@ All checks passed!
   planted, an index whose SHA-256 is not the seed's: refused (the seed 'dev-1' is not the one of kits/seeds/seeds.yaml (SHA-256 differs))
   planted, an index written by hand: a dev seed that names a freeze: refused (kits/seeds/seeds.yaml: seed 'dev-1': a dev seed serves no freeze)
   planted, an index written by hand: the sealed seed also a dev seed: refused (kits/seeds/seeds.yaml: the seeds 'dev-2', 'sealed-1' are one seed; a sealed seed is no other seed of the index)
--- PASS seeds (1.1 s)
+-- PASS seeds (1.5 s)
 
 == [6/12] not run: before the owner's steps: reported, no kit, the job ends well
   no key pair, no seed, no secret: exit 0, 4 lines, no kit written
@@ -156,7 +164,7 @@ All checks passed!
   planted, a freeze tag the repository does not hold (review N9); no kit written: refused (exam: refused: the freeze gate-freeze-1 is no tag of the repository)
   planted, the sealed seed also a dev seed (an index written by hand); no kit written: refused (exam: refused: the seed sealed-1 is also the seed dev-2 of the index)
   planted, a second sealed exam of the freeze, its record committed (acceptance); no kit written: refused (exam: refused: a sealed round of the freeze gate-freeze-1 exists (1 record))
--- PASS refusals (4.6 s)
+-- PASS refusals (6.2 s)
 
 == [8/12] the job: exam kits, round (a planted API), record as processes on five dev kits, then on five sealed kits held to their freeze tag; their output against #47's content check
   exam kits: 5 dev kits written, a process of its own: passes
@@ -218,7 +226,7 @@ All checks passed!
   | exam: record: tfl-ae-summary, round 2: 5 kits, 1 lines, 0 runs left out; the content check passed
   | exam: ok
   the sealed round's log passes #47's content check, its mask commands past it: passes
--- PASS the job (502.0 s)
+-- PASS the job (586.1 s)
 
 == [9/12] workflow: specfirst exam workflow: .github/workflows/exam.yml; a plant per rule
   .github/workflows/exam.yml: passes
@@ -245,14 +253,14 @@ All checks passed!
   planted, `exec 3>&1` joined to the next line (the masks into the log): refused (job exam: its `run` scripts are RUN_SCRIPTS of specfirst.exam.workflow, character for character, in order, each once: no other code runs beside the keys, and no line end moves)
   planted, a line end before `2>&1 | tee` (the output past the log): refused (job exam: its `run` scripts are RUN_SCRIPTS of specfirst.exam.workflow, character for character, in order, each once: no other code runs beside the keys, and no line end moves)
   planted, an env on the checkout: refused (job exam, step 1: an action's step of the exam has no `env`)
--- PASS workflow (0.3 s)
+-- PASS workflow (0.4 s)
 
 == [10/12] scratch removed: the key, the seeds, the state, the kits, the runs and the records of the gate
-removed /tmp/specfirst-exam2-d0l00dqt
--- PASS scratch removed (0.2 s)
+removed /tmp/specfirst-exam2-oxmjzehp
+-- PASS scratch removed (0.3 s)
 
 == [11/12] cache untouched: specfirst fetch --verify
-cache: /tmp/specfirst-clean-5E9zZP/env/cache
+cache: /tmp/specfirst-clean-3Ye5zE/env/cache
 ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
 ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
 ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
@@ -269,26 +277,27 @@ ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjans
 ok   pharmaversesdtm present  0357d9c44f22d2665db2c746fc7aa13b01be736b  (pharmaverse/pharmaversesdtm)
 ok   pharmaverseadam present  c7d3881173b01504286cf6784622420401ddaa41  (pharmaverse/pharmaverseadam)
 ok   admiral         present  3d82115b59ffc8ed1b1e15a39f0a96021ec85f4a  (pharmaverse/admiral)
+ok   phmpt-p201      present  44 member(s) as pinned  (https://mdata0612.s3.us-east-2.amazonaws.com/mdocs/multiple/)
 ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
 ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
 ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
 fetch: every pin verified
--- PASS cache untouched (0.3 s)
+-- PASS cache untouched (0.6 s)
 
 == [12/12] ASCII: python -m specfirst.asciicheck
-ASCII check: 1801 files checked, 0 with non-ASCII bytes
--- PASS ASCII (0.0 s)
+ASCII check: 1973 files checked, 0 with non-ASCII bytes
+-- PASS ASCII (0.1 s)
 
-PASS  environment          0.7 s
-PASS  pins                 1.5 s
+PASS  environment          0.6 s
+PASS  pins                 2.2 s
 PASS  lint                 0.1 s
-PASS  unit tests        2252.9 s
-PASS  seeds                1.1 s
+PASS  unit tests        2558.1 s
+PASS  seeds                1.5 s
 PASS  not run              0.0 s
-PASS  refusals             4.6 s
-PASS  the job            502.0 s
-PASS  workflow             0.3 s
-PASS  scratch removed      0.2 s
-PASS  cache untouched      0.3 s
-PASS  ASCII                0.0 s
+PASS  refusals             6.2 s
+PASS  the job            586.1 s
+PASS  workflow             0.4 s
+PASS  scratch removed      0.3 s
+PASS  cache untouched      0.6 s
+PASS  ASCII                0.1 s
 GATE exam-2: PASS

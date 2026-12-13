@@ -744,8 +744,13 @@ session, 2026-12-12). Its review with the merge of main `b9ff762` and
 P3-N2 is pass 9 of exam-1 (docs/reports/exam-1.review.md): signed.
 `make test` and the clean-clone gates of `8696f1a`, exam-2 among them,
 stand in docs/reports/exam-1.md, section "The `seen` of a round line";
-the gate exam-2's log of `8696f1a` is docs/reports/exam-2.gate.log (that
-of `3fc0610` is at `25b144c`).
+the gate exam-2's log of `8696f1a` is at `79f4af1` (that of `3fc0610` at
+`25b144c`). At slot 7 (2026-12-13) track/exam merged main `151a4ac` and
+`f4086c6` without a conflict (`ab1acdb`, `e868083`), and six gates, exam-2
+among them, passed again on clean clones of `e868083`:
+docs/reports/exam-1.md, section "The merges of main `151a4ac` and
+`f4086c6`"; the gate exam-2's log of `e868083` is
+docs/reports/exam-2.gate.log.
 
 ## For the owner
 

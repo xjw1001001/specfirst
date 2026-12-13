@@ -584,6 +584,79 @@ tests and text. Its notes:
   changes one description in standard/schemas/.
 - P9-N5, this account: this section.
 
+## The merges of main `151a4ac` and `f4086c6` (slot 7, 2026-12-13)
+
+`ab1acdb` merges main `151a4ac` (phmpt-1) without a conflict. Its `make
+test` and gates were stopped at the base session's ask before they began
+(this checkout's two waiting jobs cancelled, no clone made), since each
+slot before exam's moved main again. At slot 7 `e868083` merges main
+`f4086c6` (catalog-4b, gen-3b, refcheck) without a conflict (git merged
+CHANGELOG.md itself). Neither merge changes env/, r/, scripts/ or
+.github/, so no lock changed and `make install` was not run. No exam
+file in src/ or tests/ changed after review pass 9's addendum, so there
+is no new review pass (the base session agreed).
+
+Lint and the quick checks on `e868083`, with this account staged (the
+light set's pytest files ran in the clean clones' pytest, below):
+
+```text
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 1977 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: 220 rows, numbered 1 to 220, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+```
+
+Main's code since `8696f1a`'s merge of `b9ff762` reaches every gate of
+this change's account, so all of them ran again on clean clones of
+`e868083`, and exam-1's own gate too (the base session agreed on the six):
+
+- every clean clone: phmpt-1's fetch.py and sources.py (a fresh fetch),
+  kit.py and gates.py;
+- exam-2: its check "the job" writes five dev and five sealed kits
+  through gen (gen-3b's documents.py, natural.py, natural_families.py,
+  kits.py, decisions.py, gold.py and the rewrites), runs the reader on a
+  planted API (harness runs.py and knowledge.py) and scores (score
+  build.py, candidate.py, parts.py, scorer.py);
+- read-1d: round records from generated kits and their scores (gen-3b,
+  score/);
+- read-1e: built kits (refcheck's machine/build.py), generated kits
+  (gen-3b) and the parts of an output (score/parts.py);
+- exam-1: the check "seen column" writes kit 6 and scores it (gen,
+  score/), and the provenance check reads compile/versions.py
+  (catalog-4b);
+- site-1 and site-2: the progress gate imports compile/house.py and
+  compile/versions.py (catalog-4b); their round-file check calls
+  `rounds.content_problems`, which P3-N2 extends.
+
+The gates ran two or three at once, as the slots freed (2026-12-13, UTC;
+a time includes the wait for a slot; read-1e waited 57 minutes for
+one), each with `3661 passed, 109 deselected`. exam-2's pytest stands in
+for `make test` (the base session):
+
+```text
+. scripts/env.sh && python -m pytest -m "not evidence" -q
+3661 passed, 109 deselected in 2556.20s (0:42:36)
+```
+
+| Gate | Time (UTC) | Checks | Unit tests | Result |
+| --- | --- | --- | --- | --- |
+| exam-2 | 14:29 to 15:26 | 12 | 2558 s | GATE exam-2: PASS |
+| read-1d | 14:31 to 15:44 | 10 | 2688 s | GATE read-1d: PASS |
+| read-1e | 14:31 to 16:40 | 12 | 2437 s | GATE read-1e: PASS |
+| exam-1 | 15:44 to 16:34 | 11 | 2655 s | GATE exam-1: PASS |
+| site-2 | 16:34 to 17:24 | 11 | 2681 s | GATE site-2: PASS |
+| site-1 | 16:40 to 17:29 | 8 | 2641 s | GATE site-1: PASS |
+
+The logs, each of `e868083` (clean): docs/reports/exam-2.gate.log (that
+of `8696f1a` is at `79f4af1`), docs/reports/exam-1.gate.log (that of
+`3fc0610` is at `25b144c`), and docs/reports/exam-1.read-1d.e868083,
+exam-1.read-1e.e868083, exam-1.site-1.e868083 and
+exam-1.site-2.e868083 (each `.gate.log`).
+
 ## For the owner
 
 Nothing is spent and no setting is asked. Points A to D and F3 of ADR-041
