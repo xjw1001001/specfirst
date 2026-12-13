@@ -836,3 +836,80 @@ $ pytest -q tests/unit/test_build.py tests/unit/test_own_project.py
 $ ruff check .
 All checks passed!
 ```
+
+## Piece 1, first steps: the efficacy grids and the proof as_printed (2026-12-13)
+
+Two things the approved amendments ask for before the parser changes.
+
+**The five efficacy grids under the checkout's parser** (ADR-044's
+amendment, item 2). tests/unit/test_csr_efficacy_grids.py parses each of
+the five pages of `gates.TEXTS` again from the pinned CSR in the fetch
+cache and holds the SHA-256 of the grid's canonical JSON to the record's
+(and the grid to format 1, its page, no `pages`). Without the cache or
+poppler of the records' version it is skipped, under SPECFIRST_STRICT=1
+it fails. Planted: the parser changed to add an empty title.
+
+```
+$ pytest -q tests/unit/test_csr_efficacy_grids.py      (the parser as committed)
+1 passed in 4.05s
+$ pytest -q tests/unit/test_csr_efficacy_grids.py      (the parser planted)
+E           assert '055b8a523553...247cebd2ccba5' == 'bb796f877f7e...68d7f6d333a09'
+1 failed in 4.43s
+```
+
+**The cell proof `as_printed`** (ADR-032, amendment of 2026-12-13 by
+real-4). `{kind: as_printed}`, class `reference_error`, for a cell of the
+line of counts only (`Comparison.header`, the cells `compare` reads from
+the CSR's counts): the CSR's text reads the same numbers, marks and words
+as ours in the same order (`accepted.marks_of`) and is the same text
+without blanks and the punctuation that carries no value
+(`accepted.without_neutral`). The exceptions file refuses it with another
+class or another key. A cell so classified is counted apart in the
+comparison's lines ("counted apart: N cells of the line of counts as the
+CSR printed them (as_printed)"); `Comparison.proofs` names the proof of
+each classified cell. The counts the build records are unchanged.
+
+Writing the code showed that the amendment's first text listed the
+punctuation by hand, and not as `accepted` reads it (it named the hyphen,
+the slash and "!", which are marks there). The bullet now says the proof
+reads them as `accepted` does, with a dated note under it.
+
+Tests first (rule R5), the texts invented: a doubled opening or closing
+bracket, other brackets and a point after the number hold; digits that
+differ, two numbers for one, a point inside the number, a value mark
+added, dropped or changed, a letter of another case, the same numbers in
+another order, a body cell, another class and an entry for a cell that
+does not differ fail:
+
+```
+$ pytest -q tests/unit/test_csr_as_printed.py     (csr.py and accepted.py as committed)
+17 failed in 5.13s
+== a body cell
+1 failed, 16 passed in 10.10s
+== numbers, marks and words not read
+2 failed, 15 passed in 4.22s
+== the text without blanks and punctuation not compared
+1 failed, 16 passed in 4.16s
+== another class
+1 failed, 16 passed in 4.44s
+== compare names no cell of the line of counts
+1 failed, 16 passed in 4.19s
+== restored
+17 passed in 3.81s
+```
+
+The tests of the comparison, the catalogue, the references and the gates:
+
+```
+$ pytest -q tests/unit/test_accepted.py tests/unit/test_csr_as_printed.py
+    tests/unit/test_csr_efficacy_grids.py tests/unit/test_csr_method.py
+    tests/unit/test_csr_texts.py tests/unit/test_csrparse.py tests/unit/test_efficacy.py
+    tests/unit/test_efficacy_5b.py tests/unit/test_gen_reference.py
+    tests/unit/test_references.py tests/unit/test_byresult.py
+    tests/unit/test_gen_families.py tests/unit/test_gates.py tests/unit/test_gates_real4.py
+579 passed in 291.06s (0:04:51)
+$ ruff check .
+All checks passed!
+```
+
+csrparse.py is not changed, so no record is re-pinned.

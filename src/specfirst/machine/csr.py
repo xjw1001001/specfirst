@@ -63,6 +63,14 @@ counts, gives the grid's text and not the CSR's, while the grid's counts are
 the printed ones. When it gives the CSR's text the proof fails: the method is
 in the registry.
 
+A fourth proof kind, for the class `reference_error` (ADR-032, amendment of
+2026-12-13 by real-4). `as_printed`: a count on the line of counts under the
+column labels, which the CSR prints with a typing error (a doubled bracket).
+It holds for a cell of that line only, when the CSR's text reads the same
+numbers, marks and words as ours in the same order (`accepted.marks_of`) and
+is the same text without blanks and the punctuation that carries no value; a
+cell so classified is counted apart in the comparison's lines.
+
 The texts (issue #43, ADR-032). The titles, the column labels, the population
 line and the footnotes each get a verdict under the catalogue of accepted
 text differences (`specfirst.machine.accepted`, `standard/accepted@<n>/`):
@@ -136,6 +144,10 @@ class Comparison:
     seen: dict[str, tuple[str, str]] = field(default_factory=dict)
     classified: dict[str, str] = field(default_factory=dict)  # cell -> class, proof holds
     problems: list[str] = field(default_factory=list)
+    # The cells of the line of counts under the column labels (the grid's header row), which
+    # the proof as_printed is for; and the proof kind of each classified cell.
+    header: set[str] = field(default_factory=set)
+    proofs: dict[str, str] = field(default_factory=dict)
     # The texts of the output (ADR-032): the titles, the column labels, the population
     # line and the footnotes, each with its verdict under the catalogue of accepted
     # differences; and of those that differ, the ones with one class and a proof.
@@ -165,6 +177,11 @@ class Comparison:
             said.append(f"  counted apart: {other} cells of a reference made by a method the "
                         f"registry has no option for ({OTHER_METHOD}): no miss of a reader "
                         "and no difference of data")
+        printed = sum(1 for kind in self.proofs.values() if kind == AS_PRINTED)
+        if printed:
+            said.append(f"  counted apart: {printed} cells of the line of counts as the CSR "
+                        f"printed them ({AS_PRINTED}): the count is ours, its text a typing "
+                        "error of the CSR")
         if self.texts:
             status = self.by_status()
             entries = ", ".join(f"{entry} {number}" for entry, number in self.by_entry().items())
@@ -188,7 +205,10 @@ class Comparison:
 # ---- the classified differences of cells (section 4.8) ---------------------------------
 
 CLASSES = ("rule_choice", "reference_error", "data_difference", "method_not_in_registry")
-PROOFS = ("other_pattern", "other_build", "printed_counts")
+# as_printed (ADR-032, amendment of 2026-12-13 by real-4): a count of the line of counts
+# that the CSR prints with a typing error, read as `_as_printed` says.
+AS_PRINTED = "as_printed"
+PROOFS = ("other_pattern", "other_build", "printed_counts", AS_PRINTED)
 # The class of issue #39, item 4 (ADR-032, decision 8): the reference is made by a
 # method, or a release of one, that the registry has no option for. Counted apart: not
 # a miss of the reader, not a difference of data.
@@ -253,6 +273,10 @@ def load_exceptions(path: Path) -> dict[str, list[dict]]:
             elif (proof["kind"] == "printed_counts") != (entry["class"] == OTHER_METHOD):
                 problems.append(f"{where}: printed_counts is the proof of a {OTHER_METHOD}, "
                                 "and its only one")
+            elif proof["kind"] == AS_PRINTED and (proof != {"kind": AS_PRINTED}
+                                                  or entry["class"] != "reference_error"):
+                problems.append(f"{where}: {AS_PRINTED} proves a reference_error and takes "
+                                "no key besides its kind")
     if problems:
         raise CsrError(f"{path.name}: " + "; ".join(problems))
     return {str(output): list(entries) for output, entries in sets.items()}
@@ -339,12 +363,36 @@ def judge(found: Comparison, entries: list[dict], planned: dict[str, tuple[str, 
         elif proof["kind"] == "printed_counts":
             reasons += _printed_counts(entry, proof, shown, found, text, theirs, ours,
                                        analyses, ars_methods, signed or set())
+        elif proof["kind"] == AS_PRINTED:
+            reasons += _as_printed(entry, cell_id in found.header, text, theirs)
         if (entry["class"] == OTHER_METHOD) != (proof["kind"] == "printed_counts"):
             reasons.append(f"printed_counts is the proof of a {OTHER_METHOD}, and its only one")
         if reasons:
             found.problems.append(f"{where}: the proof does not hold: " + "; ".join(reasons))
         else:
             found.classified[cell_id] = entry["class"]
+            found.proofs[cell_id] = proof["kind"]
+
+
+def _as_printed(entry: dict, of_counts: bool, text: str, theirs: str) -> list[str]:
+    """Why an as_printed proof does not hold (ADR-032, amendment of 2026-12-13 by real-4):
+    it is for a cell of the line of counts, class reference_error, whose CSR text reads
+    the same numbers, marks and words as ours in the same order (`accepted.marks_of`) and
+    is the same text without blanks and the punctuation that carries no value
+    (`accepted.without_neutral`). That the texts differ is the comparison's."""
+    reasons = []
+    if entry["class"] != "reference_error":
+        reasons.append(f"{AS_PRINTED} proves a reference_error")
+    if not of_counts:
+        return reasons + [f"{AS_PRINTED} is the proof of a cell of the line of counts only"]
+    catalogue = accepted.load()
+    if accepted.marks_of(catalogue, text) != accepted.marks_of(catalogue, theirs):
+        reasons.append(f"{AS_PRINTED}: the CSR's text reads other numbers, marks or words "
+                       "than ours, or in another order")
+    elif accepted.without_neutral(text) != accepted.without_neutral(theirs):
+        reasons.append(f"{AS_PRINTED}: the texts differ by more than blanks and punctuation "
+                       "that carries no value")
+    return reasons
 
 
 def _printed_counts(entry: dict, proof: dict, shown: tuple, found: Comparison, text: str,
@@ -780,6 +828,7 @@ def compare(grid: dict, reference: dict, catalogue: accepted.Catalogue | None = 
             found.problems.append(f"the header of the row labels is {header[0].get('label')!r}, "
                                   f"the CSR's {reference.get('stub')!r}")
         for ours, column in zip(header[0]["cells"], reference["columns"], strict=True):
+            found.header.add(ours["id"])
             cell(ours, column["count"])
     ours_lines = _body(grid)
     theirs_lines = reference["lines"]

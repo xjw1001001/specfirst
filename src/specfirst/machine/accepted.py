@@ -550,6 +550,14 @@ def doses_of(catalogue: Catalogue, text: str) -> frozenset[str]:
                      for number, unit in _dose_pattern(catalogue).findall(text))
 
 
+def without_neutral(text: str) -> str:
+    """A text without its blanks and the punctuation that carries no value (`_NEUTRAL`, as
+    `marks_of` leaves it out), its letters as they stand: what the cell proof as_printed
+    compares besides `marks_of` (ADR-032, amendment of 2026-12-13 by real-4)."""
+    return "".join(char for char in text
+                   if not char.isspace() and char not in _INVISIBLE and char not in _NEUTRAL)
+
+
 def counts_of(text: str) -> frozenset[str]:
     """The counts a column label states, each with its letter: "N=86" (the number of
     subjects of the column) is not "n=86" (review of issue #43, F5)."""

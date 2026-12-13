@@ -132,11 +132,14 @@ difference and its proof, every cell traced. Worktree
   than ten: ask the base session for a block before committing. Each point
   goes to the base session once its commit is public: the question, where,
   the options, the recommendation, the current state and the numbers.
-- Next: piece 1, the parser (scratch design: probe/DESIGN.md in the
-  session's scratch folder; join of pages works there, 5 of 16 tables, all
-  13 one-page grids unchanged). First the unit test of the five efficacy
-  grids' hashes under the new parser (amendment item 2), then the cell
-  proof `as_printed` (ADR-032's amendment, tests first). Today the parser
+- Piece 1 begun: tests/unit/test_csr_efficacy_grids.py (the five efficacy
+  grids' hashes under the checkout's parser, item 2) and the cell proof
+  `as_printed` (ADR-032's amendment; its bullet corrected to read marks
+  and punctuation as `accepted` does) are in (report, "Piece 1, first
+  steps").
+- Next: the parser itself (scratch design: probe/DESIGN.md in the
+  session's scratch folder; the join of pages works there, 5 of 16 tables,
+  all 13 one-page grids unchanged). Today the parser
   reads 8 of the 89 pages (14-1.01, 14-1.02, 14-2.01's three pages
   each alone, 14-4.01, 14-7.04's two pages); every grid it reads today must
   stay byte for byte (the five efficacy pages 49, 51, 53, 59 and 61
