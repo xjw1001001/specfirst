@@ -8,6 +8,8 @@
     specfirst gen verify DIR [--no-mutation]
     specfirst gen seen [check|add ...]       (the seen list; issue #37, ADR-041)
     specfirst gen natural requests|propose|readback-requests|readback|status ...
+    specfirst gen natural requests|propose --family m1|m2 [--part I/N] ...
+    specfirst gen natural stand-in|readback-requests|readback|status --templates ...
     specfirst gen separate sep01|cdiscpilot01 [--vector house|own] [--full]
                            [--write-records] [--check FILE]
 
@@ -19,6 +21,11 @@ split and its scenario. `gen verify` decides the properties of a written
 kit again from its files. `gen natural` is the loop of the natural form
 (PLAN.md section 6.6, docs/decisions/ADR-009.md): it writes the request a
 rewriter or a verifier gets, and stores and checks what they write back.
+With `--family` or `--templates` it works on the statement templates of the
+catalog, one phrasing family at a time (gen-3b, docs/decisions/ADR-049.md):
+a kit of any seed renders the accepted rewrite with its own values. A model
+writes m1 and m2; `stand-in` writes the test-only stand-in of the held-out
+family from the catalog's phrasings, and no model writes it.
 `gen separate` is P4 by class on a reference study (issue #30,
 docs/decisions/ADR-019.md): the test study SEP01 or the pilot's SDTM. On the
 pilot, `--vector own` is the identifiability matrix of std-2d
@@ -166,8 +173,9 @@ def _parser() -> argparse.ArgumentParser:
                             "mutation and print every difference")
     p_natural = actions.add_parser(
         "natural", help="the loop of the natural form: requests, proposals, read-back")
-    p_natural.add_argument("step", choices=("requests", "propose", "readback-requests",
-                                            "readback", "status"))
+    p_natural.add_argument("step", choices=("requests", "propose", "stand-in",
+                                            "readback-requests", "readback", "void",
+                                            "status"))
     p_natural.add_argument("file", nargs="?", help="propose, readback: the file a subagent "
                            "wrote")
     p_natural.add_argument("--kits", help="a folder of kits (kit-*) or one kit: the statements "
@@ -181,6 +189,19 @@ def _parser() -> argparse.ArgumentParser:
     p_natural.add_argument("--seconds", type=int, help="time of the call, as reported")
     p_natural.add_argument("--message", help="propose, readback: the final message of the "
                            "subagent, kept beside its answer")
+    p_natural.add_argument("--family", choices=("m1", "m2"), help="requests, propose, void: "
+                           "the phrasing family whose rewrites of the catalog's statement "
+                           "templates are asked for or stored (ADR-049)")
+    p_natural.add_argument("--templates", action="store_true", help="readback-requests, "
+                           "readback, status: the rewrites of templates, of every family")
+    p_natural.add_argument("--voided-by", help="void: the commit that fixed the defect of "
+                           "the call's request")
+    p_natural.add_argument("--reason", help="void: why the call counts for nothing")
+    p_natural.add_argument("--part", help="requests, readback-requests with templates: part "
+                           "I of N (I from 0), so that each subagent gets a share")
+    p_natural.add_argument("--filler", action="store_true", help="readback-requests with "
+                           "templates: also the accepted filler paragraphs, read again against "
+                           "the questions of every entry of the catalog")
     return parser
 
 
@@ -375,6 +396,8 @@ def _natural(root: Path, args: argparse.Namespace) -> int:
 
     catalog = catalogs.load(catalogs.default_dir(root))
     store = natural.Store.load()
+    if args.family or args.templates:
+        return _families(catalog, store, args)
     wanted: dict[str, dict] = {}
     if args.kits:
         folders = _kit_folders(Path(args.kits))
@@ -409,6 +432,9 @@ def _natural(root: Path, args: argparse.Namespace) -> int:
         if not args.file or not args.call:
             print("give the file the subagent wrote and --call")
             return 2
+        if any(item["call"] == args.call for item in store.calls):
+            print(f"the call {args.call} is in the store already: nothing is written")
+            return 1
         raw = Path(args.file).read_bytes()
         answer = json.loads(raw.decode("ascii"))
         kept = store.folder / "calls"
@@ -448,6 +474,156 @@ def _natural(root: Path, args: argparse.Namespace) -> int:
         missing = sorted(key for key in wanted if store.accepted(wanted[key]["statement"]) is None)
         print(f"the kits state {len(wanted)} statements; without an accepted text: "
               f"{len(missing)}")
+    return 0
+
+
+def _part(text: str | None) -> tuple[int, int] | None:
+    if not text:
+        return None
+    index, _, count = text.partition("/")
+    if not (index.isdigit() and count.isdigit() and 0 <= int(index) < int(count)):
+        raise ValueError(f"--part is I/N with 0 <= I < N, not '{text}'")
+    return int(index), int(count)
+
+
+def _families(catalog, store, args: argparse.Namespace) -> int:
+    """`specfirst gen natural ... --family F | --templates`: one step of the loop on the
+    statement templates of the catalog (gen-3b, ADR-049). The store holds no statement of
+    any kit, so no kit is named and no seed is secret."""
+    import hashlib
+    import json
+    import statistics
+
+    from specfirst.gen import natural
+    from specfirst.gen import natural_families as families
+
+    try:
+        part = _part(args.part)
+    except ValueError as error:
+        print(error)
+        return 2
+    if args.kits:
+        print("--kits does not go with --family or --templates: the templates are the "
+              "catalog's")
+        return 2
+    wanted = families.templates(catalog)
+    if args.step in ("requests", "propose") and not args.family:
+        print("give --family")
+        return 2
+    if args.step == "stand-in":
+        for line in families.stand_in(catalog, store, wanted):
+            print(line)
+        store.save()
+    if args.step in ("requests", "readback-requests"):
+        if not args.out:
+            print("give --out")
+            return 2
+        request = (families.rewrite_request(catalog, store, args.family, wanted, part)
+                   if args.step == "requests" else
+                   families.readback_request(catalog, store, part, args.filler))
+        Path(args.out).write_text(json.dumps(request, indent=1, ensure_ascii=True) + "\n",
+                                  encoding="ascii", newline="\n")
+        print(f"{args.out}: {len(request['items'])} items"
+              + (f", {len(request['filler'])} filler" if args.step == "readback-requests"
+                 else ""))
+        return 0
+    if args.step == "void":
+        if not (args.file and args.call and args.request and args.message and args.voided_by
+                and args.reason):
+            print("give the file the subagent wrote, --call, --request, --message, "
+                  "--voided-by and --reason (and --family for a writer's call)")
+            return 2
+        raw = Path(args.file).read_bytes()
+        answer = json.loads(raw.decode("ascii"))
+        kept = store.folder / "calls"
+        kept.mkdir(parents=True, exist_ok=True)
+        writer = args.family is not None
+        call = {
+            "call": args.call, "role": "rewrite" if writer else "read-back",
+            "model": natural.MODEL, "templates": True,
+            **({"family": args.family} if writer else {}),
+            "items": len(answer.get("items") or []) + (
+                0 if writer else len(answer.get("filler") or [])),
+            "tokens": args.tokens, "tool_uses": args.tool_uses, "seconds": args.seconds,
+            "request_sha256": hashlib.sha256(Path(args.request).read_bytes()).hexdigest(),
+            "answer_sha256": hashlib.sha256(raw).hexdigest(),
+            "message_sha256": hashlib.sha256(Path(args.message).read_bytes()).hexdigest(),
+            **({} if writer else {"abstention": natural.NONE})}
+        new = not any(item["call"] == args.call for item in store.calls)
+        try:
+            line = families.void_call(store, call, {"by": args.voided_by,
+                                                    "reason": args.reason})
+        except families.FamilyError as error:
+            print(error)
+            return 1
+        # The files of a call in the store already are the bytes it holds: not written again.
+        for name, source in (("request.json", args.request), ("answer.json", args.file),
+                             ("message.txt", args.message)):
+            if new:
+                (kept / f"{args.call}.{name}").write_bytes(Path(source).read_bytes())
+        store.save()
+        print(line)
+    if args.step in ("propose", "readback"):
+        if not args.file or not args.call:
+            print("give the file the subagent wrote and --call")
+            return 2
+        if any(item["call"] == args.call for item in store.calls):
+            print(f"the call {args.call} is in the store already: nothing is written")
+            return 1
+        raw = Path(args.file).read_bytes()
+        answer = json.loads(raw.decode("ascii"))
+        kept = store.folder / "calls"
+        kept.mkdir(parents=True, exist_ok=True)
+        for name, source in (("request.json", args.request), ("answer.json", args.file),
+                             ("message.txt", args.message)):
+            if source:
+                (kept / f"{args.call}.{name}").write_bytes(Path(source).read_bytes())
+        calibration = {}
+        if args.step == "propose":
+            lines = families.propose(catalog, store, args.family, wanted, answer, args.call)
+            items = len(answer.get("items") or [])
+        else:
+            planted, missed = families.check_decoys(catalog, store, answer)
+            calibration = {"decoys": {"planted": planted, "missed": len(missed)}}
+            lines = families.readback(catalog, store, answer, args.call)
+            items = len(answer.get("items") or []) + len(answer.get("filler") or [])
+        store.add_call({
+            "call": args.call, "role": "rewrite" if args.step == "propose" else "read-back",
+            "model": natural.MODEL, "templates": True,
+            **({"family": args.family} if args.step == "propose" else {}),
+            "items": items, "tokens": args.tokens,
+            "tool_uses": args.tool_uses, "seconds": args.seconds,
+            "request_sha256": hashlib.sha256(Path(args.request).read_bytes()).hexdigest()
+            if args.request else None,
+            "answer_sha256": hashlib.sha256(raw).hexdigest(),
+            "message_sha256": hashlib.sha256(Path(args.message).read_bytes()).hexdigest()
+            if args.message else None, **calibration,
+            **({"abstention": natural.NONE} if args.step == "readback" else {})})
+        store.save()
+        for line in lines:
+            print(line)
+    voided = sum(1 for call in store.calls if call.get("voided"))
+    print(f"store {store.folder}: {len(wanted)} templates of {catalog.label}; "
+          f"{len(store.accepted_filler())} of {len(store.filler)} filler paragraphs accepted; "
+          f"{len(store.calls)} calls{f' ({voided} voided)' if voided else ''}, "
+          f"{sum(c.get('tokens') or 0 for c in store.calls)} tokens")
+    for family in families.FAMILIES:
+        mine = store.families.get(family, {})
+        found = [families.accepted(store, family, template) for template in wanted]
+        accepted = [one for one in found if one is not None]
+        by_template = [one for one in accepted if one["by"] == "template"]
+        waiting = sum(1 for record in mine.values() if not record.get("accepted")
+                      and families._waiting(store, record))
+        ratios = [one["likeness"] for one in accepted if "likeness" in one]
+        median = f"{statistics.median(ratios):.3f}" if ratios else "-"
+        given_up = sum(1 for record in mine.values() if not record.get("accepted")
+                       and not families._waiting(store, record)
+                       and families._written(record) >= families.MAX_ATTEMPTS)
+        print(f"  {family}{' (test-only stand-in)' if family in families.TEST_ONLY else ''}: "
+              f"{len(accepted)} of {len(wanted)} accepted ({len(by_template)} by a phrasing "
+              f"of the catalog), {waiting} waiting for a read-back, {given_up} given up, "
+              f"{len(wanted) - len(accepted) - waiting - given_up} to write; median likeness "
+              f"to the standard form {median}")
     return 0
 
 

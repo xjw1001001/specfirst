@@ -264,6 +264,52 @@ def test_the_documents_of_each_tier(catalog, house, design, tier, tmp_path):
     assert order == sorted(order)
 
 
+def _example_value(alternative) -> dict:
+    """An alternative with the first example of each of its slots."""
+    return {"rule": alternative.id, **{slot.name: slot.examples[0] for slot in alternative.slots}}
+
+
+def test_every_m1_decision_has_a_home_and_reads_back(catalog, house, design, tmp_path):
+    """gen-3b: the documents of every M1 table family and module. Every decision of the
+    catalog has a home; a vector of every unit, written in the tier full, reads back through
+    the parser from the standard form, and every decision paragraph stands in the section of
+    its family."""
+    units = tuple(catalog.units)
+    assert len(units) == 9
+    homes = {key: documents.home_of(*key) for key in catalog.keys()}
+    sections = {doc: {key for key, _, _ in documents.SECTIONS[doc]} for doc in ("protocol", "sap")}
+    assert all(section in sections[doc] for doc, section in homes.values())
+    assert {homes[("tfl.rounding.rule", unit)][1] for unit in units if unit.startswith("tfl-")} \
+        == {"demographics", "tables", "socpt", "vstable"}
+    with pytest.raises(KeyError):
+        documents.home_of("tfl.rounding.rule", "mod-treatment")
+    for alternative_number in (0, 1):
+        listed = []
+        for entry in catalog.entries.values():
+            alternative = entry.alternatives[min(alternative_number, len(entry.alternatives) - 1)]
+            listed += [{"id": entry.id, "unit": unit, "value": _example_value(alternative)}
+                       for unit in entry.units]
+        kit = tmp_path / f"all-{alternative_number}"
+        records, written = documents.write(catalog, house, design, listed, "full", units,
+                                           Stream("all", str(alternative_number)), kit,
+                                           natural.Store.load(tmp_path / "empty"))
+        assert written["stated"] == len(listed) == len(catalog.keys())
+        form = StandardForm(catalog)
+        texts = documents.read_texts(kit)
+        parsed = {}
+        for doc in ("protocol", "sap"):
+            _, items = form.parse_document(texts[documents.standard_id(doc)])
+            parsed.update({(i["id"], i["unit"]): (doc, i["value"]) for i in items})
+        assert parsed == {(r["id"], r["unit"]): (homes[(r["id"], r["unit"])][0], r["value"])
+                          for r in listed}
+        placed = documents.read_record(kit)["documents"]
+        for doc in ("protocol", "sap"):
+            for item in placed[doc]["paragraphs"]:
+                if item["kind"] == "decision":
+                    assert homes[(item["entry"], item["unit"])][0] == doc
+        assert "Vital signs by visit" in texts["sap"] and "Analysis visits" in texts["sap"]
+
+
 def test_the_tier_of_a_kit(catalog):
     assert documents.TIER_PLAN.count("ask") == 2 and len(documents.TIER_PLAN) == 10
     assert [documents.tier_of("s", n) for n in (4, 7, 14)] == ["ask", "ask", "ask"]
@@ -356,6 +402,54 @@ def test_a_read_back_that_cannot_tell_agreement_from_abstention_does_not_count(c
     assert attempt["readback"]["by"] == "old" and attempt["again"][0]["by"] == "new"
     assert natural.paragraph_problems(catalog, store, record, text) == []
     assert natural.readback_request(catalog, store)["items"] == []
+
+
+def test_a_real_abstention_is_a_failed_read_back(catalog, tmp_path):
+    """Review of gen-3a, findings D13 and D14: the answer template offers the abstention
+    `(none)`; a pick `(none)` on an entry with no alternative of that ID is a read-back that
+    does not agree. Three abstentions lead to the phrasing template, which is read back like
+    any attempt."""
+    store = natural.Store.load(tmp_path)
+    value = {"rule": "last_dose_plus_days", "days": 14}
+    wanted = _wanted(catalog, "ae.teae.end", value)
+    key = next(iter(wanted))
+    template = natural.readback_request(catalog, store)["answer"]["items"][0]["pick"]
+    assert natural.NONE in template and "or none" not in template
+    for n in (1, 2, 3):
+        text = f"Emergence {'will ' * n}stop 14 days after the treatment end date."
+        natural.propose(catalog, store, wanted, {"paragraphs": [{"key": key, "text": text}]},
+                        f"write-{n}")
+        request = natural.readback_request(catalog, store)
+        assert [item["paragraph"] for item in request["items"]] == [text]
+        store.add_call({"call": f"read-{n}", "role": "read-back", "abstention": natural.NONE})
+        lines = natural.readback(catalog, store, {"items": [
+            {"item": request["items"][0]["item"], "pick": natural.NONE}]}, f"read-{n}")
+        assert "MISMATCH" in lines[0]
+        attempt = store.paragraphs[key]["attempts"][n - 1]
+        assert attempt["readback"]["abstained"] and store.readbacks(attempt)
+        assert store.failed(store.paragraphs[key]) == n
+    attempts = store.paragraphs[key]["attempts"]
+    assert len(attempts) == 4 and attempts[3]["by"] == "template"
+    assert natural.rewrite_request(catalog, store, wanted, [])["paragraphs"] == []
+    request = natural.readback_request(catalog, store)
+    assert [item["paragraph"] for item in request["items"]] == [attempts[3]["text"]]
+    natural.readback(catalog, store, {"items": [{"item": request["items"][0]["item"],
+                                                 "pick": "last_dose_plus_days"}]}, "read-4")
+    assert store.paragraphs[key]["accepted"] == 4
+    record = {"id": "ae.teae.end", "unit": "mod-ae-emergence", "value": value,
+              "statement": wanted[key]["statement"]}
+    assert natural.paragraph_problems(catalog, store, record, attempts[0]["text"]) == [
+        f"read-back: read back as {natural.NONE}, the decision is last_dose_plus_days"]
+
+
+def test_the_summary_is_at_most_100_characters_wide():
+    """Review of gen-3a, finding D15: the width of a summary line has its plant."""
+    records = [{"id": "tfl.rounding.rule", "unit": "tfl-ae-summary"}]
+    page = "# Kit\n\n| tfl.rounding.rule | half_even | stated | sap 7.1/p1 | yes |\n"
+    assert documents.summary_problems(page, records) == []
+    assert documents.summary_problems(page + "x" * 100 + "\n", records) == []
+    assert documents.summary_problems(page + "x" * 101 + "\n", records) == [
+        "1 lines of the summary are too long"]
 
 
 def test_the_sap_names_the_protocol_where_it_sends_a_reader_to_the_house(catalog, house,

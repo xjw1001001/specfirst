@@ -69,6 +69,33 @@ section 13.5), first for the slice "adverse event summary first" (ADR-005).
   docs/reports/gen-2b.review.md (pass 1 not signed, pass 2 signed; H8 not
   blocking: two texts in the bytes of every kit wait for the next
   GENERATOR, see "Open").
+- gen-3b (2026-12-12; merged 2026-12-13), gates passed, review signed,
+  merged into `main` (slot 5 of the merge queue):
+  the rest of gen-3 for every M1 family (ADR-049, accepted by the base
+  session for the owner; PLAN.md and the schemas unchanged). The natural
+  documents of every M1 unit of catalog@3 come from a store of rewrites of
+  its 105 statement templates. There are two open phrasing families, `m1`
+  and `m2`, and `h0-test`, a test-only stand-in of the family held out for
+  the exam (PLAN.md 6.7). Every M1 decision has a home in the SAP. New:
+  the gate `gen-3b`. Generator `gen-1b.1`, the one bump shared with gen-1b.
+  Gates:
+  - gen-3b on a clean clone of `3cf7a5e`, 20 of 20;
+  - gen-3a on `bb67d83`;
+  - gen-2a and gen-2b on `a65aa76`;
+  - read-2a and read-1a on `e79aa35`;
+  - read-2b and read-2c on `d2c2b15`;
+  - read-2a and read-2b again on clean clones of `722f484`, the merge of
+    `main` `7d59929` after review pass 3, with `make test`;
+  - gen-3b, read-1a, read-2a, read-2b and read-2c again on clean clones of
+    `b4c0576`, the merge of `main` `e28212b` for gen-3b's slot in the queue.
+
+  `d2c2b15` fixes read-2b's check "person inputs", in read's file: it holds
+  a kit to the generator of the checkout, not to a name that starts with
+  `read-2b`. read-2a's kept dry run was made again (`R-task-6cf99148646a`,
+  kit 4 of the gate seed, USD 0.7380). Report: docs/reports/gen-3b.md.
+  Review: docs/reports/gen-3b.review.md (signed in pass 3). See "gen-3b:
+  what it holds". H8 of the gen-2b review is still open (see "Open"):
+  gen-3b's bump did not change those two texts.
 
 ## A kit: what the folder holds
 
@@ -526,7 +553,11 @@ the first code commit; plan of 2026-12-09, sent to base before any code).
 The rest of gen-3 (the natural documents of the other families, more
 rewrites per statement, the held-out phrasing family) is gen-3b, in the
 sister session gen-docs, which owns src/specfirst/gen/natural*,
-documents.py and gate3.py; gen-1b and gen-2c do not touch them.
+documents.py and gate3.py; gen-1b and gen-2c do not touch them, except
+the summary limit of a kit of several families (base's D1, 2026-12-12).
+gen-3b is on `main` (`2327578`, merged into track/gen with `main` at that
+commit); gen-3c is next there: the gate on gen-rest's kits and the real
+held-out family (section 6.7).
 
 ### Where gen-1b and gen-2c stand (2026-12-10)
 
@@ -706,7 +737,8 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   the merge. make test 5 on a9290a7: 1 failed, 2961 passed; the failure
   was `test_the_gate_checks_see_their_planted_defects`, which still counted
   three plants of the probe check after 44f40f8 added a fourth (no unit);
-  the test now counts four and names the new one (lesson 196). The unit
+  the test now counts four and names the new one (lesson 204, 196 before
+  the merge of main 2327578). The unit
   suite on a clean clone of c0eca9d (`scripts/clean_clone_gate.sh ops-1`,
   base's choice instead of make test in place): 2962 passed, gate ops-1
   passed; pushed 2026-12-11. main cf80a27 (ops-1 K2) merged as efb93c6.
@@ -1100,6 +1132,113 @@ How to run things:
   `SPECFIRST_KEEP_CLONE=1` keeps it). Lesson 39 counted on WSL clearing
   `/tmp`; it does not while sessions run commands, so nothing outside the
   copied folder lasts.
+
+## gen-3b: what it holds (2026-12-12, session gen-docs)
+
+Worktree `specfirst-gen3`, branch `track/gen3`, from `main` `a257938`,
+with `main` merged in six times, the last `e28212b` (`b4c0576`). The
+rest of gen-3 (PLAN.md 13.5) for every M1 family. Choices:
+docs/decisions/ADR-049.md, accepted by the base session for the owner on
+2026-12-10 (it supersedes the plan this section held before). Report:
+docs/reports/gen-3b.md.
+
+What the part does:
+
+- The model rewrites the 105 statement templates of catalog@3 (one per
+  entry and alternative, `{slot}` and `{output}` kept), not the statements
+  of a kit: the store `src/specfirst/gen/rewrites/families/<family>.jsonl`
+  covers every seed and holds no statement of any kit (append only; the
+  older `paragraphs.jsonl` stays for the kits that cite it).
+- Families: `m1` (reworded) and `m2` (moved further), open, drawn by a
+  kit of split train, dev or test by its seed; `h0-test`, a public
+  stand-in of the held-out family, marked test-only (`test_only: true` in
+  each record, `documents.test_only` in a kit's manifest), which a sealed
+  kit draws alone. No text of m1 or m2 equals the statement or the other
+  family's text. The real held-out family is written in gen-3c only,
+  encrypted to the exam's recipient; no text of it exists before then.
+- Each template is read back on two renderings (probe values; edge values:
+  0 and 1, one item, the longest text, another table family), each
+  read-back bound to the SHA-256 of the text it read. Every read-back
+  request holds planted items (a condition added; another alternative's
+  statement), and a call that misses one records nothing.
+- `decisions.HELD_OUT["phrasing"]`; `kits._attempt` passes the split to
+  `documents.write`; `kits.check` fails a sealed kit with an open family
+  or none of the held-out one, and any other kit with a paragraph of it
+  (agreed with gen-rest, who adds the same lines to `_attempt_m1` and
+  `_check_m1`).
+- The documents of every M1 unit: a home for every decision
+  (`documents.home_of`), the SAP section "Analysis visits and baseline
+  values" and one subsection of "Planned outputs" per table family.
+- The read track: `harness.knowledge.store_paragraphs` reads the families
+  (the literal runs of each template, six words); `runs.store_prose` takes
+  the open families and leaves the held-out one out (read-3 and rounds
+  told).
+- `GENERATOR = "gen-1b.1"`, the one bump shared with gen-1b (agreed with
+  gen-rest: made by the part that reaches `main` first).
+
+The store: m1, m2 and h0-test 105 of 105 accepted each, every rewrite on
+its first read-back; median likeness to the standard form m1 0.830, m2
+0.638; 622 planted items caught. The part made 36 calls of Sonnet
+subagents (2,940,173 tokens), all recorded. 15 of them are voided and
+count for nothing: the 3 of the pilot in a scratch store (`07c16f7`), and
+the 12 of the read-back pass whose requests had the defect fixed in
+`fa0a047`. The store holds 49 calls in all (3,670,079 tokens), and the
+gate holds each call's files to their hashes. SME-91 (the briefs of the
+families) and SME-92 (the headings) are in the report, section "Numbers
+for SME-91 and SME-92".
+
+How to run the loop (each step prints what it decided; a subagent reads
+one request file and writes one answer file):
+
+```text
+specfirst gen natural requests --family m1|m2 [--part I/N] --out R.json
+specfirst gen natural propose A.json --family F --call ID --request R.json --message M.txt --tokens N --tool-uses N --seconds N
+specfirst gen natural stand-in --templates
+specfirst gen natural readback-requests --templates [--part I/N] [--filler] --out R.json
+specfirst gen natural readback A.json --templates --call ID --request R.json --message M.txt --tokens N --tool-uses N --seconds N
+specfirst gen natural void A.json --templates|--family F --call ID --request R.json --message M.txt --tokens N --tool-uses N --seconds N --voided-by COMMIT --reason TEXT
+specfirst gen natural status
+```
+
+Done for the merge of gen-3b: `make test` on each merge of `main` and on
+`d2c2b15`; read-2a and read-2b on clean clones of `722f484` (`main`'s
+harness changed); gen-3b, read-1a, read-2a, read-2b and read-2c on clean
+clones of `b4c0576` (`main`'s harness and scorer changed); the gates (see "Passed"; the table is in the report's
+Verdict); the review, signed in pass 3; read-2a's kept dry run made again
+after the bump (`R-task-6cf99148646a`, USD 0.7380, the base session's
+approval for the owner).
+
+Next: **gen-3c** (after gen-rest's kits of every family are on `main`): the
+gen-3 gate on those kits, the probes visible per kit, the ask demo with
+their data, and the real held-out family, encrypted to the exam's
+recipient (only its ciphertext and SHA-256 committed). gen-3c also takes
+the limits in docs/reports/gen-3b.md, section "Limits, carried to gen-3c":
+- canaries per accepted text of the held-out family, and a denial plant
+  that removes the store only (G6);
+- planted read-back items that leave out a clause (G7);
+- each stored read-back rebuilt from its call's answer, and the planted
+  items counted again (G9).
+
+Handed over by track exam (2026-12-12, at the base session's request): the
+exam code's part of ADR-049, in src/specfirst/exam/, once gen-3b is on
+`main` (exam-1 and exam-2 are on it from `b3e7a87`; merge `main` first):
+- `specfirst exam kits` refuses a sealed seed's kit set whose manifest
+  says `documents.test_only`, before the paid round: a second guard beside
+  ADR-046 decision 10 (`exam/job.py`: `refusals`, and `write_kits`, which
+  calls `genkits.generate`). Under ADR-049 every sealed kit is written in
+  `h0-test`, so the refusal holds every sealed seed until gen-3c;
+- the gate exam-2's check "the job" (`exam/sealgate.py`) writes kits 1 to
+  5 of a throwaway sealed seed `sealed-1` and runs a sealed round on them:
+  the refusal must leave that path open, or the gate needs a kit set that
+  ADR-049 allows (exam-2 review P11-F2). The way is proposed to track exam
+  before it is written;
+- with the real held-out family (gen-3c), the exam job checks its
+  ciphertext and SHA-256 (`exam/seeds.py` `problems`, or `job.refusals`).
+
+Each refusal is planted first (R5); `make test` and the gate exam-2 run on
+a clean clone of the final commit; an amendment of ADR-041 goes to the
+base session first. gen-rest changes the same `write_kits` (its scope
+items): agree the lines with it.
 
 ## Handed over by base-0
 

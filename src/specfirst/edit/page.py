@@ -267,10 +267,15 @@ def _grid(number: int, output: str, grid: dict, other: dict | None, kinds: dict[
 
 
 def _parts(before: dict | None, after: dict | None) -> list[str]:
-    """The titles, column labels, row labels and footnotes that differ, in words."""
+    """The titles, column labels, row labels and footnotes that differ, in words. The stamp
+    of unconfirmed decisions is no footnote of the table (ADR-030, decision 1)."""
+    from specfirst.compile import unconfirmed
+
     said = []
     for part, name in (("titles", "titles"), ("footnotes", "footnotes")):
         a, b = (before or {}).get(part) or [], (after or {}).get(part) or []
+        if part == "footnotes":
+            a, b = unconfirmed.without_stamp(a), unconfirmed.without_stamp(b)
         if a != b and before is not None and after is not None:
             said.append(f"<p>The {name} differ: before {_e(json.dumps(a))}, after "
                         f"{_e(json.dumps(b))}.</p>")

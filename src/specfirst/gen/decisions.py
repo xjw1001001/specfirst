@@ -67,9 +67,13 @@ STATED_SHARE = 0.45
 # combination is of two stated alternatives: under open-default@2 a table has no total
 # column by default, so the total over all arms stands where "none" stood under
 # open-default@1.
+# The phrasing family of the natural form that only a sealed kit is written in (ADR-049):
+# until the exam's recipient exists, the public stand-in `h0-test`, marked test-only; the
+# real held-out family is written in gen-3c, encrypted to that recipient.
 HELD_OUT = {
     "design": "an allocation ratio other than 1 to 1",
     "combination": {"tfl.columns.total": "all_arms", "tfl.columns.arms": "protocol_order"},
+    "phrasing": "h0-test",
 }
 
 

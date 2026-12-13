@@ -433,6 +433,17 @@ def test_catalog4a_gate_has_the_checks_of_the_standard_on_version_4():
     assert "open-default@4" in commands["defaults"] and "catalog@4" in commands["templates"]
 
 
+def test_catalog4b_gate_adds_the_review_list():
+    """ADR-030, decision 3: the gate of catalog-4b is that of catalog-4a with the check
+    "review list", which reads docs/state/sme-review.md and never writes it."""
+    names = [check.name for check in gates.GATES["catalog-4b"]]
+    before = [check.name for check in gates.GATES["catalog-4a"]]
+    assert [name for name in names if name != "review list"] == before
+    assert names.index("review list") == names.index("templates") + 1
+    commands = {check.name: check.shows for check in gates.GATES["catalog-4b"]}
+    assert commands["review list"] == "specfirst status --review"
+
+
 def test_std2a_gate_has_the_checks_of_adr_025():
     """PLAN.md section 13.4 and ADR-025: the check by result on the pilot, the records against
     the build, and the planted defects of the check."""

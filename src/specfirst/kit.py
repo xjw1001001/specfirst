@@ -35,7 +35,9 @@ PINNED_AREAS = ("inputs", "gold/spec", "gold/reference", "gold/claims")
 
 _ID = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
-_COMMIT = re.compile(r"^[0-9a-f]{40}$")
+# A source's pin: a git commit (40 hex digits), or the pin of a source of zips, the
+# SHA-256 of its zips (64; specfirst.sources.zips_pin, ADR-047).
+_COMMIT = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")
 # A version of the standard (ADR-020): catalog@<n> or <house>@<n>.
 _LABEL = re.compile(r"^[a-z][a-z0-9-]*@[1-9][0-9]*$")
 _PLAIN = re.compile(r"^[A-Za-z0-9_./-]+$")
@@ -58,6 +60,13 @@ class Document:
     id: str  # the <id> of doc:<id>#<anchor>
     file: str
     cited_as: tuple[str, ...]  # the names other projects use for it in their citations
+    # "sponsor": a sponsor's program of a release whose terms for reuse are unclear; a
+    # record quotes only names from it (ADR-047, decision 6; specfirst.reproduce).
+    kind: str = ""
+
+
+# The kinds of a document of a kit ("" is a document whose words a record may quote).
+DOCUMENT_KINDS = ("", "sponsor")
 
 
 @dataclass(frozen=True)
@@ -139,6 +148,18 @@ class Kit:
     # place of a yamaa project (`build.compile`; a reproduction kit, ADR-042). Empty: the
     # kit's ADaM is built by its pinned project.
     compile: tuple[str, ...] = ()
+    # The key columns whose values a reproduction kit's report shows by their rank, `S<n>`,
+    # never as they are (`build.mask`; a subject identifier of a release with no licence,
+    # ADR-047, decision 8).
+    mask: tuple[str, ...] = ()
+    # The key columns of a dataset of `build.compile` where the reference's records are
+    # matched by other columns than specfirst.reproduce.KEYS name (`build.keys`; the
+    # sponsor's ADVS of mrna-1273-p201-d57 has no DTYPE and no ATPTN, ADR-047).
+    keys: tuple[tuple[str, tuple[str, ...]], ...] = ()
+
+    def keys_of(self, dataset: str) -> tuple[str, ...] | None:
+        """The key columns `build.keys` names for a dataset; None: the default keys."""
+        return dict(self.keys).get(dataset)
 
     def paths(self) -> set[str]:
         return {entry.path for entry in self.files}
@@ -208,7 +229,8 @@ def parse_kit(data: object) -> Kit:
         problems.append("pins.sources: name each source with its commit")
     for name, commit in commits.items():
         if not isinstance(commit, str) or not _COMMIT.match(commit):
-            problems.append(f"pins.sources.{name}: must be 40 lower-case hex digits")
+            problems.append(f"pins.sources.{name}: must be a commit (40 lower-case hex "
+                            "digits) or the pin of a source of zips (64)")
 
     build = data.get("build") if isinstance(data.get("build"), dict) else {}
     # Either a pinned yamaa project builds the ADaM, or the kit's decisions are compiled
@@ -235,6 +257,22 @@ def parse_kit(data: object) -> Kit:
                             "'standard', so the kit names both")
     sdtm = text(build, "sdtm", "build")
     reference = text(build, "reference", "build")
+    mask = build.get("mask", [])
+    if (not isinstance(mask, list) or len(set(map(str, mask))) != len(mask)
+            or not all(isinstance(n, str) and re.match(r"^[A-Z][A-Z0-9]*$", n) for n in mask)):
+        problems.append("build.mask: names key columns, each once, such as [USUBJID]")
+        mask = []
+    if mask and not compiled:
+        problems.append("build.mask: only a reproduction kit (build.compile) masks its keys")
+    keys = build.get("keys", {})
+    if not isinstance(keys, dict) or not all(
+            name in compiled and isinstance(columns, list) and columns
+            and len(set(map(str, columns))) == len(columns)
+            and all(isinstance(c, str) and re.match(r"^_?[A-Z][A-Z0-9_]*$", c) for c in columns)
+            for name, columns in keys.items()):
+        problems.append("build.keys: maps a dataset of build.compile to its key columns, "
+                        "each once, such as {ADVS: [USUBJID, PARAMCD, VSSEQ]}")
+        keys = {}
     claims = build.get("claims")
     if claims is not None and not isinstance(claims, str):
         problems.append("build.claims: must be a folder or left out")
@@ -278,6 +316,11 @@ def parse_kit(data: object) -> Kit:
         doc_id = text(entry, "id", where)
         file = text(entry, "file", where)
         cited_as = entry.get("cited_as") or []
+        kind = entry.get("kind", "")
+        if kind not in DOCUMENT_KINDS[1:]:
+            if "kind" in entry:
+                problems.append(f"{where}: 'kind' must be one of {', '.join(DOCUMENT_KINDS[1:])}")
+            kind = ""
         if doc_id and not _ID.match(doc_id):
             problems.append(f"{where}: 'id' must match {_ID.pattern}")
         if any(doc.id == doc_id for doc in documents):
@@ -287,7 +330,7 @@ def parse_kit(data: object) -> Kit:
             cited_as = []
         if file and file not in seen:
             problems.append(f"{where}: '{file}' is not in the list of files")
-        documents.append(Document(doc_id, file, tuple(cited_as)))
+        documents.append(Document(doc_id, file, tuple(cited_as), kind))
 
     if project and project not in seen:
         problems.append(f"build.project: '{project}' is not in the list of files")
@@ -462,7 +505,8 @@ def parse_kit(data: object) -> Kit:
         claims=claims.rstrip("/") if claims else None,
         documents=tuple(documents), files=tuple(files), trace_gaps=dict(gaps),
         results=tuple(result_sets), exceptions=exceptions, decisions=decisions,
-        standard=standard, sockets=sockets, compile=compiled,
+        standard=standard, sockets=sockets, compile=compiled, mask=tuple(mask),
+        keys=tuple(sorted((name, tuple(columns)) for name, columns in keys.items())),
         features=None if features is None else dict(sorted(features.items())),
     )
 

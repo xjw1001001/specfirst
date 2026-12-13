@@ -152,7 +152,7 @@ def build(standard, tmp_path_factory):
                 else None)
         compiled = compile_decisions(
             catalog, house, records, relative_reference(house.directory, folder / "spec" / "adam"),
-            sdtm_dir="../../sdtm", adam_dir="../../adam", sdtm=sdtm)
+            sdtm_dir="../../sdtm", adam_dir="../../adam", sdtm=sdtm, allow_proposed=True)
         compiled.write(folder / "spec")
         (folder / "adam").mkdir()
         rows: dict = {"compiled": compiled}
@@ -283,8 +283,10 @@ def test_adsl_waits_for_the_decision(standard):
     mode the whole dataset waits, and with it what reads it."""
     catalog, house, base = standard
     records = [r for r in base if r["id"] != ENTRY]
-    compiled = compile_decisions(catalog, house, records, "../house", pending=True)
+    compiled = compile_decisions(catalog, house, records, "../house", pending=True,
+                                 allow_proposed=True)
     assert "adam:ADSL" in compiled.pending[(ENTRY, "mod-populations")]
     assert "ADSL" not in compiled.datasets
     # With the decision nothing waits.
-    assert compile_decisions(catalog, house, base, "../house", pending=True).pending == {}
+    assert compile_decisions(catalog, house, base, "../house", pending=True,
+                             allow_proposed=True).pending == {}
