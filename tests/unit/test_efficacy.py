@@ -407,11 +407,12 @@ def test_the_last_visit_is_held_on_the_built_data_only(root):
 
 
 def test_the_stamp_of_unconfirmed_decisions_is_not_compared_with_the_csr():
-    """The CSR comparison reads the titles, the labels and the cells, never the footnotes:
-    the last footnote a build of record version 2 adds changes nothing (ADR-030, 1)."""
+    """The CSR comparison reads the footnotes too (ADR-032), but never the stamp: the last
+    footnote a build of record version 2 adds changes nothing (ADR-030, 1)."""
     from specfirst.compile import unconfirmed
 
     table = csr.parse(PAGE, "9-1.01")
     stamped = made_grid()
-    stamped["footnotes"] = [unconfirmed.stamp(["pop.efficacy.rule"])]
+    # Added after the grid's own footnotes, as a build adds it (machine.build).
+    stamped["footnotes"] = [*stamped["footnotes"], unconfirmed.stamp(["pop.efficacy.rule"])]
     assert vars(csr.compare(stamped, table)) == vars(csr.compare(made_grid(), table))

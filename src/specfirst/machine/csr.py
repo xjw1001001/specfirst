@@ -79,6 +79,8 @@ cell of the analyses that record binds equals the CSR's or differs from it
 by its display only. The layouts state the methods in words of their own and
 the CSR's footnotes are not copied into git: an entry names the CSR's text by
 its SHA-256, and a report names a part ("footnote 1") and never its CSR text.
+The stamp of unconfirmed decisions, the last footnote a build over a catalog
+of record version 2 may add, is not compared (ADR-030, decision 1).
 The header of the row labels, the row labels and the section headings stay
 equal without blanks. The parser is `specfirst.machine.csrparse`, which also
 holds that the parsed grid is all the page prints.
@@ -90,6 +92,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from specfirst.compile import unconfirmed
 from specfirst.machine import accepted
 from specfirst.machine import layout as layouts
 
@@ -738,8 +741,11 @@ def compare(grid: dict, reference: dict, catalogue: accepted.Catalogue | None = 
         found.texts.append(Text(part, kind, ours, theirs, accepted.verdict(
             catalogue, kind, theirs, ours, arms)))
 
+    # The stamp of unconfirmed decisions is the build's last footnote, not the table's: no
+    # comparison reads it (ADR-030, decision 1).
     for kind, name, mine, yours in (("title", "titles", grid["titles"], reference["titles"]),
-                                    ("footnote", "footnotes", grid.get("footnotes") or [],
+                                    ("footnote", "footnotes",
+                                     unconfirmed.without_stamp(grid.get("footnotes")),
                                      reference.get("footnotes") or [])):
         if len(mine) != len(yours):
             found.problems.append(f"the grid has {len(mine)} {name}, the CSR {len(yours)}")
