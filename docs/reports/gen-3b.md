@@ -88,8 +88,8 @@ families and a test-only stand-in of the held-out one.
 | `specfirst.gen.documents` | a home for every M1 decision (`home_of`): the SAP section "Analysis visits and baseline values" and a subsection of "Planned outputs" per table family; a kit's paragraphs drawn from the families by its split and seed; `test_only` in the manifest of a kit written in the stand-in, and `documents.problems` holds the mark |
 | `specfirst.gen.decisions`, `.kits` | `HELD_OUT["phrasing"]`; the kit's split passed to the documents; `kits.check` fails a sealed kit with an open family or none of the held-out one, and any other kit with a paragraph of it (three lines agreed with gen-rest) |
 | `specfirst.gen.gate3b` | the checks of the gate `gen-3b`, each with its planted defects (the coverage of the sets, the test-only mark and the files of the calls planted after review pass 1) |
-| `specfirst.gen.gate3`, `.natural` | the checks of gen-3a on kits whose paragraphs come from the families; the store's records of a family end with their key (lesson 184) |
-| `specfirst.harness.knowledge`, `.runs` | the leak check of the skills reads the families (the literal runs of each template, six words), compared as words; the catalog's statements and meanings and the 16 runs `CATALOG_RUNS` names for catalog@3 are its own words (lesson 185, ADR-049 decision 10 as amended); the open families' texts are prose a reader may write, the held-out family's are not |
+| `specfirst.gen.gate3`, `.natural` | the checks of gen-3a on kits whose paragraphs come from the families; the store's records of a family end with their key (lesson 202) |
+| `specfirst.harness.knowledge`, `.runs` | the leak check of the skills reads the families (the literal runs of each template, six words), compared as words; the catalog's statements and meanings and the 16 runs `CATALOG_RUNS` names for catalog@3 are its own words (lesson 203, ADR-049 decision 10 as amended); the open families' texts are prose a reader may write, the held-out family's are not |
 | `specfirst gen natural` | the steps `requests`, `propose`, `stand-in`, `readback-requests`, `readback`, `void` (a writer's call with `--family`), `status`, now on templates, by family and by part; a used call ID is refused before any file is written |
 
 `GENERATOR` is `gen-1b.1`, the one bump shared with gen-1b (ADR-048
@@ -240,7 +240,7 @@ E           assert 'the demographics table' in 'The treatment columns of the adv
 ```
 
 In the 1,047 items of the second pass no question names another output
-than its paragraph. Lesson 183.
+than its paragraph. Lesson 201.
 
 ## Review pass 1, and what changed
 
@@ -407,8 +407,9 @@ for `main` `7d59929` to be merged first (read-3a's second amendment, base's
 SME-90). Only docs/lessons.md conflicted:
 
 - read-3a's lessons took 180 to 182 on `main`;
-- gen-3b's three are now 183 to 185, with their citations in
-  src/specfirst/gen/natural.py and in this report.
+- gen-3b's three became 183 to 185, with their citations in
+  src/specfirst/gen/natural.py and in this report (201 to 203 since the
+  merge of `e28212b`, below).
 
 The merge commit also adds the record `i40.person-inputs-cause` to
 standard/BACKLOG.yaml (G13; open, read owns the fix).

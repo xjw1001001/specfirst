@@ -49,6 +49,8 @@ from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
+from specfirst.compile import unconfirmed
+
 PARTS = ("titles", "column_headers", "row_labels", "cells", "footnotes")
 WORDS = {"titles": "titles", "column_headers": "column headers", "row_labels": "row labels",
          "cells": "cells", "footnotes": "footnotes"}
@@ -62,9 +64,12 @@ BUILD_STAMP = "Unconfirmed decisions ("
 
 
 def without_stamp(footnotes: Iterable[str]) -> list[str]:
-    """The footnotes of a grid without the stamp of its build, when it ends with one."""
+    """The footnotes of a grid without the stamp of its build, when it ends with one
+    (`specfirst.compile.unconfirmed.is_stamp`). A stamp that is not the last footnote is
+    kept here and left out by `unconfirmed.without_stamp`: one rule for both waits for
+    BACKLOG `i35.one-stamp-rule` (ADR-030, decision 1)."""
     texts = [str(text) for text in footnotes]
-    return texts[:-1] if texts and texts[-1].startswith(BUILD_STAMP) else texts
+    return texts[:-1] if texts and unconfirmed.is_stamp(texts[-1]) else texts
 
 
 # (part, the text of gold, the text of the candidate) -> the entry of the closed catalogue

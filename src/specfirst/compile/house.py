@@ -76,7 +76,8 @@ class House:
     @property
     def provisional_rules(self) -> list[dict]:
         """The rules of its parent specs that no entry asks about and that a role still
-        decides: {id, text, decides, reason, point?} (ADR-029, decision 3)."""
+        decides: {id, text, decides, reason, point?, binds} (ADR-029, decision 3; `binds`,
+        the ADaM columns it governs: ADR-030, decision 1)."""
         return [rule for rule in (self.raw.get("provisional_rules") or [])
                 if isinstance(rule, dict)]
 
@@ -245,6 +246,17 @@ def _review(catalog: Catalog, house: House, item: dict) -> dict | None:
         return None
     return records.default_review(
         case_of(catalog, house, item["id"], item["unit"], item["value"]))
+
+
+def review_of_default(catalog: Catalog, house: House, record: dict) -> dict | None:
+    """The review of a vector's record whose value is a default of the house, where the
+    catalog's records carry one (ADR-029, decision 3): confirmed by the house, or proposed
+    by the role a provisional default names. None for any other value, and for a catalog
+    whose records carry no review."""
+    if catalog.record_schema not in records.REVIEWED:
+        return None
+    case = case_of(catalog, house, record["id"], record["unit"], record["value"])
+    return None if case is None else records.default_review(case)
 
 
 def by_design(catalog: Catalog, house: House, entry_id: str, unit: str) -> bool:

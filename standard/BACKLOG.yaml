@@ -313,14 +313,23 @@ records:
      kind: mark provisional, status: accepted, version: open-default@4, adr: ADR-029,
      reason: "the safety set by design and the fatal row by AESDTH are proposals; ADAE carries SAFFL and ITTFL; per recommendation, pending SME review"}
   - {id: i35.build-refusal, issue: 35, layer: code, target: specfirst.compile and specfirst.score,
-     kind: add a check, status: waits, for: catalog-4b (ADR-030), adr: ADR-030,
-     reason: "a build refuses a rejected record and, without a flag, an unconfirmed one; the stamp of what is unconfirmed; the two scores"}
+     kind: add a check, status: accepted, version: catalog@4, adr: ADR-030,
+     reason: "a build refuses a rejected record and, without a flag, an unconfirmed one; the stamp of what is unconfirmed; the two scores (catalog-4b)"}
+  - {id: i35.generator-stamp, issue: 35, layer: code, target: specfirst.gen.gold,
+     kind: add a check, status: waits, for: catalog-4d (ADR-030), adr: ADR-030,
+     reason: "the gold grids of a generated kit carry the stamp of its provisional defaults once the generator moves to version 4 (ADR-030, point B); gen.layoutcheck.compare, which holds a kit's grid to its rebuilt one, then leaves the stamp out (unconfirmed.without_stamp)"}
+  - {id: i35.kit-review-lines, issue: 35, layer: code, target: a kit's gold/decisions/reviews.log.jsonl,
+     kind: add a check, status: waits, for: catalog-4d (ADR-030), adr: ADR-030,
+     reason: "the review lines of a kit's records: which records file the first line follows where a kit has two (one log a file, or the files in a fixed order), a check of the kit that reads the log, and kit lock that knows the file; loop.log_problems reads the lines from catalog-4b"}
+  - {id: i35.one-stamp-rule, issue: 35, layer: code, target: compile.unconfirmed.without_stamp and score.parts.without_stamp,
+     kind: fix a rule, status: waits, for: catalog-4d (ADR-030), adr: ADR-030,
+     reason: "one rule for the stamp in both: score.parts leaves out the stamp only as the last footnote, compile.unconfirmed wherever it stands; pick one by ADR-030, decision 1 (the stamp is the last footnote), with a test of a stamp that is not last"}
   - {id: i35.review-list, issue: 35, layer: code, target: specfirst status --review,
      kind: add a generator, status: accepted, version: catalog@4, adr: ADR-030,
      reason: "the review list from the records and the defaults, and its check against docs/state/sme-review.md (catalog-4a)"}
   - {id: i35.review-list-gate, issue: 35, layer: code, target: the gate check review list,
-     kind: add a gate check, status: waits, for: catalog-4b (ADR-030), adr: ADR-030,
-     reason: "a gate holds the points of the data to docs/state/sme-review.md"}
+     kind: add a gate check, status: accepted, version: catalog@4, adr: ADR-030,
+     reason: "a gate holds the points of the data to docs/state/sme-review.md (catalog-4b)"}
   # #36 which subjects ADSL holds (ADR-029; catalog-4)
   - {id: i36.adsl-subjects, issue: 36, layer: catalog, target: pop.adsl.subjects,
      kind: add an entry, status: accepted, version: catalog@4, adr: ADR-029,
@@ -460,6 +469,122 @@ records:
   - {id: pv.bds-percent-change, layer: catalog, target: "the percent change from baseline",
      kind: add an entry, status: open, adr: ADR-042,
      reason: "admiral 1.5.0 inst/templates/ad_advs.R L226-L229: PCHG of the post-baseline records"}
+  # ADR-047 (phmpt-1): what the catalog lacks, found with the reproduction kit
+  # mrna-1273-p201-d57 (the PHMPT release of mRNA-1273-P201, Day 57). First the twelve
+  # analysis datasets of the release the kit does not build (ADR-043, decision 5), each
+  # by the sponsor's program that made it, a member of the zip md-production-050125
+  # pinned in kits/mrna-1273-p201-d57/kit.yaml (its file gold/reference/programs/<n>.txt);
+  # then the gaps of ADSL, ADAE and ADVS, each an exception of class catalog_gap in
+  # kits/mrna-1273-p201-d57/gold/exceptions.yaml. No issue (ph.<slug>, as pv.<slug>);
+  # per recommendation, pending SME review.
+  - {id: ph.adar, layer: catalog, target: "units of solicited adverse reactions (ADAR)",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819231-3819241-a20.txt L1-L467: ADAR, which the kit does not build; see pv.vaccine"}
+  - {id: ph.adarp7d, layer: catalog, target: "units of solicited adverse reactions within 7 days of a dose (ADARP7D)",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819242-3819254-a20.txt L1-L532: ADARP7D, which the kit does not build; see pv.vaccine"}
+  - {id: ph.adarsum, layer: catalog, target: "units of the summary of solicited adverse reactions per subject and dose (ADARSUM)",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819317-3819326-a30.txt L1-L416: ADARSUM, which the kit does not build; see pv.vaccine"}
+  - {id: ph.adcm, layer: catalog, target: "units of concomitant medications (ADCM)",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819255-3819259-a20.txt L1-L219: ADCM, which the kit does not build; see pv.generic-other"}
+  - {id: ph.adcov, layer: catalog, target: "units of COVID-19 infections (ADCOV)",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819260-3819269-a20.txt L1-L475: ADCOV, which the kit does not build"}
+  - {id: ph.addv, layer: catalog, target: "units of protocol deviations (ADDV)",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819270-3819272-a20.txt L1-L105: ADDV, which the kit does not build"}
+  - {id: ph.adex, layer: catalog, target: "units of exposure (ADEX)",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819273-3819275-a20.txt L1-L130: ADEX, which the kit does not build; see pv.generic-other"}
+  - {id: ph.adis, layer: catalog, target: "units of immunogenicity (ADIS)",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819276-3819278-a20.txt L1-L126 and gold/reference/programs/3819336-3819343-ad.txt L1-L350 (its common code): ADIS, which the kit does not build; see pv.vaccine"}
+  - {id: ph.adlb, layer: catalog, target: "units of laboratory tests (ADLB)",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819279-3819293-a20.txt L1-L610: ADLB, which the kit does not build; see pv.generic-other"}
+  - {id: ph.admb, layer: catalog, target: "units of microbiology (SARS-CoV-2 tests) (ADMB)",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819294-3819299-a20.txt L1-L246: ADMB, which the kit does not build"}
+  - {id: ph.admh, layer: catalog, target: "units of medical history (ADMH)",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819300-3819301-a20.txt L1-L75: ADMH, which the kit does not build; see pv.generic-other"}
+  - {id: ph.adslsf, layer: catalog, target: "units of the subjects who failed screening (ADSLSF)",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819302-3819305-a20.txt L1-L138: ADSLSF, which the kit does not build"}
+  - {id: ph.adsl-enrolled-subjects, layer: catalog, target: "the subjects of ADSL",
+     kind: add an entry, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819344-3819357-ad.txt L332-L333: ADSL holds a subject enrolled who is not a screen failure, or is dosed (the screen failures go to ADSLSF, ph.adslsf), and ADVS the subjects of ADSL (3819306-3819316-a20.txt L137-L141); the catalog's ADSL holds every subject of DM"}
+  - {id: ph.trt-end-rfxendtc, layer: catalog, target: trt.end.source,
+     kind: add an alternative, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819344-3819357-ad.txt L355-L358 and L375: TR01EDT, TR01EDTM and TRTEDTM from DM.RFXENDTC; no alternative of trt.end.source reads RFXENDTC"}
+  - {id: ph.adsl-vaccine-sets, layer: catalog, target: "analysis sets of a vaccine trial",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819344-3819357-ad.txt L393-L448 and L525-L535, 3819212-3819221-a10.txt L30-L389: the solicited safety sets, the full analysis and per-protocol sets of the immunogenicity analyses by day, their reasons of exclusion, the flags of a deviation's impact on them, and the completers"}
+  - {id: ph.adsl-vaccination-schedule, layer: catalog, target: "the doses of a vaccination schedule",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819344-3819357-ad.txt L360-L372, L388-L391, L398-L401 and L484-L499, 3819212-3819221-a10.txt L30-L118 and L385-L386: flags of dose 1 and dose 2, the date of dose 2, a dosing error, a dose 2 out of its window, and the end of treatment at dose 2 with its status and reason"}
+  - {id: ph.adsl-dates, layer: catalog, target: "dates of ADSL",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819344-3819357-ad.txt L341-L348, L365-L367 and L455-L456: the data cutoff, informed consent and death dates, the study day of the end of study, and whether an autopsy was done"}
+  - {id: ph.adsl-sars-cov-2, layer: catalog, target: "the SARS-CoV-2 status of a subject",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819344-3819357-ad.txt L292-L305: the SARS-CoV-2 status at baseline (MB) and a flag of COVID-19 infection (MB, AE)"}
+  - {id: ph.trta-by-dose, layer: catalog, target: "TRTA of an occurrence or a BDS record",
+     kind: add an entry, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819489-3819494-mad.txt L143-L263, 3819222-3819230-a20.txt L171-L173 and 3819306-3819316-a20.txt L190-L202: TRTA is the treatment of the dose MDOSREF names, which ADAE takes from AEREFID (the dose an event is recorded against) and ADVS sets by time (the dose a record follows); missing where AEREFID names no dose, and in ADVS before the first dose; the house's TRTA is TRT01A on every record"}
+  - {id: ph.ae-datetimes, layer: catalog, target: "the start and end datetimes of an adverse event",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819222-3819230-a20.txt L118-L121 and L162-L169: ASTDTM, ASTTM and ASTTMF (H, the time of the first dose for a start completed to its date), AENDTM, AENTM"}
+  - {id: ph.dose-reference, layer: catalog, target: "the dose a record refers to",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819222-3819230-a20.txt L171-L200 and L237-L275, 3819306-3819316-a20.txt L159-L206: the dose a record refers to (in ADAE the dose AEREFID names, L171-L173; in ADVS the dose a record follows, L190-L202), the vaccination or follow-up stage, the most recent dose, the study day from it and a flag of 28 days after a dose"}
+  - {id: ph.ae-toxicity-grade, layer: catalog, target: "the toxicity grade of an adverse event",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819222-3819230-a20.txt L218-L231: ATOXGR and its number from AETOXGR, and a group of grades below 3 and from 3"}
+  - {id: ph.vs-toxicity-grade, layer: catalog, target: "the toxicity grade of a vital sign",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819306-3819316-a20.txt L207-L266, L279-L282, L352-L354, L381-L409 and L432-L433: the grades of a low and a high value by parameter, at the record and at baseline, their shifts, and ANL02FL and ANL03FL on the worst grade of an analysis visit"}
+  - {id: ph.vs-records-left-out, layer: catalog, target: "the records of VS in ADVS",
+     kind: add an entry, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819306-3819316-a20.txt L130-L135: ADVS leaves out the records of VS of category REACTOGENICITY (they go to ADAR, ph.adar) and those not done (VSSTAT); the catalog keeps every record"}
+  - {id: ph.bds-baseline-across-timepoints, layer: catalog, target: bds.timepoint.handling,
+     kind: add an alternative, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819306-3819316-a20.txt L269-L301 and L366-L379: one baseline by parameter, the last record on or before the first dose (on its date only PRE-DOSE), and the analysis records by time point; per_timepoint takes a baseline by time point and one_per_visit refuses a visit with two time points"}
+  - {id: ph.bds-unscheduled-windows, layer: catalog, target: bds.window.table,
+     kind: add an alternative, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819306-3819316-a20.txt L65-L90 and L307-L363: a scheduled record's analysis visit by its visit name, an unscheduled record's by windows of the study day, none for one before a later record of its subject, and the window variables AWRANGE, AWTARGET and AWTDIFF; nominal_visit gives an unscheduled record no analysis visit"}
+  - {id: ph.bds-scheduled-then-earliest, layer: catalog, target: bds.window.tiebreak,
+     kind: add an alternative, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819306-3819316-a20.txt L366-L379: ANL01FL on one record by parameter, analysis visit and time point, a scheduled record first and then the earliest; no alternative of bds.window.tiebreak prefers a scheduled record"}
+  - {id: ph.bds-datetimes, layer: catalog, target: "the datetime of a BDS record",
+     kind: add entries, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819306-3819316-a20.txt L147-L150: ADTM and ATM of a record with a time"}
+  - {id: ph.bds-pchg, layer: catalog, target: "the percent change from baseline (PCHG)",
+     kind: add an entry, status: open, adr: ADR-047,
+     reason: "mRNA-1273-P201 Day 57, kits/mrna-1273-p201-d57 gold/reference/programs/3819306-3819316-a20.txt L343-L349: PCHG of a record after baseline, where BASE is not 0"}
+  # The findings of phmpt-1's review, pass 1 (docs/reports/phmpt-1.review.md), that change
+  # code, tests or the kit's gold, left for phmpt-2 by the base session's word of
+  # 2026-12-11 (none blocking).
+  - {id: ph.participant-checks, layer: code, target: specfirst.reproduce.participant_problems,
+     kind: tighten a check, status: waits, for: phmpt-2, adr: ADR-047,
+     reason: "docs/reports/phmpt-1.review.md L272 (F3), src/specfirst/reproduce.py L861: the check does not read a relabel's map, misses a date in a `matches` pattern with another separator than the hyphen, counts the values of a pin and not the participants (FEWEST_PINNED), and a build failure is raised unmasked; each fix with a plant in tests/unit/test_reproduce_participants.py. Nothing leaks in this kit: the review, passes 1 and 2, read every condition, map and pin of kits/mrna-1273-p201-d57/gold/exceptions.yaml against the kit's data by script, printing counts only (every condition selects 10 subjects or more but ADAE[1]'s, TRTEMFL an empty text, a form on 2 events whose column the entry pins; every pinned share spans 12 subjects or more; the one value of ADSL's DCSREAS map that a single subject holds is a controlled term with no key, date or count), and its scan of every log and report of the gate for the identifiers and sites of the sponsor's DM found 0 hits"}
+  - {id: ph.gold-citations, layer: docs, target: "kits/mrna-1273-p201-d57 gold/decisions/p201.jsonl",
+     kind: fix citations, status: waits, for: phmpt-2, adr: ADR-047,
+     reason: "docs/reports/phmpt-1.review.md L316 (F5), kits/mrna-1273-p201-d57/gold/decisions/p201.jsonl L12: three stated records cite only part of the program's rule: demo.age.groups (the program sets AGEGR1 by COHORT, ad L307-L315, which coincides with the cuts on this cut: a backlog record or a sentence in its entry), demo.baseline.record (the record is chosen by VSBLFL at ad L233-L238) and bds.timepoint.handling (ADVS L286-L287); cite the selecting lines and mark them as the nearest alternative, pending SME review"}
+  - {id: ph.fetch-web-tests, layer: code, target: specfirst.fetch.UrlHttp,
+     kind: add tests, status: waits, for: phmpt-2, adr: ADR-047,
+     reason: "docs/reports/phmpt-1.review.md L371 (F9, rule R5), src/specfirst/fetch.py L227: the 206, Content-Range, length and 412 checks of UrlHttp never fail in a test; urllib follows a redirect and keeps Range and If-Match, and follows a HEAD answered 301 as a GET; zlib.error and EOFError of a damaged member are not caught where a member is read. A stub opener for each check, a redirect refused, both errors caught"}
+  - {id: ph.plant-dates, layer: code, target: "tests/phmpt/test_reproduce_phmpt.py, tests/unit/test_reproduce_participants.py",
+     kind: change a test value, status: waits, for: phmpt-2, adr: ADR-047,
+     reason: "docs/reports/phmpt-1.review.md L384 (F10), tests/unit/test_reproduce_participants.py L177: the date the participant plants use is one that subjects of DM hold; it names no one, but a date outside the study (1999-01-01) keeps every date of the study out of the tracked files"}
+  - {id: ph.quote-keywords, layer: code, target: specfirst.reproduce.sponsor_quote_problem,
+     kind: tighten a check, status: waits, for: phmpt-2, adr: ADR-047,
+     reason: "docs/reports/phmpt-1.review.md L417 (F13), src/specfirst/reproduce.py L966: a quote of one to three names passes with a SAS keyword (if, merge) as a name; the quotes of p201.jsonl are all dataset or variable names. Refuse the keywords, with a plant"}
+  - {id: ph.input-members, layer: code, target: "kits/mrna-1273-p201-d57 (its members)",
+     kind: add members, status: waits, for: phmpt-2, adr: ADR-047,
+     reason: "docs/reports/phmpt-1.review.md L251 (F2), 3819306-3819316-a20.txt L121-L128 and 3819222-3819230-a20.txt L64-L71 (the macro revsupp): the release holds SUPPAE and SUPPVS of P201 Day 57 (zip md-production-040125) and the macro revsupp as a PDF (md-production-050125), which the kit does not hold; the calls also read a mapping spec (mapspec, an xlsx of the sponsor's project folder, L70 and L127), which the kit does not hold either; the class input of ADAE's 84 events and ADVS's 96 Previous Screening records rests on them. Pin them, read the macro and class the two entries again"}
   # #40 (read-3a): what the canary scan does not decode (ADR-038, second amendment, item 4)
   - {id: i40.canary-escapes, issue: 40, layer: code, target: "specfirst.harness.canary (strings_of, scan_transcript)",
      kind: extend a check, status: open, adr: ADR-038,
@@ -468,6 +593,10 @@ records:
   - {id: i40.canary-forms, issue: 40, layer: code, target: "specfirst.harness.canary (drawn, Canaries.find, the allow list)",
      kind: extend a check, status: open, adr: ADR-038,
      reason: "a canary drawn from the raw JSON of a source keeps its escapes: the allow list misses a sentence the task itself gives when it holds a quote, and a canary with an escape is found in raw text only; draw every canary from decoded strings, drop each one the task's own text holds (compared decoded), and search every scan for the decoded and the JSON-escaped form (with K28, before any live round)"}
+  # #47 (read-1d's round record, ADR-039), found in read-1e (#52): a CLI run recorded before ADR-038's second amendment (review N2; the base session, 2026-12-12)
+  - {id: i52.keys-before-amendment, issue: 52, layer: code, target: "specfirst.score.rounds (a CLI run of arm R recorded before ADR-038's second amendment)",
+     kind: extend a check, status: open, adr: ADR-039,
+     reason: "ADR-038, second amendment, item 5: a CLI run of arm R recorded before that amendment has no key_problems and reads as before, so a run whose decisions name a key twice, or a key the task does not ask, is scored on its first record of the key, where an API run is invalid_output (review N2 of read-1e; ADR-039, amendment of read-1e, point 4). No run a round can count today is such a run with a key problem: the runs of round 001 are made by the gate at the checkout's code, so their records hold key_problems, and the stub reader writes each asked key once, from gold; read-2a's kept run of arm R (src/specfirst/harness/kept/) was recorded before the amendment and holds no key_problems, but its out/decisions.jsonl has 23 lines for the 23 keys of its task and outputs.key_problems finds none in it at 8016f2b; the kept probe writes no decisions and has no score. The record is for later rounds over old folders: read the keys of such a record from its out/decisions.jsonl against its task.json (outputs.key_problems), or refuse it, before a round counts it"}
   # #40 (gen-3b): read-2b's check "person inputs" names no cause when the generator is it (review pass 3 of gen-3b, G13; the base session, 2026-12-12)
   - {id: i40.person-inputs-cause, issue: 40, layer: code, target: "specfirst.harness.gate2b (person inputs)",
      kind: extend a check, status: open, adr: ADR-031,
