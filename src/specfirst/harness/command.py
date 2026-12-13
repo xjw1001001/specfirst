@@ -268,7 +268,11 @@ def main(root: Path, argv: list[str]) -> int:
     print("\n".join(runs.lines(made)))
     if args.keep:
         task_dir = tasks_dir / made.record["task"]["id"]
-        print(f"kept in {runs.keep(made, task_dir, Path(args.kit), root)}")
+        try:
+            print(f"kept in {runs.keep(made, task_dir, Path(args.kit), root)}")
+        except runs.RunError as error:  # review of read-3a, fifth pass, K32
+            print(f"not kept: {error}")
+            return 2
     if args.score:
         print("\n".join(runs.score(root, Path(args.kit), made.folder)))
     return 0 if made.passed else 1

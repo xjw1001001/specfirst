@@ -675,6 +675,20 @@ def test_an_answer_that_is_no_reply_is_a_failure(root, kit_dir, scratch):
     assert made.record["failure"]["error"]  # the problems of the read-back, in full
 
 
+def test_an_answer_nested_too_deep_to_decode_is_a_failure_not_a_crash(root, kit_dir, scratch):
+    """K28 (the base session's edit 1): an answer whose text nests deeper than the JSON
+    decoder goes fails as invalid_output; an HTTP body and a cached answer that deep never
+    raise RecursionError either. The text is built here, never written under tests/."""
+    deep = "[" * 100_000 + "]" * 100_000
+    made, _, _ = run(root, kit_dir, scratch, "deep", api.Cache(scratch / "cache-deep"), "live",
+                     [api.planted_ok(api.planted_message(deep))])
+    assert made.failure == "invalid_output" and not made.passed
+    assert "nested deeper than the JSON decoder goes" in made.record["failure"]["error"]
+    assert api.classify(api.Reply(200, deep))[0] == "invalid_response"
+    with pytest.raises(api.ApiError):
+        api.replayed_files({"content": [{"type": "text", "text": deep}]}, None, [])
+
+
 def test_an_answer_that_cannot_be_read_back_is_named_and_never_replaced(
         root, kit_dir, scratch, reply, catalog):
     changed = json.loads(json.dumps(reply))
