@@ -1,0 +1,407 @@
+# catalog-4c: review (rule R7)
+
+- Package: catalog-4 (issues #35, #36, #34 and #42; ADR-029, ADR-030),
+  its third part catalog-4c (ADR-030, decisions 4 to 6 and the parts of
+  decision 8 that go with them), track catalog4
+- Commits reviewed, first parent: `15f6761` (the scoring of asks, the
+  oracle's text, the stage-T paragraph), `d083d6c` (the stated design of
+  a kit, PLAN.md sections 8 and 9.1, BACKLOG), `f2d0f99` (the gate
+  catalog-4c and its check "stated design", the callers of `pilot_arms`,
+  std.md, the lesson, the draft report), `63b5eb5` (merges main
+  `f4086c6`), `7ffe0bc` (the pilot's record and its tests) and `f3ea112`
+  (the report's facts of the kept dry run), against main `f4086c6`.
+  `git diff --stat f4086c6 f3ea112`: 21 files changed, 1381
+  insertions(+), 45 deletions(-) (382 of them the report).
+- Reviewer: a fresh context
+- Date: 2026-12-13
+
+## What I checked and how
+
+- Read CLAUDE.md; ADR-030 in full; PLAN.md sections 7.6, 8, 9.1, 9.3
+  and 11.3; the report docs/reports/catalog-4c.md; std.md's entries
+  "catalog-4c" and "For catalog-4d, from catalog-4c"; BACKLOG
+  i34.reader-asks, i42.kit-design, i43.arm-map, i38.cut-repeat-rule;
+  issue #42 (`gh issue view 42`). Then every changed source and test
+  file at `f3ea112` (the worktree, `git status --short` empty) and the
+  callers named below. Python ran under WSL from scripts in the review's
+  scratch folder (<user>/.../scratchpad/review4c), with `nice -n 19`;
+  no file of the worktree but this one was written.
+- Tests and lint at `f3ea112`:
+
+  ```
+  $ pytest tests/unit/test_reading_asks.py tests/unit/test_task_flags.py tests/unit/test_score_reading.py -q
+  29 passed in 9.83s
+  $ pytest tests/unit/test_kit_design.py tests/unit/test_gates.py -q
+  69 passed in 7.18s
+  $ pytest tests/unit/test_kit.py -q
+  42 passed in 31.62s
+  $ ruff check (the 14 changed .py files)
+  All checks passed!
+  (a byte scan of the 21 files of the diff) non-ASCII or CR bytes: [] files: 21
+  ```
+
+- The asks (question 1). Who writes gold `asked`: `gen.documents`
+  writes an asked record with `provenance(..., "study_input", ...)` and
+  no citation (documents.py:391-394), and its tier check refuses one that
+  cites (documents.py:798-799, "an asked decision that cites"). The
+  pilot's gold has three asked records (efficacy.jsonl 1, safety.jsonl
+  2), each with `citations: []` or none; its 22 `conflict` records are
+  not `asked`. HAND01's gold has no asked record; the two other real
+  kits have no decision gold. `DecisionScore` is serialized nowhere
+  (`git grep asdict` under score/ and harness/: only a budget), so the
+  two new fields change no file of a score; the report line is printed
+  only when gold holds an ambiguous decision. So no score of version 3
+  changes, and no gold of today trips `asks_about_a_statement`. What the
+  code does on inputs no test holds (`probes.py`, the code as it is):
+
+  ```
+  gold asked citing [] -> False
+  gold asked citing ['sap'] -> True
+  gold asked citing ['answers'] -> False
+  gold asked citing ['house'] -> False
+  a candidate record without a value, not asked: ambiguous True guessed False value False
+  gold asked, a rule choice, citing the sentence: class gold_quirk ambiguous True guessed True value None
+  ```
+
+  A value without the ask is a value error also when it equals gold
+  through the existing rule of `study_input` (`class_of` maps every
+  scored `asked` record of version 1 and 2 to `study_input`,
+  records.py:94-95), and is counted apart (`guessed`, `Reading.guessed`,
+  the report line). That is ADR-030 decision 4's reading.
+- The oracle and the kept runs (question 2). `binding.ASKED` takes
+  `NO_ANSWER.split(".", 1)[0] + "."`, still "No answer."; `ask_texts`
+  uses `NO_ANSWER` only for an ask the log marks unanswered, and both
+  asks of `R-task-6cf99148646a/asks.jsonl` are `"answered": true`
+  (pop.efficacy.rule, ae.related.values); the probe run has no ask log;
+  `src/specfirst/harness/replies/` holds only its README, so no kept API
+  answer replays the text; `runs.kit_canaries` allows both texts. Both
+  kept tasks are stage C (`"stage": "C"` in each task.json), and the
+  diff touches no file a task ships but harness/task.py, in its stage-T
+  branch only. A copy of the session's `kept_taskmd.py` and the unit
+  hashes:
+
+  ```
+  TASK.md rendered (knowledge order core, then the units): d328664335ad, recorded d328664335ad: same
+  knowledge/core-reader/SKILL.md: same   (and the four unit skills: same)
+  $ specfirst unit current src/specfirst/harness/kept/R-task-6cf99148646a/run.json
+  ... mod-ae-emergence, mod-populations, mod-treatment, tfl-ae-summary, core: current
+  run R-task-6cf99148646a: machine: not current (older code)
+  ```
+
+  `git diff --name-only a65aa76 f3ea112 -- src/specfirst/compile
+  src/specfirst/machine | wc -l` prints 21, and the same from `f4086c6`
+  prints 0, as the report says. The kept runs are held.
+- The stage-T paragraph (question 3): `render` adds it in the branch of
+  `stage != "C"`; `STAGES = ("C", "T")`; `render_real` calls `render`
+  at "T". The three tests hold T, the real study and its absence at C.
+  The labels it sends the reader to exist on the pilot's delivered ADSL
+  as Parquet field metadata (`adam_labels.py`): `SAFFL field metadata:
+  {'yamaa:label': 'Safety Population Flag'}`, ITTFL and EFFFL likewise.
+- The stated design (question 4): `kitdesign.parse` read line by line
+  against ADR-030 decision 5 and the relayed decisions: every key
+  optional, unknown keys refused, `arms` without `model` or `cites`
+  refused, `cites` and `arms` non-empty lists of exactly their keys,
+  `doc` a document of the kit, codes and names unique, `periods` empty,
+  the model held to `design.crossover` and the arms to
+  `design.multiple_arms` both ways. The probes (`probes.py`): crossover
+  with `design.crossover: false` and one arm with
+  `design.multiple_arms: true` are refused; see F7 for what is accepted.
+- The pilot's data (questions 4 and 5), on the assembled kit,
+  build/kits/cdiscpilot01 (`pilot_facts.py`, no assemble):
+
+  ```
+  DM ARMCD/ARM: Pbo/Placebo 86, Scrnfail/Screen Failure 52, Xan_Hi/Xanomeline High Dose 84, Xan_Lo/Xanomeline Low Dose 84
+  EX of arm Pbo {('PLACEBO', 0.0, 'mg'): 226}
+  EX of arm Xan_Hi {('XANOMELINE', 54.0, 'mg'): 112, ('XANOMELINE', 81.0, 'mg'): 72}
+  EX of arm Xan_Lo {('XANOMELINE', 54.0, 'mg'): 181}
+  TA rows: Pbo SCRN Screening, Pbo PBO Treatment, Xan_Hi SCRN Screening, Xan_Hi HIS/HIM/HIE Treatment, Xan_Lo SCRN Screening, Xan_Lo LO Treatment
+  SE columns: STUDYID DOMAIN USUBJID SESEQ ETCD ELEMENT SESTDTC SEENDTC SEUPDES
+  subjects with a treatment end from SE/TA: 254 of 254
+  EX starts against the treatment end: {'before': 590, 'same': 1}
+  SEENDTC lengths: {10: 752}
+  check: design check (warns, changes nothing): arm Xan_Hi: several dose levels within one subject's exposure (54, 81): 72 subjects: ...
+  finding kinds: ['dose_levels']
+  pilot_arms from data == pilot_arms from record: True
+  ```
+
+  So the screen failures are no arm (`Scrnfail` upper-cased into
+  `NO_ARM`), TA's title-case epoch is read, SE needs no EPOCH, the check
+  of the period is not empty on the pilot (every arm subject has an end,
+  no exposure starts after it), and the one finding, the titration, is
+  right. DM also has `ACTARMCD` Xan_Lo for 12 of the 84 Xan_Hi subjects,
+  whose exposure is 54 mg only; the check reads no actual arm and no
+  feature follows from it, so its silence there is right (a fact for the
+  SME line, not a defect).
+- `pilot_arms` and its callers (question 5): the path without a record
+  is the code of `f4086c6` with the tuple `("SCRNFAIL", "NOTASSGN")`
+  named `kitdesign.NO_ARM`; the callers are `rebuild.study`,
+  `pilot_matrix` and `own_matrix` (`git grep pilot_arms`), each passing
+  the pilot's design. Same arms on the pilot (above). See F2 for what an
+  arm without subjects becomes.
+- The pilot's record (question 6). `pdftotext -layout` on
+  build/kits/cdiscpilot01/inputs/docs/sap.pdf (poppler 24.02.0,
+  `sap_quote4.py`, `sap_lines.py`): line 301 "4. STUDY DESIGN", the
+  quote at lines 302-303 (the PDF breaks "double-" / "blind", which the
+  blank-free comparison joins, so the quote's "double-blind" is the
+  SAP's word); line 200 "1.2. Description of Clinical Study", the second
+  quote at lines 212-214, before line 231 "2. PURPOSE". Both found by
+  `machine.decisions.Quotes`. Section 4's figure shows the high dose at
+  50 cm2 (54 mg) and then 75 cm2 (81 mg). The arms: DM's ARMCD and ARM,
+  the doses 0, 54 and 81 mg of section 1.2, in that order (the same
+  paragraph also names the groups high, low, placebo; the record follows
+  the doses and the CSR's columns, as its comment says). No hash binds
+  the pilot's kit.yaml: `git grep` of the SHA-256 of its bytes at
+  `f4086c6` finds it only in docs/reports/issue-43.review.md, and that
+  at `f3ea112` nowhere;
+  the kept runs' `kit_yaml_sha256` are generated kits'; the pilot task
+  folder writes its own kit.yaml with `design.features` only
+  (harness/pilot.py:208-210); the unit hashes cover no kits/.
+- The gate (question 7): `GATES["catalog-4c"]` is catalog-4b's list with
+  "stated design" after "review list" and before "cache untouched" and
+  "ASCII" (gates.py:342-375; the unit tests run in it). `kitdesign.run`
+  fails on no planned arms, on an assembly problem and on a quote not
+  found, and passes with findings; the four tests fake the folder and
+  hold all but the assembly branch.
+- PLAN.md (question 9): section 8's new lines start at column 22, as
+  "SHA-256 of every file" does (`awk` of the leading blanks: 22, 22,
+  22); section 9.1's row says what decision 4 says; 7.6 and 9.3 came
+  with catalog-4b.
+- The merge `63b5eb5` (question 10): `git show --remerge-diff 63b5eb5`
+  shows the one conflict, docs/lessons.md, resolved to main's rows with
+  catalog-4c's lesson as 221; `diff` of the file at `f4086c6` and at
+  `f3ea112` is the one added row 221. `git diff f4086c6 f3ea112` of
+  kit.py, gates.py, PLAN.md, BACKLOG, test_gates.py and test_kit.py holds
+  catalog-4c's lines only, and `Kit(...)` passes `accepted`,
+  `references`, `signoffs`, `reference_log` and `design`.
+- The report (question 11): the RANDFL output is randfl_report.out
+  byte for byte but one trailing blank, and the script does what the
+  text says (two builds under one slot, DM.ARMCD respelled, nothing
+  written); it ran before `7ffe0bc`, when `rebuild.study` took the arms
+  from the data, which give the same arms. The design check's output is
+  pilot_design_check.out. The five held tests of the reader's rules are
+  there (the session's hold4d/: SKILL.md.4d, core-reader.patch,
+  test_core_reader.py with five tests).
+- Plants (question 8): I read the three plant scripts against the code;
+  each plant undoes the line it names and runs the part's tests, the
+  file written back in a `finally`. I meant to run eleven more plants
+  the same way (the file's SHA-256 checked after each); the session's
+  permission system refused the edit of a source file, so the verdicts
+  below are by reading the tests, as the brief prefers. By reading, each
+  of these fails a test: the model check (case "factorial"), the
+  `design.multiple_arms` check (case "3 planned arms"), names twice (case
+  "name 'Placebo' twice"), the unit finding and the unplanned arm
+  (`test_the_arms_and_doses_of_the_data_are_held_to_the_record`, a
+  KeyError), `NO_ARM` in `check` (subject 5, SCRNFAIL, would give
+  `arm_not_planned` in `test_data_that_follow_the_design_give_no_finding`),
+  `_after_period` dropped (`test_a_treatment_after_the_planned_period_is_listed`)
+  and the gate without `design=True` (`test_catalog4c_gate_adds_the_stated_design`,
+  `names.index` raises). F5 lists what no test fails.
+
+## Findings
+
+### F1 (should fix; the report): "the four asks" of the kept dry run are two
+
+Where: docs/reports/catalog-4c.md, lines 47-49: "the four asks of
+read-2a's kept dry run were all answered". `R-task-6cf99148646a/asks.jsonl`
+has two lines, both answered, and the report's own lines 125-127 say
+"both asks of the kept run were answered". Fix: "the two asks".
+
+### F2 (should fix; ADR-030 decision 5, claims more than it shows): a planned arm without subjects is no column with N = 0
+
+Where: src/specfirst/gen/separate.py:446-449 (`pilot_arms`: "a planned
+arm without subjects kept (a column with N = 0)"); src/specfirst/kitdesign.py:22-23
+and 181-182 (the finding's text "planned arm X has no subject: a column
+with N = 0"); the report, lines 150-151 and 155-157.
+
+What: `pilot_arms` keeps the arm in the list, but a build's treatment
+columns come from the data: `gen.gold.resolve_groupings` makes one group
+per value found in the analysis set (gold.py:247-261) and
+`order_values` only orders those values by the arms (gold.py:134-153).
+An arm no subject is in gets no column; no test builds one. ADR-030
+decision 5's fourth bullet ("A build takes the treatment columns, their
+order and their headers from `arms` ...: a planned arm without subjects
+is a column with N = 0") is not done in this part, and neither the
+report nor std.md's list for catalog-4d says where it goes (BACKLOG
+i42.planned-arms is the catalog's definition; i43.arm-map is the CSR
+comparison only). Fix: word the three texts as what holds ("kept among
+the planned arms; a column with N = 0 once the build takes its columns
+from the record"), and name the build's part (columns, order and headers
+from `design.arms`; issue #42, item 5) in std.md's list for catalog-4d
+or a BACKLOG record. Or build it here with a test.
+
+### F3 (should fix; ADR-030 decision 4): the conflict half of the asks has no record
+
+What: ADR-030 decision 4 ends "Generated kits plant no conflict yet; a
+conflict tier of the generator is a record of standard/BACKLOG.yaml".
+There is no such record (`grep -n -i conflict standard/BACKLOG.yaml`:
+only i24's schema point and i34.reader-asks' reason). PLAN.md 9.1 now
+counts the decisions "on which two documents disagree" among those to
+ask, but `score.reading` takes the gold asks by the status `asked` only
+(reading.py:349), and a gold `conflict` has no class (`class_of`
+returns None), so it is not scored and an ask about it counts against
+the precision of asks. Nothing today reaches this (no kit plants a
+conflict; the pilot's 22 `conflict` records feed no reading score), so
+it is a deferral, but an unrecorded one; std.md's list for catalog-4d
+names no conflict. Also, PLAN.md 9.1's new row says a value given "for
+such a decision" without the ask is "counted apart as a guessed
+ambiguous reading", which reads as all three kinds; the code counts
+apart the ambiguous wording only (silence was a value error already, a
+conflict is not scored). Fix: the BACKLOG record the ADR names (the
+generator's conflict tier, with what gold a conflict carries and how
+the scorer counts its ask), a line for it in std.md's list, and one
+sentence in the report on which decisions `guessed` counts.
+
+### F4 (should fix; a point for the base session): the oracle's text says what the oracle does from version 4, and PLAN.md 11.3 says otherwise
+
+Where: src/specfirst/harness/oracle.py:31-34; PLAN.md 11.3 ("The
+oracle answers only decisions that have no house default and are not
+stated in the documents"); the `rule` of every generated kit's
+gold/oracle.yaml (gen/documents.py:405-407, the same words).
+
+What: the oracle answers what the kit's oracle file lists, and before
+catalog-4d that is silence only. The new text tells a reader the person
+answers a wording with more than one known reading and a disagreement,
+which no kit's oracle does yet; a reader who asks about a disagreement
+on a kit of today gets "No answer." and that sentence. The module
+docstring says "from version 4 ... the generator plants these from
+catalog-4d", the reader's text does not. ADR-030 decision 4 does name
+"of the oracle, which answers these asks", but decision 8 amends PLAN.md
+sections 7.6, 8, 9.1 and 9.3, not 11.3. Nothing kept binds or replays
+the text (above), so this is about the contract, not a broken run. Fix:
+either keep the old text until catalog-4d, when the oracle files list
+such answers and the generator's `rule` changes with the kits, or keep
+it and have the base session take PLAN.md 11.3 into ADR-030's
+amendments (the owner's text).
+
+### F5 (should fix; R5): conditions no test can fail
+
+- `asks_about_a_statement`'s filter of the house and `answers`
+  (`NOT_STUDY`): the only gold `asked` records of the tests are
+  a.threshold (cites sap) and a.cut (cites nothing), so a plant that
+  counts any citation (`True for c in _citations(record)`) keeps every
+  test green. The probe shows the filter works today. Fix: one gold
+  asked record citing `answers` and one citing `house` in
+  test_reading_asks.py, each not ambiguous.
+- `guessed` needs a value (`(ours or {}).get("value") is not None`,
+  reading.py:325-326): no test gives the ambiguous decision a record
+  without a value, so dropping the condition fails nothing (the probe:
+  such a record is not guessed today). Fix: one such record.
+- The callers: `rebuild.study`, `pilot_matrix` and `own_matrix` pass the
+  pilot's design, and on the pilot both paths give the same arms (that
+  is the point), so a plant that drops the design in any caller fails no
+  test. Fix: one test that hands `rebuild.study` (or `pilot_matrix`
+  through `pilot_design`) a record whose arms differ from the data, for
+  example by monkeypatching `kits.load_kit` as the gate tests do, and
+  asserts the study's arms; or say in the report that the wiring is
+  held by reading only.
+- The consistency is tested one way each: parallel with
+  `design.crossover: true` and three arms with `design.multiple_arms:
+  false` are refused by tests; crossover with `design.crossover: false`
+  and one arm with `design.multiple_arms: true` are refused by the code
+  (probe) and by no test, so a one-way plant passes. Fix: the two cases
+  in the parametrized test.
+
+### F6 (should fix; BACKLOG): i42.kit-design still waits for catalog-4c
+
+Where: standard/BACKLOG.yaml:414-416, `status: waits, for: catalog-4c
+(ADR-030)`. This part makes the record, the pilot's record, the check
+that warns and the gate check; what remains is the generator's record
+(catalog-4d). Fix: move the record on (done for what this part made, or
+`waits, for: catalog-4d` naming the generator's record), as
+i34.reader-asks was moved.
+
+### F7 (note; question 4): a record whose model and arms disagree is taken
+
+The probes: `model: single_group` with two planned arms, and
+`single_group` with `design.multiple_arms: true`, are accepted;
+`sequential_cohorts` with `design.ascending_dose_cohorts: false`, and
+`parallel` with it true, are accepted. ADR-030 names no such refusal,
+so this is no defect of the ADR's reading, but a single-group design
+with two planned arms states two things that cannot both hold, and the
+code already holds the model to `design.crossover`. Cheap: refuse
+single_group with more than one planned arm or with
+`design.multiple_arms: true`, a test each; the cohorts can wait for the
+catalog's definition to settle (SME point).
+
+### F8 (note): the check of the period compares dates as text
+
+`_after_period` keeps the first ten characters of SEENDTC and EXSTDTC
+and compares strings (kitdesign.py:148-149, 239-242). An SE end of month
+precision, which SDTM allows, makes every exposure of that month late:
+the probe with SEENDTC "2020-02" and EXSTDTC "2020-02-10" gives
+`after_period` for its subject. Every SEENDTC of the pilot is a full
+date (752 of 752), so no finding on the pilot is wrong. Fix before the
+generator's kits run the check (catalog-4d): skip an end that is not a
+full date, or compare by the precision both have.
+
+### F9 (note): an ambiguous reading is flagged whatever gold's class
+
+`asks_about_a_statement` reads the status and the citations only. Gold
+`asked` with the scoring `rule_choice` (a gold quirk) or `excluded` that
+cites a document is counted as an ambiguous reading and, given a value,
+listed as guessed, while its value is not scored (the probe: class
+gold_quirk, guessed True, value None). Not reached today (the pilot's
+asked records are rule choices and cite nothing), but catalog-4d gives
+the pilot's records their review and may cite the SAP on them. Fix:
+count it for the scored classes only (`gold_class in SCORED`), or say
+why a quirk counts.
+
+### F10 (note): the stage-T paragraph names the label, not where it stands
+
+A reader can follow the rule, but TASK.md does not say where a flag's
+label is: on the delivered Parquet it is the field metadata
+`yamaa:label` (the pilot's ADSL above). One clause ("its label, in the
+Parquet file's field metadata") would leave nothing to find out. The
+stage-T text is bound by no kept run, so it can change now.
+
+### F11 (note): the anchor of a design citation is held by no script
+
+The gate check finds each quote anywhere in its document
+(`Quotes.found`); the anchors "4" and "1.2" are held by nothing, so a
+record citing sap#7 with the same quote passes. I checked both anchors
+by hand (above). A sentence in the report or the kit.yaml comment that
+the anchor is checked by a person would say what the check does.
+
+### F12 (note; the report and the state): what is still missing
+
+The report is a draft, as it says. Missing, against
+docs/reports/catalog-4b.md: the list of commits; "The acceptance
+points"; "What it does not do", which would gather the deferrals now
+spread through the text (the reader's rules with the remake, the
+generator's record, the tier `ask`, the pilot's crossover and cohort
+features, i43.arm-map, #38 item 4 under option A, and F2's and F3's
+items); a section on the merge of main `f4086c6` (the conflict and which
+gates run again, as lesson 220 asks); "The gate" with the gates on
+clean clones; make test and make lint; "The review". std.md names the
+commits up to `63b5eb5` and says "in progress" (`7ffe0bc` and `f3ea112`
+are not named). The five held tests and the skill text of the reader's
+rules lie in the session's scratch folder, which a cleanup can clear; a
+side branch or a WIP commit there would keep them. The deferrals the
+report and std.md do name are honest and match the relayed decisions.
+
+## Signature
+
+Signed on conditions, by a fresh context, for `15f6761`, `d083d6c`,
+`f2d0f99`, `63b5eb5`, `7ffe0bc` and `f3ea112` against `f4086c6`.
+
+The scoring of asks does what ADR-030 decision 4 says and changes no
+score of version 3; no gold of today trips it. The oracle's new text
+reaches nothing a kept run binds or replays, and the kept runs are held.
+The stage-T paragraph stands at stage T only. `kitdesign.parse` refuses
+what the ADR and the relayed decisions rule out, `check` warns and
+changes nothing, and on the pilot its one finding, the titration, is
+right. The pilot's record quotes its SAP word for word at the right
+sections, its arms are DM's in the order of the SAP's doses, no hash
+binds its kit.yaml, and the pilot's separation sees the same arms. The
+gate is catalog-4b's with "stated design" in the right place. PLAN.md's
+two texts say what decision 8 says, and the merge kept both sides.
+
+Conditions:
+
+1. F1 to F6 fixed, or each deferred by name in the report and std.md
+   (F4 as a point for the base session).
+2. The report's missing sections (F12), with the gate catalog-4c on a
+   clean clone of the reviewed code, make test and make lint, command
+   and output; and the targeted tests of the fixes.
+
+F7 to F11 are notes; fix them where it is cheap.
