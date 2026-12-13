@@ -35,6 +35,7 @@ import shutil
 import tempfile
 from collections.abc import Callable
 from pathlib import Path
+from unittest import mock
 
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import house as houses
@@ -571,9 +572,13 @@ def canary_check(root: Path, out: Out) -> bool:
         + ("no canary" if not own.find(line) else f"{len(own.find(line))} canaries"))
     typed = [{**written[0], "statement": (store / "paragraphs.jsonl").read_text(
         encoding="ascii")[:300]}]
+    # Judged without the answer forms too, which hold what a correct answer writes of every
+    # value the catalog offers (review of read-3a, ninth pass).
+    with mock.patch.object(canary, "answer_forms", lambda *answers: []):
+        bare = runs.kit_canaries(root, folder, texts, "R", kit_sha, SEED)
     planted += [
-        _holds(out, "the same record judged without the reader's records (the case exists)",
-               [c.source for c in found.find(line)]),
+        _holds(out, "the same record judged without the reader's records and without the "
+               "answer forms (the case exists)", [c.source for c in bare.find(line)]),
         _holds(out, "a statement typed from the store", [c.source for c in runs.kit_canaries(
             root, folder, texts, "R", kit_sha, SEED, typed).find(typed[0]["statement"])]),
     ]
