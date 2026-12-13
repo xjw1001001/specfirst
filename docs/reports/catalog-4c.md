@@ -13,9 +13,11 @@ stage-T paragraph), `d083d6c` (the stated design, PLAN.md 8 and 9.1,
 BACKLOG), `f2d0f99` (the gate catalog-4c, the callers of `pilot_arms`,
 the state, lesson 221, the draft report), `63b5eb5` (the merge of main
 `f4086c6`, refcheck), `7ffe0bc` (the pilot's record), `f3ea112` (the
-facts of the kept dry run), then the fixes of the review's first pass
-and the report's last sections (section "The review"). What the part
-adds over main: `git diff --stat f4086c6 HEAD`.
+facts of the kept dry run), `a9755e8` (the review's first pass),
+`ace9ca7` (its fixes and the report's last sections, section "The
+review"), `51e676b` (the merge of main `27580f6`, read-3a; the lesson is
+224 from it), then the gates' records. What the part adds over main:
+`git diff --stat 27580f6 HEAD`.
 
 ## Acceptance
 
@@ -456,7 +458,35 @@ The fixes of the review's first pass:
     standard/BACKLOG.yaml: 185 records for 37 issues; 64 open, 19 accepted, 75 done, 27 waits
     backlog: 0 problems
 
-MAKE_TEST_PLACEHOLDER
+The whole unit suite and lint ran on a clean clone of `ace9ca7` (the
+fixes) as the checks "lint" and "unit tests" of the gate catalog-4c,
+standing in for `make test` and `make lint` as in catalog-4b (log
+docs/reports/catalog-4c.catalog-4c.ace9ca7.gate.log):
+
+    $ ruff check .
+    All checks passed!
+    $ pytest -m "not evidence" -q
+    3715 passed, 109 deselected in 2930.42s (0:48:50)
+
+A run of `make test` on the worktree at `7ffe0bc` counts for nothing:
+the plants of the pilot's record were editing the sources under it, so
+it was stopped at 31%, with no failure by then (`python -m
+specfirst.resources cancel catalog4c-test --holder`).
+
+On the merge `51e676b` (section "The merge of main 27580f6"), before the
+gates' reruns:
+
+    $ make lint
+    All checks passed!
+    $ make ascii
+    ASCII check: 2000 files checked, 0 with non-ASCII bytes
+    $ python -m specfirst.lessons --against origin/main
+    lessons: 224 rows, numbered 1 to 224, and none of the new ones is on origin/main
+    $ python -m specfirst.release check
+    release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+    $ python -c "specfirst.compile.gate.backlog_check(root, print)"
+    standard/BACKLOG.yaml: 191 records for 37 issues; 70 open, 19 accepted, 75 done, 27 waits
+    backlog: 0 problems
 
 ## What it does not do
 
@@ -498,6 +528,20 @@ conflict; in src/specfirst/kit.py, `Kit(...)` takes refcheck's
 (section "The pilot's record"). The kept dry run main brought
 (`a65aa76`, gen-3b) is the one section "The reader's rules wait for
 catalog-4d" checks.
+
+## The merge of main 27580f6
+
+`51e676b` merges main `27580f6` (read-3a's canary scan, K28 to K61 and
+`i40.canary-forms`, ADR-038; exam-1 and exam-2's last commits). One
+conflict, docs/lessons.md: main's rows 221 to 223 (read-3a) kept,
+catalog-4c's lesson renumbered 224. Git merged the rest without a
+conflict: in src/specfirst/gates.py main changed only the entry of
+read-3a, and in standard/BACKLOG.yaml it added its own records (191 now,
+0 problems). Main's code is in src/specfirst/harness/ (the canary scan,
+the keep, the runs, the API), src/specfirst/score/rounds.py and
+roundcheck.py, src/specfirst/exam/job.py and the schema of a round
+record; none of it is a file of catalog-4c. Which gates were run again
+on the merge is in section "The gate".
 
 ## The review
 

@@ -524,8 +524,11 @@ base session's word: no move of main by documents alone now).
   name)`), which no check passes yet (BACKLOG `i43.arm-map`). Report:
   docs/reports/catalog-4c.md; review: docs/reports/catalog-4c.review.md.
   On track/catalog4: `15f6761`, `d083d6c`, `f2d0f99`, the merge of main
-  `63b5eb5` (f4086c6), `7ffe0bc`, `f3ea112`, then the fixes of the
-  review's first pass.
+  `63b5eb5` (f4086c6), `7ffe0bc`, `f3ea112`, `a9755e8` (review, first
+  pass: signed on conditions), `ace9ca7` (its fixes), the merge of main
+  `51e676b` (27580f6, read-3a; the lesson is 224). Gates on clean clones:
+  the seven on `ace9ca7`, catalog-4c, read-2a and read-2b again on
+  `51e676b` (report, section "The gate").
 - For catalog-4d, from catalog-4c:
   - the reader's rules (core-reader sections 4 and 5; TASK.md's sentence
     on when to ask, `harness.task`, to the same three cases), with read-2a's
