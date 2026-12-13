@@ -308,10 +308,16 @@ citations:
 binds: ["adam:ADAE.TRTEMFL"]    # filled by the compiler; also layout:<unit>/<part>
 identifiable: separated         # filled by the machine, never by the agent
 separation: separated           # filled by the machine: the class of ADR-019 (4.7)
+review:                         # version 2 only: the value's review for this study
+  state: confirmed              # proposed | confirmed | rejected; none: proposed
+  by: study-statistician        # a role of the catalog, never a person's name
+  point: SME-35                 # optional: the point of the review list
 ```
 
-This is version 1 of the record (standard/schemas/decision-record.v1.schema.json,
-ADR-024), the record of `catalog@3`; standard/versions.yaml names the
+This is version 2 of the record (standard/schemas/decision-record.v2.schema.json,
+ADR-029), the record of `catalog@4`; version 1
+(standard/schemas/decision-record.v1.schema.json, ADR-024), the record of
+`catalog@3`, is the same without `review`. standard/versions.yaml names the
 record schema of each catalog version. Version 0, with one field `class` in
 place of `source` and `scoring`, stays for the records of `catalog@1` and
 `catalog@2`. Status and source are tied: `default` comes from
@@ -324,7 +330,12 @@ the `evidence` of the reference. `evidence` points into the reference (the
 CSR, the reference ADaM); it is never a reader's input, so it is not a
 citation. An optional `scope` (parameters or an output) is reserved, and
 no version compiles it yet. The record check holds `statement` equal to
-the rendering of `value`.
+the rendering of `value`. In version 2 a record without `review` is
+proposed: nobody in the role that decides has accepted the value for this
+study. A reader never writes the field; a person of the role confirms or
+rejects the value, a rejected record is never compiled, and each change is
+a line of `decisions.log.jsonl` (section 7.6). The roles are listed in
+`catalog.yaml`.
 
 ### 4.4 Standard form
 
@@ -338,6 +349,12 @@ is the list of statements for its decisions, grouped by unit.
 - It is unambiguous: a parser maps any standard-form statement back to its
   decision without a model. Decisions to statements to decisions is an exact
   round trip.
+
+From `catalog@4` an entry may list wording that documents use with two or
+more known readings (ADR-029). For each such wording the standard form has
+one sentence without slots that says the study is asked which reading
+holds; the parser maps it back to the entry and the wording, and the answer
+is a person's.
 
 ### 4.5 Decision classes
 
@@ -403,6 +420,7 @@ the CSR tables. P2 compares our build with each one. A difference is kept in
 | `rule_choice` | The reference follows another alternative of a decision than our gold does. | A build with that alternative, in which the cells equal the reference (E25, E26). |
 | `reference_error` | The reference contradicts its own data or documents. | The contradiction, shown from public sources (E3). |
 | `data_difference` | The public data are not the data behind the reference. No alternative of any decision gives the value. | Record-level evidence, and the owner's approval. |
+| `method_not_in_registry` | The reference is made by a method, or a release of one, that the registry has no option for. | The method run on the reference's own printed counts gives our value and not the reference's under every option of the registry, and our counts equal the printed ones. |
 
 - A difference with no class blocks the gate.
 - Two references can follow different rules. In E26 the CSR counts two
@@ -415,8 +433,19 @@ the CSR tables. P2 compares our build with each one. A difference is kept in
 - When gold reproduces a rule of the reference that no source supports,
   that decision has the class `gold_quirk` (section 4.5).
 - Elements behind a `data_difference` are `no_gold` for scoring.
+- Elements behind a `method_not_in_registry` are `no_gold` for scoring
+  and are counted apart.
 - Before blaming a method, test it on the reference's own printed counts
   (E26, E27).
+- A text of an output (a title, a column label, a population line, a
+  footnote) that differs from the reference only by an entry of the
+  catalogue of accepted differences (`standard/accepted@<n>/`) is no
+  difference: the check names the entry and counts by entry. Another
+  arm, dose, N or number, another analysis set or method the
+  catalogue's vocabularies name, and a negation more or less, are never
+  accepted. A word the vocabularies do not name is not read: the
+  catalogue says so, and a wording it lacks is added in a new version of
+  it.
 
 ## 5. Decision catalog: the unit of standardization
 
@@ -442,6 +471,7 @@ alternatives:
     statement: "Baseline is the mean of all values before the first dose."
 house_default: last_before_first_dose          # null: ask a person when the documents are silent
 # From catalog@2 the line above is a field of the house's defaults.yaml, not of the entry (ADR-020)
+# From catalog@4 an entry may list `ambiguous` wording: its readings, their sources, the sentence that asks (ADR-029)
 compile: templates/adam/bds_baseline.yaml.j2   # one yamaa fragment per alternative
 phrasings: phrasings/bds_baseline.yaml         # natural variants the generator may use
 reading: knowledge/bds_baseline.md             # where documents state it, synonyms, traps
@@ -467,11 +497,16 @@ sources:
 4. Silence. When the documents do not state a decision, use the house
    default and cite the house standard. If the entry has no default, ask a
    person. Never guess. Asking too much and asking too little both cost
-   points.
+   points. A document that states a decision in a wording the entry lists
+   as ambiguous is not silent, so the house default does not apply: a
+   person is asked, unless something else in the documents settles the
+   reading (ADR-029).
 5. Every alternative has a public source, a set of phrasings and at least
    one probe that separates it from each sibling.
 6. `applies_when` is a predicate over design features (section 6.2). The
-   design decides which questions exist.
+   design decides which questions exist. A design feature is what the
+   design section of the protocol states, and a kit cites it there; it is
+   never derived from records (ADR-029, ADR-030).
 7. Output inclusion is a decision too: which table families a study needs
    and in which variants. The planned output list is the ARS
    `mainListOfContents`.
@@ -665,6 +700,13 @@ standard, some combinations of alternatives, and one design variation per
 archetype. The first-contact score of a new archetype is its score before
 any development on it. Record it before starting.
 
+A dev or test kit whose failure a person or the improver read beyond the
+aggregate scores is seen for that unit. `kits/seen.yaml` names it by its
+split and the SHA-256 of its seed; its number and ID stay beside its seed
+file. Later scores of that unit on it are reported as seen, not blind, and
+each score line of a unit says how many of its kits are seen. A row is
+never removed (ADR-041).
+
 ### 6.8 Limits
 
 Tier A is built for decision coverage, not clinical realism. Its outcome
@@ -776,6 +818,17 @@ and no model. Six views:
    with its trace.
 4. The Changes view shows which decision changed and what it reached. The
    change is appended to `decisions.log.jsonl` with the reason.
+5. A change of a review state (proposed, confirmed, rejected; ADR-029,
+   ADR-030) is a line of its own, of the kind `review`: the record, the state
+   before and after, the role that decides it, the time the person gives,
+   the reason and, where it has one, its point of the review list. It changes
+   no value and builds nothing. The review lines of a kit's records stand in
+   the committed file `gold/decisions/reviews.log.jsonl` beside them.
+   `specfirst compile`, `build`, `rebuild` and `edit` refuse a vector that
+   holds a rejected record, and one that holds a decision nobody confirmed
+   unless `--allow-proposed` is given; every grid such a decision reaches
+   then carries the last footnote "Unconfirmed decisions (N): ...", which no
+   comparison reads.
 
 The agent only edits the decision record. Compile, rebuild and diff are
 deterministic. A wrong edit shows up as a wrong statement before anything is
@@ -806,8 +859,18 @@ kits/<kit_id>/
     data/adam/  ard/  grid/  out/
     graph/            nodes and edges
     identifiability.json  probes.jsonl  oracle.yaml  exceptions.yaml
+    signoffs.jsonl  references.log.jsonl
   twin/               the hidden second dataset and its gold results
 ```
+
+A kit with a delivered reference (ADR-032) holds one record per reference
+output under `references` of kit.yaml: the source pin, the parser and the
+parsed grid, as hashes. `gold/signoffs.jsonl` (`build.signoffs`) holds who
+held a parsed grid against the source, by role; `gold/references.log.jsonl`
+(`build.reference_log`) holds each change of a record with its reason. Both
+are append-only. `standard.accepted` names the catalogue of accepted text
+differences (section 4.8), and `reference.produced_by` of an output the
+engine that made the reference, where the reference says it.
 
 `specfirst kit export --layout pilot7` projects a kit into Pilot 7's study
 folder layout (`data/`, `program/`, `spec/`, `tlf/`, `log/`) for upstream
@@ -847,6 +910,13 @@ builds them on the visible data and on the twin and compares the results.
   variables used but not printed, and conformance-only variables. The last
   layer is checked for compliance and credited to no one.
 - `gold_quirk` and `no_gold` elements never earn credit.
+- Where the records of gold carry a review (ADR-030), a printed cell that
+  only confirmed decisions reach by the graph is "confirmed only", any other
+  "unconfirmed": the build score gives the cells correct of all gold cells
+  and of each group, and names the unconfirmed decisions and provisional
+  house rules behind the second. The reach is static: it may call a cell
+  unconfirmed that a decision cannot change on these data, never the other
+  way.
 - A decision that is unseparated on the visible data is settled by the
   twin. If the twin cannot separate it either, compare decision values and
   report it apart.
@@ -929,7 +999,13 @@ and the hash of every unit in scope (by its content, the same across
 versions of the standard when the content is), of the core skill and of
 the machine. Two scores of a unit pair only when its hash, the core and
 machine hashes, the selection, the model, the arm, the stage, the
-condition and the reader are equal (ADR-031).
+condition and the reader are equal (ADR-031). The record also names where
+its answers came from: `fresh` (a model answered for the run), `replayed`
+(a kept run read again), `stored` (an answer from a cache of answers) or
+`none`, and every report line carries it. Only fresh runs measure a
+reader. A score compared or claimed between conditions is the mean and
+the range of three fresh runs or more of each kit and condition, and a
+single run's score says that it is one (ADR-038).
 
 The default adapter runs Claude Code non-interactively: `claude -p` with
 `--output-format json`, the model set to Opus 5.5 and tools limited with
@@ -976,13 +1052,26 @@ two kits.
 2. The improver agent reads the classified, attributed failures and edits a
    unit's reading notes or the core skill on a branch.
 3. Accept the change only if no dev score falls in any class and train
-   scores rise. The planted-defect suite must still pass.
+   scores rise, each read from three fresh runs or more per kit: a class
+   falls when the range of its fresh runs with the change lies wholly
+   below the range of the fresh runs of the notes before it, and train
+   scores rise when their range lies wholly above (ADR-038). The
+   planted-defect suite must still pass.
 4. Write the lesson in `docs/lessons.md` with the check that proves it.
 5. Repeat until dev scores stop moving. Freeze. Run the sealed exam once.
 
+Every paragraph and bullet of the reading notes records where it was
+learned, in `standard/provenance/catalog@<n>.yaml`, outside every version
+folder and every task folder: a public source, the catalog entry, or a
+kit by its split (a held-out kit by a hash only). A new item whose only
+evidence is a dev, test or sealed kit or a study of Tier B or C is
+refused: the generator plants the pattern in a train kit first, and the
+item cites that kit. Pruning is one way: an item with train or public
+evidence is removed only on train or public evidence (ADR-041).
+
 Leak checks before each exam: no kit IDs, subject IDs, seeds or literal gold
-values in skills or knowledge; a canary scan; and the sealed kits come from
-the frozen generator version.
+values in skills or knowledge; a canary scan; the provenance of the notes
+(ADR-041); and the sealed kits come from the frozen generator version.
 
 ## 12. Repository layout
 
@@ -1285,7 +1374,12 @@ files. The canary scan is clean.
 - The ask demo on two kits.
 
 Gate: the report gives scores by dimension, class and unit, and the cost
-per run. The canary scan is clean. Then N3.
+per run, each as the mean and the range of at least three fresh runs per
+kit and condition. It claims a difference between the two conditions only
+where their ranges do not overlap, counts the decisions that change
+between fresh runs by unit and class, and names on every line the
+provenance of the runs it reads (ADR-038). The canary scan is clean. Then
+N3.
 
 ### 13.7 After M1 (outline; plan in detail after D3)
 
@@ -1334,8 +1428,10 @@ Section 17 records what the review settled. These remain.
 
 1. Project name, and whether the repository becomes public. Decided at D1,
    after the owner has checked the employment terms.
-2. The acceptance rule of the training loop (M2). Proposed: no class may
-   fall on the dev kits.
+2. The acceptance rule of the training loop (M2). Answered by ADR-038: no
+   class may fall on the dev kits, where a fall is a range of fresh runs
+   wholly below the range of fresh runs of the notes before the change,
+   never one replayed number below another (section 11.4, step 3).
 3. The second house standard, and which Tier B studies follow kn189 and
    kn564 (M2).
 
@@ -1386,6 +1482,7 @@ Section 17 records what the review settled. These remain.
 | pharmaversesdtm | pharmaverse/pharmaversesdtm | 0357d9c44f22d2665db2c746fc7aa13b01be736b | Apache-2.0; CDISC pilot sets under CDISC terms | SDTM test data, the input of the reproduction kit pharmaverse-generic (real-6, ADR-042) |
 | pharmaverseadam | pharmaverse/pharmaverseadam | c7d3881173b01504286cf6784622420401ddaa41 | Apache-2.0 | ADaM test data made by the admiral templates, the reference of pharmaverse-generic (real-6) |
 | admiral | pharmaverse/admiral | 3d82115b59ffc8ed1b1e15a39f0a96021ec85f4a | Apache-2.0 | the ADaM templates the gold decisions of pharmaverse-generic cite, and admiral_adsl (real-6) |
+| PHMPT release, mRNA-1273-P201 | https://mdata0612.s3.us-east-2.amazonaws.com/mdocs/multiple/ | md-production-040125.zip (698950743 bytes, ETag 7a19867c785081d4fe530e5e9f444cb6-41) and md-production-050125.zip (835113192 bytes, ETag dad719eeeb532a16e5f71a466f5468d8-49); each member by SHA-256 in kits/mrna-1273-p201-d57/kit.yaml | no licence found: fetch, never redistribute (ADR-043) | SDTM, ADaM and programs of the reproduction kit mrna-1273-p201-d57 (phmpt-1) |
 
 base-0 confirms every license again and records it in
 `third_party/SOURCES.md`.

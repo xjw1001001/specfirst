@@ -26,10 +26,12 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from fractions import Fraction
 from pathlib import Path
 from urllib.parse import quote
 
 from specfirst import schemas
+from specfirst.compile import unconfirmed
 from specfirst.machine import ars, methods, results
 from specfirst.machine import layout as layouts
 
@@ -355,12 +357,26 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
 
     def kept(block: layouts.Block, nested: bool, values: dict[str, results.Group]) -> bool:
         """A row of the last level is shown when it meets the threshold in one column of a
-        group (std-2c)."""
+        group (std-2c); with a pooled threshold, when the part's counts summed over the
+        columns of the groups are at least that percentage of the subjects of those columns
+        (catalog-4). The pooled comparison is exact: counts are whole numbers and the
+        threshold is read as the decimal number it is written as."""
         if block.threshold is None:
             return True
-        return any(result(block, block.threshold.part, nested, group, values)
-                   >= block.threshold.at_least
-                   for _, group, _ in columns if group[0] not in (EXTRA, layouts.TOTAL))
+        groups = [group for _, group, _ in columns if group[0] not in (EXTRA, layouts.TOTAL)]
+        if block.threshold.pooled is None:
+            return any(result(block, block.threshold.part, nested, group, values)
+                       >= block.threshold.at_least for group in groups)
+        name, operation = block.threshold.pooled
+        have = subjects = Fraction(0)
+        for group in groups:
+            have += Fraction(repr(float(
+                result(block, block.threshold.part, nested, group, values))))
+            analysis, placed_groups = placed(name, group)
+            found = (rows or {}).get(ard_id(event, analysis, operation, placed_groups))
+            value = found.get("raw_value") if found else None
+            subjects += Fraction(repr(float(value))) if isinstance(value, int | float) else 0
+        return subjects > 0 and 100 * have >= Fraction(repr(block.threshold.at_least)) * subjects
 
     def terms(block: layouts.Block) -> list[PlannedRow]:
         """One row per value of a data-driven row grouping, each followed by the rows of the
@@ -789,8 +805,9 @@ def compare_reference(event: ars.Event, layout: layouts.Layout, grid: dict, rows
     if len(by_id) != len(planned.rows):
         found.problems.append(f"the grid has {len(by_id)} rows, the layout gives "
                               f"{len(planned.rows)}")
-    if (grid.get("titles"), grid.get("footnotes")) != (list(planned.titles),
-                                                       list(planned.footnotes)):
+    # The stamp of unconfirmed decisions is the build's, not the layout's (ADR-030).
+    if (grid.get("titles"), unconfirmed.without_stamp(grid.get("footnotes"))) != (
+            list(planned.titles), list(planned.footnotes)):
         found.problems.append("the titles or the footnotes of the grid are not those of the "
                               "layout")
     shown: set[str] = set()

@@ -13,7 +13,8 @@ point here is a clinical, statistical or standards question. What stays
 with the owner is listed at the end. Added since: SME-32 (2026-11-23),
 SME-33 and SME-34 (2026-11-27), SME-35 to SME-42 (2026-12-04), SME-43 to
 SME-53 (2026-12-06), SME-54 to SME-74 (2026-12-07), SME-75 to SME-78
-(2026-12-08), SME-79 to SME-85, SME-91 and SME-92 (2026-12-09, -0500);
+(2026-12-08), SME-79 to SME-85, SME-91 and SME-92 (2026-12-09,
+-0500), SME-86 to SME-90 (2026-12-11, -0500);
 SME-26's recommendation (the owner's answer of 2026-11-23) was recorded
 here on 2026-11-27 and is still pending SME review. Checked against
 `main` at `8cdb852` (gen-2b and real-3 merged) on 2026-12-04, and again
@@ -34,19 +35,23 @@ base session adds it here. A fresh-context review checked every point
 against its sources (docs/reports/sme-review.review.md). Each point names
 its source: check the source before acting on a point.
 
-87 points: track real 33 (SME-01 to SME-26, SME-33, SME-57 to SME-59,
-SME-76 to SME-78), read 5 (SME-27, SME-54 to SME-56, SME-75), gen 6
-(SME-28, SME-29, SME-32, SME-34, SME-91 and SME-92), std 36 (SME-30,
-SME-31, SME-35 to SME-53 and SME-60 to SME-74), methods 6 (SME-79 to
-SME-84), rounds 1 (SME-85). SME-86 to SME-90 are held for track phmpt
-and come into the list once it sends its points to the base session.
-SME-54 to SME-85, SME-91 and SME-92 come from branches not yet on `main`
-(track/score, track/real, track/catalog4, track/rounds, track/gen3),
-except SME-75 (track/read, on `main` since `bad3089`), SME-76 to SME-78
-(track/pvkit, on `main` since `37d4aeb`) and SME-79 to SME-84
-(track/methods, on `main` since `8ee14f0`, a squash of track/methods at
-`b1f9dc8`): each section says which, and at which commit the point was
-checked.
+92 points: track real 38 (SME-01 to SME-26, SME-33, SME-57 to SME-59,
+SME-76 to SME-78, SME-86 to SME-90), read 5 (SME-27, SME-54 to SME-56,
+SME-75), gen 6 (SME-28, SME-29, SME-32, SME-34, SME-91 and SME-92), std
+36 (SME-30, SME-31, SME-35 to SME-53 and SME-60 to SME-74), methods 6
+(SME-79 to SME-84), rounds 1 (SME-85). SME-93 to SME-99 are held for
+gen-rest, and real4's start at SME-100; they come into the list once
+each track sends its points to the base session. SME-54 to SME-92 come
+from branches not yet on `main` (track/real, track/rounds, track/gen3),
+except SME-54 to SME-56 (track/score, on `main` since `377713d`),
+SME-57 to SME-59 (track/real, on `main` with the merge of track/real after
+`2327578`), SME-60 to SME-74 (track/catalog4, on `main` since `a9f80b1`),
+SME-75 (track/read, on `main` since `bad3089`), SME-76 to SME-78
+(track/pvkit, on `main` since `37d4aeb`), SME-79 to SME-84 (track/methods,
+on `main` since `8ee14f0`, a squash of track/methods at `b1f9dc8`) and
+SME-86 to SME-90 (track/phmpt, on `main` with the merge of track/phmpt
+after `7d66c71`): each section says which, and at which commit the point
+was checked.
 
 Each point gives the question, where it is decided, the options, the
 recommended option with its public source, the current state, and whether
@@ -639,14 +644,14 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
   E3, sections 11.1 and 14; the method registry's entries and SAS/STAT,
   the FREQ procedure (the CMH statistics); the pilot's Define-XML (EFFFL)
   and statistical analysis plan (LOCF, multiplicity).
-- Current state: follows A in accepted@1 on track/real (not yet on
-  `main`), frozen when it merges; a change is accepted@2. Planned before
-  the freeze, approved on 2026-12-07 through the base session, and not
-  committed at `52548be`: more method terms (among them t-test,
-  Wilcoxon, log-rank, Kaplan-Meier, Cox, Holm), the set "treated", dose
-  levels, negation words, and a sentence of PLAN.md section 4.8 that a
-  word the vocabularies do not name is not read. This point is brought up
-  to date when they are committed.
+- Current state: follows A in accepted@1, frozen (git tree `fc348fae`),
+  on `main` with the merge of track/real after `2327578`; a change is
+  accepted@2. What was planned before the freeze (approved on 2026-12-07
+  through the base session) is in it: 9 analysis sets (A's 8 and
+  "treated"), 53 methods and terms of use (A's 18 among them; also
+  t-test, Wilcoxon, log-rank, Kaplan-Meier, Cox, Holm and others), 4
+  dose levels, 10 negation words, and the sentence of PLAN.md section 4.8
+  that a word the vocabularies do not name is not read.
 - Numbers: no number of any output. On the pilot it decides 16 text
   verdicts: 5 population lines and 10 footnotes accepted, and the one
   footnote that differs by its method (SME-58). An SME should look for
@@ -668,8 +673,8 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
   decimals, so the CSR's numbers are those of row mean scores and its
   footnote says otherwise. Sources: PLAN.md section 4.8
   (`reference_error`); SAS/STAT, PROC FREQ, the CMH statistics.
-- Current state: follows A on track/real (not yet on `main`): one entry
-  in the section `texts`.
+- Current state: follows A on `main` with the merge of track/real after
+  `2327578`: one entry in the section `texts`.
 - Numbers: none changes. One footnote, which binds 3 p-values; they are
   compared as before.
 - Take with the owner's answer 2 of ADR-015 (below, "Answered by the
@@ -693,9 +698,9 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
   Sources: the CSR's own footnotes of Tables 14-3.01, 14-3.03, 14-3.05 and
   14-3.11 (CDISC pilot, public); ICH E3, section 11.4.2, for what a table
   states of its method (named by this list, not by ADR-032).
-- Current state: follows A on track/real (not yet on `main`): 3 footnote
-  texts of the event; 7 footnote places on 4 outputs change their
-  wording.
+- Current state: follows A on `main` with the merge of track/real after
+  `2327578`: 3 footnote texts of the event; 7 footnote places on 4
+  outputs change their wording.
 - Numbers: none. An SME should judge whether a delivered table would be
   expected to carry any of the left-out facts in its footnotes.
 
@@ -816,6 +821,157 @@ are on `main` since `37d4aeb`.
   2449, 2079 of 2079). An SME should judge whether an end-of-treatment
   record should read the treatment end date.
 
+### The kit mrna-1273-p201-d57 (phmpt-1, ADR-047)
+
+Checked at `1fa0db4` of track/phmpt (public); on `main` with the merge
+of track/phmpt after `7d66c71`, the track's last merge of main. The gate
+phmpt-1 passed on a clean clone of `d5973e9`, and the review signed
+passes 1 to 2d (docs/reports/phmpt-1.review.md). The counts come from
+the gate's run on the clean clone of `4bff4f2` (docs/reports/phmpt-1.md
+at `1fa0db4`, section "Numbers for SME-86 to SME-90", each with the
+command that printed it).
+
+SME-86 to SME-90 are choices of phmpt-1 per recommendation, pending SME
+review (points P1 to P5 of phmpt-1; ADR-047, decision 8). They are
+choices of the kit kits/mrna-1273-p201-d57 (tier D, PLAN.md 6.1: never a
+reading input) where a rule of the sponsor's programs is no alternative
+of `catalog@3`. The programs are public documents the kit names in
+kit.yaml (documents of kind `sponsor`), cited by file and line; the gold
+quotes names only (ADR-047, decision 6). The missing alternative is a
+record `ph.<slug>` of standard/BACKLOG.yaml. The counts are on the rows
+both sides hold (ADSL 600, ADAE 301, ADVS by USUBJID, PARAMCD and VSSEQ,
+38439), except SME-88's groups, which take every record of ours with an
+analysis visit and a value; they name no subject. A path gold/... below
+is in the kit's folder; "ADVS entry n" is the n-th entry of ADVS in
+gold/exceptions.yaml, counted from 0.
+
+#### SME-86 `bds.timepoint.handling`: one baseline by parameter
+
+- Question: Where vital signs are taken at time points of a dosing day
+  (PRE-DOSE, POST-DOSE), is baseline one record by parameter, whatever the
+  time point, or one by parameter and time point?
+- Where: ADR-047, decision 8; gold/decisions/p201.jsonl, record
+  `bds.timepoint.handling`; gold/exceptions.yaml, ADVS entries 7, 14, 15
+  and 16; standard/BACKLOG.yaml, `ph.bds-baseline-across-timepoints`.
+- Options: A, `per_timepoint`: a baseline, analysis records and an
+  end-of-treatment record for each time point. B, `one_per_visit`: one
+  time point per visit; data with records of two time points of one
+  parameter in one visit are refused, so the build fails on this data.
+  C, not in the catalog, as the program: one baseline by parameter, the
+  last record on or before the first dose (on the dose's date only
+  PRE-DOSE), and the analysis records by time point.
+- Recommended: A, per recommendation, pending SME review (phmpt): the one
+  alternative that builds here. Source: 3819306-3819316-a20.txt
+  L269-L301 (ABLFL and BASE), L343-L349 (CHG), L366-L379 (ANL01FL).
+- Current state: follows A (`main`, phmpt-1); C is the backlog record
+  `ph.bds-baseline-across-timepoints`.
+- Numbers: the program flags 4800 baselines: 4193 records of Visit 1 Day
+  1 at PRE-DOSE and 607 of Screening. Ours flags the same 4193 for the
+  time point PRE-DOSE and 4800 for the records of no time point (4755 of
+  Screening, 45 of Screening Unscheduled 1), 4193 of which the program
+  does not flag. 8288 records (8281 POST-DOSE, 7 PRE-DOSE) have no BASE
+  and no CHG in ours and have them in the program's; on the records of
+  no time point our BASE differs on 16395, our CHG on 13241. An SME
+  should judge whether a baseline across time points deserves its own
+  alternative.
+
+#### SME-87 `bds.window.table`: unscheduled records by windows of the study day
+
+- Question: Does a record of an unscheduled visit get an analysis visit,
+  by a window of the study day, or none?
+- Where: ADR-047, decision 8; gold/decisions/p201.jsonl, records
+  `bds.window.table` and `bds.unscheduled.use`; gold/exceptions.yaml,
+  ADVS entries 9, 10 and 22; standard/BACKLOG.yaml,
+  `ph.bds-unscheduled-windows`.
+- Options: A, `nominal_visit`: the analysis visit is the visit's name;
+  an unscheduled record gets none (with `bds.unscheduled.use`
+  `compete`, it may still be a baseline). B, `protocol_windows`, or C,
+  `midpoint_windows`: every post-baseline record by windows of the study
+  day, the scheduled ones too. D, not in the catalog, as the program: a
+  scheduled record by its visit's name, an unscheduled one by windows of
+  the study day, with AWRANGE, AWTARGET and AWTDIFF.
+- Recommended: A, per recommendation, pending SME review (phmpt): it
+  follows the program for every scheduled record, which B and C do not.
+  Source: 3819306-3819316-a20.txt L65-L90 and L307-L363.
+- Current state: follows A (`main`, phmpt-1); D is the backlog record
+  `ph.bds-unscheduled-windows`.
+- Numbers: of the 159 unscheduled records both sides hold, the program
+  gives 109 an analysis visit and 60 ANL01FL Y; ours gives none of the
+  109 an analysis visit or ANL01FL. Ours gives an analysis visit or
+  ANL01FL to 45 unscheduled records, as many as its baselines of
+  Screening Unscheduled 1 (SME-86).
+
+#### SME-88 `bds.window.tiebreak`: a scheduled record first, then the earliest
+
+- Question: When two records fall in one analysis visit and time point,
+  which one is analysed?
+- Where: ADR-047, decision 8; gold/decisions/p201.jsonl, record
+  `bds.window.tiebreak` (the house's default, not scored);
+  standard/BACKLOG.yaml, `ph.bds-scheduled-then-earliest`.
+- Options: A, `last_record`, the house's default. B,
+  `closest_then_earlier`, or C, `closest_then_later`: by the distance to
+  the window's target day. D, not in the catalog, as the program: a
+  scheduled record first, then the earliest.
+- Recommended: A, the house's default, not scored: no alternative states
+  the program's rule. Source: 3819306-3819316-a20.txt L366-L379.
+- Current state: follows A (`main`, phmpt-1); D is the backlog record
+  `ph.bds-scheduled-then-earliest`, which no entry cites.
+- Numbers: none on this data: of our 38280 groups of a subject,
+  parameter, analysis visit and time point with a value, none holds two
+  records. An SME should judge whether D deserves an alternative for when
+  unscheduled records get windows (SME-87).
+
+#### SME-89 `trt.end.source`: the end of treatment from DM.RFXENDTC
+
+- Question: Is the date of the last dose read from DM.RFXENDTC or from
+  the exposure records?
+- Where: ADR-047, decision 8; gold/decisions/p201.jsonl, record
+  `trt.end.source` (the house's default, not scored);
+  standard/BACKLOG.yaml, `ph.trt-end-rfxendtc`.
+- Options: A, `last_ex_end_date`, the house's default: the latest end
+  date of an exposure record with a dose. B to E, the catalog's other
+  alternatives from EX or DS (`last_ex_start_date`,
+  `ds_date_when_ex_missing`, `last_ex_record_end`,
+  `last_ex_record_end_else_disposition`). F, not in the catalog, as the
+  program: DM.RFXENDTC.
+- Recommended: A, the house's default, not scored: no alternative reads
+  RFXENDTC. Source: 3819344-3819357-ad.txt L355-L358 and L375.
+- Current state: follows A (`main`, phmpt-1); F is the backlog record
+  `ph.trt-end-rfxendtc`.
+- Numbers: none on this data: for each of the 600 subjects of both sides
+  our TRTEDT and the program's TR01EDT are the date of DM.RFXENDTC. The
+  variables differ by name only (TR01EDT, TR01EDTM and TRTEDTM not built;
+  our TRTEDT not in the reference).
+
+#### SME-90 TRTA before the first dose: missing, or TRT01A
+
+- Question: Is the actual treatment (TRTA) of a record before the first
+  dose missing, or the subject's TRT01A?
+- Where: ADR-047, decision 8; gold/exceptions.yaml, ADAE entry 1 and
+  ADVS entries 4 and 5; standard/BACKLOG.yaml, `ph.trta-by-dose`. No
+  decision of catalog@3 holds it: the house writes TRT01A on every
+  record.
+- Options: A, TRT01A on every record (the house's rule). B, not in the
+  catalog, as the program: the treatment of the dose MDOSREF names; in
+  ADAE the dose AEREFID names (the dose an event is recorded against),
+  missing where it names none, and in ADVS the dose a record follows,
+  missing before the first.
+- Recommended: none taken; the house's rule stands, the gap is recorded.
+  Source: 3819489-3819494-mad.txt L143-L263 (the macro trta, which takes
+  MDOSREF where a dataset has one, L196-L219); ADAE's MDOSREF from
+  AEREFID, 3819222-3819230-a20.txt L171-L173, and its call, L336; ADVS's
+  MDOSREF by time, 3819306-3819316-a20.txt L190-L202, and its call, L441.
+  (Option B corrected at `d5973e9` of track/phmpt, after phmpt-1's
+  review, pass 1, F1: it said the dose a record follows for ADAE too.)
+- Current state: follows A (`main`, phmpt-1); B is the backlog record
+  `ph.trta-by-dose`.
+- Numbers: TRTA is missing in the program's ADVS on 9038 records, 4800 of
+  Screening, 45 of Screening Unscheduled 1 and 4193 of Visit 1 Day 1 at
+  PRE-DOSE, and in its ADAE on the 2 events that start before the dose on
+  day 1, the 2 whose AEREFID names no dose; ours holds TRT01A on all of
+  them. An SME should judge whether the catalog needs a decision for
+  TRTA by dose.
+
 ## Track read
 
 #### SME-27 The crosswalk of the pilot's AE summary rows
@@ -853,7 +1009,7 @@ are on `main` since `37d4aeb`.
   outside source states the five axes: issue #38 is this project's own
   request, and CDISC ARS v1 has outputs and `mainListOfContents`, not
   these axes.
-- Current state: follows A on track/score (not yet on `main`).
+- Current state: follows A on `main` since `377713d` (track/score).
 - Numbers: none: the names of outputs, no result.
 
 #### SME-55 The family and variant of each of the pilot's 10 outputs
@@ -875,7 +1031,7 @@ are on `main` since `37d4aeb`.
 - Recommended: A, per recommendation, pending SME review (read-1b).
   Sources: CDISC ARS v1 example (Out14-3-3-1a, Out14-3-3-1b); ICH E3,
   section 14.
-- Current state: follows A on track/score (not yet on `main`).
+- Current state: follows A on `main` since `377713d` (track/score).
 - Numbers: the planning score counts outputs by these IDs; no cell.
 
 #### SME-56 A row with another label and the same cells is the same row
@@ -897,7 +1053,7 @@ are on `main` since `37d4aeb`.
 - Recommended: A, per recommendation, pending SME review (read-1c). No
   outside source states the rule: issue #50, item 3, is this project's
   own request.
-- Current state: follows A on track/score (not yet on `main`). Columns
+- Current state: follows A on `main` since `377713d` (track/score). Columns
   still pair by header only; a second pass for columns is a follow-up of
   ADR-033.
 - Numbers: the cells counted right for a candidate whose row label is
@@ -1679,16 +1835,19 @@ of this list found them missing.
 ### catalog@4 (track catalog4: ADR-029, ADR-030, the amendment of ADR-003)
 
 SME-60 to SME-74 are choices of the part catalog-4, per recommendation,
-pending SME review, checked on track/catalog4 at `e26bf70` (not yet on
-`main`). "Read" means a public file opened, as catalog@4's sources.yaml
-records it; "cited" means named from the published document, not
-fetched. The pilot's numbers are from its SDTM: DM 306 subjects; arm code
-Scrnfail 52; DS SCREEN FAILURE 52; every subject has a DISPOSITION EVENT;
-254 with an EX record; no RANDOMIZED record in DS; no ARMNRS in DM. The
-report of catalog-4a (docs/reports/catalog-4a.md) is to hold them with
-the script that counts them. No kit names catalog@4 yet: no output of any
-kit changes until version 4 is frozen and the slice moves to it (part
-catalog-4d).
+pending SME review, checked on track/catalog4 at `e26bf70`, and again on
+`main` at `a9f80b1` (2026-12-11; the changes of `b2bff06` and
+`abc6ec3`), where catalog@4 and open-default@4 are still drafts
+(standard/versions.yaml). "Read" means a public file opened, as
+catalog@4's sources.yaml records it; "cited" means named from the
+published document, not fetched. The pilot's numbers are from its SDTM:
+DM 306 subjects; arm code Scrnfail 52; DS SCREEN FAILURE 52; every
+subject has a DISPOSITION EVENT; 254 with an EX record; no RANDOMIZED
+record in DS; no ARMNRS in DM. The report of catalog-4a
+(docs/reports/catalog-4a.md, section "Which subjects ADSL holds") holds
+them with the script that counts them. No kit names catalog@4 yet: no
+output of any kit changes until version 4 is frozen and the slice moves
+to it (part catalog-4d).
 
 #### SME-60 `pop.adsl.subjects`: the four rules of which subjects ADSL holds
 
@@ -1713,15 +1872,16 @@ catalog-4d).
 
 - Question: A subject is a screen failure when any one of the three
   signals below holds. Are these the right signals, and is the exception
-  in (c) right: a subject with a DS record SCREEN FAILURE who was
-  randomized later is not a screen failure?
+  in (c) right: a subject with a disposition event SCREEN FAILURE who
+  was randomized later is not a screen failure?
 - Where: ADR-029; the entry's definition; the house layer
   adam/adsl-without-armnrs.yaml.
 - Options: (a) DM.ARMNRS = SCREEN FAILURE (SDTMIG 3.4, DM, cited); (b) an
   SDTM without ARMNRS: the planned arm code SCRNFAIL, Scrnfail or
   scrnfail (the convention of SDTMIG 3.2; yamaa has no function that
-  changes case); (c) a DS record SCREEN FAILURE, and the subject not
-  randomized.
+  changes case); (c) a disposition event (a DS record of category
+  DISPOSITION EVENT) whose standardized term is SCREEN FAILURE, and the
+  subject not randomized.
 - Recommended: the three signals, any one of them enough, per
   recommendation, pending SME review (catalog-4).
 - Current state: the entry's definition and the house layer above.
@@ -1773,17 +1933,18 @@ catalog-4d).
   7, read).
 - Recommended: all_dm, provisional, per recommendation, pending SME
   review (catalog-4): it is today's ADSL, and the public sources split.
-- Current state: open-default@4 defaults.yaml (draft); it names this
-  point once this heading is on `main`.
+- Current state: open-default@4 defaults.yaml (draft), which names this
+  point (`point: SME-64`).
 - Numbers: none (the rule of versions 1 to 3).
 
 #### SME-65 ADAE and ADVS hold only the subjects of ADSL (a house rule)
 
 - Question: Should ADAE and ADVS drop the records of subjects that ADSL
   does not hold?
-- Where: ADR-029 (its fourth addition, with the report of catalog-4a);
-  the parent specs adae.yaml and advs.yaml (a row filter); a conformance
-  line; standard/BACKLOG.yaml, `i36.later-datasets`.
+- Where: ADR-029, decision 5 (the fourth addition of catalog-4a,
+  approved as text on 2026-12-08); the parent specs adae.yaml and
+  advs.yaml (a row filter); a conformance line; standard/BACKLOG.yaml,
+  `i36.later-datasets`.
 - Options: A, drop them. B, keep them with empty subject-level variables.
 - Recommended: A, per recommendation, pending SME review (catalog-4).
   Source: ADaMIG 1.3: ADSL gives the subject-level variables of every
@@ -1865,7 +2026,8 @@ catalog-4d).
   of catalog@4 cites it from `b2bff06` on (track/catalog4). Until then
   this list named section 2.2.2, which is Primary and Secondary
   Variables.
-- Current state: catalog@4 (draft); no entry names it yet.
+- Current state: catalog@4 (draft); no entry names it yet; catalog.yaml
+  names this point (its comment on `applies_when`).
 - Numbers: none.
 
 #### SME-71 `design.ascending_dose_cohorts`: its definition
@@ -1880,7 +2042,8 @@ catalog-4d).
   `b2bff06` on (track/catalog4). ICH E4, which this list named before,
   describes parallel, crossover and titration designs of dose response,
   not cohorts enrolled one after another.
-- Current state: catalog@4 (draft); no entry names it yet.
+- Current state: catalog@4 (draft); no entry names it yet; catalog.yaml
+  names this point (its comment on `applies_when`).
 - Numbers: none.
 
 #### SME-72 `tfl.columns.arms`: the columns are the planned arms
@@ -1894,7 +2057,8 @@ catalog-4d).
 - Recommended: A, per recommendation, pending SME review (catalog-4). No
   public source is named for an arm with N = 0; the entry's sources back
   the order of the arms (the ARS grouping, the CSR's column order).
-- Current state: catalog@4 (draft).
+- Current state: catalog@4 (draft); knowledge/tfl.columns.arms.md names
+  this point.
 - Numbers: none on the pilot (every planned arm has subjects).
 
 #### SME-73 The roles of `review.by` and `decides`
@@ -1906,7 +2070,8 @@ catalog-4d).
 - Options: A, as listed. B, more roles an SME states.
 - Recommended: A, per recommendation, pending SME review (catalog-4). No
   public source is named.
-- Current state: catalog@4 (draft).
+- Current state: catalog@4 (draft); open-default@4 defaults.yaml names
+  this point, with SME-74, in its header.
 - Numbers: none.
 
 #### SME-74 Provisional defaults and who decides: `pop.safety.rule`, `tfl.ae.summary.rows`, `adae.population-flags`
@@ -1924,11 +2089,13 @@ catalog-4d).
   ITTFL): the study statistician. B, other roles, or more provisional
   defaults.
 - Recommended: A, per recommendation, pending SME review (catalog-4).
-  Sources, as defaults.yaml names them for `pop.safety.rule`: FDA
-  Standard Safety Tables and Figures, section 2.1.1 (one reading of an
-  ambiguous sentence), and ICH E9, section 6.3; none for the other two.
-- Current state: open-default@4 (draft); it names this point once this
-  heading is on `main`.
+  Sources, as defaults.yaml names them for `pop.safety.rule`: CDISC
+  Pilot 7's ADSL spec (SAFFL: randomized and dosed), FDA Standard Safety
+  Tables and Figures, section 2.1.1 (one reading of an ambiguous
+  sentence), and ICH E9, section 6.3; none for the other two.
+- Current state: open-default@4 (draft): defaults.yaml (three records)
+  and house.yaml (the rule `adae.population-flags`) name this point
+  (`point: SME-74`).
 - Numbers: none changes; a build on catalog@4 lists these decisions as
   unconfirmed (ADR-030).
 

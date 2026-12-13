@@ -15,6 +15,8 @@ and says what it is for (the format of pharma-skills, PLAN.md E16).
 `problems` holds the committed notes against their rendering and against
 the leak check of section 11.4: no skill may hold a kit ID, a study ID, a
 subject ID or the seed of a kit, or a paragraph of the store of model text.
+`provenance_problems` holds the notes against where they were learned
+(issue #37, specfirst.harness.provenance): no rule from a held-out kit.
 """
 
 from __future__ import annotations
@@ -31,6 +33,42 @@ from specfirst.harness import task as tasks
 # The units of the slice of ADR-005 whose reading notes read-2a writes.
 UNITS = ("mod-treatment", "mod-populations", "mod-ae-emergence", "tfl-ae-summary")
 MIN_PARAGRAPH = 40  # a paragraph of the store at least this long is a leak when quoted
+RUN_WORDS = 6  # a run of this many words of a template of a phrasing family (ADR-049)
+# Runs of a family's template (`words`) that a skill of a catalog version quotes and that a
+# file of that version other than its statements and meanings said before the rewrite was
+# written (a phrasing, a template, an entry): the catalog's words, not the model's. Each
+# names that file (a unit test holds it there). The reading notes, which the skills are
+# rendered from, are never such a file, or a note that copied a rewrite would clear
+# itself. The runs are bound to their version: a version not listed exempts no run until
+# its runs are named. Any other run a note quotes is a leak (ADR-049, decision 10 as
+# amended; review of gen-3b, G5).
+CATALOG_RUNS = {"catalog@3": {
+    "all randomized subjects who received at": "standard/catalog@3/phrasings/pop.safety.rule.yaml",
+    "all subjects who received at least": "standard/catalog@3/phrasings/pop.safety.rule.yaml",
+    "an analysis start date treatment emergent":
+        "standard/catalog@3/phrasings/ae.teae.no_start.yaml",
+    "events events leading to discontinuation of":
+        "standard/catalog@3/phrasings/tfl.ae.summary.rows.yaml",
+    "events fatal events events leading to":
+        "standard/catalog@3/phrasings/tfl.ae.summary.rows.yaml",
+    "fatal events events leading to discontinuation":
+        "standard/catalog@3/phrasings/tfl.ae.summary.rows.yaml",
+    "only exposure records with a dose": "standard/catalog@3/templates/trt.end.source.yaml",
+    "randomized subjects who received at least":
+        "standard/catalog@3/phrasings/pop.safety.rule.yaml",
+    "randomized subjects with at least one":
+        "standard/catalog@3/phrasings/pop.randomized.rule.yaml",
+    "related events fatal events events leading":
+        "standard/catalog@3/phrasings/tfl.ae.summary.rows.yaml",
+    "serious related events fatal events events":
+        "standard/catalog@3/phrasings/tfl.ae.summary.rows.yaml",
+    "subjects who received at least one": "standard/catalog@3/phrasings/pop.safety.rule.yaml",
+    "subjects with at least one post": "standard/catalog@3/phrasings/pop.randomized.rule.yaml",
+    "the treatment start date falls in": "standard/catalog@3/phrasings/ae.start.imputation.yaml",
+    "when the treatment start date falls": "standard/catalog@3/phrasings/ae.start.imputation.yaml",
+    "without an analysis start date treatment":
+        "standard/catalog@3/phrasings/ae.teae.no_start.yaml",
+}}
 
 
 def _note_body(text: str) -> list[str]:
@@ -162,9 +200,33 @@ def secrets_of(kit_dir: Path, seed: str | None = None) -> list[str]:
     return sorted(found)
 
 
-def store_paragraphs(store: Path) -> list[str]:
-    """The accepted paragraphs and the filler of the store of model text."""
+def words(text: str) -> str:
+    """The words of a text, lower case, one blank apart: how a run of a template is
+    compared, so that case and punctuation neither hide a quote nor make one."""
+    return " ".join(re.findall(r"[a-z0-9]+", text.lower()))
+
+
+def template_runs(text: str) -> list[str]:
+    """The runs of `RUN_WORDS` words (`words`) of the literal parts of a template, split on
+    its placeholders (`{days}`, `{output}`)."""
     found = []
+    for part in re.split(r"\{[^}]*\}", text):
+        said = words(part).split()
+        found += [" ".join(said[i:i + RUN_WORDS]) for i in range(len(said) - RUN_WORDS + 1)]
+    return found
+
+
+def store_paragraphs(store: Path) -> list[str]:
+    """The accepted paragraphs and the filler of the store of model text; of the phrasing
+    families (gen-3b, `rewrites/families/*.jsonl`), the runs of words of each accepted
+    template (`template_runs`)."""
+    found = []
+    for path in sorted((store / "families").glob("*.jsonl")):
+        for line in path.read_text(encoding="ascii").splitlines():
+            record = json.loads(line) if line.strip() else {}
+            found += [run for attempt in record.get("attempts") or []
+                      if attempt.get("n") == record.get("accepted")
+                      for run in template_runs(attempt["text"])]
     for name in ("paragraphs.jsonl", "filler.jsonl"):
         path = store / name
         if not path.is_file():
@@ -187,35 +249,54 @@ def _squeeze(text: str) -> str:
 
 def leaks(text: str, secrets: list[str], paragraphs: list[str]) -> list[str]:
     """What a skill names that it must not: a secret as a whole word, or a paragraph of
-    the store of model text (section 11.4)."""
+    the store of model text (section 11.4) of `MIN_PARAGRAPH` characters or `RUN_WORDS`
+    words. A paragraph is quoted when the skill holds it with its blanks squeezed, or holds
+    its words (`words`): the second only adds quotes, those split by a line break, a
+    changed capital or changed punctuation (ADR-049, decision 10 as amended)."""
     found = []
     for secret in secrets:
         if re.search(rf"(?<![A-Za-z0-9]){re.escape(secret)}(?![A-Za-z0-9])", text,
                      flags=re.IGNORECASE):
             found.append(f"names '{secret}'")
     squeezed = _squeeze(text)
+    spoken = f" {words(text)} "
     for paragraph in paragraphs:
-        if len(_squeeze(paragraph)) >= MIN_PARAGRAPH and _squeeze(paragraph) in squeezed:
+        long_enough = len(_squeeze(paragraph)) >= MIN_PARAGRAPH or \
+            len(paragraph.split()) >= RUN_WORDS
+        said = words(paragraph)
+        if long_enough and (_squeeze(paragraph) in squeezed or (said and f" {said} " in spoken)):
             found.append(f"quotes the paragraph '{_squeeze(paragraph)[:60]}...'")
     return found
 
 
 def catalog_text(catalog: Catalog) -> str:
-    """Every statement and meaning of the catalog, blanks collapsed: what a skill may
-    say because the catalog says it."""
+    """Every statement and meaning of the catalog, blanks collapsed, one a line: what a
+    skill may say because the catalog says it."""
     return "\n".join(_squeeze(text) for entry in catalog.entries.values()
                      for alternative in entry.alternatives
                      for text in (alternative.statement, alternative.definition) if text)
+
+
+def provenance_problems(root: Path) -> list[str]:
+    """The notes against their provenance, a part of the leak check of section 11.4
+    (issue #37; specfirst.harness.provenance): every item has its evidence, no new item
+    of a draft was learned from held-out evidence alone, and pruning was one way."""
+    from specfirst.harness import provenance
+
+    return provenance.check(root).problems
 
 
 def problems(root: Path, secrets: list[str], paragraphs: list[str]) -> list[str]:
     """Why the skills of the checkout are not those the task builder may ship: a
     missing or malformed SKILL.md, notes that are not their rendering, a leak. A
     paragraph of the store that the catalog itself states (a rewrite that kept the
-    statement) is no leak."""
+    statement), word for word, is no leak; nor is a run that `CATALOG_RUNS` names for the
+    catalog's version."""
     catalog, house = houses.load_pair(root)
-    known = catalog_text(catalog)
-    paragraphs = [p for p in paragraphs if _squeeze(p) not in known]
+    known = "|".join(f" {words(line)} " for line in catalog_text(catalog).splitlines())
+    named = CATALOG_RUNS.get(catalog.label, {})
+    paragraphs = [p for p in paragraphs
+                  if f" {words(p)} " not in known and words(p) not in named]
     found = []
     for name in (tasks.CORE, *UNITS):
         path = tasks.skill_path(root, name)

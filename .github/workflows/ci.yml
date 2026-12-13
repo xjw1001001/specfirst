@@ -17,7 +17,10 @@ jobs:
   checks:
     runs-on: ubuntu-24.04
     steps:
+      # The whole history: unit tests of read-1d read git history (the round records).
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
       - name: Python environment from the lock file
         run: |
           python3 --version
@@ -38,8 +41,8 @@ jobs:
         # it and is told the next free number. A track branch gets a warning: its
         # session renumbers when it merges main, and then this step says nothing.
         # The checkout of a pull request is its merge with main, so its head is
-        # named. The history comes here, not in the checkout step: only this step
-        # needs it.
+        # named. The checkout step brings the history; main and the ref are fetched
+        # again so that both are current, and a shallow clone is deepened.
         if: github.ref != 'refs/heads/main'
         env:
           PR_HEAD: ${{ github.event.pull_request.head.sha }}

@@ -96,8 +96,11 @@ def main(root: Path, argv: list[str]) -> int:
         return 0
     if args.what == "defects" and not args.kit:
         machine = Machine(root)
-        passed, _ = defects.suite(machine, hand.case(machine.catalog, machine.house))
-        return 0 if passed else 1
+        case = hand.case(machine.catalog, machine.house)
+        passed, _ = defects.suite(machine, case)
+        # The defects of the parts of an output (issue #50), counted apart.
+        parts, _ = defects.part_suite(machine, case)
+        return 0 if passed and parts else 1
     if args.what == "hand":
         machine = Machine(root)
         case = hand.case(machine.catalog, machine.house, args.stage)

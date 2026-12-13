@@ -1,9 +1,10 @@
-"""Decision records of either schema version, and the checks the schema cannot make.
+"""Decision records of every schema version, and the checks the schema cannot make.
 
-PLAN.md section 4.3; ADR-024, decision 2. A catalog version names the
-schema of its records in standard/versions.yaml (`Catalog.record_schema`):
-version 0, `decision-record`, for `catalog@1` and `catalog@2`; version 1,
-`decision-record.v1`, from `catalog@3`. Version 1 splits the field `class`
+PLAN.md section 4.3; ADR-024, decision 2; ADR-029, decision 2. A catalog
+version names the schema of its records in standard/versions.yaml
+(`Catalog.record_schema`): version 0, `decision-record`, for `catalog@1` and
+`catalog@2`; version 1, `decision-record.v1`, for `catalog@3`; version 2,
+`decision-record.v2`, from `catalog@4`. Version 1 splits the field `class`
 of version 0 in two: `source`, where the information lives, and `scoring`,
 how the reference is scored on it. Version 0 maps one to one (`to_v1`):
 
@@ -19,6 +20,15 @@ What the code holds besides the schema (decision 2i): the statement of a
 catalog record is the rendering of its value in the standard form, and a
 record with a `scope` is refused, because no version compiles one yet
 (decision 2e).
+
+Version 2 is version 1 with one more optional field, `review` (ADR-029,
+decision 2): `state` (proposed, confirmed or rejected), `by` (a role of the
+catalog's `roles`, never a person's name) and optionally `point` (the point
+of the review list). A record without the field counts as proposed
+(`review_state`); a reader never writes it. What the code holds besides the
+schema (`review_problems`): the role is one the catalog lists, and
+`confirmed` by the role `house` stands only on a default record whose house
+default is not provisional.
 """
 
 from __future__ import annotations
@@ -29,6 +39,15 @@ from specfirst.compile.standard_form import StandardForm, StandardFormError, dec
 
 V0 = "decision-record"
 V1 = "decision-record.v1"
+V2 = "decision-record.v2"
+# The schemas whose record has `source` and `scoring` where version 0 has `class`.
+SPLIT = (V1, V2)
+# The schemas whose record may carry `review` (ADR-029, decision 2).
+REVIEWED = (V2,)
+REVIEW_STATES = ("proposed", "confirmed", "rejected")
+# The role that keeps the house standard: the only one a default record is confirmed by
+# without a person of the study (ADR-029, decision 2).
+HOUSE_ROLE = "house"
 SCORINGS = ("scored", "rule_choice", "reference_error", "excluded")
 QUIRKS = ("rule_choice", "reference_error")
 
@@ -42,11 +61,16 @@ def make(parsed: dict, doc: str, status: str, source: str, schema: str = V0) -> 
     return decision_record(parsed, doc, status, source, schema)
 
 
+def split(schema: str) -> bool:
+    """True for a schema whose record has `source` and `scoring` (version 1 and later)."""
+    return schema in SPLIT
+
+
 def provenance(schema: str, klass: str, status: str) -> dict:
     """The fields that say where a record's value comes from, in the schema a catalog
-    names: `class` in version 0; `source` and `scoring` in version 1, as `to_v1` maps a
+    names: `class` in version 0; `source` and `scoring` from version 1, as `to_v1` maps a
     class that is scored (an asked or conflicting record has the source `none`)."""
-    if schema != V1:
+    if not split(schema):
         return {"class": klass}
     return {"source": "none" if status in ("asked", "conflict") else klass,
             "scoring": "scored"}
@@ -139,16 +163,90 @@ def statement_problems(catalog: Catalog, record: dict) -> list[str]:
     return []
 
 
-def problems(catalog: Catalog, record: dict, root=None) -> list[str]:
+def review_state(record: dict) -> str:
+    """The review state of a record: proposed, confirmed or rejected. A record without
+    `review`, of any schema version, counts as proposed (ADR-029, decision 2)."""
+    review = record.get("review")
+    state = review.get("state") if isinstance(review, dict) else None
+    return state if state in REVIEW_STATES else "proposed"
+
+
+def default_review(choice: dict | None) -> dict:
+    """The review a default record carries, from the house's choice (ADR-029, decisions 2
+    and 3): confirmed by the house, or, for a provisional default, proposed by the role
+    the default names, with its point of the review list."""
+    if not (choice or {}).get("provisional"):
+        return {"state": "confirmed", "by": HOUSE_ROLE}
+    review = {"state": "proposed", "by": str(choice.get("decides"))}
+    if choice.get("point"):
+        review["point"] = str(choice["point"])
+    return review
+
+
+def review_problems(catalog: Catalog, record: dict, house=None,
+                    features: dict[str, bool] | None = None) -> list[str]:
+    """What the schema cannot hold of a record's `review` (ADR-029, decision 2).
+
+    The role is one of the catalog's `roles`. `confirmed` by the role `house`
+    stands only on a default record (status `default`, source `house_default`);
+    with a house, only when the value is the house's default and that default
+    is not provisional: with the design's features, the default of that design;
+    without them, any case of the default that has the record's value.
+    """
+    review = record.get("review")
+    if not isinstance(review, dict):
+        return []
+    name = str(record.get("id"))
+    found = []
+    role = review.get("by")
+    if role not in catalog.roles:
+        found.append(f"{name}: the review names the role '{role}', not one of "
+                     f"{', '.join(catalog.roles) or 'none'} ({catalog.label})")
+    if review.get("state") != "confirmed" or role != HOUSE_ROLE:
+        return found
+    if record.get("status") != "default" or record.get("source") != "house_default":
+        return found + [f"{name}: confirmed by the role '{HOUSE_ROLE}', which confirms a "
+                        "default record only (ADR-029, decision 2)"]
+    if house is None or name not in catalog.entries:
+        return found
+    from specfirst.compile import house as houses
+
+    unit = str(record.get("unit"))
+    entry = catalog.entries[name]
+    if unit not in entry.units:
+        return found
+    if features is not None:
+        chosen = houses.choice(catalog, house, name, unit, features)
+        cases = [chosen] if chosen is not None else []
+    else:
+        cases = [case for case in houses.choices(house, name, unit, entry.per_family)
+                 if case.get("rule") is not None]
+    same = [case for case in cases
+            if {"rule": case["rule"], **(case.get("values") or {})} == record.get("value")]
+    if not same:
+        found.append(f"{name}: confirmed by the role '{HOUSE_ROLE}', and its value is not "
+                     f"the default of {house.label}")
+    elif any(case.get("provisional") for case in same):
+        found.append(f"{name}: confirmed by the role '{HOUSE_ROLE}', and {house.label} marks "
+                     "the default provisional: the role it names decides (ADR-029, decision 3)")
+    return found
+
+
+def problems(catalog: Catalog, record: dict, root=None, house=None,
+             features: dict[str, bool] | None = None) -> list[str]:
     """Why a record does not fit the record schema its catalog names, and the code's checks.
 
-    The statement is held for version 1 only: version 0 keeps what it held.
+    The statement is held from version 1: version 0 keeps what it held. The
+    review is held in version 2 (`review_problems`; `house` and `features` are
+    passed on to it).
     """
     schema = catalog.record_schema
     found = schemas.problems(schema, record, root=root)
-    if schema == V1:
+    if split(schema):
         found += statement_problems(catalog, record)
         if "scope" in record:
             found.append(f"{record.get('id')}: a scope is reserved, and {catalog.label} "
                          "compiles none (ADR-024, decision 2e)")
+    if schema in REVIEWED:
+        found += review_problems(catalog, record, house, features)
     return found

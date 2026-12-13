@@ -21,6 +21,7 @@ from pathlib import Path
 
 import yaml
 
+from specfirst import outputid
 from specfirst import sources as pinned
 from specfirst.machine.canonical import sha256_bytes, sha256_file
 from specfirst.paths import build_dir, cache_dir
@@ -34,7 +35,9 @@ PINNED_AREAS = ("inputs", "gold/spec", "gold/reference", "gold/claims")
 
 _ID = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
-_COMMIT = re.compile(r"^[0-9a-f]{40}$")
+# A source's pin: a git commit (40 hex digits), or the pin of a source of zips, the
+# SHA-256 of its zips (64; specfirst.sources.zips_pin, ADR-047).
+_COMMIT = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")
 # A version of the standard (ADR-020): catalog@<n> or <house>@<n>.
 _LABEL = re.compile(r"^[a-z][a-z0-9-]*@[1-9][0-9]*$")
 _PLAIN = re.compile(r"^[A-Za-z0-9_./-]+$")
@@ -57,6 +60,13 @@ class Document:
     id: str  # the <id> of doc:<id>#<anchor>
     file: str
     cited_as: tuple[str, ...]  # the names other projects use for it in their citations
+    # "sponsor": a sponsor's program of a release whose terms for reuse are unclear; a
+    # record quotes only names from it (ADR-047, decision 6; specfirst.reproduce).
+    kind: str = ""
+
+
+# The kinds of a document of a kit ("" is a document whose words a record may quote).
+DOCUMENT_KINDS = ("", "sponsor")
 
 
 @dataclass(frozen=True)
@@ -66,6 +76,35 @@ class CsrTable:
     file: str  # the CSR: a pinned file of the kit
     page: int  # its page, counted from 1
     table: str  # its number, as the page prints it after "Table "
+    # What made the reference, where the reference says it (issue #39, item 4; ADR-032,
+    # decision 8): the engine ("SAS") and its release ("not stated"). None: not known.
+    engine: str | None = None
+    release: str | None = None
+
+
+@dataclass(frozen=True)
+class ReferenceRecord:
+    """What a reference output says, as hashes only (issue #39, item 1; ADR-032, decision
+    6): the source pin, the parser that read it, and the parsed grid. Written by
+    `specfirst kit lock <kit> --references` (specfirst.machine.references)."""
+
+    output: str
+    file: str  # the source: a pinned file of the kit
+    sha256: str  # of that file
+    page: int
+    table: str
+    parser: str  # the module that parsed the page
+    parser_sha256: str  # of its file
+    poppler: str  # the version of the pdftotext that read the page
+    grid: str  # the SHA-256 of the canonical JSON of the parsed grid
+
+    def as_dict(self) -> dict:
+        return {"output": self.output,
+                "source": {"file": self.file, "sha256": self.sha256, "page": self.page,
+                           "table": self.table},
+                "parser": {"module": self.parser, "sha256": self.parser_sha256,
+                           "poppler": self.poppler},
+                "grid": self.grid}
 
 
 @dataclass(frozen=True)
@@ -80,6 +119,9 @@ class Display:
     # The table shell its mock shell is held against: a pinned PDF of the kit
     # (specfirst.machine.shells; the review of real-3a, F1). None: no shell.
     shell: str | None = None
+    # Which output this is (issue #38, ADR-033; specfirst.outputid): its table family and
+    # its variant key. None: the kit does not say (`family` is left out).
+    variant: outputid.Variant | None = None
 
 
 @dataclass(frozen=True)
@@ -125,10 +167,36 @@ class Kit:
     # Our own file in the kit folder: how the reference takes what a compiled fragment
     # computes, for the check by result (std-2a, ADR-025; specfirst.machine.byresult).
     sockets: str | None = None
+    # The version of the catalogue of accepted text differences the kit's texts are
+    # compared under (`standard.accepted`, ADR-032): "accepted@1", or None.
+    accepted: str | None = None
+    # The reference records (the block `references`), and our own files in the kit folder
+    # that go with them: the append-only sign-offs and the log of re-pins (issue #39).
+    references: tuple[ReferenceRecord, ...] = ()
+    signoffs: str | None = None
+    reference_log: str | None = None
+    # The features of the study's design (issue #38, ADR-033): `design.features` of
+    # kit.yaml, a design feature of the catalog -> whether the study has it. A default of
+    # the house may depend on them. None: the kit does not state them. `design` is the
+    # design record of a kit (ADR-030, of the catalog track); its other keys are read by the
+    # code of that record, not here.
+    features: dict[str, bool] | None = None
     # The ADaM datasets compiled from the kit's decision records over its `standard`, in
     # place of a yamaa project (`build.compile`; a reproduction kit, ADR-042). Empty: the
     # kit's ADaM is built by its pinned project.
     compile: tuple[str, ...] = ()
+    # The key columns whose values a reproduction kit's report shows by their rank, `S<n>`,
+    # never as they are (`build.mask`; a subject identifier of a release with no licence,
+    # ADR-047, decision 8).
+    mask: tuple[str, ...] = ()
+    # The key columns of a dataset of `build.compile` where the reference's records are
+    # matched by other columns than specfirst.reproduce.KEYS name (`build.keys`; the
+    # sponsor's ADVS of mrna-1273-p201-d57 has no DTYPE and no ATPTN, ADR-047).
+    keys: tuple[tuple[str, tuple[str, ...]], ...] = ()
+
+    def keys_of(self, dataset: str) -> tuple[str, ...] | None:
+        """The key columns `build.keys` names for a dataset; None: the default keys."""
+        return dict(self.keys).get(dataset)
 
     def paths(self) -> set[str]:
         return {entry.path for entry in self.files}
@@ -137,8 +205,18 @@ class Kit:
         """The files of our own that the kit folder holds next to the manifest."""
         layouts = [display.layout for spec in self.results for display in spec.displays]
         events = [spec.ars for spec in self.results if spec.ars not in self.paths()]
-        named = [name for name in (self.exceptions, *self.decisions, self.sockets) if name]
+        named = [name for name in (self.exceptions, *self.decisions, self.sockets,
+                                   self.signoffs, self.reference_log) if name]
         return sorted({*layouts, *events, *named})
+
+    def displays(self) -> dict[str, Display]:
+        """Every output the kit builds as a grid, by its ID, in the order of the kit."""
+        return {display.output: display for spec in self.results for display in spec.displays}
+
+    def variants(self) -> dict[str, outputid.Variant]:
+        """Which output each output is (output ID -> variant), where the kit says."""
+        return {name: display.variant for name, display in self.displays().items()
+                if display.variant is not None}
 
     def document(self, cited_as: str) -> Document | None:
         for document in self.documents:
@@ -189,7 +267,8 @@ def parse_kit(data: object) -> Kit:
         problems.append("pins.sources: name each source with its commit")
     for name, commit in commits.items():
         if not isinstance(commit, str) or not _COMMIT.match(commit):
-            problems.append(f"pins.sources.{name}: must be 40 lower-case hex digits")
+            problems.append(f"pins.sources.{name}: must be a commit (40 lower-case hex "
+                            "digits) or the pin of a source of zips (64)")
 
     build = data.get("build") if isinstance(data.get("build"), dict) else {}
     # Either a pinned yamaa project builds the ADaM, or the kit's decisions are compiled
@@ -216,6 +295,22 @@ def parse_kit(data: object) -> Kit:
                             "'standard', so the kit names both")
     sdtm = text(build, "sdtm", "build")
     reference = text(build, "reference", "build")
+    mask = build.get("mask", [])
+    if (not isinstance(mask, list) or len(set(map(str, mask))) != len(mask)
+            or not all(isinstance(n, str) and re.match(r"^[A-Z][A-Z0-9]*$", n) for n in mask)):
+        problems.append("build.mask: names key columns, each once, such as [USUBJID]")
+        mask = []
+    if mask and not compiled:
+        problems.append("build.mask: only a reproduction kit (build.compile) masks its keys")
+    keys = build.get("keys", {})
+    if not isinstance(keys, dict) or not all(
+            name in compiled and isinstance(columns, list) and columns
+            and len(set(map(str, columns))) == len(columns)
+            and all(isinstance(c, str) and re.match(r"^_?[A-Z][A-Z0-9_]*$", c) for c in columns)
+            for name, columns in keys.items()):
+        problems.append("build.keys: maps a dataset of build.compile to its key columns, "
+                        "each once, such as {ADVS: [USUBJID, PARAMCD, VSSEQ]}")
+        keys = {}
     claims = build.get("claims")
     if claims is not None and not isinstance(claims, str):
         problems.append("build.claims: must be a folder or left out")
@@ -259,6 +354,11 @@ def parse_kit(data: object) -> Kit:
         doc_id = text(entry, "id", where)
         file = text(entry, "file", where)
         cited_as = entry.get("cited_as") or []
+        kind = entry.get("kind", "")
+        if kind not in DOCUMENT_KINDS[1:]:
+            if "kind" in entry:
+                problems.append(f"{where}: 'kind' must be one of {', '.join(DOCUMENT_KINDS[1:])}")
+            kind = ""
         if doc_id and not _ID.match(doc_id):
             problems.append(f"{where}: 'id' must match {_ID.pattern}")
         if any(doc.id == doc_id for doc in documents):
@@ -268,7 +368,7 @@ def parse_kit(data: object) -> Kit:
             cited_as = []
         if file and file not in seen:
             problems.append(f"{where}: '{file}' is not in the list of files")
-        documents.append(Document(doc_id, file, tuple(cited_as)))
+        documents.append(Document(doc_id, file, tuple(cited_as), kind))
 
     if project and project not in seen:
         problems.append(f"build.project: '{project}' is not in the list of files")
@@ -313,16 +413,28 @@ def parse_kit(data: object) -> Kit:
         problems.append("build.sockets: must be a file of our own under gold/, outside "
                         f"{', '.join(PINNED_AREAS)}")
         sockets = None
-    standard = None
+    signoffs, reference_log = build.get("signoffs"), build.get("reference_log")
+    taken = [exceptions, *decisions, sockets]
+    for key, name in (("signoffs", signoffs), ("reference_log", reference_log)):
+        if name is not None and (not own(name) or name in taken or not str(name).endswith(
+                ".jsonl")):
+            problems.append(f"build.{key}: must be a .jsonl file of our own under gold/, "
+                            f"outside {', '.join(PINNED_AREAS)}")
+        taken.append(name)
+    standard, accepted = None, None
     pair = data.get("standard")
     if pair is not None:
-        if (not isinstance(pair, dict) or set(pair) != {"catalog", "house"}
+        if (not isinstance(pair, dict) or set(pair) - {"accepted"} != {"catalog", "house"}
                 or not all(isinstance(v, str) and _LABEL.match(v) for v in pair.values())
-                or not pair["catalog"].startswith("catalog@")):
+                or not pair["catalog"].startswith("catalog@")
+                or not pair.get("accepted", "accepted@1").startswith("accepted@")):
             problems.append("standard: names the 'catalog' and the 'house' by their labels, "
-                            "such as catalog@2 and open-default@2")
+                            "such as catalog@2 and open-default@2, and may name the "
+                            "catalogue of accepted differences, 'accepted', such as "
+                            "accepted@1")
         else:
             standard = (pair["catalog"], pair["house"])
+            accepted = pair.get("accepted")
 
     result_sets: list[ResultSet] = []
     for i, entry in enumerate(data.get("results") or []):
@@ -336,11 +448,19 @@ def parse_kit(data: object) -> Kit:
             problems.append(f"{where}: unknown key {', '.join(unknown)}")
         displays: list[Display] = []
         for item in entry.get("outputs") or []:
-            if not isinstance(item, dict) or set(item) - {"reference", "shell"} != {
+            if not isinstance(item, dict) or set(item) - {
+                    "reference", "shell", "family", "variant"} != {
                     "id", "layout"} or not isinstance(item["id"], str) or not item["id"]:
                 problems.append(f"{where}: an output needs exactly its 'id' and its 'layout', "
-                                "and may name its 'reference' and its 'shell'")
+                                "and may name its 'reference', its 'shell', its 'family' and "
+                                "its 'variant'")
                 continue
+            variant = None
+            if "family" in item or "variant" in item:
+                try:
+                    variant = outputid.variant(item.get("family"), item.get("variant"))
+                except outputid.IdentityError as error:
+                    problems.append(f"{where}, output '{item['id']}': {error}")
             shell = item.get("shell")
             if shell is not None and (shell not in seen or not str(shell).endswith(".pdf")):
                 problems.append(f"{where}, output '{item['id']}': its shell must be a listed "
@@ -355,15 +475,24 @@ def parse_kit(data: object) -> Kit:
             csr_table = None
             given = item.get("reference")
             if given is not None:
-                if not isinstance(given, dict) or set(given) != {"csr", "page", "table"} or \
+                made_by = given.get("produced_by") if isinstance(given, dict) else None
+                if not isinstance(given, dict) or set(given) - {"produced_by"} != {
+                        "csr", "page", "table"} or \
                         given.get("csr") not in seen or isinstance(given.get("page"), bool) or \
                         not isinstance(given.get("page"), int) or given["page"] < 1 or \
                         not isinstance(given.get("table"), str) or not given["table"]:
                     problems.append(f"{where}, output '{item['id']}': a reference names the "
                                     "'csr' (a listed file), its 'page' and its 'table'")
+                elif made_by is not None and (
+                        not isinstance(made_by, dict) or set(made_by) != {"engine", "release"}
+                        or not all(isinstance(v, str) and v.strip() for v in made_by.values())):
+                    problems.append(f"{where}, output '{item['id']}': 'produced_by' names the "
+                                    "'engine' and its 'release', each as text")
                 else:
-                    csr_table = CsrTable(given["csr"], given["page"], given["table"])
-            displays.append(Display(item["id"], item["layout"], csr_table, shell))
+                    csr_table = CsrTable(given["csr"], given["page"], given["table"],
+                                         *((made_by["engine"], made_by["release"])
+                                           if made_by else ()))
+            displays.append(Display(item["id"], item["layout"], csr_table, shell, variant))
         set_id = text(entry, "id", where)
         ars_file = text(entry, "ars", where)
         schema = entry.get("schema")
@@ -393,6 +522,74 @@ def parse_kit(data: object) -> Kit:
         problems.append("results: two outputs name the same layout file")
     if set(layouts) & {spec.ars for spec in result_sets}:
         problems.append("results: a layout file is also a reporting event")
+    # Which output each output is (issue #38, ADR-033): every output says, or none does,
+    # and no two are the same output.
+    every = [display for spec in result_sets for display in spec.displays]
+    for name in sorted({display.output for display in every}):
+        if sum(1 for display in every if display.output == name) > 1:
+            # An output ID names one output of the kit: a cut, a score and a reference
+            # pair outputs by it.
+            problems.append(f"results: output '{name}' is listed twice (by two reporting "
+                            "events, or twice by one)")
+    named = {display.output: display.variant for display in every
+             if display.variant is not None}
+    unnamed = sorted({display.output for display in every} - set(named))
+    if named and unnamed:
+        problems.append("results: every output names its 'family', or none does: "
+                        f"{', '.join(unnamed)} names none")
+    problems += [f"results: {problem}" for problem in outputid.identity_problems(named)]
+
+    if "features" in data:
+        problems.append("features: the features of the design stand under design.features "
+                        "(ADR-033, decision 3)")
+    design = data.get("design")
+    if design is not None and not isinstance(design, dict):
+        problems.append("design: must be a mapping (the design record of the kit)")
+        design = None
+    features = (design or {}).get("features")
+    if features is not None and (not isinstance(features, dict) or not features or not all(
+            isinstance(name, str) and isinstance(value, bool)
+            for name, value in features.items())):
+        problems.append("design.features: must map each design feature of the study to "
+                        "true or false")
+        features = None
+
+    references: list[ReferenceRecord] = []
+    with_reference = {display.output: display.reference for spec in result_sets
+                      for display in spec.displays if display.reference is not None}
+    listed = data.get("references")
+    if listed is not None and not isinstance(listed, list):
+        problems.append("references: expected a list of reference records")
+        listed = []
+    for i, entry in enumerate(listed or []):
+        where = f"references[{i}]"
+        source = entry.get("source") if isinstance(entry, dict) else None
+        parser = entry.get("parser") if isinstance(entry, dict) else None
+        if not isinstance(entry, dict) or set(entry) != {"output", "source", "parser", "grid"} \
+                or not isinstance(source, dict) or set(source) != {"file", "sha256", "page",
+                                                                   "table"} \
+                or not isinstance(parser, dict) or set(parser) != {"module", "sha256",
+                                                                   "poppler"} \
+                or not all(isinstance(value, str) and _SHA256.match(value) for value in
+                           (source["sha256"], parser["sha256"], entry["grid"])) \
+                or not all(isinstance(value, str) and value for value in
+                           (entry["output"], source["file"], source["table"],
+                            parser["module"], parser["poppler"])) \
+                or isinstance(source["page"], bool) or not isinstance(source["page"], int):
+            problems.append(f"{where}: a reference record has exactly output, source (file, "
+                            "sha256, page, table), parser (module, sha256, poppler) and grid; "
+                            "`specfirst kit lock <kit> --references` writes it")
+            continue
+        if entry["output"] not in with_reference:
+            problems.append(f"{where}: '{entry['output']}' is no output with a reference")
+        if any(known.output == entry["output"] for known in references):
+            problems.append(f"{where}: output '{entry['output']}' has two records")
+        references.append(ReferenceRecord(
+            entry["output"], source["file"], source["sha256"], source["page"], source["table"],
+            parser["module"], parser["sha256"], parser["poppler"], entry["grid"]))
+    if (signoffs or reference_log) and not with_reference:
+        problems.append("build: sign-offs and a reference log go with outputs that have a "
+                        "reference")
 
     if problems:
         raise KitError("; ".join(problems))
@@ -404,8 +601,33 @@ def parse_kit(data: object) -> Kit:
         claims=claims.rstrip("/") if claims else None,
         documents=tuple(documents), files=tuple(files), trace_gaps=dict(gaps),
         results=tuple(result_sets), exceptions=exceptions, decisions=decisions,
-        standard=standard, sockets=sockets, compile=compiled,
+        standard=standard, sockets=sockets, accepted=accepted,
+        references=tuple(references), signoffs=signoffs, reference_log=reference_log,
+        compile=compiled, mask=tuple(mask),
+        keys=tuple(sorted((name, tuple(columns)) for name, columns in keys.items())),
+        features=None if features is None else dict(sorted(features.items())),
     )
+
+
+def cut(kit: Kit, outputs: list[str]) -> list[Display]:
+    """The outputs a task cut from a kit takes, in the order of the kit (issue #38,
+    ADR-033). Raises `KitError` for an output the kit does not have, for a kit that does
+    not say which output each of its outputs is, and for a cut that takes some components
+    of a table and not all: the components of a delivered table travel together."""
+    displays = kit.displays()
+    variants = kit.variants()
+    if not outputs:
+        raise KitError(f"kit {kit.id}: name the outputs the cut takes (--outputs ID...)")
+    unknown = sorted(set(outputs) - set(displays))
+    if unknown:
+        raise KitError(f"kit {kit.id}: the kit has no output {', '.join(unknown)}")
+    if len(variants) < len(displays):
+        raise KitError(f"kit {kit.id}: its outputs name no 'family': a cut cannot tell the "
+                       "components of a table from its other outputs")
+    problems = outputid.cut_problems(variants, outputs)
+    if problems:
+        raise KitError(f"kit {kit.id}: " + "; ".join(problems))
+    return [display for name, display in displays.items() if name in set(outputs)]
 
 
 def manifest_path(root: Path, kit_id: str) -> Path:
@@ -502,6 +724,10 @@ def assemble(root: Path, kit: Kit, dest: Path | None = None) -> list[str]:
     return verify_assembled(kit, dest)
 
 
+# kits/<name>/ is a kit folder, but kits/seeds/: the encrypted seeds of the exam
+# (issue #57, specfirst.exam.seeds). No kit has this name.
+SEEDS_FOLDER = "seeds"
+
 # Formats of study data and study documents. A kit of real data or real
 # documents (tiers B, C and D) keeps them in the fetch cache, never in git.
 DATA_SUFFIXES = frozenset({
@@ -575,7 +801,8 @@ def tracked_data_problems(root: Path, names: list[str]) -> list[str]:
     for name in names:
         parts = name.split("/")
         tier = None
-        if parts[0] == "kits" and len(parts) >= 3:
+        # kits/seeds/ is no kit: it holds the encrypted seeds of the exam (issue #57).
+        if parts[0] == "kits" and len(parts) >= 3 and parts[1] != SEEDS_FOLDER:
             kit_id = parts[1]
             if kit_id not in tiers:
                 own[kit_id] = {"kit.yaml", "README.md"}
@@ -648,6 +875,23 @@ def lock(root: Path, kit_id: str) -> list[str]:
     path.write_text(head + files_block(entries), encoding="ascii", newline="\n")
     parse_kit(yaml.safe_load(path.read_text(encoding="ascii")))
     return changed
+
+
+def run_cut(root: Path, kit_id: str, outputs: list[str],
+            out: Callable[[str], None] = print) -> int:
+    """`specfirst kit cut <id> --outputs ID...`: the outputs a task cut from the kit takes,
+    each with its variant ID, or why the cut is refused (issue #38, ADR-033)."""
+    try:
+        kit = load_kit(root, kit_id)
+        taken = cut(kit, outputs)
+    except KitError as error:
+        out(f"kit {kit_id}: cut refused: {str(error).removeprefix(f'kit {kit_id}: ')}")
+        return 1
+    for display in taken:
+        out(f"kit {kit_id}: {display.output} = {display.variant.id}")
+    out(f"kit {kit_id}: the cut takes {len(taken)} of {len(kit.displays())} outputs, every "
+        "component of each table it takes")
+    return 0
 
 
 def run_assemble(root: Path, kit_id: str, out: Callable[[str], None] = print) -> int:

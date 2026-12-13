@@ -40,6 +40,14 @@ MACHINE_FIELDS_V1 = (*MACHINE_FIELDS, "scoring", "separation")
 ANSWERS = "answers"  # the document a person's answer is cited from (ADR-024, 2c)
 
 
+def split_lines(text: str) -> list[str]:
+    """The lines of a file of JSON lines a run wrote (its outputs, the CLI's transcript):
+    split at "\\n" only, a trailing "\\r" dropped. Not `str.splitlines`, which also breaks
+    at U+2028, U+2029 and U+0085, characters JSON lets stand in a string (review of
+    read-3a, third pass, K21; ADR-038, second amendment)."""
+    return [line[:-1] if line.endswith("\r") else line for line in text.split("\n")]
+
+
 def _lines(path: Path, name: str, found: list[str]) -> list[tuple[int, dict]]:
     if not path.is_file():
         found.append(f"{name}: missing")
@@ -50,7 +58,7 @@ def _lines(path: Path, name: str, found: list[str]) -> list[tuple[int, dict]]:
         found.append(f"{name}: not UTF-8 ({error.reason})")
         return []
     records = []
-    for number, line in enumerate(text.splitlines(), start=1):
+    for number, line in enumerate(split_lines(text), start=1):
         if not line.strip():
             continue
         try:
@@ -95,6 +103,32 @@ def _answer_problems(where: str, record: dict, anchor: object,
     return []
 
 
+def _key_problem(where: str, record: dict, wanted: set[tuple[str, str]],
+                 seen: set[tuple[str, str]]) -> str | None:
+    """A record of a key the task does not ask, or a second record of a key: the problems
+    that change which decisions the scorer reads (ADR-037, decision 15)."""
+    key = (str(record.get("id")), str(record.get("unit")))
+    if key not in wanted:
+        return f"{where}: {key[0]} ({key[1]}) is not a decision this task asks for"
+    if key in seen:
+        return f"{where}: a second record of {key[0]} ({key[1]})"
+    seen.add(key)
+    return None
+
+
+def key_problems(out_dir: Path, keys: tuple[tuple[str, str], ...]) -> list[str]:
+    """Of the problems of out/decisions.jsonl, those of its keys only: a key the task does
+    not ask, a second record of a key. They void a run of the API reader; every other
+    problem leaves it scored, as a run of the CLI reader is (ADR-037, decision 15)."""
+    found: list[str] = []
+    wanted, seen = set(keys), set()
+    for number, record in _lines(out_dir / "decisions.jsonl", "decisions.jsonl", []):
+        problem = _key_problem(f"decisions.jsonl:{number}", record, wanted, seen)
+        if problem:
+            found.append(problem)
+    return found
+
+
 def decision_problems(records: list[tuple[int, dict]], catalog: Catalog,
                       keys: tuple[tuple[str, str], ...], documents: Documents,
                       asks: list[dict] | None = None,
@@ -111,11 +145,9 @@ def decision_problems(records: list[tuple[int, dict]], catalog: Catalog,
         found += [f"{where}: {problem}" for problem in schemas.problems(catalog.record_schema,
                                                                        checked)]
         key = (str(record.get("id")), str(record.get("unit")))
-        if key not in wanted:
-            found.append(f"{where}: {key[0]} ({key[1]}) is not a decision this task asks for")
-        elif key in seen:
-            found.append(f"{where}: a second record of {key[0]} ({key[1]})")
-        seen.add(key)
+        problem = _key_problem(where, record, wanted, seen)
+        if problem:
+            found.append(problem)
         for field in MACHINE_FIELDS_V1 if v1 else MACHINE_FIELDS:
             if field in record:
                 found.append(f"{where}: `{field}` is filled by the machine, not the reader")
@@ -181,6 +213,19 @@ def task_documents(task_dir: Path) -> Documents:
     the protocol)."""
     return Documents({doc: (task_dir / path).read_text(encoding="ascii")
                       for doc, path in tasks.DOCUMENTS.items() if (task_dir / path).is_file()})
+
+
+def records_read(path: Path) -> int | None:
+    """How many lines of an output file are JSON objects (blank lines aside): what the
+    scorer reads back of it (`read`); None when the file is missing or not UTF-8 (review
+    of read-3a, K11; ADR-038, amendment of K11 to K14)."""
+    if not path.is_file():
+        return None
+    try:
+        path.read_bytes().decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+    return len(_lines(path, path.name, []))
 
 
 def read(out_dir: Path, name: str) -> list[dict]:

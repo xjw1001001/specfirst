@@ -247,26 +247,32 @@ def test_the_script_wrapped_by_hand_in_slot_1_leaves_no_slot_behind(clean_clone)
 def test_the_script_asks_slot_1_with_the_floor_of_a_clean_clone(clean_clone):
     """Item 3 of the amendment: slot 1 asks the floor of a clean clone and the reserve.
 
-    Planted on the memory of this machine: the floor and the reserve are each
-    seven tenths of what is available. Slot 1 then needs more than there is,
-    and without the floor it would not; the script waits for slot 0 and is
-    refused, with the reason, before it clones.
+    The memory the script reads is planted (SPECFIRST_MEMINFO), 1 GB, not read
+    by the test and again by the script on a machine where other jobs run
+    (K2 of review pass 5, lesson 158). The floor and the reserve are each
+    seven tenths of it. Slot 1 then needs more than there is, and without the
+    floor it would not; the script waits for slot 0 and is refused, with the
+    reason, before it clones. On the memory of the machine itself slot 1
+    would be taken.
     """
     env = clean_clone
-    part = f"{0.7 * resources.available_memory() / resources.GB:.2f}"
+    meminfo = env.tmp / "meminfo"
+    meminfo.write_text("MemTotal: 2000000 kB\nMemAvailable: 1000000 kB\n", encoding="ascii")
+    part = 0.7 * 1000000 * 1024 / resources.GB
     path, commit = env.repository()
     other, release = held_by_hand(env, env.tmp)
     try:
-        code, log = env.run(path, commit, SPECFIRST_HEAVY_SLOTS="2", SPECFIRST_SLOT_RESERVE=part,
-                            SPECFIRST_FLOORS=f"clean-clone.memory={part}",
-                            SPECFIRST_HEAVY_WAIT="1")
+        code, log = env.run(path, commit, SPECFIRST_HEAVY_SLOTS="2",
+                            SPECFIRST_SLOT_RESERVE=f"{part:.2f}",
+                            SPECFIRST_FLOORS=f"clean-clone.memory={part:.2f}",
+                            SPECFIRST_HEAVY_WAIT="1", SPECFIRST_MEMINFO=str(meminfo))
     finally:
         release.write_text("", encoding="ascii")
         other.wait(timeout=20)
     assert code == 75, log
-    reserve = resources._floor_gb(float(part))
-    assert f"heavy lock {env.slot1}: free, but " in log
-    assert (f"needed with the reserve of {reserve} of slot 1 (SPECFIRST_SLOT_RESERVE); "
+    assert f"{part:.2f}" == "0.72"
+    assert (f"heavy lock {env.slot1}: free, but 1.0 GB of memory available (SPECFIRST_MEMINFO), "
+            "1.44 GB needed with the reserve of 0.72 GB of slot 1 (SPECFIRST_SLOT_RESERVE); "
             "waiting for slot 0") in log
     assert "refused: clean-clone demo: no slot of the heavy lock " in log
     assert list(env.clones.iterdir()) == []
@@ -294,7 +300,7 @@ def test_a_process_left_behind_keeps_neither_slot(clean_clone):
 
 @needs_eight
 def test_the_script_and_its_gate_run_on_the_processors_of_the_slot(clean_clone, every_processor):
-    assert len(every_processor) > 8  # the script does not start on 4-7
+    assert len(every_processor) >= 8  # the script does not start on 4-7 (review J1 of pass 4)
     env = clean_clone
     seen = env.tmp / "cpus"
     path, commit = env.repository(gate=f"grep Cpus_allowed_list /proc/self/status > '{seen}'")

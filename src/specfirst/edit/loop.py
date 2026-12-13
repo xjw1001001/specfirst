@@ -45,13 +45,14 @@ import datetime
 import hashlib
 import json
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from pathlib import Path
 
 import yaml
 
 from specfirst.compile import compiler
 from specfirst.compile import house as houses
+from specfirst.compile import records as record_rules
 from specfirst.compile.standard_form import StandardForm, StandardFormError
 from specfirst.edit import rebuild
 from specfirst.machine import separation as sep
@@ -128,61 +129,134 @@ def read_log(folder: Path) -> list[dict]:
 
 
 def current(records: list[dict], entries: list[dict], order: list[Key]) -> list[dict]:
-    """A vector with the catalog edits of a log, in catalog order."""
+    """A vector with the catalog edits of a log, in catalog order. A record keeps its
+    review; a decision the log edits has none: nobody confirmed its new value (ADR-030,
+    decision 1)."""
     values = {(r["id"], r["unit"]): r["value"] for r in records}
+    reviews = {(r["id"], r["unit"]): r["review"] for r in records if r.get("review")}
     for entry in entries:
         if entry.get("kind") == "catalog":
             values[(entry["id"], entry["unit"])] = entry["new"]
+            reviews.pop((entry["id"], entry["unit"]), None)
     known = set(order)
     keys = [key for key in order if key in values] + sorted(k for k in values if k not in known)
-    return [{"id": key[0], "unit": key[1], "value": values[key]}
+    return [{"id": key[0], "unit": key[1], "value": values[key],
+             **({"review": reviews[key]} if key in reviews else {})}
             for key in keys if values[key] is not None]
 
 
-def log_problems(folder: Path, records: list[dict]) -> list[str]:
+def log_problems(folder: Path, records: list[dict], name: str = LOG, start: str | None = None,
+                 roles: Collection[str] | None = None) -> list[str]:
     """Why a log is not the log of this vector, written by appending only: a line that is
     no JSON, a number out of order, a line that does not name the SHA-256 of the line
-    before it (the first: of the vector), an old value that is not the vector's at that
-    point, a diff, grids or a proposal that are not the file the line names."""
-    path = folder / LOG
+    before it (the first: of the vector, or `start`), an old value that is not the vector's
+    at that point, a diff, grids or a proposal that are not the file the line names. A
+    line of the kind `review` (ADR-030, "What does not change") changes a review state and
+    nothing else, and stands only in a kit's reviews.log.jsonl, which holds no other kind;
+    `name` and `start` read that file, whose first line follows the SHA-256 of the records
+    file it reviews, and `roles` are the catalog's."""
+    path = folder / name
     if not path.is_file():
-        return [f"{LOG}: not written"]
+        return [f"{name}: not written"]
     found = []
     values = {(r["id"], r["unit"]): r["value"] for r in records}
-    previous = vector_sha(records)
+    states = {(r["id"], r["unit"]): record_rules.review_state(r) for r in records}
+    previous = vector_sha(records) if start is None else start
     for number, text in enumerate(path.read_text(encoding="ascii").splitlines(), start=1):
         try:
             entry = json.loads(text)
         except json.JSONDecodeError as error:
-            return [*found, f"{LOG} line {number}: not JSON ({error})"]
+            return [*found, f"{name} line {number}: not JSON ({error})"]
         if text != _line(entry):
-            found.append(f"{LOG} line {number}: not in the canonical form")
+            found.append(f"{name} line {number}: not in the canonical form")
         if type(entry.get("n")) is not int or entry["n"] != number:
-            found.append(f"{LOG} line {number}: numbered {entry.get('n')!r}")
+            found.append(f"{name} line {number}: numbered {entry.get('n')!r}")
         if entry.get("previous") != previous:
-            found.append(f"{LOG} line {number}: does not follow the line before it "
+            found.append(f"{name} line {number}: does not follow the line before it "
                          "(a line was changed, removed or put in, or the vector is another)")
         previous = _sha(text)
         if not str(entry.get("reason") or "").strip():
-            found.append(f"{LOG} line {number}: no reason")
+            found.append(f"{name} line {number}: no reason")
+        if entry.get("kind") == "review":
+            if name != REVIEW_LOG:
+                found.append(f"{name} line {number}: a review line stands in {REVIEW_LOG} "
+                             "beside the kit's records, not here")
+            found += review_line_problems(f"{name} line {number}", entry, states, roles)
+            continue
+        if name == REVIEW_LOG:
+            found.append(f"{name} line {number}: kind {entry.get('kind')!r}: {REVIEW_LOG} "
+                         "holds review lines only")
+            continue
         for field in ("diff", "view", "proposal", "fragment"):
             if field not in entry:
                 continue
             file = folder / entry[field]
             if not file.is_file():
-                found.append(f"{LOG} line {number}: {entry[field]} is not there")
+                found.append(f"{name} line {number}: {entry[field]} is not there")
             elif hashlib.sha256(file.read_bytes()).hexdigest() != entry.get(f"{field}_sha256"):
-                found.append(f"{LOG} line {number}: {entry[field]} is not the file the line "
+                found.append(f"{name} line {number}: {entry[field]} is not the file the line "
                              "names (another SHA-256)")
         if entry.get("kind") == "catalog":
             key = (entry.get("id"), entry.get("unit"))
             if sep._canonical(values.get(key)) != sep._canonical(entry.get("old")):
-                found.append(f"{LOG} line {number}: the old value of {key[0]} ({key[1]}) is "
+                found.append(f"{name} line {number}: the old value of {key[0]} ({key[1]}) is "
                              "not the vector's at that point")
             values[key] = entry.get("new")
         elif entry.get("kind") != "custom":
-            found.append(f"{LOG} line {number}: kind {entry.get('kind')!r}")
+            found.append(f"{name} line {number}: kind {entry.get('kind')!r}")
     return found
+
+
+REVIEW_LOG = "reviews.log.jsonl"  # beside a kit's records: kits/<kit>/gold/decisions/
+REVIEW_FIELDS = ("n", "kind", "id", "unit", "from", "to", "by", "time", "reason", "previous")
+_UTC = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")
+_POINT = re.compile(r"^SME-[0-9]+$")
+
+
+def review_line_problems(where: str, entry: dict, states: dict[Key, str],
+                         roles: Collection[str] | None) -> list[str]:
+    """A line that changes the review state of one record (ADR-030): its fields and
+    nothing else (no value, no diff), `from` the state the earlier lines leave, `to`
+    another state, `by` a role of the catalog, `time` an ISO time in UTC, `point` a point
+    of the review list. `states` is brought up to date."""
+    found = []
+    missing = [field for field in REVIEW_FIELDS if field not in entry]
+    other = sorted(set(entry) - {*REVIEW_FIELDS, "point"})
+    if missing:
+        found.append(f"{where}: a review line has no {', '.join(missing)}")
+    if other:
+        found.append(f"{where}: a review line changes a review state and nothing else, not "
+                     f"{', '.join(other)}")
+    key = (entry.get("id"), entry.get("unit"))
+    to = entry.get("to")
+    if key not in states:
+        found.append(f"{where}: {key[0]} ({key[1]}) is no record of the vector")
+    elif entry.get("from") != states[key]:
+        found.append(f"{where}: {key[0]} ({key[1]}) is {states[key]!r} at that point, not "
+                     f"{entry.get('from')!r}")
+    if to not in record_rules.REVIEW_STATES or to == entry.get("from"):
+        found.append(f"{where}: `to` is {to!r}: another state of "
+                     f"{', '.join(record_rules.REVIEW_STATES)}")
+    elif key in states:
+        states[key] = to
+    if roles is not None and entry.get("by") not in roles:
+        found.append(f"{where}: `by` is {entry.get('by')!r}, no role of the catalog")
+    if not _utc(str(entry.get("time") or "")):
+        found.append(f"{where}: `time` is {entry.get('time')!r}, not an ISO time in UTC")
+    if "point" in entry and not _POINT.match(str(entry["point"])):
+        found.append(f"{where}: `point` is {entry['point']!r}, not SME-<n>")
+    return found
+
+
+def _utc(text: str) -> bool:
+    """An ISO time in UTC to the second, a time that exists."""
+    if not _UTC.match(text):
+        return False
+    try:
+        datetime.datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ")
+    except ValueError:
+        return False
+    return True
 
 
 def _append(folder: Path, entry: dict) -> None:
@@ -328,9 +402,11 @@ def known_records(root: Path, study: rebuild.Study) -> dict[Key, dict]:
     features = None
     files: list[Path] = []
     if study.name == rebuild.PILOT:
-        from specfirst.score.pilot import PILOT_FEATURES
+        from specfirst.score import pilot as scorepilot
 
-        features = PILOT_FEATURES
+        # The features of the design, as the kit of this root states them (issue #38,
+        # ADR-033 decision 3).
+        features = scorepilot.features(root)
         files = [root / "kits" / rebuild.PILOT / "gold" / "decisions" / "safety.jsonl"]
     found = {(r["id"], r["unit"]): {**r, "origin": "house default"}
              for r in houses.default_decisions(catalog, house, features)}
@@ -482,7 +558,8 @@ def _study(root: Path, name: str, folder: Path) -> tuple[rebuild.Study, rebuild.
     it, and the views written again, would hide the change."""
     base = rebuild.study(root, name)
     entries = read_log(folder)
-    problems = log_problems(folder, base.records) if entries else []
+    problems = (log_problems(folder, base.records, roles=base.machine.catalog.roles)
+                if entries else [])
     problems += seal_problems(folder, entries, finished=False)
     if problems:
         raise EditError("the log of this folder does not hold: " + "; ".join(problems[:3]))
@@ -551,7 +628,7 @@ def folder_problems(root: Path, name: str, folder: Path,
     from specfirst.edit import page
 
     study = study or rebuild.study(root, name)
-    found = log_problems(folder, study.records)
+    found = log_problems(folder, study.records, roles=study.machine.catalog.roles)
     if found and found[0].endswith("not written"):
         return found
     try:
@@ -670,9 +747,13 @@ def main(root: Path, name: str, folder: Path | None = None, sets: list[str] | No
          full: bool = False, show_only: bool = False, list_entry: str | None = None,
          do_list: bool = False, page_only: bool = False, time: str | None = None,
          by: str | None = None, out: Out = print,
-         plants: rebuild.Plants | None = None) -> int:
+         plants: rebuild.Plants | None = None, allow_proposed: bool = False) -> int:
     """`specfirst edit <study> [--folder DIR] [--list [ID]] [--set ID UNIT VALUE --reason
-    TEXT [--show] [--full] [--statement TEXT] [--fragment FILE]] [--page]`."""
+    TEXT [--show] [--full] [--statement TEXT] [--fragment FILE]] [--page]
+    [--allow-proposed]`. A vector of a catalog of record version 2 that holds a rejected
+    record, or an unconfirmed one without --allow-proposed, is not built (ADR-030,
+    decision 1)."""
+    from specfirst.compile import unconfirmed
     from specfirst.score.kit import KitError
 
     folder = folder or default_folder(root, name)
@@ -687,6 +768,9 @@ def main(root: Path, name: str, folder: Path | None = None, sets: list[str] | No
         base, study, entries = _study(root, name, folder)
         if do_list or list_entry:
             return listing(study, list_entry, out)
+        refused = unconfirmed.refused(study.machine.catalog, study.records, allow_proposed)
+        if refused:
+            raise EditError("; ".join(refused))
         if sets is None:
             old = rebuild.old_build(study)
             out(f"edit {study.name}: the vector after {len(entries)} edits "
@@ -707,6 +791,12 @@ def main(root: Path, name: str, folder: Path | None = None, sets: list[str] | No
         if why:
             return _custom(root, folder, study, entries, head, key, value, why, statement,
                            fragment, out)
+        # The value an edit sets is unconfirmed (ADR-030, decision 1).
+        if unconfirmed.reviewed(study.machine.catalog):
+            refused = unconfirmed.refused(study.machine.catalog, study.edited({key: value}),
+                                          allow_proposed)
+            if refused:
+                raise EditError("; ".join(refused))
         return _catalog(root, folder, study, entries, head, key, value, full, out, plants)
     except (EditError, rebuild.RebuildError, KitError, OSError, ValueError, KeyError) as error:
         out(f"edit: FAIL ({error})")

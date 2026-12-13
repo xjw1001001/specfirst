@@ -23,6 +23,12 @@ first commit.
   specifications, two result engines (Python and R), the grids of the
   safety and efficacy tables that are built so far with their cell-level
   trace, and every difference from a reference classified.
+- The whole delivered output compared with the CSR (issues #43 and #39):
+  titles, column labels, the population line and footnotes under the
+  frozen catalogue of accepted text differences (`accepted@1`), every
+  word of a CSR page held to one field of its parsed grid, and a record of
+  each reference by hash with append-only sign-offs by role and a class of
+  its own for a reference made by a method the registry does not hold.
 - The decision catalog, its standard form, the compiler, and the house
   standard `open-default`, in three frozen versions.
 - The method registry with numbered semantics and test vectors, the
@@ -35,19 +41,36 @@ first commit.
   natural form.
 - The scorer (reading, build, attribution), the reader harness with its
   isolation checks, run records with the hash of each unit, the input set
-  of a run and leak proofs, and a kept dry run.
+  of a run and leak proofs, and a kept dry run. From read-1b and read-1c
+  an output's identity (its table family and variant ID), the plan scored
+  by recall and precision over variant IDs, and a verdict per part of an
+  output (titles, column headers, row labels, cells, footnotes).
 - The reader through the public API: answers read back by slot type, a
   cache of answers with a replay that sends nothing, failures recorded and
-  never scored, and a cost ledger per round.
+  never scored, and a cost ledger per round. From read-3a the provenance
+  of every run and score line, repeats of fresh runs and their spread
+  (`specfirst run repeats`), and ADR-016's cap held for every repeat.
+  After its review (K11 to K14), a CLI run whose decisions do not all
+  read back, or that used a model with no price, has no score under a
+  reason of its own; a run stopped before its record is charged at its
+  budget, and the runs of a capped series are made one after another.
+  After its third pass (K17 to K22), a CLI run with no result event is
+  charged the most it could have cost, a price added later charges a
+  run's whole cost, a CLI run whose decisions name a key not asked or a
+  key twice has no score, and a run's JSON lines are split at line feeds
+  only; the canary scan decodes a JSON file whole as well as line by line,
+  and (fourth pass, K23) still finds every hit it found before.
 - Review tools: a standalone recomputation script per analysis, the
   calculation-first review page, the check by result,
   `specfirst rebuild --diff`, and the edit loop (`specfirst edit`).
 - For the shared machine: floors of free disk and memory for the heavy
   commands, the heavy lock taken by the gate, the build and the
   clean-clone script, and the scan of what a push sends (a pre-push hook
-  and a CI job). The heavy lock has two slots, each with its own
+  and a CI job). The heavy lock has four slots, each with its own
   processors, and a run of CDISC CORE holds a lock of its own (the
-  amendment of ADR-034).
+  amendments of ADR-034). `python -m specfirst.resources cancel JOB`
+  stops a job of one's own checkout, and `specfirst doctor` names the
+  jobs that wait for a slot by hand.
 - For contributors and releases: the contributor guide, issue forms, code
   owners, the security policy, the lesson numbers check, `ci_fetchable`
   for sources, this changelog, and the engine manifest with
@@ -58,6 +81,20 @@ first commit.
   a dashboard: a card per row on a phone, light and dark themes, summary
   tiles, the outputs of the newest rounds by class, filters, and
   progress.json format 2 (ADR-040, amendment of site-2).
+- Version 4 of the standard as a draft (`catalog@4`, `open-default@4`, not
+  frozen; no kit names it): the review state of a decision record,
+  provisional house defaults, known ambiguous wording, the subjects of
+  ADSL as a decision, design features by definition, and the review list
+  (`specfirst status --review`).
+- For held-out kits: where each item of the reading notes was learned
+  (`standard/provenance/`), the list of dev and test kits read beyond their
+  scores (`kits/seen.yaml`), and the exam: seeds encrypted to the owner's
+  key (`kits/seeds/`) and a job by hand in a protected environment that
+  refuses train, seen and recorded kits, a second sealed exam of a
+  freeze and a sealed exam whose code is not that of its freeze tag's
+  commit, runs the reader and returns round records, counts only; the
+  spread of fresh runs says, for each unit, how many kits of its set are
+  seen.
 
 ### Decision records
 
@@ -89,23 +126,33 @@ first commit.
 - ADR-026: `specfirst rebuild --diff` on compiled builds (std-2b)
 - ADR-027: The identifiability matrix of the pilot (std-2d)
 - ADR-028: The edit loop (std-3) and how its gate reads "equal" (issue #45)
+- ADR-029: Version 4 of the standard: a review state, the subjects of ADSL, known ambiguous wording, design features by definition
+- ADR-030: What reads version 4: a build that refuses unreviewed decisions, two scores, one review list, a reader that asks, the stated design of a kit
 - ADR-031: Run record version 2: the hash of a unit, the input set of a run, and leak proofs that do not rely on the reader
+- ADR-032: The whole delivered output is compared; a reference has a record, sign-offs and a cause for another method (issues #43 and #39, items 1, 2 and 4)
+- ADR-033: Which output an output is, the plan as a score, and the parts of an output (read-1b, read-1c)
 - ADR-034: Resource gates in code, a scan of what a push sends, a bounded end of the clean-clone script (issues #49 and #54, review finding N1 of clone-cleanup)
 - ADR-035: Contributions, their checks, and sources behind terms (issues #58 and #55)
 - ADR-036: Releases, the changelog and the engine manifest (issue #56)
 - ADR-037: The reader through the public API: answers, cache, failures, ledger (read-2c)
+- ADR-038: Fresh runs, their provenance and their spread; the API reader in run.json (read-3a)
 - ADR-039: The round record: counts only, written once (read-1d)
 - ADR-040: A progress page built from git only, on GitHub Pages (issue #48)
+- ADR-041: Where each reading rule was learned, and which held-out kits are seen (exam-1, issue #37)
 - ADR-042: Reproduction kits (tier D): pharmaverse's public test data held to the machine (real-6)
 - ADR-043: The FOIA releases on phmpt.org as a test source (phmpt-assess)
 - ADR-044: The 16 descriptive CSR tables: references over several pages, specs of our own, exceptions by part, three registry entries, and the parts of real-4
 - ADR-045: Survival conventions in the method registry (issue #32)
+- ADR-046: ADaM scored in three layers, and one end-to-end row per round (read-1e)
+- ADR-047: Members of a zip as a pinned source, and the reproduction kit mrna-1273-p201-d57 (phmpt-1)
+- ADR-049: Phrasing families written by a model, the documents of every M1 family, and a stand-in for the family held out for the exam (gen-3b)
 
 ### Standard versions frozen
 
 - `catalog@1` and `open-default@1`, 2026-11-17.
 - `catalog@2` and `open-default@2`, 2026-11-21.
 - `catalog@3` and `open-default@3`, 2026-12-05.
+- `accepted@1`, the catalogue of accepted text differences, 2026-12-07.
 
 ### Gates passed
 
@@ -114,20 +161,28 @@ docs/reports/:
 
 - base: `base-0`
 - real: `real-1`, `real-2`, `real-3a`, `real-3`, `real-5a`, `real-5b`,
-  `issue-29`, `issue-31`
+  `real-6`, `issue-29`, `issue-31`, `issue-43`, `issue-39`
 - std: `std-1`, `catalog-2a`, `catalog-2b`, `std-2a`, `std-2b`, `std-2c1`,
-  `std-2d`, `std-3`
-- gen: `gen-1a`, `gen-2a`, `gen-2b`, `gen-3a`
-- read: `read-1a`, `read-2a`, `read-2b`, `read-2c`
+  `std-2d`, `std-3`, `catalog-4a`
+- gen: `gen-1a`, `gen-2a`, `gen-2b`, `gen-3a`, `gen-3b`
+- read: `read-1a`, `read-1b`, `read-1c`, `read-1d`, `read-1e`, `read-2a`,
+  `read-2b`, `read-2c`, `read-3a`
+- exam: `exam-1`, `exam-2`
 - ops: `ops-1`
 - repo: `repo-1`
+- site: `site-1`, `site-2`
 - methods: `issue-32`
+- phmpt: `phmpt-1`
 
 ### Schema versions
 
-- `decision-record`: version 0, and version 1 from `catalog@3`.
-- `catalog-entry`: version 0, and version 1 from `catalog@3`.
-- `ard`, `grid`, `graph`, `house-defaults`: version 0.
+- `decision-record`: version 0, version 1 from `catalog@3`, and version 2
+  in the draft `catalog@4`.
+- `catalog-entry`: version 0, version 1 from `catalog@2`, and version 2 in
+  the draft `catalog@4`.
+- `house-defaults`: version 0, and version 1 in the draft `open-default@4`.
+- `ard`, `grid`, `graph`: version 0.
+- `round` (the round record, docs/rounds/): version 0.
 - Kit manifest (`kit.yaml`): format 0 for a kit of real data, format 1 for
   a generated kit.
 - Layout: version 0. Binding of a kept run: format 1.

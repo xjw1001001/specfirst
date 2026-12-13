@@ -104,18 +104,25 @@ def house_vector(catalog: catalogs.Catalog, house, stated: dict[Key, dict] | Non
                  features: dict[str, bool] | None = None) -> list[dict]:
     """A vector for one output: every house default, for a design of these features; the
     first example of the first alternative where a decision has none; of the other table
-    families only `tfl.output.include`, as `not_included`; then the values of `stated`."""
+    families only `tfl.output.include`, as `not_included`; then the values of `stated`.
+    Where the catalog's records carry a review (ADR-030), a house default takes the house's
+    (`house.review_of_default`); a stated or any other value has none."""
+    from specfirst.compile import house as houses
+
     found = []
     for record in checks.base_vector(catalog, house, features):
         kind = catalog.units[record["unit"]].kind
+        default = True
         if kind == "table_family" and record["unit"] != output:
             if record["id"] != "tfl.output.include":
                 continue
-            record = {**record, "value": {"rule": "not_included"}}
+            record, default = {**record, "value": {"rule": "not_included"}}, False
         key = (record["id"], record["unit"])
         if stated and key in stated:
-            record = {**record, "value": stated[key]}
-        found.append({"id": record["id"], "unit": record["unit"], "value": record["value"]})
+            record, default = {**record, "value": stated[key]}, False
+        review = houses.review_of_default(catalog, house, record) if default else None
+        found.append({"id": record["id"], "unit": record["unit"], "value": record["value"],
+                      **({"review": review} if review else {})})
     missing = sorted(set(stated or {}) - {(r["id"], r["unit"]) for r in found})
     if missing:
         raise SeparationError(f"not decisions of the vector: {missing}")
@@ -481,10 +488,11 @@ def pilot_matrix(root: Path, vector: str = "house", span: int = SPAN,
         raise SeparationError(f"no vector {vector!r} of the pilot: {', '.join(PILOT_VECTORS)}")
     machine = machine or Machine(root)
     data = pilot_data(root)
-    from specfirst.score.pilot import PILOT_FEATURES
+    from specfirst.score import pilot as scorepilot
 
+    # The features of the design, as the kit of this root states them (issue #38).
     records = house_vector(machine.catalog, machine.house, PILOT_VECTORS[vector],
-                           features=PILOT_FEATURES)
+                           features=scorepilot.features(root))
     made = Mutation(machine, data, pilot_arms(data), records, span).matrix(
         study=f"{PILOT}, vector {vector}")
     made["vector"] = vector

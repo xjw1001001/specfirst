@@ -48,7 +48,7 @@ import copy
 from specfirst.compile import compiler
 from specfirst.compile.catalog import Catalog
 from specfirst.compile.house import DOCUMENT_ID, House
-from specfirst.compile.records import V1
+from specfirst.compile.records import split
 from specfirst.compile.standard_form import StandardForm, StandardFormError
 
 INCLUDE = "tfl.output.include"
@@ -89,7 +89,7 @@ def annotate(catalog: Catalog, house: House, records: list[dict],
     an ARS document. Call it after `compiler.bind_tables`, and only on a
     compile that is written, never on one that is compared with another.
     """
-    if catalog.record_schema != V1 or compiled.ars is None:
+    if not split(catalog.record_schema) or compiled.ars is None:
         return
     doc = copy.deepcopy(compiled.ars)
     known = {(record.get("id"), record.get("unit")): record for record in records

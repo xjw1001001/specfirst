@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "specfirst:schemas/2/decision-record",
+  "title": "Decision record, version 2",
+  "description": "One answered catalog question (PLAN.md section 4.3). One record per line in decisions.jsonl. Version 2 (ADR-029, decision 2), the record of catalog@4: version 1 with the review state of the record. Version 1 (decision-record.v1.schema.json) stays for the records of catalog@3, version 0 (decision-record.schema.json) for those of catalog@1 and catalog@2. A change needs an ADR. The record check of the code also holds `statement` equal to the rendering of `value` for a catalog record (ADR-024, decision 2i).",
+  "type": "object",
+  "required": ["id", "unit", "value", "status", "source"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "description": "A catalog ID such as ae.teae.end, or custom:<slug> for a decision outside the catalog.",
+      "type": "string",
+      "pattern": "^([a-z][a-z0-9_]*(\\.[a-z0-9_]+)+|custom:[a-z0-9][a-z0-9_-]*)$"
+    },
+    "unit": {
+      "description": "The owning unit (PLAN.md section 10): a module or a table family.",
+      "type": "string",
+      "pattern": "^(mod|tfl)-[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "value": {
+      "description": "The chosen alternative (rule) with its parameters. Null when there is none: the decision is asked, in conflict, or does not apply.",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["rule"],
+          "properties": {
+            "rule": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" }
+          }
+        }
+      ]
+    },
+    "status": {
+      "description": "stated: a document of the study, or a person's answer, gives the value. default: the documents are silent and the house standard gives the value. asked: waiting for a person, because the documents are silent and the house sets no default, or they cannot be read to one value; once answered the record is stated with the source study_input. conflict: two places contradict each other (two documents, or a document and the reference); a person decides. not_applicable: the decision does not apply to the study.",
+      "enum": ["stated", "default", "asked", "conflict", "not_applicable"]
+    },
+    "source": {
+      "description": "Where the information lives (PLAN.md section 4.5). document_rule: a document of the study. house_default: the house standard. study_input: a person's answer (the document `answers`). none: nowhere a reader can find it.",
+      "enum": ["document_rule", "house_default", "study_input", "none"]
+    },
+    "scoring": {
+      "description": "How the reference is scored on this decision (PLAN.md sections 4.5 and 4.8). scored: the reference follows the value. rule_choice: the reference follows a rule no document states, a choice it was free to make. reference_error: the reference departs from what its own documents state. excluded: the decision is not scored. rule_choice and reference_error are the two kinds of a gold quirk; their `evidence` points into the reference.",
+      "enum": ["scored", "rule_choice", "reference_error", "excluded"]
+    },
+    "statement": {
+      "description": "The standard form, rendered from the value.",
+      "type": "string",
+      "minLength": 1
+    },
+    "citations": {
+      "description": "The places of the documents a reader reads the value from.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/citation" },
+      "uniqueItems": true
+    },
+    "evidence": {
+      "description": "Pointers into the reference (the CSR, the reference ADaM, the reporting event): what the reference does. Not a reader's input, so not a citation (ADR-024, decision 2c).",
+      "type": "array",
+      "items": { "$ref": "#/$defs/evidence" },
+      "uniqueItems": true
+    },
+    "binds": {
+      "description": "The spec elements this decision sets. Filled by the compiler.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/element_id" },
+      "uniqueItems": true
+    },
+    "scope": {
+      "description": "Reserved (ADR-024, decision 2e): the parameters or the output the decision holds for; absent means all. No version of the catalog compiles it yet, and the compiler refuses a record that has it.",
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "parameters": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "output": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$" }
+      }
+    },
+    "identifiable": {
+      "description": "Filled by the machine, never by the agent (PLAN.md section 4.7; ADR-019, decision 4).",
+      "enum": ["separated", "unseparated"]
+    },
+    "separation": {
+      "description": "Filled by the machine, never by the agent: the class of ADR-019 (std-2d). inert: no value tried changes an element that an output reads.",
+      "enum": ["separated", "unseparated", "separated_at_dataset_only", "inert"]
+    },
+    "review": {
+      "description": "Whether a person has accepted the value for this study (ADR-029, decision 2). A record without it is unreviewed and counts as proposed. Set by a person, or by the generator for gold by construction; never by a reader. The history of the state, with its dates, is in decisions.log.jsonl, not here.",
+      "$ref": "#/$defs/review"
+    }
+  },
+  "allOf": [
+    {
+      "description": "A default comes from the house standard.",
+      "if": { "required": ["status"], "properties": { "status": { "const": "default" } } },
+      "then": { "properties": { "source": { "const": "house_default" } } }
+    },
+    {
+      "description": "A stated decision comes from a document of the study or from a person's answer.",
+      "if": { "required": ["status"], "properties": { "status": { "const": "stated" } } },
+      "then": { "properties": { "source": { "enum": ["document_rule", "study_input"] } } }
+    },
+    {
+      "description": "An asked decision and a decision in conflict have no source yet: a person gives it.",
+      "if": { "required": ["status"], "properties": { "status": { "enum": ["asked", "conflict"] } } },
+      "then": { "properties": { "source": { "const": "none" } } }
+    },
+    {
+      "description": "A stated or default decision has a value and cites at least one place (schema point 3, ADR-004; ADR-024, decision 2c).",
+      "if": { "required": ["status"], "properties": { "status": { "enum": ["stated", "default"] } } },
+      "then": {
+        "required": ["citations"],
+        "properties": { "value": { "type": "object" }, "citations": { "minItems": 1 } }
+      }
+    },
+    {
+      "description": "A person's answer cites the document `answers`, its anchor the ID of the ask.",
+      "if": { "required": ["source"], "properties": { "source": { "const": "study_input" } } },
+      "then": {
+        "required": ["citations"],
+        "properties": { "citations": { "contains": { "properties": { "doc": { "const": "answers" } } } } }
+      }
+    },
+    {
+      "description": "A conflict names the two places that contradict: two citations, or one citation and the evidence of the reference (#20, point 2; ADR-022, decision 7).",
+      "if": { "required": ["status"], "properties": { "status": { "const": "conflict" } } },
+      "then": {
+        "required": ["citations"],
+        "anyOf": [
+          { "properties": { "citations": { "minItems": 2 } } },
+          {
+            "required": ["evidence"],
+            "properties": { "citations": { "minItems": 1 }, "evidence": { "minItems": 1 } }
+          }
+        ]
+      }
+    },
+    {
+      "description": "Every record says how it is scored, except a conflict, which waits for a person.",
+      "if": { "required": ["status"], "properties": { "status": { "const": "conflict" } } },
+      "else": { "required": ["scoring"] }
+    },
+    {
+      "description": "A gold quirk points into the reference: its evidence says which kind it is.",
+      "if": { "required": ["scoring"], "properties": { "scoring": { "enum": ["rule_choice", "reference_error"] } } },
+      "then": { "required": ["evidence"], "properties": { "evidence": { "minItems": 1 } } }
+    }
+  ],
+  "$defs": {
+    "review": {
+      "type": "object",
+      "required": ["state", "by"],
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "description": "proposed: nobody in the role has accepted the value. confirmed: a person in the role accepted it. rejected: a person in the role refused it; a rejected record is never compiled.",
+          "enum": ["proposed", "confirmed", "rejected"]
+        },
+        "by": {
+          "description": "A role of the catalog (catalog.yaml, roles), never a person's name: the role that decides a proposed record, or the role that confirmed or rejected it.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "point": {
+          "description": "The point of the review list that asks about the record.",
+          "type": "string",
+          "pattern": "^SME-[0-9]+$"
+        }
+      }
+    },
+    "citation": {
+      "type": "object",
+      "required": ["doc", "anchor", "quote"],
+      "additionalProperties": false,
+      "properties": {
+        "doc": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$" },
+        "anchor": { "type": "string", "minLength": 1 },
+        "quote": { "type": "string", "minLength": 1 },
+        "sha256": {
+          "description": "The SHA-256 of the document file that was read (which amendment); the kit's pin fills it (ADR-024, decision 2f).",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["in", "anchor", "shows"],
+      "additionalProperties": false,
+      "properties": {
+        "in": {
+          "description": "csr: the clinical study report of the reference. adam: the reference ADaM. ars: the reporting event of the reference and the results it embeds (ADR-024, the owner's answer of 2026-12-05).",
+          "enum": ["csr", "adam", "ars"]
+        },
+        "anchor": {
+          "description": "Where: a table and page of the CSR, a dataset and column (ADSL.TRTEDT), or an output of the reporting event and what of it (Out14-1-1, the analysis set of its analyses), with the subjects or records where it helps.",
+          "type": "string",
+          "minLength": 1
+        },
+        "shows": {
+          "description": "What the reference does there.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "element_id": {
+      "description": "A stable element ID (PLAN.md section 4.1): a layer prefix, a colon, then printable ASCII without spaces; or a part of a layout, layout:<unit>/<part> (ADR-003; schema point 4).",
+      "type": "string",
+      "pattern": "^((doc|usdm|odm|sdtm|adam|ars|ard|cell|decision):[!-~]+|layout:(mod|tfl)-[a-z0-9]+(-[a-z0-9]+)*/[!-~]+)$"
+    }
+  }
+}

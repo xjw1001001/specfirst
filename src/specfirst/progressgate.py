@@ -1498,6 +1498,8 @@ def _round(name: str, unit: str, number: int, split: str, hashes: dict, right: i
     record["conditions"].update(hashes, split=split)
     if split != "sealed":  # only a sealed round names its freeze tag (round@0, read-1d)
         record["conditions"]["freeze"] = None
+    if split == "train":  # a train round holds no kit sets (ADR-046, decision 8)
+        record["conditions"]["kit_sets"] = None
     record["kits"]["by_split"] = {split: record["kits"]["count"]}
     line, _ = roundfiles.scored_line(record["lines"])
     line["build"]["twin"]["cells"]["right"] = right

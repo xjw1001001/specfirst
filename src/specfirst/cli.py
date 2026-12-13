@@ -43,7 +43,14 @@ def build_parser() -> argparse.ArgumentParser:
                          help="skip, and name, every source with ci_fetchable: false "
                               "(the default when the environment says CI=true)")
 
-    commands.add_parser("status", help="print the handover file of every track")
+    p_status = commands.add_parser(
+        "status", help="print the handover file of every track, or the review list")
+    p_status.add_argument(
+        "--review", action="store_true",
+        help="the review list from the data: provisional defaults and rules of the newest "
+             "house version and the records of the kits nobody confirmed (ADR-030)")
+    p_status.add_argument("--out", type=Path, metavar="FILE",
+                          help="with --review: write the list to this file")
 
     p_progress = commands.add_parser(
         "progress", help="the progress page from git only: index.html and progress.json "
@@ -62,9 +69,18 @@ def build_parser() -> argparse.ArgumentParser:
         "--clean", action="store_true", help="fail when the tree has uncommitted changes"
     )
 
-    p_kit = commands.add_parser("kit", help="assemble a kit from the fetch cache, or pin its files")
-    p_kit.add_argument("action", choices=("assemble", "lock"))
+    p_kit = commands.add_parser("kit", help="assemble a kit from the fetch cache, pin its "
+                                "files, or cut it for some outputs")
+    p_kit.add_argument("action", choices=("assemble", "lock", "cut"))
     p_kit.add_argument("kit", help="kit ID, for example cdiscpilot01")
+    p_kit.add_argument("--references", action="store_true",
+                       help="lock: re-pin the reference records (the parsed grids of the "
+                            "kit's reference outputs, by hash; issue #39) instead of the files")
+    p_kit.add_argument("--reason", help="lock --references: why the pin moves, one line; it "
+                                        "goes into the kit's change log")
+    p_kit.add_argument("--outputs", nargs="+", default=[], metavar="ID",
+                       help="cut: the outputs the cut takes; every component of a table or "
+                       "none (issue #38)")
 
     p_build = commands.add_parser(
         "build", help="build a kit's resolved specs, ADaM datasets, results, grids and graph"
@@ -73,6 +89,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_build.add_argument(
         "--into", type=Path, help="assemble and build here, not in build/kits/<kit>"
     )
+    p_build.add_argument("--allow-proposed", action="store_true",
+                         help="build a kit whose records nobody confirmed (a catalog of "
+                              "record version 2; ADR-030)")
 
     p_methods = commands.add_parser(
         "methods", help="list the method registry and check standard/methods/registry.json"
@@ -119,6 +138,9 @@ def build_parser() -> argparse.ArgumentParser:
                            help="also N random edits of one to three decisions, seeded (std-3)")
     p_rebuild.add_argument("--seed", default="std-3", metavar="TEXT",
                            help="the seed of --random (default std-3)")
+    p_rebuild.add_argument("--allow-proposed", action="store_true",
+                           help="rebuild a vector that holds decisions nobody confirmed "
+                                "(a catalog of record version 2; ADR-030)")
     p_rebuild.add_argument("--strict", action="store_true",
                            help="also fail on a predicted cell that did not change (the strict "
                                 "reading of PLAN.md 13.4, ADR-028)")
@@ -148,6 +170,9 @@ def build_parser() -> argparse.ArgumentParser:
                         help="with a custom edit: a hand-written fragment kept with its "
                              "proposal (not built)")
     p_edit.add_argument("--by", help="who makes the edit: goes into the log")
+    p_edit.add_argument("--allow-proposed", action="store_true",
+                        help="build a vector that holds decisions nobody confirmed (a "
+                             "catalog of record version 2; ADR-030)")
     p_edit.add_argument("--time", help="the time of the log line (default: the clock, UTC); "
                                        "a scripted demo fixes it")
     p_edit.add_argument("--page", action="store_true",
@@ -207,6 +232,9 @@ def build_parser() -> argparse.ArgumentParser:
                            help="where the ADaM specs read SDTM, relative to <out>/adam")
     p_compile.add_argument("--adam", default=".",
                            help="where the ADaM specs write ADaM, relative to <out>/adam")
+    p_compile.add_argument("--allow-proposed", action="store_true",
+                           help="compile decisions nobody confirmed (a catalog of record "
+                                "version 2) and list them in compile.json (ADR-030)")
     _pair_arguments(p_compile)
 
     p_render = commands.add_parser(
@@ -262,8 +290,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_round = commands.add_parser(
         "round", add_help=False,
         help="the round record, counts only, written once: `round record --unit U --round N "
-             "--runs DIR...`, `round check` (see `round --help`)")
+             "--runs DIR...`, `round check`, `round show FILE...` (see `round --help`)")
     p_round.add_argument("rest", nargs=argparse.REMAINDER)
+
+    p_exam = commands.add_parser(
+        "exam", add_help=False,
+        help="the seeds of the exam, encrypted, and its job: `exam check|keygen|recipient|"
+             "encrypt|kits|round|record|log|workflow` (issue #57; see `exam --help`)")
+    p_exam.add_argument("rest", nargs=argparse.REMAINDER)
     return parser
 
 
@@ -329,7 +363,7 @@ def _house(root: Path, args: argparse.Namespace) -> int:
 
 def _compile(root: Path, args: argparse.Namespace) -> int:
     from specfirst.compile import arstext, compiler, house
-    from specfirst.compile.records import V1
+    from specfirst.compile.records import split
 
     known, standard = _pair(root, args)
     records = _read_jsonl(args.decisions)
@@ -338,13 +372,14 @@ def _compile(root: Path, args: argparse.Namespace) -> int:
         # Records of version 1 carry their text into the ARS (ADR-024, decision 3): a
         # default is read back from the house's standards document, with its citation.
         found = house.default_records(known, standard) \
-            if known.record_schema == V1 else house.defaults(known, standard)
+            if split(known.record_schema) else house.defaults(known, standard)
         records += [r for r in found if (r["id"], r["unit"]) not in have]
     out = Path(args.out).resolve()
     reference = compiler.relative_reference(standard.directory, out / "adam")
     try:
         compiled = compiler.compile_decisions(known, standard, records, reference,
-                                              sdtm_dir=args.sdtm, adam_dir=args.adam)
+                                              sdtm_dir=args.sdtm, adam_dir=args.adam,
+                                              allow_proposed=args.allow_proposed)
     except compiler.CompileError as error:
         for problem in error.problems:
             print(f"cannot compile: {problem}")
@@ -354,6 +389,9 @@ def _compile(root: Path, args: argparse.Namespace) -> int:
     arstext.annotate(known, standard, records, compiled)
     compiled.write(out)
     print(f"compiled {len(records)} decisions into {len(compiled.files) + 1} files in {out}")
+    if compiled.unconfirmed:
+        print(f"unconfirmed ({len(compiled.unconfirmed)}): "
+              + ", ".join(item["id"] for item in compiled.unconfirmed))
     return 0
 
 
@@ -441,6 +479,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         from specfirst.score import rounds
 
         return rounds.main(repo_root(), given[1:])
+    if given and given[0] == "exam":
+        from specfirst.exam import command as exam_command
+
+        return exam_command.main(repo_root(), given[1:])
     args = build_parser().parse_args(given)
     root = repo_root()
     if args.command == "doctor":
@@ -449,6 +491,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return fetch.run(root, only=args.only, verify_only=args.verify,
                          ci=True if args.ci else None)
     if args.command == "status":
+        if args.review:
+            from specfirst.compile import reviewlist
+
+            return reviewlist.run(root, target=args.out)
         return status.run(root)
     if args.command == "progress":
         from specfirst import progress
@@ -465,8 +511,35 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "kit":
         from specfirst import kit
 
+        if args.outputs and args.action != "cut":
+            print(f"kit {args.action}: --outputs is an option of `kit cut` only")
+            return 2
+        if (args.references or args.reason is not None) and args.action != "lock":
+            print(f"kit {args.action}: --references and --reason are options of `kit lock` "
+                  "only")
+            return 2
+        if args.reason is not None and not args.references:
+            print("kit lock: --reason goes with --references (why the reference records are "
+                  "re-pinned); `kit lock` alone takes no reason")
+            return 2
         if args.action == "assemble":
             return kit.run_assemble(root, args.kit)
+        if args.action == "cut":
+            return kit.run_cut(root, args.kit, args.outputs)
+        if args.references:
+            from specfirst.machine import references
+
+            try:
+                moved = references.lock(root, args.kit, args.reason or "")
+            except (references.ReferencesError, kit.KitError) as error:
+                print(f"kit {args.kit}: {error}")
+                return 1
+            for line in moved:
+                print(f"kit {args.kit}: {line}")
+            print(f"kit {args.kit}: reference records rewritten from a parse of the fetch "
+                  f"cache; {len(moved)} changed" + (
+                      "; a changed grid needs a new sign-off" if moved else ""))
+            return 0
         changed = kit.lock(root, args.kit)
         print(f"kit {args.kit}: SHA-256 rewritten from the fetch cache; {len(changed)} changed")
         return 0
@@ -478,7 +551,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         from specfirst.machine import build
 
         return _heavy(root, "build", args.kit, args.into or build_dir(root),
-                      lambda: build.build(root, args.kit, into=args.into))
+                      lambda: build.build(root, args.kit, into=args.into,
+                                          allow_proposed=args.allow_proposed))
     if args.command == "check":
         if args.by_result:
             from specfirst.machine import byresult
@@ -492,14 +566,14 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         return rebuild.main(root, args.study, args.edit, args.set, args.decisions, args.diff,
                             args.full, args.out, random_edits=args.random, seed=args.seed,
-                            strict=args.strict)
+                            strict=args.strict, allow_proposed=args.allow_proposed)
     if args.command == "edit":
         from specfirst.edit import loop
 
         return loop.main(root, args.study, args.folder, args.set, args.reason, args.statement,
                          args.fragment, args.full, args.show,
                          args.list or None, args.list is not None, args.page, args.time,
-                         args.by)
+                         args.by, allow_proposed=args.allow_proposed)
     if args.command == "recompute":
         from specfirst.recompute import run as recompute
 

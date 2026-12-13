@@ -76,15 +76,18 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from specfirst import outputid
 from specfirst.compile import house as houses
 from specfirst.compile.catalog import Catalog
-from specfirst.gen import decisions, verify
+from specfirst.gen import decisions, splits, verify
 from specfirst.gen import design as designs
 from specfirst.gen import documents as gendocs
 from specfirst.gen import gold as kitgold
 from specfirst.gen import kits as genkits
 from specfirst.machine.canonical import read_jsonl
+from specfirst.paths import repo_root
 from specfirst.score import attribute, build, defects, report, scorer
+from specfirst.score import layers as layersmod
 from specfirst.score.candidate import Data, Key, Machine
 from specfirst.score.reading import Documents, same_value
 
@@ -189,19 +192,39 @@ def options(kit: Kit, catalog: Catalog, key: Key) -> list[dict]:
     return verify.options(catalog.entry(key[0]), kit.design, kit.parameters, values)
 
 
-def case(kit: Kit, catalog: Catalog, stage: str = "C") -> scorer.Case:
+def case(kit: Kit, catalog: Catalog, stage: str = "C",
+         seen_root: Path | None = None) -> scorer.Case:
     """The kit as a case. Stage C scores the units of the slice from SDTM; stage T
-    the table decisions alone, on the ADaM of gold (ADR-005, decision 2)."""
+    the table decisions alone, on the ADaM of gold (ADR-005, decision 2). The units
+    for which the kit is seen come from the seen list of the checkout, or of
+    `seen_root` (issue #37)."""
     units = kit.units if stage == "C" else tuple(
         unit for unit in kit.units if catalog.units[unit].kind == "table_family")
+    split = str(kit.manifest.get("split") or "") or None
+    seen = splits.seen_units(seen_root or repo_root(), kit.manifest.get("seed_sha256")) if (
+        split in splits.SEEN_SPLITS) else ()
     return scorer.Case(
+        split=split, seen=seen,
         id=kit.id, units=units, gold=kit.records,
         arms=lambda records: kitgold.arms_of(kit.design, decisions.as_values(records)),
         data=dict(kit.data), documents=kit.documents, stage=stage,
         standard_form=tuple(gendocs.standard_id(doc) for doc in gendocs.STANDARD),
         oracle=dict(kit.oracle),
         variants=lambda key: options(kit, catalog, key)[1:],
-        features=designs.features(kit.design))
+        features=designs.features(kit.design), outputs=outputs_of(kit.manifest))
+
+
+def outputs_of(manifest: dict) -> dict[str, outputid.Variant]:
+    """Which output each output of a kit is (issue #38, ADR-033): `outputs` of its
+    kit.yaml names the unit of each, its table family, and may name a `variant` key; an
+    output without one is the one output of its family, as every output of a kit of the
+    slice is."""
+    try:
+        return {str(item["id"]): outputid.variant(item["unit"], item.get("variant"))
+                for item in manifest["outputs"]}
+    except (KeyError, TypeError, outputid.IdentityError) as error:
+        raise KitError(f"kit.yaml: the outputs do not say which output each is: "
+                       f"{error!r}") from error
 
 
 # ---- the gold of the kit, built again ----------------------------------------------------
@@ -573,9 +596,10 @@ def score_kit(machine: Machine, kit: Kit, out: Out, name: str = "") -> KitScore:
             for which in DATASETS))
     for stage in scorer.STAGES:
         on = case(kit, catalog, stage)
-        result = found.control[stage] = scorer.control(machine, on)
+        result = found.control[stage] = scorer.control(machine, on, layers=True)
         out(f"  arm C, stage {stage}: {reading_line(result)}; {build_line(result)}: "
             f"{'100%' if result.perfect else 'NOT 100%'}")
+        out(f"    by layer (ADR-046): {layersmod.text(result.layers)}")
         if not result.perfect:
             for line in report.lines(result):
                 out("    " + line)
@@ -583,12 +607,14 @@ def score_kit(machine: Machine, kit: Kit, out: Out, name: str = "") -> KitScore:
         out("  the control does not score 100%: no planted defect counts")
         return found
     for stage in scorer.STAGES:
-        result = found.standard[stage] = scorer.standard_alone(machine, case(kit, catalog, stage))
+        result = found.standard[stage] = scorer.standard_alone(
+            machine, case(kit, catalog, stage), layers=True)
         wrong = [item.key[0] for item in result.reading.wrong()]
         owned = _owned(result) if stage == "T" else ""
         out(f"  arm S, stage {stage}: {len(wrong)} of {len(result.reading.decisions)} decisions "
             f"to change ({', '.join(wrong) or 'none'}); {build_line(result)}"
             + (f"; {owned}" if owned else ""))
+        out(f"    by layer (ADR-046): {layersmod.text(result.layers)}")
     on = case(kit, catalog)
     records, documents = scorer.control_records(machine, on)
     for defect in defects.DEFECTS:

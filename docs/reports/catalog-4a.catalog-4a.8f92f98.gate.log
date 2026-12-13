@@ -1,0 +1,224 @@
+gate catalog-4a at commit 8f92f98719a5f0821bc812a8d68c7dff5edee243 (clean)
+
+== [1/18] environment: specfirst doctor
+python     3.12.3  (/tmp/specfirst-clean-x06MOE/env/venv-specfirst-3646714216/bin/python)
+python lock: 23 packages pinned, 0 differ
+R          R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
+R lock: 99 packages pinned, 0 differ
+pdftotext  pdftotext version 24.02.0
+git        git version 2.43.0
+CDISC CORE v1.0.0 at f3282a0d870b: 0 differ
+system lock: 32 packages recorded, 3 differ
+note: system package ca-certificates: installed 20261130ubuntu0.24.04.1, lock has 20260816ubuntu0.24.04.2
+note: system package git: installed 1:2.43.0-1ubuntu7.5, lock has 1:2.43.0-1ubuntu7.4
+note: system package libssl-dev: installed 3.0.13-0ubuntu3.18, lock has 3.0.13-0ubuntu3.16
+lock script: env/lock.sh writes 4 lock files, 0 problems
+resources  983.8 GB free on the build path; 983.8 GB free on the temporary folder; 448.4 GB free on the host drive C: of the WSL disk (registry); 14.7 GB of memory available
+resources  heavy lock slot 0 /run/lock/specfirst-heavy.lock (processors 0-3): held by pid 185614: clean-clone real-3a in specfirst-real, since 2026-12-11T10:23:38Z
+resources  heavy lock slot 1 /run/lock/specfirst-heavy.1.lock (processors 4-7): held by pid 144193: rounds-full-test in specfirst-rounds, since 2026-12-11T09:19:57Z
+resources  heavy lock slot 2 /run/lock/specfirst-heavy.2.lock (processors 8-11): held by the caller
+resources  heavy lock slot 3 /run/lock/specfirst-heavy.3.lock (processors 12-15): held by pid 208897: gate gen-2a in specfirst-gen3, since 2026-12-11T10:37:34Z
+resources  CORE lock /run/lock/specfirst-core.lock: free
+doctor: ok
+-- PASS environment (0.5 s)
+
+== [2/18] pins: specfirst fetch --verify
+cache: /tmp/specfirst-clean-x06MOE/env/cache
+ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
+ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
+ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
+ok   p6              present  a4f85c95cfef1f6aa27795362630f8ae43210185  (RConsortium/submissions-pilot6-adams-tlfs)
+ok   atorus          present  fc8d658d7709aac0cccd753d0ca9ae6726090a61  (atorus-research/CDISC_pilot_replication)
+ok   phuse           present  398a6d33ced9359ffb58c46650a6d488811176b1  (phuse-org/phuse-scripts)
+ok   c360i           present  24bd98bdcea3db3046436e6a749bbbc92196fe12  (cdisc-org/360i)
+ok   acdc            present  739344ca31203bb502efeee2b855286e17977be6  (cdisc-org/analysis-concepts)
+ok   siera           present  9208a9b6a00876f13d2b17f01aa318290c066674  (clymbclinical/siera)
+ok   cardinal        present  b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5  (pharmaverse/cardinal)
+ok   pharma-skills   present  e5db96d54ef5a79cbfd06e2339a3351e4583f8da  (RConsortium/pharma-skills)
+ok   pharmaverseraw  present  e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b  (pharmaverse/pharmaverseraw)
+ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjansen/cdisc360i-pocs)
+ok   pharmaversesdtm present  0357d9c44f22d2665db2c746fc7aa13b01be736b  (pharmaverse/pharmaversesdtm)
+ok   pharmaverseadam present  c7d3881173b01504286cf6784622420401ddaa41  (pharmaverse/pharmaverseadam)
+ok   admiral         present  3d82115b59ffc8ed1b1e15a39f0a96021ec85f4a  (pharmaverse/admiral)
+ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
+ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
+ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
+fetch: every pin verified
+-- PASS pins (1.0 s)
+
+== [3/18] lint: ruff check .
+All checks passed!
+-- PASS lint (0.1 s)
+
+== [4/18] unit tests: pytest -m "not evidence" -q
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 13%]
+........................................................................ [ 16%]
+........................................................................ [ 18%]
+........................................................................ [ 21%]
+........................................................................ [ 24%]
+........................................................................ [ 26%]
+........................................................................ [ 29%]
+........................................................................ [ 32%]
+........................................................................ [ 35%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 48%]
+........................................................................ [ 51%]
+........................................................................ [ 53%]
+........................................................................ [ 56%]
+........................................................................ [ 59%]
+........................................................................ [ 62%]
+........................................................................ [ 64%]
+........................................................................ [ 67%]
+........................................................................ [ 70%]
+........................................................................ [ 72%]
+........................................................................ [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 80%]
+........................................................................ [ 83%]
+........................................................................ [ 86%]
+........................................................................ [ 89%]
+........................................................................ [ 91%]
+........................................................................ [ 94%]
+........................................................................ [ 97%]
+........................................................................ [ 99%]
+...                                                                      [100%]
+2667 passed, 96 deselected in 1532.22s (0:25:32)
+-- PASS unit tests (1533.5 s)
+
+== [5/18] frozen: specfirst.compile.gate.frozen_check
+catalog@1: frozen 2026-11-17, tree a25d42c08d37352131b9320a62c7fa2ce266cb9b (frozen as a25d42c08d37352131b9320a62c7fa2ce266cb9b)
+catalog@2: frozen 2026-11-21, tree 1a3dcc6575849a57f47257b8daaf5eb30d995be9 (frozen as 1a3dcc6575849a57f47257b8daaf5eb30d995be9)
+catalog@3: frozen 2026-12-05, tree 4e3a7bd1e61b2d0646d93b49d08093b985891832 (frozen as 4e3a7bd1e61b2d0646d93b49d08093b985891832)
+catalog@4: draft, tree 5917c2af7b0ea4ab5fdb0964c1628a0b0d819775
+open-default@1: frozen 2026-11-17, tree 7ac0f4fc4d76333817b6e3edf21e156afec38ef4 (frozen as 7ac0f4fc4d76333817b6e3edf21e156afec38ef4)
+open-default@2: frozen 2026-11-21, tree 550cb664b4d64a304f9d14bbd995379d16602601 (frozen as 550cb664b4d64a304f9d14bbd995379d16602601)
+open-default@3: frozen 2026-12-05, tree c2f4f54558cf046792a3297e5f281f36360153bf (frozen as c2f4f54558cf046792a3297e5f281f36360153bf)
+open-default@4: draft, tree 63b4e23ad74fd24523a08c6d331e799dee15dc6f
+default pair: catalog@3, open-default@3; 0 labels named by the kits of the repository
+frozen versions: 0 problems
+-- PASS frozen (0.1 s)
+
+== [6/18] catalog: specfirst catalog --catalog catalog@4 --house open-default@4
+catalog specfirst-m1 4: 46 entries, 64 questions (entry and unit), 110 alternatives, 9 units, 61 probes
+schema and cross-references: 0 problems
+compile templates on their examples: 0 problems
+probes: every pair of alternatives, every slot: 0 problems
+structural probes separate for any data: 0 problems
+phrasings and reading notes: 0 problems
+parameters set and read: 0 problems
+-- PASS catalog (0.9 s)
+
+== [7/18] public sources: specfirst catalog --sources --catalog catalog@4 --house open-default@4
+46 entries, 0 without a public source
+116 citations: 61 to pinned sources, checked on the fetch cache (46 with a text that must stand in the file); 55 to published documents, judged and not checked by script
+public sources: 0 problems
+-- PASS public sources (0.0 s)
+
+== [8/18] round trip: specfirst catalog --roundtrip --catalog catalog@4 --house open-default@4
+286 statements rendered and parsed back, for 152 alternatives (entry, unit and alternative)
+round trip decisions to statements to decisions: 0 problems
+document round trip on 64 decisions: 0 problems
+-- PASS round trip (0.4 s)
+
+== [9/18] yamaa check: specfirst catalog --yamaa --catalog catalog@4 --house open-default@4
+compiled files and built datasets: /tmp/specfirst-std1-67isngrz (removed when the command ends)
+127 decision vectors (the base and one changed decision each), 127 compiled
+  note: tfl.pvalue.format/four_decimals #1: shows only beside another decision, for example tfl.tests.include/anova_chisq #1
+every alternative compiles and changes the compiled files: 0 problems
+60 distinct sets of ADaM specs, 180 entry specs checked by yamaa (each with its house parent and one fragment per decision)
+yamaa check: 0 problems
+-- PASS yamaa check (14.6 s)
+
+== [10/18] yamaa run: specfirst catalog --run --catalog catalog@4 --house open-default@4
+127 decision vectors, compiled by an earlier check
+60 distinct sets of ADaM specs, 180 datasets built by yamaa on the tiny study of specfirst.compile.tiny (4 subjects; this shows that the specs run, not that their values are right)
+yamaa run: 0 problems
+-- PASS yamaa run (9.7 s)
+
+== [11/18] ARS schema: specfirst catalog --tables --catalog catalog@4 --house open-default@4
+127 decision vectors, compiled by an earlier check
+ARS schema: project/jsonschema/ars_ldm.schema.json of the pinned source 'ars'
+negative controls: 3 schema defects planted in the base ARS file, 3 reported
+67 distinct ARS files with their layouts checked: schema, references, and that layouts and ARS name the same analyses
+ARS schema and layouts: 0 problems
+-- PASS ARS schema (0.9 s)
+
+== [12/18] house standard: specfirst house --catalog catalog@4 --house open-default@4
+house standard open-default@4: 59 defaults, 4 decisions without a default, 3 parent specs, 4 table families
+house standard: 0 problems
+-- PASS house standard (0.6 s)
+
+== [13/18] migration: specfirst.compile.gate.migration_check: catalog@3 to catalog@4
+catalog@3 to catalog@4: 105 and 110 alternatives; 5 added, 0 removed, 4 changed in meaning; units 1 added, 0 removed; 11 lines in migration.yaml
+migration: 0 problems
+-- PASS migration (0.2 s)
+
+== [14/18] backlog: specfirst.compile.gate.backlog_check
+standard/BACKLOG.yaml: 128 records for 31 issues; 25 open, 17 accepted, 69 done, 17 waits
+backlog: 0 problems
+-- PASS backlog (0.1 s)
+
+== [15/18] defaults: specfirst.compile.gate.defaults_check: open-default@4
+open-default@4 for catalog@4: 64 questions (entry and unit), 59 defaults, 1 by design, 4 stated as none
+defaults: 0 problems
+-- PASS defaults (0.0 s)
+
+== [16/18] templates: specfirst.compile.gate.templates_check: catalog@4, open-default@4
+catalog@4 and open-default@4: every directive of the compile and house templates read whole; directives $get, $if, $for, $dict, $pick, $concat, $fn
+templates: 0 problems
+-- PASS templates (0.2 s)
+
+== [17/18] cache untouched: specfirst fetch --verify
+cache: /tmp/specfirst-clean-x06MOE/env/cache
+ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
+ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
+ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
+ok   p6              present  a4f85c95cfef1f6aa27795362630f8ae43210185  (RConsortium/submissions-pilot6-adams-tlfs)
+ok   atorus          present  fc8d658d7709aac0cccd753d0ca9ae6726090a61  (atorus-research/CDISC_pilot_replication)
+ok   phuse           present  398a6d33ced9359ffb58c46650a6d488811176b1  (phuse-org/phuse-scripts)
+ok   c360i           present  24bd98bdcea3db3046436e6a749bbbc92196fe12  (cdisc-org/360i)
+ok   acdc            present  739344ca31203bb502efeee2b855286e17977be6  (cdisc-org/analysis-concepts)
+ok   siera           present  9208a9b6a00876f13d2b17f01aa318290c066674  (clymbclinical/siera)
+ok   cardinal        present  b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5  (pharmaverse/cardinal)
+ok   pharma-skills   present  e5db96d54ef5a79cbfd06e2339a3351e4583f8da  (RConsortium/pharma-skills)
+ok   pharmaverseraw  present  e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b  (pharmaverse/pharmaverseraw)
+ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjansen/cdisc360i-pocs)
+ok   pharmaversesdtm present  0357d9c44f22d2665db2c746fc7aa13b01be736b  (pharmaverse/pharmaversesdtm)
+ok   pharmaverseadam present  c7d3881173b01504286cf6784622420401ddaa41  (pharmaverse/pharmaverseadam)
+ok   admiral         present  3d82115b59ffc8ed1b1e15a39f0a96021ec85f4a  (pharmaverse/admiral)
+ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
+ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
+ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
+fetch: every pin verified
+-- PASS cache untouched (0.1 s)
+
+== [18/18] ASCII: python -m specfirst.asciicheck
+ASCII check: 1715 files checked, 0 with non-ASCII bytes
+-- PASS ASCII (0.0 s)
+
+PASS  environment          0.5 s
+PASS  pins                 1.0 s
+PASS  lint                 0.1 s
+PASS  unit tests        1533.5 s
+PASS  frozen               0.1 s
+PASS  catalog              0.9 s
+PASS  public sources       0.0 s
+PASS  round trip           0.4 s
+PASS  yamaa check         14.6 s
+PASS  yamaa run            9.7 s
+PASS  ARS schema           0.9 s
+PASS  house standard       0.6 s
+PASS  migration            0.2 s
+PASS  backlog              0.1 s
+PASS  defaults             0.0 s
+PASS  templates            0.2 s
+PASS  cache untouched      0.1 s
+PASS  ASCII                0.0 s
+GATE catalog-4a: PASS

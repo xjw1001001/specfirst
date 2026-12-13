@@ -177,7 +177,9 @@ def _progressgate(name: str) -> Callable[[Path, Callable[[str], None]], bool]:
 OPS_TEST_FILES = ("tests/unit/test_resources.py", "tests/unit/test_gate_progress.py",
                   "tests/unit/test_clean_clone.py", "tests/unit/test_pushcheck.py",
                   "tests/unit/test_gen_gate.py::test_the_core_step_holds_the_core_lock_while_"
-                  "core_runs")
+                  "core_runs",
+                  "tests/unit/test_gen_gate.py::test_runs_of_core_are_counted_by_the_processors_"
+                  "of_the_slot")
 OPS_ACCEPTANCE = (
     # issue #54
     "test_a_planted_small_statvfs_refuses_the_job",
@@ -212,6 +214,15 @@ OPS_ACCEPTANCE = (
     "test_slot_1_asks_the_floor_of_the_job_and_4_gb_more",
     "test_the_script_asks_slot_1_with_the_floor_of_a_clean_clone",
     "test_the_script_wrapped_by_hand_in_slot_1_leaves_no_slot_behind",
+    # the second amendment: four slots, the queue by hand named, cancel, CORE by the slot
+    "test_the_slots_are_the_lock_and_a_numbered_file_beside_it",
+    "test_slots_2_and_3_run_on_processors_8_to_15",
+    "test_a_job_waiting_by_hand_is_named_and_a_job_of_the_code_is_not",
+    "test_cancel_stops_a_waiting_job_of_this_checkout_and_says_so",
+    "test_cancel_stops_only_its_own_job_and_by_its_exact_name",
+    "test_cancel_stops_a_holder_only_with_holder",
+    "test_cancel_stops_no_process_but_the_one_recorded",
+    "test_runs_of_core_are_counted_by_the_processors_of_the_slot",
 )
 
 
@@ -316,6 +327,55 @@ def _catalog3() -> tuple[Check, ...]:
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     )
+
+
+def _catalog4(review: bool = False) -> tuple[Check, ...]:
+    """The checks of the gate catalog-4a (ADR-029, ADR-030): those of the standard on the
+    draft pair of version 4 and the migration from version 3. The unit tests hold the new
+    fields to planted defects: the review of a record, a provisional default, a known
+    ambiguous wording, the subjects of ADSL on the tiny study, a threshold over the columns
+    together. The slice stays on version 3 until version 4 is frozen (part catalog-4d), so
+    the check "layout v0" of std-2c1 is not one of these. With `review` (catalog-4b), the
+    check "review list" of ADR-030, decision 3: every point the data name is a heading of
+    docs/state/sme-review.md that names the same decision."""
+    pair = "--catalog catalog@4 --house open-default@4"
+    fourth = std1.FOURTH
+    return (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("frozen", "specfirst.compile.gate.frozen_check", _root_check(std1.frozen_check)),
+        Check("catalog", f"specfirst catalog {pair}", _pair_check(std1.catalog_check, fourth)),
+        Check("public sources", f"specfirst catalog --sources {pair}",
+              _pair_check(std1.sources_check, fourth)),
+        Check("round trip", f"specfirst catalog --roundtrip {pair}",
+              _pair_check(std1.roundtrip_check, fourth)),
+        Check("yamaa check", f"specfirst catalog --yamaa {pair}",
+              _pair_check(std1.yamaa_check, fourth)),
+        Check("yamaa run", f"specfirst catalog --run {pair}",
+              _pair_check(std1.run_check, fourth)),
+        Check("ARS schema", f"specfirst catalog --tables {pair}",
+              _pair_check(std1.tables_check, fourth)),
+        Check("house standard", f"specfirst house {pair}",
+              _pair_check(std1.house_check, fourth)),
+        Check("migration", "specfirst.compile.gate.migration_check: catalog@3 to catalog@4",
+              lambda ctx: std1.migration_check(ctx.root, ctx.out, fourth, std1.THIRD[0])),
+        Check("backlog", "specfirst.compile.gate.backlog_check", _root_check(std1.backlog_check)),
+        Check("defaults", "specfirst.compile.gate.defaults_check: open-default@4",
+              lambda ctx: std1.defaults_check(ctx.root, ctx.out, fourth)),
+        Check("templates", "specfirst.compile.gate.templates_check: catalog@4, open-default@4",
+              lambda ctx: std1.templates_check(ctx.root, ctx.out, fourth)),
+        *((Check("review list", "specfirst status --review", _review_list),) if review else ()),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    )
+
+
+def _review_list(ctx: Context) -> bool:
+    from specfirst.compile import reviewlist
+
+    return reviewlist.check(ctx.root, ctx.out)
 
 
 def _layout_v0(ctx: Context) -> bool:
@@ -473,6 +533,16 @@ def _gen3(name: str) -> Callable[[Context], bool]:
         from specfirst.gen import gate3
 
         return getattr(gate3, name)(ctx.root, ctx.out)
+    return run
+
+
+def _gen3b(name: str) -> Callable[[Context], bool]:
+    """A check of the phrasing families and the documents of every M1 unit
+    (specfirst.gen.gate3b), by its function name."""
+    def run(ctx: Context) -> bool:
+        from specfirst.gen import gate3b
+
+        return getattr(gate3b, name)(ctx.root, ctx.out)
     return run
 
 
@@ -663,53 +733,257 @@ REPRODUCE_DEFECTS = ("P1-value", "P2-cell", "P3-entry", "P4-wide", "P5-quote", "
 REPRODUCE_TESTS = (*REPRODUCE_DEFECTS, "ours-stated")
 
 
-def _reproduction_kit(ctx: Context) -> bool:
-    """The reproduction kit assembles from the cache at its pinned hashes; git holds none of
-    its data or programs."""
-    from specfirst import kit
+def _kit_assembles(kit_id: str) -> Callable[[Context], bool]:
+    def check(ctx: Context) -> bool:
+        """The reproduction kit assembles from the cache at its pinned hashes; git holds
+        none of its data or programs."""
+        from specfirst import kit
 
-    names = asciicheck.maintained_files(ctx.root)
-    problems = kit.tracked_data_problems(ctx.root, names)
-    for problem in problems:
-        ctx.out(f"data in git: {problem}")
-    ctx.out(f"data in git (E20): {len(names)} maintained files checked, "
-            f"{len(problems)} problems")
-    return kit.run_assemble(ctx.root, REPRODUCTION_KIT, ctx.out) == 0 and not problems
+        names = asciicheck.maintained_files(ctx.root)
+        problems = kit.tracked_data_problems(ctx.root, names)
+        for problem in problems:
+            ctx.out(f"data in git: {problem}")
+        ctx.out(f"data in git (E20): {len(names)} maintained files checked, "
+                f"{len(problems)} problems")
+        return kit.run_assemble(ctx.root, kit_id, ctx.out) == 0 and not problems
 
-
-def _reproduce(ctx: Context) -> bool:
-    from specfirst import reproduce
-
-    code = reproduce.run(ctx.root, REPRODUCTION_KIT, ctx.out)
-    report = reproduce.work_dir(ctx.root, REPRODUCTION_KIT) / "report.json"
-    if code == 0 and report.is_file():
-        ctx.made["reproduce"] = report.read_text(encoding="ascii")
-    return code == 0
+    return check
 
 
-def _reproduce_again(ctx: Context) -> bool:
-    """A second run, from a fresh read of every .rda file, writes the same report."""
-    from specfirst import reproduce
+def _reproduces(kit_id: str) -> Callable[[Context], bool]:
+    def check(ctx: Context) -> bool:
+        from specfirst import reproduce
 
-    first = ctx.made.get("reproduce")
-    if first is None:
-        ctx.out("no report of the first run to compare with")
-        return False
-    code = reproduce.run(ctx.root, REPRODUCTION_KIT, lambda line: None)
-    second = (reproduce.work_dir(ctx.root, REPRODUCTION_KIT) / "report.json").read_text(
-        encoding="ascii")
-    same = second == first
-    ctx.out(f"report.json of the second run: {len(second)} bytes, "
-            f"{'the same as' if same else 'NOT the same as'} the first")
-    return code == 0 and same
+        code = reproduce.run(ctx.root, kit_id, ctx.out)
+        report = reproduce.work_dir(ctx.root, kit_id) / "report.json"
+        if code == 0 and report.is_file():
+            ctx.made[f"reproduce {kit_id}"] = report.read_text(encoding="ascii")
+        return code == 0
+
+    return check
+
+
+def _reproduces_again(kit_id: str) -> Callable[[Context], bool]:
+    def check(ctx: Context) -> bool:
+        """A second run, from a fresh read of every data file, writes the same report."""
+        from specfirst import reproduce
+
+        first = ctx.made.get(f"reproduce {kit_id}")
+        if first is None:
+            ctx.out("no report of the first run to compare with")
+            return False
+        code = reproduce.run(ctx.root, kit_id, lambda line: None)
+        second = (reproduce.work_dir(ctx.root, kit_id) / "report.json").read_text(
+            encoding="ascii")
+        same = second == first
+        ctx.out(f"report.json of the second run: {len(second)} bytes, "
+                f"{'the same as' if same else 'NOT the same as'} the first")
+        return code == 0 and same
+
+    return check
+
+
+_reproduction_kit = _kit_assembles(REPRODUCTION_KIT)
+_reproduce = _reproduces(REPRODUCTION_KIT)
+_reproduce_again = _reproduces_again(REPRODUCTION_KIT)
 
 
 def _reproduce_defects(ctx: Context) -> bool:
     return _pytest(ctx, "tests/reproduce", "reproduce.xml", REPRODUCE_TESTS)
 
 
+PHMPT_KIT = "mrna-1273-p201-d57"
+# phmpt-1 (ADR-047): the defects planted in the kit of the PHMPT release, each of which
+# `specfirst reproduce` must name (tests/phmpt); with `ours-stated`, as real-6's.
+PHMPT_DEFECTS = ("H1-value", "H2-cell", "H3-entry", "H4-quote", "H5-anchor", "H6-pin",
+                 "H7-condition", "H8-mask", "H9-column")
+PHMPT_TESTS = (*PHMPT_DEFECTS, "ours-stated")
+
+
+def _phmpt_defects(ctx: Context) -> bool:
+    return _pytest(ctx, "tests/phmpt", "phmpt.xml", PHMPT_TESTS)
+
+
 def _defects_5b(ctx: Context) -> bool:
     return _pytest(ctx, "tests/defects", "defects.xml", REAL5B_DEFECTS)
+
+
+# Issue #43 (ADR-032): the whole delivered output is compared. For each output with a CSR
+# reference: its texts (titles, column labels, the population line, footnotes), how many
+# of them are the CSR's without their blanks, how many the catalogue of accepted
+# differences accepts and by which entries, and how many differ with one class and a
+# proof; and the words of its CSR page, each in exactly one field of the parsed grid.
+TEXTS = {
+    "Out14-3-01": (9, 5, {"same_analysis_set": 1, "footnote_reworded": 3}, 0, 196),
+    "Out14-3-03": (9, 5, {"same_analysis_set": 1, "footnote_reworded": 3}, 0, 194),
+    "Out14-3-05": (9, 5, {"same_analysis_set": 1, "footnote_reworded": 3}, 0, 194),
+    "Out14-3-11": (7, 5, {"same_analysis_set": 1, "footnote_reworded": 1}, 0, 128),
+    "Out14-3-13": (8, 6, {"same_analysis_set": 1}, 1, 260),
+}
+ISSUE43_DEFECTS = ("D9-efficacy", "D11-efficacy-5b", "D15-texts", "D16-completeness")
+# Issue #39, items 1, 2 and 4 (ADR-032): a record per reference output, the sign-offs.
+ISSUE39_DEFECTS = ("D17-references",)
+
+
+def _accepted(ctx: Context) -> bool:
+    """The catalogue of accepted text differences the pilot names: it loads, every entry
+    has its rule in the code and every rule its entry, and its version is frozen."""
+    from specfirst import kit as kits
+    from specfirst.compile import versions
+    from specfirst.machine import accepted
+
+    try:
+        label = kits.load_kit(ctx.root, PILOT).accepted
+        if label is None:
+            ctx.out(f"catalogue: {PILOT} names no catalogue of accepted differences "
+                    "(`standard.accepted`)")
+            return False
+        catalogue = accepted.load(ctx.root, label)
+    except (kits.KitError, accepted.AcceptedError, OSError) as error:
+        ctx.out(f"catalogue: {error}")
+        return False
+    version = versions.load(ctx.root).get(label)
+    frozen = version is not None and version.status == "frozen"
+    ctx.out(f"catalogue: {label} ({'frozen' if frozen else 'not frozen'}): "
+            f"{len(catalogue.entries)} entries, each with its rule ("
+            + ", ".join(f"{entry.id} for {'/'.join(entry.kinds)}"
+                        for entry in catalogue.entries)
+            + f"); {len(catalogue.sets)} analysis sets and {len(catalogue.methods)} methods "
+            "in its vocabularies")
+    return frozen
+
+
+def _texts(ctx: Context) -> bool:
+    """Every text of the outputs with a CSR reference is the CSR's, differs from it by
+    entries of the catalogue only, or has exactly one class with a proof that holds."""
+    from specfirst.machine import build
+
+    passed, counts = build.display_checks(ctx.root, PILOT, _first_build(ctx),
+                                          lambda line: None)
+    found = {count["output"]: count for count in counts if count.get("reference") == "csr"}
+    if set(found) != set(TEXTS):
+        ctx.out(f"texts: the kit compares {sorted(found)} with the CSR, the gate asks for "
+                f"{sorted(TEXTS)}")
+        return False
+    entries: dict[str, int] = {}
+    for output, count in sorted(found.items()):
+        texts = count["texts"]
+        number, identical, accepted_by, classified, _ = TEXTS[output]
+        got = (texts["identical"] + texts["accepted"] + texts["differs"], texts["identical"],
+               texts["entries"], texts["classified"])
+        ctx.out(f"texts: {output}: {got[0]} texts, {got[1]} identical, {texts['accepted']} "
+                "accepted (" + (", ".join(f"{name} {n}" for name, n in texts["entries"].items())
+                                or "none")
+                + f"), {texts['differs']} differ, {got[3]} of them with one class and a proof")
+        if got != (number, identical, accepted_by, classified) or texts["differs"] != texts[
+                "classified"] or count["problems"]:
+            ctx.out(f"texts: {output}: the gate asks for {number} texts, {identical} "
+                    f"identical, accepted {accepted_by}, {classified} classified and no "
+                    f"other difference, and no problem ({count['problems']} problems)")
+            passed = False
+        for name, n in texts["entries"].items():
+            entries[name] = entries.get(name, 0) + n
+    ctx.out(f"texts: {len(found)} outputs, "
+            f"{sum(TEXTS[output][0] for output in found)} texts; accepted by entry: "
+            + (", ".join(f"{name} {n}" for name, n in sorted(entries.items())) or "none"))
+    return passed
+
+
+def _completeness(ctx: Context) -> bool:
+    """The parsed grid of every CSR page is the whole page: every word of the page stands
+    in exactly one field of the grid."""
+    from specfirst import kit as kits
+    from specfirst.machine import csrparse
+
+    kit = kits.load_kit(ctx.root, PILOT)
+    passed, seen = True, set()
+    for spec in kit.results:
+        for display in spec.displays:
+            reference = display.reference
+            if reference is None:
+                continue
+            seen.add(display.output)
+            try:
+                text = csrparse.page_text(_first_build(ctx) / reference.file, reference.page)
+                made = csrparse.parse(text, reference.table)
+            except csrparse.CsrError as error:
+                ctx.out(f"completeness: {display.output}: {error}")
+                passed = False
+                continue
+            problems = csrparse.completeness(text, made)
+            words = sum(len(line.split()) for line in text.splitlines())
+            ctx.out(f"completeness: {display.output}: CSR Table {reference.table} (page "
+                    f"{reference.page}): {words} words on the page, "
+                    f"{sum(csrparse.grid_words(made).values())} in the fields of the parsed "
+                    f"grid; {len(problems)} problems")
+            for problem in problems:
+                ctx.out(f"completeness: {display.output}: {problem}")
+            if problems or words != TEXTS.get(display.output, (0, 0, {}, 0, -1))[4]:
+                ctx.out(f"completeness: {display.output}: the gate asks for "
+                        f"{TEXTS.get(display.output, (0, 0, {}, 0, 'no'))[4]} words, each in "
+                        "exactly one field")
+                passed = False
+    if seen != set(TEXTS):
+        ctx.out(f"completeness: the kit has the references {sorted(seen)}, the gate asks for "
+                f"{sorted(TEXTS)}")
+        passed = False
+    return passed
+
+
+def _defects_43(ctx: Context) -> bool:
+    return _pytest(ctx, "tests/defects", "defects.xml", ISSUE43_DEFECTS)
+
+
+def _references(ctx: Context) -> bool:
+    """Every reference output has its record, the parse made now is the record's, every
+    record is signed off at its present grid, and the sign-offs and the log of re-pins
+    are append-only in git history."""
+    from specfirst import kit as kits
+    from specfirst.machine import csrparse, references
+
+    kit = kits.load_kit(ctx.root, PILOT)
+    passed = True
+    for spec in kit.results:
+        for display in spec.displays:
+            reference = display.reference
+            if reference is None:
+                continue
+            try:
+                table = csrparse.read_table(_first_build(ctx) / reference.file, reference.page,
+                                            reference.table)
+            except csrparse.CsrError as error:
+                ctx.out(f"references: {display.output}: {error}")
+                passed = False
+                continue
+            problems = references.problems(kit, display, table)
+            ctx.out(f"references: {display.output}: grid "
+                    f"{csrparse.grid_sha256(table)[:12]}, parser "
+                    f"{csrparse.parser_sha256()[:12]}, poppler {csrparse.poppler_version()}, "
+                    f"made by {reference.engine or 'an engine not on record'}"
+                    + (f" (release {reference.release})" if reference.engine else "")
+                    + f"; {len(problems)} problems")
+            for problem in problems:
+                ctx.out(f"references: {problem}")
+            passed = passed and not problems
+    return references.checks(ctx.root, PILOT, ctx.out) and passed and len(
+        kit.references) == len(TEXTS)
+
+
+def _defects_39(ctx: Context) -> bool:
+    return _pytest(ctx, "tests/defects", "defects.xml", ISSUE39_DEFECTS)
+
+
+def _method_class(ctx: Context) -> bool:
+    """The class method_not_in_registry and its proof on printed counts: its planted cases,
+    and the count of the pilot's cells of that class (none today)."""
+    from specfirst.machine import build, csr
+
+    code = ctx.command([sys.executable, "-m", "pytest", "tests/unit/test_csr_method.py", "-q"])
+    _, counts = build.display_checks(ctx.root, PILOT, _first_build(ctx), lambda line: None)
+    cells = sum(count.get("classes", {}).get(csr.OTHER_METHOD, 0) for count in counts)
+    ctx.out(f"method class: {cells} cells of the pilot are of the class {csr.OTHER_METHOD}, "
+            "counted apart from the classes of section 4.8")
+    return code == 0
 
 
 # Issue #29 (ADR-021): one standalone recomputation script per analysis of the pilot's three
@@ -1262,12 +1536,48 @@ def _api(name: str) -> Callable[[Context], bool]:
     return run
 
 
+def _exam1(name: str) -> Callable[[Context], bool]:
+    """A check of exam-1 (specfirst.exam.gate1), by its function name."""
+    def run(ctx: Context) -> bool:
+        from specfirst.exam import gate1
+
+        return getattr(gate1, name)(ctx.root, ctx.out)
+    return run
+
+
+def _exam2(name: str) -> Callable[[Context], bool]:
+    """A check of exam-2 (specfirst.exam.sealgate), by its function name."""
+    def run(ctx: Context) -> bool:
+        from specfirst.exam import sealgate
+
+        return getattr(sealgate, name)(ctx.root, ctx.out)
+    return run
+
+
+def _read3a(name: str) -> Callable[[Context], bool]:
+    """A check of read-3a (specfirst.harness.gate3a), by its function name."""
+    def run(ctx: Context) -> bool:
+        from specfirst.harness import gate3a
+
+        return getattr(gate3a, name)(ctx.root, ctx.out)
+    return run
+
+
 def _rounds(name: str) -> Callable[[Context], bool]:
     """A check of read-1d (specfirst.score.roundgate), by its function name."""
     def run(ctx: Context) -> bool:
         from specfirst.score import roundgate
 
         return getattr(roundgate, name)(ctx.root, ctx.out)
+    return run
+
+
+def _layers(name: str) -> Callable[[Context], bool]:
+    """A check of read-1e (specfirst.score.layergate), by its function name."""
+    def run(ctx: Context) -> bool:
+        from specfirst.score import layergate
+
+        return getattr(layergate, name)(ctx.root, ctx.out)
     return run
 
 
@@ -1497,6 +1807,28 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),
+    # phmpt-1 (ADR-047): a reproduction kit on the FDA release of mRNA-1273-P201 (Day 57,
+    # BLA 125752 S3) on phmpt.org, fetched by member from the S3 objects and never
+    # committed. The kit assembles from the cache and git holds none of its data (kit);
+    # its decisions compiled over catalog@3 and open-default@3 build ADSL, ADAE and ADVS
+    # on the sponsor's SDTM, held to the sponsor's ADaM, every difference explained with
+    # a proof, every gold record citing a sponsor's program by names only, and no
+    # exception naming a participant (reproduce); a second run writes the same report
+    # (P1); the checks fail on defects planted for them (planted defects).
+    "phmpt-1": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("kit", f"specfirst kit assemble {PHMPT_KIT}", _kit_assembles(PHMPT_KIT)),
+        Check("reproduce", f"specfirst reproduce {PHMPT_KIT}", _reproduces(PHMPT_KIT)),
+        Check("P1 determinism", f"specfirst reproduce {PHMPT_KIT} again: the same "
+              "report.json", _reproduces_again(PHMPT_KIT)),
+        Check("planted defects", "SPECFIRST_STRICT=1 pytest tests/phmpt -s -q",
+              _phmpt_defects),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
     # Issue #29 (ADR-021), track real: a generated, standalone recomputation script per
     # analysis of the pilot's three reporting events. Each is run sealed on the reference ADaM
     # and reproduces the gold ARD at full precision (recompute); no script calls any part of
@@ -1635,12 +1967,71 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),
+    # Issue #43 (ADR-032), track real: the whole delivered output is compared. The
+    # catalogue of accepted text differences loads, is closed both ways and is frozen
+    # (frozen, catalogue); every title, column label, population line and footnote of the
+    # five outputs with a CSR reference is the CSR's, differs by entries of the catalogue
+    # only, or has one class with a proof, with the counts by entry the gate pins (texts);
+    # the parsed grid of every CSR page is the whole page (completeness); the cells still
+    # hold (efficacy); each check fails on defects planted for it (planted defects).
+    "issue-43": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("frozen", "specfirst.compile.gate.frozen_check", _root_check(std1.frozen_check)),
+        Check("catalogue", f"specfirst.machine.accepted.load: the version {PILOT} names",
+              _accepted),
+        Check("kit", f"specfirst kit assemble {PILOT}", _kit),
+        Check("P1 determinism", f"specfirst check {PILOT} --twice (its first part)", _p1),
+        Check("completeness", "the words of each CSR page against its parsed grid",
+              _completeness),
+        Check("efficacy", f"{_REAL1_CHECK} (its last part), CSR Tables 14-3.01 to 14-3.05",
+              _efficacy),
+        Check("efficacy 5b", f"{_REAL1_CHECK} (its last part), CSR Tables 14-3.11 and 14-3.13",
+              _efficacy_5b),
+        Check("texts", f"{_REAL1_CHECK} (its last part), the texts of the CSR tables", _texts),
+        Check("planted defects", "SPECFIRST_STRICT=1 pytest tests/defects -s -q", _defects_43),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # Issue #39, items 1, 2 and 4 (ADR-032), track real: a frozen record of each reference.
+    # Every output with a reference has its record in kit.yaml, as hashes only, and the
+    # parse made now is the record's; every record is signed off at its present grid by a
+    # role, and the sign-offs and the log of re-pins are append-only in git history
+    # (references); the class method_not_in_registry is held by its planted cases and
+    # counted apart (method class); each check fails on defects planted for it.
+    "issue-39": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("kit", f"specfirst kit assemble {PILOT}", _kit),
+        Check("P1 determinism", f"specfirst check {PILOT} --twice (its first part)", _p1),
+        Check("references", f"{_REAL1_CHECK} (its reference records and sign-offs)",
+              _references),
+        Check("method class", "pytest tests/unit/test_csr_method.py -q; the pilot's cells of "
+              "the class", _method_class),
+        Check("planted defects", "SPECFIRST_STRICT=1 pytest tests/defects -s -q", _defects_39),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
     # std-2c1 (PLAN.md section 13.4, ADR-024): version 3, built as a draft and frozen on
     # 2026-12-05. The checks of the standard on the pair (catalog@3, open-default@3), the
     # migration from version 2, and decision 4: the AE summary of the layout template in
     # layout spec v0 equals the grid of layout draft 0 on every kit of the gate gen-2a,
     # cell by cell.
     "std-2c1": _catalog3(),
+    # catalog-4a (ADR-029, ADR-030; issues #34, #35, #36, #42): version 4 as a draft. The
+    # review of a decision record, provisional defaults, known ambiguous wording, the
+    # subjects of ADSL as a decision and the design by definition: the checks of the
+    # standard on the pair (catalog@4, open-default@4) and the migration from version 3.
+    "catalog-4a": _catalog4(),
+    # catalog-4b (ADR-030, decisions 1 to 3; issue #35, items 3 to 5): the compile refuses
+    # what nobody confirmed, the stamp, two scores; the checks of catalog-4a and the review
+    # list held to docs/state/sme-review.md. The refusal, the stamp, the two scores and the
+    # review lines of a log are held to planted defects by the unit tests.
+    "catalog-4b": _catalog4(review=True),
     # PLAN.md section 13.4: the round trip is exact for every alternative;
     # compiled fragments pass yamaa check and the ARS schema; every entry has
     # at least one public source.
@@ -1727,6 +2118,46 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),
+    # read-1b (issue #38, docs/decisions/ADR-033.md): an output is a table family and a
+    # variant key; the pilot kit says which output each of its outputs is and states the
+    # features of its design; a cut takes every component of a table or none; the planned
+    # outputs are scored against those of gold both ways, by variant ID. Each check has
+    # its planted case. The pilot report runs with the features the kit states.
+    "read-1b": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("output identity", "specfirst.score.gate.identity: specfirst kit cut "
+              "cdiscpilot01; the features of the design", _score("identity")),
+        Check("planning", "specfirst.score.gate.planning: recall and precision over variant "
+              "IDs, on HAND01 and on the example of the issue", _score("planning")),
+        Check("pilot", "specfirst score pilot (report only)", _score("pilot_report")),
+        Check("pilot tests", "SPECFIRST_STRICT=1 pytest tests/score -s -q", _score_pilot_tests),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # read-1c (issue #50, docs/decisions/ADR-033.md): each part of an output is scored
+    # apart, and the output takes the strictest verdict of its parts; rows are paired in
+    # two passes. The three cases of the issue are planted defects on HAND01; the defects
+    # of section 9.5 are still each detected and attributed. The kits of gen-2a are held
+    # by the gate read-1a, which runs the same scorer.
+    "read-1c": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("hand-made study", "specfirst.score.gate.hand_table: HAND01 against the table "
+              "worked out by hand", _score("hand_table")),
+        Check("parser control", "specfirst score hand --arm C (both stages)", _score("control")),
+        Check("planted defects", "specfirst score defects", _score("planted_defects")),
+        Check("parts", "specfirst.score.gate.part_defects: the defects of the parts, and "
+              "the first pass alone", _score("part_defects")),
+        Check("pilot", "specfirst score pilot (report only)", _score("pilot_report")),
+        Check("pilot tests", "SPECFIRST_STRICT=1 pytest tests/score -s -q", _score_pilot_tests),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
     # ADR-005, part gen-3a (PLAN.md section 13.5, gen-3 for the slice; ADR-009): the
     # parser recovers 100% of the decisions from every standard-form document; every
     # natural document passes the slot check and the read-back check; a planted bad
@@ -1748,6 +2179,53 @@ GATES: dict[str, tuple[Check, ...]] = {
               "form", _gen3("slots")),
         Check("read-back", "specfirst.gen.gate3.readback: the verifier's pick for the text of "
               "every paragraph", _gen3("readback")),
+        Check("bad rewrite", "specfirst.gen.gate3.bad_rewrite: a changed number is rejected",
+              _gen3("bad_rewrite")),
+        Check("tiers", "specfirst.gen.gate3.tiers: full, standard, the ask demo and the oracle",
+              _gen3("tiers")),
+        Check("anchors", "specfirst.gen.gate3.anchors: every citation stands at its anchor",
+              _gen3("anchors")),
+        Check("visible probes", "specfirst.gen.gate3.visible_probes: listed in kit.yaml and "
+              "found in the visible data", _gen3("visible_probes")),
+        Check("summary", "specfirst.gen.gate3.summaries: one page per kit", _gen3("summaries")),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # ADR-049, part gen-3b (PLAN.md section 13.5, gen-3 for every M1 family): the model's
+    # rewrites of the catalog's statement templates in two open phrasing families (m1, m2)
+    # and the test-only stand-in of the held-out family (h0-test; the real one comes
+    # encrypted in gen-3c), read back on two renderings at the level of a template; the
+    # documents of every M1 unit, by split and tier; then the checks of gen-3a on the ten
+    # kits of the gate seed, whose natural form now comes from the families. No model is
+    # called.
+    "gen-3b": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("store", "specfirst.gen.gate3b.store: every template of the catalog has an "
+              "accepted rewrite in m1, m2 and the stand-in h0-test, held again against gold",
+              _gen3b("store")),
+        Check("loop", "specfirst.gen.gate3b.loop: a changed number is refused by the loop of "
+              "every family", _gen3b("loop")),
+        Check("documents", "specfirst.gen.gate3b.documents_all_units: every M1 unit, every "
+              "alternative, by split and tier; parser 100%, slots, read-back, families",
+              _gen3b("documents_all_units")),
+        Check("likeness", "specfirst.gen.gate3b.likeness: m2 further from the standard "
+              "form than m1", _gen3b("likeness")),
+        Check("held out", "specfirst.gen.gate3b.held_out: the reader is denied the held-out "
+              "family, it is a canary source, and no reading note quotes it",
+              _gen3b("held_out")),
+        Check("kits", "specfirst.gen.gate3.kits_written: the 10 kits of the seed of the gate "
+              "gen-2a, each by a process of its own; the tiers of their documents",
+              _gen3("kits_written")),
+        Check("parser", "specfirst.gen.gate3.parser: 100% of the decisions from the "
+              "standard-form documents (with the house standard and the oracle)",
+              _gen3("parser")),
+        Check("slots", "specfirst.gen.gate3.slots: every decision paragraph of the natural "
+              "form", _gen3("slots")),
+        Check("read-back", "specfirst.gen.gate3.readback: the recorded read-back of the "
+              "rewrite behind every paragraph", _gen3("readback")),
         Check("bad rewrite", "specfirst.gen.gate3.bad_rewrite: a changed number is rejected",
               _gen3("bad_rewrite")),
         Check("tiers", "specfirst.gen.gate3.tiers: full, standard, the ask demo and the oracle",
@@ -1863,6 +2341,94 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),
+    "read-3a": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("record 2", "specfirst run api; specfirst run score: an API run's run.json, "
+              "record version 2, scored with its provenance", _read3a("record_2")),
+        Check("asks", "specfirst run api: an `asked` answer logged as an ask",
+              _read3a("asks")),
+        Check("failures", "specfirst run api: a canary in the answer, a build that opened "
+              "gold, a task folder with gold: failures, never scored", _read3a("failures")),
+        Check("provenance", "fresh, stored, replayed (the kept dry run), none, unknown",
+              _read3a("provenance")),
+        Check("repeats", "specfirst run round --conditions notes,catalog --repeats 3; "
+              "specfirst run repeats; the example of issue #40", _read3a("repeats_check")),
+        Check("budget", "ADR-016's rule for every repeat: a round under a cap; run arm --cap",
+              _read3a("budget")),
+        Check("workflow", "specfirst run workflow: the conditions and the repeats",
+              _read3a("workflow_check")),
+        # The amendment of K11 to K14 (ADR-038, "Amendment of read-3a", 2026-12-11), and
+        # K17 to K22 in read back, cap and unpriced (its second amendment).
+        Check("read back", "specfirst run arm --arm R: out/decisions.jsonl cut short or "
+              "missing, counted when the run is made: not_read_back, no score; U+2028 in "
+              "a line; a canary holding a quote, in a line with U+2028 or a JSON file "
+              "over several lines, and every hit the scan found before, but none in the "
+              "raw JSON of an honest transcript line; a key not asked or twice: keys",
+              _read3a("read_back")),
+        Check("cap", "run arm --cap: a run stopped before its record charged at its budget; "
+              "one run under a cap at a time in a folder of runs; run probe over a probe "
+              "a model answered; a run with no result event charged the most it could "
+              "have cost; a model priced after its run, never charged less than its "
+              "cost.usd", _read3a("cap")),
+        Check("unpriced", "a model with no price: the reason unpriced, after no_end; under a "
+              "cap no next run", _read3a("unpriced")),
+        Check("plants", "api.preview with the fallback; a kept ledger of another version; "
+              "the asks of an API run in the round record", _read3a("plants")),
+        Check("scratch removed", "the kits, tasks, runs and caches of the gate",
+              _read3a("done")),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # exam-1 (issue #37; docs/decisions/ADR-041.md): every item of the reading notes
+    # records where it was learned; no rule from a held-out kit; pruning is one way; a
+    # held-out kit read beyond its aggregate scores is seen for that unit, and its
+    # scores say so. No check calls a model.
+    "exam-1": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("provenance", "specfirst run provenance: the notes of every catalog version "
+              "against standard/provenance/", _exam1("provenance_check")),
+        Check("provenance plants", "the example of issue #37 and one plant per rule, on a "
+              "draft after the last version", _exam1("plants")),
+        Check("seen list", "specfirst gen seen; kit 6 of a throwaway seed marked seen in a "
+              "scratch list", _exam1("seen_list")),
+        Check("seen column", "kit 6 scored (arm C) with the committed and the scratch list",
+              _exam1("seen_column")),
+        Check("scratch removed", "the copies, the kit and the seed file of the gate",
+              _exam1("done")),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # exam-2 (issue #57; docs/decisions/ADR-041.md, decisions 10 to 16): seed files
+    # encrypted to a key only the environment `exam` and the owner's copy hold; the job
+    # that opens one, refuses, runs the reader and writes the round records, counts only.
+    # A throwaway key pair and planted API answers: no check calls a model.
+    "exam-2": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("seeds", "specfirst exam check --history: no plaintext seed in git or its "
+              "history; a throwaway key pair; each plant", _exam2("seeds_check")),
+        Check("not run", "before the owner's steps: reported, no kit, the job ends well",
+              _exam2("not_run_check")),
+        Check("refusals", "specfirst exam kits: each refusal before any kit is written; a "
+              "second sealed exam refused", _exam2("refusals_check")),
+        Check("the job", "exam kits, round (a planted API), record as processes on five dev "
+              "kits, then on five sealed kits held to their freeze tag; their output "
+              "against #47's content check", _exam2("job_check")),
+        Check("workflow", "specfirst exam workflow: .github/workflows/exam.yml; a plant "
+              "per rule", _exam2("workflow_check")),
+        Check("scratch removed", "the key, the seeds, the state, the kits, the runs and the "
+              "records of the gate", _exam2("done")),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
     # The round record (issue #47; docs/decisions/ADR-039.md): what a round of runs scored
     # for one unit, as counts, written once after a content check; no committed round
     # file ever changes. Kits 1 to 5 of the gate seed; no check calls a model.
@@ -1871,6 +2437,30 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("pins", "specfirst fetch --verify", _pins),
         Check("lint", "ruff check .", _lint),
         Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("content check", "specfirst.score.roundcheck.problems: the record of 25 runs on "
+              "5 kits; every refused kind planted, in the record and in a run", _rounds("content")),
+        Check("round record", "specfirst round record --unit tfl-ae-summary --round 1 --runs "
+              "RUNS --kits KITS --out DIR: lines, spread, gap, sets apart; written once; P1; "
+              "a module", _rounds("record_check")),
+        Check("rounds frozen", "specfirst round check; planted on a repository of its own",
+              _rounds("frozen")),
+        Check("scratch removed", "the kits, tasks and runs of the gate", _rounds("done")),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # ADaM in three layers and one end-to-end row per line of a round (issue #52;
+    # docs/decisions/ADR-046.md). The kits and runs of read-1d's gate; no check calls a model.
+    "read-1e": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("layers on kits", "specfirst.score.layergate.layers_check: the layer of every "
+              "ADaM column of the gold builds of 5 kits, P1; a used, a conformance and a "
+              "printed value planted", _layers("layers_check")),
+        Check("end-to-end rows", "specfirst round record and round show on the 25 runs: ADaM "
+              "by layer, results, parts, verdicts, plan, units on the path; three plants",
+              _layers("rows_check")),
         Check("content check", "specfirst.score.roundcheck.problems: the record of 25 runs on "
               "5 kits; every refused kind planted, in the record and in a run", _rounds("content")),
         Check("round record", "specfirst round record --unit tfl-ae-summary --round 1 --runs "

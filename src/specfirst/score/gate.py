@@ -18,6 +18,20 @@ counted, so the gate log is the evidence of the report (rule R8).
                  the gold of each kit built again, the control, the planted
                  defects and the sweep of its matrix (specfirst.score.kit)
 
+The checks of `specfirst gate read-1b` (issue #38) and of `specfirst gate
+read-1c` (issue #50), both docs/decisions/ADR-033.md:
+
+    identity     the pilot kit says which output each of its outputs is; a
+                 cut takes every component of a table or none (planted: the
+                 first component alone); the kit states the features of its
+                 design, each one the catalog names (planted: one left out)
+    planning     the planned outputs against those of gold, by variant ID,
+                 both ways: on HAND01 (planted: the output left out), and on
+                 the example of the issue (planted: pairing by family)
+    part_defects the three defects of the parts planted on HAND01, each in
+                 its part and in no other; and the reworded label scored by
+                 the first pass of the row pairing alone, as wrong cells
+
 A kit is never in the repository (docs/state/gen.md). The check `kits`
 writes the ten kits of the development seed of the gate gen-2a into a
 folder under the system's temporary folder, each by a process of its own,
@@ -178,6 +192,141 @@ def planted_defects(root: Path, out: Out) -> bool:
     out(f"every defect that applies is planted on HAND01, detected and attributed: "
         f"{'yes' if passed else 'NO'}")
     return passed
+
+
+# The two components of the pilot's vital signs table (kits/cdiscpilot01/kit.yaml).
+COMPONENTS = ("Out14-3-3-1a", "Out14-3-3-1b")
+
+
+def identity(root: Path, out: Out) -> bool:
+    """Issue #38: which output each output of the pilot kit is, the cut, the features."""
+    from specfirst import kit as realkits
+    from specfirst import outputid
+
+    machine = machine_of(root)
+    kit = realkits.load_kit(root, pilot.KIT)
+    variants = kit.variants()
+    for name, variant in variants.items():
+        out(f"  {name} = {variant.id}")
+    tables = outputid.tables(variants)
+    families = {unit for unit, record in machine.catalog.units.items()
+                if record.kind == "table_family"}
+    unknown = sorted({one.family for one in variants.values()} - families
+                     - {one.family for one in variants.values()
+                        if one.family.startswith("custom:")})
+    named = (len(variants) == len(kit.displays()) and not unknown
+             and not outputid.identity_problems(variants))
+    out(f"kit {kit.id}: {len(variants)} of {len(kit.displays())} outputs say which output "
+        f"they are, in {len(tables)} tables; no two are one output, and every family is a "
+        f"table family of {machine.catalog.name}@{machine.catalog.version} or custom: "
+        f"{'yes' if named else 'NO'}" + (f" (unknown: {', '.join(unknown)})" if unknown else ""))
+    said: list[str] = []
+    whole = realkits.run_cut(root, kit.id, list(COMPONENTS), said.append) == 0
+    partial = realkits.run_cut(root, kit.id, [COMPONENTS[0]], said.append) == 1
+    task = realkits.run_cut(root, kit.id, [pilot.OUTPUT], said.append) == 0
+    for line in said:
+        out("  " + line)
+    out(f"a cut takes the two components of the vital signs table together: "
+        f"{'yes' if whole else 'NO'}; planted, a cut that takes the first alone is refused: "
+        f"{'yes' if partial else 'NO'}; the task of the pilot, {pilot.OUTPUT}, is a cut: "
+        f"{'yes' if task else 'NO'}")
+    try:
+        stated = pilot.features(root)
+    except pilot.PilotError as error:
+        out(f"kit {kit.id}: {error}")
+        return False
+    problems = pilot.feature_problems(machine.catalog, stated)
+    one = sorted(stated)[0]
+    planted = pilot.feature_problems(machine.catalog,
+                                     {name: value for name, value in stated.items()
+                                      if name != one})
+    for problem in problems:
+        out(f"  problem: {problem}")
+    out(f"kit {kit.id} states {len(stated)} features of its design, every design feature of "
+        f"the catalog and no other: {'yes' if not problems else 'NO'}; planted, a kit that "
+        f"leaves out {one}: {'refused (' + planted[0] + ')' if planted else 'NOT refused'}")
+    return named and whole and partial and task and not problems and bool(planted)
+
+
+def planning(root: Path, out: Out) -> bool:
+    """Issue #38: the planned outputs against those of gold, by variant ID, both ways."""
+    from specfirst import outputid
+
+    machine = machine_of(root)
+    case = hand.case(machine.catalog, machine.house)
+    records, documents = scorer.control_records(machine, case)
+    control = scorer.run(machine, case, records, arm="C", documents=documents)
+    held = True
+    for name, score in control.builds.items():
+        plan = score.planning
+        for line in (plan.lines() if plan else ["planned outputs: not read"]):
+            out(f"  HAND01, the control, {name}: {line}")
+        held &= plan is not None and plan.perfect and len(plan.gold) == 1
+    key = (pilot.INCLUDE, defects.TABLE_UNIT)
+    left_out = scorer.run(machine, case, defects.with_value(records, key,
+                                                            {"rule": "not_included"}),
+                          arm="planted", documents=documents)
+    seen = True
+    for name, score in left_out.builds.items():
+        plan = score.planning
+        for line in (plan.lines() if plan else ["planned outputs: not read"]):
+            out(f"  HAND01, planted, {key[0]} = not_included, {name}: {line}")
+        out(f"  HAND01, planted, {name}: produced {score.produced} of {score.in_gold}")
+        seen &= (plan is not None and not plan.matched and not plan.extra
+                 and plan.missing_by_axis() == {outputid.FAMILY_AXIS: [defects.TABLE_UNIT]}
+                 and score.produced == 0)
+    out(f"HAND01: the control plans the one output of gold: {'yes' if held else 'NO'}; "
+        f"planted, a reading that leaves the output out is missing it, by its family: "
+        f"{'yes' if seen else 'NO'}")
+    # The example of the issue: the plan has the overview and the two tables by organ
+    # class at the primary analysis, and the overview once more at the final one: four
+    # outputs. The candidate plans all three at both cuts: six.
+    overview = outputid.variant("tfl-ae-summary")
+    by_class = outputid.variant("tfl-ae-soc-pt")
+    serious = outputid.variant("tfl-ae-soc-pt", {"subset": "serious"})
+
+    def final(one: outputid.Variant) -> outputid.Variant:
+        return outputid.variant(one.family, {**dict(one.key), "cut": "final"})
+
+    gold = [overview, by_class, serious, final(overview)]
+    found = outputid.plan(gold, [*gold, final(by_class), final(serious)])
+    for line in found.lines():
+        out(f"  the example of the issue: {line}")
+    example = ((len(found.matched), len(found.gold), len(found.planned)) == (4, 4, 6)
+               and found.extra_by_axis() == {"cut": sorted([final(by_class).id,
+                                                            final(serious).id])})
+    # Planted: the candidate plans one of the two tables by organ class. By family both
+    # sides have the family; by variant ID the serious one is missing on its axis.
+    under = outputid.plan(gold, [overview, by_class, final(overview)])
+    by_family = {one.family for one in under.gold} == {one.family for one in under.planned}
+    for line in under.lines():
+        out(f"  planted, one variant of a family not planned: {line}")
+    paired = by_family and under.missing_by_axis() == {"subset": [serious.id]}
+    out(f"the example of the issue scores recall 4 of 4 and precision 4 of 6, the two extra "
+        f"on the axis cut: {'yes' if example else 'NO'}; planted, a variant that pairing by "
+        f"family would not miss is missing on the axis subset: {'yes' if paired else 'NO'}")
+    return held and seen and example and paired
+
+
+def part_defects(root: Path, out: Out) -> bool:
+    """Issue #50: the three defects of the parts on HAND01, each in its part alone; the
+    reworded label held against the first pass of the row pairing alone (rule R5)."""
+    machine = machine_of(root)
+    case = hand.case(machine.catalog, machine.house)
+    passed, outcomes = defects.part_suite(machine, case, out)
+    label = next((outcome for outcome in outcomes if outcome.defect.part == "row_labels"
+                  and outcome.planted is not None), None)
+    before = defects.first_pass_alone(machine, case, label.planted) if label else {}
+    for name, (wrong, lacking, more) in before.items():
+        out(f"  {label.defect.id} by the first pass alone, {name}: {wrong} gold cells wrong, "
+            f"{lacking} rows of gold not shown, {more} rows more than gold has")
+    planted = bool(before) and all(wrong > 0 and (lacking, more) == (1, 1)
+                                   for wrong, lacking, more in before.values())
+    out(f"every defect of the parts is planted on HAND01 and shows in its part and in no "
+        f"other: {'yes' if passed else 'NO'}; without the second pass the reworded label "
+        f"reads as a row that is missing, a row more and wrong cells: "
+        f"{'yes' if planted else 'NO'}")
+    return passed and planted
 
 
 def arms(root: Path, out: Out) -> bool:

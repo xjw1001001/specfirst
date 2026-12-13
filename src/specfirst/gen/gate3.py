@@ -12,7 +12,9 @@ The kits are the ten kits of the development seed of the gate gen-2a, each
 written once by a process of its own (the gate gen-2a writes them twice and
 holds P1 to P4); their documents take the tiers of `documents.TIER_PLAN`.
 The natural form comes from the store of model text in the repository
-(`specfirst.gen.natural`): no model is called here (rule R4). Every check
+(`specfirst.gen.natural`; from gen-3b the rewrites of the catalog's
+templates by phrasing family, `specfirst.gen.natural_families`, ADR-049):
+no model is called here (rule R4). Every check
 first fails on planted defects (rule R5); only then does it count. The
 defects are planted in copies of a kit, or in a copy of the store held in
 memory.
@@ -34,6 +36,7 @@ from specfirst.compile import catalog as catalogs
 from specfirst.compile import house as houses
 from specfirst.gen import GENERATOR, documents, gate2, kits, natural, study
 from specfirst.gen import design as designs
+from specfirst.gen import natural_families as families
 
 Out = Callable[[str], None]
 SEED = gate2.SEED
@@ -237,6 +240,30 @@ def _paragraph(root: Path, number: int,
     raise AssertionError("no paragraph of the kit has what the planted defect needs")
 
 
+def _placed(number: int, record: dict) -> dict:
+    """The item of natural.json that states a decision of kit `number`."""
+    citation = record["citations"][1]
+    listed = documents.read_record(kit_dir(number))["documents"][citation["doc"]]["paragraphs"]
+    return next(item for item in listed if item["anchor"] == citation["anchor"])
+
+
+def _stored(store: natural.Store, number: int, record: dict) -> dict:
+    """The record of the store behind the natural paragraph of a decision: the rewrite of
+    its template in its family (gen-3b), or the rewrite of its statement (gen-3a)."""
+    item = _placed(number, record)
+    if "family" in item:
+        return store.families[item["family"]][item["template_key"]]
+    return store.paragraphs[natural.key_of(record["statement"])]
+
+
+def _forget(store: natural.Store, number: int, record: dict) -> None:
+    item = _placed(number, record)
+    if "family" in item:
+        del store.families[item["family"]][item["template_key"]]
+    else:
+        del store.paragraphs[natural.key_of(record["statement"])]
+
+
 def _word(token: str) -> str:
     return rf"(?<![\w.]){re.escape(token)}(?![\w.])"
 
@@ -308,21 +335,25 @@ def readback(root: Path, out: Out) -> bool:
     store = natural.Store.load()
     number = 1
     record = _first(number, lambda r: r["status"] == "stated" and r["id"] == "tfl.rounding.rule")
-    key = natural.key_of(record["statement"])
+    by_family = "family" in _placed(number, record)
 
     wrong = copy.deepcopy(store)
-    stored = wrong.paragraphs[key]
+    stored = _stored(wrong, number, record)
     attempt = stored["attempts"][stored["accepted"] - 1]
     other = next(a.id for a in _context(root)[0].entries[record["id"]].alternatives
                  if a.id != record["value"]["rule"])
     attempt["readback"] = {**attempt["readback"], "pick": other}
+    for again in attempt.get("again") or []:
+        again["pick"] = other
     seen = _planted(root, out, f"the store says the verifier read the paragraph of "
                     f"{record['id']} as {other}", number, lambda f: None, "readback",
-                    f"read back as {other}", wrong)
+                    "no agreeing read-back" if by_family else f"read back as {other}", wrong)
     gone = copy.deepcopy(store)
-    del gone.paragraphs[key]
+    _forget(gone, number, record)
     seen &= _planted(root, out, f"the store has no read-back of the paragraph of {record['id']}",
-                     number, lambda f: None, "readback", "no read-back of this text", gone)
+                     number, lambda f: None, "readback",
+                     "has no accepted rewrite of the template" if by_family
+                     else "no read-back of this text", gone)
     filler = copy.deepcopy(store)
     texts = documents.read_texts(kit_dir(number))
     placed = documents.read_record(kit_dir(number))["documents"]["sap"]["paragraphs"]
@@ -342,6 +373,10 @@ def readback(root: Path, out: Out) -> bool:
     out(f"the store: {len(records)} statements, {sum(1 for r in records if r.get('accepted'))} "
         f"accepted, {templates} of them by the phrasing template; "
         f"{len(store.accepted_filler())} filler paragraphs; {len(store.calls)} model calls")
+    for family in families.FAMILIES:
+        mine = list(store.families.get(family, {}).values())
+        out(f"the store, family {family}: {sum(1 for r in mine if r.get('accepted'))} of "
+            f"{len(mine)} templates accepted")
     return ok
 
 
@@ -361,9 +396,13 @@ def bad_rewrite(root: Path, out: Out) -> bool:
                     f"{record['id']} with {old} changed to {new}", number,
                     lambda f: _replace_paragraph(f, citation, body, changed), "slots",
                     f"the number {new} is not in the statement")
+    item = _placed(number, record)
     seen &= _planted(root, out, "the same rewrite, held against the read-back", number,
                      lambda f: _replace_paragraph(f, citation, body, changed), "readback",
-                     "no read-back of this text")
+                     "not the accepted rewrite rendered" if "family" in item
+                     else "no read-back of this text")
+    if "family" in item:
+        return _bad_template(root, out, item["family"]) and seen
     # The loop: the rewrite is proposed, kept as a failed attempt, and never read back.
     store = natural.Store(Path(tempfile.gettempdir()) / "not-saved", {}, {}, [])
     key = natural.key_of(record["statement"])
@@ -380,6 +419,34 @@ def bad_rewrite(root: Path, out: Out) -> bool:
     out(f"planted bad rewrite proposed to the loop: {lines[0][:160]}; not accepted and not "
         f"sent to the verifier: {'yes' if refused else 'NO'}")
     return seen and refused
+
+
+def _bad_template(root: Path, out: Out, family: str) -> bool:
+    """The loop of gen-3b: a rewrite of a template with a number of its own text changed is
+    kept as a failed attempt and never sent to the verifier."""
+    catalog, _ = _context(root)
+    stored = natural.Store.load()
+    for template in families.templates(catalog):
+        attempt = families.accepted(stored, family, template)
+        found = re.search(r"(?<![\w.{])\d+(?![\w.}])", attempt["text"]) if attempt else None
+        if found:
+            break
+    else:
+        out(f"no accepted rewrite of the family {family} holds a number of its own")
+        return False
+    changed = (attempt["text"][:found.start()] + str(int(found.group(0)) + 5)
+               + attempt["text"][found.end():])
+    store = natural.Store(Path(tempfile.gettempdir()) / "not-saved", {}, {}, [])
+    lines = families.propose(catalog, store, family, [template], {"items": [
+        {"key": template.key, "text": changed}]}, "planted")
+    record = store.families[family][template.key]
+    request = families.readback_request(catalog, store)
+    refused = bool(record["attempts"][0]["slots"]) and not record["accepted"] and \
+        not request["items"]
+    out(f"planted bad rewrite of {template.entry}/{template.alternative} proposed to the loop "
+        f"of {family}: {lines[0][:160]}; not accepted and not sent to the verifier: "
+        f"{'yes' if refused else 'NO'}")
+    return refused
 
 
 def tiers(root: Path, out: Out) -> bool:

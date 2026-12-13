@@ -193,6 +193,8 @@ NEXT = ("catalog@2", "open-default@2")
 BEFORE = "catalog@1"
 # std-2c (ADR-024): version 3, frozen on the owner's answer of 2026-12-05 (tag catalog@3).
 THIRD = ("catalog@3", "open-default@3")
+# catalog-4 (ADR-029): version 4, a draft until the owner freezes it.
+FOURTH = ("catalog@4", "open-default@4")
 # The pair the gate std-1 checks: version 1, frozen and loadable by label (ADR-020).
 FIRST = ("catalog@1", "open-default@1")
 

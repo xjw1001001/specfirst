@@ -5,7 +5,8 @@ is `catalog@<n>`, and `specfirst.compile.versions` says which versions are
 frozen and which pair a loader takes by default:
 
     catalog.yaml          name, version, units, design features, entry order
-                          (from catalog@2: the entry schema, the terms)
+                          (from catalog@2: the entry schema, the terms; from
+                          catalog@4: the roles of a review)
     migration.yaml        from catalog@2: what the step from the version before keeps
     sources.yaml          the public sources that entries cite
     probes.yaml           probe recipes (section 6.5)
@@ -71,6 +72,9 @@ class Entry:
     sources: tuple[dict, ...]
     raw: dict = field(compare=False, default_factory=dict)
     fixed_rules: tuple[dict, ...] = ()  # from catalog@2: {id, text, sources}
+    # From catalog@4 (ADR-029, decision 4): the wordings known to have more than one
+    # reading, each {id, wording, examples, readings, statement, settled_by?}.
+    ambiguous: tuple[dict, ...] = ()
 
     def alternative(self, rule: str) -> Alternative:
         for alternative in self.alternatives:
@@ -121,6 +125,13 @@ class Catalog:
     def entry_schema(self) -> str:
         """The schema of its entry files (standard/schemas/)."""
         return str(self.raw.get("entry_schema") or ENTRY_SCHEMA)
+
+    @property
+    def roles(self) -> dict[str, str]:
+        """The roles a review or a provisional default may name, each with its line
+        (from catalog@4: ADR-029, decision 2)."""
+        raw = self.raw.get("roles")
+        return {str(k): str(v) for k, v in raw.items()} if isinstance(raw, dict) else {}
 
     @property
     def has_defaults(self) -> bool:
@@ -200,6 +211,7 @@ def _entry(raw: dict, problems: list[str]) -> Entry:
         sources=tuple(s for s in (raw.get("sources") or []) if isinstance(s, dict)),
         raw=raw,
         fixed_rules=tuple(r for r in (raw.get("fixed_rules") or []) if isinstance(r, dict)),
+        ambiguous=tuple(a for a in (raw.get("ambiguous") or []) if isinstance(a, dict)),
     )
 
 

@@ -5,6 +5,58 @@ first for the slice "adverse event summary first" (ADR-005).
 
 ## Passed
 
+- read-3a (2026-12-11): fresh runs, their provenance and their spread;
+  the API reader in run.json (issue #40 and G1 to G6 of read-2c, ADR-038,
+  ADR-037's amendment; section "read-3" below). An API run writes
+  run.json, record version 2, and logs its asks; every run record and
+  every score line names its provenance (`fresh`, `stored`, `replayed`,
+  `none`, `unknown` before read-3a), and every record its `purpose`;
+  `runs.no_score` gives the reason a run has no score; `specfirst run
+  repeats` gives per dimension the mean and range of three fresh runs or
+  more and a difference only where the ranges do not overlap; `run round
+  --repeats N`, `run arm --repeat N` and `run arm --cap USD` (ADR-016's
+  rule for every repeat). The round record of read-1d reads an API run in
+  run.json as one (`a5de975`, `1b25784`). Report: docs/reports/read-3a.md.
+  Review: docs/reports/read-3a.review.md (pass 1 of `8d1abea` not signed,
+  K1 to K4 blocking; signed in pass 2, K11 to K16 left open, section
+  "read-3"). The gates read-3a (14 of 14), read-1d (10 of 10), read-2c
+  (18 of 18) and read-2b (15 of 15) passed on clean clones of `9dd223c`,
+  read-2a (19 of 19) on `9ab3ac6`, the merge of main with the methods of
+  issue #32; read-3a again on `1a092ea`, the merge of ops-1's four slots
+  (2511 unit tests). Merged into main as `4a2ff9f` (2026-12-11; track/read
+  at `4f329b2`); CI on main green (runs 48748395280, ci, 48748395265,
+  reader, and 48748395184, pages). Model use: none; spend: USD 0. The
+  amendment of ADR-038 (2026-12-11) closes K11 to K14 on track/read
+  (`b5010e9`; review pass 3 signed; section "read-3"). Its second
+  amendment closes K17 to K22 and widens the canary scan (item 4), and
+  review pass 4's K23 to K27 are closed with it, and the false positive
+  the gate read-2a found on `b80a769` (`481b4b1`; pass 4 and its three
+  subsections signed; the gates read-3a, read-2a, read-2c, read-2b and
+  read-1d on clean clones of `481b4b1`). The first live
+  round waits for the owner's amount (30 runs on the dev kits 16, 17,
+  25, 26 and 27, a cap of USD 25 recommended) and for K28, K29 and K30
+  (below), fixed before any live round.
+
+- read-1b and read-1c (2026-12-09): output identity and the plan as a
+  score (issue #38), the parts of an output scored apart (issue #50);
+  ADR-033 (section "read-1b and read-1c" below). An output is a family
+  and a variant key; `specfirst kit cut` takes every component of a table
+  or none; the pilot kit states `design.features`, which every caller
+  reads from the kit of its own root; the build score gives the plan
+  (recall and precision over variant IDs, missing and extra by axis) and
+  a verdict per part (titles, column headers, row labels, cells,
+  footnotes), rows paired in two passes. Reports: docs/reports/read-1b.md,
+  docs/reports/read-1c.md. Reviews: docs/reports/read-1b.review.md (pass
+  1 not signed for F1; pass 2 signed on G1 to G4; pass 3 signed on H1;
+  all met) and docs/reports/read-1c.review.md (pass 1 not signed for F1
+  and F2; pass 2 signed). Ten gates passed on clean clones of `66a3fe7`:
+  read-1b, read-1c, read-1a, read-2a, read-2c, real-3, real-5b, std-2b,
+  std-2d, std-3; after the merges of `main`, read-1b and real-6 on
+  `13da6ac`, read-1b and read-1c on `6acdc19`, and `make test` and
+  `make lint` (the gate read-1b) on `9a417f4`. Model use: none;
+  spend: USD 0. SME-54, SME-55 and SME-56 wait for a subject matter
+  expert.
+
 - read-2b (2026-12-08): the hash of a unit, the input set of a run, leak
   proofs that do not rely on the reader (issues #46, #51 and #44,
   ADR-031; section "read-2b" below). run.json is record version 2
@@ -517,6 +569,76 @@ For other tracks:
 - gen: when `GENERATOR` changes, the unit tests of the scorer write their
   kit again and assert nothing that depends on its seed.
 
+## read-1b and read-1c (track score, issues #38 and #50, 2026-12-07)
+
+Branch `track/score`. ADR-033. Reports: docs/reports/read-1b.md,
+docs/reports/read-1c.md. Reviews: docs/reports/read-1b.review.md,
+docs/reports/read-1c.review.md. Passed 2026-12-09 (above, "Passed"): the
+ten gates on clean clones of `66a3fe7`. `main` was merged into the branch
+nine times after (docs/reports/read-1b.md, "The merges of `main`"): on
+`13da6ac`, whose conflict was in src/specfirst/kit.py (`features` and
+real-6's `compile`, both kept), the gates read-1b and real-6 passed on
+clean clones; on `6acdc19` (read-3a), the gates read-1b and read-1c; on
+`9a417f4` (catalog-4a), `make test` and `make lint` on a clean clone
+(the gate read-1b); on the last, `812da34` (documents and records of
+the BACKLOG, no code), the base session's light set. CHANGELOG.md now
+lists ADR-033 and the gates read-1b and read-1c (lesson 179).
+
+What exists now:
+
+- `src/specfirst/outputid.py`: an output is a table family and a variant
+  key on the axes `subset`, `population`, `period`, `cut`, `component`
+  (SME-54); `variant(...).id` writes the variant ID, `parse` reads one back
+  (issue #51 lists planned outputs by it); `plan` scores a plan both ways.
+- kit.yaml of a real kit: `family` and `variant` per output (the pilot's
+  ten: SME-55); `design.features` (the design record of ADR-030, of which
+  read-1b writes the features only). `specfirst kit cut <kit> --outputs
+  ID...` takes every component of a table or refuses.
+- The pilot folder (`specfirst run pilot`) is `pilot-2`: a cut of the kit
+  with `design.features` in its manifest; a run is scored with the
+  features of the folder it read. A folder or run of `pilot-1` is refused.
+- The build score: `planning` (recall and precision over variant IDs,
+  missing and extra by axis); the parts of each output (titles, column
+  headers, row labels, cells, footnotes) with a verdict each, the output
+  taking the strictest; rows paired in two passes (SME-56); the stamp
+  "Unconfirmed decisions (N): ..." of catalog version 4 left out of the
+  footnotes. The four scores and `perfect` do not read the parts; a row
+  paired in the second pass counts its cells as right, so `correct` and
+  `lenient` can rise where rows of zeros pair (limit (b)), and the counts
+  of wrong cells the sweep prints can fall. The attribution follows the
+  same pairing.
+- `specfirst score defects` runs the twelve defects of section 9.5, then
+  the three of the parts (`defects.PART_DEFECTS`: W1-footnote, W2-label,
+  W3-numbers).
+- Every caller of the pilot's features reads the kit of its own root,
+  `score.pilot.features(root)`: the rebuild (`pilot_vector`), the matrix
+  (`pilot_matrix`) and std-3's edit loop (`known_records`, two lines of
+  std's file, 2026-12-08); a unit test fails on any other module of
+  `src/` that names `PILOT_FEATURES`.
+
+Left for later (none is this part's):
+
+- A second pass for columns (ADR-033, decision 5, limit a). A reworded
+  row whose label stands twice in its section is not paired (limit d).
+- Titles and footnotes go by position (decision 6): on the pilot all three
+  titles of arm S differ because the key's first is the output number.
+  Pairing lines in order, as rows pair, would find "Safety Population".
+- The adapter of `Accept` over `specfirst.machine.accepted` (issue #43)
+  once that is on `main`: titles to `title`, footnotes to `footnote`,
+  column headers to `column` (which needs the column pass first); row
+  labels and cells have no kind there.
+- The review page (`viewer/model.py`) reads no features yet ("no kit
+  states them yet"): it could read `design.features`, which changes the
+  page.
+- On catalog@4 the pilot kit must state `design.crossover` and
+  `design.ascending_dose_cohorts` too (`feature_problems` refuses it
+  otherwise); catalog4's part 4c writes the rest of `design`.
+- The round record (issue #47) can take `part_counts()`, `verdicts()` and
+  `planning` as they are.
+- `specfirst edit` and `specfirst rebuild` do not catch `PilotError`: a
+  pilot kit that states no features ends both with a traceback, not a
+  FAIL line (read-1b review pass 3, H5; it did before read-1b too).
+
 ## Next
 
 - The rest of read-1 Scorer (needs real-3 for fixtures, then gen-2),
@@ -644,11 +766,262 @@ notes G1 to G6 are open (the report, "Found, not fixed here"):
 - G5: refuse a round name that is not a plain file name.
 - G6: wording in ledger.py and decision 10.
 
+All of them, G1 to G6, are done by read-3a (below; ADR-038, decisions 1
+and 2), and so is the step "record version 2" of the list above
+(decision 3).
+
+## read-3: fresh runs, provenance and spread; the API reader in run.json (read-3a)
+
+Part read-3a (track read, session read-3, 2026-12-08; issue #40 and the
+open notes of read-2c; ADR-038). No model was called and no key exists:
+every answer is planted. What it adds:
+
+- ADR-037, decision 15: only a second record of a key or a key the task
+  does not ask voids an API run (`outputs.key_problems`); any other
+  problem of its output files is recorded and the run is scored.
+- G2 to G6 of read-2c: the key step of reader.yml held whole; a floor of
+  60 s of time before a request (`no_time`); the early refusals of `run
+  round` tested; a round name is a plain file name; wording.
+- An API run writes run.json, record version 2 (units, core, machine,
+  inputs and trace, task_problems, canary): `sealed` and `task_folder`
+  stop it before anything is sent, a canary hit is the failure `canary`,
+  an `asked` answer is logged as an ask. `runs.score` (and `specfirst run
+  score`) reads an API run; `runs.no_score` refuses a failed one for
+  either reader. `api.json` is gone.
+- `provenance: {source, id}` on every run record: `fresh`, `stored`
+  (request key), `replayed` (kept run's name, given when a kept run is
+  read: its run.json is unchanged), `none`; `unknown` for an older record.
+  The first and last line of every score name it, and the pilot report's.
+  Ledger version 2: `answered {fresh, stored}`, `calls {live, stored,
+  retries}`, label `live | stored_only | mixed`.
+- `specfirst.harness.repeats`, `specfirst run repeats --runs DIR...
+  --kits DIR`: three fresh runs or more a kit and condition; the mean and
+  range per dimension (total, class, unit); a difference only where the
+  ranges do not overlap; the decisions that change, by unit and class.
+  `run round --conditions notes,catalog --repeats N` (repeat by repeat,
+  folders `<kit>-<condition>-r<n>`); `run arm --repeat N --cap USD`.
+- reader.yml takes `conditions` and `repeats` (closed choices).
+- PLAN.md 11.1, 11.4 step 3, 13.6 (read-3's gate) and 16 question 2, by
+  ADR-038, decision 7.
+- The gate `read-3a` (src/specfirst/harness/gate3a.py).
+
+The fresh-context review of 8d1abea was not signed (K1 to K4 blocking,
+K5 to K10 not): every finding is fixed, planted or answered
+(docs/reports/read-3a.md, "The review, pass 1"); the plants still
+missing came with the amendment below (K14). The second pass, of
+`1660347`, `dd74383`'s gates.py, `a5de975` and `1b25784`, is signed; its
+findings K11 to K16 did not block (below). The texts the fixes changed
+(ADR-038, decisions 2 to 6; ADR-037, decision 14) were approved by the
+base session for the owner on 2026-12-08.
+
+Merging main brought read-1d's round record (`dd74383`). Its
+score/rounds.py told an API run by the file name api.json, which read-3a
+removed; with the base session's approval read-3a's commit `a5de975`
+reads an API run by its adapter and reads its asks (test_rounds.py
+`test_an_api_run_in_run_json_is_read_as_one`), and `1b25784` counts the
+runs of read-1d's own test as provenance `none`, not `unknown`. Its
+`cli_failure` does not yet refuse every run `runs.no_score` refuses; told
+to the rounds track.
+
+The review's second pass (docs/reports/read-3a.review.md, "New
+findings") left K11 to K16 open, none blocking. K15 and K16 went to the
+rounds track, for read-1e with plants (the base session, 2026-12-09):
+
+- K15, before a round of API runs is recorded: `rounds.FAILURES` lacks
+  `sealed` and `task_folder`, so the content check makes `rounds.write`
+  refuse a round with an API run that failed so (loudly; no wrong
+  record).
+- K16 (the first point before a run is kept from read-3a on):
+  `rounds.provenance_of` reads the record only, so a kept run whose
+  record says `fresh` counts as fresh and live (K2 in the round record);
+  the line of `set_unknown` in the docstring of rounds.py still names
+  api.json, as what was before ADR-037, decision 13; `line_key` holds no
+  reader version (K7).
+
+K11 to K14 are closed by the amendment of ADR-038 (its section
+"Amendment of read-3a (2026-12-11)", approved by the base session for
+the owner; plants `9df8431`, tests only, then the fix `b5010e9`;
+docs/reports/read-3a.md, "The amendment of K11 to K14"):
+
+- K11: a CLI run's record counts the records of out/decisions.jsonl that
+  read back (`records` beside `lines`, `outputs.records_read`);
+  `runs.score_reasons` gives `not_read_back` when the file is missing,
+  is not UTF-8 or holds a line that is not a JSON object.
+- K12: a run of a model writes started.json before its reader starts and
+  removes it after run.json; `runs.charged` charges such a folder at the
+  run's budget and reads run.json first, so no run is charged twice; a
+  run under a cap holds a lock on its folder of runs (.cap-lock); `run
+  probe` refuses to write over a probe a model answered.
+- K13: "no price for <model>" gives the reason `unpriced`
+  (`record.unpriced_line`); `runs.cap_budget` refuses the next run of a
+  capped series while a charged run's cost is not known.
+- K14: plants of the fallback's bound in `api.preview`, the version check
+  of `ledger._kept_problems` and the asks of an API run in
+  `Scorer.score`.
+- The gate read-3a has four more checks (18): read back, cap, unpriced,
+  plants; each fails on its plant and on each in-process mutation of its
+  fix. The gates read-3a, read-2a, read-2b, read-2c and read-1d passed on
+  clean clones of `b5010e9`, and read-3a on `d79b15f`, the merge of main
+  `c3ecbfc` (catalog-4a, read-1b and read-1c), and on `0374b08`, the
+  merge of main `cf80a27` (ops-1's K2; 2765 unit tests).
+- Review pass 3 of `b5010e9` is signed. Items 2, 3 and 4 and the
+  Consequences of the amendment were then corrected, text only, to what
+  the code does (K18 to K20; the base session approved a text-only
+  correction for the owner on 2026-12-11; `573868d`). Item 3 now says
+  that on main the round record files a run that does not read back or
+  has no price as `invalid_output` or `over_budget` (`rounds.cli_failure`),
+  and that the rounds track's amendment of ADR-039 brings it to
+  `runs.no_score`.
+
+K17 to K22 are closed by the second amendment of ADR-038 (its section
+"Second amendment of read-3a (2026-12-11)", approved by the base session
+for the owner with two edits and the round-record sentences of item 5;
+item 4 widened the same day to the canary scan and a kept run's binding;
+plants `7db6981` and `1620010`, tests only, then the fixes `3b2d079` and
+`3200620`; docs/reports/read-3a.md, "The second amendment of K17 to
+K22"):
+
+- K17: a CLI run with no result event (`runs._no_result`) is charged the
+  most it could have cost: the largest of `cost.usd`, the cost of its
+  transcript (`record.transcript_tokens`, each message once by id, cache
+  writes at the one-hour price) and `budget.usd`. Such a run with no
+  `budget.usd` has a cost that is not known: a capped series stops, as
+  for K13. A folder with started.json and no run.json is listed by `run
+  repeats` as left out, `no_record` (`repeats.no_record`).
+- K18: a run that used a model with no price is priced again from its
+  `tokens_by_model` at the `record.PRICES` of the checkout that charges
+  it, once every model it used has a price: the stop lifts, and the run
+  is charged the whole cost, never less than `cost.usd`
+  (`runs._repriced`). The refusal names "add the price" only when a
+  model has no price.
+- K19: `runs._budget_reasons` puts every `no_end` before `unpriced`.
+- K20: record.py's docstring says `records` is in every record of
+  `runs.run`, and names `key_problems`.
+- K21: `outputs.split_lines` splits at "\n" only (a "\r" before it is
+  dropped); `outputs._lines`, `runs._file_line`, `runs.tool_writes`,
+  `runs.transcript_events`, `pilot.records_of`, `canary.scan_transcript`
+  and `binding.kept_form` and `replay` use it.
+- K22: a CLI run of arm R records `key_problems`; `runs.score_reasons`
+  gives the reason `keys` for a stray key or a key twice, after
+  `not_read_back`.
+- Item 4, the canary scan: every file of a workspace is read as raw
+  text, always, and decoded as JSON, whole and line by line; a
+  transcript line that decodes is read by its decoded strings, a piece
+  of it that does not decode by its raw text, and a line that does not
+  decode as raw text; lines are split at line feeds and at every
+  boundary `str.splitlines` knows, and a decoded value is walked whole,
+  however deep. A canary holding a quote in an event or a line with
+  U+2028, or in a JSON file written over several lines, gives its hit,
+  and every hit the scan found before still does. A canary that another
+  syntax escapes (YAML, a Python string) is still not seen:
+  standard/BACKLOG.yaml, `i40.canary-escapes` (open).
+
+Review pass 4 of `3200620` is signed, with no blocking finding. Its
+findings K23 to K27 were closed on track/read, plants first, and the
+reviewer signed each fix in a subsection of pass 4 (`b074014`,
+`ac6af25`; `afd35e3`, `b80a769`):
+
+- K23: the scan of item 4 could miss a hit the scan before it found
+  (records on lines split at a lone carriage return or U+2028; the raw
+  JSON of a transcript event; a file nested too deep to decode, which
+  raised RecursionError).
+- K24: `record.transcript_tokens` raised on a transcript line that
+  decodes to something other than an object; `repeats.no_record` on a
+  started.json cut short.
+- K25: no plant held "never less than `cost.usd`".
+- K26: words (docstrings, docs/reader-api.md: no code holds item 5's
+  rule yet; the counts of `7db6981`'s message).
+- K27: a line the decoder takes, nested deeper than Python's recursion
+  limit, gave no hit at `ac6af25` (a walk that recursed, its error
+  caught); `canary.json_strings` now walks with a stack of its own.
+
+Then the gate read-2a on `b80a769` failed its checks "canary scan" and
+"arm R, kept dry run": since `ac6af25` the scan read the raw JSON of
+every transcript line, which escapes a quote of the task's own house
+standard (read by the kept dry run R-task-65d0aae26078 at transcript:22
+and :28) as a canary drawn from the raw JSON of the store does
+(store:calls/catalog-2c-readback-1.request.json:82). A false positive,
+no gold quote; the session stopped and reported it, and the base
+session approved the fix for the owner (2026-12-12): a transcript line
+that decodes is read by its decoded strings again (plants `17a73b4`,
+fix `481b4b1`; item 4's sentence in the base session's words; review
+pass 4, its third subsection). The root cause, a canary drawn from raw
+JSON keeps its escapes, is standard/BACKLOG.yaml `i40.canary-forms`
+(open), done with K28 (below).
+
+The gate read-3a keeps 18 checks; read back, cap and unpriced hold the
+plants of K17 to K27, each failing on an in-process mutation of its fix.
+The gates read-3a, read-2a, read-2c, read-2b and read-1d passed on clean
+clones of `481b4b1`; with its scan, read-2a's kept dry run and read-2c's
+kept replies give no canary hit.
+
+Open, from review pass 4 (the base session, 2026-12-12: none of them
+holds the merge; each is fixed with the K28 change, before any live
+round):
+
+- K28: the canary scan fails open on a JSON text nested deeper than the
+  decoder takes (about 10,000 levels; 9994 in the reviewer's probe): it
+  is read as raw text only, so a canary holding a quote at its bottom is
+  missed, where `c1ee7b5` stopped with RecursionError. The next change
+  refuses such a run (no score; it is not scanned as raw text alone) and
+  adds the limit to standard/BACKLOG.yaml, plants first, the deep text
+  built in memory in the test, never as a file under kits/ or tests/.
+  It goes before any live round and before any round record of a fresh
+  run.
+- `i40.canary-forms`, with K28: draw every canary from decoded strings,
+  drop each one the task's own text holds (compared decoded), and search
+  every scan for the decoded and the JSON-escaped form. If that changes
+  the canary set a kept run's record or binding names, the base session
+  is told before it is built.
+- K29 (pass 4, its third subsection), with `i40.canary-forms`: the false
+  positive is narrowed, not gone: the house sentence still gives the
+  store's escaped canary in a transcript line that `str.splitlines`
+  breaks (U+2028, U+2029 or U+0085 in it), in a transcript line that
+  does not decode, and in a workspace JSON file that quotes it, as at
+  `c1ee7b5` (fail-closed: an honest run may be refused, no leak is
+  hidden). Two texts claim more than the code does: canary.py's
+  docstring ("The raw JSON of a line that decodes is not read") and
+  gates.py's description of "read back" ("none in the raw JSON of an
+  honest transcript line"); both are to say "unless `str.splitlines`
+  breaks it" or better, and the three cases go into the reason of
+  `i40.canary-forms`. The words go to the base session first, with the
+  K28 change.
+- K30 (the same subsection): the gate read-3a's canary part has no plant
+  of a transcript line that does not decode; a mutation that drops the
+  raw read of such a line passes it (the unit guard catches it), and its
+  mutation "no piece of a line that does not decode" drops that read
+  too. With the K28 change, a plant of such a line in that part, failing
+  before the fix and passing after; it goes to the base session first.
+
+Item 5 of the second amendment: the rounds track takes `keys` and
+`no_record`, and `round record` then refuses a run whose reason it does
+not know. Until that is on main, no round record is written from a run
+made after this amendment. On `c1ee7b5`, `round record` files a CLI run
+whose only problem is a key as `invalid_output`, refuses a folder with
+started.json and no run.json given alone, and passes over one inside a
+folder of runs.
+
+A live round needs K17, K18, K28, K29 and K30 on main; the base session
+tells the owner so when it puts the round to them.
+
+Left for read-3 itself: the first live round. Its amount is the owner's
+(ADR-038, "The cost of the first live round": the next five dev kits of
+the split plan, not yet seen, x 2 conditions x 3 repeats = 30 runs, USD
+23.40 at the kept dry run's USD 0.78, a cap of USD 25 recommended, USD 30
+with room), and so is the path (the CLI reader on the subscription,
+recommended, no key; or the API with a key). Then the real SAP report and the ask demo
+of PLAN.md 13.6. The kit sets of read-3's dev and test rounds follow
+the rule decided for the owner (N5 of the read-1d review, given by the
+base session on 2026-12-09): for each line of a unit and split, the kit
+sets of any two rounds are equal or share no kit; `specfirst round
+check` holds it once read-1e (#52) is on main.
+
 ## rounds: the round record (track rounds, issues #47 and #52)
 
-Worktree `specfirst-rounds`, branch `track/rounds`. ADR-039; report
-docs/reports/read-1d.md; review docs/reports/read-1d.review.md; gate
-`specfirst gate read-1d`. Read docs/rounds/README.md first.
+Worktree `specfirst-rounds`, branch `track/rounds`. ADR-039 and ADR-046;
+reports docs/reports/read-1d.md and read-1e.md, each with its review;
+gates `specfirst gate read-1d` and `read-1e`. Read docs/rounds/README.md
+first.
 
 Where it stands (read-1d, issue #47):
 
@@ -665,12 +1038,96 @@ Where it stands (read-1d, issue #47):
   reader (48242643491), pages (48242643707). `progressgate rounds` exit 0
   on 0f916b2, whose tree the merge takes.
 
+Where it stands (read-1e, issue #52):
+
+- ADR-046 (approved 2026-12-09) and its amendment after score-parts
+  (approved 2026-12-11), both by the base session for the owner.
+- Review pass 1 on 55c3ea0 not signed: F1 (the gold of stage T had no
+  `derives_from` edges and no working columns) fixed with N1 in edaed33,
+  plants first (5672405).
+- Review pass 2 on a6fbc13 signed (2026-12-12): F1 fixed with its plants
+  (each fix line undone alone, a plant caught it); N1, N4 to N7 closed,
+  N3 as noted; ADR-039 point 4 against the code and read-3a's second
+  amendment; the BACKLOG record's claims; the gate log. Its P2-N1 (the
+  record's comment names #52, where it was found) and P2-N2 (the
+  report's two N2 bullets name the residual) taken with the review file.
+- Read-3's reasons folded in (ADR-039, amendment of read-1e, point 4,
+  approved 2026-12-12): `unpriced` and `keys` are kinds a round counts;
+  `no_record` is a name the content check knows, which no round counts; a
+  reason of no kind refuses the round; so does a folder with started.json
+  and no run.json.
+- Until read-3's second amendment of ADR-038 is on main, no round record
+  is written: before it, a CLI run whose decisions repeat a key or name
+  one not asked for is scored on its first record of the key (N2 of the
+  review; ADR-039, amendment of read-1e, point 4).
+- The window above closed at 7d59929 (2026-12-12): read-3a's second
+  amendment of ADR-038 is on main, merged into the branch at a0fa8b6.
+  Read-3's own window (ADR-038, second amendment, item 5: no round record
+  from a run made after it until the rounds track takes `keys` and
+  `no_record`) closes when read-1e is on main. A record made before that
+  amendment has no `key_problems` and reads as before. Every reason and
+  failure name main gives at 7d59929 is a kind of `rounds.FAILURES`
+  (`runs.score_reasons`: canary, command, keys, no_end, not_read_back,
+  sealed, task_folder, tools, unpriced; the purpose probe; the API
+  reader's 22 kinds); `no_record` is the one kind no record gives. `keys`
+  is planted through a record now, as well as through `score_reasons`.
+  read-1e's lessons 180 to 183 are 191 to 194 (after main's 180 to 182
+  and exam's 183 to 190).
+- A live round stays held: it needs K28, K29 and K30 of read-3a's review
+  on main, read-3's next change.
+- The clean-clone gate of read-1e passed on 8016f2b, the final commit of
+  the code (2026-12-12, slot 1, ended 09:51:57Z): 12 checks, 2880 unit
+  tests, the round record of the gate left out no run; CI on 8016f2b
+  success (ci 48945219116, reader 48945219176).
+- Merge held (the base, 2026-12-12) while exam had the next code merge
+  into main; exam landed in b3e7a87 and read-1e took slot 2.
+- 9fc57fd merges track/exam (ee5b7da, its code final at 3fc0610) at the
+  base's word: five conflicts, both sides kept; read-1e's lessons are 191
+  to 194. Review pass 3 on it not signed (P3-F1: exam's
+  `job.record_round` called `rounds.make` without `kit_sets`, so every
+  dev and sealed round of the exam job would be refused). Fixed here at
+  the base's word, plants first (915bed4), then `kit_sets="seeds"` and
+  P3-N1 (0f5369f); 7bae15f gives the test through the real `make` one
+  unit (23 minutes to 4.5; lesson 195). Pass 3b signed for 0f5369f,
+  carried to 7bae15f by the reviewer.
+- The gates on 7bae15f, the final commit of the code: make test (3115
+  passed) and make lint; the clean-clone gate read-1e, 12 checks, 3115
+  unit tests (ended 13:15:35Z); the clean-clone gate exam-2, 12 checks
+  (ended 16:58:14Z), its check "the job" writing a dev and a sealed round
+  through the record step.
+- 6bec739 merges main at 449dcaf (exam's merge b3e7a87 and exam's state
+  after it): docs only beyond track/exam, so the gates on 7bae15f hold
+  (the base); the docs-only checks passed on it.
+- Merged to main in b9ff762 (2026-12-12 UTC), by `git commit-tree` from
+  the tree of the tip adc33c8, right after `git merge-base --is-ancestor
+  origin/main` held (lesson 72); 0 lines of diff against the tip. main and
+  `track/rounds` pushed. Runs on b9ff762, all success: ci (49001261469),
+  reader (49001261519), pages (49001261445).
+- No round file is committed: `git ls-files docs/rounds/` names the README
+  alone, so round@0 took ADR-046's keys (decision 6).
+
 What exists:
 
 - `src/specfirst/score/rounds.py`: `specfirst round record|check`; the
   runs of a round found, left out by reason, scored on their kits, summed
   by line (ADR-031, decision 3); the sets person and extra apart
   (`given`); spread from five kits; gap to arm C; the record written once.
+  From read-1e: per dataset of a line, ADaM by layer (`adam`), the results
+  (`ard`), the parts, verdicts and plan of ADR-033; `conditions.path`, the
+  units on the path of the unit's gold cells with their hashes, read from
+  each kit's gold/spec/compile.json (lesson 193); a run holding another
+  hash of a unit on the path is `not_current`; `specfirst round show`;
+  `round record --ledger` and `specfirst.score.roundledger` (decision 8).
+  A run whose reason for no score is no kind of `rounds.FAILURES` refuses
+  the round, and so does a folder with started.json and no run.json
+  (ADR-039, amendment of read-1e, point 4).
+- `src/specfirst/score/layers.py` (read-1e): the layer of each ADaM column
+  of a gold build (`mark`), the shares per layer and of the results
+  (`score`), the decisions on the path of a cell (`on_path`), the line
+  `specfirst score kit` prints after each arm (`text`);
+  `scorer.run(..., layers=True)` fills `Result.layers`.
+- `src/specfirst/score/layergate.py` (read-1e): the checks "layers on kits"
+  and "end-to-end rows" of the gate read-1e; read-1d's checks run in it too.
 - `src/specfirst/score/roundcheck.py`: the content check (closed lists,
   refused kinds with their reason, five kits outside train) and the check
   of committed round files and of git history.
@@ -688,16 +1145,36 @@ What exists:
 
 Left open, for whoever takes them up:
 
-- score-parts (ADR-033) on main: fill `build.parts`, `build.verdicts` and
-  `build.planning` from `BuildScore` (they are typed in round@0).
 - catalog4 (ADR-029) on main: fill `reading.review`.
-- read-3 (issue #40): `provenance` in run.json or api.json; the writer
-  reads a string or a dict with `source` (`provenance_of`).
-- exam (issue #37): fill `seen` per line.
-- API runs are `set_unknown` until ADR-037, decision 13 gives api.json
-  the keys of record version 2.
-- read-1e (issue #52): ADaM's three layers from the gold graph and one
-  end-to-end row per round and input set, after score-parts is on main.
+- gen-3b on main: `rounds.make` refuses a sealed round with a kit of a
+  test-only family (approved for the owner 2026-12-09; ADR-046 decision 10
+  to be written then, with a plant).
+- The guard
+  test_every_reason_and_failure_a_run_can_record_is_a_kind_a_round_counts
+  reads the reasons of `runs.score_reasons` from its source (with
+  `_read_back` and `_budget_reasons`, after read-3a's second amendment); a
+  reason it gives some other way (not a pair, a conditional, a bound name
+  or a helper of `runs`) refuses the round until it is a kind (fail
+  closed). runs.py exporting its reasons as a constant would end the
+  reading of source (review N3).
+- For the read track (review N2): a CLI run with a key twice, or a key the
+  task does not ask for, was scored on its first record, an API run
+  `invalid_output`; read-3's `keys` (7d59929) closes it for a run made
+  after its second amendment. A record made before it reads as before:
+  standard/BACKLOG.yaml `i52.keys-before-amendment` (open). No run a round
+  can count today is one with a key problem (the runs of round 001, the
+  kept runs of read-2a); the record is for later rounds over old folders.
+- For exam (review P3-N2): the content check takes a line whose `seen`
+  exceeds its `of`, or whose `of` is not the line's `kits`; the round
+  schema's text still says `seen` is null until exam is on main, and
+  round.examples.json has no line with `seen` filled. The schema text
+  changes only through an ADR: its text goes to the base first.
+- round.schema.json has no invalid examples for `adam.core` not null or a
+  missing `conditions.path` (review N7): standard/schemas/ changes only
+  through an ADR; the content check's plants hold both.
+- `adam.core` is null until a CORE pin with ADaMIG rules (ADR-006).
+- site: `progressgate._round` builds round@0 records for its page tests;
+  a train round's `kit_sets` is null (fixed in read-1e, lesson 192).
 - For the read track, not fixed here: `canary.Canaries.find` misses a string
   that is a canary piece alone when the piece begins or ends with a blank
   (lesson 122); the round check has its own matcher.

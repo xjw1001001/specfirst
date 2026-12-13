@@ -134,6 +134,47 @@ viewer, the 30 CSR tables (PLAN.md section 13.3).
   Merged to `main` as `78deab1` (2026-11-27); CI on `main` after the
   merge: run 46009405164 on `78deab1`, success (ASCII 979 files, lint,
   1507 passed, 22 skipped for want of R, 38 deselected).
+- Issues #43 and #39 (items 1, 2 and 4; 2026-12-07 to 2026-12-11): the
+  titles, column labels, population line and footnotes of each output
+  with a CSR reference compared under the catalogue of accepted text
+  differences `standard/accepted@1` (frozen), the completeness of each
+  parsed reference, a frozen record of each reference with append-only
+  sign-offs, and the class `method_not_in_registry` (ADR-032; PLAN.md 4.8
+  amended). Gates: `scripts/clean_clone_gate.sh` issue-43, issue-39,
+  issue-32, real-5b, real-5a, real-3, real-3a, issue-29 and issue-31
+  exited 0 on clean clones of `36c343a` (2026-12-10 and 2026-12-11);
+  std-2a, std-2b, std-2d, read-2a, std-2c1 and catalog-2a on clean clones
+  of `b911b6d`, the merge of main `377713d` with its test and F38
+  (2026-12-11 and 2026-12-12), whose code passed `make test` (3096
+  passed), `make lint` and `make ascii`; `specfirst kit lock` was not
+  needed after the merge. Main `7d59929` (read-3a) merged as `ee29dc4`,
+  lessons renumbered 183 to 197: `make test` (3144 passed), `make lint`
+  and `make ascii` on it. Main `2327578` (exam, read-1e, phmpt-1,
+  catalog-4b, gen-3b) merged as `4d15138`, lessons renumbered 204 to 219;
+  kit.py's `Kit(...)` keeps both sides' arguments. On it issue-43,
+  issue-39 and phmpt-1 failed in one unit test, catalog-4b's: ADR-032's
+  footnote comparison read the stamp of unconfirmed decisions (ADR-030).
+  The fix `71eebd6` compares the footnotes without the stamp (lesson
+  220). issue-43, issue-39, std-2a, std-2b, std-2d, read-2a, std-2c1,
+  catalog-2a, phmpt-1 and real-6 exited 0 on clean clones of `71eebd6`
+  (2026-12-13; unit tests 3660 passed), and so did real-5b, real-5a,
+  real-3, real-3a, issue-29 and issue-31, the older gates that build and
+  check the pilot kit where this work's code meets main's new `build`
+  (issue-32 reads the kit only through `kit.load_kit` and was not run
+  again).
+  Evidence: docs/reports/issue-43.md and issue-39.md (commands and
+  output; the gate logs stay in build/gates/<wp>/clone/). Review:
+  docs/reports/issue-43.review.md (passes 1 to 6 NOT SIGNED, their
+  findings fixed; pass 7, its addendum and addenda 2 to 4 SIGNED, the
+  last three on the merge of `377713d`, on F38 and on the merge of
+  `2327578` with the fix `71eebd6`) and
+  docs/reports/issue-39.review.md (passes 1 and 2 NOT SIGNED; 3 to 5
+  SIGNED). Decisions: docs/decisions/ADR-032.md. Per recommendation,
+  pending SME review: SME-57, SME-58, SME-59. Lessons 204 to 220 (219:
+  CI on the first push of track/refcheck failed in two cases of a test,
+  fixed in the test, `8570bd2`; the addendum to pass 5 of
+  issue-39.review.md SIGNED it; 220: the test that failed on the merge of
+  `2327578`).
 
 ## Open
 
@@ -364,6 +405,222 @@ Other open points:
   formats, the truncation of long terms, E25), are listed in
   docs/reports/real-4.md and docs/state/real4.md (real-4 runs in its own
   worktree on `track/real4`, from 2026-12-09).
+
+## Handed over by issue #43
+
+- The whole delivered output is compared (ADR-032). `specfirst.machine.csr`
+  holds the titles, the column labels, the population line and the
+  footnotes of a grid against the CSR's under the catalogue of accepted
+  text differences, `standard/accepted@1/accepted.yaml` (a version of the
+  standard, frozen; kit.yaml names it under `standard.accepted`). Each
+  text gets a verdict: `identical`, `accepted` with the entries it needed,
+  or `differs` with the fact that differs. The verdict is computed
+  (`accepted.verdict(catalogue, kind, delivered, built, arms)`), never
+  written by hand. Another arm, dose, N or number, another analysis set or
+  method the vocabularies name, and a negation more or less, are never
+  accepted. The limit: a word outside the vocabularies is not read (the
+  catalogue's header and ADR-032, decision 1, say so); a footnote that
+  needs one is a wording of `accepted@2`.
+- The facts (after the review, F2 to F5): a number of a footnote or a
+  population line by its value, a dotted identifier as written, a number
+  joined to a word; a count with its letter (N is not n); an abbreviation
+  of a set with a qualifier or another set after it is another set; a
+  footnote's arms (dose levels of the vocabulary, arms of the map), doses
+  and negations. On a population line a name is read before the set words
+  around it, and `same_analysis_set` holds only a term of the vocabulary
+  (lesson 211). After the second review pass (F12 to F16, lesson 213): the
+  relation and the sign before a number are part of it (a minus sign or a
+  dash of a PDF too), in titles as well; a footnote's numbers in the order
+  each first stands; a set's name anywhere in a footnote, with a qualifier
+  on either side or a word joined to an abbreviation by a hyphen; a
+  possessive read without its "'s"; a wording inside a longer one not
+  read again, overlapping ones both read; coordinated dose levels; a
+  footnote's marker in brackets, asterisks or daggers; its counts with
+  their letter; an arm's code in a footnote as its name.
+  `case_and_punctuation` applies to column labels too. The proof
+  `cells_reproduced` holds only when the method is the one fact that
+  differs (`Verdict.facts`). A number said again is read once (the
+  limit). The parsed grid's `header` and `source` are compared with
+  nothing: a word moved there is caught by nothing (F6). After the third
+  review pass (F18 to F22, lesson 214): the marks before a number are read
+  across any blank, "+/-" is the plus-minus sign; a footnote's qualifiers
+  are a fact of its sets wherever they stand; and what a footnote or a
+  population line holds besides the facts read is compared as it stands
+  (`accepted.marks_of`: marks that may carry a value, words of a relation
+  or a number), so a form a reader misses differs rather than passes
+  (reason `mark`). Also: "n't", "cannot", "none", diacritics, lower-case
+  and glued abbreviations ("mITT"), markers "(a)" and "Notes:", "N: 86",
+  and the wordings Mantel-Haenszel, Mantel-Haenszel chi-square and Welch
+  t test (SME-57: 53 methods, 10 negations). Refused although the same:
+  a range with a dash against words, "treated as" (the set `treated`).
+  "less" with no "than" after it reads as "minus" (the pilot's CSR writes
+  "minus" where ours has "less"); a plus written onto a word with no digit
+  after it ("CIBIC+") is part of the word. After the fourth review pass
+  (F23 to F26, lesson 214): the numbers, the marks and the words stand in
+  one sequence in the order of the text ("4 or more" is not "more than
+  4"; "less" after "or" is a bound), and the words are the catalogue's
+  lists `relation_words` (39) and `number_words` (37), per recommendation,
+  pending SME review (SME-57); a negated relation sign keeps its stroke as
+  "!", a superscript digit is read after its fold, the digits after a
+  decimal comma as written, and "N 86" is a count. Known gap, kept: a
+  number said again is read once, so a bound around it where it stands
+  again is not read (BACKLOG `i43.read-once`, with a unit test of today's
+  verdict). Reading every number where it stands refuses footnote 1 of
+  Table 14-3.11 (the CSR says a number twice, ours once); the base
+  session's answer of 2026-12-09 was to keep read-once then. The limit
+  also names a qualifier that moves, interval brackets, a marker not read
+  and "MITT" in capitals. After the fifth review pass (F27 to F31): a
+  comma joins groups of three digits only after a first group that does
+  not begin with 0 ("0,050" is not 50); a word of a relation after "or" is
+  read with it ("4 points or more" is not "4 points more than at
+  baseline"), which also reads the gap's example of pass 4, so the gap's
+  example is now "Weeks 2 and 4: more than 2 and 4 points" against "2 and
+  more than 4 points" (a bound, a sign or a mark around a number said
+  again). The limit adds "than", "percent", "1,500" with a decimal comma,
+  and the counts "N86" and "N (86)". Reviewer B signed pass 5 of issue
+  #39. After the sixth review pass (F32 to F34): a qualifier of a set
+  alone is no fact the rule of `footnote_reworded` can hold (it must still
+  be the same; lesson 217); "and" before a word of a relation is read
+  apart from it (BACKLOG `i43.and-bound`, a unit test of today's verdict),
+  and around a number said again a word of the lists is not read either;
+  code only, the tree does not move. Reviewer A signed pass 7 of issue #43
+  (F32 to F34 closed; F35 and F36, notes on wording and a test). F35 and
+  F36 were answered in `e7608a5` (ADR-032, Point 12), and a fresh reviewer
+  signed the addendum to pass 7 on it; its F37, not blocking: the old
+  wording "a first group that is not 0" stays in a unit test's name, the
+  frozen header of `accepted@1` and ADR-032's amendments of pass 5, and
+  claims more numbers joined than the code joins (its error falls on
+  `differs`). At the merge with main `a257938` the lessons of issues #43
+  and #39 were renumbered from 107-120 to 149-162 (the old number plus
+  42), with their references; the review files keep the old numbers. At
+  the merge with main `4c86b7c` (issue #32's lessons 149 to 154) they
+  became 155-168 (plus 6 again); the review files keep the numbers they
+  had when written (passes 1 to 7: 107-120; the addendum to pass 7:
+  149-162). At the merge with main `a9f80b1` (catalog-4a; main's lessons
+  up to 173) they became 174-187 (plus 19), and at the merge with main
+  `377713d` (score-parts' lessons 174 to 179) 180-193 (plus 6), and at
+  the merge with main `7d59929` (read-3a's lessons 180 to 182) 183-196
+  (plus 3), and at the merge with main `2327578` (main's lessons up to
+  203) 204-217 (plus 21); lesson 218, written as 194 and then 197, is
+  the merge of `377713d`'s own (F38), and lesson 219, written as 198,
+  CI's two cases on the first push; lesson 220 is the merge of
+  `2327578`'s own. At the merge of `377713d` the dispatch of `specfirst
+  kit` took main's `kit cut --outputs` and this work's `kit lock
+  --references --reason`: the cut is dispatched first, and `--references`
+  and `--reason` are refused outside `kit lock`, `--reason` without
+  `--references` too (exit 2; F38,
+  `test_kit_cut_with_references_cuts_and_re_pins_nothing`).
+  The branch (2026-12-09): `origin/track/real` is at `3088171`, whose
+  review text names the Windows user folder in two lines (lesson 216);
+  `e8bf4db` is the same commit with `<user>` there. To rewrite the public
+  branch is the owner's decision (held, base's answer of 2026-12-09):
+  push nothing on top of `3088171`; a push before the owner answers goes
+  to a new branch `track/refcheck` after `specfirst pushcheck commits
+  origin/main..HEAD` shows 0 findings, base told first, and main merges
+  from there.
+- A text that differs needs one entry in the section `texts` of
+  gold/exceptions.yaml: `part`, `csr_sha256` (the CSR's text by its hash,
+  never its words: rule 4), `ours_sha256` (our text by its hash: when our
+  text changes the entry is made again), one class, the decision and the
+  proof. The
+  pilot has one: footnote [1] of Table 14-3.13, `reference_error`, proof
+  `cells_reproduced` (SME-58).
+- A new entry, unit or wording of the catalogue is `accepted@2`, with a
+  BACKLOG record and an ADR. `footnote_reworded` asks for at least one
+  fact (a number, an analysis set, a method, a dose, or a dose level or
+  arm; a qualifier alone is none); a footnote without one is accepted only
+  when it is the reference's.
+- `specfirst.machine.csrparse` is the parser (format 1): header, titles,
+  population, stub, columns, lines, footnotes, source. Completeness:
+  every word of the page stands in exactly one field, and the check fails
+  on a word in none or in two. The source line of the page is a field of
+  its own and is not compared. A message of the check names only the
+  words with a digit and counts the others (rule 4). Any change of
+  csrparse.py moves the parser's hash: `specfirst kit lock cdiscpilot01
+  --references --reason TEXT`.
+- The arm map of `arm_code_vs_name` is an argument (`arms`);
+  `build.csr_against` passes none yet. It is read from `design.arms` of
+  kit.yaml once catalog-4's part 4c writes that record for the pilot
+  (ADR-030): `arms: [{code, name, dose, unit}]` in protocol order, `code`
+  as DM.ARMCD and `name` as DM.ARM; the map is {code: name}. The pilot's
+  five column headers are identical to the CSR's, so nothing waits on it
+  today.
+- Three footnotes of gold/events/efficacy-adas.json are reworded
+  (Fn_ANCOVA_2, Fn_ANCOVA_3, Fn_MMRM_1; SME-59): they state what the
+  CSR's state. What the old wording added stands in the decision records.
+- The gate issue-43 (`gates.GATES["issue-43"]`): "catalogue",
+  "completeness", "texts" and the planted defects D15 and D16 beside the
+  checks of real-5b. `gates.TEXTS` pins, per output, the texts compared,
+  those identical, those accepted by entry, those classified and the words
+  of the page: a change of the event's titles or footnotes, of a layout's
+  column labels or of the parser moves them.
+- `machine.csr.compare` compares the grid's footnotes without the stamp
+  of unconfirmed decisions (`unconfirmed.without_stamp`, ADR-030
+  decision 1; `71eebd6`). Two follow-ups from the review of the merge of
+  `2327578` (issue-43.review.md, addendum 4 to pass 7, not blocking):
+  F39, `machine.build.display_problems` compares the second engine's
+  grid with the stamped built grid (line 582, real-3a); a kit on a
+  catalog of record version 2 with an unconfirmed decision would fail
+  there, and no kit can be on one yet. F40, no light unit test holds
+  main's `mask` and `keys` in `parse_kit`'s `Kit(...)`; only tests/phmpt
+  (gate phmpt-1) reads them.
+
+## Handed over by issue #39
+
+- A reference has a record (ADR-032, decision 6): the block `references`
+  of kit.yaml holds, per output with a reference, the source pin, the
+  parser (module, SHA-256 of csrparse.py, poppler's upstream version) and
+  the SHA-256 of the parsed grid (whose format is a field of the grid).
+  `specfirst check` parses again and fails when the hash is another,
+  naming what moved. The block is written by `specfirst kit lock <kit>
+  --references --reason TEXT`, never by hand; each change is one line of
+  gold/references.log.jsonl, written before kit.yaml (a stop between the
+  two is mended by the lock run again); a record of an output without a
+  reference is dropped by the lock, with a line whose `now` is null.
+- Any change of src/specfirst/machine/csrparse.py, a comment too, moves the
+  parser's hash: run the lock again with the reason. When the grid's hash
+  is the same the sign-offs stand; when it is another, every changed record
+  needs a new line in gold/signoffs.jsonl.
+- gold/signoffs.jsonl is append-only: the check holds every version of the
+  file in git history against the file (a clone needs its history: a
+  shallow clone fails the check). No earlier line changes, goes or moves;
+  a new line may stand anywhere (a merge puts it there). Neither file
+  moves: every committed kit.yaml must name it where kit.yaml names it
+  now. Roles: `owner`, `clinical-sme`,
+  `reviewer`; a role, never a person. The first five are the reviewer's
+  (each parsed grid held against an image of its page, made with pdftoppm
+  into build/). No person has signed one yet; the check's line says how
+  many sign-offs of grids are by a person's role, and how many cells a
+  person's role signed off (review of issue #39, pass 3, F17; held by a
+  unit test with a cell line, pass 4, F18). No grafts file is read by the
+  history check (pass 3, F15).
+- The class `method_not_in_registry` and its proof `printed_counts`
+  (PLAN.md 4.8): the test is the registry method of the cell's analysis
+  (B2), our counts are the printed ones, the test on them is our raw
+  result (to 1e-9) and our text, and no test of `csr.TABLE_TESTS` on them,
+  nor on any table of two or more of their rows by two or more of their
+  columns, is the reference's value at its own decimals; a test that
+  cannot be run fails the proof. `judge` takes the event's methods
+  (`ars_methods`) for that. What the computation does not try (the CMH
+  test with strata or without, a model, a printed row or column the named
+  cells leave out, rows or arms pooled, another population or visit; the
+  message lists them and gives the hash; pass 3, F14) a person states:
+  an entry of the class also needs a line of gold/signoffs.jsonl that
+  signs its cell off, by `owner` or `clinical-sme`, with the CSR's text by
+  its hash (`references.cell_signoffs`; `judge` takes them as `signed`). Elements of the class are `no_gold`
+  for scoring (PLAN.md 4.8): no code reads the classes of CSR cells for
+  scoring yet, as for `data_difference`; that is the track score's.
+  The proof runs `test.chisq` and `test.fisher.exact` (`csr.TABLE_TESTS`);
+  a new value of an option of either fails tests/unit/test_csr_method.py
+  until the proof runs it. The pilot has no difference of this class; the
+  class is held by unit tests.
+- `reference.produced_by` of an output in kit.yaml says which engine made
+  the reference where the reference says it (`{engine: SAS, release: not
+  stated}` for the five tables).
+- Item 3 of issue #39, the engines in a content-addressed cache, is not
+  done here (BACKLOG `i39.engine-cache`, waits).
+- The gate issue-39 (`gates.GATES["issue-39"]`): "references", "method
+  class" and the planted defect D17.
 
 ## pvkit
 
@@ -701,6 +958,17 @@ For the owner, from issue #31 (none blocks; docs/reports/issue-31.md has each):
 
 ## For other tracks
 
+- Every track with a delivered reference (issues #43 and #39): a text of an
+  output is compared under `standard/accepted@<n>/`; a kit names the
+  version under `standard.accepted` and may name only a frozen one. The
+  sign-off roles are `owner`, `clinical-sme` (written as ADR-029 writes its
+  decision-review role) and `reviewer`.
+- catalog-4: `arm_code_vs_name` takes its arm map (code, name) as the
+  argument `arms` of `csr.compare`; wiring `design.arms` of kit.yaml into
+  `build.csr_against` is one line once part 4c has put the record into the
+  pilot's kit.yaml (BACKLOG `i43.arm-map`).
+- score: elements behind a `method_not_in_registry` are `no_gold` and are
+  counted apart (PLAN.md 4.8); no kit has one yet.
 - std-2: ADR-003 has a table "from layout draft 0 to version 0" for the four
   house layout templates. A compiled ARS file has no result pattern, so a
   compiled layout names a pattern for every part; a data-driven treatment
