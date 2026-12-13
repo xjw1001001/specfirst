@@ -483,7 +483,8 @@ base session's word: no move of main by documents alone now).
   `a9aa894` (the test of that combined stage-T path, lesson 200) and
   `cee7276` (151a4ac, documents); on `cee7276` catalog-4b, read-1a,
   read-1e and real-6 pass again on clean clones (the report says why the
-  other four gates did not run again), then the merge into main.
+  other four gates did not run again). Merged into main as `e28212b`
+  (parents `151a4ac` and `fb1ec4d`), pushed after pushcheck.
 - The default pair stays version 3 until catalog-4d: no kit, task, kept
   run or score names version 4.
 - For catalog-4d, from catalog-4b: the generator's gold grids take the
