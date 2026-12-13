@@ -556,6 +556,131 @@ The merge has no hand-written resolution of code (the comments of
 src/specfirst/machine/accepted.py name the new lesson numbers), so the
 six gates of `b911b6d` were not run again.
 
+## The merge of main 2327578
+
+Main reached `2327578` (exam-1 and exam-2, read-1e, phmpt-1, catalog-4b
+and gen-3b; its lessons up to 203). The base session gave this work slot
+6 of its merge queue. Main was merged as `4d15138` (parents `a372c26` and
+`2327578`) on 2026-12-13.
+
+- Conflicts: CHANGELOG.md, docs/lessons.md and src/specfirst/kit.py.
+  Every file keeps both sides. CHANGELOG.md: the line of gate names holds
+  both sides' names. docs/lessons.md: main's 183 to 203, then this work's,
+  renumbered 204 to 219 ("Lesson numbers"). kit.py: the end of
+  `parse_kit`'s call `Kit(...)` passes this work's `accepted`,
+  `references`, `signoffs` and `reference_log` and main's `compile`,
+  `mask` and `keys` (phmpt-1, ADR-047). The dataclass merged without a
+  conflict, with both sides' fields and main's `keys_of`. The base session
+  agreed to the resolution of kit.py. `git show --remerge-diff --format=
+  --stat 4d15138` (the resolution against git's own merge with its
+  conflict markers, and the renumbered references to lessons): `9 files
+  changed, 65 insertions(+), 70 deletions(-)`.
+- docs/state/sme-review.md, the base session's file, in the merge: the
+  "Current state" lines of SME-57, SME-58 and SME-59 say that each point
+  follows A on `main` with the merge of track/real after `2327578`, and
+  the list of points names them.
+- On `4d15138` (2026-12-13, 03:59:24Z to 04:06:23Z): `make install` exit
+  0, `doctor: ok` (pyrage imports); `python -m specfirst.lessons
+  --against origin/main` `219 rows, numbered 1 to 219, and none of the new
+  ones is on origin/main`; `python -m specfirst.release check` exit 0;
+  `pytest tests/unit/test_release.py tests/unit/test_sources.py
+  tests/unit/test_progress.py tests/unit/test_gates.py
+  tests/unit/test_reviewlist.py -q` `150 passed in 346.06s`; `make lint`
+  `All checks passed!`; `make ascii` `1973 files checked, 0 with
+  non-ASCII bytes`.
+
+### The test that failed on the merge
+
+Three gates ran on `4d15138` first, one chain each: issue-43, issue-39
+and phmpt-1. Each failed at its unit tests and passed every other check:
+`FAILED
+tests/unit/test_efficacy.py::test_the_stamp_of_unconfirmed_decisions_is_not_compared_with_the_csr`,
+`1 failed, 3659 passed, 109 deselected`. The test is catalog-4b's and
+holds ADR-030's decision 1, that no comparison reads the stamp of
+unconfirmed decisions, on the comparison of an efficacy grid with the
+CSR. On main, `machine.csr.compare` read the titles only; ADR-032 made it
+read the footnotes too, and the stamp is a footnote. Neither side failed
+alone; the merge did, with no conflict in the text of csr.py or of the
+test.
+
+The fix, `71eebd6`:
+
+- src/specfirst/machine/csr.py: the grid's footnotes are compared
+  without the stamp (`unconfirmed.without_stamp`, catalog-4b's helper),
+  and the module's docstring says so.
+- tests/unit/test_efficacy.py: the test put the stamp in the place of the
+  grid's footnotes; a build adds it after them (`machine.build`), so the
+  test now appends it. With the stamp alone, the grid had no footnote
+  left against the CSR's one: a difference made by the test, not by a
+  build.
+- The plants (R5), each put in the worktree for its run and restored
+  after it (`cmp`): the new test on the merge's csr.py fails (`the grid
+  has 2 footnotes, the CSR 1`); main's test on the fix fails (`the grid
+  has 0 footnotes, the CSR 1`); the new test on the fix: `1 passed`.
+  `pytest` of test_efficacy, test_efficacy_5b, test_csr_method,
+  test_csr_texts, test_csrparse, test_kit, test_references and
+  test_unconfirmed: `263 passed in 121.79s`; `ruff check .` `All checks
+  passed!`.
+- Lesson 220: after a merge, hold each helper main added for data that
+  this work's new code also reads against each reader this work added,
+  before the gates start.
+- The base session was told of both conflicts and of the fix. The
+  reviewer read `71eebd6` and the resolution of kit.py in `4d15138`:
+  docs/reports/issue-43.review.md, addendum 4 to pass 7, SIGNED. Its F39
+  and F40 are not blocking ("Not done here").
+
+### The gates run again
+
+On `71eebd6`, ten gates, in three chains that ran at once, each gate
+under its own slot of the heavy lock ("The gates"):
+
+- the six of `b911b6d` (std-2a, std-2b, std-2d, read-2a, std-2c1,
+  catalog-2a): kit.py conflicted, and main changed code they run;
+- issue-43 and issue-39, this work's own gates: csr.py changed;
+- phmpt-1 and real-6, at the base session's request: their kits are read
+  through `parse_kit`. The kit of phmpt-1 carries main's `mask` and
+  `keys`; real-6's `specfirst reproduce pharmaverse-generic` reads its
+  kit through `reproduce.load_kit`.
+
+Each clone ran the unit suite of `make test` (`pytest -m "not evidence"
+-q`, also `ruff check .` and the ASCII check) on `71eebd6`: `3660 passed,
+109 deselected`. The clone of issue-43 stands for `make test` on
+`71eebd6`.
+
+Of the seven gates of other work packages that ran on `36c343a`, the
+base session asked for those that read a file this work changed
+(`git diff --stat 2327578 71eebd6 -- src`: cli.py, compile/versions.py,
+gates.py, kit.py, machine/accepted.py, machine/build.py, machine/csr.py,
+machine/csrparse.py, machine/references.py; also kits/cdiscpilot01/).
+There this work's code meets main's new code in
+src/specfirst/machine/build.py (the stamp in `build`), grid.py,
+separation.py and src/specfirst/reproduce.py, with no gate between
+them. Six of them were run again on `71eebd6`. real-5b, real-3,
+issue-29 and real-5a ran while std-2a to std-2d ran, each started only
+in a slot that those gates did not need; real-3a and issue-31 ran after
+std-2d ended, with the base session's go-ahead:
+
+- real-5a and real-5b: `specfirst check cdiscpilot01` and the check
+  "efficacy" compare the efficacy grids with the CSR
+  (`machine.build.display_checks`, `machine.csr.compare`, both changed
+  here) on grids that main's `machine.build.build` makes.
+- real-3, real-3a and issue-31: `specfirst check cdiscpilot01`, its
+  parts "trace" and "grids" (`display_checks`), on the kit of this work's
+  kit.yaml through `parse_kit`.
+- issue-29: `specfirst check cdiscpilot01 --twice` (P1, main's
+  `build`) on this work's kit.yaml through `parse_kit`, then the
+  recomputation of that build.
+
+Not run again:
+
+- issue-32: it reads src/specfirst/kit.py only through `kit.load_kit`,
+  for one file's entry of the kit (tests/survival/test_survival_pilot.py,
+  lines 151 and 304). It does not build or check the kit, so main's
+  changes to `machine.build`, grid.py, separation.py and reproduce.py do
+  not reach this work's code there. The merged `Kit(...)` call is run
+  by each of the ten gates above, and by tests/unit/test_kit.py and
+  test_references.py in their unit suites.
+
 ## The gates
 
 `scripts/clean_clone_gate.sh <wp> "" <commit>`: each gate on a fresh full
@@ -581,13 +706,35 @@ build/gates/<wp>/clone/ of the worktree (not committed).
 | read-2a | `b911b6d` | 2026-12-12 07:27 | 0 | 19 of 19 PASS; unit tests `3096 passed, 99 deselected`; arm R, stub reader and kept dry run |
 | std-2c1 | `b911b6d` | 2026-12-12 07:57 | 0 | 19 of 19 PASS; unit tests `3096 passed, 99 deselected`; frozen, layout v0 |
 | catalog-2a | `b911b6d` | 2026-12-12 08:27 | 0 | 17 of 17 PASS; unit tests `3096 passed, 99 deselected`; frozen, migration, backlog |
+| phmpt-1 | `4d15138` | 2026-12-13 04:54 | 1 | unit tests FAIL, `1 failed, 3659 passed, 109 deselected` ("The test that failed on the merge"); the other 9 PASS |
+| issue-39 | `4d15138` | 2026-12-13 04:55 | 1 | unit tests FAIL, the same test; the other 10 PASS |
+| issue-43 | `4d15138` | 2026-12-13 04:56 | 1 | unit tests FAIL, the same test; the other 14 PASS |
+| phmpt-1 | `71eebd6` | 2026-12-13 05:51 | 0 | 10 of 10 PASS; unit tests `3660 passed, 109 deselected`; reproduce, P1; planted defects `10 passed` |
+| issue-39 | `71eebd6` | 2026-12-13 05:53 | 0 | 11 of 11 PASS; unit tests `3660 passed, 109 deselected`; references and method class; planted defects `116 passed` |
+| issue-43 | `71eebd6` | 2026-12-13 05:53 | 0 | 15 of 15 PASS; unit tests `3660 passed, 109 deselected`; completeness 5 pages, 0 problems; texts: 5 outputs, 42 texts, accepted by entry `footnote_reworded` 10, `same_analysis_set` 5; planted defects `116 passed` |
+| read-2a | `71eebd6` | 2026-12-13 06:43 | 0 | 19 of 19 PASS; unit tests `3660 passed, 109 deselected`; arm R, stub reader and kept dry run |
+| std-2c1 | `71eebd6` | 2026-12-13 07:33 | 0 | 19 of 19 PASS; unit tests `3660 passed, 109 deselected`; frozen, layout v0 |
+| real-6 | `71eebd6` | 2026-12-13 07:34 | 0 | 10 of 10 PASS; unit tests `3660 passed, 109 deselected`; reproduce pharmaverse-generic, P1; planted defects `14 passed` |
+| catalog-2a | `71eebd6` | 2026-12-13 08:16 | 0 | 17 of 17 PASS; unit tests `3660 passed, 109 deselected`; frozen, migration, backlog |
+| std-2a | `71eebd6` | 2026-12-13 08:59 | 0 | 11 of 11 PASS; unit tests `3660 passed, 109 deselected`; by result; planted defects `9 passed` |
+| std-2b | `71eebd6` | 2026-12-13 09:54 | 0 | 9 of 9 PASS; unit tests `3660 passed, 109 deselected`; rebuild, P1 of the diff; planted defects `9 passed` |
+| real-5b | `71eebd6` | 2026-12-13 10:30 | 0 | 19 of 19 PASS; unit tests `3660 passed, 109 deselected`; efficacy, E22 hint, CMH; planted defects `116 passed` |
+| real-3 | `71eebd6` | 2026-12-13 11:22 | 0 | 19 of 19 PASS; unit tests `3660 passed, 109 deselected`; trace of the grids, grids, recompute, review; planted defects `116 passed` |
+| issue-29 | `71eebd6` | 2026-12-13 12:08 | 0 | 12 of 12 PASS; unit tests `3660 passed, 109 deselected`; recompute, independence, export; planted break `6 passed` |
+| std-2d | `71eebd6` | 2026-12-13 12:54 | 0 | 11 of 11 PASS; unit tests `3660 passed, 109 deselected`; by result, matrix, reproducible; planted defects `4 passed` |
+| real-5a | `71eebd6` | 2026-12-13 12:59 | 0 | 18 of 18 PASS; unit tests `3660 passed, 109 deselected`; grids, efficacy; planted defects `116 passed` |
+| real-3a | `71eebd6` | 2026-12-13 13:47 | 0 | 16 of 16 PASS; unit tests `3660 passed, 109 deselected`; trace, grids; planted defects `116 passed` |
+| issue-31 | `71eebd6` | 2026-12-13 13:48 | 0 | 14 of 14 PASS; unit tests `3660 passed, 109 deselected`; trace, grids, recompute, review; planted defects `116 passed` |
 
 The first chain on `36c343a` ended during issue-32's install on a hangup
 of its WSL shell (no check had run); the second chain ran issue-32 to
 issue-31. `36c343a` is the branch before the merges of main `a9f80b1`,
 `8f37da8` and `377713d`; the six gates of `b911b6d` ran on the code of
 the last merge, its test and F38, with the full unit suite of that code
-in "The merge of main 377713d".
+in "The merge of main 377713d". From `4d15138` the gates ran in three
+chains at once, each gate under its own slot; a chain stopped at its
+first failure. The three of `4d15138` failed on one test ("The merge of
+main 2327578"); the ten of `71eebd6` ran on the fix.
 
 ## Lesson numbers
 
@@ -603,7 +750,8 @@ merge with main `7d59929` (read-3a's lessons 180 to 182) 183 to 196
 report, docs/state/real.md and the comments of
 src/specfirst/machine/accepted.py. Lesson 218 (the merge of `377713d`,
 F38; written as 194, then 197) and lesson 219 (CI's two cases on the
-first push, issue-39.md; written as 198) are new. The review files keep
+first push, issue-39.md; written as 198) are new, and so is lesson 220
+(the test that failed on the merge of `2327578`). The review files keep
 the numbers they had when written: 107 to 120 in passes 1 to 7, 149 to 162 in the addendum to
 pass 7; addendum 2 of pass 7 checked this renumbering, with the old and
 the new numbers side by side.
@@ -629,3 +777,20 @@ the new numbers side by side.
   (review of issue #43, the addendum to pass 7, F37, not blocking). The
   frozen header changes only with `accepted@2`; the test's name and the
   approved ADR text stay with it.
+- `machine.build.display_problems` (line 582, through `display_checks`;
+  the review names it `display_check`) compares the grid of the second
+  engine's rows with the whole built grid, the stamp of unconfirmed
+  decisions included (review of issue #43, addendum 4 to pass 7, F39,
+  not blocking). A build over a
+  catalog of record version 2 that adds the stamp would fail there. No
+  kit can be stamped yet: every kit is on `catalog@3`, and `catalog@4`
+  is a draft. The line came with real-3a and neither the merge of
+  `2327578` nor `71eebd6` touched it. A follow-up: compare without the
+  stamp (`unconfirmed.without_stamp`, as src/specfirst/machine/grid.py
+  line 801 does), with a test of a stamped grid.
+- No light unit test holds main's `mask` and `keys` in the resolved
+  `Kit(...)` call (the same review, F40, not blocking). Without them,
+  tests/unit/test_references.py and test_kit.py still pass; only
+  tests/phmpt, which the gate phmpt-1 runs, reads them, and phmpt-1
+  passed on `71eebd6`. A follow-up: a unit test of `mask` and
+  `keys_of("ADVS")` on the kit of phmpt-1.

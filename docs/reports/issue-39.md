@@ -238,7 +238,13 @@ exited 0 (2026-12-10, ended 05:55:11Z): 11 of 11 checks PASS,
 `(clean)`. The other fourteen gates of this work, nine on `36c343a` and
 six on `b911b6d` (the merge of main `377713d`, its test and F38), with
 the merge and its review, are in docs/reports/issue-43.md, "The gates"
-and "The merge of main 377713d".
+and "The merge of main 377713d". After the merge of main `2327578`
+(`4d15138`) the gate issue-39 failed in one unit test, catalog-4b's;
+the fix `71eebd6` touches the comparison of the CSR's footnotes, not the
+records, the sign-offs or the class `method_not_in_registry`. On a clean
+clone of `71eebd6` (2026-12-13, ended 05:53:12Z) issue-39 exited 0, 11
+of 11 checks PASS, planted defects `116 passed`, with nine other gates
+(docs/reports/issue-43.md, "The merge of main 2327578").
 
 ## CI on the first push
 

@@ -149,18 +149,32 @@ viewer, the 30 CSR tables (PLAN.md section 13.3).
   passed), `make lint` and `make ascii`; `specfirst kit lock` was not
   needed after the merge. Main `7d59929` (read-3a) merged as `ee29dc4`,
   lessons renumbered 183 to 197: `make test` (3144 passed), `make lint`
-  and `make ascii` on it.
+  and `make ascii` on it. Main `2327578` (exam, read-1e, phmpt-1,
+  catalog-4b, gen-3b) merged as `4d15138`, lessons renumbered 204 to 219;
+  kit.py's `Kit(...)` keeps both sides' arguments. On it issue-43,
+  issue-39 and phmpt-1 failed in one unit test, catalog-4b's: ADR-032's
+  footnote comparison read the stamp of unconfirmed decisions (ADR-030).
+  The fix `71eebd6` compares the footnotes without the stamp (lesson
+  220). issue-43, issue-39, std-2a, std-2b, std-2d, read-2a, std-2c1,
+  catalog-2a, phmpt-1 and real-6 exited 0 on clean clones of `71eebd6`
+  (2026-12-13; unit tests 3660 passed), and so did real-5b, real-5a,
+  real-3, real-3a, issue-29 and issue-31, the older gates that build and
+  check the pilot kit where this work's code meets main's new `build`
+  (issue-32 reads the kit only through `kit.load_kit` and was not run
+  again).
   Evidence: docs/reports/issue-43.md and issue-39.md (commands and
   output; the gate logs stay in build/gates/<wp>/clone/). Review:
   docs/reports/issue-43.review.md (passes 1 to 6 NOT SIGNED, their
-  findings fixed; pass 7, its addendum and addenda 2 and 3 SIGNED, the
-  last two on the merge of `377713d` and on F38) and
+  findings fixed; pass 7, its addendum and addenda 2 to 4 SIGNED, the
+  last three on the merge of `377713d`, on F38 and on the merge of
+  `2327578` with the fix `71eebd6`) and
   docs/reports/issue-39.review.md (passes 1 and 2 NOT SIGNED; 3 to 5
   SIGNED). Decisions: docs/decisions/ADR-032.md. Per recommendation,
-  pending SME review: SME-57, SME-58, SME-59. Lessons 204 to 219 (219:
+  pending SME review: SME-57, SME-58, SME-59. Lessons 204 to 220 (219:
   CI on the first push of track/refcheck failed in two cases of a test,
   fixed in the test, `8570bd2`; the addendum to pass 5 of
-  issue-39.review.md SIGNED it).
+  issue-39.review.md SIGNED it; 220: the test that failed on the merge of
+  `2327578`).
 
 ## Open
 
@@ -484,7 +498,8 @@ Other open points:
   (plus 3), and at the merge with main `2327578` (main's lessons up to
   203) 204-217 (plus 21); lesson 218, written as 194 and then 197, is
   the merge of `377713d`'s own (F38), and lesson 219, written as 198,
-  CI's two cases on the first push. At the merge of `377713d` the dispatch of `specfirst
+  CI's two cases on the first push; lesson 220 is the merge of
+  `2327578`'s own. At the merge of `377713d` the dispatch of `specfirst
   kit` took main's `kit cut --outputs` and this work's `kit lock
   --references --reason`: the cut is dispatched first, and `--references`
   and `--reason` are refused outside `kit lock`, `--reason` without
@@ -534,6 +549,16 @@ Other open points:
   those identical, those accepted by entry, those classified and the words
   of the page: a change of the event's titles or footnotes, of a layout's
   column labels or of the parser moves them.
+- `machine.csr.compare` compares the grid's footnotes without the stamp
+  of unconfirmed decisions (`unconfirmed.without_stamp`, ADR-030
+  decision 1; `71eebd6`). Two follow-ups from the review of the merge of
+  `2327578` (issue-43.review.md, addendum 4 to pass 7, not blocking):
+  F39, `machine.build.display_problems` compares the second engine's
+  grid with the stamped built grid (line 582, real-3a); a kit on a
+  catalog of record version 2 with an unconfirmed decision would fail
+  there, and no kit can be on one yet. F40, no light unit test holds
+  main's `mask` and `keys` in `parse_kit`'s `Kit(...)`; only tests/phmpt
+  (gate phmpt-1) reads them.
 
 ## Handed over by issue #39
 
