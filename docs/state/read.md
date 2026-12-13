@@ -1033,6 +1033,19 @@ docs/reports/read-3a.k28*.gate.log; make test 3229 passed on the merge):
   surrogate pair is undone whole. K35: the allow list's strings are
   joined by U+001F.
 
+Not on main yet (2026-12-13): the base session counts read-3a as ready on
+the evidence of `2ffd775` and `8b48893` and gives it slot 8 of the merge
+queue, after catalog-4b, gen-3b, refcheck and exam. The track holds
+main's phmpt-1 and catalog-4b (`80ef19f`, `3a57af4`, pushed); the gates
+on those were stopped to free the heavy slots. At slot 8: merge main,
+then make test and the clean-clone gates read-3a, read-2a, read-2c,
+read-2b, read-1d and exam-2 (exam's job runs planted rounds through the
+canary scan) on the merge commit, then merge into main. gen-3b remakes
+read-2a's kept dry run (`R-task-6cf99148646a`) and adds the phrasing
+families to the store, which the scan reads: check the gate read-2a's
+kept dry run against this scan, and the gate kit's canary count and its
+dropped pieces, again.
+
 Item 5 of the second amendment: the rounds track takes `keys` and
 `no_record`, and `round record` then refuses a run whose reason it does
 not know. Until that is on main, no round record is written from a run
