@@ -217,3 +217,112 @@ def test_the_arms_of_a_build_come_from_the_record_and_keep_an_arm_without_subjec
     assert arms == [{"code": "Pbo", "dose": 0.0, "names": ["PLACEBO", "Placebo"]},
                     {"code": "Lo", "dose": 54.0, "names": ["Low Dose"]},
                     {"code": "Hi", "dose": 81.0, "names": ["DRUG", "High", "High Dose"]}]
+
+
+# ---- the pilot's record (kits/cdiscpilot01/kit.yaml) ------------------------------------
+
+
+def test_the_pilot_states_its_design_and_where_its_sap_states_it(root):
+    """ADR-030, decision 5: the pilot's record states a parallel design of three planned
+    arms in the protocol's order (that of the SAP's doses and of the CSR's columns), each
+    named as DM's ARM names it, and cites the SAP's section 4 (the design) and section 1.2
+    (the doses). Its features are read-1b's, unchanged; it plans no periods."""
+    kit = kits.load_kit(root, "cdiscpilot01")
+    stated = kit.design
+    assert stated is not None and stated.model == "parallel" and stated.periods == ()
+    assert [(arm.code, arm.name, arm.dose, arm.unit) for arm in stated.arms] == [
+        ("Pbo", "Placebo", 0.0, "mg"), ("Xan_Lo", "Xanomeline Low Dose", 54.0, "mg"),
+        ("Xan_Hi", "Xanomeline High Dose", 81.0, "mg")]
+    assert [(cite["doc"], cite["anchor"]) for cite in stated.cites] == [("sap", "4"),
+                                                                        ("sap", "1.2")]
+    assert "parallel (3 arm)" in stated.cites[0]["quote"]
+    assert "54mg" in stated.cites[1]["quote"] and "81mg" in stated.cites[1]["quote"]
+    assert kit.features["design.multiple_arms"] is True
+
+
+def test_the_pilot_record_gives_the_arm_map_of_the_accepted_texts(root):
+    """BACKLOG i43.arm-map: the entry arm_code_vs_name of accepted@1 reads an arm map of
+    code and name (`machine.accepted.Arm`); the pilot's planned arms give it, a code
+    replaced by its arm's name."""
+    from specfirst.machine import accepted
+
+    arms = [accepted.Arm(arm.code, arm.name)
+            for arm in kits.load_kit(root, "cdiscpilot01").design.arms]
+    assert accepted.with_names("Xan_Hi (N=84)", arms) == "Xanomeline High Dose (N=84)"
+    assert accepted.with_names("Pbo vs. Xan_Lo", arms) == "Placebo vs. Xanomeline Low Dose"
+
+
+def test_the_pilot_record_gives_the_arms_its_data_gave(root):
+    """The pilot's separation took its arms from the data before catalog-4c; from its
+    record it takes the same, on data shaped as the pilot's (screen failures without
+    exposure, the high dose titrated from 54 mg to 81 mg)."""
+    dm = pa.table({"USUBJID": ["1", "2", "3", "4"],
+                   "ARMCD": ["Xan_Hi", "Pbo", "Xan_Lo", "Scrnfail"],
+                   "ARM": ["Xanomeline High Dose", "Placebo", "Xanomeline Low Dose",
+                           "Screen Failure"]})
+    ex = pa.table({"USUBJID": ["1", "1", "2", "3"],
+                   "EXTRT": ["XANOMELINE", "XANOMELINE", "PLACEBO", "XANOMELINE"],
+                   "EXDOSE": [54.0, 81.0, 0.0, 54.0]})
+    data = SimpleNamespace(sdtm={"dm": dm, "ex": ex})
+    stated = kits.load_kit(root, "cdiscpilot01").design
+    assert len(stated.arms) == 3  # without them both paths read the data
+    from_record = separate.pilot_arms(data, stated)
+    assert from_record == separate.pilot_arms(data)
+    assert [arm["code"] for arm in from_record] == ["Pbo", "Xan_Lo", "Xan_Hi"]
+
+
+# ---- the gate check "stated design" (kitdesign.run) ----------------------------------------
+
+
+def _run(tmp_path, monkeypatch, record=RECORD, text="It was a randomized, double-blind,\n"
+         "parallel-group study of three arms.", ex=EX):
+    """`kitdesign.run` on a kit faked in tmp_path: its document a text file, its SDTM two
+    Parquet files; nothing is assembled from the cache."""
+    import pyarrow.parquet as pq
+
+    (tmp_path / "docs").mkdir(exist_ok=True)
+    (tmp_path / "docs" / "sap.txt").write_text(text, encoding="ascii")
+    (tmp_path / "sdtm").mkdir(exist_ok=True)
+    for name, table in sdtm(DM, ex).items():
+        pq.write_table(table, tmp_path / "sdtm" / f"{name}.parquet")
+    kit = SimpleNamespace(design=design(record) if record else None, features=None,
+                          documents=[SimpleNamespace(id="sap", file="docs/sap.txt")],
+                          sdtm="sdtm")
+    monkeypatch.setattr(kits, "load_kit", lambda root, kit_id: kit)
+    monkeypatch.setattr(kits, "assembled_dir", lambda root, kit_id: tmp_path)
+    monkeypatch.setattr(kits, "assemble", lambda root, kit, dest=None: [])
+    said: list[str] = []
+    return kitdesign.run(tmp_path, "k", said.append), said
+
+
+def test_the_gate_check_finds_each_quote_in_its_document(tmp_path, monkeypatch):
+    # Blanks do not count: the quote stands across a line break of the document.
+    ok, said = _run(tmp_path, monkeypatch)
+    assert ok
+    assert said[-1] == ("design k: model parallel, 3 planned arms (Pbo, Lo, Hi), 1 of 1 "
+                        "citations found in their documents; 0 findings of the data (they warn)")
+
+
+def test_the_gate_check_fails_on_a_quote_its_document_does_not_hold(tmp_path, monkeypatch):
+    ok, said = _run(tmp_path, monkeypatch, text="It was an open-label, parallel-group study.")
+    assert not ok
+    assert said[0].startswith("design k: the quote of sap#3 is not in the document")
+
+
+def test_the_gate_check_fails_on_a_kit_that_states_no_planned_arms(tmp_path, monkeypatch):
+    ok, said = _run(tmp_path, monkeypatch, record={"model": "parallel"})
+    assert not ok and said == ["design k: kit.yaml states no planned arms (design.arms)"]
+    ok, said = _run(tmp_path, monkeypatch, record=None)
+    assert not ok
+
+
+def test_the_findings_of_the_data_warn_and_do_not_fail_the_gate_check(tmp_path, monkeypatch):
+    # Subject 3 of the high dose takes two dose levels: a finding, printed, and a pass.
+    two_levels = {"USUBJID": [*EX["USUBJID"], "3"], "EXTRT": [*EX["EXTRT"], "DRUG"],
+                  "EXDOSE": [*EX["EXDOSE"], 54.0], "EXDOSU": [*EX["EXDOSU"], "mg"],
+                  "EXSTDTC": [*EX["EXSTDTC"], "2020-01-01"]}
+    ok, said = _run(tmp_path, monkeypatch, ex=two_levels)
+    assert ok
+    assert any("design check (warns, changes nothing)" in line for line in said)
+    assert said[-1].endswith("findings of the data (they warn)")
+    assert " 0 findings" not in said[-1]

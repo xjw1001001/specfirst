@@ -164,21 +164,83 @@ record, read-1b's `features` unchanged):
   session's answer of 2026-12-12). `specfirst.gen.kits.read_manifest`
   reads no `design` key in this part.
 
-To come: the pilot's record in kits/cdiscpilot01/kit.yaml, after refcheck
-(#39) lands on main, which changes that file. Its citations, copied from
-the public SAP (CDISCPILOT01), section 4 "Study design" and section 1.2:
+#### The pilot's record
 
-    cites:
-      - {doc: sap, anchor: "4", quote: "Patients with probable mild to moderate AD will be studied in a randomized, double-blind, parallel (3 arm), placebo-controlled trial of 26 weeks duration."}
-      - {doc: sap, anchor: "1.2", quote: "The total doses being compared are therefore 0 (both patches placebo), 54mg (large patch active drug, small patch placebo), and 81mg (both patches active drug)."}
-    arms: Pbo Placebo 0 mg; Xan_Lo Xanomeline Low Dose 54 mg; Xan_Hi Xanomeline High Dose 81 mg
+Written after refcheck (#39, ADR-032) landed on main as `f4086c6`, which
+changed kits/cdiscpilot01/kit.yaml, and after its merge into the track
+(`63b5eb5`; one conflict, docs/lessons.md, catalog-4c's lesson
+renumbered 221). The features stay read-1b's; the other keys:
 
-The arms follow the order of section 1.2's doses, which is the order of
-the CSR's columns. On the pilot's SDTM the check will list the 72
-subjects of Xan_Hi with 54 mg and 81 mg: the titration the SAP's figure
-shows (75 cm2 after 50 cm2), which the record states as its dose of 81
-mg. (Read with `probe_pilot_sdtm.py`: 72 subjects of Xan_Hi have two dose
-levels; TA's epoch is written `Treatment`.)
+    design:
+      model: parallel
+      cites:
+        - doc: sap
+          anchor: "4"
+          quote: >-
+            Patients with probable mild to moderate AD will be studied in a randomized,
+            double-blind, parallel (3 arm), placebo-controlled trial of 26 weeks duration.
+        - doc: sap
+          anchor: "1.2"
+          quote: >-
+            The total doses being compared are therefore 0 (both patches placebo), 54mg
+            (large patch active drug, small patch placebo), and 81mg (both patches active
+            drug).
+      arms:
+        - {code: Pbo, name: Placebo, dose: 0, unit: mg}
+        - {code: Xan_Lo, name: Xanomeline Low Dose, dose: 54, unit: mg}
+        - {code: Xan_Hi, name: Xanomeline High Dose, dose: 81, unit: mg}
+      periods: []
+
+The quotes are the public SAP's (CDISCPILOT01), section 4 "Study design"
+and section 1.2, word for word. The arms follow the order of section
+1.2's doses, which is that of the CSR's columns; each is named as DM's
+ARM names it. The high dose is titrated (the SAP's figure of section 4:
+75 cm2 after 50 cm2), and the record states its planned dose, 81 mg.
+
+The check "stated design" on the pilot, with the arms of its separation
+taken once from the record and once from the data (the path before
+catalog-4c), on the pilot's own SAP and SDTM (`pilot_design_check.py`,
+the session's scratchpad):
+
+    $ python -m specfirst.resources hold catalog4c-design -- python pilot_design_check.py
+    heavy lock /run/lock/specfirst-heavy.3.lock: taken (slot 3, processors 12-15)
+    design cdiscpilot01: design check (warns, changes nothing): arm Xan_Hi: several dose levels within one subject's exposure (54, 81): 72 subjects: 01-701-1028, 01-701-1034, 01-701-1133, 01-701-1146, 01-701-1148, 01-701-1180, 01-701-1239, 01-701-1275, 01-701-1287, 01-701-1302 and 62 more
+    design cdiscpilot01: model parallel, 3 planned arms (Pbo, Xan_Lo, Xan_Hi), 2 of 2 citations found in their documents; 1 findings of the data (they warn)
+    stated design: PASS
+    from the record: {'code': 'Pbo', 'dose': 0.0, 'names': ['PLACEBO', 'Placebo']}
+    from the record: {'code': 'Xan_Lo', 'dose': 54.0, 'names': ['Xanomeline Low Dose']}
+    from the record: {'code': 'Xan_Hi', 'dose': 81.0, 'names': ['Xanomeline High Dose']}
+    arms from the record equal those from the data: True
+
+So the pilot's separation, its identifiability matrix and its study of
+`rebuild` see the same arms as before. The one finding is the titration;
+no subject takes a treatment of two arms or is exposed after the planned
+period, and no arm is empty.
+
+Nothing binds the pilot's kit.yaml by its bytes: the hashes of a kit.yaml
+that runs and bindings hold are those of generated kits and of the
+pilot's task folders, whose manifest copies `design.features` alone
+(`harness.pilot`). Version 3 stays the pilot's pair; no feature changed.
+
+#### The arm map of the accepted text differences (BACKLOG i43.arm-map)
+
+The entry `arm_code_vs_name` of accepted@1 reads an arm map of code and
+name (`machine.accepted.Arm`); the pilot's `arms` give it as
+`[accepted.Arm(arm.code, arm.name) for arm in kit.design.arms]`, which a
+test holds (`test_the_pilot_record_gives_the_arm_map_of_the_accepted_texts`:
+"Xan_Hi (N=84)" reads "Xanomeline High Dose (N=84)"). No check passes the
+map yet: `machine.build.csr_against` calls `csr.compare` without `arms`.
+
+Proposed: `i43.arm-map` follows in catalog-4d, not 4c. Passing the map is
+a few lines in src/specfirst/machine/build.py, but it changes how the
+pilot's texts are compared (a footnote's arm facts read the map too,
+review of issue #43, F16), so the gates that compare the pilot's outputs
+with its CSR (issue-43, issue-39, and the gates of track real that run
+`specfirst check cdiscpilot01`) would run again on clean clones in this
+part, outside ADR-030. The pilot's column labels already pass without it: its only
+entry of `texts` is a footnote of Out14-3-13. In catalog-4d those gates
+run again anyway, with the move to version 4. The base session decides;
+docs/state/std.md lists it for catalog-4d on that condition.
 
 PLAN.md, in the two texts the owner approved through the base session on
 2026-12-12: section 8, the line of kit.yaml ends "identifiability
@@ -278,6 +340,24 @@ puts it in the arm written `Treatment`, as the pilot's TA is.
     plant arms-from-data: caught: 1 failed, 28 passed in 4.67s
     clean: 29 passed in 4.42s
     == plants caught 15 of 15
+
+The gate check "stated design" (`kitdesign.run`) and the pilot's record,
+seven plants (`plant_4c_record.py`). The tests of the record failed
+first, before kit.yaml stated it (3 failed, 29 passed); the gate check's
+four tests fake the kit's folder (a text document, two Parquet files)
+and need no cache. The last plant rewords the pilot's quote and runs the
+check on the pilot's own SAP and SDTM, under a heavy slot:
+
+    $ python plant_4c_record.py
+    plant run-quote-unchecked: caught: 1 failed, 35 passed in 6.52s
+    plant run-arms-not-required: caught: 1 failed, 35 passed in 5.98s
+    plant run-findings-fail: caught: 1 failed, 35 passed in 6.29s
+    plant pilot-arms-reordered: caught: 2 failed, 34 passed in 6.44s
+    plant pilot-name-not-arm: caught: 3 failed, 33 passed in 5.90s
+    plant pilot-dose-planned: caught: 2 failed, 34 passed in 5.52s
+    plant pilot-quote-reworded: caught: design cdiscpilot01: the quote of sap#4 is not in the document: 'Patients with probable mild to moderate AD will be studied in a randomized, double-blind, parallel (3 arm), placebo-controlled trial of
+    clean: 36 passed in 10.09s
+    == plants caught 7 of 7
 
 ## The tests
 

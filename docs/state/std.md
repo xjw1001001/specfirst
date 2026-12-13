@@ -516,9 +516,14 @@ base session's word: no move of main by documents alone now).
   kit.yaml, read into `kit.Kit.design`; its check of the data, which warns
   and changes nothing; `separate.pilot_arms` from the record), PLAN.md 8
   and 9.1, the gate catalog-4c (catalog-4b's checks and "stated design").
-  The pilot's record waits for refcheck (#39) on main, which changes the
-  pilot's kit.yaml. Report: docs/reports/catalog-4c.md. On track/catalog4:
-  `15f6761`, `d083d6c`.
+  The pilot's record in kits/cdiscpilot01/kit.yaml (after refcheck, main
+  `f4086c6`): parallel, Pbo, Xan_Lo and Xan_Hi at 0, 54 and 81 mg, cited
+  from the SAP's sections 4 and 1.2; its check warns of the 72 subjects
+  of Xan_Hi with two dose levels (the titration). Its `arms` give the arm
+  map of accepted@1's arm_code_vs_name (`machine.accepted.Arm(code,
+  name)`), which no check passes yet (BACKLOG `i43.arm-map`). Report:
+  docs/reports/catalog-4c.md. On track/catalog4: `15f6761`, `d083d6c`,
+  `f2d0f99`, the merge of main `63b5eb5` (f4086c6).
 - For catalog-4d, from catalog-4c:
   - the reader's rules (core-reader sections 4 and 5; TASK.md's sentence
     on when to ask, `harness.task`, to the same three cases), with read-2a's
@@ -539,6 +544,10 @@ base session's word: no move of main by documents alone now).
     `asked` cites it, and the oracle answers it;
   - the pilot's kit.yaml states design.crossover and
     design.ascending_dose_cohorts, both false, cited;
+  - BACKLOG `i43.arm-map`, if the base session agrees: `build.csr_against`
+    passes `csr.compare` the kit's arm map from `Kit.design.arms`, with
+    the gates that check the pilot run again (as proposed in catalog-4c's
+    report);
   - #38, item 4 (a repeat at another data cut): no rule for the reader in
     catalog-4c or 4d; BACKLOG `i38.cut-repeat-rule` waits for the table
     variants (the base session's answer of 2026-12-12, option A).
