@@ -2591,6 +2591,63 @@ pushcheck: origin/track/gen..HEAD: 58 commits, 331 files, 21099 lines scanned; 0
 The 21 gates run again on clean clones of `9c34807` (scratch
 `g5/chain.sh`, the same three chains).
 
+### The merge of main `27580f6` (read-3a, dc43a5d)
+
+Main moved again while the gates of `9c34807` ran: read-3a's canary scan
+(ADR-038). It changes the harness (adapter, api, binding, canary,
+command, gate, gate3a, outputs, record, runs), the description of one
+check of read-3a in gates.py, four test files, docs/lessons.md,
+CHANGELOG.md, ADR-038 and standard/BACKLOG.yaml, and no file of
+src/specfirst/gen. Base (2026-12-13): the 21 gates on `9c34807` run to
+their end; then by the queue rule only the gates that read a file
+read-3a changed, or where the merge conflicts in src/ or tests/, run
+again on a clean clone of the merge. The merge conflicts in
+docs/lessons.md alone (main's rows to 223; track/gen's now 224 to 227):
+
+```text
+lessons: 227 rows, numbered 1 to 227, and none of the new ones is on origin/main
+ASCII check: 2038 files checked, 0 with non-ASCII bytes
+All checks passed!
+32 passed in 6.22s        (test_gates.py)
+```
+
+Run again on `dc43a5d`, each for a file read-3a changed:
+
+- gen-3b: `gate3b` scans the store with `canary.build` and
+  `runs.store_prose`, both changed.
+- read-2a: `harness/gate.py` (`canary_check`), binding.py, runs.py; its
+  kept dry run's canary scan.
+- read-2b: `harness/gate2b.py` reads adapter, binding, record and runs.
+- read-2c: `harness/apigate.py` reads api, adapter and runs.
+- read-3a: `harness/gate3a.py` itself.
+- read-1e: its round record runs the stub reader on five kits; score's
+  rounds.py, roundcheck.py and roundgate.py read record, runs, outputs
+  and canary (read-3a ran read-1d again for the same reason).
+- exam-2: `exam/job.py` runs planted rounds through api and the canary
+  scan of `roundcheck`.
+- repo-1: its checks "lessons" (docs/lessons.md) and "release"
+  (CHANGELOG.md, docs/decisions/ADR-038.md).
+- issue-32: its check "lessons" (docs/lessons.md).
+- std-2c1: its check "backlog" (standard/BACKLOG.yaml).
+
+Not run again; each reads no file read-3a changed (its unit tests aside,
+which every gate above runs on the merge):
+
+- gen-2c: gen/gate2c.py, gate2.py, kits and the engines; no harness.
+- gen-1b: gen/gate.py, the m1 studies, CDISC CORE; no harness.
+- gen-2a: gen/gate2.py and the slice kits; no harness.
+- gen-2b: gen/separate.py; its one score call, `score.pilot.features`,
+  reads kit.yaml of the pilot only.
+- gen-3a: gen/gate3.py and `score.gate.write_kits`; no harness module
+  read-3a changed.
+- issue-29: the recomputation scripts (specfirst.recompute); no harness.
+- exam-1: `harness.provenance` and the seen list, unchanged; its kit is
+  scored by score.kit, which reads no harness module.
+- read-1a: score's hand, pilot report and kits checks; no harness run.
+- std-2b: `specfirst.edit.rebuild`; no harness.
+- std-3: `specfirst.edit.loop`; no harness.
+- gen-1a: gen/gate.py, the slice studies, CDISC CORE; no harness.
+
 ## What the change reaches (base's impact list)
 
 Base asked for a list of every artifact that names `registry_sha256` or
@@ -2623,23 +2680,23 @@ gen-2c.1).
   has main's value of the time, `read-2b.1` before the merge of gen-3b and
   `gen-1b.1` (gen-3b's bump) from it on, and the final commit's is
   main's. Only `GENERATOR_M1` changes (review pass 3, D6: the output
-  below is that of the final commit `9c34807`, after the merge of main
-  `65f7022`; it was first written for `0715a89`):
+  below is that of the final code commit `dc43a5d`, after the merges of
+  main `65f7022` and `27580f6`; it was first written for `0715a89`):
 
   ```text
-  $ git rev-list --count origin/main..9c34807
-  93
-  $ for c in $(git rev-list origin/main..9c34807); do git show $c:src/specfirst/gen/__init__.py | grep '^GENERATOR = '; done | sort | uniq -c
-        8 GENERATOR = "gen-1b.1"
+  $ git rev-list --count origin/main..dc43a5d
+  95
+  $ for c in $(git rev-list origin/main..dc43a5d); do git show $c:src/specfirst/gen/__init__.py | grep '^GENERATOR = '; done | sort | uniq -c
+       10 GENERATOR = "gen-1b.1"
        85 GENERATOR = "read-2b.1"
-  $ for c in $(git rev-list origin/main..9c34807); do git show $c:src/specfirst/gen/__init__.py | grep -q '^GENERATOR = "gen-1b.1"$' && git log -1 --format=%h $c; done
-  9c34807 9b591f8 6dba8fd 1372fd2 0715a89 aa2e4e2 e3896bd 3d59980
+  $ for c in $(git rev-list origin/main..dc43a5d); do git show $c:src/specfirst/gen/__init__.py | grep -q '^GENERATOR = "gen-1b.1"$' && git log -1 --format=%h $c; done
+  dc43a5d b91c3dd 9c34807 9b591f8 6dba8fd 1372fd2 0715a89 aa2e4e2 e3896bd 3d59980
   $ git show origin/main:src/specfirst/gen/__init__.py | grep '^GENERATOR = '
   GENERATOR = "gen-1b.1"
-  $ git diff origin/main 9c34807 -- src/specfirst/gen/__init__.py | grep -E '^[-+](GENERATOR|def version)'
+  $ git diff origin/main dc43a5d -- src/specfirst/gen/__init__.py | grep -E '^[-+](GENERATOR|def version)'
   +GENERATOR_M1 = "gen-2c.1"
   +def version(design: dict) -> str:
-  $ git log -p --format='commit %h' origin/main..9c34807 -- src/specfirst/gen/__init__.py | grep -E "^commit|^[-+]GENERATOR"
+  $ git log -p --format='commit %h' origin/main..dc43a5d -- src/specfirst/gen/__init__.py | grep -E "^commit|^[-+]GENERATOR"
   commit aa2e4e2
   commit 3d59980
   commit 91ab717
@@ -2650,8 +2707,9 @@ gen-2c.1).
   +GENERATOR_M1 = "gen-1b.1"
   ```
 
-  The eight commits with `gen-1b.1` are the merge of main `2327578` and
-  the seven after it, the merge of main `65f7022` (`9c34807`) among them;
+  The ten commits with `gen-1b.1` are the merge of main `2327578` and
+  the nine after it, the merges of main `65f7022` (`9c34807`) and
+  `27580f6` (`dc43a5d`) among them;
   `git log -p` shows no diff of a merge, and aa2e4e2 and 91ab717 change
   comments only. `registry_sha256` is under `pins`
   (`kits._generate`), which `binding.UNBOUND = ("pins",)` leaves out of
