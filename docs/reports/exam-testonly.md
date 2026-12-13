@@ -196,9 +196,12 @@ $ python -m specfirst exam workflow
 .github/workflows/exam.yml: the key of the exam only in the step of the environment exam, every action pinned, counts only
 ```
 
-Not fixed here: T2, the amendment's reference to ADR-046 decision 10,
-which is not written yet, goes to the base session, whose text it is;
-T3 is a later change (Limits); T6 (a), (c) and (d) are in Limits.
+T2, the amendment's reference to ADR-046 decision 10, which is not
+written: the base session gave the words (2026-12-13). The amendment now
+names the third guard, `rounds.make`'s, as not written yet, the record
+`i57.round-test-only` of standard/BACKLOG.yaml, added in this change.
+T3 is a later change, the record `i57.test-only-guard-ast` (Limits);
+T6 (a), (c) and (d) are in Limits.
 
 ## The lines of write_kits
 
@@ -237,7 +240,8 @@ so the two merge in either order.
   `functools.partial` in command.py, a helper of job.py that passes the
   keyword itself, or a driver that chooses between two constant calls as
   an input says. A guard over every call of `write_kits` and `refusals`
-  in the package, by AST, with the driver's one call, is a later change.
+  in the package, by AST, with the driver's one call, is a later change:
+  standard/BACKLOG.yaml, `i57.test-only-guard-ast`.
 - The removal (review T6) assumes the job is the only writer of the
   folder of the kits during its run (the workflow runs no other); it
   leaves empty folders above `out` that the generator made; a mark that
