@@ -6,7 +6,10 @@
     specfirst gen kit --seed S --out DIR [--split train] [--number N]
     specfirst gen kits --seed S --count N --out DIR [--first K]
     specfirst gen verify DIR [--no-mutation]
+    specfirst gen seen [check|add ...]       (the seen list; issue #37, ADR-041)
     specfirst gen natural requests|propose|readback-requests|readback|status ...
+    specfirst gen natural requests|propose --family m1|m2 [--part I/N] ...
+    specfirst gen natural stand-in|readback-requests|readback|status --templates ...
     specfirst gen separate sep01|cdiscpilot01 [--vector house|own] [--full]
                            [--write-records] [--check FILE]
 
@@ -18,6 +21,11 @@ split and its scenario. `gen verify` decides the properties of a written
 kit again from its files. `gen natural` is the loop of the natural form
 (PLAN.md section 6.6, docs/decisions/ADR-009.md): it writes the request a
 rewriter or a verifier gets, and stores and checks what they write back.
+With `--family` or `--templates` it works on the statement templates of the
+catalog, one phrasing family at a time (gen-3b, docs/decisions/ADR-049.md):
+a kit of any seed renders the accepted rewrite with its own values. A model
+writes m1 and m2; `stand-in` writes the test-only stand-in of the held-out
+family from the catalog's phrasings, and no model writes it.
 `gen separate` is P4 by class on a reference study (issue #30,
 docs/decisions/ADR-019.md): the test study SEP01 or the pilot's SDTM. On the
 pilot, `--vector own` is the identifiability matrix of std-2d
@@ -31,7 +39,10 @@ line; such a file must lie outside every checkout, because the seeds of dev,
 test and sealed kits are secrets (PLAN.md sections 6.7 and 8). The seed is
 then the whole content of the file, a line end included, so that
 `seed_sha256` of the manifest is what `sha256sum` says of the seed file.
-The gate seeds are development seeds and are in `specfirst.gen.gate`.
+The gate seeds are development seeds and are in `specfirst.gen.gate`. A seed
+file kits/seeds/<name>.age is the exception: encrypted to the key of the exam,
+it is committed, and opens only where SPECFIRST_SEED_KEY holds that key (issue
+#57, specfirst.exam.seeds).
 """
 
 from __future__ import annotations
@@ -51,23 +62,40 @@ class SeedError(ValueError):
     """The seed cannot be taken as given."""
 
 
+def outside_checkouts(path: Path, root: Path | None = None) -> None:
+    """Raise SeedError when `path` lies inside `root` or inside any checkout."""
+    path = Path(path).expanduser().resolve()
+    inside = [root.resolve()] if root is not None and root.resolve() in (
+        path, *path.parents) else []
+    # Another worktree or clone is a checkout as well: its mark is an entry `.git`.
+    inside += [folder for folder in path.parents if (folder / ".git").exists()]
+    if inside:
+        raise SeedError(f"{path} is inside the checkout {inside[0]}; a seed file stays outside "
+                        "every repository (PLAN.md section 6.7)")
+
+
 def read_seed(root: Path, seed: str | None, seed_file: str | None) -> str:
     """The seed text: from the command line, or the content of a file outside every checkout.
 
     The content is taken byte for byte: the SHA-256 that a manifest gives
-    for the seed is the SHA-256 of the seed file (PLAN.md section 6.7).
+    for the seed is the SHA-256 of the seed file (PLAN.md section 6.7). A file
+    kits/seeds/<name>.age of the checkout is a seed encrypted to the key of the
+    exam (issue #57, ADR-041): it is decrypted in memory with the key in
+    SPECFIRST_SEED_KEY and held to the SHA-256 of kits/seeds/seeds.yaml.
     """
     if (seed is None) == (seed_file is None):
         raise SeedError("give exactly one of --seed and --seed-file")
     if seed is not None:
         return seed
     path = Path(seed_file).expanduser().resolve()
-    inside = [root.resolve()] if root.resolve() in (path, *path.parents) else []
-    # Another worktree or clone is a checkout as well: its mark is an entry `.git`.
-    inside += [folder for folder in path.parents if (folder / ".git").exists()]
-    if inside:
-        raise SeedError(f"{path} is inside the checkout {inside[0]}; a seed file stays outside "
-                        "every repository (PLAN.md section 6.7)")
+    if path.suffix == ".age":
+        from specfirst.exam import seeds
+
+        try:
+            return seeds.open_seed(root, seeds.name_of_file(root, path))
+        except (seeds.SealError, OSError) as error:
+            raise SeedError(str(error)) from error
+    outside_checkouts(path, root)
     try:
         text = path.read_bytes().decode("ascii")
     except UnicodeDecodeError as error:
@@ -103,6 +131,19 @@ def _parser() -> argparse.ArgumentParser:
     for sub in (p_design, p_study, p_kit, p_kits):
         sub.add_argument("--seed", help="the seed, as text")
         sub.add_argument("--seed-file", help="a file outside the checkout that holds the seed")
+    p_seen = actions.add_parser("seen", help="the seen list kits/seen.yaml: check it, or mark "
+                                "a dev or test kit seen for a unit (issue #37, ADR-041)")
+    p_seen.add_argument("step", nargs="?", default="check", choices=("check", "add"))
+    p_seen.add_argument("--kit", help="add: the kit folder (outside every checkout)")
+    p_seen.add_argument("--unit", help="add: the unit whose failure was read")
+    p_seen.add_argument("--by", choices=("person", "improver"), help="add: who read it")
+    p_seen.add_argument("--read", choices=("transcript", "records", "failures"),
+                        help="add: what was read beyond the aggregate scores")
+    p_seen.add_argument("--date", help="add: the day it was read, YYYY-MM-DD")
+    p_seen.add_argument("--seed-file", dest="seen_seed_file",
+                        help="add: the seed file of the kit's set, outside every checkout; "
+                        "the kit's reference is written beside it")
+    p_seen.add_argument("--number", type=int, help="add: the kit's number in its set")
     p_verify = actions.add_parser("verify", help="decide the properties of a written kit again")
     p_verify.add_argument("folder", help="a kit folder")
     p_verify.add_argument("--no-mutation", action="store_true",
@@ -132,8 +173,9 @@ def _parser() -> argparse.ArgumentParser:
                             "mutation and print every difference")
     p_natural = actions.add_parser(
         "natural", help="the loop of the natural form: requests, proposals, read-back")
-    p_natural.add_argument("step", choices=("requests", "propose", "readback-requests",
-                                            "readback", "status"))
+    p_natural.add_argument("step", choices=("requests", "propose", "stand-in",
+                                            "readback-requests", "readback", "void",
+                                            "status"))
     p_natural.add_argument("file", nargs="?", help="propose, readback: the file a subagent "
                            "wrote")
     p_natural.add_argument("--kits", help="a folder of kits (kit-*) or one kit: the statements "
@@ -147,6 +189,19 @@ def _parser() -> argparse.ArgumentParser:
     p_natural.add_argument("--seconds", type=int, help="time of the call, as reported")
     p_natural.add_argument("--message", help="propose, readback: the final message of the "
                            "subagent, kept beside its answer")
+    p_natural.add_argument("--family", choices=("m1", "m2"), help="requests, propose, void: "
+                           "the phrasing family whose rewrites of the catalog's statement "
+                           "templates are asked for or stored (ADR-049)")
+    p_natural.add_argument("--templates", action="store_true", help="readback-requests, "
+                           "readback, status: the rewrites of templates, of every family")
+    p_natural.add_argument("--voided-by", help="void: the commit that fixed the defect of "
+                           "the call's request")
+    p_natural.add_argument("--reason", help="void: why the call counts for nothing")
+    p_natural.add_argument("--part", help="requests, readback-requests with templates: part "
+                           "I of N (I from 0), so that each subagent gets a share")
+    p_natural.add_argument("--filler", action="store_true", help="readback-requests with "
+                           "templates: also the accepted filler paragraphs, read again against "
+                           "the questions of every entry of the catalog")
     return parser
 
 
@@ -211,6 +266,8 @@ def main(root: Path, argv: Sequence[str]) -> int:
         return _natural(root, args)
     if args.action == "separate":
         return _separate(root, args)
+    if args.action == "seen":
+        return _seen(root, args)
     if args.action == "verify":
         from specfirst.gen import kits
 
@@ -325,6 +382,8 @@ def _natural(root: Path, args: argparse.Namespace) -> int:
 
     catalog = catalogs.load(catalogs.default_dir(root))
     store = natural.Store.load()
+    if args.family or args.templates:
+        return _families(catalog, store, args)
     wanted: dict[str, dict] = {}
     if args.kits:
         folders = _kit_folders(Path(args.kits))
@@ -359,6 +418,9 @@ def _natural(root: Path, args: argparse.Namespace) -> int:
         if not args.file or not args.call:
             print("give the file the subagent wrote and --call")
             return 2
+        if any(item["call"] == args.call for item in store.calls):
+            print(f"the call {args.call} is in the store already: nothing is written")
+            return 1
         raw = Path(args.file).read_bytes()
         answer = json.loads(raw.decode("ascii"))
         kept = store.folder / "calls"
@@ -399,6 +461,179 @@ def _natural(root: Path, args: argparse.Namespace) -> int:
         print(f"the kits state {len(wanted)} statements; without an accepted text: "
               f"{len(missing)}")
     return 0
+
+
+def _part(text: str | None) -> tuple[int, int] | None:
+    if not text:
+        return None
+    index, _, count = text.partition("/")
+    if not (index.isdigit() and count.isdigit() and 0 <= int(index) < int(count)):
+        raise ValueError(f"--part is I/N with 0 <= I < N, not '{text}'")
+    return int(index), int(count)
+
+
+def _families(catalog, store, args: argparse.Namespace) -> int:
+    """`specfirst gen natural ... --family F | --templates`: one step of the loop on the
+    statement templates of the catalog (gen-3b, ADR-049). The store holds no statement of
+    any kit, so no kit is named and no seed is secret."""
+    import hashlib
+    import json
+    import statistics
+
+    from specfirst.gen import natural
+    from specfirst.gen import natural_families as families
+
+    try:
+        part = _part(args.part)
+    except ValueError as error:
+        print(error)
+        return 2
+    if args.kits:
+        print("--kits does not go with --family or --templates: the templates are the "
+              "catalog's")
+        return 2
+    wanted = families.templates(catalog)
+    if args.step in ("requests", "propose") and not args.family:
+        print("give --family")
+        return 2
+    if args.step == "stand-in":
+        for line in families.stand_in(catalog, store, wanted):
+            print(line)
+        store.save()
+    if args.step in ("requests", "readback-requests"):
+        if not args.out:
+            print("give --out")
+            return 2
+        request = (families.rewrite_request(catalog, store, args.family, wanted, part)
+                   if args.step == "requests" else
+                   families.readback_request(catalog, store, part, args.filler))
+        Path(args.out).write_text(json.dumps(request, indent=1, ensure_ascii=True) + "\n",
+                                  encoding="ascii", newline="\n")
+        print(f"{args.out}: {len(request['items'])} items"
+              + (f", {len(request['filler'])} filler" if args.step == "readback-requests"
+                 else ""))
+        return 0
+    if args.step == "void":
+        if not (args.file and args.call and args.request and args.message and args.voided_by
+                and args.reason):
+            print("give the file the subagent wrote, --call, --request, --message, "
+                  "--voided-by and --reason (and --family for a writer's call)")
+            return 2
+        raw = Path(args.file).read_bytes()
+        answer = json.loads(raw.decode("ascii"))
+        kept = store.folder / "calls"
+        kept.mkdir(parents=True, exist_ok=True)
+        writer = args.family is not None
+        call = {
+            "call": args.call, "role": "rewrite" if writer else "read-back",
+            "model": natural.MODEL, "templates": True,
+            **({"family": args.family} if writer else {}),
+            "items": len(answer.get("items") or []) + (
+                0 if writer else len(answer.get("filler") or [])),
+            "tokens": args.tokens, "tool_uses": args.tool_uses, "seconds": args.seconds,
+            "request_sha256": hashlib.sha256(Path(args.request).read_bytes()).hexdigest(),
+            "answer_sha256": hashlib.sha256(raw).hexdigest(),
+            "message_sha256": hashlib.sha256(Path(args.message).read_bytes()).hexdigest(),
+            **({} if writer else {"abstention": natural.NONE})}
+        new = not any(item["call"] == args.call for item in store.calls)
+        try:
+            line = families.void_call(store, call, {"by": args.voided_by,
+                                                    "reason": args.reason})
+        except families.FamilyError as error:
+            print(error)
+            return 1
+        # The files of a call in the store already are the bytes it holds: not written again.
+        for name, source in (("request.json", args.request), ("answer.json", args.file),
+                             ("message.txt", args.message)):
+            if new:
+                (kept / f"{args.call}.{name}").write_bytes(Path(source).read_bytes())
+        store.save()
+        print(line)
+    if args.step in ("propose", "readback"):
+        if not args.file or not args.call:
+            print("give the file the subagent wrote and --call")
+            return 2
+        if any(item["call"] == args.call for item in store.calls):
+            print(f"the call {args.call} is in the store already: nothing is written")
+            return 1
+        raw = Path(args.file).read_bytes()
+        answer = json.loads(raw.decode("ascii"))
+        kept = store.folder / "calls"
+        kept.mkdir(parents=True, exist_ok=True)
+        for name, source in (("request.json", args.request), ("answer.json", args.file),
+                             ("message.txt", args.message)):
+            if source:
+                (kept / f"{args.call}.{name}").write_bytes(Path(source).read_bytes())
+        calibration = {}
+        if args.step == "propose":
+            lines = families.propose(catalog, store, args.family, wanted, answer, args.call)
+            items = len(answer.get("items") or [])
+        else:
+            planted, missed = families.check_decoys(catalog, store, answer)
+            calibration = {"decoys": {"planted": planted, "missed": len(missed)}}
+            lines = families.readback(catalog, store, answer, args.call)
+            items = len(answer.get("items") or []) + len(answer.get("filler") or [])
+        store.add_call({
+            "call": args.call, "role": "rewrite" if args.step == "propose" else "read-back",
+            "model": natural.MODEL, "templates": True,
+            **({"family": args.family} if args.step == "propose" else {}),
+            "items": items, "tokens": args.tokens,
+            "tool_uses": args.tool_uses, "seconds": args.seconds,
+            "request_sha256": hashlib.sha256(Path(args.request).read_bytes()).hexdigest()
+            if args.request else None,
+            "answer_sha256": hashlib.sha256(raw).hexdigest(),
+            "message_sha256": hashlib.sha256(Path(args.message).read_bytes()).hexdigest()
+            if args.message else None, **calibration,
+            **({"abstention": natural.NONE} if args.step == "readback" else {})})
+        store.save()
+        for line in lines:
+            print(line)
+    voided = sum(1 for call in store.calls if call.get("voided"))
+    print(f"store {store.folder}: {len(wanted)} templates of {catalog.label}; "
+          f"{len(store.accepted_filler())} of {len(store.filler)} filler paragraphs accepted; "
+          f"{len(store.calls)} calls{f' ({voided} voided)' if voided else ''}, "
+          f"{sum(c.get('tokens') or 0 for c in store.calls)} tokens")
+    for family in families.FAMILIES:
+        mine = store.families.get(family, {})
+        found = [families.accepted(store, family, template) for template in wanted]
+        accepted = [one for one in found if one is not None]
+        by_template = [one for one in accepted if one["by"] == "template"]
+        waiting = sum(1 for record in mine.values() if not record.get("accepted")
+                      and families._waiting(store, record))
+        ratios = [one["likeness"] for one in accepted if "likeness" in one]
+        median = f"{statistics.median(ratios):.3f}" if ratios else "-"
+        given_up = sum(1 for record in mine.values() if not record.get("accepted")
+                       and not families._waiting(store, record)
+                       and families._written(record) >= families.MAX_ATTEMPTS)
+        print(f"  {family}{' (test-only stand-in)' if family in families.TEST_ONLY else ''}: "
+              f"{len(accepted)} of {len(wanted)} accepted ({len(by_template)} by a phrasing "
+              f"of the catalog), {waiting} waiting for a read-back, {given_up} given up, "
+              f"{len(wanted) - len(accepted) - waiting - given_up} to write; median likeness "
+              f"to the standard form {median}")
+    return 0
+
+
+def _seen(root: Path, args: argparse.Namespace) -> int:
+    from specfirst.gen import splits
+
+    if args.step == "add":
+        named = {"--kit": args.kit, "--unit": args.unit, "--by": args.by, "--read": args.read,
+                 "--date": args.date, "--seed-file": args.seen_seed_file}
+        missing = [flag for flag, value in named.items() if not value]
+        if missing:
+            print("specfirst gen seen add: give " + ", ".join(missing))
+            return 2
+        try:
+            row = splits.add(root, Path(args.kit), args.unit, args.by, args.read, args.date,
+                             Path(args.seen_seed_file), args.number)
+        except (splits.SeenError, SeedError, OSError) as error:
+            print(f"cannot mark the kit seen: {error}")
+            return 1
+        print(f"seen: a {row['split']} kit for {row['unit']}, written to {splits.SEEN}; its "
+              f"number and ID beside the seed file ({splits.REFS_SUFFIX})")
+    said = splits.lines(root)
+    print("\n".join(said))
+    return 0 if said[-1].endswith("ok") else 1
 
 
 def _secret_kits(root: Path, store: Path, folders: list[Path]) -> list[str]:

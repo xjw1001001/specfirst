@@ -4,12 +4,18 @@ docs/decisions/ADR-039.md).
 ADR-016, decision 4: nothing of a dev kit's runs is committed. The round record is the one
 committed form of their scores: integers, shares in whole percent, hashes of the checkout
 and labels from closed lists, never a kit ID, a seed, a decision ID or a value. It is
-written once, by one command, after the content check of specfirst.score.roundcheck:
+written once, after the content check of specfirst.score.roundcheck, by
 
     specfirst round record --unit U --round N --runs DIR... [--kits DIR] [--out DIR]
-                           [--freeze TAG]
+                           [--ledger FILE]
 
-writes `docs/rounds/<unit>/round-<NNN>.json` and refuses when the file exists. The
+or by the exam job (`specfirst exam record`, ADR-041), which writes every sealed round.
+`round record` writes `docs/rounds/<unit>/round-<NNN>.json` and refuses when the file
+exists. For each line, the kit sets of any two rounds are equal or share no kit
+(ADR-046, decision 8). A record names how its kit sets are held (`conditions.kit_sets`):
+a dev or test round of `round record` is held first to the ledger of kit sets outside
+every checkout ("ledger": `--ledger`, specfirst.score.roundledger); a round of the exam
+job by its seeds ("seeds"); a train round holds none (null). The
 same runs on the same commit give the same bytes (rule R4): no clock, sorted keys,
 canonical JSON.
 
@@ -24,14 +30,22 @@ reader adapter and model. Before that, in this order, a run is left out and coun
     other_unit      the unit is not in the scope of its task (not counted in the record)
     kit_missing     its kit is not found
     kit_differs     its kit's kit.yaml is not the one the run read (SHA-256)
-    set_unknown     the record names no input selection (record version 1, or api.json
-                    before ADR-037, decision 13 moves its keys into run.json)
-    not_current     its hash of the unit, `core` or `machine` is not the checkout's
-    failed          it failed, by kind: an API run's failure (ADR-037, decision 10), or a
-                    CLI run that did not pass (the first of CLI_FAILURES that holds)
+    set_unknown     the record names no input selection (a record of version 1)
+    not_current     its hash of the unit, `core` or `machine` is not the checkout's; or
+                    it holds a hash of a unit on the path (`conditions.path`) that is
+                    not the checkout's (a unit outside its task's scope, of which it
+                    holds no hash, was not given to the reader)
+    failed          it has no score, as `specfirst.harness.runs.no_score` decides for
+                    either reader (read-3a, ADR-038), by kind: the run's own failure (an
+                    API run's, ADR-037, decision 10), else the first reason no_score gives
+                    (NO_SCORE: the isolation probe, a sealed build, a canary, the task
+                    folder, answers not read back, a run with no end or over its budget,
+                    the command line, a rewritten tool). A run with a score is never here:
+                    a problem of its output files is the scorer's to grade
 
 The runs of a round lie on kits of one split (`conditions.split`); a mix is refused. A
-sealed round names its freeze tag (`conditions.freeze`), no other round does. In a round
+sealed round names its freeze tag (`conditions.freeze`), no other round does, and is
+written by the exam job; `round record` takes no freeze tag. In a round
 of dev, test or sealed kits every line scores none or at least MIN_SPREAD kits (the
 content check, ADR-016's amendment of read-1d).
 
@@ -47,8 +61,15 @@ The scores of a unit's line (PLAN.md section 9):
                 (found by mutation on the kit). They are counted apart, never in the
                 reading of their line
     build       visible and twin: outputs in gold, produced, strict, lenient, waiting;
-                gold cells right of the three denominators (ADR-005, decision 4). A table
-                family has the outputs of its family, a module every output of the scope
+                gold cells right of the three denominators (ADR-005, decision 4); the
+                parts of the outputs produced and the outputs by verdict (`parts`,
+                `verdicts`; ADR-033, decision 6); the plan by variant ID (`planning`;
+                ADR-033, decision 4: the runs whose plan can be read). A table family has
+                the outputs of its family, a module every output of the scope. And of
+                the kit: the values of gold ADaM by layer (`adam`: printed, used,
+                conformance, each {right, of}; waiting; `core` null) and the gold ARD
+                rows right (`ard`, with the candidate's extra rows) (ADR-046,
+                decisions 1 to 3; specfirst.score.layers)
     module      for a module, the outputs its decisions reach (the kit's identifiability
                 matrix: an output that reads one of them), their gold cells, and the wrong
                 cells whose confirmed owner is one of its decisions
@@ -61,15 +82,28 @@ The scores of a unit's line (PLAN.md section 9):
                 minus the line, in whole percentage points
     cost        dollars, tokens, turns, calls live, stored and retries (read-3's LEDGER
                 2), refusals, runs by provenance (read-3, ADR-038: `provenance.source`;
-                none for arms S and C and the stub; unknown for a record before read-3)
+                none for arms S and C and the stub; unknown for a record before read-3;
+                replayed for a kept run, whatever its record says: `runs.provenance`)
 
-`replay_only` is true when no scored run of arm R is fresh.
+`replay_only` is true when no scored run of arm R is fresh. `conditions.path` names each
+unit whose decisions an element on the path of a gold cell of the unit reaches, over the
+round's kits, with its hash in the checkout (ADR-046, decision 5; `path_of_units`).
 
-Places named and left empty until the part that fills them is on main: `parts`,
-`verdicts`, `planning` (ADR-033, score-parts), `review` (ADR-029, catalog4),
-`pilot_p2` (the pilot's own reproduction), `seen` (issue #37, exam: {seen, of} per line,
-from `specfirst.gen.splits.seen_count`). `content_problems` is the content check as site
-(issue #48) and exam (issue #57) call it on a record they keep.
+One end-to-end row per line (ADR-046, decision 5), on the visible data and on the twin:
+decisions right, ADaM printed, results, cells, outputs by verdict, units on the path;
+
+    specfirst round show FILE...
+
+prints them (`rows`).
+
+`seen` (issue #37, ADR-041): of the kits a line scored, how many the checkout's seen list
+(kits/seen.yaml) marks for the unit, as {seen, of} (`specfirst.gen.splits.seen_count`,
+by the kits' `seed_sha256`; never a hash in the record).
+
+Places named and left empty until the part that fills them is on main: `review`
+(ADR-029, catalog4), `pilot_p2` (the pilot's own reproduction). `content_problems` is
+the content check as site (issue #48) and exam (issue #57) call it on a record they
+keep.
 """
 
 from __future__ import annotations
@@ -83,11 +117,14 @@ from fractions import Fraction
 from pathlib import Path
 
 from specfirst.gen import kits as genkits
+from specfirst.gen import splits as seenlist
 from specfirst.harness import api as apis
+from specfirst.harness import record as runrecord
 from specfirst.harness import runs as runsmod
 from specfirst.harness import task as tasks
 from specfirst.harness import units as unit_hashes
 from specfirst.machine.canonical import sha256_file
+from specfirst.score import parts as partsmod
 
 SCHEMA = "specfirst/round@0"  # standard/schemas/round.schema.json
 FOLDER = ("docs", "rounds")
@@ -97,13 +134,24 @@ MIN_SPREAD = 5  # kits: a spread is given from this many kits on (issue #47, ite
 DATASETS = ("visible", "twin")
 TOKENS = ("input", "output", "cache_write", "cache_read")
 PROVENANCE = ("fresh", "replayed", "stored", "none", "unknown")
-# A CLI run that did not pass, by the first of these that holds (specfirst.harness.runs).
-CLI_FAILURES = ("trace", "canary", "tools_changed", "task", "command", "invalid_output",
-                "over_budget")
+# Why a run without a failure of its own has no score: the reasons of
+# `specfirst.harness.runs.score_reasons` (read-3a, ADR-038), whose first `failure_of` takes.
+# A purpose other than reading is named as it is (the isolation probe). `unpriced` is
+# read-3a's amendment (K13); `keys` (a second record of a key, or a key the task does not
+# ask) and `no_record` (the mark of a run and no record) are read-3's second amendment of
+# ADR-038; `no_record` is a name the content check knows, which no round counts: such a
+# folder refuses the round (`find_runs`). A reason that is no kind here refuses the round
+# (`make`; ADR-039, amendment of read-1e, point 4).
+NO_SCORE = (*(purpose for purpose in runsmod.PURPOSES if purpose != "read"), "sealed",
+            "canary", "task_folder", "not_read_back", "no_end", "unpriced", "keys",
+            "no_record", "command", "tools")
+# The failure an API run records (ADR-037, decision 10).
 API_FAILURES = tuple(sorted({*apis.RETRIED, *apis.NOT_SENT, *apis.BY_STATUS.values(),
                              "spend_limit", "http_error", "refusal", "max_tokens",
-                             "unexpected_stop", "invalid_response", "invalid_output"}))
-FAILURES = tuple(sorted({*CLI_FAILURES, *API_FAILURES}))
+                             "unexpected_stop", "invalid_response", "invalid_output",
+                             # read-3a: a sealed build, no task folder (K15 of its review)
+                             "sealed", "task_folder"}))
+FAILURES = tuple(sorted({*NO_SCORE, *API_FAILURES}))
 LEFT_OUT = ("kit_missing", "kit_differs", "set_unknown", "not_current")
 # What a person's outputs.yaml states: the planned outputs (ADR-031, decision 6).
 GIVEN_BY_OUTPUTS = ("tfl.output.include",)
@@ -112,6 +160,11 @@ CEILING_ARM = "C"
 CEILING_SET = "docs"
 SPLITS = ("train", "dev", "test", "sealed")
 SEALED = "sealed"
+TRAIN = "train"
+# How the kit sets of a round outside train are held (ADR-046, decision 8): the ledger of
+# `round record --ledger`, or the seeds of the exam job (kits/seeds/, ADR-041).
+KIT_SETS = ("ledger", "seeds")
+EXAM_JOB = "a sealed round is written by the exam job (specfirst exam record, ADR-041)"
 
 
 class RoundError(RuntimeError):
@@ -126,6 +179,7 @@ class Run:
     folder: Path
     record: dict
     api: bool
+    kept: str | None = None  # the name of a kept run (ADR-017), whose answers are replayed
 
     @property
     def kit_id(self) -> str:
@@ -134,24 +188,47 @@ class Run:
 
 def _record_of(folder: Path) -> Run | None:
     """The run of a folder: its run.json, of either reader. From read-3a (ADR-038,
-    decision 3) an API run writes run.json too, and the reader's adapter says which."""
+    decision 3) an API run writes run.json too, and the reader's adapter says which. A
+    folder with a kept run's binding file is a kept run (`runs.kept_name`)."""
     path = folder / runsmod.RUN_JSON
     if not path.is_file():
         return None
     made = json.loads(path.read_text(encoding="utf-8"))
-    return Run(folder, made, unit_hashes.adapter_of(made) == "api")
+    return Run(folder, made, unit_hashes.adapter_of(made) == "api",
+               runsmod.kept_name(folder))
+
+
+NO_RECORD = ("a folder holds the mark of a run of a model and no record (started.json, no "
+             "run.json): its harness stopped between the reader and the record. The run "
+             "may still have cost money: read-3 charges its whole budget against the cap, "
+             "the most it could have cost. A round counts no run it cannot read; move the "
+             "folder away or make its record first. A run moved away is in no round "
+             "record: name it, and what it may have cost, in the round's report")
+
+
+def _no_record(folder: Path) -> bool:
+    """A folder with the mark of a run (`runs.STARTED_JSON`) and no run.json (read-3's
+    `no_record`)."""
+    return (folder / runsmod.STARTED_JSON).is_file() and not (
+        folder / runsmod.RUN_JSON).is_file()
 
 
 def find_runs(folders: Iterable[Path]) -> list[Run]:
     """The runs of the folders given: a run folder, or a folder of run folders. A folder
-    that holds neither is refused; a run given twice counts once."""
+    that holds neither is refused; a run given twice counts once. A run folder with the
+    mark of a run and no record refuses the round, given or in a folder given; the words
+    name no folder, whose name may hold its kit's ID (ADR-039, amendment of read-1e,
+    point 4)."""
     found: dict[Path, Run] = {}
     for folder in folders:
         if not folder.is_dir():
             raise RoundError(f"{folder}: no such folder")
+        children = [] if (folder / runsmod.RUN_JSON).is_file() else [
+            child for child in sorted(folder.iterdir()) if child.is_dir()]
+        if _no_record(folder) or any(_no_record(child) for child in children):
+            raise RoundError(NO_RECORD)
         one = _record_of(folder)
-        listed = [one] if one else [_record_of(child) for child in sorted(folder.iterdir())
-                                    if child.is_dir()]
+        listed = [one] if one else [_record_of(child) for child in children]
         listed = [run for run in listed if run is not None]
         if not listed:
             raise RoundError(f"{folder}: holds no run (run.json) and no folder of one")
@@ -185,30 +262,20 @@ def kit_folder(run: Run, kits: dict[str, Path]) -> Path | None:
     return None
 
 
-def cli_failure(made: dict) -> str | None:
-    """The kind of a CLI run that did not pass, by the first that holds; None when it
-    passed."""
-    if made.get("passed"):
+def failure_kind(made: dict) -> str | None:
+    """Why a run record has no score, as a kind of the round's `failed` counts; None when
+    it has one. The rule is `specfirst.harness.runs.no_score`, for either reader (read-3a,
+    ADR-038), so a round leaves out exactly the runs the ledger and `run repeats` leave
+    out: the run's own failure, else the first of `runs.score_reasons`."""
+    reasons = runsmod.score_reasons(made)
+    if not reasons:
         return None
-    held = {
-        "trace": bool(((made.get("inputs") or {}).get("trace") or {}).get("problems")),
-        "canary": bool((made.get("canary") or {}).get("hits")),
-        "tools_changed": bool(made.get("tools_changed")),
-        "task": bool(made.get("task_problems")),
-        "command": bool((made.get("reader") or {}).get("command_problems")),
-        "invalid_output": bool(made.get("problems")) or made.get("valid") is False,
-        "over_budget": bool(made.get("over_budget")),
-    }
-    return next((kind for kind in CLI_FAILURES if held[kind]), "over_budget")
+    code = reasons[0][0]
+    return code[len("failed:"):] if code.startswith("failed:") else code
 
 
 def failure_of(run: Run) -> str | None:
-    if run.api:
-        failed = run.record.get("failure")
-        if failed:
-            return str(failed.get("kind"))
-        return "invalid_output" if apis.no_score(run.record) else None
-    return cli_failure(run.record)
+    return failure_kind(run.record)
 
 
 def line_key(made: dict) -> tuple:
@@ -253,14 +320,17 @@ def _empty_build() -> dict:
     return {"outputs": {"gold": 0, "produced": 0, "strict": 0, "lenient": 0, "waiting": 0,
                         "extra": 0},
             "cells": {"right": 0, "shared_rows": 0, "produced": 0, "of": 0},
-            "parts": None, "verdicts": None, "planning": None}
+            "parts": None, "verdicts": None, "planning": None, "adam": None, "ard": None}
 
 
 def _add(into: dict, more: dict) -> None:
-    """Add the integers of `more` into `into`, key by key; None stays None."""
+    """Add the integers of `more` into `into`, key by key. A None adds nothing: it stays
+    None until a count comes, and a count stays when a None comes."""
     for key, value in more.items():
         if isinstance(value, dict):
-            _add(into.setdefault(key, {}), value)
+            if into.get(key) is None:
+                into[key] = {}
+            _add(into[key], value)
         elif isinstance(value, bool) or value is None:
             into.setdefault(key, value)
         elif isinstance(value, int):
@@ -300,8 +370,37 @@ def build_counts(score, outputs: set[str] | None, extra_units: dict[str, str],
         "shared_rows": sum(output.shared_row_cells for output in made),
         "produced": sum(output.gold_cells for output in made),
         "of": sum(output.gold_cells for output in kept)})
+    found["parts"] = {name: {"gold": part.gold, "identical": part.identical,
+                             "accepted": part.accepted_items, "differs": part.differs,
+                             "extra": part.extra}
+                      for name, part in partsmod.total(output.parts for output in made).items()}
+    verdicts = Counter(output.verdict for output in kept)
+    found["verdicts"] = {verdict: verdicts[verdict] for verdict in partsmod.VERDICTS}
+    found["planning"] = planning_counts(score.planning, unit)
     found["pending"] = sum(len(output.pending) for output in kept)
     return found
+
+
+def planning_counts(planning, unit: str | None) -> dict | None:
+    """The plan of one build as counts (ADR-033, decision 4): the outputs of gold, those
+    planned, those both have, and the missing and extra outputs by the axis they differ
+    on. A table family counts the outputs of its own family (a variant's family is its
+    unit); a module every output. None: the plan was not read (the decisions do not
+    compile), and the line counts the plans that were."""
+    from specfirst import outputid
+
+    if planning is None:
+        return None
+    if unit is not None:
+        planning = outputid.Planning(
+            tuple(one for one in planning.gold if one.family == unit),
+            tuple(one for one in planning.planned if one.family == unit))
+    return {"gold": len(planning.gold), "planned": len(planning.planned),
+            "matched": len(planning.matched),
+            "missing_by_axis": {axis: len(names)
+                                for axis, names in sorted(planning.missing_by_axis().items())},
+            "extra_by_axis": {axis: len(names)
+                              for axis, names in sorted(planning.extra_by_axis().items())}}
 
 
 Given = set[tuple[str, str | None]]  # (decision, unit); no unit: given for every unit
@@ -367,20 +466,20 @@ def module_counts(result, kit, unit: str, outputs_of: dict[str, str]) -> dict:
     return found
 
 
-def provenance_of(made: dict) -> str:
-    """Where a run's answers came from (read-3, issue #40, ADR-038): `provenance.source`,
-    fresh, replayed, stored or none. A record made before read-3 has no field: unknown,
-    never fresh. Its `id` is never read."""
-    held = made.get("provenance")
-    source = held.get("source") if isinstance(held, dict) else held
-    return source if source in PROVENANCE else "unknown"
+def provenance_of(made: dict, kept: str | None = None) -> str:
+    """Where a run's answers came from (read-3, issue #40, ADR-038), as the harness reads
+    it (`runs.provenance`): replayed for a kept run, whatever its record says (K16 of
+    read-3a's review: a kept run is never fresh, nor its call live); else
+    `provenance.source`, fresh, replayed, stored or none. A record made before read-3 has
+    no field: unknown, never fresh. Its `id` is never read."""
+    return runrecord.provenance_of(made, kept)["source"]
 
 
-def cost_counts(made: dict, api: bool) -> dict:
+def cost_counts(made: dict, api: bool, kept: str | None = None) -> dict:
     cost = made.get("cost") or {}
     tokens = cost.get("tokens") or {}
     calls = made.get("calls") or {}
-    provenance = provenance_of(made)
+    provenance = provenance_of(made, kept)
     failed = made.get("failure") or {}
     # What its answers cost when they were made: an API run says it; a CLI run's answers
     # were all made by it.
@@ -459,7 +558,7 @@ class Scorer:
         result = scorer.run(machine, case, outputs.read(out, "decisions.jsonl"),
                             arm=str(run.record.get("arm")), asked=asked,
                             unmapped=unmapped_keys(outputs.read(out, "unmapped.jsonl")),
-                            prove=self.prove)
+                            prove=self.prove, layers=True)
         return kit, machine, case, result, asked
 
     def shell_given(self, kit, machine, case) -> Given:
@@ -510,10 +609,12 @@ def given_of(selection: str, shells: Callable[[], Given]) -> Given:
 
 @dataclass
 class Made:
-    """A round record, with what the content check needs to know of its kits."""
+    """A round record, with what the content check needs to know of its kits, and the kits
+    whose runs each line scored (for the ledger of kit sets; never in the record)."""
 
     record: dict
     kit_folders: list[Path]
+    kit_sets: dict[tuple, list[str]] = field(default_factory=dict)
 
 
 def unit_kind(root: Path, unit: str) -> str:
@@ -536,10 +637,58 @@ def conditions(root: Path, unit: str) -> dict:
             "house": house.label if house else None}
 
 
+def path_of_units(root: Path, scorer_of: Scorer, unit: str, kind: str,
+                  runs: list[tuple[Run, Path]]) -> dict[str, str]:
+    """`conditions.path` (ADR-046, decision 5): each unit whose decisions an element on the
+    path of a gold cell of the round's unit reaches, with its hash in the checkout, sorted.
+    Over the kits of the runs and the stages they read, on both datasets: the cells of a
+    table family's own outputs, of every output for a module (`layers.on_path`).
+
+    What each decision binds is the kit's gold/spec/compile.json: the compile of its gold
+    vector with the ARS elements and the parts of layout each decision sets
+    (`compiler.bind_tables`). The scorer's own compile binds ADaM columns only."""
+    from specfirst.gen import gold as kitgold
+    from specfirst.score import kit as kitscore
+    from specfirst.score import layers, scorer
+
+    reached: set[str] = set()
+    done: set[tuple[str, str]] = set()
+    bound: dict[str, tuple[dict, dict]] = {}  # kit folder -> (binds, layout binds)
+    for run, folder in runs:
+        stage = str(run.record.get("stage") or "C")
+        where = str(folder.resolve())
+        if (where, stage) in done:
+            continue
+        done.add((where, stage))
+        if where not in bound:
+            spec = json.loads((folder / kitgold.SPEC / "compile.json").read_text(
+                encoding="ascii"))
+            bound[where] = ({(item["id"], item["unit"]): item.get("binds") or []
+                             for item in spec["decisions"]},
+                            {(item["id"], item["unit"]): item.get("layout") or []
+                             for item in spec["decisions"]})
+        binds, layout_binds = bound[where]
+        kit, machine = scorer_of.kit(folder)
+        case = kitscore.case(kit, machine.catalog, stage)
+        outputs = None if kind == "module" else {
+            str(item["id"]) for item in kit.manifest.get("outputs") or []
+            if str(item.get("unit")) == unit}
+        for name in DATASETS:
+            _, gold = scorer.staged(machine, case, name)
+            reached |= {key[1] for key in layers.on_path(gold, binds, layout_binds, outputs)}
+    catalog, house = unit_hashes.pair(root)
+    return {name: unit_hashes.unit_hash(root, name, catalog, house) for name in sorted(reached)}
+
+
 def make(root: Path, unit: str, number: int, folders: Iterable[Path],
-         kits_dir: Path | None = None, freeze: str | None = None) -> Made:
+         kits_dir: Path | None = None, freeze: str | None = None, *,
+         kit_sets: str | None = None) -> Made:
     """The round record of a unit from the runs of the folders given. The runs lie on
-    kits of one split; a sealed round names its freeze tag (`freeze`)."""
+    kits of one split; a sealed round names its freeze tag (`freeze`). `kit_sets` says how
+    the kit sets of a round outside train are held (KIT_SETS): a dev or test round needs
+    one, a sealed round needs "seeds", a train round's is null whatever is given."""
+    if kit_sets is not None and kit_sets not in KIT_SETS:
+        raise RoundError("kit_sets is 'ledger' or 'seeds' (ADR-046, decision 8)")
     if not 0 <= number <= MAX_ROUND:
         raise RoundError(f"a round is a number from 0 to {MAX_ROUND}, not {number}")
     kind = unit_kind(root, unit)
@@ -552,16 +701,25 @@ def make(root: Path, unit: str, number: int, folders: Iterable[Path],
     lines: dict[tuple, dict] = {}
     per_kit: dict[tuple, dict[str, dict]] = {}  # line -> kit -> {cells_twin, values}
     kits_seen: dict[str, tuple[str, str]] = {}
+    kit_seeds: dict[str, str] = {}  # kit ID -> its seed_sha256, for the seen list
     splits: dict[str, str] = {}  # kit folder -> its split, of every run past kit_differs
     fresh_r = 0  # scored runs of arm R whose answers were fresh
     # Every kit folder the round names: what the content check holds the record against.
     known: dict[str, Path] = {str(path.resolve()): path for path in kits.values()}
+    current: list[tuple[Run, Path]] = []  # the runs with the checkout's own hashes
     for run in find_runs(folders):
         made = run.record
         scope = (made.get("task") or {}).get("units") or []
         if unit not in scope:
             continue
-        _add(total_cost, cost_counts(made, run.api))
+        kind_failed = failure_of(run)
+        if kind_failed is not None and kind_failed not in FAILURES:
+            # Fail closed (ADR-039, amendment of read-1e, point 4): a reason no kind of
+            # FAILURES would be counted nowhere. Its words name neither it nor the run.
+            raise RoundError("a run has a reason for no score that is no kind a round counts "
+                             "(rounds.FAILURES): a round would hold it nowhere; the kind "
+                             "comes into rounds.NO_SCORE with a plant first")
+        _add(total_cost, cost_counts(made, run.api, run.kept))
         folder = kit_folder(run, kits)
         if folder is None:
             left["kit_missing"] += 1
@@ -578,8 +736,14 @@ def make(root: Path, unit: str, number: int, folders: Iterable[Path],
                 raise RoundError(f"the runs of {unit} lie on kits of the splits "
                                  f"{', '.join(sorted(set(splits.values())))}: a round "
                                  "holds the runs of one split")
+            if splits[where] == SEALED and kit_sets != "seeds":
+                raise RoundError(EXAM_JOB + ", which holds its kit sets by its seeds")
+            if splits[where] != TRAIN and kit_sets is None:
+                raise RoundError("a dev or test round names how its kit sets are held: "
+                                 "kit_sets 'ledger' (round record --ledger) or 'seeds' "
+                                 "(the exam job) (ADR-046, decision 8)")
             if (splits[where] == SEALED) != bool(freeze):
-                raise RoundError("a sealed round names its freeze tag (--freeze), and "
+                raise RoundError("a sealed round names its freeze tag, and "
                                  f"only a sealed round does; these runs are on "
                                  f"{splits[where]} kits")
         if not unit_hashes.selection_of(made):
@@ -590,17 +754,26 @@ def make(root: Path, unit: str, number: int, folders: Iterable[Path],
                 or made.get(unit_hashes.MACHINE) != held["machine"]):
             left["not_current"] += 1
             continue
+        current.append((run, folder))
+    units_on_path = path_of_units(root, scorer_of, unit, kind, current)
+    for run, folder in current:
+        made = run.record
+        if any(name in (made.get("units") or {}) and made["units"][name] != value
+               for name, value in units_on_path.items()):
+            left["not_current"] += 1  # a unit on the path changed since the run
+            continue
         key = line_key(made)
         line = lines.setdefault(key, {"runs": 0, "failed": {}, "cost": {}})
-        _add(line["cost"], cost_counts(made, run.api))
+        _add(line["cost"], cost_counts(made, run.api, run.kept))
         kind_failed = failure_of(run)
         if kind_failed:
             failed[kind_failed] += 1
             line["failed"][kind_failed] = line["failed"].get(kind_failed, 0) + 1
             continue
         kit, machine, case, result, asked = scorer_of.score(run, folder)
-        fresh_r += made.get("arm") == "R" and provenance_of(made) == "fresh"
+        fresh_r += made.get("arm") == "R" and provenance_of(made, run.kept) == "fresh"
         kits_seen[kit.id] = (str(kit.manifest.get("split")), str(kit.manifest.get("archetype")))
+        kit_seeds[kit.id] = str(kit.manifest.get("seed_sha256"))
         outputs_of = {str(item["id"]): str(item["unit"])
                       for item in kit.manifest.get("outputs") or []}
         given = given_of(str(key[0]), lambda kit=kit, machine=machine, case=case:
@@ -611,6 +784,8 @@ def make(root: Path, unit: str, number: int, folders: Iterable[Path],
         builds = {name: build_counts(result.builds[name], family, outputs_of,
                                      None if kind == "module" else unit)
                   for name in DATASETS}
+        for name in DATASETS:  # ADaM by layer and the results, of the kit (ADR-046, 1 to 3)
+            builds[name].update(result.layers[name])
         pending = sum(builds[name].pop("pending") for name in DATASETS)
         counted = {"runs": 1, "reading": reading, "build": builds,
                    "not_scored": {"pending": pending,
@@ -638,13 +813,17 @@ def make(root: Path, unit: str, number: int, folders: Iterable[Path],
         share["values"][0] += values[0]
         share["values"][1] += values[1]
     ceiling = _ceilings(per_kit)
-    record_lines = [_line(key, line, per_kit.get(key, {}), ceiling, kind)
+    seen_rows = seenlist.load(root)  # not `rows`: the function of `round show`
+    record_lines = [_line(key, line, per_kit.get(key, {}), ceiling, kind,
+                          seen_of(seen_rows, unit,
+                                  [kit_seeds[ident] for ident in per_kit.get(key, {})]))
                     for key, line in sorted(lines.items(), key=lambda item: json.dumps(
                         item[0], sort_keys=True))]
     if not splits:
         raise RoundError(f"no run of {unit} has its kit: a round has a split, no record")
     split = next(iter(splits.values()))
-    held = {**held, "split": split, "freeze": freeze or None}
+    held = {**held, "split": split, "freeze": freeze or None,
+            "kit_sets": None if split == TRAIN else kit_sets, "path": units_on_path}
     left_out = {**dict(left), "failed": dict(sorted(failed.items())),
                 "kits_without_run": (sum(1 for ident, path in kits.items()
                                          if ident not in kits_seen and str(
@@ -668,7 +847,8 @@ def make(root: Path, unit: str, number: int, folders: Iterable[Path],
         "cost": _rounded(_cost_total(total_cost)),
         "replay_only": fresh_r == 0,
     }
-    return Made(record, [known[name] for name in sorted(known)])
+    return Made(record, [known[name] for name in sorted(known)],
+                {key: sorted(kits_of) for key, kits_of in per_kit.items()})
 
 
 def _sum(kits_of: dict[str, dict], name: str) -> tuple[int, int]:
@@ -699,7 +879,14 @@ def _share(pairs: Iterable[list[int]]) -> Fraction | None:
     return Fraction(right, of) if of else None
 
 
-def _line(key: tuple, line: dict, kits_of: dict[str, dict], ceiling: dict, kind: str) -> dict:
+def seen_of(rows: list[dict], unit: str, kit_sha256s: Iterable[str]) -> dict:
+    """Of the kits of a line, how many the seen list marks for the unit (issue #37)."""
+    seen, of = seenlist.seen_count(rows, unit, kit_sha256s)
+    return {"seen": seen, "of": of}
+
+
+def _line(key: tuple, line: dict, kits_of: dict[str, dict], ceiling: dict, kind: str,
+          seen: dict) -> dict:
     shown = dict(zip(KEY_FIELDS, key, strict=True))
     found = {**shown, "runs": line.get("runs", 0), "kits": len(kits_of),
              "failed": dict(sorted((line.get("failed") or {}).items()))}
@@ -723,7 +910,7 @@ def _line(key: tuple, line: dict, kits_of: dict[str, dict], ceiling: dict, kind:
                                else whole_percent(theirs) - whole_percent(ours))
         found["gap"] = gap
     found["cost"] = _rounded(_cost_total(line.get("cost") or {}))
-    found["seen"] = None
+    found["seen"] = seen
     return found
 
 
@@ -819,10 +1006,46 @@ def summary(record: dict) -> list[str]:
     return shown
 
 
+def _of(item: dict | None) -> str:
+    return f"{item['right']}/{item['of']}" if item else "-"
+
+
+def rows(record: dict) -> list[str]:
+    """One end-to-end row per line, on the visible data and on the twin (ADR-046, decision
+    5): decisions right (value right, of the decisions scored), ADaM printed, results
+    (with the candidate's extra rows), cells (of all gold cells), outputs by verdict; then
+    the units on the path with the first twelve digits of their hash."""
+    shown = [f"round {record['round']:03d} of {record['unit']} ({record['kind']}), "
+             f"{record['conditions']['split']}: one end-to-end row per line"]
+    for line in record["lines"]:
+        shown.append(f"  {line['selection']} {line['arm']} {line['stage']} {line['condition']} "
+                     f"{line['adapter']} {line['model'] or '-'}: runs {line['runs']}")
+        if not line["build"]:
+            shown.append("    no run scored")
+            continue
+        values = [row["value"] for row in (line["reading"] or {}).get("by_class", {}).values()]
+        decided = {"right": sum(v["right"] for v in values), "of": sum(v["of"] for v in values)}
+        for name in DATASETS:
+            build = line["build"][name]
+            verdicts = build.get("verdicts") or {}
+            ard = build.get("ard")
+            shown.append(
+                f"    {name:<7}  decisions {_of(decided)}  ADaM printed "
+                f"{_of((build.get('adam') or {}).get('printed'))}  results {_of(ard)}"
+                + (f" (+{ard['extra']})" if ard and ard["extra"] else "")
+                + f"  cells {_of(build['cells'])}  outputs "
+                + (", ".join(f"{verdict} {verdicts.get(verdict, 0)}"
+                             for verdict in partsmod.VERDICTS) if verdicts else "-"))
+    path = record["conditions"].get("path") or {}
+    shown.append("  units on the path: " + (", ".join(
+        f"{name} {value[:12]}" for name, value in sorted(path.items())) or "none"))
+    return shown
+
+
 def main(root: Path, argv: list[str], echo: Callable[[str], None] = print) -> int:
     import argparse
 
-    from specfirst.score import roundcheck
+    from specfirst.score import roundcheck, roundledger
 
     parser = argparse.ArgumentParser(
         prog="specfirst round",
@@ -837,17 +1060,48 @@ def main(root: Path, argv: list[str], echo: Callable[[str], None] = print) -> in
     p_record.add_argument("--kits", type=Path, help="the folder of the round's kits")
     p_record.add_argument("--out", type=Path,
                           help="write here, not into the checkout's docs/rounds/")
-    p_record.add_argument("--freeze", help="the freeze tag of a sealed round")
-    actions.add_parser(
+    p_record.add_argument("--freeze", help=argparse.SUPPRESS)  # refused: the exam job's
+    p_record.add_argument("--ledger", type=Path,
+                          help="the ledger of kit sets, outside every checkout (a dev or test "
+                               "round; ADR-046, decision 8)")
+    p_check = actions.add_parser(
         "check", help="hold every committed round file to its name, the schema, the closed "
                       "lists and the history of git")
+    p_check.add_argument("--ledger", type=Path,
+                         help="also hold the ledger of kit sets to the committed rounds")
+    p_show = actions.add_parser(
+        "show", help="print one end-to-end row per line of round records (ADR-046)")
+    p_show.add_argument("files", type=Path, nargs="+", help="round record files")
     args = parser.parse_args(argv)
+    if args.action == "show":
+        failed = 0
+        for path in args.files:
+            try:
+                record = json.loads(path.read_text(encoding="ascii"))
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+                echo(f"round show: {path.name}: not a round record ({type(error).__name__})")
+                failed += 1
+                continue
+            found = roundcheck.problems(root, record, strict=False)
+            if found:  # what the check refuses is never printed
+                echo(f"round show: {path.name}: the content check refuses it "
+                     f"({len(found)} problems; specfirst round check)")
+                failed += 1
+                continue
+            for line in rows(record):
+                echo(line)
+        return 1 if failed else 0
     if args.action == "check":
         found = roundcheck.committed_problems(root)
+        if args.ledger is not None:
+            found += roundledger.check(args.ledger, roundledger.committed(root))
         for problem in found:
             echo(f"  {problem}")
         echo(f"round check: {len(found)} problems")
         return 1 if found else 0
+    if args.freeze is not None:
+        echo(f"round record: {EXAM_JOB}; round record takes no --freeze")
+        return 1
     if args.out is None:
         changed = changed_outside(root)
         if changed:
@@ -855,11 +1109,21 @@ def main(root: Path, argv: list[str], echo: Callable[[str], None] = print) -> in
                   f"{changed[0]}); commit them first, the record names the commit")
             return 1
     try:
-        made = make(root, args.unit, args.number, args.runs, args.kits, args.freeze)
+        made = make(root, args.unit, args.number, args.runs, args.kits, kit_sets="ledger")
+        refused, note = roundledger.before_write(root, args.ledger, made.record,
+                                                 made.kit_sets, roundledger.committed(root))
+        if refused:
+            raise RoundError("the ledger of kit sets refuses the round: " + "; ".join(refused))
         written = write(root, made, args.out)
-    except RoundError as error:
+        if roundledger.holds(made.record):
+            roundledger.append(args.ledger, str(made.record["unit"]),
+                               str(made.record["conditions"]["split"]),
+                               int(made.record["round"]), made.kit_sets)
+    except (RoundError, roundledger.LedgerError) as error:
         echo(f"round record: {error}")
         return 1
+    if note:
+        echo(f"round record: {note}")
     for line in summary(made.record):
         echo(line)
     shown = written.relative_to(root).as_posix() if args.out is None else written.name

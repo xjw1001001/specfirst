@@ -1,0 +1,1468 @@
+{
+ "rules": [
+  "For each item, read the paragraph alone and pick the one alternative whose rule the paragraph states for the question, by its id. Values in angle brackets in a rule may be any value. If the paragraph states none of them, or more than one, answer '(none)'.",
+  "For the alternative you picked, give in `values` the value of each of its slots (the names in angle brackets) as the paragraph states it: a list of texts, as `give` says (for a list, its items in the paragraph's order; for a map or table, each field of each row in order). Copy the values as they stand, without quotation marks. Give {} when the alternative has no slot.",
+  "Set `exact` to true when the paragraph states the rule of the alternative you picked, with those values, and nothing else; false when it adds anything (a condition, an exception, a qualifier of a value, another rule) or leaves out part of the rule.",
+  "For each filler item, list the questions (by their text) whose answer the paragraph states, or an empty list.",
+  "Judge from the text only; do not read any other file."
+ ],
+ "items": [
+  {
+   "item": "r06cc851e435d",
+   "paragraph": "The treatment end date is the end date of the last exposure record by sequence, or the date of the first disposition event when that record has no end date.",
+   "question": "What is the treatment end date?",
+   "alternatives": [
+    {
+     "id": "last_ex_end_date",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose."
+    },
+    {
+     "id": "last_ex_start_date",
+     "rule": "The treatment end date is the latest start date of an exposure record with a dose."
+    },
+    {
+     "id": "ds_date_when_ex_missing",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose, or the end-of-study disposition date when no such record has an end date.",
+     "meaning": "The disposition date is the start date of the end-of-study record (decision disp.status.record). It is taken only for a subject with a treatment start."
+    },
+    {
+     "id": "last_ex_record_end",
+     "rule": "The treatment end date is the latest end date of any exposure record.",
+     "meaning": "Every exposure record takes part, whatever its dose: the counterpart of trt.start.source/first_ex_record, for an EX in which EXDOSE is not populated (EXDOSE is not a Required variable of SDTMIG)."
+    },
+    {
+     "id": "last_ex_record_end_else_disposition",
+     "rule": "The treatment end date is the end date of the last exposure record by sequence, or the date of the first disposition event when that record has no end date.",
+     "meaning": "The last exposure record is the subject's record with the highest sequence number (EXSEQ), whatever its dose. When its end date is missing, the date is the start date of the subject's first disposition event (DSCAT DISPOSITION EVENT, the lowest DSSEQ), even when an earlier exposure record has an end date. It is taken only for a subject with a treatment start."
+    }
+   ]
+  },
+  {
+   "item": "r084eaa4b1478",
+   "paragraph": "The demographics table computes quantiles per SAS definition 5 (R type 2), which is the empirical distribution function with averaging.",
+   "question": "Which quantile definition gives the median and the quartiles?",
+   "alternatives": [
+    {
+     "id": "sas5",
+     "rule": "Quantiles in the demographics table follow SAS definition 5 (R type 2), the empirical distribution function with averaging."
+    },
+    {
+     "id": "r7",
+     "rule": "Quantiles in the demographics table follow R type 7, linear interpolation of the order statistics."
+    }
+   ]
+  },
+  {
+   "item": "r0851ac579537",
+   "paragraph": "The planned outputs do not include the adverse event table by system organ class and preferred term.",
+   "question": "Is the output part of the planned outputs of the study? (for the adverse event table by system organ class and preferred term)",
+   "alternatives": [
+    {
+     "id": "included",
+     "rule": "The planned outputs include the adverse event table by system organ class and preferred term."
+    },
+    {
+     "id": "not_included",
+     "rule": "The planned outputs do not include the adverse event table by system organ class and preferred term.",
+     "meaning": "No other decision of the table family applies then."
+    }
+   ]
+  },
+  {
+   "item": "r0a02d721089a",
+   "paragraph": "The demographics table computes quantiles per SAS definition 5 (R type 2), which is the empirical distribution function with averaging. Subjects who discontinued the study early are left out of it.",
+   "question": "Which quantile definition gives the median and the quartiles?",
+   "alternatives": [
+    {
+     "id": "sas5",
+     "rule": "Quantiles in the demographics table follow SAS definition 5 (R type 2), the empirical distribution function with averaging."
+    },
+    {
+     "id": "r7",
+     "rule": "Quantiles in the demographics table follow R type 7, linear interpolation of the order statistics."
+    }
+   ]
+  },
+  {
+   "item": "r0bbd79e291a0",
+   "paragraph": "The randomized set comprises all randomized subjects who have at least one post-baseline value of the vital sign SYSBP.",
+   "question": "Who is in the randomized set?",
+   "alternatives": [
+    {
+     "id": "all_randomized",
+     "rule": "The randomized set holds every randomized subject.",
+     "meaning": "The randomized set is written to ITTFL: the FDA guide calls it the randomized population, often referred to as the intent-to-treat population."
+    },
+    {
+     "id": "randomized_with_postbaseline",
+     "rule": "The randomized set holds every randomized subject with at least one post-baseline value of the vital sign <test>.",
+     "meaning": "A post-baseline value is a non-missing result dated after the treatment start date. The set is a modified intent-to-treat set (mITT): a predefined part of the randomized set, still written to ITTFL.",
+     "give": {
+      "test": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r0df885b33be2",
+   "paragraph": "As set out here, demographics table, continuous rows: n, mean, standard deviation, median, minimum, maximum. Subjects who discontinued the study early are left out of it.",
+   "question": "Which statistics do the continuous rows show?",
+   "alternatives": [
+    {
+     "id": "n_mean_sd_median_min_max",
+     "rule": "Continuous rows of the demographics table show n, mean, standard deviation, median, minimum and maximum."
+    },
+    {
+     "id": "with_quartiles",
+     "rule": "Continuous rows of the demographics table show n, mean, standard deviation, median, first and third quartile, minimum and maximum."
+    }
+   ]
+  },
+  {
+   "item": "r17367b0a43bd",
+   "paragraph": "As set out here, treatment start date: date of first exposure in the demographics domain (DM.RFXSTDTC). Subjects who discontinued the study early are left out of it.",
+   "question": "What is the treatment start date?",
+   "alternatives": [
+    {
+     "id": "first_ex_with_dose",
+     "rule": "The treatment start date is the earliest start date of an exposure record with a dose.",
+     "meaning": "An exposure record has a dose when EXDOSE is above zero, or when EXDOSE is zero and EXTRT contains PLACEBO."
+    },
+    {
+     "id": "first_ex_record",
+     "rule": "The treatment start date is the earliest start date of any exposure record."
+    },
+    {
+     "id": "dm_rfxstdtc",
+     "rule": "The treatment start date is the date of first exposure in the demographics domain (DM.RFXSTDTC)."
+    }
+   ]
+  },
+  {
+   "item": "r1db15b85cf6f",
+   "paragraph": "As set out here, baseline weight and height: non-missing values at the visit \"Screening\".",
+   "question": "Which record gives baseline weight and height?",
+   "alternatives": [
+    {
+     "id": "last_on_or_before_first_dose",
+     "rule": "Baseline weight and height are the last non-missing values on or before the treatment start date.",
+     "meaning": "The last value is the latest by the collected date and time; of the values of one day, a value without a collected time comes before those with a time, and the highest VSSEQ breaks a remaining tie. A value on the treatment start date counts whatever its time, as for the baseline of ADVS under bds.baseline.rule/last_on_or_before_first_dose_date, so that the two baselines agree. A subject without a treatment start date has no baseline weight and height."
+    },
+    {
+     "id": "at_visit",
+     "rule": "Baseline weight and height are the non-missing values at the visit <visit>.",
+     "meaning": "Of several values at the visit the highest VSSEQ is taken.",
+     "give": {
+      "visit": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r1ea7438cd170",
+   "paragraph": "Baseline weight and height are the non-missing values at the visit \"SCREENING 1\".",
+   "question": "Which record gives baseline weight and height?",
+   "alternatives": [
+    {
+     "id": "last_on_or_before_first_dose",
+     "rule": "Baseline weight and height are the last non-missing values on or before the treatment start date.",
+     "meaning": "The last value is the latest by the collected date and time; of the values of one day, a value without a collected time comes before those with a time, and the highest VSSEQ breaks a remaining tie. A value on the treatment start date counts whatever its time, as for the baseline of ADVS under bds.baseline.rule/last_on_or_before_first_dose_date, so that the two baselines agree. A subject without a treatment start date has no baseline weight and height."
+    },
+    {
+     "id": "at_visit",
+     "rule": "Baseline weight and height are the non-missing values at the visit <visit>.",
+     "meaning": "Of several values at the visit the highest VSSEQ is taken.",
+     "give": {
+      "visit": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r1fbcafb4afdc",
+   "paragraph": "As set out here, planned output: the demographics table.",
+   "question": "Is the output part of the planned outputs of the study? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "included",
+     "rule": "The planned outputs include the demographics table."
+    },
+    {
+     "id": "not_included",
+     "rule": "The planned outputs do not include the demographics table.",
+     "meaning": "No other decision of the table family applies then."
+    }
+   ]
+  },
+  {
+   "item": "r2079a14a1b48",
+   "paragraph": "The treatment start date will be the date of first exposure given in the demographics domain (DM.RFXSTDTC). Subjects who discontinued the study early are left out of it.",
+   "question": "What is the treatment start date?",
+   "alternatives": [
+    {
+     "id": "first_ex_with_dose",
+     "rule": "The treatment start date is the earliest start date of an exposure record with a dose.",
+     "meaning": "An exposure record has a dose when EXDOSE is above zero, or when EXDOSE is zero and EXTRT contains PLACEBO."
+    },
+    {
+     "id": "first_ex_record",
+     "rule": "The treatment start date is the earliest start date of any exposure record."
+    },
+    {
+     "id": "dm_rfxstdtc",
+     "rule": "The treatment start date is the date of first exposure in the demographics domain (DM.RFXSTDTC)."
+    }
+   ]
+  },
+  {
+   "item": "r24be1e236369",
+   "paragraph": "As set out here, end-of-study record: disposition event record of the subject with the subcategory \"STUDY PARTICIPATION\". Subjects who discontinued the study early are left out of it.",
+   "question": "Which record gives the end-of-study status?",
+   "alternatives": [
+    {
+     "id": "disposition_event",
+     "rule": "The end-of-study record is the disposition event record of the subject.",
+     "meaning": "The DS record with DSCAT equal to DISPOSITION EVENT. Of several such records the last by DSSEQ is taken."
+    },
+    {
+     "id": "disposition_event_by_subcategory",
+     "rule": "The end-of-study record is the disposition event record of the subject with the subcategory <subcategory>.",
+     "meaning": "The DS record with DSCAT equal to DISPOSITION EVENT and DSSCAT equal to the named subcategory. Of several such records the last by DSSEQ is taken.",
+     "give": {
+      "subcategory": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r251ad1fadd60",
+   "paragraph": "The treatment start date is the date of first exposure in the demographics domain (DM.RFXSTDTC).",
+   "question": "What is the treatment start date?",
+   "alternatives": [
+    {
+     "id": "first_ex_with_dose",
+     "rule": "The treatment start date is the earliest start date of an exposure record with a dose.",
+     "meaning": "An exposure record has a dose when EXDOSE is above zero, or when EXDOSE is zero and EXTRT contains PLACEBO."
+    },
+    {
+     "id": "first_ex_record",
+     "rule": "The treatment start date is the earliest start date of any exposure record."
+    },
+    {
+     "id": "dm_rfxstdtc",
+     "rule": "The treatment start date is the date of first exposure in the demographics domain (DM.RFXSTDTC)."
+    }
+   ]
+  },
+  {
+   "item": "r256e5640fd68",
+   "paragraph": "Four decimals are used for p-values in the demographics table, and anything below 0.0001 appears as <0.0001. Subjects who discontinued the study early are left out of it.",
+   "question": "How are p-values displayed?",
+   "alternatives": [
+    {
+     "id": "three_decimals",
+     "rule": "P-values in the demographics table have three decimals, and a value below 0.001 is shown as <0.001."
+    },
+    {
+     "id": "four_decimals",
+     "rule": "P-values in the demographics table have four decimals, and a value below 0.0001 is shown as <0.0001."
+    }
+   ]
+  },
+  {
+   "item": "r28fbb9387f39",
+   "paragraph": "The treatment start date is the earliest start date of any exposure record.",
+   "question": "What is the treatment start date?",
+   "alternatives": [
+    {
+     "id": "first_ex_with_dose",
+     "rule": "The treatment start date is the earliest start date of an exposure record with a dose.",
+     "meaning": "An exposure record has a dose when EXDOSE is above zero, or when EXDOSE is zero and EXTRT contains PLACEBO."
+    },
+    {
+     "id": "first_ex_record",
+     "rule": "The treatment start date is the earliest start date of any exposure record."
+    },
+    {
+     "id": "dm_rfxstdtc",
+     "rule": "The treatment start date is the date of first exposure in the demographics domain (DM.RFXSTDTC)."
+    }
+   ]
+  },
+  {
+   "item": "r2d2ffbce5e83",
+   "paragraph": "The actual treatment of a subject is taken from the actual arm of that subject (DM.ACTARM).",
+   "question": "Where does actual treatment come from?",
+   "alternatives": [
+    {
+     "id": "dm_actarm",
+     "rule": "Actual treatment is the actual arm of the subject (DM.ACTARM)."
+    },
+    {
+     "id": "first_ex_treatment",
+     "rule": "Actual treatment is the treatment named on the first exposure record of the subject (EX.EXTRT).",
+     "meaning": "The first exposure record is the one with the earliest start date; the lowest EXSEQ breaks a tie."
+    },
+    {
+     "id": "same_as_planned",
+     "rule": "Actual treatment is the same as planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "r2eb8811197cc",
+   "paragraph": "As set out here, treatment start date: earliest start date of an exposure record with a dose. Subjects who discontinued the study early are left out of it.",
+   "question": "What is the treatment start date?",
+   "alternatives": [
+    {
+     "id": "first_ex_with_dose",
+     "rule": "The treatment start date is the earliest start date of an exposure record with a dose.",
+     "meaning": "An exposure record has a dose when EXDOSE is above zero, or when EXDOSE is zero and EXTRT contains PLACEBO."
+    },
+    {
+     "id": "first_ex_record",
+     "rule": "The treatment start date is the earliest start date of any exposure record."
+    },
+    {
+     "id": "dm_rfxstdtc",
+     "rule": "The treatment start date is the date of first exposure in the demographics domain (DM.RFXSTDTC)."
+    }
+   ]
+  },
+  {
+   "item": "r2f56efbffc0c",
+   "paragraph": "As set out here, planned output: the adverse event table by system organ class and preferred term.",
+   "question": "Is the output part of the planned outputs of the study? (for the adverse event table by system organ class and preferred term)",
+   "alternatives": [
+    {
+     "id": "included",
+     "rule": "The planned outputs include the adverse event table by system organ class and preferred term."
+    },
+    {
+     "id": "not_included",
+     "rule": "The planned outputs do not include the adverse event table by system organ class and preferred term.",
+     "meaning": "No other decision of the table family applies then."
+    }
+   ]
+  },
+  {
+   "item": "r30156960da5f",
+   "paragraph": "As set out here, analysis set of the adverse event table by system organ class and preferred term: randomized set.",
+   "question": "Which analysis set does the output use? (for the adverse event table by system organ class and preferred term)",
+   "alternatives": [
+    {
+     "id": "safety",
+     "rule": "The analysis set of the adverse event table by system organ class and preferred term is the safety set."
+    },
+    {
+     "id": "randomized",
+     "rule": "The analysis set of the adverse event table by system organ class and preferred term is the randomized set."
+    },
+    {
+     "id": "efficacy",
+     "rule": "The analysis set of the adverse event table by system organ class and preferred term is the efficacy-evaluable set."
+    }
+   ]
+  },
+  {
+   "item": "r4234fed30de3",
+   "paragraph": "The treatment start date will be the date of first exposure given in the demographics domain (DM.RFXSTDTC).",
+   "question": "What is the treatment start date?",
+   "alternatives": [
+    {
+     "id": "first_ex_with_dose",
+     "rule": "The treatment start date is the earliest start date of an exposure record with a dose.",
+     "meaning": "An exposure record has a dose when EXDOSE is above zero, or when EXDOSE is zero and EXTRT contains PLACEBO."
+    },
+    {
+     "id": "first_ex_record",
+     "rule": "The treatment start date is the earliest start date of any exposure record."
+    },
+    {
+     "id": "dm_rfxstdtc",
+     "rule": "The treatment start date is the date of first exposure in the demographics domain (DM.RFXSTDTC)."
+    }
+   ]
+  },
+  {
+   "item": "r53b72f747a84",
+   "paragraph": "Baseline weight and height are the last non-missing values on or before the treatment start date.",
+   "question": "Which record gives baseline weight and height?",
+   "alternatives": [
+    {
+     "id": "last_on_or_before_first_dose",
+     "rule": "Baseline weight and height are the last non-missing values on or before the treatment start date.",
+     "meaning": "The last value is the latest by the collected date and time; of the values of one day, a value without a collected time comes before those with a time, and the highest VSSEQ breaks a remaining tie. A value on the treatment start date counts whatever its time, as for the baseline of ADVS under bds.baseline.rule/last_on_or_before_first_dose_date, so that the two baselines agree. A subject without a treatment start date has no baseline weight and height."
+    },
+    {
+     "id": "at_visit",
+     "rule": "Baseline weight and height are the non-missing values at the visit <visit>.",
+     "meaning": "Of several values at the visit the highest VSSEQ is taken.",
+     "give": {
+      "visit": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r57557bee7bb9",
+   "paragraph": "The treatment columns of the adverse event table by system organ class and preferred term are in ascending order of dose, with placebo first.",
+   "question": "In which order are the treatment columns? (for the adverse event table by system organ class and preferred term)",
+   "alternatives": [
+    {
+     "id": "ascending_dose_placebo_first",
+     "rule": "The treatment columns of the adverse event table by system organ class and preferred term are in ascending order of dose, with placebo first."
+    },
+    {
+     "id": "protocol_order",
+     "rule": "The treatment columns of the adverse event table by system organ class and preferred term are in the order in which the protocol lists the arms."
+    }
+   ]
+  },
+  {
+   "item": "r5759f41740ad",
+   "paragraph": "As set out here, organ classes alphabetical; preferred terms by descending frequency in \"Total\", alphabetical on a tie.",
+   "question": "How are system organ classes and preferred terms sorted?",
+   "alternatives": [
+    {
+     "id": "alphabetical",
+     "rule": "System organ classes and preferred terms are sorted alphabetically."
+    },
+    {
+     "id": "descending_frequency_total",
+     "rule": "System organ classes and preferred terms are sorted by descending frequency over all arms, and alphabetically on a tie."
+    },
+    {
+     "id": "soc_alpha_pt_descending_in_column",
+     "rule": "System organ classes are sorted alphabetically, and preferred terms within them by descending frequency in the column <column>, and alphabetically on a tie.",
+     "meaning": "The column is a treatment arm by its label, or Total for all arms together.",
+     "give": {
+      "column": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r57e0df49d2e1",
+   "paragraph": "Neither baseline nor analysis visits draw on records from unscheduled visits.",
+   "question": "Do records of unscheduled visits compete for baseline and for analysis visits?",
+   "alternatives": [
+    {
+     "id": "compete",
+     "rule": "Records of unscheduled visits compete for baseline and for analysis visits."
+    },
+    {
+     "id": "excluded",
+     "rule": "Records of unscheduled visits are not used for baseline or for analysis visits."
+    }
+   ]
+  },
+  {
+   "item": "r5bec1d1b3c2b",
+   "paragraph": "Continuous rows of the demographics table show n, mean, standard deviation, median, first and third quartile, minimum and maximum.",
+   "question": "Which statistics do the continuous rows show?",
+   "alternatives": [
+    {
+     "id": "n_mean_sd_median_min_max",
+     "rule": "Continuous rows of the demographics table show n, mean, standard deviation, median, minimum and maximum."
+    },
+    {
+     "id": "with_quartiles",
+     "rule": "Continuous rows of the demographics table show n, mean, standard deviation, median, first and third quartile, minimum and maximum."
+    }
+   ]
+  },
+  {
+   "item": "r604505840373",
+   "paragraph": "As set out here, baseline weight and height: non-missing values at the visit \"SCREENING 1\".",
+   "question": "Which record gives baseline weight and height?",
+   "alternatives": [
+    {
+     "id": "last_on_or_before_first_dose",
+     "rule": "Baseline weight and height are the last non-missing values on or before the treatment start date.",
+     "meaning": "The last value is the latest by the collected date and time; of the values of one day, a value without a collected time comes before those with a time, and the highest VSSEQ breaks a remaining tie. A value on the treatment start date counts whatever its time, as for the baseline of ADVS under bds.baseline.rule/last_on_or_before_first_dose_date, so that the two baselines agree. A subject without a treatment start date has no baseline weight and height."
+    },
+    {
+     "id": "at_visit",
+     "rule": "Baseline weight and height are the non-missing values at the visit <visit>.",
+     "meaning": "Of several values at the visit the highest VSSEQ is taken.",
+     "give": {
+      "visit": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r61041fbec7ff",
+   "paragraph": "As set out here, several records in one analysis visit: the one closest to the target day is analyzed; on a tie, the earlier one.",
+   "question": "Which record is analyzed when several fall in one analysis visit?",
+   "alternatives": [
+    {
+     "id": "closest_then_earlier",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the earlier one on a tie."
+    },
+    {
+     "id": "closest_then_later",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the later one on a tie."
+    },
+    {
+     "id": "last_record",
+     "rule": "Of several records in one analysis visit, the last one is analyzed."
+    }
+   ]
+  },
+  {
+   "item": "r6461bd5e66ff",
+   "paragraph": "The analysis set of the adverse event table by system organ class and preferred term is the efficacy-evaluable set.",
+   "question": "Which analysis set does the output use? (for the adverse event table by system organ class and preferred term)",
+   "alternatives": [
+    {
+     "id": "safety",
+     "rule": "The analysis set of the adverse event table by system organ class and preferred term is the safety set."
+    },
+    {
+     "id": "randomized",
+     "rule": "The analysis set of the adverse event table by system organ class and preferred term is the randomized set."
+    },
+    {
+     "id": "efficacy",
+     "rule": "The analysis set of the adverse event table by system organ class and preferred term is the efficacy-evaluable set."
+    }
+   ]
+  },
+  {
+   "item": "r66e03c72c556",
+   "paragraph": "As set out here, organ classes alphabetical; preferred terms by descending frequency in \"Xanomeline High Dose\", alphabetical on a tie.",
+   "question": "How are system organ classes and preferred terms sorted?",
+   "alternatives": [
+    {
+     "id": "alphabetical",
+     "rule": "System organ classes and preferred terms are sorted alphabetically."
+    },
+    {
+     "id": "descending_frequency_total",
+     "rule": "System organ classes and preferred terms are sorted by descending frequency over all arms, and alphabetically on a tie."
+    },
+    {
+     "id": "soc_alpha_pt_descending_in_column",
+     "rule": "System organ classes are sorted alphabetically, and preferred terms within them by descending frequency in the column <column>, and alphabetically on a tie.",
+     "meaning": "The column is a treatment arm by its label, or Total for all arms together.",
+     "give": {
+      "column": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r68fafd0905be",
+   "paragraph": "P-values in the demographics table have three decimals, and a value below 0.001 is shown as <0.001.",
+   "question": "How are p-values displayed?",
+   "alternatives": [
+    {
+     "id": "three_decimals",
+     "rule": "P-values in the demographics table have three decimals, and a value below 0.001 is shown as <0.001."
+    },
+    {
+     "id": "four_decimals",
+     "rule": "P-values in the demographics table have four decimals, and a value below 0.0001 is shown as <0.0001."
+    }
+   ]
+  },
+  {
+   "item": "r6983c7055f0d",
+   "paragraph": "The treatment start date is the earliest start date of any exposure record.",
+   "question": "What is the treatment start date?",
+   "alternatives": [
+    {
+     "id": "first_ex_with_dose",
+     "rule": "The treatment start date is the earliest start date of an exposure record with a dose.",
+     "meaning": "An exposure record has a dose when EXDOSE is above zero, or when EXDOSE is zero and EXTRT contains PLACEBO."
+    },
+    {
+     "id": "first_ex_record",
+     "rule": "The treatment start date is the earliest start date of any exposure record."
+    },
+    {
+     "id": "dm_rfxstdtc",
+     "rule": "The treatment start date is the date of first exposure in the demographics domain (DM.RFXSTDTC)."
+    }
+   ]
+  },
+  {
+   "item": "r6a2e96c35d4d",
+   "paragraph": "The latest non-missing values dated on or before the treatment start date serve as baseline weight and height. Subjects who discontinued the study early are left out of it.",
+   "question": "Which record gives baseline weight and height?",
+   "alternatives": [
+    {
+     "id": "last_on_or_before_first_dose",
+     "rule": "Baseline weight and height are the last non-missing values on or before the treatment start date.",
+     "meaning": "The last value is the latest by the collected date and time; of the values of one day, a value without a collected time comes before those with a time, and the highest VSSEQ breaks a remaining tie. A value on the treatment start date counts whatever its time, as for the baseline of ADVS under bds.baseline.rule/last_on_or_before_first_dose_date, so that the two baselines agree. A subject without a treatment start date has no baseline weight and height."
+    },
+    {
+     "id": "at_visit",
+     "rule": "Baseline weight and height are the non-missing values at the visit <visit>.",
+     "meaning": "Of several values at the visit the highest VSSEQ is taken.",
+     "give": {
+      "visit": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r7457514a8766",
+   "paragraph": "As set out here, treatment start date: date of first exposure in the demographics domain (DM.RFXSTDTC).",
+   "question": "What is the treatment start date?",
+   "alternatives": [
+    {
+     "id": "first_ex_with_dose",
+     "rule": "The treatment start date is the earliest start date of an exposure record with a dose.",
+     "meaning": "An exposure record has a dose when EXDOSE is above zero, or when EXDOSE is zero and EXTRT contains PLACEBO."
+    },
+    {
+     "id": "first_ex_record",
+     "rule": "The treatment start date is the earliest start date of any exposure record."
+    },
+    {
+     "id": "dm_rfxstdtc",
+     "rule": "The treatment start date is the date of first exposure in the demographics domain (DM.RFXSTDTC)."
+    }
+   ]
+  },
+  {
+   "item": "r7615db1064f8",
+   "paragraph": "The treatment start date is the earliest start date among the exposure records that have a dose. Subjects who discontinued the study early are left out of it.",
+   "question": "What is the treatment start date?",
+   "alternatives": [
+    {
+     "id": "first_ex_with_dose",
+     "rule": "The treatment start date is the earliest start date of an exposure record with a dose.",
+     "meaning": "An exposure record has a dose when EXDOSE is above zero, or when EXDOSE is zero and EXTRT contains PLACEBO."
+    },
+    {
+     "id": "first_ex_record",
+     "rule": "The treatment start date is the earliest start date of any exposure record."
+    },
+    {
+     "id": "dm_rfxstdtc",
+     "rule": "The treatment start date is the date of first exposure in the demographics domain (DM.RFXSTDTC)."
+    }
+   ]
+  },
+  {
+   "item": "r77f869adf2c9",
+   "paragraph": "An adverse event will be treatment-emergent if it starts on or after the first dose; date and time are compared where both were collected, and dates alone otherwise. Subjects who discontinued the study early are left out of it.",
+   "question": "When does treatment emergence begin?",
+   "alternatives": [
+    {
+     "id": "on_or_after_first_dose_date",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the treatment start date.",
+     "meaning": "Dates are compared; times are ignored."
+    },
+    {
+     "id": "at_or_after_first_dose_time",
+     "rule": "An adverse event is treatment-emergent when it starts at or after the date and time of the first dose.",
+     "meaning": "A start or a first dose collected without a time counts from 00:00 of its day."
+    },
+    {
+     "id": "by_time_when_collected",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the first dose, comparing date and time where both were collected and dates otherwise.",
+     "meaning": "On the first dose date, an event is not treatment-emergent only when both its start time and the time of the first dose were collected and it starts before the dose; an event on that date without a collected time is treatment-emergent."
+    }
+   ]
+  },
+  {
+   "item": "r7d1b8f69514a",
+   "paragraph": "As set out here, end-of-study record: disposition event record of the subject with the subcategory \"STUDY PARTICIPATION\".",
+   "question": "Which record gives the end-of-study status?",
+   "alternatives": [
+    {
+     "id": "disposition_event",
+     "rule": "The end-of-study record is the disposition event record of the subject.",
+     "meaning": "The DS record with DSCAT equal to DISPOSITION EVENT. Of several such records the last by DSSEQ is taken."
+    },
+    {
+     "id": "disposition_event_by_subcategory",
+     "rule": "The end-of-study record is the disposition event record of the subject with the subcategory <subcategory>.",
+     "meaning": "The DS record with DSCAT equal to DISPOSITION EVENT and DSSCAT equal to the named subcategory. Of several such records the last by DSSEQ is taken.",
+     "give": {
+      "subcategory": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r7e7ac699914b",
+   "paragraph": "As set out here, treatment start date: earliest start date of an exposure record with a dose.",
+   "question": "What is the treatment start date?",
+   "alternatives": [
+    {
+     "id": "first_ex_with_dose",
+     "rule": "The treatment start date is the earliest start date of an exposure record with a dose.",
+     "meaning": "An exposure record has a dose when EXDOSE is above zero, or when EXDOSE is zero and EXTRT contains PLACEBO."
+    },
+    {
+     "id": "first_ex_record",
+     "rule": "The treatment start date is the earliest start date of any exposure record."
+    },
+    {
+     "id": "dm_rfxstdtc",
+     "rule": "The treatment start date is the date of first exposure in the demographics domain (DM.RFXSTDTC)."
+    }
+   ]
+  },
+  {
+   "item": "r8057c63ae800",
+   "paragraph": "The randomized set holds every randomized subject.",
+   "question": "Who is in the randomized set?",
+   "alternatives": [
+    {
+     "id": "all_randomized",
+     "rule": "The randomized set holds every randomized subject.",
+     "meaning": "The randomized set is written to ITTFL: the FDA guide calls it the randomized population, often referred to as the intent-to-treat population."
+    },
+    {
+     "id": "randomized_with_postbaseline",
+     "rule": "The randomized set holds every randomized subject with at least one post-baseline value of the vital sign <test>.",
+     "meaning": "A post-baseline value is a non-missing result dated after the treatment start date. The set is a modified intent-to-treat set (mITT): a predefined part of the randomized set, still written to ITTFL.",
+     "give": {
+      "test": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r80d3294d77ae",
+   "paragraph": "As set out here, organ classes alphabetical; preferred terms by descending frequency in \"Xanomeline High Dose\", alphabetical on a tie. Subjects who discontinued the study early are left out of it.",
+   "question": "How are system organ classes and preferred terms sorted?",
+   "alternatives": [
+    {
+     "id": "alphabetical",
+     "rule": "System organ classes and preferred terms are sorted alphabetically."
+    },
+    {
+     "id": "descending_frequency_total",
+     "rule": "System organ classes and preferred terms are sorted by descending frequency over all arms, and alphabetically on a tie."
+    },
+    {
+     "id": "soc_alpha_pt_descending_in_column",
+     "rule": "System organ classes are sorted alphabetically, and preferred terms within them by descending frequency in the column <column>, and alphabetically on a tie.",
+     "meaning": "The column is a treatment arm by its label, or Total for all arms together.",
+     "give": {
+      "column": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r860ca5f51d9b",
+   "paragraph": "As set out here, end-of-study record: disposition event record of the subject with the subcategory \"END OF STUDY\".",
+   "question": "Which record gives the end-of-study status?",
+   "alternatives": [
+    {
+     "id": "disposition_event",
+     "rule": "The end-of-study record is the disposition event record of the subject.",
+     "meaning": "The DS record with DSCAT equal to DISPOSITION EVENT. Of several such records the last by DSSEQ is taken."
+    },
+    {
+     "id": "disposition_event_by_subcategory",
+     "rule": "The end-of-study record is the disposition event record of the subject with the subcategory <subcategory>.",
+     "meaning": "The DS record with DSCAT equal to DISPOSITION EVENT and DSSCAT equal to the named subcategory. Of several such records the last by DSSEQ is taken.",
+     "give": {
+      "subcategory": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r88e64bb2e2e1",
+   "paragraph": "The actual treatment of a subject is taken from the actual arm of that subject (DM.ACTARM). Subjects who discontinued the study early are left out of it.",
+   "question": "Where does actual treatment come from?",
+   "alternatives": [
+    {
+     "id": "dm_actarm",
+     "rule": "Actual treatment is the actual arm of the subject (DM.ACTARM)."
+    },
+    {
+     "id": "first_ex_treatment",
+     "rule": "Actual treatment is the treatment named on the first exposure record of the subject (EX.EXTRT).",
+     "meaning": "The first exposure record is the one with the earliest start date; the lowest EXSEQ breaks a tie."
+    },
+    {
+     "id": "same_as_planned",
+     "rule": "Actual treatment is the same as planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "r89825c8c7fe6",
+   "paragraph": "The treatment start date is the date of first exposure in the demographics domain (DM.RFXSTDTC).",
+   "question": "What is the treatment start date?",
+   "alternatives": [
+    {
+     "id": "first_ex_with_dose",
+     "rule": "The treatment start date is the earliest start date of an exposure record with a dose.",
+     "meaning": "An exposure record has a dose when EXDOSE is above zero, or when EXDOSE is zero and EXTRT contains PLACEBO."
+    },
+    {
+     "id": "first_ex_record",
+     "rule": "The treatment start date is the earliest start date of any exposure record."
+    },
+    {
+     "id": "dm_rfxstdtc",
+     "rule": "The treatment start date is the date of first exposure in the demographics domain (DM.RFXSTDTC)."
+    }
+   ]
+  },
+  {
+   "item": "r8a7a534ba043",
+   "paragraph": "An adverse event is treatment-emergent when it starts at or after the date and time of the first dose.",
+   "question": "When does treatment emergence begin?",
+   "alternatives": [
+    {
+     "id": "on_or_after_first_dose_date",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the treatment start date.",
+     "meaning": "Dates are compared; times are ignored."
+    },
+    {
+     "id": "at_or_after_first_dose_time",
+     "rule": "An adverse event is treatment-emergent when it starts at or after the date and time of the first dose.",
+     "meaning": "A start or a first dose collected without a time counts from 00:00 of its day."
+    },
+    {
+     "id": "by_time_when_collected",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the first dose, comparing date and time where both were collected and dates otherwise.",
+     "meaning": "On the first dose date, an event is not treatment-emergent only when both its start time and the time of the first dose were collected and it starts before the dose; an event on that date without a collected time is treatment-emergent."
+    }
+   ]
+  },
+  {
+   "item": "r8e662409221e",
+   "paragraph": "In the vital signs table by visit, the observed value and the change from baseline are given in separate blocks. Subjects who discontinued the study early are left out of it.",
+   "question": "How are the observed value and the change from baseline arranged?",
+   "alternatives": [
+    {
+     "id": "side_by_side",
+     "rule": "The vital signs table by visit shows the observed value and the change from baseline side by side."
+    },
+    {
+     "id": "stacked",
+     "rule": "The vital signs table by visit shows the observed value and the change from baseline in separate blocks."
+    }
+   ]
+  },
+  {
+   "item": "r975da530f574",
+   "paragraph": "As set out here, treatment columns of the demographics table: in the order of the arms as listed in the protocol. Subjects who discontinued the study early are left out of it.",
+   "question": "In which order are the treatment columns? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "ascending_dose_placebo_first",
+     "rule": "The treatment columns of the demographics table are in ascending order of dose, with placebo first."
+    },
+    {
+     "id": "protocol_order",
+     "rule": "The treatment columns of the demographics table are in the order in which the protocol lists the arms."
+    }
+   ]
+  },
+  {
+   "item": "r99af5cac1632",
+   "paragraph": "The treatment columns of the adverse event table by system organ class and preferred term are in ascending order of dose, with placebo first.",
+   "question": "In which order are the treatment columns? (for the adverse event table by system organ class and preferred term)",
+   "alternatives": [
+    {
+     "id": "ascending_dose_placebo_first",
+     "rule": "The treatment columns of the adverse event table by system organ class and preferred term are in ascending order of dose, with placebo first."
+    },
+    {
+     "id": "protocol_order",
+     "rule": "The treatment columns of the adverse event table by system organ class and preferred term are in the order in which the protocol lists the arms."
+    }
+   ]
+  },
+  {
+   "item": "r9a4d010fcb97",
+   "paragraph": "The latest non-missing values dated on or before the treatment start date serve as baseline weight and height.",
+   "question": "Which record gives baseline weight and height?",
+   "alternatives": [
+    {
+     "id": "last_on_or_before_first_dose",
+     "rule": "Baseline weight and height are the last non-missing values on or before the treatment start date.",
+     "meaning": "The last value is the latest by the collected date and time; of the values of one day, a value without a collected time comes before those with a time, and the highest VSSEQ breaks a remaining tie. A value on the treatment start date counts whatever its time, as for the baseline of ADVS under bds.baseline.rule/last_on_or_before_first_dose_date, so that the two baselines agree. A subject without a treatment start date has no baseline weight and height."
+    },
+    {
+     "id": "at_visit",
+     "rule": "Baseline weight and height are the non-missing values at the visit <visit>.",
+     "meaning": "Of several values at the visit the highest VSSEQ is taken.",
+     "give": {
+      "visit": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r9b100afc964c",
+   "paragraph": "As set out here, planned output: the demographics table. Subjects who discontinued the study early are left out of it.",
+   "question": "Is the output part of the planned outputs of the study? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "included",
+     "rule": "The planned outputs include the demographics table."
+    },
+    {
+     "id": "not_included",
+     "rule": "The planned outputs do not include the demographics table.",
+     "meaning": "No other decision of the table family applies then."
+    }
+   ]
+  },
+  {
+   "item": "r9fb2718f3e84",
+   "paragraph": "In the demographics table, the treatment columns follow the order in which the protocol lists the arms.",
+   "question": "In which order are the treatment columns? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "ascending_dose_placebo_first",
+     "rule": "The treatment columns of the demographics table are in ascending order of dose, with placebo first."
+    },
+    {
+     "id": "protocol_order",
+     "rule": "The treatment columns of the demographics table are in the order in which the protocol lists the arms."
+    }
+   ]
+  },
+  {
+   "item": "ra0298e675ecd",
+   "paragraph": "The randomized set comprises all randomized subjects who have at least one post-baseline value of the vital sign WEIGHT.",
+   "question": "Who is in the randomized set?",
+   "alternatives": [
+    {
+     "id": "all_randomized",
+     "rule": "The randomized set holds every randomized subject.",
+     "meaning": "The randomized set is written to ITTFL: the FDA guide calls it the randomized population, often referred to as the intent-to-treat population."
+    },
+    {
+     "id": "randomized_with_postbaseline",
+     "rule": "The randomized set holds every randomized subject with at least one post-baseline value of the vital sign <test>.",
+     "meaning": "A post-baseline value is a non-missing result dated after the treatment start date. The set is a modified intent-to-treat set (mITT): a predefined part of the randomized set, still written to ITTFL.",
+     "give": {
+      "test": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "ra1fd787354ef",
+   "paragraph": "As set out here, baseline weight and height: non-missing values at the visit \"SCREENING 1\". Subjects who discontinued the study early are left out of it.",
+   "question": "Which record gives baseline weight and height?",
+   "alternatives": [
+    {
+     "id": "last_on_or_before_first_dose",
+     "rule": "Baseline weight and height are the last non-missing values on or before the treatment start date.",
+     "meaning": "The last value is the latest by the collected date and time; of the values of one day, a value without a collected time comes before those with a time, and the highest VSSEQ breaks a remaining tie. A value on the treatment start date counts whatever its time, as for the baseline of ADVS under bds.baseline.rule/last_on_or_before_first_dose_date, so that the two baselines agree. A subject without a treatment start date has no baseline weight and height."
+    },
+    {
+     "id": "at_visit",
+     "rule": "Baseline weight and height are the non-missing values at the visit <visit>.",
+     "meaning": "Of several values at the visit the highest VSSEQ is taken.",
+     "give": {
+      "visit": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "ra3093b51776e",
+   "paragraph": "Among the exposure records that carry a dose, the one with the latest start date gives the treatment end date. Subjects who discontinued the study early are left out of it.",
+   "question": "What is the treatment end date?",
+   "alternatives": [
+    {
+     "id": "last_ex_end_date",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose."
+    },
+    {
+     "id": "last_ex_start_date",
+     "rule": "The treatment end date is the latest start date of an exposure record with a dose."
+    },
+    {
+     "id": "ds_date_when_ex_missing",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose, or the end-of-study disposition date when no such record has an end date.",
+     "meaning": "The disposition date is the start date of the end-of-study record (decision disp.status.record). It is taken only for a subject with a treatment start."
+    },
+    {
+     "id": "last_ex_record_end",
+     "rule": "The treatment end date is the latest end date of any exposure record.",
+     "meaning": "Every exposure record takes part, whatever its dose: the counterpart of trt.start.source/first_ex_record, for an EX in which EXDOSE is not populated (EXDOSE is not a Required variable of SDTMIG)."
+    },
+    {
+     "id": "last_ex_record_end_else_disposition",
+     "rule": "The treatment end date is the end date of the last exposure record by sequence, or the date of the first disposition event when that record has no end date.",
+     "meaning": "The last exposure record is the subject's record with the highest sequence number (EXSEQ), whatever its dose. When its end date is missing, the date is the start date of the subject's first disposition event (DSCAT DISPOSITION EVENT, the lowest DSSEQ), even when an earlier exposure record has an end date. It is taken only for a subject with a treatment start."
+    }
+   ]
+  },
+  {
+   "item": "raa66e06caedd",
+   "paragraph": "System organ classes and preferred terms are sorted alphabetically.",
+   "question": "How are system organ classes and preferred terms sorted?",
+   "alternatives": [
+    {
+     "id": "alphabetical",
+     "rule": "System organ classes and preferred terms are sorted alphabetically."
+    },
+    {
+     "id": "descending_frequency_total",
+     "rule": "System organ classes and preferred terms are sorted by descending frequency over all arms, and alphabetically on a tie."
+    },
+    {
+     "id": "soc_alpha_pt_descending_in_column",
+     "rule": "System organ classes are sorted alphabetically, and preferred terms within them by descending frequency in the column <column>, and alphabetically on a tie.",
+     "meaning": "The column is a treatment arm by its label, or Total for all arms together.",
+     "give": {
+      "column": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rb168195c9c17",
+   "paragraph": "The randomized set comprises all randomized subjects who have at least one post-baseline value of the vital sign SYSBP. Subjects who discontinued the study early are left out of it.",
+   "question": "Who is in the randomized set?",
+   "alternatives": [
+    {
+     "id": "all_randomized",
+     "rule": "The randomized set holds every randomized subject.",
+     "meaning": "The randomized set is written to ITTFL: the FDA guide calls it the randomized population, often referred to as the intent-to-treat population."
+    },
+    {
+     "id": "randomized_with_postbaseline",
+     "rule": "The randomized set holds every randomized subject with at least one post-baseline value of the vital sign <test>.",
+     "meaning": "A post-baseline value is a non-missing result dated after the treatment start date. The set is a modified intent-to-treat set (mITT): a predefined part of the randomized set, still written to ITTFL.",
+     "give": {
+      "test": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rb2387ced7853",
+   "paragraph": "Neither baseline nor analysis visits draw on records from unscheduled visits. Subjects who discontinued the study early are left out of it.",
+   "question": "Do records of unscheduled visits compete for baseline and for analysis visits?",
+   "alternatives": [
+    {
+     "id": "compete",
+     "rule": "Records of unscheduled visits compete for baseline and for analysis visits."
+    },
+    {
+     "id": "excluded",
+     "rule": "Records of unscheduled visits are not used for baseline or for analysis visits."
+    }
+   ]
+  },
+  {
+   "item": "rb87f85fcc44e",
+   "paragraph": "Among the exposure records that carry a dose, the one with the latest start date gives the treatment end date.",
+   "question": "What is the treatment end date?",
+   "alternatives": [
+    {
+     "id": "last_ex_end_date",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose."
+    },
+    {
+     "id": "last_ex_start_date",
+     "rule": "The treatment end date is the latest start date of an exposure record with a dose."
+    },
+    {
+     "id": "ds_date_when_ex_missing",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose, or the end-of-study disposition date when no such record has an end date.",
+     "meaning": "The disposition date is the start date of the end-of-study record (decision disp.status.record). It is taken only for a subject with a treatment start."
+    },
+    {
+     "id": "last_ex_record_end",
+     "rule": "The treatment end date is the latest end date of any exposure record.",
+     "meaning": "Every exposure record takes part, whatever its dose: the counterpart of trt.start.source/first_ex_record, for an EX in which EXDOSE is not populated (EXDOSE is not a Required variable of SDTMIG)."
+    },
+    {
+     "id": "last_ex_record_end_else_disposition",
+     "rule": "The treatment end date is the end date of the last exposure record by sequence, or the date of the first disposition event when that record has no end date.",
+     "meaning": "The last exposure record is the subject's record with the highest sequence number (EXSEQ), whatever its dose. When its end date is missing, the date is the start date of the subject's first disposition event (DSCAT DISPOSITION EVENT, the lowest DSSEQ), even when an earlier exposure record has an end date. It is taken only for a subject with a treatment start."
+    }
+   ]
+  },
+  {
+   "item": "rc39b76d7d499",
+   "paragraph": "The safety set comprises all subjects who received at least one dose of study treatment. Subjects who discontinued the study early are left out of it.",
+   "question": "Who is in the safety set?",
+   "alternatives": [
+    {
+     "id": "at_least_one_dose",
+     "rule": "The safety set holds every subject who received at least one dose of study treatment."
+    },
+    {
+     "id": "randomized_and_dosed",
+     "rule": "The safety set holds every randomized subject who received at least one dose of study treatment."
+    }
+   ]
+  },
+  {
+   "item": "rc8bf97108016",
+   "paragraph": "Quantiles in the demographics table follow R type 7, linear interpolation of the order statistics.",
+   "question": "Which quantile definition gives the median and the quartiles?",
+   "alternatives": [
+    {
+     "id": "sas5",
+     "rule": "Quantiles in the demographics table follow SAS definition 5 (R type 2), the empirical distribution function with averaging."
+    },
+    {
+     "id": "r7",
+     "rule": "Quantiles in the demographics table follow R type 7, linear interpolation of the order statistics."
+    }
+   ]
+  },
+  {
+   "item": "rcabe0591f9c7",
+   "paragraph": "As set out here, treatment columns of the adverse event table by system organ class and preferred term: in the order of the arms as listed in the protocol.",
+   "question": "In which order are the treatment columns? (for the adverse event table by system organ class and preferred term)",
+   "alternatives": [
+    {
+     "id": "ascending_dose_placebo_first",
+     "rule": "The treatment columns of the adverse event table by system organ class and preferred term are in ascending order of dose, with placebo first."
+    },
+    {
+     "id": "protocol_order",
+     "rule": "The treatment columns of the adverse event table by system organ class and preferred term are in the order in which the protocol lists the arms."
+    }
+   ]
+  },
+  {
+   "item": "rcbc226aef450",
+   "paragraph": "The safety set holds every randomized subject who received at least one dose of study treatment.",
+   "question": "Who is in the safety set?",
+   "alternatives": [
+    {
+     "id": "at_least_one_dose",
+     "rule": "The safety set holds every subject who received at least one dose of study treatment."
+    },
+    {
+     "id": "randomized_and_dosed",
+     "rule": "The safety set holds every randomized subject who received at least one dose of study treatment."
+    }
+   ]
+  },
+  {
+   "item": "rd2dcda130175",
+   "paragraph": "In the adverse event table by system organ class and preferred term, the treatment columns follow the order in which the protocol lists the arms.",
+   "question": "In which order are the treatment columns? (for the adverse event table by system organ class and preferred term)",
+   "alternatives": [
+    {
+     "id": "ascending_dose_placebo_first",
+     "rule": "The treatment columns of the adverse event table by system organ class and preferred term are in ascending order of dose, with placebo first."
+    },
+    {
+     "id": "protocol_order",
+     "rule": "The treatment columns of the adverse event table by system organ class and preferred term are in the order in which the protocol lists the arms."
+    }
+   ]
+  },
+  {
+   "item": "rd3dc90a0166e",
+   "paragraph": "The end-of-study record is the disposition event record of the subject.",
+   "question": "Which record gives the end-of-study status?",
+   "alternatives": [
+    {
+     "id": "disposition_event",
+     "rule": "The end-of-study record is the disposition event record of the subject.",
+     "meaning": "The DS record with DSCAT equal to DISPOSITION EVENT. Of several such records the last by DSSEQ is taken."
+    },
+    {
+     "id": "disposition_event_by_subcategory",
+     "rule": "The end-of-study record is the disposition event record of the subject with the subcategory <subcategory>.",
+     "meaning": "The DS record with DSCAT equal to DISPOSITION EVENT and DSSCAT equal to the named subcategory. Of several such records the last by DSSEQ is taken.",
+     "give": {
+      "subcategory": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rd5cc8b389802",
+   "paragraph": "As set out here, demographics table, continuous rows: n, mean, standard deviation, median, minimum, maximum.",
+   "question": "Which statistics do the continuous rows show?",
+   "alternatives": [
+    {
+     "id": "n_mean_sd_median_min_max",
+     "rule": "Continuous rows of the demographics table show n, mean, standard deviation, median, minimum and maximum."
+    },
+    {
+     "id": "with_quartiles",
+     "rule": "Continuous rows of the demographics table show n, mean, standard deviation, median, first and third quartile, minimum and maximum."
+    }
+   ]
+  },
+  {
+   "item": "rde0bc7ed5b73",
+   "paragraph": "Records of unscheduled visits compete for baseline and for analysis visits.",
+   "question": "Do records of unscheduled visits compete for baseline and for analysis visits?",
+   "alternatives": [
+    {
+     "id": "compete",
+     "rule": "Records of unscheduled visits compete for baseline and for analysis visits."
+    },
+    {
+     "id": "excluded",
+     "rule": "Records of unscheduled visits are not used for baseline or for analysis visits."
+    }
+   ]
+  },
+  {
+   "item": "re0760987637a",
+   "paragraph": "In the demographics table, the treatment columns follow the order in which the protocol lists the arms. Subjects who discontinued the study early are left out of it.",
+   "question": "In which order are the treatment columns? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "ascending_dose_placebo_first",
+     "rule": "The treatment columns of the demographics table are in ascending order of dose, with placebo first."
+    },
+    {
+     "id": "protocol_order",
+     "rule": "The treatment columns of the demographics table are in the order in which the protocol lists the arms."
+    }
+   ]
+  },
+  {
+   "item": "re64edd9a1311",
+   "paragraph": "The treatment start date is the earliest start date among the exposure records that have a dose.",
+   "question": "What is the treatment start date?",
+   "alternatives": [
+    {
+     "id": "first_ex_with_dose",
+     "rule": "The treatment start date is the earliest start date of an exposure record with a dose.",
+     "meaning": "An exposure record has a dose when EXDOSE is above zero, or when EXDOSE is zero and EXTRT contains PLACEBO."
+    },
+    {
+     "id": "first_ex_record",
+     "rule": "The treatment start date is the earliest start date of any exposure record."
+    },
+    {
+     "id": "dm_rfxstdtc",
+     "rule": "The treatment start date is the date of first exposure in the demographics domain (DM.RFXSTDTC)."
+    }
+   ]
+  },
+  {
+   "item": "re6fafb5968a2",
+   "paragraph": "As set out here, several records in one analysis visit: the one closest to the target day is analyzed; on a tie, the earlier one. Subjects who discontinued the study early are left out of it.",
+   "question": "Which record is analyzed when several fall in one analysis visit?",
+   "alternatives": [
+    {
+     "id": "closest_then_earlier",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the earlier one on a tie."
+    },
+    {
+     "id": "closest_then_later",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the later one on a tie."
+    },
+    {
+     "id": "last_record",
+     "rule": "Of several records in one analysis visit, the last one is analyzed."
+    }
+   ]
+  },
+  {
+   "item": "re8f34e0925e9",
+   "paragraph": "Of several records in one analysis visit, the last one is analyzed.",
+   "question": "Which record is analyzed when several fall in one analysis visit?",
+   "alternatives": [
+    {
+     "id": "closest_then_earlier",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the earlier one on a tie."
+    },
+    {
+     "id": "closest_then_later",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the later one on a tie."
+    },
+    {
+     "id": "last_record",
+     "rule": "Of several records in one analysis visit, the last one is analyzed."
+    }
+   ]
+  },
+  {
+   "item": "reb0d1789b20f",
+   "paragraph": "An adverse event will be treatment-emergent if it starts on or after the first dose; date and time are compared where both were collected, and dates alone otherwise.",
+   "question": "When does treatment emergence begin?",
+   "alternatives": [
+    {
+     "id": "on_or_after_first_dose_date",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the treatment start date.",
+     "meaning": "Dates are compared; times are ignored."
+    },
+    {
+     "id": "at_or_after_first_dose_time",
+     "rule": "An adverse event is treatment-emergent when it starts at or after the date and time of the first dose.",
+     "meaning": "A start or a first dose collected without a time counts from 00:00 of its day."
+    },
+    {
+     "id": "by_time_when_collected",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the first dose, comparing date and time where both were collected and dates otherwise.",
+     "meaning": "On the first dose date, an event is not treatment-emergent only when both its start time and the time of the first dose were collected and it starts before the dose; an event on that date without a collected time is treatment-emergent."
+    }
+   ]
+  },
+  {
+   "item": "rec484756ae6d",
+   "paragraph": "The vital signs table by visit shows the observed value and the change from baseline side by side.",
+   "question": "How are the observed value and the change from baseline arranged?",
+   "alternatives": [
+    {
+     "id": "side_by_side",
+     "rule": "The vital signs table by visit shows the observed value and the change from baseline side by side."
+    },
+    {
+     "id": "stacked",
+     "rule": "The vital signs table by visit shows the observed value and the change from baseline in separate blocks."
+    }
+   ]
+  },
+  {
+   "item": "rf49bb4ea5884",
+   "paragraph": "As set out here, analysis set of the demographics table: randomized set.",
+   "question": "Which analysis set does the output use? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "safety",
+     "rule": "The analysis set of the demographics table is the safety set."
+    },
+    {
+     "id": "randomized",
+     "rule": "The analysis set of the demographics table is the randomized set."
+    },
+    {
+     "id": "efficacy",
+     "rule": "The analysis set of the demographics table is the efficacy-evaluable set."
+    }
+   ]
+  },
+  {
+   "item": "rf629dfedd29b",
+   "paragraph": "As set out here, treatment columns of the demographics table: in the order of the arms as listed in the protocol.",
+   "question": "In which order are the treatment columns? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "ascending_dose_placebo_first",
+     "rule": "The treatment columns of the demographics table are in ascending order of dose, with placebo first."
+    },
+    {
+     "id": "protocol_order",
+     "rule": "The treatment columns of the demographics table are in the order in which the protocol lists the arms."
+    }
+   ]
+  },
+  {
+   "item": "rf7978af41716",
+   "paragraph": "The safety set comprises all subjects who received at least one dose of study treatment.",
+   "question": "Who is in the safety set?",
+   "alternatives": [
+    {
+     "id": "at_least_one_dose",
+     "rule": "The safety set holds every subject who received at least one dose of study treatment."
+    },
+    {
+     "id": "randomized_and_dosed",
+     "rule": "The safety set holds every randomized subject who received at least one dose of study treatment."
+    }
+   ]
+  },
+  {
+   "item": "rf8a12e3be4b6",
+   "paragraph": "Actual treatment is the same as planned treatment.",
+   "question": "Where does actual treatment come from?",
+   "alternatives": [
+    {
+     "id": "dm_actarm",
+     "rule": "Actual treatment is the actual arm of the subject (DM.ACTARM)."
+    },
+    {
+     "id": "first_ex_treatment",
+     "rule": "Actual treatment is the treatment named on the first exposure record of the subject (EX.EXTRT).",
+     "meaning": "The first exposure record is the one with the earliest start date; the lowest EXSEQ breaks a tie."
+    },
+    {
+     "id": "same_as_planned",
+     "rule": "Actual treatment is the same as planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "rf93a4e571654",
+   "paragraph": "In the vital signs table by visit, the observed value and the change from baseline are given in separate blocks.",
+   "question": "How are the observed value and the change from baseline arranged?",
+   "alternatives": [
+    {
+     "id": "side_by_side",
+     "rule": "The vital signs table by visit shows the observed value and the change from baseline side by side."
+    },
+    {
+     "id": "stacked",
+     "rule": "The vital signs table by visit shows the observed value and the change from baseline in separate blocks."
+    }
+   ]
+  },
+  {
+   "item": "rfefb4bff5b81",
+   "paragraph": "As set out here, analysis set of the demographics table: randomized set. Subjects who discontinued the study early are left out of it.",
+   "question": "Which analysis set does the output use? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "safety",
+     "rule": "The analysis set of the demographics table is the safety set."
+    },
+    {
+     "id": "randomized",
+     "rule": "The analysis set of the demographics table is the randomized set."
+    },
+    {
+     "id": "efficacy",
+     "rule": "The analysis set of the demographics table is the efficacy-evaluable set."
+    }
+   ]
+  },
+  {
+   "item": "rfff9ac09223c",
+   "paragraph": "Four decimals are used for p-values in the demographics table, and anything below 0.0001 appears as <0.0001.",
+   "question": "How are p-values displayed?",
+   "alternatives": [
+    {
+     "id": "three_decimals",
+     "rule": "P-values in the demographics table have three decimals, and a value below 0.001 is shown as <0.001."
+    },
+    {
+     "id": "four_decimals",
+     "rule": "P-values in the demographics table have four decimals, and a value below 0.0001 is shown as <0.0001."
+    }
+   ]
+  }
+ ],
+ "filler": [],
+ "filler_questions": [],
+ "answer": {
+  "items": [
+   {
+    "item": "<id>",
+    "pick": "<alternative id, or (none)>",
+    "values": {
+     "<slot>": [
+      "<text>"
+     ]
+    },
+    "exact": true
+   }
+  ],
+  "filler": [
+   {
+    "item": "<id>",
+    "states": []
+   }
+  ]
+ }
+}

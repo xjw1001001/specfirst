@@ -19,7 +19,7 @@ import pytest
 
 from specfirst.gen import decisions
 from specfirst.gen import kits as genkits
-from specfirst.score import attribute, command, defects, report, scorer
+from specfirst.score import attribute, command, defects, layers, report, scorer
 from specfirst.score import kit as kits
 
 SEED = "unit-score"
@@ -154,6 +154,54 @@ def test_the_parser_control_scores_100_percent_on_the_kit(scored, kit):
         if stage == "C":
             assert result.reading.asks.exact and result.reading.asks.gold == asked
     assert any(line.startswith("  arm C, stage T:") and line.endswith(": 100%") for line in lines)
+
+
+def test_each_arm_prints_adam_by_layer_after_its_build_scores(scored):
+    """ADR-046, Consequences: `specfirst score kit` prints the shares per layer after the
+    four build scores; arm C has every layer and every result right."""
+    found, lines = scored
+    for arm, results in (("C", found.control), ("S", found.standard)):
+        for stage in ("C", "T"):
+            head = next(n for n, line in enumerate(lines)
+                        if line.startswith(f"  arm {arm}, stage {stage}:"))
+            assert lines[head + 1] == "    by layer (ADR-046): " + layers.text(
+                results[stage].layers)
+            for shares in results[stage].layers.values():
+                assert shares["adam"]["core"] is None
+                if arm == "C":
+                    assert all(shares["adam"][layer]["right"] == shares["adam"][layer]["of"]
+                               for layer in layers.LAYERS)
+                    assert shares["ard"]["right"] == shares["ard"]["of"] > 0
+    # One kit's ADaM in the same layers at both stages (F1 of read-1e's review).
+    for name, shares in found.control["C"].layers.items():
+        assert {layer: shares["adam"][layer]["of"] for layer in layers.LAYERS} == {
+            layer: found.control["T"].layers[name]["adam"][layer]["of"]
+            for layer in layers.LAYERS}, name
+
+
+def test_the_gold_of_both_stages_has_one_layer_per_column_and_one_path(machine, kit, folder):
+    """F1 of read-1e's review: at stage T the gold is built again on the stage-C gold's
+    ADaM, a build that runs no ADaM and so holds no `derives_from` edges and no working
+    columns of its own; `scorer.staged` gives it those of the stage-C gold. On the kit,
+    every column is in the same layer and the same decisions are on the path at both
+    stages (ADR-046, decisions 1 and 5)."""
+    from specfirst.gen import gold as kitgold
+
+    spec = json.loads((folder / kitgold.SPEC / "compile.json").read_text(encoding="ascii"))
+    binds = {(item["id"], item["unit"]): item.get("binds") or [] for item in spec["decisions"]}
+    layout = {(item["id"], item["unit"]): item.get("layout") or []
+              for item in spec["decisions"]}
+    adam_binds = scorer.gold_binds(machine, kits.case(kit, machine.catalog))
+    for name in ("visible", "twin"):
+        gold = {stage: scorer.staged(machine, kits.case(kit, machine.catalog, stage), name)[1]
+                for stage in ("C", "T")}
+        assert gold["T"].data != gold["C"].data and gold["C"].edges
+        assert gold["T"].edges == gold["C"].edges and gold["T"].through == gold["C"].through
+        marked = layers.mark(gold["C"], adam_binds)
+        assert layers.mark(gold["T"], adam_binds) == marked, name
+        assert {"printed", "used"} <= set(marked.values()), name
+        assert layers.on_path(gold["T"], binds, layout) == layers.on_path(
+            gold["C"], binds, layout), name
 
 
 def test_the_standard_alone_builds_the_chain_of_a_kit_but_what_waits(scored):
@@ -311,6 +359,28 @@ def test_the_sweep_fails_on_a_scorer_that_is_wrong(machine, kit, monkeypatch):
     swept = kits.sweep(machine, kit)
     assert any(" with " in problem and "alone, it is wrong under" in problem
                for problem in swept.problems)
+
+
+def test_a_score_line_of_a_unit_says_whether_its_kit_is_seen(machine, kit, tmp_path):
+    """Issue #37, item 5: kit 7 is a dev kit; with the seen list holding it for one unit,
+    that unit's line says 1 of 1 seen and the others 0 of 1 (ADR-041)."""
+    assert kit.manifest["split"] == "dev"
+    (tmp_path / "kits").mkdir()
+    (tmp_path / "kits/seen.yaml").write_text(
+        "format: 1\nseen:\n"
+        f"- kit: {kit.manifest['seed_sha256']}\n  split: dev\n  unit: tfl-ae-summary\n"
+        "  by: person\n  read: transcript\n  date: '2026-12-08'\n", encoding="ascii")
+    blind = kits.case(kit, machine.catalog)
+    case = kits.case(kit, machine.catalog, seen_root=tmp_path)
+    assert (blind.split, blind.seen) == ("dev", ())
+    assert (case.split, case.seen) == ("dev", ("tfl-ae-summary",))
+    lines = report.lines(scorer.control(machine, case))
+    units = lines[lines.index(next(line for line in lines if "by unit:" in line)) + 1:]
+    rows = {line.split()[0]: line.split()[-3:] for line in units[:len(kit.units)]}
+    assert rows["tfl-ae-summary"] == ["1", "of", "1"]
+    assert all(rows[unit] == ["0", "of", "1"] for unit in kit.units if unit != "tfl-ae-summary")
+    assert report.seen_cell("mod-treatment", "train", ()) == "train"
+    assert report.seen_cell("mod-treatment", None, ()) == "-"
 
 
 def test_a_wrong_value_of_an_unseparated_decision_is_compared_by_value(machine, kit):

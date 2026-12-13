@@ -65,6 +65,7 @@ from pathlib import Path
 
 import yaml
 
+from specfirst.compile import unconfirmed as review_screen
 from specfirst.compile.catalog import Catalog
 from specfirst.compile.house import House
 from specfirst.compile.slots import SlotError, check_value
@@ -122,6 +123,10 @@ class Compiled:
     # variable, each with the reason; and the warnings that say so.
     left_out: dict[str, str] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
+    # A catalog of record version 2 (ADR-030, decision 1): the unconfirmed decisions the
+    # compile was allowed to compile, then the provisional house rules it reaches
+    # (specfirst.compile.unconfirmed).
+    unconfirmed: list[dict] = field(default_factory=list)
 
     def manifest(self) -> dict:
         found = {
@@ -144,6 +149,8 @@ class Compiled:
             found["left_out"] = dict(sorted(self.left_out.items()))
         if self.warnings:
             found["warnings"] = list(self.warnings)
+        if self.unconfirmed:
+            found["unconfirmed"] = list(self.unconfirmed)
         return found
 
     def write(self, out_dir: Path) -> None:
@@ -236,6 +243,7 @@ def compile_decisions(
     data_format: str = "parquet",
     pending: bool = False,
     sdtm: Mapping[str, Collection[str]] | None = None,
+    allow_proposed: bool = False,
 ) -> Compiled:
     """Compile decision records into yamaa specs, an ARS file and layout files.
 
@@ -243,9 +251,16 @@ def compile_decisions(
     name it, relative to their folder `adam/`. `sdtm_dir` and `adam_dir`
     are where those specs read SDTM and write ADaM, relative to `adam/` too.
     `pending` and `sdtm` (the columns of each SDTM file, by file stem) are
-    the two options of the module docstring. Raises CompileError with every
-    problem found.
+    the two options of the module docstring. For a catalog of record version
+    2 the compile refuses a rejected record, and an unconfirmed one unless
+    `allow_proposed` (ADR-030, decision 1; specfirst.compile.unconfirmed).
+    Raises CompileError with every problem found.
     """
+    proposed, problems = review_screen.screen(catalog, records)
+    if proposed and not allow_proposed:
+        problems += review_screen.refusals(proposed)
+    if problems:
+        raise CompileError(problems)
     decided, problems = _decided(catalog, records)
     fragments: dict[tuple[str, str], dict] = {}
     for key in catalog.keys():
@@ -267,6 +282,9 @@ def compile_decisions(
         raise CompileError(problems)
     for key in result.pending:
         result.pending[key] = sorted(set(result.pending[key]))
+    if review_screen.reviewed(catalog):
+        result.unconfirmed = (review_screen.listed(proposed)
+                              + review_screen.rules_reached(house, result.adam_columns))
     return result
 
 
@@ -783,7 +801,10 @@ def bind_tables(catalog: Catalog, house: House, records: list[dict], compiled: C
             changed = [{**r, "value": value} if (r.get("id"), r.get("unit")) == key else r
                        for r in records]
             try:
-                other = compile_decisions(catalog, house, changed, house_ref, **options)
+                # A proof by mutation, not a study's compile: what nobody confirmed
+                # compiles here (ADR-030, decision 1).
+                other = compile_decisions(catalog, house, changed, house_ref,
+                                          **{**options, "allow_proposed": True})
             except CompileError:
                 continue  # this value does not fit the other decisions of the study
             for name in ARS_LISTS:

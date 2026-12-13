@@ -193,7 +193,7 @@ not found in the arm map; doses are now read in one form on both sides.
 
 Three review passes each found forms of a fact the rules did not read (a
 number's sign behind "+/-" or a no-break space, a qualifier apart from its
-set, a possessive, a set after a colon): lessons 192 and 193. After pass 3
+set, a possessive, a set after a colon): lessons 213 and 214. After pass 3
 the readers take those forms, and what they do not take is compared as it
 stands (`accepted.marks_of`): the marks that may carry a value and the
 words of a relation or a number, in their order. A form a reader misses
@@ -502,7 +502,7 @@ It was merged as `ebeb0f2` (parents `87d2179` and `377713d`) on
   code of `5e7c130` (`assert 0 == 2` for `kit cut demo --references
   --outputs Out1`), then passed with the refusal in `cli.main` (`1 passed
   in 3.19s`; tests/unit/test_references.py and test_kit.py `88 passed in
-  33.94s`). Addendum 3, on `1cd7ad5`: SIGNED, no finding. Lesson 197.
+  33.94s`). Addendum 3, on `1cd7ad5`: SIGNED, no finding. Lesson 218.
 - The pins. The base session's condition: run `specfirst kit lock
   cdiscpilot01` only if the check says the pins no longer match. At
   `5e7c130`, `specfirst kit assemble cdiscpilot01`: `70 files match their
@@ -598,10 +598,13 @@ with main `4c86b7c` (issue #32's lessons 149 to 154) 155 to 168 (plus
 to 173) 174 to 187 (plus 19), and at the merge with main `377713d`
 (score-parts' lessons 174 to 179) 180 to 193 (plus 6), and at the
 merge with main `7d59929` (read-3a's lessons 180 to 182) 183 to 196
-(plus 3), with their references in ADR-032, this report,
-docs/state/real.md and the comments of src/specfirst/machine/accepted.py.
-Lesson 197 (the merge of `377713d`, F38; written as 194) is new. The review files keep the numbers they had when
-written: 107 to 120 in passes 1 to 7, 149 to 162 in the addendum to
+(plus 3), and at the merge with main `2327578` (main's lessons up to
+203) 204 to 217 (plus 21), with their references in ADR-032, this
+report, docs/state/real.md and the comments of
+src/specfirst/machine/accepted.py. Lesson 218 (the merge of `377713d`,
+F38; written as 194, then 197) and lesson 219 (CI's two cases on the
+first push, issue-39.md; written as 198) are new. The review files keep
+the numbers they had when written: 107 to 120 in passes 1 to 7, 149 to 162 in the addendum to
 pass 7; addendum 2 of pass 7 checked this renumbering, with the old and
 the new numbers side by side.
 

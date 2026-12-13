@@ -260,7 +260,7 @@ manifest_of_another_shape`, before the fix: `2 failed, 9 passed, 35
 deselected in 2.27s`, the same two cases. With each manifest made in the
 test: `11 passed, 35 deselected in 2.02s` without pdftotext and `11
 passed, 35 deselected in 2.21s` with it; the whole file `46 passed in
-5.77s`; ruff `All checks passed!`. Lesson 198.
+5.77s`; ruff `All checks passed!`. Lesson 219.
 
 Four more cases of the test (`data0` to `data3`, "a reference record
 has exactly") passed on CI without testing their own defect: the record
