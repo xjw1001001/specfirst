@@ -742,3 +742,23 @@ docs/reports/issue-43.md, which is not rewritten) and, for item 3, option
 A: a cell proof `as_printed` for the cells of the line of counts, written
 as an amendment of ADR-032 by real-4. Both amendments are in the decision
 records; the proof is built with piece 1, tests first.
+
+### The full test of the merge, piece 2 and the amendments
+
+One full `make test` on `c4b7987` (the merge of main `f4086c6`, shared
+piece 2 and the amendments after refcheck), through the code's heavy lock;
+it waited 114 s for slot 0:
+
+```
+$ python -m specfirst.resources hold real4-maketest2 -- make test
+heavy lock /run/lock/specfirst-heavy.lock: taken after 114 s (slot 0, processors 0-3)
+3704 passed, 109 deselected in 10667.09s (2:57:47)
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ python -m specfirst.lessons
+lessons: 220 rows, numbered 1 to 220
+$ make ascii
+ASCII check: 1991 files checked, 0 with non-ASCII bytes
+$ make lint
+All checks passed!
+```
