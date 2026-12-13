@@ -104,7 +104,7 @@ def made_grid() -> dict:
             "titles": ["Table 9-1.01", "Score - Change from Baseline to Week 4"],
             "columns": [{"id": "c1", "label": "Placebo"}, {"id": "c2", "label": "Drug Low"},
                         {"id": "c3", "label": "Drug  High"}],
-            "rows": made, "footnotes": []}
+            "rows": made, "footnotes": ["[1] Invented for a test, continued on the next line."]}
 
 
 DIFF = "cell:Out1/r6/c2"
@@ -155,14 +155,20 @@ def test_a_difference_is_classified_by_its_one_proof():
     (lambda g: g["rows"][1].update(label="N"), "the grid has the row 'N'"),
     (lambda g: g["rows"][1].update(section="Week 4"), "the grid has the heading 'Week 4'"),
     (lambda g: g["rows"].pop(), "the grid has 5 lines under the header, the CSR 6"),
-    (lambda g: g["columns"].reverse(), "the column labels"),
-    (lambda g: g["titles"].pop(), "the titles"),
+    # A column label or a title is a text (ADR-032): it differs (without an arm map, by its
+    # text, not by its arm), and with no entry of the section `texts` that is a difference
+    # with no class.
+    (lambda g: g["columns"].reverse(), "column 1: differs from the CSR (text): a difference "
+     "with no class"),
+    (lambda g: g["titles"].reverse(), "title 1: differs from the CSR"),
+    (lambda g: g["titles"].pop(), "the grid has 1 titles, the CSR 2"),
     (lambda g: g["rows"].pop(0), "the grid has 0 header rows"),
 ])
 def test_a_grid_of_another_shape_is_seen(change, message):
     made = made_grid()
     change(made)
     compared = csr.compare(made, csr.parse(PAGE, "9-1.01"))
+    csr.judge_texts(compared, [], {}, [], set())  # as the build does, after `judge`
     assert any(message in problem for problem in compared.problems), compared.problems
 
 
@@ -401,11 +407,12 @@ def test_the_last_visit_is_held_on_the_built_data_only(root):
 
 
 def test_the_stamp_of_unconfirmed_decisions_is_not_compared_with_the_csr():
-    """The CSR comparison reads the titles, the labels and the cells, never the footnotes:
-    the last footnote a build of record version 2 adds changes nothing (ADR-030, 1)."""
+    """The CSR comparison reads the footnotes too (ADR-032), but never the stamp: the last
+    footnote a build of record version 2 adds changes nothing (ADR-030, 1)."""
     from specfirst.compile import unconfirmed
 
     table = csr.parse(PAGE, "9-1.01")
     stamped = made_grid()
-    stamped["footnotes"] = [unconfirmed.stamp(["pop.efficacy.rule"])]
+    # Added after the grid's own footnotes, as a build adds it (machine.build).
+    stamped["footnotes"] = [*stamped["footnotes"], unconfirmed.stamp(["pop.efficacy.rule"])]
     assert vars(csr.compare(stamped, table)) == vars(csr.compare(made_grid(), table))

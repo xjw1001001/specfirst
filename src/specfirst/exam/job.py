@@ -375,8 +375,9 @@ def write_kits(root: Path, name: str, out: Path, freeze: str | None, say: Out,
                repo: Path | None = None, *, allow_test_only: bool = False) -> int:
     """`exam kits`: decrypt, refuse, write the seed's kits into `out`. Returns an exit code.
     `state` holds kits/seeds/, kits/seen.yaml and docs/rounds/ (default: the checkout,
-    whose standard writes the kits; the gate gives a scratch folder), and `repo` the tag
-    of a sealed seed's freeze (default: the checkout). Under Actions the mask commands
+    whose standard writes the kits; the gate gives a scratch folder), and `repo` the
+    repository that holds the tag of a sealed seed's freeze (default: the checkout;
+    review P12-N4). Under Actions the mask commands
     of the seed's lines go to `mask` (in the workflow a descriptor past the log file), or
     else to `say`, where the log check refuses them. `allow_test_only` (keyword only)
     lets kits of a test-only family be written: the gate exam-2's throwaway seed only;

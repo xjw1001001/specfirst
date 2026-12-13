@@ -1,0 +1,383 @@
+# The catalogue of accepted text differences, version 1 (issue #43, ADR-032).
+#
+# A text of an output (a title, a column label, a population line, a footnote)
+# may be worded otherwise in a build than in the delivered output and still
+# say the same. This file is the closed list of the kinds of such a difference
+# that are accepted. Each entry has a rule a script decides
+# (specfirst.machine.accepted, the rule of the entry's ID); a difference no
+# entry decides is a difference of PLAN.md section 4.8.
+#
+# Never accepted, whatever the entry (the header rule and its like for
+# footnotes and population lines; ADR-032, decision 2): another arm, another
+# dose, another N in a column label; another analysis set, another qualifier of
+# a set, another method, another arm or dose level, another dose, another
+# number or another number of negations in a footnote, or another count or
+# marker of it; another analysis set, method, number or number of negations in
+# a population line. A number is read with the relation and the sign written
+# before it, across any blank ("+/-" is the plus-minus sign), and the numbers of
+# a footnote in the order each first stands. What a footnote or a population
+# line holds besides those facts is compared as it stands, in one sequence in
+# the order of the text: its numbers (each once, where it first stands; the
+# digits after a comma between digits as written, unless the comma joins groups
+# of three after a first group that is not 0: "1,000" is 1000, "0,050" is not
+# 50), every mark that may carry a value (any character but a letter, a digit,
+# a blank and the punctuation . , ; : ( ) [ ] { } and quotes; a hyphen inside a
+# word, or a plus written onto one with no digit after it ("CIBIC+"), is part
+# of it), and the words of the lists relation_words and number_words below,
+# outside the wordings of the vocabularies (a word of the first list after "or"
+# is read with it, "or more"; "less" with no "than" after it and no "or" before
+# it is "minus"). The text is read after its compatibility fold (a superscript
+# digit is a digit), the stroke of a negated relation sign kept as "!". So "4
+# or more" is neither "more than 4" nor "4 more than at baseline", and a form
+# of a sign, a bound or a relation the rules do not read still makes the texts
+# differ.
+#
+# The limit: the rules read a set, a method, a dose level or a negation only by
+# the words of the vocabularies below, and a relation, a sign or a number in
+# words only by the two lists. A word they do not name (the terms of a model,
+# say, a method this version does not list, a misspelt one, "excluded" or
+# "unstratified", "than", "percent", a unit in words) is not read, so two
+# footnotes that differ only by such words are accepted. A number said again is
+# read once, where it first stands, so a bound, a sign or a mark around it where
+# it stands again is not read ("Weeks 2 and 4: more than 2 and 4 points" against
+# "Weeks 2 and 4: 2 and more than 4 points" is accepted; to read every number
+# where it stands would take an accepted footnote of the pilot; BACKLOG
+# i43.read-once). A comma before three digits after a first group of one to
+# three digits, the first not 0, joins groups of three, so "1,500" written with
+# a decimal comma is 1500. A count is read with "=", ":" or a blank between its
+# letter and its digits: "N86" and "N (86)" are no count. Facts are read, not
+# the roles they stand in: two sets, methods or arms named in exchanged roles,
+# and a negation or a qualifier of a set that moves to another set or another
+# word, are the same facts. Brackets are punctuation, not the open or closed end
+# of an interval; a marker the rules do not read (a letter before the text) is
+# no marker; "MITT" in capitals names no set (ADR-032, decision 1; PLAN.md
+# section 4.8).
+#
+# Adding an entry, a unit or a wording is a new version of this catalogue, with
+# a record in standard/BACKLOG.yaml and an ADR (ADR-020, decision 4).
+accepted: 1
+
+# The kinds of part of an output a text belongs to.
+kinds: [title, column, population, footnote]
+
+entries:
+  - id: arm_code_vs_name
+    kinds: [column]
+    statement: >-
+      The two labels name the same arm, one by its code and one by its name:
+      with every arm code replaced by the name of its arm, as the arm map of
+      the study gives them, the labels are equal.
+    sources:
+      - "SDTMIG v3.4, DM: ARMCD (planned arm code) and ARM (description of planned arm) name one arm"
+      - "FDA Standard Safety Tables and Figures Integrated Guide 2.0: the shells put the arm name and N in each column header"
+  - id: same_dose_and_n
+    kinds: [column]
+    statement: >-
+      The two labels state the same doses and the same N and are equal once
+      every dose is written as a number, a blank and its unit, and every count
+      as (N=number).
+    sources:
+      - "FDA Standard Safety Tables and Figures Integrated Guide 2.0: the shells put the arm name and N in each column header"
+      - "ICH E3, section 14: the tables of the report"
+  - id: case_and_punctuation
+    kinds: [title, column]
+    statement: >-
+      The two titles, or the two column labels, are equal without case,
+      blanks and punctuation that carries no value (. , ; : ! ? ' " ( ) [ ] {
+      } - _ / and the backslash). A number is compared as it is written, with
+      the marks inside it and the relation and the sign before it, and a mark
+      that carries a value (+ % < > = & * #) is kept.
+    sources:
+      - "ICH E3, section 14: the tables of the report"
+  - id: same_analysis_set
+    kinds: [population]
+    statement: >-
+      Each of the two texts names exactly one analysis set of the vocabulary
+      below, the same one, and no number.
+    sources:
+      - "ICH E3, section 11.1: data sets analysed"
+      - "ICH E9, section 5.2: analysis sets"
+  - id: footnote_reworded
+    kinds: [footnote]
+    statement: >-
+      The two footnotes have the same marker, hold the same numbers (in the
+      order each first stands, with the relation and the sign before each, the
+      marker apart), the same doses and the same counts, name the same
+      analysis sets, methods and dose levels of the vocabularies below and the
+      same qualifiers of a set wherever they stand, hold as many negations
+      outside those wordings and the same numbers, marks and words of a
+      relation or a number in one sequence in the same order, and hold at
+      least one number, dose, set, method or dose level.
+    sources:
+      - "ICH E3, section 14: the tables of the report"
+
+# The units a dose is written with in a column label. Longer units are read
+# first; case is not held.
+units: [mg/kg, mg/m2, mg/mL, mg/day, mcg/kg, mcg, mg, ug, kg, g, mL, L, IU]
+
+# The analysis sets. A text names a set by one of its names alone on a
+# population line (the words of `set_words` taken away), by a name wherever it
+# stands in a footnote, and by an abbreviation anywhere (as written or in lower
+# case). A word joined to an abbreviation by a hyphen ("m-ITT") or written onto
+# it in lower case ("mITT"), or the name of another set after an abbreviation,
+# makes another set, which no term names. On a population line a qualifier
+# before or after a name or an abbreviation does too; in a footnote the
+# qualifiers it holds, wherever they stand, are a fact of its sets ("subjects
+# evaluable for safety" is not the safety population). Hyphens are read as
+# blanks; case is not held for names.
+analysis_sets:
+  set_words: [population, analysis set, set, subjects, patients, participants]
+  qualifiers: [modified, evaluable, extended, restricted, primary, secondary]
+  terms:
+    safety:
+      names: [safety]
+      abbreviations: [SAF]
+      source: "ADaMIG v1.3, section 3.2.4: SAFFL, Safety Population Flag"
+    intent_to_treat:
+      names: [intent to treat, intention to treat]
+      abbreviations: [ITT]
+      source: "ADaMIG v1.3, section 3.2.4: ITTFL, Intent-To-Treat Population Flag"
+    full_analysis:
+      names: [full analysis]
+      abbreviations: [FAS]
+      source: "ICH E9, section 5.2.1; ADaMIG v1.3, section 3.2.4: FASFL, Full Analysis Set Population Flag"
+    per_protocol:
+      names: [per protocol]
+      abbreviations: [PPS]
+      source: "ICH E9, section 5.2.2; ADaMIG v1.3, section 3.2.4: PPROTFL, Per-Protocol Population Flag"
+    completers:
+      names: [completers, completer]
+      abbreviations: []
+      source: "ADaMIG v1.3, section 3.2.4: COMPLFL, Completers Population Flag"
+    randomized:
+      names: [randomized, randomised, all randomized, all randomised]
+      abbreviations: []
+      source: "ADaMIG v1.3, section 3.2.4: RANDFL, Randomized Population Flag"
+    enrolled:
+      names: [enrolled, all enrolled]
+      abbreviations: []
+      source: "ADaMIG v1.3, section 3.2.4: ENRLFL, Enrolled Population Flag"
+    efficacy:
+      names: [efficacy]
+      abbreviations: []
+      source: "CDISCPILOT01, the Define-XML of the ADaM data: ADSL.EFFFL, Efficacy Population Flag"
+    treated:
+      names: [treated, all treated]
+      abbreviations: []
+      source: "ICH E3, section 11.1: data sets analysed (the subjects who received treatment)"
+
+# The methods, and the words that say how a method is used (a variable taken
+# as continuous or as categorical, comparisons in pairs, p-values adjusted for
+# multiplicity or not). A text names a term by one of its wordings. Hyphens are
+# read as blanks, case is not held and a possessive is read without its "'s"
+# ("Dunnett's test" names dunnett), and diacritics are dropped ("Scheffe" with
+# its accent is Scheffe); a wording that stands inside a longer one
+# is not read again, so "not adjusted for multiplicity" is never read as
+# "adjusted for multiplicity", and two wordings that only overlap are both
+# read.
+methods:
+  ancova:
+    wordings: [ANCOVA, analysis of covariance]
+    source: "standard/methods: model.ancova.lsmeans, model.ancova.pairwise, model.ancova.dose_response"
+  anova:
+    wordings: [ANOVA, analysis of variance]
+    source: "standard/methods: test.anova.oneway"
+  mmrm:
+    wordings: [MMRM, mixed model for repeated measures, mixed effects model for repeated measures,
+               mixed model repeated measures]
+    source: "standard/methods: model.mmrm.lsmeans, model.mmrm.pairwise"
+  cmh:
+    wordings: [CMH, Cochran Mantel Haenszel, Mantel Haenszel]
+    source: "standard/methods: test.cmh; SAS/STAT, the FREQ procedure, Cochran-Mantel-Haenszel statistics (the Mantel-Haenszel test of 2 x 2 x K tables)"
+  cmh_row_mean_scores:
+    wordings: [row mean scores, row mean score]
+    source: "standard/methods: test.cmh, option statistic; SAS/STAT, the FREQ procedure, Cochran-Mantel-Haenszel statistics"
+  cmh_general_association:
+    wordings: [general association]
+    source: "standard/methods: test.cmh, option statistic; SAS/STAT, the FREQ procedure, Cochran-Mantel-Haenszel statistics"
+  cmh_correlation:
+    wordings: [nonzero correlation, non zero correlation]
+    source: "SAS/STAT, the FREQ procedure, Cochran-Mantel-Haenszel statistics (the registry has no such option)"
+  chi_square:
+    wordings: [chi square, chi squared, Pearson chi square, Pearson chi squared]
+    source: "standard/methods: test.chisq"
+  mantel_haenszel_chi_square:
+    wordings: [Mantel Haenszel chi square, Mantel Haenszel chi squared]
+    source: "SAS/STAT, the FREQ procedure, CHISQ option: the Mantel-Haenszel chi-square, a test of linear association (the registry has no such option)"
+  fisher_exact:
+    wordings: [Fisher exact, Fishers exact]
+    source: "standard/methods: test.fisher.exact"
+  ls_means:
+    wordings: [LS means, LS mean, least squares means, least squares mean, LSMeans]
+    source: "standard/methods: model.ancova.lsmeans, model.mmrm.lsmeans"
+  kenward_roger:
+    wordings: [Kenward Roger]
+    source: "standard/methods: model.mmrm.lsmeans, option df"
+  satterthwaite:
+    wordings: [Satterthwaite]
+    source: "standard/methods: model.mmrm.lsmeans, option df"
+  locf:
+    wordings: [LOCF, last observation carried forward]
+    source: "CDISCPILOT01, the statistical analysis plan: the imputation of the efficacy tables"
+  pairwise:
+    wordings: [pairwise, pairwise comparison, pairwise comparisons]
+    source: "standard/methods: model.ancova.pairwise, model.mmrm.pairwise"
+  continuous_variable:
+    wordings: [continuous variable, as continuous]
+    source: "standard/methods: model.ancova.dose_response (the dose as a continuous variable)"
+  categorical_variable:
+    wordings: [categorical variable, as categorical]
+    source: "standard/methods: model.ancova.pairwise (the treatment as a categorical variable)"
+  multiplicity_unadjusted:
+    wordings: [not adjusted for multiplicity, not adjusted for multiple comparisons,
+               without adjustment for multiplicity, without adjustment for multiple comparisons,
+               unadjusted for multiplicity, no adjustment for multiplicity,
+               no adjustment for multiple comparisons]
+    source: "ICH E9, section 5.6: adjustment for multiplicity; CDISCPILOT01, the statistical analysis plan"
+  multiplicity_adjusted:
+    wordings: [adjusted for multiplicity, adjusted for multiple comparisons,
+               adjustment for multiplicity, adjustment for multiple comparisons]
+    source: "ICH E9, section 5.6: adjustment for multiplicity"
+  # Methods the registry has no entry for, listed so that a footnote that names one
+  # is read (review of issue #43, F4): a footnote naming another of them differs.
+  t_test:
+    wordings: [t test, Student t test, Students t test, two sample t test]
+    source: "SAS/STAT, the TTEST procedure"
+  welch_t_test:
+    wordings: [Welch t test, Welch test]
+    source: "SAS/STAT, the TTEST procedure: the Satterthwaite test for unequal variances (Welch)"
+  wilcoxon_rank_sum:
+    wordings: [Wilcoxon rank sum, Wilcoxon test, Mann Whitney, Mann Whitney U]
+    source: "SAS/STAT, the NPAR1WAY procedure: Wilcoxon scores"
+  wilcoxon_signed_rank:
+    wordings: [Wilcoxon signed rank, signed rank]
+    source: "SAS, the UNIVARIATE procedure: tests for location"
+  kruskal_wallis:
+    wordings: [Kruskal Wallis]
+    source: "SAS/STAT, the NPAR1WAY procedure: Wilcoxon scores, more than two samples"
+  hodges_lehmann:
+    wordings: [Hodges Lehmann]
+    source: "SAS/STAT, the NPAR1WAY procedure: the Hodges-Lehmann estimate"
+  log_rank:
+    wordings: [log rank, logrank]
+    source: "SAS/STAT, the LIFETEST procedure"
+  kaplan_meier:
+    wordings: [Kaplan Meier, product limit]
+    source: "SAS/STAT, the LIFETEST procedure"
+  cox:
+    wordings: [Cox, Cox regression, Cox proportional hazards, proportional hazards]
+    source: "SAS/STAT, the PHREG procedure"
+  logistic:
+    wordings: [logistic, logistic regression]
+    source: "SAS/STAT, the LOGISTIC procedure"
+  likelihood_ratio:
+    wordings: [likelihood ratio]
+    source: "SAS/STAT, the LOGISTIC procedure: likelihood ratio tests"
+  poisson:
+    wordings: [Poisson, Poisson regression]
+    source: "SAS/STAT, the GENMOD procedure"
+  negative_binomial:
+    wordings: [negative binomial]
+    source: "SAS/STAT, the GENMOD procedure"
+  linear_regression:
+    wordings: [linear regression]
+    source: "SAS/STAT, the REG procedure"
+  gee:
+    wordings: [GEE, generalized estimating equations, generalised estimating equations]
+    source: "SAS/STAT, the GENMOD procedure: the REPEATED statement"
+  mcnemar:
+    wordings: [McNemar]
+    source: "SAS/STAT, the FREQ procedure: McNemar's test"
+  breslow_day:
+    wordings: [Breslow Day]
+    source: "SAS/STAT, the FREQ procedure: the Breslow-Day test"
+  cochran_armitage:
+    wordings: [Cochran Armitage]
+    source: "SAS/STAT, the FREQ procedure: the Cochran-Armitage trend test"
+  jonckheere_terpstra:
+    wordings: [Jonckheere Terpstra]
+    source: "SAS/STAT, the FREQ procedure: the Jonckheere-Terpstra test"
+  clopper_pearson:
+    wordings: [Clopper Pearson, exact binomial]
+    source: "SAS/STAT, the FREQ procedure: binomial proportions"
+  wilson:
+    wordings: [Wilson score, Wilson]
+    source: "SAS/STAT, the FREQ procedure: binomial proportions"
+  newcombe:
+    wordings: [Newcombe]
+    source: "SAS/STAT, the FREQ procedure: risk differences"
+  multiple_imputation:
+    wordings: [multiple imputation]
+    source: "SAS/STAT, the MI procedure"
+  bocf:
+    wordings: [BOCF, baseline observation carried forward]
+    source: "EMA, Guideline on missing data in confirmatory clinical trials (EMA/CPMP/EWP/1776/99 Rev. 1)"
+  observed_cases:
+    wordings: [observed cases]
+    source: "EMA, Guideline on missing data in confirmatory clinical trials (EMA/CPMP/EWP/1776/99 Rev. 1)"
+  dunnett:
+    wordings: [Dunnett]
+    source: "SAS/STAT, the GLM procedure: the LSMEANS statement, ADJUST=DUNNETT"
+  tukey:
+    wordings: [Tukey, Tukey Kramer]
+    source: "SAS/STAT, the GLM procedure: the LSMEANS statement, ADJUST=TUKEY"
+  scheffe:
+    wordings: [Scheffe]
+    source: "SAS/STAT, the GLM procedure: the LSMEANS statement, ADJUST=SCHEFFE"
+  bonferroni:
+    wordings: [Bonferroni]
+    source: "SAS/STAT, the MULTTEST procedure"
+  sidak:
+    wordings: [Sidak]
+    source: "SAS/STAT, the MULTTEST procedure"
+  holm:
+    wordings: [Holm]
+    source: "SAS/STAT, the MULTTEST procedure: stepdown Bonferroni"
+  hochberg:
+    wordings: [Hochberg]
+    source: "SAS/STAT, the MULTTEST procedure"
+  hommel:
+    wordings: [Hommel]
+    source: "SAS/STAT, the MULTTEST procedure"
+  benjamini_hochberg:
+    wordings: [Benjamini Hochberg, false discovery rate]
+    source: "SAS/STAT, the MULTTEST procedure: FDR"
+
+# The dose levels a footnote may name an arm by. With an arm map the names of the
+# arms, and an arm's code as its name, are read too. Hyphens are read as blanks and
+# case is not held; levels joined by "and" or "or" before the word their wordings
+# share are each read ("the high and low doses").
+dose_levels:
+  placebo:
+    wordings: [placebo]
+    source: "ICH E10, section 2.1: placebo concurrent control"
+  low_dose:
+    wordings: [low dose]
+    source: "CDISCPILOT01, DM.ARM: Xanomeline Low Dose; ICH E4: dose-response"
+  medium_dose:
+    wordings: [medium dose, middle dose, mid dose]
+    source: "ICH E4: dose-response"
+  high_dose:
+    wordings: [high dose]
+    source: "CDISCPILOT01, DM.ARM: Xanomeline High Dose; ICH E4: dose-response"
+
+# The words that turn a statement round. How many of them a footnote or a
+# population line holds outside the wordings above is a fact of it; "n't" and
+# "cannot" are read as "not".
+negations: [not, "no", non, none, without, excluding, except, never, neither, nor]
+
+# The words of a relation or a sign, and the words of a number. Wherever they
+# stand outside the wordings above, they are compared as they stand, in one
+# sequence with the numbers and the marks of the text, in their order ("4 or
+# more" is not "more than 4"); "less" with no "than" after it and no "or" before
+# it is read as "minus" (a difference). A relation, a sign or a number in a word
+# these lists lack is not read (the limit).
+relation_words: [less, greater, more, fewer, least, most, below, above, under, over,
+                 exceed, exceeds, exceeding, exceeded, higher, lower, smaller, larger,
+                 maximum, minimum, minus, plus, equal, equals, up, beyond, within,
+                 inclusive, exclusive, increase, increased, decrease, decreased,
+                 improvement, improved, worsening, worsened, negative, positive]
+number_words: [zero, one, two, three, four, five, six, seven, eight, nine, ten, eleven,
+               twelve, thirteen, fourteen, fifteen, sixteen, seventeen, eighteen,
+               nineteen, twenty, thirty, forty, fifty, sixty, seventy, eighty, ninety,
+               hundred, thousand, half, twice, once, first, second, third, last]

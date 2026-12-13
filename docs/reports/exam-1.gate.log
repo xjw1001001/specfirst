@@ -1,7 +1,7 @@
-gate exam-1 at commit 3fc061047313fcdbcd0e075fd61c9db408ba20ed (clean)
+gate exam-1 at commit e868083a6ee803e87e6ad0bfae0730d5df7d6409 (clean)
 
 == [1/11] environment: specfirst doctor
-python     3.12.3  (/tmp/specfirst-clean-ZFVkaP/env/venv-specfirst-499186761/bin/python)
+python     3.12.3  (/tmp/specfirst-clean-vnsqV5/env/venv-specfirst-1915480712/bin/python)
 python lock: 24 packages pinned, 0 differ
 R          R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
 R lock: 99 packages pinned, 0 differ
@@ -13,17 +13,17 @@ note: system package ca-certificates: installed 20261130ubuntu0.24.04.1, lock ha
 note: system package git: installed 1:2.43.0-1ubuntu7.5, lock has 1:2.43.0-1ubuntu7.4
 note: system package libssl-dev: installed 3.0.13-0ubuntu3.18, lock has 3.0.13-0ubuntu3.16
 lock script: env/lock.sh writes 4 lock files, 0 problems
-resources  972.5 GB free on the build path; 972.5 GB free on the temporary folder; 441.5 GB free on the host drive C: of the WSL disk (assumed); 14.1 GB of memory available
-resources  heavy lock slot 0 /run/lock/specfirst-heavy.lock (processors 0-3): held by pid 1273826: catalog4b-make-test in specfirst-catalog4, since 2026-12-12T12:02:48Z
-resources  heavy lock slot 1 /run/lock/specfirst-heavy.1.lock (processors 4-7): held by the caller
-resources  heavy lock slot 2 /run/lock/specfirst-heavy.2.lock (processors 8-11): held by pid 1199011: exam-make-test-3fc0610 in specfirst-exam, since 2026-12-12T11:31:19Z
-resources  heavy lock slot 3 /run/lock/specfirst-heavy.3.lock (processors 12-15): held by pid 1295277: clean-clone read-1e in specfirst-rounds, since 2026-12-12T12:16:53Z
+resources  973.6 GB free on the build path; 973.6 GB free on the temporary folder; 432.7 GB free on the host drive C: of the WSL disk (assumed); 14.1 GB of memory available
+resources  heavy lock slot 0 /run/lock/specfirst-heavy.lock (processors 0-3): held by pid 434863: real4-maketest2 in specfirst-real4, since 2026-12-13T15:11:45Z
+resources  heavy lock slot 1 /run/lock/specfirst-heavy.1.lock (processors 4-7): held by pid 401962: clean-clone read-1e in specfirst-exam, since 2026-12-13T15:28:03Z
+resources  heavy lock slot 2 /run/lock/specfirst-heavy.2.lock (processors 8-11): held by pid 436039: clean-clone exam-1 in specfirst-gen, since 2026-12-13T15:26:23Z
+resources  heavy lock slot 3 /run/lock/specfirst-heavy.3.lock (processors 12-15): held by the caller
 resources  CORE lock /run/lock/specfirst-core.lock: free
 doctor: ok
--- PASS environment (0.6 s)
+-- PASS environment (0.7 s)
 
 == [2/11] pins: specfirst fetch --verify
-cache: /tmp/specfirst-clean-ZFVkaP/env/cache
+cache: /tmp/specfirst-clean-vnsqV5/env/cache
 ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
 ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
 ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
@@ -40,61 +40,71 @@ ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjans
 ok   pharmaversesdtm present  0357d9c44f22d2665db2c746fc7aa13b01be736b  (pharmaverse/pharmaversesdtm)
 ok   pharmaverseadam present  c7d3881173b01504286cf6784622420401ddaa41  (pharmaverse/pharmaverseadam)
 ok   admiral         present  3d82115b59ffc8ed1b1e15a39f0a96021ec85f4a  (pharmaverse/admiral)
+ok   phmpt-p201      present  44 member(s) as pinned  (https://mdata0612.s3.us-east-2.amazonaws.com/mdocs/multiple/)
 ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
 ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
 ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
 fetch: every pin verified
--- PASS pins (1.4 s)
+-- PASS pins (1.5 s)
 
 == [3/11] lint: ruff check .
 All checks passed!
 -- PASS lint (0.1 s)
 
 == [4/11] unit tests: pytest -m "not evidence" -q
-........................................................................ [  2%]
-........................................................................ [  4%]
+........................................................................ [  1%]
+........................................................................ [  3%]
+........................................................................ [  5%]
 ........................................................................ [  7%]
 ........................................................................ [  9%]
 ........................................................................ [ 11%]
-........................................................................ [ 14%]
-........................................................................ [ 16%]
+........................................................................ [ 13%]
+........................................................................ [ 15%]
+........................................................................ [ 17%]
 ........................................................................ [ 19%]
 ........................................................................ [ 21%]
 ........................................................................ [ 23%]
-........................................................................ [ 26%]
-........................................................................ [ 28%]
-........................................................................ [ 30%]
+........................................................................ [ 25%]
+........................................................................ [ 27%]
+........................................................................ [ 29%]
+........................................................................ [ 31%]
 ........................................................................ [ 33%]
 ........................................................................ [ 35%]
-........................................................................ [ 38%]
-........................................................................ [ 40%]
-........................................................................ [ 42%]
+........................................................................ [ 37%]
+........................................................................ [ 39%]
+........................................................................ [ 41%]
+........................................................................ [ 43%]
 ........................................................................ [ 45%]
 ........................................................................ [ 47%]
-........................................................................ [ 50%]
-........................................................................ [ 52%]
-........................................................................ [ 54%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
 ........................................................................ [ 57%]
 ........................................................................ [ 59%]
-........................................................................ [ 61%]
+........................................................................ [ 60%]
+........................................................................ [ 62%]
 ........................................................................ [ 64%]
 ........................................................................ [ 66%]
-........................................................................ [ 69%]
-........................................................................ [ 71%]
-........................................................................ [ 73%]
+........................................................................ [ 68%]
+........................................................................ [ 70%]
+........................................................................ [ 72%]
+........................................................................ [ 74%]
 ........................................................................ [ 76%]
 ........................................................................ [ 78%]
 ........................................................................ [ 80%]
-........................................................................ [ 83%]
-........................................................................ [ 85%]
+........................................................................ [ 82%]
+........................................................................ [ 84%]
+........................................................................ [ 86%]
 ........................................................................ [ 88%]
 ........................................................................ [ 90%]
 ........................................................................ [ 92%]
-........................................................................ [ 95%]
-........................................................................ [ 97%]
-........................................................................ [100%]
-3024 passed, 96 deselected in 1746.29s (0:29:06)
--- PASS unit tests (1747.8 s)
+........................................................................ [ 94%]
+........................................................................ [ 96%]
+........................................................................ [ 98%]
+.............................................................            [100%]
+3661 passed, 109 deselected in 2652.20s (0:44:12)
+-- PASS unit tests (2654.8 s)
 
 == [5/11] provenance: specfirst run provenance: the notes of every catalog version against standard/provenance/
 catalog@1: 479 items, 479 new, 0 removed; items with evidence that is public 478, train 0, held out 1
@@ -112,7 +122,7 @@ to prune (items of catalog@1 to catalog@3, whose provenance was reconstructed, w
   catalog@3: pop.efficacy.rule a46c0db46b0c (line 21): a new item whose only evidence is held out (a dev, test or sealed kit, or a study of tier B or C); plant the pattern in a train kit and cite it: "`post_baseline_records_of_scales`: "subjects with at least o"
   catalog@3: trt.end.source 04d7083c79e3 (line 24): a new item whose only evidence is held out (a dev, test or sealed kit, or a study of tier B or C); plant the pattern in a train kit and cite it: "`last_ex_record_end_else_disposition`: "the date of final do"
 provenance: ok
--- PASS provenance (1.1 s)
+-- PASS provenance (1.6 s)
 
 == [6/11] provenance plants: the example of issue #37 and one plant per rule, on a draft after the last version
 the example of issue #37 on a draft after the last catalog version; D2 = kit 6 of the gate seed (dev, by its seed_sha256 124c3664ec13...), T7 = kit 4 (train)
@@ -136,7 +146,7 @@ the example of issue #37 on a draft after the last catalog version; D2 = kit 6 o
   catalog@6 drops bullet B (held-out only) without a word: passes
   planted, bullet A carried with other evidence: refused (catalog@5: tfl.ae.socpt.threshold b46c2105fd07 (line 44): carried from catalog@4, it lost evidence: entry: tfl.ae.socpt.threshold)
   planted, a record deleted: refused (catalog@5: tfl.ae.socpt.threshold b46c2105fd07 (line 44): no record of evidence: ""At least 5%" includes 5. "More than 5%" does not, and match")
--- PASS provenance plants (29.9 s)
+-- PASS provenance plants (44.0 s)
 
 == [7/11] seen list: specfirst gen seen; kit 6 of a throwaway seed marked seen in a scratch list
 seen list kits/seen.yaml: 0 rows, 0 kits
@@ -148,7 +158,7 @@ seen list: ok
 marked seen: kit 6 of a throwaway seed for tfl-ae-summary: the list holds split dev and 6aee855d8248...; beside the seed file: number 6, ID pgxthrowaway
   the list names neither the kit's ID nor its seed: yes
   planted, the same kit and unit again: refused (the kit is already seen for tfl-ae-summary)
--- PASS seen list (0.2 s)
+-- PASS seen list (0.3 s)
 
 == [8/11] seen column: kit 6 scored (arm C) with the committed and the scratch list
 kit 6 of the gate seed: sfphbktr, dev, seed_sha256 124c3664ec13...
@@ -164,14 +174,14 @@ score of kit 6 (arm C) with the scratch list, kit 6 seen for tfl-ae-summary:
       mod-populations                     4  4 of 4      4 of 4      4 of 4      4 of 4      0 of 1
       mod-treatment                       6  6 of 6      6 of 6      6 of 6      6 of 6      0 of 1
       tfl-ae-summary                      7  7 of 7      7 of 7      7 of 7      7 of 7      1 of 1
--- PASS seen column (18.1 s)
+-- PASS seen column (30.6 s)
 
 == [9/11] scratch removed: the copies, the kit and the seed file of the gate
-removed /tmp/specfirst-exam1-0hh_jryl
+removed /tmp/specfirst-exam1-u_989907
 -- PASS scratch removed (0.0 s)
 
 == [10/11] cache untouched: specfirst fetch --verify
-cache: /tmp/specfirst-clean-ZFVkaP/env/cache
+cache: /tmp/specfirst-clean-vnsqV5/env/cache
 ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
 ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
 ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
@@ -188,25 +198,26 @@ ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjans
 ok   pharmaversesdtm present  0357d9c44f22d2665db2c746fc7aa13b01be736b  (pharmaverse/pharmaversesdtm)
 ok   pharmaverseadam present  c7d3881173b01504286cf6784622420401ddaa41  (pharmaverse/pharmaverseadam)
 ok   admiral         present  3d82115b59ffc8ed1b1e15a39f0a96021ec85f4a  (pharmaverse/admiral)
+ok   phmpt-p201      present  44 member(s) as pinned  (https://mdata0612.s3.us-east-2.amazonaws.com/mdocs/multiple/)
 ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
 ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
 ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
 fetch: every pin verified
--- PASS cache untouched (0.2 s)
+-- PASS cache untouched (0.5 s)
 
 == [11/11] ASCII: python -m specfirst.asciicheck
-ASCII check: 1793 files checked, 0 with non-ASCII bytes
--- PASS ASCII (0.0 s)
+ASCII check: 1973 files checked, 0 with non-ASCII bytes
+-- PASS ASCII (0.1 s)
 
-PASS  environment          0.6 s
-PASS  pins                 1.4 s
+PASS  environment          0.7 s
+PASS  pins                 1.5 s
 PASS  lint                 0.1 s
-PASS  unit tests        1747.8 s
-PASS  provenance           1.1 s
-PASS  provenance plants     29.9 s
-PASS  seen list            0.2 s
-PASS  seen column         18.1 s
+PASS  unit tests        2654.8 s
+PASS  provenance           1.6 s
+PASS  provenance plants     44.0 s
+PASS  seen list            0.3 s
+PASS  seen column         30.6 s
 PASS  scratch removed      0.0 s
-PASS  cache untouched      0.2 s
-PASS  ASCII                0.0 s
+PASS  cache untouched      0.5 s
+PASS  ASCII                0.1 s
 GATE exam-1: PASS

@@ -476,7 +476,7 @@ def classify(reply: Reply) -> tuple[str, object]:
     the error's type and the stop reason; never by the words of a message."""
     try:
         body: object = json.loads(reply.text)
-    except ValueError:
+    except (ValueError, RecursionError):
         body = reply.text
     if reply.status == 200:
         if not isinstance(body, dict) or body.get("type") != "message":
@@ -730,9 +730,11 @@ def answer(task: tasks.Task, catalog: Catalog, cache: Cache, mode: str,
     assert last.response is not None
     try:
         reply = json.loads(reply_text(last.response))
-    except ValueError as error:
+    except (ValueError, RecursionError) as error:
+        why = (f"is not JSON: {error}" if isinstance(error, ValueError) else
+               "is nested deeper than the JSON decoder goes")  # K28
         return called, None, _failure(
-            "invalid_output", status=200, error=f"the text of the answer is not JSON: {error}",
+            "invalid_output", status=200, error=f"the text of the answer {why}",
             stop_reason=last.response.get("stop_reason"), attempts=last.attempts), block
     read = answers.read_reply(reply, catalog, docs)
     if read.problems or not read.records:
@@ -780,6 +782,9 @@ def replayed_files(response: dict, catalog: Catalog, docs: Iterable[str]) -> dic
         reply = json.loads(reply_text(response))
     except ValueError as error:
         raise ApiError(f"the text of the cached answer is not JSON: {error}") from None
+    except RecursionError:  # review of read-3a, fourth pass, K28
+        raise ApiError("the text of the cached answer is nested deeper than the JSON decoder "
+                       "goes") from None
     return out_files(answers.read_reply(reply, catalog, docs))
 
 

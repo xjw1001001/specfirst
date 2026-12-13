@@ -13,6 +13,7 @@ import json
 import shutil
 import sys
 from pathlib import Path
+from unittest import mock
 
 import pytest
 import yaml
@@ -667,8 +668,13 @@ def test_a_wrong_value_that_the_store_states_is_no_canary(root, kit_dir, made, c
     written = [{"id": key[0], "unit": key[1], "value": value, "status": "stated",
                 "class": "document_rule", "statement": statement}]
     line = json.dumps(written[0], sort_keys=True)
-    plain = runs.kit_canaries(root, kit_dir, runs.task_texts(made), "R", kit_sha, None)
-    assert plain.find(line), "the case exists: without the reader's records it is a hit"
+    # Judged without the answer forms too, as the gate read-2a judges this case: they hold
+    # what a correct answer writes of every value the catalog offers, this one included
+    # (review of read-3a, tenth pass, K58).
+    with mock.patch.object(canary, "answer_forms", lambda *answers: []):
+        plain = runs.kit_canaries(root, kit_dir, runs.task_texts(made), "R", kit_sha, None)
+    assert plain.find(line), ("the case exists: without the reader's records and without the "
+                              "answer forms it is a hit")
     own = runs.kit_canaries(root, kit_dir, runs.task_texts(made), "R", kit_sha, None,
                             written)
     assert own.find(line) == []

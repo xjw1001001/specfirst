@@ -23,6 +23,12 @@ first commit.
   specifications, two result engines (Python and R), the grids of the
   safety and efficacy tables that are built so far with their cell-level
   trace, and every difference from a reference classified.
+- The whole delivered output compared with the CSR (issues #43 and #39):
+  titles, column labels, the population line and footnotes under the
+  frozen catalogue of accepted text differences (`accepted@1`), every
+  word of a CSR page held to one field of its parsed grid, and a record of
+  each reference by hash with append-only sign-offs by role and a class of
+  its own for a reference made by a method the registry does not hold.
 - The decision catalog, its standard form, the compiler, and the house
   standard `open-default`, in three frozen versions.
 - The method registry with numbered semantics and test vectors, the
@@ -53,7 +59,39 @@ first commit.
   run's whole cost, a CLI run whose decisions name a key not asked or a
   key twice has no score, and a run's JSON lines are split at line feeds
   only; the canary scan decodes a JSON file whole as well as line by line,
-  and (fourth pass, K23) still finds every hit it found before.
+  and (fourth pass, K23) still finds every hit it found before. After the
+  fourth to sixth passes (K28 to K38), a text too deep to decode gives a
+  run no score; no reader of a run stops on a text too deep, a number too
+  long to convert or a line the keep cannot write (the keep refuses the
+  run). A JSON source also gives the canaries of its decoded strings, a
+  canary is found as drawn and in its JSON-escaped forms, and a piece is
+  no canary when the task gives it with its escapes undone, or gives its
+  core, the piece with the JSON quotes and punctuation at its edges taken
+  off, when that core holds no quote that no backslash escapes. A piece
+  whose core holds one (a key with its value, or parts of two strings),
+  a piece cut at a value's opening quote right after a colon, and a
+  piece at or inside a string of at most 80 characters (escapes undone)
+  that no colon follows are compared raw only, as before read-3a. The
+  allow list also holds what a line of out/decisions.jsonl holds of each
+  value the catalog offers for a key the task asks (with its unit, as a
+  line with sorted keys ends), and of its statement as the catalog
+  renders it. So a sentence the task gives is no canary,
+  except in the cases named in standard/BACKLOG.yaml (i40.canary-forms),
+  each a false alarm that fails closed: for example a text that holds,
+  as JSON text, the key of a line of a JSON source and the words the task
+  gives after it, as an honest reader's JSON notes may, or a piece that
+  starts inside an escape. Tested: on the gate's kit, a line of
+  out/decisions.jsonl that json.dumps writes for each alternative of each
+  key the task asks, with gold's status and source, its keys in the
+  schema's order, the value first or its keys sorted, gives no hit; on the sweep of read-3a (values of 23,
+  28, 64 and 80 characters and two object values, at the end of a line,
+  second in a list or alone in a list, bare or quoted in Markdown, YAML
+  or JSON) a leak of a key with its value is found at every offset where
+  main's drawing finds it. Known misses: a piece inside a value longer
+  than 80 characters, or at its opening quote after a comma, an `=` or a
+  backslash, is compared by its core, so such a value whose words the
+  task gives is found only through the piece that holds its key or
+  starts at its opening quote right after the key's colon.
 - Review tools: a standalone recomputation script per analysis, the
   calculation-first review page, the check by result,
   `specfirst rebuild --diff`, and the edit loop (`specfirst edit`).
@@ -88,7 +126,13 @@ first commit.
   freeze and a sealed exam whose code is not that of its freeze tag's
   commit, runs the reader and returns round records, counts only; the
   spread of fresh runs says, for each unit, how many kits of its set are
-  seen.
+  seen, and each line of a round record how many of the kits it counted,
+  never more (ADR-041, the amendment of 2026-12-12). The job refuses a
+  sealed seed while its kits would be written in the test-only stand-in
+  of the held-out phrasing family, and any kit whose manifest marks it
+  test-only, removing the kits written; only the gate's throwaway seed is
+  let through, by a keyword no command line or workflow script reaches
+  (ADR-041, the amendment of 2026-12-13).
 
 ### Decision records
 
@@ -123,6 +167,7 @@ first commit.
 - ADR-029: Version 4 of the standard: a review state, the subjects of ADSL, known ambiguous wording, design features by definition
 - ADR-030: What reads version 4: a build that refuses unreviewed decisions, two scores, one review list, a reader that asks, the stated design of a kit
 - ADR-031: Run record version 2: the hash of a unit, the input set of a run, and leak proofs that do not rely on the reader
+- ADR-032: The whole delivered output is compared; a reference has a record, sign-offs and a cause for another method (issues #43 and #39, items 1, 2 and 4)
 - ADR-033: Which output an output is, the plan as a score, and the parts of an output (read-1b, read-1c)
 - ADR-034: Resource gates in code, a scan of what a push sends, a bounded end of the clean-clone script (issues #49 and #54, review finding N1 of clone-cleanup)
 - ADR-035: Contributions, their checks, and sources behind terms (issues #58 and #55)
@@ -144,6 +189,7 @@ first commit.
 - `catalog@1` and `open-default@1`, 2026-11-17.
 - `catalog@2` and `open-default@2`, 2026-11-21.
 - `catalog@3` and `open-default@3`, 2026-12-05.
+- `accepted@1`, the catalogue of accepted text differences, 2026-12-07.
 
 ### Gates passed
 
@@ -152,7 +198,7 @@ docs/reports/:
 
 - base: `base-0`
 - real: `real-1`, `real-2`, `real-3a`, `real-3`, `real-5a`, `real-5b`,
-  `real-6`, `issue-29`, `issue-31`
+  `real-6`, `issue-29`, `issue-31`, `issue-43`, `issue-39`
 - std: `std-1`, `catalog-2a`, `catalog-2b`, `std-2a`, `std-2b`, `std-2c1`,
   `std-2d`, `std-3`, `catalog-4a`
 - gen: `gen-1a`, `gen-2a`, `gen-2b`, `gen-3a`, `gen-3b`

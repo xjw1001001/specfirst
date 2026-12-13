@@ -56,3 +56,11 @@ houses:
     status: draft
     by: catalog-4 (ADR-029), for catalog@4; frozen only on the owner's answer
     catalog: catalog@4
+# The catalogue of accepted text differences (issue #43, ADR-032, decision 1):
+# standard/accepted@<n>/, frozen by its tree like a catalog.
+accepted:
+  accepted@1:
+    status: frozen
+    date: 2026-12-07
+    by: "ADR-032, decision 1, and the owner's answer of 2026-12-07 (freeze at the merge of issue #43)"
+    tree: fc348fae4a18f16cc3e683d103235fe13dd532cd

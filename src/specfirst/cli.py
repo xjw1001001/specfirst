@@ -73,6 +73,11 @@ def build_parser() -> argparse.ArgumentParser:
                                 "files, or cut it for some outputs")
     p_kit.add_argument("action", choices=("assemble", "lock", "cut"))
     p_kit.add_argument("kit", help="kit ID, for example cdiscpilot01")
+    p_kit.add_argument("--references", action="store_true",
+                       help="lock: re-pin the reference records (the parsed grids of the "
+                            "kit's reference outputs, by hash; issue #39) instead of the files")
+    p_kit.add_argument("--reason", help="lock --references: why the pin moves, one line; it "
+                                        "goes into the kit's change log")
     p_kit.add_argument("--outputs", nargs="+", default=[], metavar="ID",
                        help="cut: the outputs the cut takes; every component of a table or "
                        "none (issue #38)")
@@ -509,10 +514,32 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.outputs and args.action != "cut":
             print(f"kit {args.action}: --outputs is an option of `kit cut` only")
             return 2
+        if (args.references or args.reason is not None) and args.action != "lock":
+            print(f"kit {args.action}: --references and --reason are options of `kit lock` "
+                  "only")
+            return 2
+        if args.reason is not None and not args.references:
+            print("kit lock: --reason goes with --references (why the reference records are "
+                  "re-pinned); `kit lock` alone takes no reason")
+            return 2
         if args.action == "assemble":
             return kit.run_assemble(root, args.kit)
         if args.action == "cut":
             return kit.run_cut(root, args.kit, args.outputs)
+        if args.references:
+            from specfirst.machine import references
+
+            try:
+                moved = references.lock(root, args.kit, args.reason or "")
+            except (references.ReferencesError, kit.KitError) as error:
+                print(f"kit {args.kit}: {error}")
+                return 1
+            for line in moved:
+                print(f"kit {args.kit}: {line}")
+            print(f"kit {args.kit}: reference records rewritten from a parse of the fetch "
+                  f"cache; {len(moved)} changed" + (
+                      "; a changed grid needs a new sign-off" if moved else ""))
+            return 0
         changed = kit.lock(root, args.kit)
         print(f"kit {args.kit}: SHA-256 rewritten from the fetch cache; {len(changed)} changed")
         return 0

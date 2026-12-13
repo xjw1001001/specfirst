@@ -44,13 +44,14 @@ gen-rest, and real4's start at SME-100; they come into the list once
 each track sends its points to the base session. SME-54 to SME-92 come
 from branches not yet on `main` (track/real, track/rounds, track/gen3),
 except SME-54 to SME-56 (track/score, on `main` since `377713d`),
-SME-60 to SME-74 (track/catalog4, on `main` since `a9f80b1`), SME-75
-(track/read, on `main` since `bad3089`), SME-76 to SME-78 (track/pvkit,
-on `main` since `37d4aeb`), SME-79 to SME-84 (track/methods, on `main`
-since `8ee14f0`, a squash of track/methods at `b1f9dc8`) and SME-86 to
-SME-90 (track/phmpt, on `main` with the merge of track/phmpt after
-`7d66c71`): each section says which, and at which commit the point was
-checked.
+SME-57 to SME-59 (track/real, on `main` with the merge of track/real after
+`2327578`), SME-60 to SME-74 (track/catalog4, on `main` since `a9f80b1`),
+SME-75 (track/read, on `main` since `bad3089`), SME-76 to SME-78
+(track/pvkit, on `main` since `37d4aeb`), SME-79 to SME-84 (track/methods,
+on `main` since `8ee14f0`, a squash of track/methods at `b1f9dc8`) and
+SME-86 to SME-90 (track/phmpt, on `main` with the merge of track/phmpt
+after `7d66c71`): each section says which, and at which commit the point
+was checked.
 
 Each point gives the question, where it is decided, the options, the
 recommended option with its public source, the current state, and whether
@@ -643,14 +644,14 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
   E3, sections 11.1 and 14; the method registry's entries and SAS/STAT,
   the FREQ procedure (the CMH statistics); the pilot's Define-XML (EFFFL)
   and statistical analysis plan (LOCF, multiplicity).
-- Current state: follows A in accepted@1 on track/real (not yet on
-  `main`), frozen when it merges; a change is accepted@2. Planned before
-  the freeze, approved on 2026-12-07 through the base session, and not
-  committed at `52548be`: more method terms (among them t-test,
-  Wilcoxon, log-rank, Kaplan-Meier, Cox, Holm), the set "treated", dose
-  levels, negation words, and a sentence of PLAN.md section 4.8 that a
-  word the vocabularies do not name is not read. This point is brought up
-  to date when they are committed.
+- Current state: follows A in accepted@1, frozen (git tree `fc348fae`),
+  on `main` with the merge of track/real after `2327578`; a change is
+  accepted@2. What was planned before the freeze (approved on 2026-12-07
+  through the base session) is in it: 9 analysis sets (A's 8 and
+  "treated"), 53 methods and terms of use (A's 18 among them; also
+  t-test, Wilcoxon, log-rank, Kaplan-Meier, Cox, Holm and others), 4
+  dose levels, 10 negation words, and the sentence of PLAN.md section 4.8
+  that a word the vocabularies do not name is not read.
 - Numbers: no number of any output. On the pilot it decides 16 text
   verdicts: 5 population lines and 10 footnotes accepted, and the one
   footnote that differs by its method (SME-58). An SME should look for
@@ -672,8 +673,8 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
   decimals, so the CSR's numbers are those of row mean scores and its
   footnote says otherwise. Sources: PLAN.md section 4.8
   (`reference_error`); SAS/STAT, PROC FREQ, the CMH statistics.
-- Current state: follows A on track/real (not yet on `main`): one entry
-  in the section `texts`.
+- Current state: follows A on `main` with the merge of track/real after
+  `2327578`: one entry in the section `texts`.
 - Numbers: none changes. One footnote, which binds 3 p-values; they are
   compared as before.
 - Take with the owner's answer 2 of ADR-015 (below, "Answered by the
@@ -697,9 +698,9 @@ The records are in kits/cdiscpilot01/gold/decisions/efficacy.jsonl.
   Sources: the CSR's own footnotes of Tables 14-3.01, 14-3.03, 14-3.05 and
   14-3.11 (CDISC pilot, public); ICH E3, section 11.4.2, for what a table
   states of its method (named by this list, not by ADR-032).
-- Current state: follows A on track/real (not yet on `main`): 3 footnote
-  texts of the event; 7 footnote places on 4 outputs change their
-  wording.
+- Current state: follows A on `main` with the merge of track/real after
+  `2327578`: 3 footnote texts of the event; 7 footnote places on 4
+  outputs change their wording.
 - Numbers: none. An SME should judge whether a delivered table would be
   expected to carry any of the left-out facts in its footnotes.
 
