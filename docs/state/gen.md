@@ -964,6 +964,16 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   std-2c1 and read-3a (a third chain); read-1d's checks are read-1e's.
   Pass 3 waits for the gates (D6, the read-2a bullet of the impact list,
   fixed). Then "ready" to base for a merge slot.
+- The 21 gates on `0715a89` (2026-12-13, 05:04 to 20:25 UTC) all failed:
+  each in `test_gen_scopes.py::test_a_slice_study_keeps_its_sdtm_design_and_truth`
+  (the study names `GENERATOR`, which gen-3b's bump changed; the test now
+  writes it under read-2b.1 and keeps its hashes, 9b591f8, lesson 223),
+  gen-2c also in its check "kits" (the plant of an unused ADaM column did
+  not copy gold/spec, 6dba8fd, lesson 224). Main `65f7022` merged
+  (`9c34807`: refcheck and exam; no gen file; lessons renumbered to 221
+  to 224). The 21 gates run again on clean clones of `9c34807` (scratch
+  `g5/chain.sh`); main's new gates issue-43 and issue-39 are left out
+  with the real-* gates (docs/reports/gen-2c.md).
 
 ### What M1 is
 
