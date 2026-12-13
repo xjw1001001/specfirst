@@ -22,9 +22,11 @@ the task's texts: more canaries than a run has, never fewer). A decision ID is r
 anywhere, so never beside a class or a status. Numbers are integers but `usd` and
 `usd_recorded`. A round holds the kits of one split; in a round of dev, test or sealed
 kits, a line or a ceiling scores none or at least five kits (`few_kits`): never the counts
-of one dev kit. The freeze tag of a sealed round is a label of the form of a git tag that
-is none of the kinds above and holds nothing of the form of a kit ID (`roundfiles.KIT_ID`):
-a committed record is checked with no kit given (lesson 117).
+of one dev kit. A line's `seen` counts no more kits than its `of`, nor `of` more than the
+line's `kits` (`seen_problems`; ADR-041, the amendment of 2026-12-12). The freeze tag of a
+sealed round is a label of the form of a git tag that is none of the kinds above and holds
+nothing of the form of a kit ID (`roundfiles.KIT_ID`): a committed record is checked with
+no kit given (lesson 117).
 
 `committed_problems` holds every round file of the checkout to its name and its schema,
 and the history of git to this: no round file was ever changed, deleted or renamed in a
@@ -299,7 +301,8 @@ def _place_problems(record: dict, names: Labels, catalog_kinds: dict[str, str]) 
     for archetype in ((record.get("kits") or {}).get("by_archetype") or {}):
         if archetype not in names.archetypes:
             found.append("kits/by_archetype: a key is no archetype")
-    return found + split_problems(record) + few_kits(record, names.all())
+    return found + split_problems(record) + few_kits(record, names.all()) + seen_problems(
+        record)
 
 
 def few_kits(record: dict, known: frozenset[str] = frozenset()) -> list[str]:
@@ -321,6 +324,26 @@ def few_kits(record: dict, known: frozenset[str] = frozenset()) -> list[str]:
             found.append(f"{where}/kits: {kits}, in a round of kits outside {TRAIN}: the "
                          f"counts of fewer than {rounds.MIN_SPREAD} kits (ADR-016, "
                          "decision 4)")
+    return found
+
+
+def seen_problems(record: dict) -> list[str]:
+    """Issue #37 (ADR-041, the amendment of 2026-12-12; read-1e's review, P3-N2): a line's
+    `seen` counts kits of the line, `seen` at most `of` and `of` at most the line's
+    `kits`. JSON Schema cannot compare two fields, so the check holds the bound; a value
+    of another type is the schema's to refuse."""
+    found = []
+    for number, line in enumerate(record.get("lines") or []):
+        held = line.get("seen") if isinstance(line, dict) else None
+        if not isinstance(held, dict):
+            continue
+        seen, of, kits = held.get("seen"), held.get("of"), line.get("kits")
+        if type(seen) is int and type(of) is int and seen > of:
+            found.append(f"lines/{number}/seen: {seen} seen of {of}: `seen` is at most `of` "
+                         "(ADR-041, the amendment of 2026-12-12)")
+        if type(of) is int and type(kits) is int and of > kits:
+            found.append(f"lines/{number}/seen: of {of}, above the line's {kits} kits: `of` "
+                         "is at most `kits` (ADR-041, the amendment of 2026-12-12)")
     return found
 
 

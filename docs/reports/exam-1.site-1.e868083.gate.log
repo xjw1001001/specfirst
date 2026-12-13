@@ -1,0 +1,140 @@
+gate site-1 at commit e868083a6ee803e87e6ad0bfae0730d5df7d6409 (clean)
+
+== [1/8] environment: specfirst doctor
+python     3.12.3  (/tmp/specfirst-clean-x0uk8e/env/venv-specfirst-504577567/bin/python)
+python lock: 24 packages pinned, 0 differ
+R          R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
+R lock: 99 packages pinned, 0 differ
+pdftotext  pdftotext version 24.02.0
+git        git version 2.43.0
+CDISC CORE v1.0.0 at f3282a0d870b: 0 differ
+system lock: 32 packages recorded, 3 differ
+note: system package ca-certificates: installed 20261130ubuntu0.24.04.1, lock has 20260816ubuntu0.24.04.2
+note: system package git: installed 1:2.43.0-1ubuntu7.5, lock has 1:2.43.0-1ubuntu7.4
+note: system package libssl-dev: installed 3.0.13-0ubuntu3.18, lock has 3.0.13-0ubuntu3.16
+lock script: env/lock.sh writes 4 lock files, 0 problems
+resources  975.5 GB free on the build path; 975.5 GB free on the temporary folder; 432.7 GB free on the host drive C: of the WSL disk (registry); 14.3 GB of memory available
+resources  heavy lock slot 0 /run/lock/specfirst-heavy.lock (processors 0-3): held by pid 434863: real4-maketest2 in specfirst-real4, since 2026-12-13T15:11:45Z
+resources  heavy lock slot 1 /run/lock/specfirst-heavy.1.lock (processors 4-7): held by the caller
+resources  heavy lock slot 2 /run/lock/specfirst-heavy.2.lock (processors 8-11): held by pid 471093: clean-clone exam-2 in specfirst-gen, since 2026-12-13T16:32:42Z
+resources  heavy lock slot 3 /run/lock/specfirst-heavy.3.lock (processors 12-15): held by pid 473271: clean-clone site-2 in specfirst-exam, since 2026-12-13T16:34:26Z
+resources  CORE lock /run/lock/specfirst-core.lock: free
+doctor: ok
+-- PASS environment (1.1 s)
+
+== [2/8] lint: ruff check .
+All checks passed!
+-- PASS lint (0.1 s)
+
+== [3/8] unit tests: pytest -m "not evidence" -q
+........................................................................ [  1%]
+........................................................................ [  3%]
+........................................................................ [  5%]
+........................................................................ [  7%]
+........................................................................ [  9%]
+........................................................................ [ 11%]
+........................................................................ [ 13%]
+........................................................................ [ 15%]
+........................................................................ [ 17%]
+........................................................................ [ 19%]
+........................................................................ [ 21%]
+........................................................................ [ 23%]
+........................................................................ [ 25%]
+........................................................................ [ 27%]
+........................................................................ [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 33%]
+........................................................................ [ 35%]
+........................................................................ [ 37%]
+........................................................................ [ 39%]
+........................................................................ [ 41%]
+........................................................................ [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
+........................................................................ [ 57%]
+........................................................................ [ 59%]
+........................................................................ [ 60%]
+........................................................................ [ 62%]
+........................................................................ [ 64%]
+........................................................................ [ 66%]
+........................................................................ [ 68%]
+........................................................................ [ 70%]
+........................................................................ [ 72%]
+........................................................................ [ 74%]
+........................................................................ [ 76%]
+........................................................................ [ 78%]
+........................................................................ [ 80%]
+........................................................................ [ 82%]
+........................................................................ [ 84%]
+........................................................................ [ 86%]
+........................................................................ [ 88%]
+........................................................................ [ 90%]
+........................................................................ [ 92%]
+........................................................................ [ 94%]
+........................................................................ [ 96%]
+........................................................................ [ 98%]
+.............................................................            [100%]
+3661 passed, 109 deselected in 2638.74s (0:43:58)
+-- PASS unit tests (2641.1 s)
+
+== [4/8] workflow: python -m specfirst.progressgate workflow: pages.yml; seven planted workflows
+.github/workflows/pages.yml: 0 problems
+  planted: an action pinned by tag: found
+  planted: a deploy job without the variable: found
+  planted: contents: write: found
+  planted: a build job with a condition: found
+  planted: an API step that stops the build: found
+  planted: no push scan of the page: found
+  planted: no stale rule by node: found
+-- PASS workflow (0.1 s)
+
+== [5/8] same bytes, no network: python -m specfirst.progressgate twice: two builds in two processes; a connection under the cut; other API answers; a branch whose standard cannot be read
+  planted: a connection under the cut: refused (socket.gaierror: [Errno -3] Temporary failure in name resolution)
+  first build: exit 0: progress: 9 rows (9 not scored); commit e868083a6ee8; API available; wrote /tmp/specfirst-progress-twice-tm8y0tnv/one/index.html and /tmp/specfirst-progress-twice-tm8y0tnv/one/progress.json
+  second build: exit 0: progress: 9 rows (9 not scored); commit e868083a6ee8; API available; wrote /tmp/specfirst-progress-twice-tm8y0tnv/two/index.html and /tmp/specfirst-progress-twice-tm8y0tnv/two/progress.json
+  third, other API answers build: exit 0: progress: 9 rows (9 not scored); commit e868083a6ee8; API available; wrote /tmp/specfirst-progress-twice-tm8y0tnv/three/index.html and /tmp/specfirst-progress-twice-tm8y0tnv/three/progress.json
+  index.html and progress.json of the two builds: the same bytes
+  planted: other API answers: progress.json differs
+  track/unreadable, a standard that cannot be read: problem 'standard/versions.yaml cannot be read (FileNotFoundError)'; two builds: the same bytes; a folder of the build named: no
+-- PASS same bytes, no network (18.4 s)
+
+== [6/8] round files: python -m specfirst.progressgate rounds: a record of round@0 committed with a README beside it; a sealed one with a kit ID as its freeze tag
+  the content check: specfirst.score.rounds.content_problems (on the checkout) and specfirst.roundfiles.kit_id_problems
+  the dev example of round@0 committed, with a README beside it: exit 0; tfl-ae-summary train 77.5%, state scored on train or dev, records read 1
+  planted: a sealed round with a kit ID as its freeze tag, committed: exit 1: progress: docs/rounds/tfl-ae-summary/round-001.json: the content check refuses it: conditions/freeze (value): a kit ID; conditions/freeze (value): refused, a string of the form of a kit ID; conditions/kit_sets: a sealed round is written by the exam job, its kit sets held by its seeds (ADR-046, decision 8); files written: none
+-- PASS round files (5.0 s)
+
+== [7/8] page: python -m specfirst.progressgate page: scripts off; stale after 26 hours (the script is the pinned one, the label, the rule; node runs it in pages.yml); pushcheck folder; kit IDs; each planted
+  build: exit 0: progress: 9 rows (9 not scored); commit e868083a6ee8; API available; wrote /tmp/specfirst-progress-page-d_qt67oq/site/index.html and /tmp/specfirst-progress-page-d_qt67oq/site/progress.json
+  scripts off: 9 rows, 0 problems
+  planted: rows written by a script: 9 problems (found)
+  planted: a committed template whose script says Fresh when stale: build exit 0
+  the script is the pinned one: 0 problems; planted: 1 found
+    planted: the page's script (SHA-256 c29ac54b1881) is not the one whose rule progress.freshness holds (34f6bd8a0ed5)
+  the label: 0 problems; planted: 1 found
+    planted: data-stale-hours ['2600']: not 26
+  the rule at 0 h, 25 h, 26 h, 26 h 1 s, 27 h, 30 d: 0 problems; planted: 2 found
+    planted: 26 h 1 s after the build: Fresh, 26 h; not Stale, 26 h
+    planted: 27 h after the build: Fresh, 27 h; not Stale, 27 h
+  pushcheck folder: 2 files, 0 findings
+  planted: an e-mail address in the page: 1 findings
+  kit IDs on the page: 0; planted: 1 found
+-- PASS page (6.9 s)
+
+== [8/8] ASCII: python -m specfirst.asciicheck
+ASCII check: 1973 files checked, 0 with non-ASCII bytes
+-- PASS ASCII (0.1 s)
+
+PASS  environment          1.1 s
+PASS  lint                 0.1 s
+PASS  unit tests        2641.1 s
+PASS  workflow             0.1 s
+PASS  same bytes, no network     18.4 s
+PASS  round files          5.0 s
+PASS  page                 6.9 s
+PASS  ASCII                0.1 s
+GATE site-1: PASS

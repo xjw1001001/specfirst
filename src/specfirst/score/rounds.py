@@ -98,7 +98,8 @@ prints them (`rows`).
 
 `seen` (issue #37, ADR-041): of the kits a line scored, how many the checkout's seen list
 (kits/seen.yaml) marks for the unit, as {seen, of} (`specfirst.gen.splits.seen_count`,
-by the kits' `seed_sha256`; never a hash in the record).
+by the kits' `seed_sha256`; never a hash in the record); `seen` at most `of`, `of` at most
+the line's `kits` (the content check, `roundcheck.seen_problems`).
 
 Places named and left empty until the part that fills them is on main: `review`
 (ADR-029, catalog4), `pilot_p2` (the pilot's own reproduction). `content_problems` is
