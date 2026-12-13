@@ -6,7 +6,7 @@ from __future__ import annotations
 import pytest
 import yaml
 
-from specfirst.exam import workflow
+from specfirst.exam import sealgate, workflow
 from specfirst.paths import repo_root
 
 
@@ -55,6 +55,19 @@ def test_neither_exam_kits_nor_a_script_of_the_job_reaches_allow_test_only():
     for script in scripts:
         assert script not in workflow.RUN_SCRIPTS
         assert workflow.test_only_problems(source, (script,)), script
+    # The gate's driver passes the keyword as a constant, never from an input the workflow
+    # could set: an environment variable, its argument, a file (the base session's condition).
+    driver = sealgate.DRIVER
+    assert workflow.test_only_problems(source, (), driver) == []
+    constant = "allow_test_only=True)"
+    assert driver.count(constant) == 1
+    for read in ('os.environ.get("SPECFIRST_ALLOW_TEST_ONLY") == "1"',
+                 'given.get("allow_test_only") is True',
+                 'Path(given["state"], "allow-test-only").exists()',
+                 "**extra"):
+        changed = driver.replace(constant, (read if read.startswith("**") else
+                                            "allow_test_only=" + read) + ")")
+        assert workflow.test_only_problems(source, (), changed), read
     assert workflow.problems(_text(_flow())) == []
 
 

@@ -151,6 +151,11 @@ def _git(folder: Path, *words: str) -> None:
 
 SCORER = "src/specfirst/score/rounds.py"  # a file of the scorer, in no unit's hash
 
+# The refusal of a sealed seed while the held-out family is the test-only stand-in
+# (ADR-041, the amendment of 2026-12-13; until gen-3c).
+TEST_ONLY_REFUSED = ("exam: refused: the sealed kits would be written in the test-only "
+                     "family h0-test")
+
 
 NEW_PART = "yaml.py"  # a module of the top folder: `python -m` imports it first (P11-F1)
 
@@ -417,7 +422,7 @@ def refusals_check(root: Path, out: Out) -> bool:
          f"exam: refused: a sealed round of the freeze {FREEZE} exists (1 record)"),
         ("a sealed seed while its kits would be written in the test-only stand-in "
          "(ADR-041, the amendment of 2026-12-13)", "sealed-1", None, None, FREEZE, "1",
-         "exam: refused: the sealed kits would be written in the test-only family h0-test"),
+         TEST_ONLY_REFUSED),
     )
     good = True
     saved = seeds.load(state)
@@ -439,8 +444,12 @@ def refusals_check(root: Path, out: Out) -> bool:
         splits.write(state, rows or [])
         printed: list[str] = []
         folder = _scratch() / f"refused-{number}"
+        # Each row's own refusal stops the job: the throwaway seed's kits are let through
+        # the test-only stand-in but in the row that plants that refusal (ADR-041, the
+        # amendment of 2026-12-13; gen-3c, with the real family, drops that row).
         code = job.write_kits(root, seed, folder, freeze, printed.append, environ,
-                              round_text, state, repo=repo)
+                              round_text, state, repo=repo,
+                              allow_test_only=expected != TEST_ONLY_REFUSED)
         hit = code == 1 and expected in printed and not folder.exists()
         good = _holds(out, f"{name}; no kit written", [expected] if hit else printed,
                       expected) and good
@@ -476,7 +485,7 @@ if step == "kits":
                               print, None, given["round"], Path(given["state"]),
                               lambda line: masks.write(line + "\n"),
                               Path(given["repo"]) if given.get("repo") else None,
-                              allow_test_only=given.get("allow_test_only") is True)
+                              allow_test_only=True)  # a constant: no input sets it
 elif step == "round":
     folders = job.kit_folders(Path(given["kits"]))
     code = job.run_round(root, given["round"], Path(given["kits"]), Path(given["work"]),
@@ -598,10 +607,11 @@ def _sealed_round(root: Path, out: Out, state: Path, environ: dict[str, str]) ->
     out("  a sealed round:")
     log = ""
     # The throwaway seed's kits are of the test-only stand-in h0-test, as every sealed kit
-    # until gen-3c: the gate lets them through (ADR-041, the amendment of 2026-12-13).
+    # until gen-3c: the gate's driver lets them through with the constant
+    # `allow_test_only=True`, which no input sets (ADR-041, the amendment of 2026-12-13).
     code, text = _step(root, "kits", {"name": "sealed-1", "out": str(kits), "freeze": FREEZE,
                                       "round": "2", "state": str(state), "masks": str(masks),
-                                      "repo": str(repo), "allow_test_only": True}, environ)
+                                      "repo": str(repo)}, environ)
     log += text
     folders = job.kit_folders(kits)
     good = _passes(out, f"exam kits: {len(folders)} sealed kits written, the code that of "
@@ -646,8 +656,7 @@ def _sealed_round(root: Path, out: Out, state: Path, environ: dict[str, str]) ->
         shutil.copyfile(path, target)
     code, text = _step(root, "kits", {"name": "sealed-1", "out": str(_scratch() / "again"),
                                       "freeze": FREEZE, "round": "3", "state": str(state),
-                                      "masks": str(masks), "repo": str(repo),
-                                      "allow_test_only": True}, environ)
+                                      "masks": str(masks), "repo": str(repo)}, environ)
     second = (f"exam: refused: a sealed round of the freeze {FREEZE} exists "
               f"({len(written)} record{'' if len(written) == 1 else 's'})")
     good = _holds(out, "a second sealed exam of the freeze, on the records the job wrote "

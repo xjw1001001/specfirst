@@ -257,7 +257,8 @@ holds them to every rule again, in case the index was written by hand.
   sealed kit draws every paragraph from the held-out family, and until
   gen-3c that is the stand-in `h0-test`, so the job refuses every sealed
   seed until then. The gate exam-2 alone writes its throwaway seed's kits,
-  through a keyword the command line does not have.
+  through a keyword the command line does not have, passed as a constant
+  by the gate's driver (no variable, file or argument sets it).
 
 All refusals but one come before any kit is written. The one after: a kit
 of any split whose manifest says `documents.test_only` is refused once it

@@ -294,22 +294,37 @@ ALLOW_TEST_ONLY = "allow_test_only"  # the keyword of `job.write_kits` the gate 
 _ALLOW_WORDS = (ALLOW_TEST_ONLY, ALLOW_TEST_ONLY.replace("_", "-"))
 
 
-def test_only_problems(command_source: str, scripts: Iterable[str]) -> list[str]:
-    """Where the command line `exam kits` or a script of the job could reach the keyword
-    `allow_test_only` of `job.write_kits` (ADR-041, the amendment of 2026-12-13): the gate
-    exam-2 passes it for its throwaway seed, and nothing else may. A problem is the keyword,
-    or an option of its name, in the command's source; a call of `write_kits` there that
-    spreads keywords (`**`); or a script that names it. The keyword is keyword-only, so no
-    positional argument reaches it."""
+def _write_kits_calls(source: str) -> list[ast.Call]:
+    return [node for node in ast.walk(ast.parse(source)) if isinstance(node, ast.Call)
+            and getattr(node.func, "attr", getattr(node.func, "id", None)) == "write_kits"]
+
+
+def test_only_problems(command_source: str, scripts: Iterable[str],
+                       driver_source: str | None = None) -> list[str]:
+    """Where the command line `exam kits`, a script of the job or an input of the gate's
+    driver could reach the keyword `allow_test_only` of `job.write_kits` (ADR-041, the
+    amendment of 2026-12-13): the gate exam-2 passes it for its throwaway seed, and
+    nothing else may. A problem is the keyword, or an option of its name, in the command's
+    source; a call of `write_kits` there that spreads keywords (`**`); a script that names
+    it; or, in the driver of the gate's steps (`sealgate.DRIVER`), a call that spreads
+    keywords or passes the keyword anything but a constant, so that no environment
+    variable, file or argument the workflow could set reaches it. The keyword is
+    keyword-only, so no positional argument reaches it."""
     found = [f"{COMMAND}: names {word}" for word in _ALLOW_WORDS if word in command_source]
-    for node in ast.walk(ast.parse(command_source)):
-        if isinstance(node, ast.Call) and getattr(node.func, "attr",
-                                                  getattr(node.func, "id", None)) == "write_kits":
-            if any(keyword.arg is None for keyword in node.keywords):
-                found.append(f"{COMMAND}, line {node.lineno}: write_kits is given keywords "
-                             "by **")
+    for node in _write_kits_calls(command_source):
+        if any(keyword.arg is None for keyword in node.keywords):
+            found.append(f"{COMMAND}, line {node.lineno}: write_kits is given keywords by **")
     for index, script in enumerate(scripts, start=1):
         found += [f"script {index}: names {word}" for word in _ALLOW_WORDS if word in script]
+    for node in _write_kits_calls(driver_source or ""):
+        for keyword in node.keywords:
+            if keyword.arg is None:
+                found.append(f"the gate's driver, line {node.lineno}: write_kits is given "
+                             "keywords by **")
+            elif keyword.arg == ALLOW_TEST_ONLY and not isinstance(keyword.value,
+                                                                  ast.Constant):
+                found.append(f"the gate's driver, line {node.lineno}: {ALLOW_TEST_ONLY} is "
+                             "read from an input, not a constant")
     return found
 
 
