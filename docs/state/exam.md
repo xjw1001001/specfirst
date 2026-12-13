@@ -109,10 +109,11 @@ here: gen-rest and gen-docs write gen.md (the base session, 2026-12-09).
   test`. No new review pass (no exam src change since pass 9's
   addendum). The account: docs/reports/exam-1.md, section "The merges of
   main `151a4ac` and `f4086c6`".
-- Next: "ready to merge" to the base session; at its go, fetch again
-  (merge main again if it moved), tell the base session before pushing
-  main, merge track/exam into main as one code merge (b922978 with
-  P3-N2) and push.
+- On main (2026-12-13, at the base session's go): 65f7022 merges
+  track/exam at 0f56e2f into main f4086c6 as one code merge (b922978 with
+  P3-N2), its tree 0f56e2f's; pushed without force, track/exam
+  fast-forwarded to it. CI of 65f7022 green (ci, reader, pages). Issues
+  #37 and #57 stay open for the owner's acts (Status above).
 - No slot is taken by hand: `specfirst gate`, `specfirst build`,
   scripts/clean_clone_gate.sh and `python -m specfirst.resources hold JOB
   -- CMD` take a free one of the four themselves (ADR-034, second
