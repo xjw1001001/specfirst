@@ -585,14 +585,15 @@ def _reference_files(kit_dir: Path, which: str, tables: reference.Tables, design
 
 def _attempt_m1(root: Path, catalog: catalogs.Catalog, house: houses.House, kit_dir: Path,
                 design: dict, vector: scopes.Vector, log: list[dict], with_r: bool,
-                tier: str, stream: Stream) -> tuple[dict, list[str], list[str], dict[str, str]]:
+                tier: str, stream: Stream, split: str
+                ) -> tuple[dict, list[str], list[str], dict[str, str]]:
     """`_attempt` for a kit of the scope m1: every output of the vector, built on both
     datasets, P2 per output with a reference, P3, and P4 over every output on the twin.
     Returns also family -> output ID."""
     units = scopes.units_of(catalog, scopes.M1)
     listed = scopes.records_of(vector, catalog)
     records, written = documents.write(catalog, house, design, listed, tier, units, stream,
-                                       kit_dir)
+                                       kit_dir, split=split)
     try:
         compiled = gold.compile_records(catalog, house, records, bind=True,
                                         datasets=gold.M1_DATASETS)
@@ -709,7 +710,7 @@ def _generate_m1(root: Path, seed: str, out: Path, split: str, with_r: bool, say
     log = study.read_probes(out)
     properties, defects, unfit, outputs = _attempt_m1(
         root, catalog, house, out, design, vector, log, with_r, tier,
-        Stream(seed, "documents", designs.study_id(design), 0))
+        Stream(seed, "documents", designs.study_id(design), 0), split)
     if defects:
         raise KitError(f"study {designs.study_id(design)}: {len(defects)} defects: "
                        + "; ".join(defects[:6]))
@@ -785,6 +786,22 @@ def write_manifest(kit_dir: Path, manifest: dict) -> None:
 # ---- a written kit, checked again ----------------------------------------------------------
 
 
+def phrasing_problems(split: str, counted: dict) -> list[str]:
+    """The held-out phrasing family (ADR-049): in every paragraph of a sealed kit, in none
+    of another kit. `counted` is what `documents.problems` counted again from the kit's
+    natural.json (its field `families`: family -> paragraphs). Every kit, of the slice or
+    of the scope m1, is held to it."""
+    phrasing, drawn = decisions.HELD_OUT["phrasing"], counted.get("families") or {}
+    problems = []
+    if split != "sealed" and drawn.get(phrasing):
+        problems.append(f"a {split} kit has {drawn[phrasing]} paragraphs of the "
+                        f"phrasing family {phrasing}, which an exam holds out")
+    if split == "sealed" and (not drawn.get(phrasing) or set(drawn) - {phrasing}):
+        problems.append(f"a sealed kit has paragraphs of {sorted(drawn)}, not of the held-out "
+                        f"phrasing family {phrasing} alone")
+    return problems
+
+
 def check(root: Path, kit_dir: Path, say: Out = lambda line: None,
           mutation: bool = True, engines: bool = True) -> list[str]:
     """Why a kit folder is not a kit with the properties its manifest states.
@@ -840,15 +857,7 @@ def check(root: Path, kit_dir: Path, say: Out = lambda line: None,
                  for problem in items]
     if held_out(design, values) and manifest["split"] != "sealed":
         problems.append(f"a {manifest['split']} kit has a factor that an exam holds out")
-    # The held-out phrasing family (ADR-049): in every paragraph of a sealed kit, in none
-    # of another kit; counted again from the kit's natural.json by `documents.problems`.
-    phrasing, drawn = decisions.HELD_OUT["phrasing"], counted.get("families") or {}
-    if manifest["split"] != "sealed" and drawn.get(phrasing):
-        problems.append(f"a {manifest['split']} kit has {drawn[phrasing]} paragraphs of the "
-                        f"phrasing family {phrasing}, which an exam holds out")
-    if manifest["split"] == "sealed" and (not drawn.get(phrasing) or set(drawn) - {phrasing}):
-        problems.append(f"a sealed kit has paragraphs of {sorted(drawn)}, not of the held-out "
-                        f"phrasing family {phrasing} alone")
+    problems += phrasing_problems(manifest["split"], counted)
     problems += [f"person inputs: {problem}" for problem in person.problems(
         kit_dir, design, manifest.get("outputs") or [], records)]
     say(f"kit {manifest['id']} ({manifest['split']}): {len(manifest['files'])} files have the "
@@ -960,6 +969,7 @@ def _check_m1(root: Path, kit_dir: Path, manifest: dict, catalog: catalogs.Catal
     if held_out(design, scopes.view(vector, scopes.SLICE_OUTPUT)) and \
             manifest["split"] != "sealed":
         problems.append(f"a {manifest['split']} kit has a factor that an exam holds out")
+    problems += phrasing_problems(manifest["split"], counted)
     problems += [f"person inputs: {problem}" for problem in person.problems(
         kit_dir, design, manifest.get("outputs") or [], records)]
     say(f"kit {manifest['id']} ({manifest['split']}, scope {scopes.M1}): "
