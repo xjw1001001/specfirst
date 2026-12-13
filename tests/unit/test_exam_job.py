@@ -195,6 +195,24 @@ def test_a_kit_whose_manifest_says_test_only_is_refused_and_the_kits_removed(
     assert code == 0, printed
 
 
+def test_the_marks_of_a_kit_and_those_a_sealed_kit_has_now(tmp_path, monkeypatch):
+    """The predicate the job's check after each kit and the gate exam-2's kits steps share
+    (ADR-041, the amendment of 2026-12-13): the test-only families a manifest names, and
+    those a sealed kit names while the held-out family is the stand-in, none after."""
+    from specfirst.exam import sealgate
+
+    for documents, marks in (({"test_only": ["h0-test"]}, ["h0-test"]), ({}, []),
+                             (None, []), ({"test_only": True}, [True])):
+        folder = tmp_path / f"kit-{len(list(tmp_path.iterdir())):03d}"
+        folder.mkdir()
+        genkits.write_manifest(folder, {"id": "k", **({"documents": documents}
+                                                      if documents is not None else {})})
+        assert job.test_only_marks(folder) == marks, documents
+    assert sealgate._sealed_marks() == ["h0-test"]
+    monkeypatch.setitem(decisions.HELD_OUT, "phrasing", "m1")
+    assert sealgate._sealed_marks() == []
+
+
 def test_one_seed_under_a_sealed_name_and_another_is_refused(tmp_path):
     """Review F4 of exam-2: the kits of a seed do not depend on its split."""
     root, environ = _root(tmp_path, "sealed")
@@ -205,7 +223,8 @@ def test_one_seed_under_a_sealed_name_and_another_is_refused(tmp_path):
     (root / "kits/seeds/exam-b.age").write_bytes((root / "kits/seeds/exam-a.age").read_bytes())
     for name, tag in (("exam-a", TAG), ("exam-b", None)):
         printed: list[str] = []
-        code = job.write_kits(root, name, tmp_path / name, tag, printed.append, environ)
+        code = job.write_kits(root, name, tmp_path / name, tag, printed.append, environ,
+                              allow_test_only=True)  # this refusal alone
         other = "exam-b" if name == "exam-a" else "exam-a"
         assert code == 1, printed
         assert f"exam: refused: the seed {name} is also the seed {other} of the index" in printed

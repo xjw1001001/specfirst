@@ -28,16 +28,39 @@ written in it. The job now holds that twice.
 | --- | --- |
 | `specfirst.exam.job.test_only_family` | the test-only family the kits of a seed of a split would be written in: `HELD_OUT["phrasing"]` for a sealed seed when it is in `natural_families.TEST_ONLY`, else none |
 | `job.refusals` | a refusal before any kit is written, "exam: refused: the sealed kits would be written in the test-only family h0-test", unless `allow_test_only` |
-| `job.write_kits` | the keyword-only `allow_test_only` (default False), passed to `refusals`; after each kit is written its manifest is read, and a kit of any split whose `documents.test_only` names a family is refused, "exam: refused: kit N of the set is of the test-only family h0-test", the kits written removed (the folder too, when the job made it) |
+| `job.write_kits` | the keyword-only `allow_test_only` (default False), passed to `refusals`; after each kit is written its manifest is read, and a kit of any split whose `documents.test_only` names a family is refused, "exam: refused: kit N of the set is of the test-only family h0-test", the kits written removed (the folder too, when the job made it; a removal that fails fails the job, "exam: FAILED (OSError)") |
+| `job.test_only_marks` | the test-only families a written kit's manifest names, the predicate the check after each kit and the gate's kits steps share |
 | `job.LINE_FORMS` | the two lines, so the log check passes them |
 | `specfirst.exam.workflow.test_only_problems` | the guard of the bypass: the keyword or an option of its name in src/specfirst/exam/command.py, a call of `write_kits` there that spreads keywords (`**`), a script that names it, and a call in the gate's driver that spreads keywords or passes the keyword anything but a constant |
-| `specfirst.exam.sealgate` | the check "refusals": a row that plants the sealed seed `sealed-1` and expects the first line, no kit written (`TEST_ONLY_REFUSED`), and the keyword on its other rows, so each shows its own refusal; the check "the job": its driver (`DRIVER`, each step in a process of its own) calls `write_kits(..., allow_test_only=True)` with the constant, which no environment variable, file or argument sets (the base session's condition) |
-| docs/exam.md | the refusal in "What the job refuses", and the one refusal after a kit is written |
+| `specfirst.exam.sealgate` | the check "refusals": a row that plants the sealed seed `sealed-1` and expects the first line, no kit written (`TEST_ONLY_REFUSED`), placed before the row that commits a sealed record, and the keyword on its other rows, so each shows its own refusal; the check "the job": its driver (`DRIVER`, each step in a process of its own) calls `write_kits(..., allow_test_only=True)` with the constant, which no environment variable, file or argument sets (the base session's condition); its kits steps also hold the real kits: no dev kit's manifest names a test-only family, and every sealed kit's names the families `_sealed_marks` gives (`h0-test` until gen-3c, none after) |
+| docs/exam.md | the refusal in "What the job refuses", the one refusal after a kit is written, and in the owner's step 5: no freeze for a sealed exam before gen-3c |
 
 The command line `exam kits` is unchanged: it has no option for the
 keyword, and the call in command.py passes none. The workflow is
 unchanged: `exam workflow` holds its scripts character for character to
 `workflow.RUN_SCRIPTS`, and none names the keyword.
+
+The constant is on the gate's side alone. The code the workflow's kits
+step and the gate's driver share is `job.write_kits`, whose keyword
+defaults to False. `DRIVER` is a string in src/specfirst/exam/sealgate.py
+that only the gate runs (`subprocess.run([sys.executable, "-I", "-u",
+"-c", DRIVER, step, ...])` in `_step`, sealgate.py line 516; no other
+module runs it, and only workflow.py's docstring and the unit test name it).
+command.py imports `job`, `seeds` and `workflow`, never `sealgate`. The
+scripts of exam.yml, exam.yml itself and command.py hold no `allow` at
+all, not even a constant, and `test_only_problems` flags any script or
+command source that names the keyword, whatever value it gives:
+
+```
+$ python -c '
+from specfirst.exam import workflow
+print("scripts naming allow:", [i for i, s in enumerate(workflow.RUN_SCRIPTS) if "allow" in s.lower()])
+print("exam.yml allow:", "allow" in open(workflow.PATH).read().lower())
+print("command.py allow:", "allow" in open(workflow.COMMAND).read().lower())'
+scripts naming allow: []
+exam.yml allow: False
+command.py allow: False
+```
 
 ## Tests first (R5)
 
@@ -113,16 +136,86 @@ The test helper `_kits` of test_exam_job.py now passes
 throwaway seeds, as the gate's, and test other rules; the two tests of
 the refusals pass False.
 
+## Review pass 1 and its fixes
+
+The fresh-context review (docs/reports/exam-testonly.review.md) signed
+`2327578..659c97c` with nine findings, none blocking. Fixed in the next
+commit:
+
+- T1: the gate's row that plants the test-only refusal now comes before
+  the row that commits a sealed record, so no second refusal stands
+  beside it; the unit test of one seed under two names passes the
+  keyword, so its own refusal alone stops the job.
+- T4: docs/exam.md, the owner's step 5: until gen-3c the job refuses
+  every sealed seed, so no freeze for a sealed exam before then.
+- T5: the docstrings of job.py and sealgate.py list the new refusals and
+  the driver's constant.
+- T6 (b): a removal that fails raises (no `ignore_errors`), so the job
+  fails as "exam: FAILED (OSError)" in both cases instead of printing the
+  refusal over kits left behind.
+- T7: `workflow.problems(...) == []` is back in
+  `test_the_committed_workflow_keeps_its_rules`.
+- T8: the words of this report (the fifth line of `write_kits`, "runs it",
+  the command quoted in full, the guard's reach in Limits).
+- T9: with the constant, the check after each kit met no real kit. The
+  gate's kits steps now hold the predicate on the kits the generator
+  wrote: no dev kit's manifest names a test-only family, and every sealed
+  kit's names those `sealgate._sealed_marks` gives (`h0-test` until
+  gen-3c, none after). The predicate is `job.test_only_marks`, the one the
+  job's check uses. A fourth test,
+  `test_the_marks_of_a_kit_and_those_a_sealed_kit_has_now`, holds it on
+  written manifests (marked, none, no `documents`, a mark that is no
+  list) and holds `_sealed_marks` to `["h0-test"]`, and to none with
+  `HELD_OUT["phrasing"]` set to `m1`. With `test_only_marks` planted to
+  return none, it and the test of the check after each kit fail (the file
+  restored afterwards):
+
+```
+$ python -m pytest -q tests/unit/test_exam_job.py -k "marks or manifest_says"
+>       assert code == 1 and line in printed and printed[-1] == "exam: FAILED", printed
+E       assert (0 == 1)
+E           assert [] == ['h0-test']
+FAILED tests/unit/test_exam_job.py::test_a_kit_whose_manifest_says_test_only_is_refused_and_the_kits_removed
+FAILED tests/unit/test_exam_job.py::test_the_marks_of_a_kit_and_those_a_sealed_kit_has_now
+2 failed, 30 deselected in 5.56s
+```
+
+  The gate's condition on the real kits shows on the clean clone of the
+  final commit (the check "the job" of exam-2).
+
+With the fixes in:
+
+```
+$ python -m pytest -q tests/unit/test_exam_job.py tests/unit/test_exam_workflow.py -k "test_only or allow_test_only or marks"
+4 passed, 88 deselected in 6.07s
+$ python -m pytest -q tests/unit/test_exam_job.py tests/unit/test_exam_workflow.py tests/unit/test_exam_freeze.py
+102 passed in 388.70s (0:06:28)
+$ make lint
+All checks passed!
+$ python -m specfirst exam workflow
+.github/workflows/exam.yml: the key of the exam only in the step of the environment exam, every action pinned, counts only
+```
+
+Not fixed here: T2, the amendment's reference to ADR-046 decision 10,
+which is not written yet, goes to the base session, whose text it is;
+T3 is a later change (Limits); T6 (a), (c) and (d) are in Limits.
+
 ## The lines of write_kits
 
 gen-rest changes `write_kits` too (its scope items, from track exam's
 same list), and track exam changes its docstring (review P12-N4 of
-exam-2). gen-rest's items wait for ADR-048 on `main`; it agreed that
-neither edits `write_kits` before the lines are agreed, and fits its
-lines around these, sent to it first: the keyword-only argument at the
-end of the signature, one sentence at the end of the docstring, the
-keyword in the call of `refusals`, and the block after each kit is
-written (the call of `genkits.generate` itself unchanged). Track exam's
+exam-2). The lines are agreed with gen-rest (2026-12-13; its message to
+this session, not yet on any branch). This change makes five: the
+keyword-only argument at the end of the signature, one sentence at the
+end of the docstring, the keyword in the call of `refusals`, `given =
+out.exists()` before the loop over the kits, and the block after each
+kit is written. gen-rest's scope items change one call only,
+`genkits.generate(...)`, which gains `scope=entry.get("scope")` (the
+scope read from the seed's entry of kits/seeds/seeds.yaml); they leave
+the signature, the docstring, the call of `refusals`, the loop, the line
+before it and the new block as they are. The two
+meet only where the new block follows `secrets += [...]`, two lines
+below that call: no conflict, or a trivial one, in either order. Track exam's
 docstring change rewrites the lines from "`state` holds" to "Under
 Actions the mask commands"; this change leaves those lines as they are,
 so the two merge in either order.
@@ -137,8 +230,20 @@ so the two merge in either order.
   still refused, before any round.
 - `allow_test_only` is a keyword of a Python function: a script run by
   hand with the key could pass it. The job is the workflow, whose scripts
-  `exam workflow` holds and whose command line has no option for it; the
-  guard's test holds both, and the gate's driver.
+  `exam workflow` holds and whose command line has no option for it. The
+  guard holds the text of command.py and of the scripts, and the value
+  the driver gives the keyword; it does not hold every way to call the
+  job (review T3): `write_kits` under another name or through
+  `functools.partial` in command.py, a helper of job.py that passes the
+  keyword itself, or a driver that chooses between two constant calls as
+  an input says. A guard over every call of `write_kits` and `refusals`
+  in the package, by AST, with the driver's one call, is a later change.
+- The removal (review T6) assumes the job is the only writer of the
+  folder of the kits during its run (the workflow runs no other); it
+  leaves empty folders above `out` that the generator made; a mark that
+  is not a list (`test_only: true`) is refused with the line, `True` in
+  place of the family, which the log check then refuses as no line of
+  the exam's own. Each fails the job; none lets a round read a kit.
 - The second refusal reads the kit's kit.yaml as written, not the
   dictionary `genkits.generate` returns (track exam suggested the
   dictionary): the file is what a round reads.

@@ -28,6 +28,7 @@ def _step(flow: dict, words: str) -> dict:
 
 def test_the_committed_workflow_keeps_its_rules():
     assert workflow.check(repo_root()) == []
+    assert workflow.problems(_text(_flow())) == []
 
 
 def test_neither_exam_kits_nor_a_script_of_the_job_reaches_allow_test_only():
@@ -68,7 +69,6 @@ def test_neither_exam_kits_nor_a_script_of_the_job_reaches_allow_test_only():
         changed = driver.replace(constant, (read if read.startswith("**") else
                                             "allow_test_only=" + read) + ")")
         assert workflow.test_only_problems(source, (), changed), read
-    assert workflow.problems(_text(_flow())) == []
 
 
 def _set(path, value):

@@ -161,7 +161,10 @@ runs.
    a setup file) stops its sealed exam, and a new freeze takes a new tag
    and a new sealed seed. So tag main, commit the sealed seed and run the
    exam before a held path changes on main again (standard/BACKLOG.yaml,
-   .claude/ and a new top-level file included).
+   .claude/ and a new top-level file included). Until gen-3c writes the
+   held-out phrasing family, the job refuses every sealed seed ("What the
+   job refuses"): make no freeze for a sealed exam before then, or its tag
+   and seed name are spent.
 
    ```text
    git tag catalog-4 <commit of main>

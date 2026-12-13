@@ -33,7 +33,14 @@ Refused before any kit is written:
   as a second guard, a unit of the catalog the kits are written with, the core reader
   or the machine whose hash (ADR-031) is not the tag's (`specfirst.exam.freeze`);
 - a seed of the index that is also the seed of another name, when one of them is
-  sealed (a kit's seed does not depend on the split).
+  sealed (a kit's seed does not depend on the split);
+- a sealed seed while its kits would be written in a test-only phrasing family (until
+  gen-3c every sealed seed: the held-out family is the stand-in h0-test; ADR-041, the
+  amendment of 2026-12-13), unless the keyword `allow_test_only`, which only the gate
+  exam-2's driver passes, as a constant.
+
+Refused once a kit is written, the kits written removed: a kit of any split whose
+manifest names a test-only family (`documents.test_only`; the same amendment).
 
 `record` writes no record, and the job uploads none, for a sealed round whose record
 of a unit scores no line, or whose checkout's code or record's hashes are not its
@@ -338,12 +345,22 @@ def _empty_outside(root: Path, out: Path, what: str) -> Path:
     return out
 
 
+def test_only_marks(folder: Path) -> list:
+    """The test-only families the manifest of the kit in `folder` names
+    (`documents.test_only`, ADR-049 decision 4); empty for a kit of no such family."""
+    from specfirst.gen import kits as genkits
+
+    marked = (genkits.read_manifest(folder).get("documents") or {}).get("test_only")
+    return list(marked) if isinstance(marked, list) else [marked] if marked else []
+
+
 def _remove_kits(out: Path, given: bool) -> None:
-    """The kits written into `out`, removed; `out` too when the job made it."""
+    """The kits written into `out`, removed; `out` too when the job made it. A removal
+    that fails raises, and the job fails as "exam: FAILED (OSError)"."""
     import shutil
 
     if not given:
-        shutil.rmtree(out, ignore_errors=True)
+        shutil.rmtree(out)
         return
     for path in out.iterdir():
         if path.is_dir() and not path.is_symlink():
@@ -427,7 +444,7 @@ def write_kits(root: Path, name: str, out: Path, freeze: str | None, say: Out,
                         hashlib.sha256((folder / genkits.MANIFEST).read_bytes()).hexdigest()]
             # A kit of any split written in a test-only family: no exam counts it, and no
             # round reads the kits written (ADR-041, the amendment of 2026-12-13).
-            marked = (genkits.read_manifest(folder).get("documents") or {}).get("test_only")
+            marked = test_only_marks(folder)
             if marked and not allow_test_only:
                 _remove_kits(out, given)
                 raise Refused(f"exam: refused: kit {kit_number} of the set is of the "

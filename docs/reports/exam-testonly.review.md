@@ -1,0 +1,585 @@
+# exam-testonly No exam counts a test-only family: independent review
+
+Rule R7 of PLAN.md. Reviewer: an agent with a fresh context that did not
+write the work. Date: 2026-12-13. Correctness only, no style.
+
+Reviewed: branch `track/gen3`, the range `2327578..659c97c`, two commits:
+`55e0803` (the refusals, the guard, the gate, the texts) and `659c97c`
+(the gate's driver passes `allow_test_only` as a constant, the guard holds
+the driver, each refusal row shows its own refusal, the report committed).
+`2327578` is `git merge-base origin/main 659c97c`, which is `origin/main`.
+`git diff 2327578 659c97c` is 8 files, 419 lines in, 13 out:
+src/specfirst/exam/job.py, sealgate.py, workflow.py,
+tests/unit/test_exam_job.py, tests/unit/test_exam_workflow.py,
+docs/decisions/ADR-041.md (its last section, "Amendment of 2026-12-13"),
+docs/exam.md and docs/reports/exam-testonly.md. Also the uncommitted edits
+of that report in the working tree, as they stood at the end of the
+review (the section "The constant is on the gate's side alone" and the
+section "The lines of write_kits"). The gates of the final commit (`make
+test` and the gate exam-2, each on a clean clone, after a merge of `main`)
+have not run; what they must show is in the section "What the gates must
+show".
+
+Result: SIGNED, for `2327578..659c97c` and the report as read. No finding
+blocks; T1 to T9 do not. The job refuses every sealed seed while the
+held-out family is the stand-in, before any kit is written; the check
+after each kit refuses and removes what the job wrote, and nothing else;
+the keyword is keyword-only, and its constant is on the gate's side alone
+(the base session's check, confirmed below); every plant fails as it
+should (my own runs). The texts say what the code does but for one
+cross-reference that names a decision not yet written (T2) and three
+places that say less than they should (T4, T5, T8).
+
+## How the review was done
+
+- Windows git for the diff and the history. Nothing was read, listed or
+  searched outside the worktree and my scratch folders; `reference/` was
+  not touched.
+- The working tree changed while I reviewed (the second commit was being
+  made), so each commit was exported (`git archive 55e0803`, `git archive
+  659c97c`) into a scratch copy under WSL's /tmp (`/tmp/sfr55`,
+  `/tmp/sfr65`, no .git), and every test and probe of a commit ran there
+  under `scripts/env.sh` with `PYTHONPATH` on the copy's src/ (each probe
+  prints the module it imported). Only tests/unit/test_exam_freeze.py ran
+  in the checkout (it needs git): it, `exam/freeze.py` and `exam/job.py`
+  are the same at both commits and in the working tree. The run began
+  while the second commit was being made; at the end of the review the
+  checkout's src/ and tests/ are those of `659c97c` (`git diff --stat
+  659c97c -- src tests`: empty).
+- The R5 plants were made in throwaway copies of the scratch copies,
+  never in the checkout. No gate, build, clean clone or full `make test`.
+- No file of the repository was changed but this one. Nothing committed.
+  My scripts (`r5.sh`, `r5b.sh`, `probe.py`, `probe3.py`, `probe4.py`,
+  `full.sh`, `full2.sh`) are in my scratch folder (`<user>`'s temporary
+  folder) and are not kept; each is described where its output is quoted.
+
+## What I read
+
+- `CLAUDE.md`; ADR-049 decision 4; ADR-041 decisions 13 and 14, the
+  amendment of 2026-12-11 and the amendment of 2026-12-13 at both commits;
+  ADR-046 (its decision headings, to check a reference); docs/exam.md, the
+  owner's steps 5 to 7 and "What the job refuses"; docs/reports/gen-3b.review.md
+  (its form); docs/state/gen.md and docs/state/exam.md, the handover of
+  the items; docs/state/read.md, the open item of ADR-046 decision 10;
+  exam-2 review P11-F2.
+- In full: both diffs; src/specfirst/exam/command.py;
+  .github/workflows/exam.yml; job.py lines 1 to 470 and 560 to 671;
+  workflow.py lines 1 to 200 and `test_only_problems`; sealgate.py lines 1
+  to 120 and 300 to the end; the report, committed and in the working
+  tree.
+- Where the mark is written and read: `documents.write` and
+  `documents.problems` (src/specfirst/gen/documents.py lines 405 to 420,
+  762 to 775), kits.py lines 260 and 348 (kit.yaml's `documents`),
+  natural_families.py lines 50 to 57 and 350 to 357, decisions.py lines 70
+  to 77; `roundcheck.secrets_of` and `why`, `roundfiles.KIT_ID`; the top
+  CLI's dispatch of `exam` (src/specfirst/cli.py lines 476 to 480); the
+  gate's table (src/specfirst/gates.py lines 1371 to 1375 and 2197).
+
+## What I ran, with the key output
+
+A. Scope and form.
+
+```text
+$ git diff --shortstat 2327578 659c97c
+ 8 files changed, 419 insertions(+), 13 deletions(-)
+$ for f in <the files of each commit> and the working tree's report: count CR and non-ASCII bytes
+docs/decisions/ADR-041.md cr=0 nonascii=0         (both commits)
+docs/exam.md cr=0 nonascii=0                      (both commits)
+docs/reports/exam-testonly.md cr=0 nonascii=0     (659c97c and the working tree)
+src/specfirst/exam/job.py cr=0 nonascii=0
+src/specfirst/exam/sealgate.py cr=0 nonascii=0    (both commits)
+src/specfirst/exam/workflow.py cr=0 nonascii=0    (both commits)
+tests/unit/test_exam_job.py cr=0 nonascii=0
+tests/unit/test_exam_workflow.py cr=0 nonascii=0  (both commits)
+```
+
+No user folder, e-mail address or token in the range or the report.
+command.py and exam.yml are not in the range (unchanged).
+
+B. The three new tests, on each commit.
+
+```text
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_exam_job.py tests/unit/test_exam_workflow.py -k "test_only or allow_test_only"
+3 passed, 88 deselected in 1.23s     (55e0803)
+3 passed, 88 deselected in 1.09s     (659c97c)
+```
+
+C. R5 of the refusals and of the guard's first part: `r5.sh` on `55e0803`,
+one plant per copy, the same three tests.
+
+```text
+== plant B1: the keyword kept, both refusals out (the report's first stage)
+E       AssertionError: ['exam: seed exam-a (sealed), 5 kits, round 5', 'exam: sealed for the freeze catalog-4-freeze', 'exam: the code is that of the freeze catalog-4-freeze', 'exam: 5 kits written (sealed)', 'exam: ok'
+E       AssertionError: ['exam: seed exam-a (dev), 5 kits, round 1', 'exam: 5 kits written (dev)', 'exam: ok']
+FAILED tests/unit/test_exam_job.py::test_a_sealed_seed_is_refused_while_its_kits_would_be_test_only
+FAILED tests/unit/test_exam_job.py::test_a_kit_whose_manifest_says_test_only_is_refused_and_the_kits_removed
+2 failed, 1 passed, 88 deselected in 0.69s
+== plant B2: the refusal before any kit out, the check after each kit kept
+FAILED tests/unit/test_exam_job.py::test_a_sealed_seed_is_refused_while_its_kits_would_be_test_only
+1 failed, 2 passed, 88 deselected in 0.75s
+== plant B3: the check after each kit removes nothing
+E       AssertionError: assert not True
+E        +  where True = exists()
+FAILED tests/unit/test_exam_job.py::test_a_kit_whose_manifest_says_test_only_is_refused_and_the_kits_removed
+1 failed, 2 passed, 88 deselected in 0.72s
+== plant B4: the guard reads no spread (**)
+E           AssertionError: keywords spread into the call
+FAILED tests/unit/test_exam_workflow.py::test_neither_exam_kits_nor_a_script_of_the_job_reaches_allow_test_only
+== plant B5: the guard reads no script
+E           AssertionError: exec 3>&1 ... --mask-fd 3 --allow-test-only ...
+FAILED tests/unit/test_exam_workflow.py::test_neither_exam_kits_nor_a_script_of_the_job_reaches_allow_test_only
+== plant B6: the guard knows only the underscore spelling
+E           AssertionError: an option of exam kits
+FAILED tests/unit/test_exam_workflow.py::test_neither_exam_kits_nor_a_script_of_the_job_reaches_allow_test_only
+```
+
+B1 gives, assertion for assertion, the output the report quotes for its
+first stage. B2 shows that the second guard does not stand in for the
+first in the first test (the fake generator writes no mark), and B3 that
+the second test holds the removal, not only the line.
+
+D. R5 of the guard's driver part: `r5b.sh` on `659c97c`.
+
+```text
+== plant D1: the driver part reads no spread
+E           AssertionError: **extra
+1 failed, 59 deselected in 0.52s
+== plant D2: the driver part takes any value of the keyword
+E           AssertionError: os.environ.get("SPECFIRST_ALLOW_TEST_ONLY") == "1"
+1 failed, 59 deselected in 0.43s
+== plant D3: the driver reads the keyword from its argument again (the code of 55e0803)
+FAILED tests/unit/test_exam_workflow.py::test_neither_exam_kits_nor_a_script_of_the_job_reaches_allow_test_only
+1 failed, 59 deselected in 0.45s
+```
+
+Each branch of the driver part is needed by the test, and the test
+refuses `55e0803`'s driver.
+
+E. Probes (`probe.py`, `probe3.py` on `55e0803`, `probe4.py` on `659c97c`;
+pure calls, a state in a temporary folder; `job.refusals` and `job.py` are
+the same at both commits).
+
+```text
+== P1. job.refusals for sealed-1 at the freeze, with the sealed record the row 'recorded' leaves in the gate's state
+   exam: refused: the sealed kits would be written in the test-only family h0-test
+   exam: refused: a sealed round of the freeze gate-freeze-1 exists (1 record)
+  with allow_test_only=True:
+   exam: refused: a sealed round of the freeze gate-freeze-1 exists (1 record)
+== P2. workflow.test_only_problems on changed copies of command.py
+   an option --gate, forwarded by **vars(args): ['src/specfirst/exam/command.py, line 108: write_kits is given keywords by **']
+   an option --gate, passed as allow_test_only=args.gate: ['src/specfirst/exam/command.py: names allow_test_only']
+   write_kits under another name, keywords spread: []
+   functools.partial(job.write_kits, **extra): []
+   a helper of job.py that passes the keyword itself: []
+== P3. job.log_lines of both refusals, against the content of an empty folder of kits (the log step after the kits are removed)
+   exam: log: 7 lines, 0 problems
+   exam: ok
+== P4. 'allow' (any case) in RUN_SCRIPTS, exam.yml, command.py
+   scripts: []
+   exam.yml: False  command.py: False
+   write_kits default: {'allow_test_only': False}
+   guard on the committed driver: []
+== P5. driver variants the guard is asked about
+   an input chooses between two constant calls: []
+   the keyword from a module-level name: ["the gate's driver, line 17: allow_test_only is read from an input, not a constant"]
+   write_kits under another name, the keyword from the argument: []
+```
+
+```text
+$ git grep -n "DRIVER" 659c97c -- src tests scripts .github
+src/specfirst/exam/sealgate.py:468:DRIVER = r"""
+src/specfirst/exam/sealgate.py:507:    done = subprocess.run([sys.executable, "-I", "-u", "-c", DRIVER, step,
+src/specfirst/exam/workflow.py:309:    it; or, in the driver of the gate's steps (`sealgate.DRIVER`), a call that spreads
+tests/unit/test_exam_workflow.py:60:    driver = sealgate.DRIVER
+$ git grep -n "sealgate" 659c97c -- src     (but sealgate.py itself)
+src/specfirst/exam/workflow.py:309: (the same docstring)
+src/specfirst/gates.py:1371, 1373, 1375: the gate exam-2's checks, by function name
+$ git grep -n "_step(" 659c97c -- src       (sealgate's own helper)
+sealgate.py lines 536, 545, 550, 585 (job_check) and 612, 623, 628, 645, 657 (_sealed_round)
+$ git show 659c97c:<f> | grep -ci allow     for exam.yml and command.py
+.github/workflows/exam.yml allow-count: 0
+src/specfirst/exam/command.py allow-count: 0
+```
+
+F. The test files, lint and the workflow's rules (`full.sh`, `full2.sh`).
+
+```text
+== the commit 55e0803 (scratch copy): test_exam_job.py, test_exam_workflow.py
+91 passed in 2.46s
+== ruff on the commit copy
+All checks passed!
+== exam workflow on the commit copy
+.github/workflows/exam.yml: the key of the exam only in the step of the environment exam, every action pinned, counts only
+== the commit 659c97c (scratch copy): test_exam_job.py, test_exam_workflow.py
+91 passed in 2.52s
+== ruff on the 659c97c copy
+All checks passed!
+== exam workflow on the 659c97c copy
+.github/workflows/exam.yml: the key of the exam only in the step of the environment exam, every action pinned, counts only
+== the checkout: test_exam_freeze.py
+..........                                                               [100%]
+10 passed in 440.32s (0:07:20)
+```
+
+91 and 10 make the 101 of the report.
+
+## The questions, point by point
+
+1. `exam kits` refuses every sealed seed while `HELD_OUT["phrasing"]` is
+   test-only, before any kit is written: yes, at both commits. command.py
+   lines 108 and 109 call `job.write_kits` without the keyword, and `exam
+   kits` has the options name, `--round`, `--out`, `--freeze`, `--mask-fd`
+   only (lines 62 to 68). exam.yml lines 87 to 89 run that command, and
+   `exam workflow` holds every script of the job to `workflow.RUN_SCRIPTS`
+   character for character and every step's `env` to ENVS, so no option
+   or variable is added; the top CLI hands `exam` to command.py (cli.py
+   lines 476 to 480). In job.py the refusal is collected in `refusals`
+   (line 283, `test_only_family`, lines 261 to 270) for the split
+   `sealed` whatever the freeze tag, and `write_kits` raises at line 415
+   before the loop of the kits (line 419); `_empty_outside` (line 379)
+   creates nothing, so no folder is made: the unit test asserts `not
+   (tmp_path / "kits").exists()` and B2 fails it. Both lines are in
+   LINE_FORMS (lines 118 and 119), and the log check passes them: the unit
+   tests assert `log_problems == []` (test_exam_job.py lines 156 and 187),
+   and P3 holds them to the content check as the workflow's log step does,
+   against the content of an empty folder of kits ("h0-test" is no kit ID
+   form, `roundfiles.KIT_ID`, and no decision ID).
+2. The check after each kit: yes. Line 430 reads `documents.test_only`
+   from the kit.yaml just written, for any split (no split condition), the
+   key the generator writes (kits.py line 348, documents.py lines 417 to
+   419). On a mark it calls `_remove_kits(out, given)` and raises the named
+   line. `out` is the path `_empty_outside` returned: resolved, outside
+   every checkout, and absent or an empty folder at the start (lines 327
+   to 338); nothing of the job writes it before the loop, and `given =
+   out.exists()` (line 418) is taken just before the loop. When the job
+   made the folder, `rmtree(out)`; when it was given, each entry inside
+   it, a symbolic link unlinked and not followed (lines 341 to 352). The
+   unit test holds both: the folder the job made is gone, a given folder
+   stays and is empty, after kits 5 and 6 were written before the marked
+   kit 7. I find no path that deletes outside `out`, or `out` itself when
+   it was given. What remains is narrow (T6).
+3. Only the gate reaches `allow_test_only`, and it is keyword-only: yes
+   (`*` before it in `write_kits`, line 358, and in `refusals`, line 274;
+   default False, P4). See the section "The constant on the gate's side
+   alone". `test_only_problems` finds what it claims: the keyword in
+   either spelling anywhere in command.py's source or in a script, a `**`
+   in a call named `write_kits` in command.py, and in the driver a `**` or
+   a value of the keyword that is not a constant; B4 to B6 and D1 to D3
+   show each part is needed. An option of another name whose value goes in
+   as `allow_test_only=args.x` is found (it names the keyword), and so is
+   `**vars(args)` (P2). What it misses (P2, P5): `write_kits` called under
+   another name or through `functools.partial`, a helper outside
+   command.py that passes the keyword, and a driver that chooses between
+   two calls with constant values on an input (T3). None of these is in
+   the code; each would be a deliberate change. Each test plant failed
+   before the code: C reproduces the report's first stage exactly, and D
+   the report's driver run.
+4. The gate exam-2. The check "refusals" plants the new refusal with
+   `sealed-1` at the freeze and no keyword (sealgate.py at `659c97c`, lines
+   423 to 425, 450 to 452); since `659c97c` every other row passes the
+   keyword, so each of them is refused by its own rule alone. The planted
+   row itself still runs after the row "recorded", whose sealed record of
+   the freeze stays in the state until the loop ends (lines 434 and 458),
+   so its job is refused twice (P1): the expected line still decides the
+   row (R5 holds), the "no kit written" is not the new refusal's alone
+   (T1). The check "the job" writes and runs `sealed-1` through the
+   keyword: at `55e0803` its two sealed kits steps gave `"allow_test_only":
+   True` and the driver passed `given.get("allow_test_only") is True`; at
+   `659c97c` the driver passes the constant `True` (line 488) and no step
+   gives anything. The second sealed kits step is refused by the sealed
+   record alone at both commits, so the acceptance row stays specific.
+   "not run" stops before the refusals and compares exactly as before; the
+   wrong key fails before them; "seeds" and "workflow" write no kits. One
+   consequence of the constant: the dev kits step of "the job" now passes
+   the keyword too (T9).
+5. The texts: the amendment's items 1 to 3 and docs/exam.md say what the
+   code does at `659c97c` (the driver's constant, the other rows' keyword,
+   the row that goes with gen-3c), with these exceptions: the amendment's
+   opening cites "ADR-046, decision 10" as the first guard, a decision that
+   does not exist yet (T2); the owner's steps 5 and 6 of docs/exam.md still
+   lead to tagging a freeze and running a sealed exam now (T4); the
+   docstrings of job.py and sealgate.py that list the refusals do not name
+   the new ones (T5). The amendment names the unit test of the guard and
+   the one of the second line, not the one of the first line
+   (`test_a_sealed_seed_is_refused_while_its_kits_would_be_test_only`).
+6. Other: one assertion of an old test moved into the new one (T7); the
+   report says a little more or less than shown in a few places (T8).
+   ASCII and LF: clean (A).
+
+## The constant in the driver (the coordinator's question)
+
+Question: is a constant in `DRIVER` the right reading of the base
+session's condition (the gate asks for `allow_test_only` only through its
+own code, never through an environment variable, a file or an argument
+the workflow could set), given that the driver is a child process the
+gate starts with `python -c DRIVER`?
+
+Answer: yes. A child process can get a value from four places only: its
+argument vector, its environment, a file, or its own code. The condition
+excludes the first three, so the driver's own text is the one place left,
+and `DRIVER` is the gate's own code: a string of sealgate.py, held at the
+freeze like the rest of src/, handed to the child from the parent's
+memory with `-c` (no file the child reads it from) and run with `-I` (no
+`PYTHON*` variable, no user site), after the child checks that the
+`specfirst` it imports is the checkout's. Only `sealgate._step` starts it
+(line 507), and only the gate's check "the job" calls `_step` (E; the
+gate's table names `job_check`, gates.py line 2197). The workflow cannot
+start it: its scripts are `RUN_SCRIPTS` character for character, none
+imports `sealgate`, runs the gate or names the driver (P4), and `exam
+workflow` refuses any other script.
+
+`55e0803`'s form met the condition in substance (the JSON argument was
+built by the gate's own `_step`, and the workflow cannot run the driver
+at all), but it was an argument in form, and the condition names
+arguments; the constant removes the channel, and the guard now holds the
+form (D2, D3). Two costs, neither blocking: the constant also reaches the
+gate's dev kits step, so the check after each kit no longer meets a real
+generated kit in the gate (T9); and the guard holds the value of the
+keyword, not that the call is unconditional (P5, T3).
+
+## The constant on the gate's side alone (the base session's check)
+
+1. `DRIVER` lives only in src/specfirst/exam/sealgate.py and only the gate
+   runs it: confirmed. It is defined at line 468 and run at line 507, in
+   `_step`; `_step` is called only from `job_check` and `_sealed_round`
+   (E), and `job_check` only from the gate exam-2 (gates.py lines 1371 to
+   1375, 2197). Two other files name it as text, neither runs it: the
+   docstring of `workflow.test_only_problems` (workflow.py line 309) and
+   the unit test that gives its source to the guard
+   (tests/unit/test_exam_workflow.py line 60).
+2. `RUN_SCRIPTS`, exam.yml and command.py name no `allow_test_only`, not
+   even as a constant: confirmed, and more: none holds the word "allow" in
+   any case (P4; `grep -ci allow` gives 0 for exam.yml and command.py).
+   command.py imports `job`, `seeds` and `workflow` (line 89) and
+   `specfirst.gen.command.SeedError` (line 90), never `sealgate`; no
+   module of src/ but gates.py imports `sealgate` (E).
+3. `test_only_problems` holds the scripts as strictly as the command
+   line: confirmed for the keyword. Any mention of `allow_test_only` or
+   `allow-test-only` in a script or in command.py's source is a problem,
+   whatever value it gives (workflow.py lines 312 and 318; B5, B6). It
+   does not look for "allow" alone, nor for a script that would start the
+   gate or the driver without naming the keyword; that is held by `exam
+   workflow`'s rule that the scripts are `RUN_SCRIPTS` character for
+   character, not by this guard.
+4. Where the workflow's kits step and `DRIVER` share code: confirmed. The
+   shared code is `job.write_kits`, whose keyword-only `allow_test_only`
+   defaults to False (job.py line 358; P4), as does `refusals`' (line
+   274); the only `True` is the constant in `DRIVER` (sealgate.py line
+   488), and the in-process calls of the gate's check "refusals" (line
+   452), both on the gate's side.
+
+The working tree's report (section "The constant is on the gate's side
+alone") says the same, and is right but for two words and one omission:
+"no other module names it" should be "no other module runs it" (point
+1), and the command whose output it quotes is cut to `python -c 'from
+specfirst.exam import workflow; ...'`, where R8 wants the command (T8).
+
+## Findings
+
+### T1. The gate's planted test-only row is refused twice (does not block)
+
+File: src/specfirst/exam/sealgate.py at `659c97c`, `refusals_check`, lines
+419 to 425, 434 and 458; tests/unit/test_exam_job.py line 198.
+
+What is wrong: the row that plants the test-only refusal is the last of
+the cases, after "a second sealed exam of the freeze, its record
+committed", which writes `docs/rounds/tfl-ae-summary/round-003.json`
+(sealed, `gate-freeze-1`) into the state; it is removed only after the
+loop. So the planted row's job prints two refusals (P1), and its "no kit
+written" would hold without the new refusal. The row's expected line still
+fails it when the refusal is gone, so the row is a valid plant of the
+line, and the unit test isolates the refusal (B2). `659c97c` settled the
+other half: the other rows pass the keyword and show their own refusal
+alone. `test_one_seed_under_a_sealed_name_and_another_is_refused` (exam-a,
+sealed, no keyword) is still refused twice.
+
+What would settle it: put the planted row before "recorded" (or remove
+that record after its row), and give the unit test the keyword.
+
+### T2. The amendment cites ADR-046 decision 10, which is not written (does not block)
+
+File: docs/decisions/ADR-041.md, lines 855 and 856 at both commits ("The
+job holds that twice, a second guard beside ADR-046, decision 10").
+
+What is wrong: ADR-046 has decisions 1 to 9 and an amendment of items 1 to
+8, on this branch, on `main` and on every branch of the repository (a
+loop over `git branch -a`, `git show <ref>:docs/decisions/ADR-046.md`,
+looking for a decision 10: none). docs/state/read.md line 1150 says
+decision 10 ("`rounds.make` refuses a sealed round with a kit of a
+test-only family") is "to be written then, with a plant". No module under
+src/specfirst/score or src/specfirst/harness reads `test_only` (a search
+of src/specfirst: only exam/ and gen/ do). So the text names a first guard
+that does not exist; a reader would think `exam record` and `round
+record` refuse such kits today.
+
+What would settle it: "a second guard beside the one planned for the read
+track (ADR-046, decision 10, not yet written: `rounds.make`)", or the
+reference dropped. The text was approved by the base session, so the
+change goes to it.
+
+### T3. The guard misses an alias, a partial, a helper elsewhere and a branch (does not block)
+
+File: src/specfirst/exam/workflow.py at `659c97c`, `test_only_problems`,
+lines 297 to 328; tests/unit/test_exam_workflow.py lines 33 to 71.
+
+What is wrong: nothing in the code; the guard does what the amendment and
+the base session's edits ask. Its reach is the text of command.py, the
+scripts and the driver: P2 shows `[]` for `kits = job.write_kits; kits(...,
+**extra)`, for `functools.partial(job.write_kits, **extra)(...)` and for a
+helper of job.py that passes `allow_test_only=True` itself and is called
+from command.py without naming it (the likeliest by accident, in a
+refactor of the job; job.py's source names the keyword anyway, so the word
+search cannot reach it); P5 shows `[]` for a driver that calls
+`write_kits(..., allow_test_only=True)` or `(..., allow_test_only=False)`
+as an environment variable says, and for the driver's call under another
+name. The test's `driver.count("allow_test_only=True)") == 1` counts the
+text, not the calls.
+
+What would settle it (a suggestion, for a later change): hold that
+`DRIVER` has exactly one call of `write_kits`, and every call of
+`write_kits` and `refusals` in src/specfirst outside the driver passes no
+`allow_test_only` and no `**`, by AST over the package.
+
+### T4. The owner's steps still lead to a sealed exam now (does not block)
+
+File: docs/exam.md, step 5 (lines 152 to 170: "So tag main, commit the
+sealed seed and run the exam before a held path changes on main again")
+and step 6.
+
+What is wrong: the refusal is written in "What the job refuses" (lines
+255 to 261) only. An owner who follows step 5 now tags and pushes a
+freeze, encrypts and commits a sealed seed for it, and runs the exam,
+which is refused; gen-3c then changes src/, a held path, so that freeze
+can no longer run a sealed exam, and its tag and seed name are spent.
+Nothing is lost that cannot be redone, but a pushed tag is public and the
+owner's.
+
+What would settle it: one sentence in step 5, for example "Until gen-3c
+the job refuses every sealed seed (What the job refuses): make no freeze
+for a sealed exam before then."
+
+### T5. Two docstrings list the refusals without the new ones (does not block)
+
+File: src/specfirst/exam/job.py lines 16 to 38 ("Refused before any kit is
+written:"); src/specfirst/exam/sealgate.py lines 11 to 17 (the check
+"refusals") and 18 to 31 (the check "the job").
+
+What is wrong: neither names the refusal of a sealed seed in a test-only
+family nor the check after each kit, and the gate's docstring does not
+say that its driver passes the keyword. The docstrings of `write_kits`
+and `refusals` do say it.
+
+What would settle it: a line in each, with the next change of code.
+
+### T6. The removal: a race and a silent failure (does not block)
+
+File: src/specfirst/exam/job.py, `_remove_kits`, lines 341 to 352, and
+lines 418 and 430 to 434.
+
+What is wrong: (a) `_empty_outside` holds the folder empty at the start;
+a process other than the job that writes into it during the run loses its
+files at a refusal (given folder: every entry is removed; made folder:
+`rmtree`). The workflow runs no such process. (b) When the job made the
+folder, `rmtree(..., ignore_errors=True)` hides a failed removal, and the
+job still prints the named refusal as if the kits were gone; when the
+folder was given, a failure raises and the job says "exam: FAILED
+(OSError)" with kits left. (c) Folders above `out` that the generator made
+stay, empty. (d) A mark that is not a list (`test_only: true`) still
+removes the kits and fails the job, as "exam: FAILED (TypeError)" from
+`marked[0]`, not with the named line. In the workflow none of this lets a
+round read a kit: the kits step fails, `pipefail` holds, and the round
+step has no `if`.
+
+What would settle it: optional; check `not out.exists()` (or an empty
+given folder) after the removal and fail with another line if not.
+
+### T7. An assertion moved out of the old workflow test (does not block)
+
+File: tests/unit/test_exam_workflow.py lines 29 to 31 and 71 (at
+`659c97c`).
+
+What is wrong: the new test was inserted between the two lines of
+`test_the_committed_workflow_keeps_its_rules`, so `assert
+workflow.problems(_text(_flow())) == []` now ends the new test instead of
+the old one. It still runs; a failure would be reported under the wrong
+name.
+
+What would settle it: move the line back.
+
+### T8. The report says a little more or less than shown (does not block)
+
+File: docs/reports/exam-testonly.md (committed in `659c97c`, and its
+uncommitted edits).
+
+What is wrong: (a) Limits, second item: "the guard's test holds both, and
+the gate's driver": it holds the text of command.py, the scripts and the
+form of the driver's keyword, not every way to call the job (T3). (b) The
+table's row of `specfirst.exam.sealgate`: the planted row is refused by a
+second rule too (T1). (c) Working tree, "The constant is on the gate's
+side alone": "no other module names it" (two files name it as text;
+"runs it" is what holds), and the quoted command is cut with "..." (R8).
+(d) Working tree, "The lines of write_kits": "This change makes four"
+lists the signature, the docstring, the call of `refusals` and the block
+after each kit; there is a fifth, `given = out.exists()` before the loop
+(job.py line 418), which gen-rest's lines must also leave alone. The
+agreement itself is not visible in the repository (no branch's job.py has
+`scope=entry.get`); I take it as stated, and the place where the two meet
+matches job.py (the call of `genkits.generate` lines 423 to 425, `secrets
++= [...]` lines 426 and 427, the new block lines 428 to 434). (e) The
+Verdict is a placeholder; it waits for the gates (below).
+
+What would settle it: the words adjusted when the report is finished.
+
+### T9. The constant also reaches the gate's dev kits step (does not block)
+
+File: src/specfirst/exam/sealgate.py at `659c97c`, line 488 (the driver)
+and line 536 (the dev kits step of `job_check`).
+
+What is wrong: at `55e0803` the dev kits step gave no keyword, so the
+check after each kit read the kit.yaml of five real generated dev kits
+and had to let them through: the one place where that check met real
+manifests (the unit tests' generator is a fake that writes the mark by
+hand). With the constant, every kits step of the driver passes the
+keyword, so the check after each kit meets no real kit anywhere, neither
+a dev kit it must pass nor a sealed kit it must refuse.
+
+What would settle it: in `job_check` and `_sealed_round`, after the kits
+steps, hold the predicate itself on the real kits: no dev kit's kit.yaml
+says `documents.test_only`, and every sealed kit's says `["h0-test"]`
+(which also shows the gate needs the keyword). No input reaches the
+driver for that.
+
+## What the gates must show
+
+On a clean clone of the final commit, after the merge of `main`:
+
+- `make test`: every test passes, among them the three new tests and
+  tests/unit/test_exam_job.py, test_exam_workflow.py and
+  test_exam_freeze.py in full.
+- The gate exam-2: the check "refusals" with every row "refused", the
+  planted row with "exam: refused: the sealed kits would be written in
+  the test-only family h0-test" and no kit written; the check "the job"
+  with "exam kits: 5 dev kits written", "exam kits: 5 sealed kits
+  written, the code that of the freeze gate-freeze-1", the sealed records
+  kept, none against the scorer's tag, "a second sealed exam of the
+  freeze, on the records the job wrote" refused with "a sealed round of
+  the freeze gate-freeze-1 exists (N records)", and both logs passing
+  #47's content check; "not run", "seeds" and "workflow" as before; the
+  gate passes.
+- The report's Verdict filled in from those logs, with their commands.
+- If the merge brings gen-rest's change of `write_kits` or exam's
+  amendment P3-N2: the merged `write_kits` still passes `allow_test_only`
+  to `refusals`, keeps `given = out.exists()` before the loop and the
+  check after each kit (a look at the merged lines, and the two unit
+  tests).
+
+Verdict: SIGNED. No blocking defect in `2327578..659c97c`: the refusal
+before any kit and the check after each kit do what ADR-049 decision 4
+and the amendment ask, the removal stays inside the folder of the kits,
+the keyword is reached by the gate alone through a constant on its side
+of `job.write_kits`, and each plant fails without its code. T1 to T9 are
+small corrections of tests and texts; T2 needs the base session. The
+gates and the report's Verdict remain; a later commit of code needs a
+pass 2 of its delta.
+
+Reviewer: a fresh-context subagent of the session gen-docs, 2026-12-13
