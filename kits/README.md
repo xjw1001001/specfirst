@@ -5,7 +5,8 @@ One folder per kit (PLAN.md section 8).
 - A kit of real data or real documents (tiers B and C) holds a manifest,
   `kit.yaml`, a README, and the files of our own that its manifest names:
   `gold/exceptions.yaml`, with the classified differences from the kit's
-  references (PLAN.md section 4.8), and one layout per output that is built
+  references (PLAN.md section 4.8; it may be a list of files, one per part of
+  a work package, ADR-044 decision 6), and one layout per output that is built
   as a grid (PLAN.md section 7.4). The kit's
   data and documents stay in the fetch cache and are assembled into
   `build/kits/<id>/` by `specfirst kit assemble <id>`, each checked against

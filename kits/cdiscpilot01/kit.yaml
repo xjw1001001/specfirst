@@ -34,9 +34,16 @@ build:
   # Pilot 7's reviewed claims: <dataset>-claims.json, imported as candidate
   # cites edges.
   claims: gold/claims
-  # Our own file, in this folder: every difference between our results and a
-  # reference, with its class and its proof (PLAN.md section 4.8, ADR-002).
-  exceptions: gold/exceptions.yaml
+  # Our own files, in this folder: every difference between our results and a
+  # reference, with its class and its proof (PLAN.md section 4.8, ADR-002); the
+  # kit's file and one file per part of real-4 (ADR-044, decision 6). An entry
+  # for the same thing stands in one file only.
+  exceptions:
+    - gold/exceptions.yaml
+    - gold/exceptions/csr-real-4a.yaml
+    - gold/exceptions/csr-real-4b.yaml
+    - gold/exceptions/csr-real-4c.yaml
+    - gold/exceptions/csr-real-4d.yaml
   # Our own files, in this folder: the decision records of the efficacy tables of
   # real-5a, custom decisions (custom:<slug>) until catalog@2 (PLAN.md section 10,
   # ADR-012 decision 2, ADR-015); and those of the demographics and AE tables of

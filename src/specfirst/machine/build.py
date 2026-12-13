@@ -35,6 +35,7 @@ from specfirst.machine import (
     csr,
     graph,
     grid,
+    kitexceptions,
     methods,
     references,
     render,
@@ -469,7 +470,7 @@ def result_checks(root: Path, kit_id: str, folder: Path | None = None,
         return True, []
     passed, counts = True, []
     try:
-        listed = results.load_exceptions(folder / kit.exceptions) if kit.exceptions else {}
+        listed = kitexceptions.results_entries(folder, kit.exceptions)
         stray = sorted(set(listed) - {spec.id for spec in kit.results})
         if stray:
             raise results.ResultsError(f"exceptions for {', '.join(stray)}: no such result set")
@@ -682,11 +683,10 @@ def display_checks(root: Path, kit_id: str, folder: Path | None = None,
     kit, folder = found
     passed, counts = True, []
     try:
-        listed = results.load_exceptions(folder / kit.exceptions) if kit.exceptions else {}
-        cell_entries = csr.load_exceptions(folder / kit.exceptions) if kit.exceptions else {}
-        text_entries = csr.load_text_exceptions(
-            folder / kit.exceptions) if kit.exceptions else {}
-        formats = results.load_formats(folder / kit.exceptions) if kit.exceptions else {}
+        listed = kitexceptions.results_entries(folder, kit.exceptions)
+        cell_entries = kitexceptions.cells(folder, kit.exceptions)
+        text_entries = kitexceptions.texts(folder, kit.exceptions)
+        formats = kitexceptions.formats(folder, kit.exceptions)
         outputs = {display.output for spec in kit.results for display in spec.displays
                    if display.reference is not None}
         # The catalogue of accepted text differences the kit names (ADR-032): the default

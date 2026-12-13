@@ -155,8 +155,10 @@ class Kit:
     files: tuple[KitFile, ...]
     trace_gaps: dict[str, str]  # ADaM column ID -> why it has no complete trace
     results: tuple[ResultSet, ...] = ()
-    # Our own file in the kit folder: the classified differences from the references.
-    exceptions: str | None = None
+    # Our own files in the kit folder: the classified differences from the references. One
+    # file, or one per part of a work package (ADR-044, decision 6); every section is read
+    # from every file (specfirst.machine.kitexceptions).
+    exceptions: tuple[str, ...] = ()
     # Our own files in the kit folder: decision records (PLAN.md section 4.3), one per
     # line: custom decisions the catalog does not hold yet (custom:<slug>, section 10) and,
     # with a `standard`, records of the catalog it names (issue #31, ADR-022).
@@ -205,7 +207,7 @@ class Kit:
         """The files of our own that the kit folder holds next to the manifest."""
         layouts = [display.layout for spec in self.results for display in spec.displays]
         events = [spec.ars for spec in self.results if spec.ars not in self.paths()]
-        named = [name for name in (self.exceptions, *self.decisions, self.sockets,
+        named = [name for name in (*self.exceptions, *self.decisions, self.sockets,
                                    self.signoffs, self.reference_log) if name]
         return sorted({*layouts, *events, *named})
 
@@ -393,28 +395,33 @@ def parse_kit(data: object) -> Kit:
         return (_relative(path) and path.startswith("gold/") and path not in seen
                 and not any(path.startswith(area + "/") for area in PINNED_AREAS))
 
-    exceptions = build.get("exceptions")
-    if exceptions is not None and not own(exceptions):
+    # A file, or a list of files: one per part of a work package (ADR-044, decision 6).
+    given = build.get("exceptions")
+    named = [given] if isinstance(given, str) else given if isinstance(given, list) else []
+    exceptions: tuple[str, ...] = ()
+    if given is not None and (not named or len(set(map(str, named))) != len(named) or not all(
+            own(name) for name in named)):
         problems.append("build.exceptions: must be a file of our own under gold/, outside "
-                        f"{', '.join(PINNED_AREAS)}")
-        exceptions = None
+                        f"{', '.join(PINNED_AREAS)}, or a list of such files, each once")
+    else:
+        exceptions = tuple(named)
     # A file, or a list of files (issue #31: the efficacy records and the safety records).
     given = build.get("decisions")
     named = [given] if isinstance(given, str) else given if isinstance(given, list) else []
     decisions: tuple[str, ...] = ()
     if given is not None and (not named or len(set(named)) != len(named) or not all(
-            own(name) and name != exceptions for name in named)):
+            own(name) and name not in exceptions for name in named)):
         problems.append("build.decisions: must be a file of our own under gold/, outside "
                         f"{', '.join(PINNED_AREAS)}, or a list of such files, each once")
     else:
         decisions = tuple(named)
     sockets = build.get("sockets")
-    if sockets is not None and (not own(sockets) or sockets in (exceptions, *decisions)):
+    if sockets is not None and (not own(sockets) or sockets in (*exceptions, *decisions)):
         problems.append("build.sockets: must be a file of our own under gold/, outside "
                         f"{', '.join(PINNED_AREAS)}")
         sockets = None
     signoffs, reference_log = build.get("signoffs"), build.get("reference_log")
-    taken = [exceptions, *decisions, sockets]
+    taken = [*exceptions, *decisions, sockets]
     for key, name in (("signoffs", signoffs), ("reference_log", reference_log)):
         if name is not None and (not own(name) or name in taken or not str(name).endswith(
                 ".jsonl")):
@@ -466,7 +473,7 @@ def parse_kit(data: object) -> Kit:
                 problems.append(f"{where}, output '{item['id']}': its shell must be a listed "
                                 "file, a PDF")
                 shell = None
-            if not own(item["layout"]) or item["layout"] in (exceptions, *decisions, sockets):
+            if not own(item["layout"]) or item["layout"] in (*exceptions, *decisions, sockets):
                 problems.append(f"{where}, output '{item['id']}': the layout must be a file of "
                                 f"our own under gold/, outside {', '.join(PINNED_AREAS)}")
                 continue
@@ -503,7 +510,7 @@ def parse_kit(data: object) -> Kit:
         if any(known.id == set_id for known in result_sets):
             problems.append(f"{where}: id '{set_id}' is used twice")
         if ars_file and ars_file not in seen and (
-                not own(ars_file) or ars_file in (exceptions, *decisions, sockets)):
+                not own(ars_file) or ars_file in (*exceptions, *decisions, sockets)):
             problems.append(f"{where}: ars '{ars_file}' is neither in the list of files nor a "
                             f"file of our own under gold/, outside {', '.join(PINNED_AREAS)}")
         if schema is not None and schema not in seen:

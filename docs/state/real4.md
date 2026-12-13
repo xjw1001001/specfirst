@@ -64,9 +64,20 @@ difference and its proof, every cell traced. Worktree
   merges into `track/real4` (it signs the part's parsed grids against the
   page images, and its exceptions), and one final review of real-4 before
   main.
-- Waiting for refcheck (`origin/track/real`, ADR-032) to merge: until then
-  `specfirst.machine.csr`, the reference records and
-  gold/exceptions.yaml do not change here.
+- Refcheck (ADR-032) is on main as `f4086c6`, merged here as `f9a5189`
+  (2026-12-13; with ops' `40d4b1d`, catalog-4, exam). A draft amendment of
+  ADR-044 after refcheck is with the base session (shared notes,
+  real4.ADR-044.amendment-refcheck.draft.md): items 1, 2, 4 to 6, and a
+  choice for a typing error in a count of 14-5.02 (item 3; recommended: a
+  cell proof `as_printed` for the line of counts).
+- Shared piece 2 built before piece 1 (report, "Shared piece 2"):
+  exceptions a list (gold/exceptions/csr-real-4a.yaml to 4d.yaml, empty),
+  specfirst.machine.kitexceptions, refcheck's gates held to `gates.TEXTS`
+  (item 5 of the draft, ahead of its approval), the gate `real-4` with
+  `REAL4_TABLES` and `REAL4_COUNTS` (pinned at integration). Not done: the
+  CLAUDE.md sentence on the kit folder (the permission rules refused the
+  edit; for the owner), and `build.own_project` (gold/adam/, ADR-044
+  decision 5), which comes before real-4b and real-4d need it.
 - Methods (issue #32) merged to main as `8ee14f0`; main merged here as
   `1c50d36` (2026-12-09). Shared piece 4 of the report, the three registry
   entries of ADR-044 decision 7, is built (report, "Shared piece 4"):
@@ -108,18 +119,16 @@ difference and its proof, every cell traced. Worktree
   than ten: ask the base session for a block before committing. Each point
   goes to the base session once its commit is public: the question, where,
   the options, the recommendation, the current state and the numbers.
-- Once refcheck is on main: merge main (with ops' `40d4b1d`,
-  catalog-4a's `a9f80b1` and exam's `b3e7a87`) in one full `make test`;
-  exam adds pyrage to the lock, so `make install` once in this worktree
-  (under `resources hold`) before that make test or a gate on the merge.
-  Then the shared pieces 1 and 2 of the report (the parser, the kit
-  scaffolding and the gate), and tell the base session when piece 2 is
-  pushed; then the layout kinds in the order the parts need them. At that merge (the base session,
-  2026-12-11): env/engines.json is not merged by hand but written again
-  (`specfirst engines manifest --write`, then `--check`); main's lessons
-  end at 173, so a row added here is renumbered after it (`python -m
-  specfirst.lessons --against origin/main`). A later docs-only merge adds
-  tests/unit/test_reviewlist.py to the light set of tests.
+- Tell the base session when piece 2 is pushed (it starts real-4a and
+  real-4b). Then `build.own_project` (gold/adam/), then piece 1, the parser:
+  today it reads 8 of the 89 pages (14-1.01, 14-1.02, 14-2.01's three pages
+  each alone, 14-4.01, 14-7.04's two pages); every grid it reads today must
+  stay byte for byte (the five efficacy pages 49, 51, 53, 59 and 61
+  included), so their sign-offs stand. Then the layout kinds in the order
+  the parts need them. At a merge of main: env/engines.json is written
+  again (`specfirst engines manifest --write`), never merged by hand;
+  lessons added here follow main's last; a docs-only merge's light set
+  includes tests/unit/test_reviewlist.py.
 - The gate real-4 checks at integration, with its output in the report:
   read-2a's "arm R" passes and read-2b's `not current` lines (the machine
   hash) are reported, not failed (the base session, 2026-12-11). The

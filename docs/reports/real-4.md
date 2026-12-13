@@ -12,8 +12,11 @@ classes of the differences and the review follow in later sections.
   and agreed on 2026-12-09, with its answers to the four questions
   ("The base session's answers").
 - Shared piece 4, the three registry entries of ADR-044 decision 7, is
-  built (section "Shared piece 4", 2026-12-10). Pieces 1 and 2 wait for
-  refcheck on main; piece 3 (the layout kinds) follows the parts' needs.
+  built (section "Shared piece 4", 2026-12-10). Refcheck is on main
+  (`f4086c6`, merged here as `f9a5189`, 2026-12-13). Shared piece 2 (the
+  kit scaffolding) is built before piece 1 (the parser), so that the parts
+  can start (section "Shared piece 2"); piece 3 (the layout kinds) follows
+  the parts' needs.
 - No table is built, compared or classified yet. No difference has a class.
 
 ## What was read, and how
@@ -82,7 +85,7 @@ subsections.
 | 14-3.10 ADAS-Cog over time | 58 (1) | efficacy | ADQSADAS (AVAL, BASE, CHG, AVISIT, DTYPE for LOCF, the window variables) | summary.continuous: exists | statistics as columns, arm and visit as rows: new (K1); the windowed and the LOCF visits as rows of one arm | minima and maxima without decimals, the rest fixed | The baseline mean and SD among the subjects with the visit are a second analysis per row (BASE). |
 | 14-4.01 Exposure | 62 (1) | completers at week 24 and safety, side by side | ADSL (AVGDD, CUMDOSE, COMP24FL, SAFFL) | summary.continuous: exists | two column sets, each the arms of another analysis set under its spanner with its own header count: new (K3) | fixed decimals | No total column. |
 | 14-5.01 TEAE by SOC and PT | 63 to 78 (16) | safety | ADAE (TRTEMFL, AEBODSYS, AEDECOD), ADSL | count.subjects, percent.subjects, Fisher exact 2 x 2 per row: exist; count of events: new (`count.records`, named by the house template but not in the registry) | terms block with nested terms, organ class A to Z, terms by the count of the high dose (`descending_in_column`), the cell of a zero, an overall row: exist; the events beside the subjects under each arm (one cell, or two columns per arm): to settle (K6) | p-values: bounds above 0.99, an asterisk below 0.15, trailing zeros dropped, rounded twice (E25): new (D1 to D4); terms cut at 38 or 40 characters: new (D5) | E25: 1,175 of 1,175 with the three display rules. A long label wraps onto a second line of the page. An empty p-value where both arms have no subject. |
-| 14-5.02 Serious TEAE | 79 (1) | safety | ADAE (AESER), ADSL | as 14-5.01 | as 14-5.01 | as 14-5.01 | Two column labels of the page have a typing error (a doubled bracket, a missing blank); the comparison of texts under `accepted@1` decides whether they are accepted or need a `texts` entry. |
+| 14-5.02 Serious TEAE | 79 (1) | safety | ADAE (AESER), ADSL | as 14-5.01 | as 14-5.01 | as 14-5.01 | Two typing errors on the line of counts and the labels: a missing blank in an arm's label, which `accepted@1` accepts (`case_and_punctuation`); and a doubled bracket in a count, which refcheck compares as a cell of the header, where no proof fits (the amendment of ADR-044 after refcheck, item 3, open). |
 | 14-6.01 Lab continuous by visit | 80 to 94 (15) | safety | ADLBC, ADLBH (PARCAT1, PARAM, AVISIT, AVAL, BASE, CHG, ABLFL, AENTMTFL) | summary.continuous (n, mean, SD): exists | per arm three columns (N, mean (SD) of the value, of the change); one row per visit under a parameter under a lab category: new (K2, K4); analyses of two datasets in one output: to verify (K9) | fixed decimals; a mean change that rounds to zero keeps its minus sign on the page, against statement 5 of `display.pattern` (D6) | A last on-treatment row ("End") with a footnote marker in its label. |
 | 14-6.02 Lab beyond normal range | 95 to 96 (2) | safety; N in the arm's spanner | ADLBC, ADLBH (ANRIND or the reference range variables, on-treatment records) | count, percent with the denominator of subjects with an assessment, Fisher exact 3 x 3 (E27): exist | three columns per arm (low, normal, high) with the count in the spanner, one row per parameter under a lab category, a p-value column: new (K4, K8), `within` with a groups block (K6) | p-value at 3 decimals, trailing zeros kept; a count of zero shown alone | E27: the 3 x 3 reading gives all 59 printed p-values on the printed counts. One category per subject and parameter (the most extreme, to confirm). |
 | 14-6.03 Lab change from previous visit | 97 to 98 (2) | safety | a dataset the reference ADaM lacks (E28) | as 14-6.02 | as 14-6.02 | as 14-6.02 | See "The two tables of E28". |
@@ -249,8 +252,11 @@ as an SME point when a family has the proof. Known before any build:
 - `gates.RECOMPUTE_ANALYSES` is 69, the analyses of the kit's three
   events. Every new event changes it, and the gates that count it
   (issue-29, real-3) with it; `gates.PILOT_GRIDS`, `EFFICACY_GRIDS`,
-  `REAL5B_GRIDS` and refcheck's `gates.TEXTS` are per output and do not
-  change.
+  `REAL5B_GRIDS` are per output and do not change. Refcheck's
+  `gates.TEXTS` names the outputs of the gates issue-43 and issue-39, which
+  required every output with a CSR reference to be one of them: from
+  shared piece 2 they hold their own outputs only, and the gate real-4
+  holds the sixteen.
 - The review page of issue #31 (5.6 MB with five outputs) grows with every
   output that has a panel per number. With 16 tables and several
   thousand printed numbers it needs a measurement before the gate.
@@ -293,7 +299,7 @@ after the shared pieces (below) have landed there, and merges
 - `kits/cdiscpilot01/gold/decisions/csr-<part>.jsonl`: its decision
   records;
 - `kits/cdiscpilot01/gold/exceptions/csr-<part>.yaml`: the differences of
-  its outputs, once the exceptions file is split (shared piece 4);
+  its outputs (written empty by shared piece 2);
 - `kits/cdiscpilot01/gold/adam/<dataset>.yaml`: its specs of our own
   (real-4b ADCM, real-4d the change from the previous visit);
 - its block of `kits/cdiscpilot01/kit.yaml` (below);
@@ -619,3 +625,100 @@ $ pytest tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_p
 
 Main's `40d4b1d` (ops, the second amendment of ADR-034) brings code and is
 not merged here yet: its merge needs the full `make test`.
+
+## The merge of main f4086c6: refcheck on main (2026-12-13)
+
+Refcheck (issues #43 and #39, ADR-032) merged into main as `f4086c6`,
+with ops' four slots (`40d4b1d`), catalog-4a and 4b, exam (pyrage in the
+lock), read-1b to read-1e and gen-3b. Main was merged into `track/real4`
+as `f9a5189`. Three files had conflicts:
+
+- docs/decisions/ADR-003.md and the docstring of
+  specfirst.machine.layout: catalog-4's amendment (a pooled threshold) and
+  real-4's (the display keys) were both added at the same place; both are
+  kept, catalog-4's first.
+- env/engines.json: main's taken and written again, never merged by hand:
+
+```
+$ specfirst engines manifest --write
+engines: 10 entries written to env/engines.json; 1 moved to superseded
+$ specfirst engines manifest --check
+engines: env/engines.json is the manifest of the checkout
+$ python -m specfirst.lessons --against origin/main
+lessons: 220 rows, numbered 1 to 220, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ make install    (through python -m specfirst.resources hold real4-install)
+doctor: ok
+```
+
+No lesson was added on `track/real4`. The full `make test` was not run on
+the merge alone: it waited for a slot behind four clean-clone gates, and
+it was cancelled (`python -m specfirst.resources cancel real4-maketest`:
+"SIGTERM sent to pid 402275: real4-maketest, waiting for a slot, in
+specfirst-real4") so that one full run holds the merge and shared piece 2
+together (below).
+
+What refcheck changes for real-4 was read against its code (csr.py,
+csrparse.py, references.py, kit.py, gates.py) and goes to the base session
+as a draft amendment of ADR-044: who writes the records and sign-offs of a
+part's references, the page header of a table over several pages, the
+`reading` in the grid of format 2, refcheck's gates held to their own
+outputs, a constraint on an output over two analysis sets, and a typing
+error in a count, which refcheck compares as a cell of the header where no
+proof fits (one cell of 14-5.02; the base session chooses).
+
+## Shared piece 2: the kit scaffolding (2026-12-13)
+
+Built before the parser (piece 1), so that the parts can start: the
+parser changes only the pages it reads, and the four tables of real-4a that
+refcheck's parser reads today (14-1.01, 14-1.02, 14-4.01, and the three
+pages of 14-2.01 each alone) need no change of it.
+
+- `build.exceptions` may be a list of files (ADR-044, decision 6): the
+  kit's file and one per part, `gold/exceptions/csr-real-4a.yaml` to
+  `csr-real-4d.yaml`, written empty (`exceptions: 0`, `results: {}`) so
+  that no two parts write the same file. specfirst.machine.kitexceptions
+  reads every section (`results`, `formats`, `cells`, `texts`) from every
+  file; an entry for the same thing (a result, a cell, a text part) in two
+  files fails, with the loader's own error. The build, the reproduction
+  kits and the tests read the kit's exceptions through it; `Kit.exceptions`
+  is a tuple, as `Kit.decisions` is.
+- Refcheck's gates issue-43 and issue-39 hold the texts, the completeness
+  and the records of the outputs of `gates.TEXTS` only (they failed on any
+  other output with a CSR reference); the sign-offs and the log of every
+  record are still checked.
+- The gate `real-4`: `gates.REAL4_TABLES` names the 16 tables by the part
+  that builds each and its pages (89 in all); the check `descriptive` takes
+  each table's output from kit.yaml (the output whose reference names the
+  table) and asks every printed cell to equal the CSR or to have one class
+  with a proof, with no problem, and the counts `gates.REAL4_COUNTS` pins,
+  which are pinned at integration: until then the gate fails.
+- The kit READMEs name `gold/exceptions/`. The sentence of CLAUDE.md on
+  the kit folder (ADR-044, consequences) is not changed here: the session's
+  permission rules refused an edit of CLAUDE.md, and it is left to the
+  owner.
+
+Tests first (rule R5):
+
+```
+$ pytest -q tests/unit/test_exceptions_parts.py      (before the code)
+ERROR tests/unit/test_exceptions_parts.py            (no module kitexceptions)
+$ pytest -q tests/unit/test_exceptions_parts.py      (the code, its check of an
+                                                      entry in two files planted away)
+4 failed, 3 passed in 4.03s
+$ pytest -q tests/unit/test_exceptions_parts.py
+7 passed in 4.01s
+$ pytest -q tests/unit/test_gates_real4.py -k ignore (refcheck's gates as committed)
+FAILED tests/unit/test_gates_real4.py::test_the_texts_of_refcheck_ignore_the_outputs_of_the_parts
+FAILED tests/unit/test_gates_real4.py::test_the_completeness_of_refcheck_ignores_the_outputs_of_the_parts
+FAILED tests/unit/test_gates_real4.py::test_the_records_of_refcheck_ignore_the_outputs_of_the_parts
+3 failed, 2 deselected in 5.12s
+$ pytest -q tests/unit/test_gates_real4.py tests/unit/test_gates.py
+37 passed in 6.27s
+```
+
+The test of the check `descriptive` plants seven defects (a table without
+an output, two outputs of a table, counts not pinned, other counts, a
+problem, a difference without a class, a table not built); it fails on
+each.

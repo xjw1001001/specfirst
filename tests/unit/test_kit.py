@@ -106,8 +106,9 @@ def test_the_pilot_kit_is_pinned_like_the_sources(root):
     assert example.sha256 in {pin.sha256 for pin in manifest_of_sources.files}
     assert [spec.id for spec in kit.results] == ["common-safety-displays", "efficacy-adas",
                                                  "efficacy-cibic"]
-    assert kit.results[0].ars == example.path and kit.exceptions == "gold/exceptions.yaml"
-    assert (root / "kits" / "cdiscpilot01" / kit.exceptions).is_file()
+    assert kit.results[0].ars == example.path and kit.exceptions == (
+        "gold/exceptions.yaml", *(f"gold/exceptions/csr-real-4{part}.yaml" for part in "abcd"))
+    assert all((root / "kits" / "cdiscpilot01" / name).is_file() for name in kit.exceptions)
     # real-5a: the reporting event is our own file; each grid has its CSR table.
     efficacy = kit.results[1]
     assert efficacy.ars == "gold/events/efficacy-adas.json" and efficacy.ars in kit.own_files()
@@ -130,14 +131,14 @@ def test_the_own_files_of_the_pilot_kit_can_be_read(root):
     """The exceptions file and the layouts of the pilot are read as a build reads them. An edit
     that joined two entries of the exceptions file passed the unit suite (real-3); only the
     tests that need the fetch cache read the file."""
-    from specfirst.machine import csr, results
+    from specfirst.machine import kitexceptions
     from specfirst.machine import layout as layouts
 
     kit = kits.load_kit(root, "cdiscpilot01")
     folder = root / "kits" / "cdiscpilot01"
-    listed = results.load_exceptions(folder / kit.exceptions)
-    formats = results.load_formats(folder / kit.exceptions)
-    cells = csr.load_exceptions(folder / kit.exceptions)
+    listed = kitexceptions.results_entries(folder, kit.exceptions)
+    formats = kitexceptions.formats(folder, kit.exceptions)
+    cells = kitexceptions.cells(folder, kit.exceptions)
     assert set(listed) == {"common-safety-displays"} and len(listed["common-safety-displays"]) == 25
     assert set(formats) == {"common-safety-displays"}
     kinds = [entry["proof"]["kind"] for entry in formats["common-safety-displays"].values()]
@@ -152,7 +153,7 @@ def test_the_own_files_of_the_pilot_kit_can_be_read(root):
 
     with_reference = [d.output for spec in kit.results for d in spec.displays
                       if d.reference is not None]
-    texts = csr.load_text_exceptions(folder / kit.exceptions)
+    texts = kitexceptions.texts(folder, kit.exceptions)
     assert set(texts) <= set(with_reference)
     assert accepted.load(root, kit.accepted).label == kit.accepted == "accepted@1"
     assert [record.output for record in kit.references] == sorted(with_reference)
@@ -183,9 +184,9 @@ def test_result_sets_and_the_exceptions_file_of_a_kit():
         "quantile_definition": "sas5"}}}))
     assert kit.results == (kits.ResultSet("event", "gold/spec/ars/event.json", None, "USUBJID", {
         "options": {"summary.continuous": {"quantile_definition": "sas5"}}}),)
-    assert kit.exceptions is None
+    assert kit.exceptions == ()
     build = {**manifest()["build"], "exceptions": "gold/exceptions.yaml"}
-    assert kits.parse_kit(manifest(build=build)).exceptions == "gold/exceptions.yaml"
+    assert kits.parse_kit(manifest(build=build)).exceptions == ("gold/exceptions.yaml",)
     for data, message in (
         (with_results(ars="gold/spec/ars/none.json"),
          "ars 'gold/spec/ars/none.json' is neither in"),

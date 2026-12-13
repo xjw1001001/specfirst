@@ -4,7 +4,8 @@ CDISCPILOT01, the CDISC SDTM/ADaM pilot study, as Pilot 7 stages it: the
 tier C kit of PLAN.md section 6.1, the reproduction anchor of D1 and D2.
 
 This folder holds `kit.yaml`, this file and the files of our own that the
-manifest names: `gold/exceptions.yaml`, one layout per output in
+manifest names: `gold/exceptions.yaml` and one exceptions file per part of
+real-4 in `gold/exceptions/` (ADR-044, decision 6), one layout per output in
 `gold/layout/`, the reporting events of the efficacy tables in
 `gold/events/` and their decision records in `gold/decisions/` (real-5a,
 ADR-015; real-5b, its amendment), and the sign-offs and the change log of
@@ -44,6 +45,7 @@ gold/                    never placed in an agent's workspace
                          every check into build/csr/cdiscpilot01/ (never into git)
   claims/                Pilot 7's reviewed claims, one file per dataset
   exceptions.yaml        a copy of ours: the classified differences from the references
+  exceptions/            a copy of ours: the same, one file per part of real-4
   layout/                a copy of ours: one layout per output that is built as a grid
   events/                a copy of ours: the reporting events of the efficacy tables
   decisions/             a copy of ours: the decision records of the efficacy tables

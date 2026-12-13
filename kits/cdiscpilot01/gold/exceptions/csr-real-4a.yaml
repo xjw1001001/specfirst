@@ -1,0 +1,8 @@
+# The differences of the outputs of the part real-4a of real-4 from their
+# references (ADR-044, decision 6). The sections and their entries are those of
+# gold/exceptions.yaml, whose comments say what each holds; `specfirst check`
+# reads every file of build.exceptions, and an entry for the same thing (a
+# result, a cell, a text, a format) stands in one file only. Only the part
+# real-4a writes this file.
+exceptions: 0
+results: {}

@@ -643,6 +643,74 @@ _efficacy = _efficacy_of(EFFICACY_GRIDS)
 _efficacy_5b = _efficacy_of(REAL5B_GRIDS)
 
 
+# real-4 (ADR-044): the 16 descriptive tables of the CSR (delivery D1), by CSR table: the
+# part of real-4 that builds it and the first and last page it stands on. The gate takes
+# each table's output from kit.yaml, the output whose reference names the table, so a
+# part names its outputs itself. The counts of each table (its cells, and those the CSR
+# prints) are pinned at integration (PLAN.md section 2: R8); until then the gate fails.
+REAL4_TABLES: dict[str, tuple[str, int, int]] = {
+    "14-1.01": ("real-4a", 43, 43), "14-1.02": ("real-4a", 44, 44),
+    "14-1.03": ("real-4a", 45, 45), "14-2.01": ("real-4a", 46, 48),
+    "14-4.01": ("real-4a", 62, 62),
+    "14-5.01": ("real-4b", 63, 78), "14-5.02": ("real-4b", 79, 79),
+    "14-7.04": ("real-4b", 149, 150),
+    "14-3.10": ("real-4c", 58, 58), "14-7.01": ("real-4c", 139, 143),
+    "14-7.02": ("real-4c", 144, 147), "14-7.03": ("real-4c", 148, 148),
+    "14-6.01": ("real-4d", 80, 94), "14-6.02": ("real-4d", 95, 96),
+    "14-6.03": ("real-4d", 97, 98), "14-6.04": ("real-4d", 99, 131),
+}
+# CSR table -> (cells, printed): pinned at integration.
+REAL4_COUNTS: dict[str, tuple[int, int]] = {}
+
+
+def real4_outputs(kit) -> tuple[dict[str, list[str]], list[str]]:
+    """The outputs of kit.yaml whose CSR reference names a table of real-4, by table, and
+    the tables no output names."""
+    by_table: dict[str, list[str]] = {}
+    for display in kit.displays().values():
+        if display.reference is not None and display.reference.table in REAL4_TABLES:
+            by_table.setdefault(display.reference.table, []).append(display.output)
+    return by_table, sorted(set(REAL4_TABLES) - set(by_table))
+
+
+def _descriptive(ctx: Context) -> bool:
+    """Each of the 16 tables is one output of the kit with its CSR reference; every printed
+    cell equals the CSR or has exactly one class with a proof that holds, with no problem;
+    its counts are those the gate pins."""
+    from specfirst import kit as kits
+    from specfirst.machine import build
+
+    by_table, missing = real4_outputs(kits.load_kit(ctx.root, PILOT))
+    twice = sorted(table for table, outputs in by_table.items() if len(outputs) > 1)
+    if missing or twice:
+        ctx.out(f"descriptive: {16 - len(missing)} of the 16 tables have an output in kit.yaml"
+                + (f"; none for {', '.join(missing)}" if missing else "")
+                + (f"; more than one for {', '.join(twice)}" if twice else ""))
+        return False
+    output_of = {outputs[0]: table for table, outputs in by_table.items()}
+    passed, counts = build.display_checks(ctx.root, PILOT, _first_build(ctx), ctx.out)
+    found = {count["output"]: count for count in counts if count["output"] in output_of}
+    classes: dict[str, int] = {}
+    for output, table in sorted(output_of.items(), key=lambda item: item[1]):
+        count = found.get(output)
+        pinned = REAL4_COUNTS.get(table)
+        if count is None or count.get("reference") != "csr" or count["problems"] or (
+                count["equal"] + count["classified"] != count["cells"]) or pinned is None or (
+                count["cells"], count["printed"]) != pinned:
+            ctx.out(f"descriptive: {output} (CSR Table {table}): {count}. The gate asks for "
+                    + (f"{pinned[0]} cells, {pinned[1]} of them printed" if pinned else
+                       "the counts pinned at integration (none yet)")
+                    + ", each equal or with one classified difference, and no problem")
+            passed = False
+            continue
+        for name, number in count["classes"].items():
+            classes[name] = classes.get(name, 0) + number
+    ctx.out(f"descriptive: {len(found)} tables built against the CSR; classified "
+            "differences: " + (", ".join(f"{number} {name}" for name, number
+                                         in sorted(classes.items())) or "none"))
+    return passed
+
+
 def _e22_hint(ctx: Context) -> bool:
     """Evidence E22: the LS means of Table 14-3.11 are averages over the weeks.
 
@@ -860,10 +928,13 @@ def _texts(ctx: Context) -> bool:
 
     passed, counts = build.display_checks(ctx.root, PILOT, _first_build(ctx),
                                           lambda line: None)
-    found = {count["output"]: count for count in counts if count.get("reference") == "csr"}
+    # The outputs of TEXTS only: the parts of real-4 add others (ADR-044, its amendment
+    # after refcheck), which the gate real-4 holds.
+    found = {count["output"]: count for count in counts
+             if count.get("reference") == "csr" and count["output"] in TEXTS}
     if set(found) != set(TEXTS):
-        ctx.out(f"texts: the kit compares {sorted(found)} with the CSR, the gate asks for "
-                f"{sorted(TEXTS)}")
+        ctx.out(f"texts: the kit compares {sorted(found)} of the outputs the gate asks for, "
+                f"{sorted(TEXTS)}, with the CSR")
         return False
     entries: dict[str, int] = {}
     for output, count in sorted(found.items()):
@@ -900,7 +971,7 @@ def _completeness(ctx: Context) -> bool:
     for spec in kit.results:
         for display in spec.displays:
             reference = display.reference
-            if reference is None:
+            if reference is None or display.output not in TEXTS:  # real-4 holds the others
                 continue
             seen.add(display.output)
             try:
@@ -946,7 +1017,7 @@ def _references(ctx: Context) -> bool:
     for spec in kit.results:
         for display in spec.displays:
             reference = display.reference
-            if reference is None:
+            if reference is None or display.output not in TEXTS:  # real-4 holds the others
                 continue
             try:
                 table = csrparse.read_table(_first_build(ctx) / reference.file, reference.page,
@@ -965,8 +1036,10 @@ def _references(ctx: Context) -> bool:
             for problem in problems:
                 ctx.out(f"references: {problem}")
             passed = passed and not problems
+    # The sign-offs and the log of every record are checked; the records counted are those
+    # of TEXTS.
     return references.checks(ctx.root, PILOT, ctx.out) and passed and len(
-        kit.references) == len(TEXTS)
+        [record for record in kit.references if record.output in TEXTS]) == len(TEXTS)
 
 
 def _defects_39(ctx: Context) -> bool:
@@ -1793,6 +1866,28 @@ GATES: dict[str, tuple[Check, ...]] = {
     # explained with a proof and every gold record citing the lines of the admiral template
     # it follows (reproduce); a second run writes the same report (P1); the checks fail on
     # defects planted for them (planted defects).
+    # real-4 (ADR-044): the 16 descriptive tables of the CSR (delivery D1), built by the four
+    # parts of real-4 and held to their pages of the CSR. A skeleton of the shared pieces:
+    # at integration it gains the texts, the completeness and the records of the 16, the
+    # reader's kept run (arm R) and the currency of its record, the counts of the other
+    # gates, the review page and its planted defects; the counts of each table are pinned
+    # then.
+    "real-4": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("registry", "specfirst methods", _registry),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("kit", f"specfirst kit assemble {PILOT}", _kit),
+        Check("P1 determinism", f"specfirst check {PILOT} --twice (its first part)", _p1),
+        Check("P2 reproduction", f"{_REAL1_CHECK} (its second part)", _p2),
+        Check("trace", f"{_REAL1_CHECK} (its third part)", _trace),
+        Check("results", f"{_REAL1_CHECK} (its fourth part)", _results),
+        Check("descriptive", f"{_REAL1_CHECK} (its last part), the 16 tables of the CSR",
+              _descriptive),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
     "real-6": (
         Check("environment", "specfirst doctor", _environment),
         Check("pins", "specfirst fetch --verify", _pins),

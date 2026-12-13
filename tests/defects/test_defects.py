@@ -104,7 +104,18 @@ import pytest
 import yaml
 
 from specfirst import kit as kits
-from specfirst.machine import ard, ars, build, graph, grid, methods, registry, rengine, results
+from specfirst.machine import (
+    ard,
+    ars,
+    build,
+    graph,
+    grid,
+    kitexceptions,
+    methods,
+    registry,
+    rengine,
+    results,
+)
 from specfirst.machine import layout as layouts
 from specfirst.paths import cache_dir, repo_root
 
@@ -206,7 +217,7 @@ def pilot(tmp_path_factory) -> Pilot:
     kit = kits.load_kit(root, KIT)
     spec = kit.results[0]
     inputs = build.result_inputs(root, folder, spec)
-    entries = results.load_exceptions(folder / kit.exceptions)[spec.id]
+    entries = kitexceptions.results_entries(folder, kit.exceptions)[spec.id]
     gold = results.by_id(ard.run(inputs.event, inputs.registry, inputs.binding, inputs.tables,
                                  spec.subject_key))
     return Pilot(root, folder, spec, entries, inputs.event, inputs.registry, gold)
@@ -1003,11 +1014,11 @@ def efficacy(pilot: Pilot) -> Efficacy:
         _EFFICACY[id(pilot)] = Efficacy(
             spec, inputs.event, {key: value[0] for key, value in found.items()},
             {key: value[1] for key, value in found.items()},
-            csr.load_exceptions(pilot.folder / kit.exceptions),
+            kitexceptions.cells(pilot.folder, kit.exceptions),
             {record["id"]: record for name in kit.decisions
              for record in results_jsonl(pilot.folder / name)},
             results.by_id(results_jsonl(pilot.folder / build.ARD / f"{EFFICACY}.jsonl")),
-            csr.load_text_exceptions(pilot.folder / kit.exceptions))
+            kitexceptions.texts(pilot.folder, kit.exceptions))
     return _EFFICACY[id(pilot)]
 
 
@@ -1325,11 +1336,11 @@ def efficacy_5b(pilot: Pilot) -> dict[str, Efficacy]:
                 {d.output: layouts.read(pilot.folder / d.layout) for d in displays},
                 {d.output: csr.read_table(pilot.folder / d.reference.file, d.reference.page,
                                           d.reference.table) for d in displays},
-                csr.load_exceptions(pilot.folder / kit.exceptions),
+                kitexceptions.cells(pilot.folder, kit.exceptions),
                 {record["id"]: record for name in kit.decisions
              for record in results_jsonl(pilot.folder / name)},
                 results.by_id(results_jsonl(pilot.folder / build.ARD / f"{set_id}.jsonl")),
-                csr.load_text_exceptions(pilot.folder / kit.exceptions))
+                kitexceptions.texts(pilot.folder, kit.exceptions))
         _EFFICACY_5B[id(pilot)] = made
     return _EFFICACY_5B[id(pilot)]
 
@@ -1806,7 +1817,7 @@ def d14_vital_signs(pilot: Pilot, tmp_path) -> list[str]:
     from specfirst.machine import shells
 
     kit = kits.load_kit(pilot.root, KIT)
-    formats = results.load_formats(pilot.folder / kit.exceptions).get(pilot.spec.id, {})
+    formats = kitexceptions.formats(pilot.folder, kit.exceptions).get(pilot.spec.id, {})
     _, _, _, classes = _display(pilot)
     event, rows = pilot.reference, pilot.gold
     problems: list[str] = []
