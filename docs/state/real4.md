@@ -95,7 +95,9 @@ difference and its proof, every cell traced. Worktree
   "The merge of main 65f7022"): full `make test` 3726 passed and 14
   errors, all of tests/unit/test_units.py from one copy to /tmp that ran
   out of memory while four clean-clone gates ran beside it; the module
-  alone passes (14 passed). Pushed with 2b and the proof `as_printed`.
+  alone passes (14 passed). Pushed with 2b and the proof `as_printed`. The
+  base session does not count it as a pass: the full suite runs again on
+  the commit of piece 1 before real-4 reports "ready".
 - Methods (issue #32) merged to main as `8ee14f0`; main merged here as
   `1c50d36` (2026-12-09). Shared piece 4 of the report, the three registry
   entries of ADR-044 decision 7, is built (report, "Shared piece 4"):
@@ -142,17 +144,25 @@ difference and its proof, every cell traced. Worktree
   `as_printed` (ADR-032's amendment; its bullet corrected to read marks
   and punctuation as `accepted` does) are in (report, "Piece 1, first
   steps").
-- Next: the parser itself (scratch design: probe/DESIGN.md in the
-  session's scratch folder; the join of pages works there, 5 of 16 tables,
-  all 13 one-page grids unchanged). Today the parser
-  reads 8 of the 89 pages (14-1.01, 14-1.02, 14-2.01's three pages
-  each alone, 14-4.01, 14-7.04's two pages); every grid it reads today must
-  stay byte for byte (the five efficacy pages 49, 51, 53, 59 and 61
-  included), so their sign-offs stand. Then the layout kinds in the order
-  the parts need them. At a merge of main: env/engines.json is written
-  again (`specfirst engines manifest --write`), never merged by hand;
-  lessons added here follow main's last; a docs-only merge's light set
-  includes tests/unit/test_reviewlist.py.
+- Piece 1, the wide reader, is in (report, "Piece 1: the wide reader";
+  ADR-044's amendment of 2026-12-13 (2), approved by the base session with
+  four edits). A reference of one `page` without a `reading` is read by
+  refcheck's parse (format 1, byte for byte: the five efficacy pages,
+  14-1.01, 14-1.02, 14-4.01); `pages: [first, last]` or a `reading`
+  (`reading: {}` on one page) goes to the wide reader (format 2), which
+  reads poppler's word boxes (`pdftotext -bbox`) under fixed tolerances
+  and reads all 86 pages of the other 13 tables whole; a table over pages
+  must number every page. The readings by table are in
+  tests/unit/test_csr_wide_pages.py. The five records were re-pinned with
+  the grid unchanged. Open in piece 1: `csr.compare` reads a format 2
+  grid's columns and lines but not yet its spanners (the layout kinds
+  compose a column's label with its spanner's); a wrapped row label is a
+  line without cells, as printed. Before "ready": a full `make test` on
+  the commit of piece 1 (the base session). Then the layout kinds (piece
+  3) in the order the parts need them. At a merge of main:
+  env/engines.json is written again (`specfirst engines manifest
+  --write`), never merged by hand; lessons added here follow main's last;
+  a docs-only merge's light set includes tests/unit/test_reviewlist.py.
 - The gate real-4 checks at integration, with its output in the report:
   read-2a's "arm R" passes and read-2b's `not current` lines (the machine
   hash) are reported, not failed (the base session, 2026-12-11). The

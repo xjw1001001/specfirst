@@ -80,6 +80,20 @@ class CsrTable:
     # decision 8): the engine ("SAS") and its release ("not stated"). None: not known.
     engine: str | None = None
     release: str | None = None
+    # A table over pages (ADR-044, decision 2): its last page, `page` its first; None: a
+    # table of one page. The reading of its pages (decision 3), as sorted pairs of an
+    # option and its value (a list as a tuple): None when none is named, () for
+    # `reading: {}`, a table of one page the wide reader reads without a reading (the
+    # amendment of 2026-12-13 (2), item 1).
+    last: int | None = None
+    reading: tuple[tuple[str, int | tuple[int, ...]], ...] | None = None
+
+    def reading_dict(self) -> dict | None:
+        """The reading as kit.yaml names it; None when it names none."""
+        if self.reading is None:
+            return None
+        return {key: list(value) if isinstance(value, tuple) else value
+                for key, value in self.reading}
 
 
 @dataclass(frozen=True)
@@ -91,16 +105,19 @@ class ReferenceRecord:
     output: str
     file: str  # the source: a pinned file of the kit
     sha256: str  # of that file
-    page: int
+    page: int  # the page, or the first of a table over pages
     table: str
     parser: str  # the module that parsed the page
     parser_sha256: str  # of its file
     poppler: str  # the version of the pdftotext that read the page
     grid: str  # the SHA-256 of the canonical JSON of the parsed grid
+    last: int | None = None  # the last page of a table over pages (ADR-044, decision 2)
 
     def as_dict(self) -> dict:
+        pages = {"page": self.page} if self.last is None else {"pages": [self.page,
+                                                                         self.last]}
         return {"output": self.output,
-                "source": {"file": self.file, "sha256": self.sha256, "page": self.page,
+                "source": {"file": self.file, "sha256": self.sha256, **pages,
                            "table": self.table},
                 "parser": {"module": self.parser, "sha256": self.parser_sha256,
                            "poppler": self.poppler},
@@ -252,6 +269,41 @@ def _relative(path: object) -> bool:
         and "\\" not in path
         and all(part not in ("", ".", "..") for part in path.split("/"))
     )
+
+
+def _page_number(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 1
+
+
+def _first_last(pages: object) -> bool:
+    """[first, last]: two page numbers, the last after the first."""
+    return isinstance(pages, list) and len(pages) == 2 and all(
+        _page_number(page) for page in pages) and pages[1] > pages[0]
+
+
+def _reference_problem(given: object, seen: set[str]) -> str | None:
+    """Why the CSR reference of an output is not one (ADR-012, decision 3; ADR-044,
+    decisions 2 and 3); None when it is."""
+    shape = ("a reference names the 'csr' (a listed file), its 'page' (or its 'pages', the "
+             "first and the last) and its 'table', and may name its 'reading'")
+    if not isinstance(given, dict):
+        return shape
+    keys = set(given) - {"produced_by", "reading"}
+    if keys not in ({"csr", "page", "table"}, {"csr", "pages", "table"}) \
+            or given.get("csr") not in seen or not isinstance(given.get("table"), str) \
+            or not given["table"] or ("page" in given and not _page_number(given["page"])):
+        return shape
+    if "pages" in given and not _first_last(given["pages"]):
+        return shape + "; 'pages' lists the first page and a later last one"
+    if "reading" in given:
+        from specfirst.machine.csrparse import reading_problems
+
+        if given["reading"] == {} and "pages" in given:
+            return "an empty reading over pages: leave it out (pages are read by the wide reader)"
+        found = reading_problems(given["reading"])
+        if found:
+            return "; ".join(found)
+    return None
 
 
 def parse_kit(data: object) -> Kit:
@@ -501,22 +553,22 @@ def parse_kit(data: object) -> Kit:
             given = item.get("reference")
             if given is not None:
                 made_by = given.get("produced_by") if isinstance(given, dict) else None
-                if not isinstance(given, dict) or set(given) - {"produced_by"} != {
-                        "csr", "page", "table"} or \
-                        given.get("csr") not in seen or isinstance(given.get("page"), bool) or \
-                        not isinstance(given.get("page"), int) or given["page"] < 1 or \
-                        not isinstance(given.get("table"), str) or not given["table"]:
-                    problems.append(f"{where}, output '{item['id']}': a reference names the "
-                                    "'csr' (a listed file), its 'page' and its 'table'")
+                shape = _reference_problem(given, seen)
+                if shape:
+                    problems.append(f"{where}, output '{item['id']}': {shape}")
                 elif made_by is not None and (
                         not isinstance(made_by, dict) or set(made_by) != {"engine", "release"}
                         or not all(isinstance(v, str) and v.strip() for v in made_by.values())):
                     problems.append(f"{where}, output '{item['id']}': 'produced_by' names the "
                                     "'engine' and its 'release', each as text")
                 else:
-                    csr_table = CsrTable(given["csr"], given["page"], given["table"],
-                                         *((made_by["engine"], made_by["release"])
-                                           if made_by else ()))
+                    pages = given.get("pages") or [given["page"], None]
+                    csr_table = CsrTable(
+                        given["csr"], pages[0], given["table"],
+                        *((made_by["engine"], made_by["release"]) if made_by else (None, None)),
+                        last=pages[1], reading=None if "reading" not in given else tuple(
+                            sorted((key, tuple(value) if isinstance(value, list) else value)
+                                   for key, value in given["reading"].items())))
             displays.append(Display(item["id"], item["layout"], csr_table, shell, variant))
         set_id = text(entry, "id", where)
         ars_file = text(entry, "ars", where)
@@ -591,8 +643,8 @@ def parse_kit(data: object) -> Kit:
         source = entry.get("source") if isinstance(entry, dict) else None
         parser = entry.get("parser") if isinstance(entry, dict) else None
         if not isinstance(entry, dict) or set(entry) != {"output", "source", "parser", "grid"} \
-                or not isinstance(source, dict) or set(source) != {"file", "sha256", "page",
-                                                                   "table"} \
+                or not isinstance(source, dict) or set(source) not in (
+                    {"file", "sha256", "page", "table"}, {"file", "sha256", "pages", "table"}) \
                 or not isinstance(parser, dict) or set(parser) != {"module", "sha256",
                                                                    "poppler"} \
                 or not all(isinstance(value, str) and _SHA256.match(value) for value in
@@ -600,18 +652,20 @@ def parse_kit(data: object) -> Kit:
                 or not all(isinstance(value, str) and value for value in
                            (entry["output"], source["file"], source["table"],
                             parser["module"], parser["poppler"])) \
-                or isinstance(source["page"], bool) or not isinstance(source["page"], int):
+                or not (_page_number(source["page"]) if "page" in source
+                        else _first_last(source["pages"])):
             problems.append(f"{where}: a reference record has exactly output, source (file, "
-                            "sha256, page, table), parser (module, sha256, poppler) and grid; "
-                            "`specfirst kit lock <kit> --references` writes it")
+                            "sha256, page or pages, table), parser (module, sha256, poppler) "
+                            "and grid; `specfirst kit lock <kit> --references` writes it")
             continue
         if entry["output"] not in with_reference:
             problems.append(f"{where}: '{entry['output']}' is no output with a reference")
         if any(known.output == entry["output"] for known in references):
             problems.append(f"{where}: output '{entry['output']}' has two records")
+        pages = source.get("pages") or [source["page"], None]
         references.append(ReferenceRecord(
-            entry["output"], source["file"], source["sha256"], source["page"], source["table"],
-            parser["module"], parser["sha256"], parser["poppler"], entry["grid"]))
+            entry["output"], source["file"], source["sha256"], pages[0], source["table"],
+            parser["module"], parser["sha256"], parser["poppler"], entry["grid"], pages[1]))
     if (signoffs or reference_log) and not with_reference:
         problems.append("build: sign-offs and a reference log go with outputs that have a "
                         "reference")

@@ -20,6 +20,11 @@ classes of the differences and the review follow in later sections.
 - Shared piece 2b (a project of our own) and the cell proof `as_printed`
   are built; main `65f7022` is merged as `c53d633` (section "The merge of
   main 65f7022").
+- Piece 1, the wide reader, is built (section "Piece 1: the wide reader";
+  ADR-044's amendment of 2026-12-13 (2)): all 86 pages of the 13 tables
+  refcheck's parse does not read are read whole; the five efficacy records
+  are re-pinned with their grids unchanged. Piece 3 (the layout kinds)
+  is next.
 - No table is built, compared or classified yet. No difference has a class.
 
 ## What was read, and how
@@ -957,10 +962,12 @@ $ pytest -q tests/unit/test_units.py
 14 passed in 29.16s
 ```
 
-So the full suite holds on `c53d633`: 3726 passed in the run and 14 in the
-rerun of the module the copy stopped. An error of memory while four
-clean-clone gates run beside a full `make test` is a failure of the
-machine, not of the code; the full run on `c4b7987` had no such error.
+An error of memory while four clean-clone gates ran beside the run is
+most likely a failure of the machine, not of the code (the full run on
+`c4b7987` had no such error), but an error is not a pass: the base session
+does not count this run as one (2026-12-13). The full suite runs again on
+the commit of piece 1, which holds the merge (section "Piece 1: the wide
+reader").
 
 ```
 $ specfirst engines manifest --check
@@ -974,3 +981,240 @@ ASCII check: 1998 files checked, 0 with non-ASCII bytes
 $ make lint
 All checks passed!
 ```
+
+## Piece 1: the wide reader (2026-12-13)
+
+The parser of real-4's tables: a reference over pages, the readings of
+ADR-044's decision 3, and the grid of format 2. Its rules are ADR-044's
+"Amendment of 2026-12-13 (2): the wide reader", approved by the base
+session for the owner with four edits (`reading: {}` for a table of one
+page, fixed tolerances with planted cases just outside them, a table over
+pages refused unless every page numbers itself, and the line that no
+schema changes). This section shows what was read and what fails.
+
+**Why not refcheck's parse.** It reads pdftotext's `-layout` text, whose
+columns fall where the labels stand on the five efficacy pages. On
+real-4's pages they do not. On the laboratory pages a row's cells were
+joined by one blank and moved off their columns. On 14-1.03 the rules and
+the arms' labels came out at another width than the sub-labels. `-fixed
+6` glued two cells into one word on 14-6.01, and refcheck's parse on
+`-fixed 6` text no longer reads 14-3.13. So refcheck's parse keeps
+`-layout` and reads a reference of one `page` without a `reading`, format
+1 byte for byte: the five efficacy outputs and 14-1.01, 14-1.02, 14-4.01.
+
+**The wide reader.** The CSR is set in one fixed-pitch font. The reader
+reads poppler's word boxes (`pdftotext -bbox`, the same poppler) and sets
+every word at its own place. Then, on that text: the header lines down to
+the lowest, its labels the columns (the reading `words` says how many
+words each label has when two stand one blank apart); the rules over
+them group the columns under spanners; a cell goes to the column its
+place overlaps, two texts never to one column and a bracket never cut;
+row labels are the text left of the first cell (`stub` says how many
+labels of the lowest header line stand over them); footnotes start at a
+marker or at the line `footnotes` names. Each page is read whole
+(completeness) and the pages are joined: what each page repeats must be
+equal, and every page of a table over pages must number itself, none
+missing.
+
+**The tolerances of the boxes** (item 2 of the amendment). The boxes give
+decimals; the reader holds them to fixed numbers in csrparse.py, measured
+first on the 86 pages of the wide reader (a scratch script, numbers only):
+
+```
+pitch: largest deviation of a word 0.00195 of the pitch at ('14-1.03', 45)
+line: largest spread of y within one line 0.0600 pt at ('14-7.01', 139)
+ratios up to 4: [(1.0, 332), (1.01, 1214), (1.05, 1), (1.06, 49), (1.09, 276),
+  (1.1, 169), (2.01, 363), (2.04, 2), (2.05, 84), (2.06, 36), (2.45, 14),
+  (2.72, 23), (2.8, 7), (2.81, 6), (2.9, 1), (3.01, 1), (3.02, 2), (3.46, 1),
+  (3.72, 11), (3.81, 10)]
+max one-line ratio 1.1 min gap ratio 2.01
+```
+
+(The ratios are the steps between two lines over the page's smallest, with
+how often each occurs.) A word more than 2% from the pitch refuses the
+page; words less than a point apart in height stand on one line; a step of
+at most 1.25 times the smallest is the next line, one of 1.75 times or
+more one empty line, and a step between refuses the page. The draft read
+a gap as a whole multiple of the smallest step, and the measure showed it
+is not one: on 14-5.02 a gap is 16.52 times the smallest, on 14-5.01 2.45
+times, so the number of empty lines was a toss of the rounding. The
+parser reads only whether an empty line is there (it ends the titles and
+the header), so a gap is now one empty line. The 13 grids are byte for
+byte those of the draft:
+
+```
+$ python gridhashes.py ... (the parser before the four edits, then after)
+all 13 grids byte for byte the same
+```
+
+All 89 pages: refcheck's parse reads 3 (one page each), the wide reader
+86, for 13 tables. Numbers only (rule 4); the CSR's texts stay in the
+session's scratch:
+
+```
+table    pages    reader    reading                   columns  spanners  lines
+14-1.01  43       refcheck  -
+14-1.02  44       refcheck  -
+14-1.03  45       wide      words [1] x 12                 12         4     18
+14-2.01  46-48    wide      stub 0                          5         0     58
+14-3.10  58       wide      stub 0, words [1] x 13         13         1     21
+14-4.01  62       refcheck  -
+14-5.01  63-78    wide      words [2, 2, 2, 2, 2]           5         1    295
+14-5.02  79       wide      words [2, 2, 2, 2, 2]           5         1      5
+14-6.01  80-94    wide      -                               9         3    362
+14-6.02  95-96    wide      -                              10         3     43
+14-6.03  97-98    wide      -                              10         3     43
+14-6.04  99-131   wide      -                               6         3    611
+14-7.01  139-143  wide      stub 5, footnotes 2             6         0     90
+14-7.02  144-147  wide      stub 5, footnotes 2             6         0     63
+14-7.03  148      wide      stub 4, footnotes 1             6         0     16
+14-7.04  149-150  wide      -                               3         0     45
+```
+
+Every cell is one value (a count, a percent, a mean with its spread, a
+p-value); every page of the nine tables over pages numbers itself (82
+pages), and each last page's total is the number of pages read:
+
+```
+14-2.01 pages 46-48: numbered 3 of 3; numbers True; last total 3
+14-5.01 pages 63-78: numbered 16 of 16; numbers True; last total 16
+14-6.01 pages 80-94: numbered 15 of 15; numbers True; last total 15
+14-6.02 pages 95-96: numbered 2 of 2; numbers True; last total 2
+14-6.03 pages 97-98: numbered 2 of 2; numbers True; last total 2
+14-6.04 pages 99-131: numbered 33 of 33; numbers True; last total 33
+14-7.01 pages 139-143: numbered 5 of 5; numbers True; last total 5
+14-7.02 pages 144-147: numbered 4 of 4; numbers True; last total 4
+14-7.04 pages 149-150: numbered 2 of 2; numbers True; last total 2
+```
+
+**Tests first** (rule R5), on pages made up in the test (tests/unit/
+test_csr_wide.py) and on the CSR's own pages from the fetch cache
+(tests/unit/test_csr_wide_pages.py, skipped without the cache, failing
+under SPECFIRST_STRICT=1). The first run of the wide reader, before the
+four edits (36 tests then):
+
+```
+$ pytest -q tests/unit/test_csr_wide.py         (the wide reader, first run)
+FAILED test_csr_wide.py::test_a_label_runs_on_into_the_columns_until_a_value
+FAILED test_csr_wide.py::test_the_reading_stub_0_keeps_a_number_in_a_row_label
+FAILED test_csr_wide.py::test_a_reading_outside_the_closed_set_is_refused[reading0-...]
+3 failed, 33 passed in 0.45s
+```
+
+The first two were mistakes of the made-up pages: they had no empty line
+under the header, which every page of the CSR has and the reader's rule
+names (a line without cells right under the header is a line of the
+header). The third was the reader's: `reading or {}` read an empty list
+as no reading; it is now refused. A plant of each rule, one at a time
+(the copies of the parser in the session's scratch), the last eight for
+the four edits:
+
+```
+plant                                        tests that fail
+the pitch check dropped                      3 (test_a_page_of_two_pitches_is_refused, both
+                                               cases just outside the tolerance)
+no column held inside an open bracket        test_a_page_reads_its_columns_spanners_counts_and_cells
+two texts may share a column                 test_a_line_with_more_cells_than_columns_fails (+2)
+no split of a header text at the first       (none at first: a test was added)
+  column's edge                              test_a_header_text_one_blank_from_the_first_column_is_split_at_its_edge
+no count apart from its label                test_a_page_reads_its_columns..., test_a_count_is_read_as_printed
+the page numbers not checked                 test_a_page_missing_from_the_table_fails_the_join (2 cases)
+the last page's total not checked            test_a_page_missing_from_the_table_fails_the_join (1 case),
+                                               test_a_table_over_pages_whose_headers_do_not_number_every_page_is_refused
+pages that differ not checked                test_a_page_that_differs_fails_the_join_and_names_the_page (3)
+a reading's unknown option kept              test_a_reading_outside_the_closed_set_is_refused[rows]
+the reading footnotes ignored                test_the_reading_footnotes_names_a_footnote_without_a_marker
+the reading words ignored                    test_the_reading_words_splits_two_labels_one_blank_apart
+the reading stub ignored                     6 tests of the readings
+stub 0 without its left-area rule            test_the_reading_stub_0_keeps_a_number_in_a_row_label
+format 1 never chosen                        test_one_page_without_a_reading_is_read_as_format_1
+the pitch tolerance doubled                  test_a_word_just_outside_the_pitch_tolerance_refuses_the_page (2)
+the step between the tolerances taken        test_a_step_just_outside_both_tolerances_refuses_the_page (3)
+the next line's tolerance 1.3                test_a_step_just_outside_both_tolerances_refuses_the_page[1.26]
+the gap's tolerance 1.7                      test_a_step_just_outside_both_tolerances_refuses_the_page[1.74]
+a gap read as a whole multiple again         test_a_step_between_lines_is_the_next_line_or_one_empty_line[4.0]
+one line within 0.5 points                   test_words_less_than_a_point_apart_in_height_stand_on_one_line
+pages without numbers taken (fail open)      test_a_table_over_pages_whose_headers_do_not_number_every_page_is_refused
+`reading: {}` read as no reading             test_pages_or_a_reading_are_read_by_the_wide_reader
+== restored
+50 passed in 0.36s
+```
+
+**The kit and the record.** A reference names `pages: [first, last]` in
+place of `page`, and may name a `reading`, checked by the parser's own
+list of options when the kit is read; `reading: {}` on one page sends it
+to the wide reader, and over pages it is refused. A record of a table
+over pages names `pages` in its source; a record of one page keeps its
+form byte for byte, so the five records' text is unchanged but for the
+parser's hash. The re-pin and the build read a reference through
+`references.read`, which picks the reader.
+
+```
+plant (kit.py, references.py, build.py)      tests that fail
+a record always names `page`                 3 tests of tests/unit/test_references.py
+the kit drops the reading                    3 (test_a_csr_reference_over_pages_or_with_a_reading,
+                                               a re-pin's, the build's)
+no reading read as `reading: {}`             5 (the kit's test and four re-pins of one page)
+`reading: {}` over pages taken               test_a_csr_reference_over_pages_or_with_a_reading
+`reading: {}` on one page refused            test_a_csr_reference_over_pages_or_with_a_reading
+pages [n, n] taken                           test_a_csr_reference_over_pages_or_with_a_reading
+the reading not checked when the kit is read test_a_csr_reference_over_pages_or_with_a_reading
+the re-pin reads no reading                  test_a_re_pin_reads_the_pages_and_the_reading,
+                                               test_the_reader_gets_the_reading_as_the_kit_names_it
+`reading: {}` passed on as no reading        test_the_reader_gets_the_reading_as_the_kit_names_it
+a record's pages not compared                test_a_record_whose_pages_moved_is_stale
+a record drops its last page                 3 tests of tests/unit/test_references.py
+the re-pin reads with read_table             test_a_re_pin_reads_the_pages_and_the_reading
+the build reads with read_table              test_the_build_reads_a_reference_through_its_reader
+== restored
+93 passed, 1 deselected in 15.07s
+```
+
+(The scratch copy has no git repository, so
+`test_the_repository_tracks_no_study_data` is deselected there; it runs
+in the checkout below.)
+
+**The re-pin.** csrparse.py changed, so the five efficacy records were
+re-pinned; every grid kept its hash, so no sign-off was added:
+
+```
+$ specfirst kit lock cdiscpilot01 --references --reason "real-4 piece 1: csrparse.py gains the wide reader (format 2, ADR-044); format 1 is unchanged, so are the five grids"
+kit cdiscpilot01: Out14-3-01: grid bb796f877f7e -> bb796f877f7e (the grid is unchanged)
+kit cdiscpilot01: Out14-3-03: grid eab44485ab6d -> eab44485ab6d (the grid is unchanged)
+kit cdiscpilot01: Out14-3-05: grid 3622626110ec -> 3622626110ec (the grid is unchanged)
+kit cdiscpilot01: Out14-3-11: grid d08558c106ab -> d08558c106ab (the grid is unchanged)
+kit cdiscpilot01: Out14-3-13: grid 3417b204c4ce -> 3417b204c4ce (the grid is unchanged)
+kit cdiscpilot01: reference records rewritten from a parse of the fetch cache; 5 changed; a changed grid needs a new sign-off
+$ wc -l gold/references.log.jsonl gold/signoffs.jsonl     (before; after)
+  10 kits/cdiscpilot01/gold/references.log.jsonl     15
+   5 kits/cdiscpilot01/gold/signoffs.jsonl            5
+```
+
+**In the checkout**, after the re-pin:
+
+```
+$ pytest -q tests/unit/test_csr_wide.py         (csrparse.py as committed before piece 1)
+47 failed, 3 errors in 2.09s
+$ SPECFIRST_STRICT=1 pytest -q -rs tests/unit/test_csr_wide.py
+    tests/unit/test_csr_wide_pages.py tests/unit/test_csr_efficacy_grids.py
+64 passed in 10.22s
+$ python refproblems.py    (the gate's check `references`, on the fetch cache in place of a build)
+references: Out14-3-01: grid bb796f877f7e, parser e45cda62b0ee; 0 problems
+references: Out14-3-03: grid eab44485ab6d, parser e45cda62b0ee; 0 problems
+references: Out14-3-05: grid 3622626110ec, parser e45cda62b0ee; 0 problems
+references: Out14-3-11: grid d08558c106ab, parser e45cda62b0ee; 0 problems
+references: Out14-3-13: grid 3417b204c4ce, parser e45cda62b0ee; 0 problems
+$ pytest -q -rs tests/unit/test_kit.py tests/unit/test_references.py
+    tests/unit/test_csrparse.py tests/unit/test_accepted.py tests/unit/test_csr_as_printed.py
+    tests/unit/test_csr_method.py tests/unit/test_csr_texts.py tests/unit/test_efficacy.py
+    tests/unit/test_efficacy_5b.py tests/unit/test_gen_reference.py tests/unit/test_byresult.py
+    tests/unit/test_gen_families.py tests/unit/test_gates.py tests/unit/test_gates_real4.py
+626 passed in 326.10s (0:05:26)
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 2000 files checked, 0 with non-ASCII bytes
+```
+
+The full `make test` on the commit of piece 1 follows (below, when it has
+run); real-4 does not report "ready" before it passes.

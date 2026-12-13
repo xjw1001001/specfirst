@@ -677,3 +677,44 @@ def test_the_cut_command_prints_the_outputs_or_refuses(root):
     assert kits.run_cut(root, "cdiscpilot01", [], said.append) == 1
     assert said == ["kit cdiscpilot01: cut refused: name the outputs the cut takes "
                     "(--outputs ID...)"]
+
+
+def test_a_csr_reference_over_pages_or_with_a_reading():
+    """real-4 (ADR-044, decisions 2 and 3): a table over pages, a reading of its pages."""
+    files = [*manifest()["files"], {"path": "gold/reference/csr/CSR.pdf", "source": "p7",
+                                    "from": "a/CSR.pdf", "sha256": SHA}]
+
+    def made(**reference) -> dict:
+        entry = {"id": "eff", "ars": "gold/events/eff.json", "outputs": [
+            {"id": "Out1", "layout": "gold/layout/Out1.yaml",
+             "reference": {"csr": "gold/reference/csr/CSR.pdf", "table": "14-5.01",
+                           **reference}}]}
+        return manifest(files=files, results=[entry])
+
+    def read(**reference) -> kits.CsrTable:
+        return kits.parse_kit(made(**reference)).results[0].displays[0].reference
+
+    over = read(pages=[63, 78], reading={"words": [2, 2, 2]})
+    assert (over.page, over.last, over.reading) == (63, 78, (("words", (2, 2, 2)),))
+    assert over.reading_dict() == {"words": [2, 2, 2]}
+    one = read(page=79, reading={"stub": 0, "footnotes": 1})
+    assert (one.page, one.last, one.reading_dict()) == (79, None, {"footnotes": 1, "stub": 0})
+    assert read(page=79) == kits.CsrTable("gold/reference/csr/CSR.pdf", 79, "14-5.01")
+    assert read(page=79).reading_dict() is None
+    empty = read(page=79, reading={})  # one page, the wide reader without a reading
+    assert (empty.reading, empty.reading_dict()) == ((), {})
+    hash(over)  # a display stays hashable
+    for reference, message in (
+        ({"page": 63, "pages": [63, 78]}, "a reference names the 'csr'"),
+        ({"pages": [63]}, "'pages' lists the first page and a later last one"),
+        ({"pages": [63, 63]}, "'pages' lists the first page and a later last one"),
+        ({"pages": [64, 63]}, "'pages' lists the first page and a later last one"),
+        ({"pages": [0, 3]}, "'pages' lists the first page and a later last one"),
+        ({"pages": "63-78"}, "'pages' lists the first page and a later last one"),
+        ({"pages": [63, 78], "reading": {}}, "an empty reading over pages: leave it out"),
+        ({"page": 79, "reading": {"rows": 1}}, "the reading has no option 'rows'"),
+        ({"page": 79, "reading": {"stub": -1}}, "'stub' is a number of labels"),
+        ({"page": 79, "reading": [1]}, "a reading is a mapping"),
+    ):
+        with pytest.raises(kits.KitError, match=message):
+            kits.parse_kit(made(**reference))

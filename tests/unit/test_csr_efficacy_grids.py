@@ -46,6 +46,6 @@ def test_the_five_efficacy_grids_are_those_of_their_records(root):
         if not pdf.is_file():
             _missing(f"not in the fetch cache: {entry.source}:{entry.origin}")
         assert sha256_file(pdf) == record.sha256, output
-        grid = csrparse.read_table(pdf, record.page, record.table)
+        grid = csrparse.read_reference(pdf, record.table, record.page)
         assert (grid["reference"], grid["page"], "pages" in grid) == (1, record.page, False)
         assert csrparse.grid_sha256(grid) == record.grid, output

@@ -632,7 +632,7 @@ def csr_comparison(root: Path, kit: kits.Kit, folder: Path, display: kits.Displa
     cell and every text, and hold each difference against its one entry
     (specfirst.machine.csr)."""
     reference = display.reference
-    table = csr.read_table(folder / reference.file, reference.page, reference.table)
+    table = references.read(folder / reference.file, reference)
     write_json(csr_reference_dir(root, kit.id) / f"{reference.table}.json", table)
     decisions: dict[str, dict] = {}
     for name in kit.decisions:
