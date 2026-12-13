@@ -1,0 +1,253 @@
+# Kit manifest of mRNA-1273-P201, Day 57 analysis (BLA 125752 S3), from the FDA release on
+# phmpt.org (phmpt-1, ADR-043, ADR-047; tier D, a reproduction kit).
+#
+# A reproduction kit holds the machine's step from decisions to ADaM to a reference ADaM
+# that another method made from the same SDTM: here the sponsor's submitted ADaM and the
+# programs that made it. It has no study document and no table.
+#
+# This folder holds no data and no program of the release (rule 4 of PLAN.md section 2.1;
+# ADR-043, decision 1). Every file of the kit is named below by its member of a zip of the
+# source phmpt-p201 and its SHA-256; `specfirst fetch` reads only these members, by HTTP
+# range from the S3 objects (never from phmpt.org), and `specfirst kit assemble` copies
+# them into build/kits/mrna-1273-p201-d57/. The report shows a subject by rank (`mask`).
+#
+# A check of the machine, never a source of a reader's notes (ADR-041, ADR-043 decision
+# 7): no reader task is made from this kit.
+kit: 0
+id: mrna-1273-p201-d57
+title: "mRNA-1273-P201, Day 57 (BLA 125752 S3): ADSL, ADAE and ADVS from the sponsor's SDTM"
+tier: D
+
+pins:
+  engines:
+    yamaa: "0.7.0"
+  sources:
+    # The pin of the source of zips: the SHA-256 of its zips' URL, size and ETag.
+    phmpt-p201: b12f95f73b3920fb860df93296ffea68d8f630e7bdf23c07e01a33202068b428
+
+build:
+  compile:
+    datasets: [ADSL, ADAE, ADVS]
+  # The SDTM the house's ADSL, ADAE and ADVS read (open-default@3, house.yaml `inputs`).
+  sdtm: inputs/data/sdtm
+  # The sponsor's ADSL, ADAE and ADVS as submitted.
+  reference: gold/reference/adam
+  exceptions: gold/exceptions.yaml
+  decisions: gold/decisions/p201.jsonl
+  # The report shows a subject by its rank, S<n>, never by its identifier (ADR-047,
+  # decision 8).
+  mask: [USUBJID]
+  # The sponsor's ADVS holds one record per collected record of VS, with no DTYPE and no
+  # ATPTN: its records are matched by the collected record.
+  keys:
+    ADVS: [USUBJID, PARAMCD, VSSEQ]
+
+standard:
+  catalog: catalog@3
+  house: open-default@3
+
+# The sponsor's programs that made the reference, found by their own header lines
+# (PURPOSE, OUTPUT FILES) and cited by the decision records (`doc`, an anchor L<line> or
+# L<first>-L<last>). Of kind sponsor: a record quotes one to three dataset or variable
+# names that stand in the cited lines, nothing else of a program (ADR-047, decision 6).
+documents:
+  # The common code of ADSL (work.final), which the program of ADSL includes.
+  - id: p201-adsl-common
+    file: gold/reference/programs/3819344-3819357-ad.txt
+    kind: sponsor
+  # The program of ADSL (adsl.sas7bdat).
+  - id: p201-adsl
+    file: gold/reference/programs/3819212-3819221-a10.txt
+    kind: sponsor
+  # The program of ADAE (ADAE.sas7bdat).
+  - id: p201-adae
+    file: gold/reference/programs/3819222-3819230-a20.txt
+    kind: sponsor
+  # The program of ADVS (ADVS.sas7bdat).
+  - id: p201-advs
+    file: gold/reference/programs/3819306-3819316-a20.txt
+    kind: sponsor
+  # The macros of the ADaM programs (mergeadsl, trta).
+  - id: p201-macros
+    file: gold/reference/programs/3819489-3819494-mad.txt
+    kind: sponsor
+
+trace_gaps: {}
+
+files:
+  - path: gold/reference/adam/adae.xpt
+    source: phmpt-p201
+    from: md-production-040125/FDA-CBER-2022-1614-3312950-3312956_125752_S3_M5_mrna-1273-p201-d57_A_D_adae.xpt
+    sha256: 4c9d036bdc76fbea11ad6e9cd63f5a9332def69133e71f987032c745819fcaac
+  - path: gold/reference/adam/adsl.xpt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3821429-3821443_125752_S3_M5_mrna-1273-p201-d57_A_D_adsl.xpt
+    sha256: 2bf00775c82aeb73bff51e624243fd04afe5496284333751af513d3643d72c8f
+  - path: gold/reference/adam/advs.xpt
+    source: phmpt-p201
+    from: md-production-040125/FDA-CBER-2022-1614-3232371-3233330_125752_S3_M5_mrna-1273-p201-d57_A_D_advs.xpt
+    sha256: 2782fd6ed6b50ce3649bc2ea6484122798fb6e8bbdb410ade7b324176d17d2a0
+  - path: gold/reference/programs/3819212-3819221-a10.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819212-3819221_125752_S3_M5_mrna-1273-p201-d57_A_P_a10.txt
+    sha256: d56b7cbee2196e3f1059fc12ea012a81f0059da1aa8e7e8b4a330e12b9f3ef6a
+  - path: gold/reference/programs/3819222-3819230-a20.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819222-3819230_125752_S3_M5_mrna-1273-p201-d57_A_P_a20.txt
+    sha256: 1a814082c7a4b2e924e3f72b4aef45a0c49e36a3d7e44b34b174c6b1b594180a
+  - path: gold/reference/programs/3819231-3819241-a20.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819231-3819241_125752_S3_M5_mrna-1273-p201-d57_A_P_a20.txt
+    sha256: 1c03d83acfd9b1870f3b49f09d23c5a872447c8063d5b03550c05fc80b46da48
+  - path: gold/reference/programs/3819242-3819254-a20.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819242-3819254_125752_S3_M5_mrna-1273-p201-d57_A_P_a20.txt
+    sha256: ebcbf97ab66d6379f6277133cab262ecc6485fe8268cb6d9fd039bf2365651d5
+  - path: gold/reference/programs/3819255-3819259-a20.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819255-3819259_125752_S3_M5_mrna-1273-p201-d57_A_P_a20.txt
+    sha256: 0a8a338980d463f5ec3382d664693edb01c67c38c9e25735440a2aafebe087ff
+  - path: gold/reference/programs/3819260-3819269-a20.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819260-3819269_125752_S3_M5_mrna-1273-p201-d57_A_P_a20.txt
+    sha256: a098590e7280fee95d8d39eea198edf1bbd05a90829bbd08d8e66782c2ebc51a
+  - path: gold/reference/programs/3819270-3819272-a20.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819270-3819272_125752_S3_M5_mrna-1273-p201-d57_A_P_a20.txt
+    sha256: 050b4208982c2f8d66cec7c86595088a974d30314682a21f703c7d1e071dfb1d
+  - path: gold/reference/programs/3819273-3819275-a20.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819273-3819275_125752_S3_M5_mrna-1273-p201-d57_A_P_a20.txt
+    sha256: 7c2ef52a8429ba9cfbf7a48cf4d3bc0e31e371ae8b5f7d6a416cf3efd01aa379
+  - path: gold/reference/programs/3819276-3819278-a20.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819276-3819278_125752_S3_M5_mrna-1273-p201-d57_A_P_a20.txt
+    sha256: b05c26d8dc7367762bc965bc3bafbc5a6bf7f930a1baf1a7cb493cccb321ebcd
+  - path: gold/reference/programs/3819279-3819293-a20.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819279-3819293_125752_S3_M5_mrna-1273-p201-d57_A_P_a20.txt
+    sha256: 10b8b8e4f0ca9111858adb74466018fdf4c97ba31be201950476c441ab3c0663
+  - path: gold/reference/programs/3819294-3819299-a20.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819294-3819299_125752_S3_M5_mrna-1273-p201-d57_A_P_a20.txt
+    sha256: 89559981a9e303823f95cb9fc35ef832ae4b203df94a1ed5a1d443f2f575c702
+  - path: gold/reference/programs/3819300-3819301-a20.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819300-3819301_125752_S3_M5_mrna-1273-p201-d57_A_P_a20.txt
+    sha256: ff595871fef35fba34f6f72a9e1f443367855b86fedaa6f49534ee51eab5be4f
+  - path: gold/reference/programs/3819302-3819305-a20.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819302-3819305_125752_S3_M5_mrna-1273-p201-d57_A_P_a20.txt
+    sha256: 056b0978a97de0ecd10a611b102b450a91bf5f884b924e2709c413ec5408e6ce
+  - path: gold/reference/programs/3819306-3819316-a20.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819306-3819316_125752_S3_M5_mrna-1273-p201-d57_A_P_a20.txt
+    sha256: b41a3037790ef2b00848bdb0c3fa0555c05dc4335113da6e4d72e24b3e31a1c4
+  - path: gold/reference/programs/3819317-3819326-a30.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819317-3819326_125752_S3_M5_mrna-1273-p201-d57_A_P_a30.txt
+    sha256: b2499aef593e367abdb07c164737ad2e9cb522ab82f25ae243599401d0ec801d
+  - path: gold/reference/programs/3819327-3819335-ada.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819327-3819335_125752_S3_M5_mrna-1273-p201-d57_A_P_ada.txt
+    sha256: 2face58d50dda1ebe280d4a1e50468eaf4046539e2ef333a842303c0d16d1898
+  - path: gold/reference/programs/3819336-3819343-ad.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819336-3819343_125752_S3_M5_mrna-1273-p201-d57_A_P_-ad.txt
+    sha256: 95e48866856df09183d3b2ab1d4b834a07b0a280c5fa72dd302751bec0bdd39e
+  - path: gold/reference/programs/3819344-3819357-ad.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819344-3819357_125752_S3_M5_mrna-1273-p201-d57_A_P_-ad.txt
+    sha256: 4bcc5da600610c19c612d2df7935e1915ee463ea55d1f2613ca6fa2a3fd09424
+  - path: gold/reference/programs/3819489-3819494-mad.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819489-3819494_125752_S3_M5_mrna-1273-p201-d57_A_P_mad.txt
+    sha256: a0d0738edccdd10ca99e4f98e859663181140314960ef95f7aa4adb0e1f795e4
+  - path: gold/reference/programs/3819595-3819601-mcl.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819595-3819601_125752_S3_M5_mrna-1273-p201-d57_A_P_mcl.txt
+    sha256: b988ad3b8c632614af3d4229265f0428376740ddf1c6711dbc94c3d37e892836
+  - path: gold/reference/programs/3819621-3819622-mgm.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819621-3819622_125752_S3_M5_mrna-1273-p201-d57_A_P_mgm.txt
+    sha256: 3746757e9b10ff598b79a07aa905d9ece8d2210201c13e0141b82514507b26db
+  - path: gold/reference/programs/3819672-3819673-mmw.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819672-3819673_125752_S3_M5_mrna-1273-p201-d57_A_P_mmw.txt
+    sha256: 2922788f4120247086a0c3b5d9f40d4691805c0b426f70b2d7ba695d538118e3
+  - path: gold/reference/programs/3819674-3819694-mod.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819674-3819694_125752_S3_M5_mrna-1273-p201-d57_A_P_mod.txt
+    sha256: 2e0f7e8f7c1579010887a75fdd6eb110e47843293d78cdf2a236c9d5165937d2
+  - path: gold/reference/programs/3819705-mr-odsclose.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819705_125752_S3_M5_mrna-1273-p201-d57_A_P_mr-odsclose.txt
+    sha256: c0b91499184530d91844bf83684cb819f277a3904fc6fbf167ae32a8f8b347d3
+  - path: gold/reference/programs/3819706-3819708-mr.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819706-3819708_125752_S3_M5_mrna-1273-p201-d57_A_P_mr-.txt
+    sha256: c90b1a09b504ecf8eca4373ef768735ad0289add8f6b0677220d05b603bcfe51
+  - path: gold/reference/programs/3819789-3819797-mu.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819789-3819797_125752_S3_M5_mrna-1273-p201-d57_A_P_mu-.txt
+    sha256: 1b0d8d677dacdbc3b824ec6e1a65f5fc8b35667f71221423667a44a92dadb882
+  - path: gold/reference/programs/3819800-3819803-mu.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819800-3819803_125752_S3_M5_mrna-1273-p201-d57_A_P_mu-.txt
+    sha256: 06b499b310042e99309133297200113f3f4f92809502dc0ad7f13de2aba01813
+  - path: gold/reference/programs/3819824-3819826-mu.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819824-3819826_125752_S3_M5_mrna-1273-p201-d57_A_P_mu-.txt
+    sha256: d9ad4ac66e259d7045a63790d6b2be962aef990582382750dd64f4eadccf0134
+  - path: gold/reference/programs/3819839-3819858-pp.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819839-3819858_125752_S3_M5_mrna-1273-p201-d57_A_P_pp-.txt
+    sha256: 09e94e6893c8a62a2e673af983203649821c71dee02b2e07fab1033fd5ab9f46
+  - path: gold/reference/programs/3819859-3819879-pp.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819859-3819879_125752_S3_M5_mrna-1273-p201-d57_A_P_pp-.txt
+    sha256: dd4204c23eb99b5e6910dbdc2fe6a8b0baffec499970c249bb3100d6c6b30e96
+  - path: gold/reference/programs/3819908-t1402010101.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819908_125752_S3_M5_mrna-1273-p201-d57_A_P_t1402010101.txt
+    sha256: 91553ba7f4e8863c4a1b67eb69ad9b0d351ac9432df443cb68a2c073ed75ed82
+  - path: gold/reference/programs/3819909-t1403010101.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819909_125752_S3_M5_mrna-1273-p201-d57_A_P_t1403010101.txt
+    sha256: 6679452561b1b96dc405dd30258074e94d3726f98a7b660f2f24d90e7fdaf24a
+  - path: gold/reference/programs/3819910-t1403010102.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819910_125752_S3_M5_mrna-1273-p201-d57_A_P_t1403010102.txt
+    sha256: fa9ed058f537502be72fef4cce91db1c2e4896b22eef4f98ba969984b69e4772
+  - path: gold/reference/programs/3819911-3819928-tmi.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819911-3819928_125752_S3_M5_mrna-1273-p201-d57_A_P_tmi.txt
+    sha256: 4f522ae5c51c6875c20f8a4cfa0e1f7592550025f797365db2f8a82466711837
+  - path: gold/reference/programs/3819929-3819936-tms.txt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3819929-3819936_125752_S3_M5_mrna-1273-p201-d57_A_P_tms.txt
+    sha256: 1a91cea71dfd986828f370d1a5f3ddca36a622f34f8f8cb8e2ea6abcf38ec825
+  - path: inputs/data/sdtm/ae.xpt
+    source: phmpt-p201
+    from: md-production-040125/FDA-CBER-2022-1614-3316185-3316193_125752_S3_M5_mrna-1273-p201-d57_S_ae.xpt
+    sha256: 5def4a668e9e0080dcb5a7cbd35090ab4b8e1258b162d143ecdd6ea70a3685c8
+  - path: inputs/data/sdtm/dm.xpt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3821758-3821784_125752_S3_M5_mrna-1273-p201-d57_S_dm.xpt
+    sha256: 7a3ac7a05f118b0e04aa9b7a9a92c207682b8c0d9f88036d408b8bf6a3128768
+  - path: inputs/data/sdtm/ds.xpt
+    source: phmpt-p201
+    from: md-production-050125/FDA-CBER-2022-1614-3821785-3821855_125752_S3_M5_mrna-1273-p201-d57_S_ds.xpt
+    sha256: 319a81c02dc6f734f09f2285161b016ea42bad0969151659315b342e81635770
+  - path: inputs/data/sdtm/ex.xpt
+    source: phmpt-p201
+    from: md-production-040125/FDA-CBER-2022-1614-3316585-3316613_125752_S3_M5_mrna-1273-p201-d57_S_ex.xpt
+    sha256: 5cb7178290ed6b0c3f9e03339bc930d26a4edcb7bc4a8a986366922a3c2586d5
+  - path: inputs/data/sdtm/sv.xpt
+    source: phmpt-p201
+    from: md-production-040125/FDA-CBER-2022-1614-3321320-3321460_125752_S3_M5_mrna-1273-p201-d57_S_sv.xpt
+    sha256: 7bfeaa35685f6e067234c632fc2225dad3d21ffd50e9e318e6c0c301417dd79b
+  - path: inputs/data/sdtm/vs.xpt
+    source: phmpt-p201
+    from: md-production-040125/FDA-CBER-2022-1614-3259387-3260630_125752_S3_M5_mrna-1273-p201-d57_S_vs.xpt
+    sha256: 5fcdb85f965f11482bdd29288084b98702bc2eb9c1aa33054812fd53393fb32a

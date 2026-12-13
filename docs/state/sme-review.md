@@ -42,13 +42,14 @@ SME-75), gen 6 (SME-28, SME-29, SME-32, SME-34, SME-91 and SME-92), std
 (SME-79 to SME-84), rounds 1 (SME-85). SME-93 to SME-99 are held for
 gen-rest, and real4's start at SME-100; they come into the list once
 each track sends its points to the base session. SME-54 to SME-92 come
-from branches not yet on `main` (track/real, track/rounds, track/phmpt,
-track/gen3), except SME-54 to SME-56 (track/score, on `main` since
-`377713d`), SME-60 to SME-74 (track/catalog4, on `main` since
-`a9f80b1`), SME-75 (track/read, on `main` since `bad3089`), SME-76 to
-SME-78 (track/pvkit, on `main` since `37d4aeb`) and SME-79 to SME-84
-(track/methods, on `main` since `8ee14f0`, a squash of track/methods at
-`b1f9dc8`): each section says which, and at which commit the point was
+from branches not yet on `main` (track/real, track/rounds, track/gen3),
+except SME-54 to SME-56 (track/score, on `main` since `377713d`),
+SME-60 to SME-74 (track/catalog4, on `main` since `a9f80b1`), SME-75
+(track/read, on `main` since `bad3089`), SME-76 to SME-78 (track/pvkit,
+on `main` since `37d4aeb`), SME-79 to SME-84 (track/methods, on `main`
+since `8ee14f0`, a squash of track/methods at `b1f9dc8`) and SME-86 to
+SME-90 (track/phmpt, on `main` with the merge of track/phmpt after
+`7d66c71`): each section says which, and at which commit the point was
 checked.
 
 Each point gives the question, where it is decided, the options, the
@@ -819,13 +820,15 @@ are on `main` since `37d4aeb`.
   2449, 2079 of 2079). An SME should judge whether an end-of-treatment
   record should read the treatment end date.
 
-### The kit mrna-1273-p201-d57 (phmpt-1, ADR-047; at `1fa0db4`)
+### The kit mrna-1273-p201-d57 (phmpt-1, ADR-047)
 
-Checked at `1fa0db4` of track/phmpt (public). Not yet on `main`: the
-gate phmpt-1 on the merge, the review and the verdict are still to come.
-The counts come from the gate's run on the clean clone of `4bff4f2`
-(docs/reports/phmpt-1.md at `1fa0db4`, section "Numbers for SME-86 to
-SME-90", each with the command that printed it).
+Checked at `1fa0db4` of track/phmpt (public); on `main` with the merge
+of track/phmpt after `7d66c71`, the track's last merge of main. The gate
+phmpt-1 passed on a clean clone of `d5973e9`, and the review signed
+passes 1 to 2d (docs/reports/phmpt-1.review.md). The counts come from
+the gate's run on the clean clone of `4bff4f2` (docs/reports/phmpt-1.md
+at `1fa0db4`, section "Numbers for SME-86 to SME-90", each with the
+command that printed it).
 
 SME-86 to SME-90 are choices of phmpt-1 per recommendation, pending SME
 review (points P1 to P5 of phmpt-1; ADR-047, decision 8). They are
@@ -859,7 +862,7 @@ gold/exceptions.yaml, counted from 0.
 - Recommended: A, per recommendation, pending SME review (phmpt): the one
   alternative that builds here. Source: 3819306-3819316-a20.txt
   L269-L301 (ABLFL and BASE), L343-L349 (CHG), L366-L379 (ANL01FL).
-- Current state: follows A on track/phmpt; C is the backlog record
+- Current state: follows A (`main`, phmpt-1); C is the backlog record
   `ph.bds-baseline-across-timepoints`.
 - Numbers: the program flags 4800 baselines: 4193 records of Visit 1 Day
   1 at PRE-DOSE and 607 of Screening. Ours flags the same 4193 for the
@@ -889,7 +892,7 @@ gold/exceptions.yaml, counted from 0.
 - Recommended: A, per recommendation, pending SME review (phmpt): it
   follows the program for every scheduled record, which B and C do not.
   Source: 3819306-3819316-a20.txt L65-L90 and L307-L363.
-- Current state: follows A on track/phmpt; D is the backlog record
+- Current state: follows A (`main`, phmpt-1); D is the backlog record
   `ph.bds-unscheduled-windows`.
 - Numbers: of the 159 unscheduled records both sides hold, the program
   gives 109 an analysis visit and 60 ANL01FL Y; ours gives none of the
@@ -910,7 +913,7 @@ gold/exceptions.yaml, counted from 0.
   scheduled record first, then the earliest.
 - Recommended: A, the house's default, not scored: no alternative states
   the program's rule. Source: 3819306-3819316-a20.txt L366-L379.
-- Current state: follows A on track/phmpt; D is the backlog record
+- Current state: follows A (`main`, phmpt-1); D is the backlog record
   `ph.bds-scheduled-then-earliest`, which no entry cites.
 - Numbers: none on this data: of our 38280 groups of a subject,
   parameter, analysis visit and time point with a value, none holds two
@@ -932,7 +935,7 @@ gold/exceptions.yaml, counted from 0.
   program: DM.RFXENDTC.
 - Recommended: A, the house's default, not scored: no alternative reads
   RFXENDTC. Source: 3819344-3819357-ad.txt L355-L358 and L375.
-- Current state: follows A on track/phmpt; F is the backlog record
+- Current state: follows A (`main`, phmpt-1); F is the backlog record
   `ph.trt-end-rfxendtc`.
 - Numbers: none on this data: for each of the 600 subjects of both sides
   our TRTEDT and the program's TR01EDT are the date of DM.RFXENDTC. The
@@ -959,7 +962,7 @@ gold/exceptions.yaml, counted from 0.
   MDOSREF by time, 3819306-3819316-a20.txt L190-L202, and its call, L441.
   (Option B corrected at `d5973e9` of track/phmpt, after phmpt-1's
   review, pass 1, F1: it said the dose a record follows for ADAE too.)
-- Current state: follows A on track/phmpt; B is the backlog record
+- Current state: follows A (`main`, phmpt-1); B is the backlog record
   `ph.trta-by-dose`.
 - Numbers: TRTA is missing in the program's ADVS on 9038 records, 4800 of
   Screening, 45 of Screening Unscheduled 1 and 4193 of Visit 1 Day 1 at

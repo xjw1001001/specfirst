@@ -6,11 +6,19 @@
 # confirmed in base-0. A test keeps this file, SOURCES.md and appendix A of
 # PLAN.md in agreement.
 #
-# `ci_fetchable` (issue #55, docs/decisions/ADR-035.md): true for a source that
-# anyone can fetch without accepting terms, logging in or registering; false
-# otherwise. `specfirst fetch --ci` skips a source that has false and says so.
-# Every source states it. A new source enters this file only after the owner
-# has checked its terms as SOURCES.md quotes them.
+# `ci_fetchable` (issue #55, docs/decisions/ADR-035.md, ADR-043): true for a
+# source that anyone can fetch without accepting terms, logging in or
+# registering, and whose terms allow its reuse; false for a source behind
+# terms, a login or a registration, or one whose terms for reuse are unclear.
+# `specfirst fetch --ci` skips a source that has false and says so. Every
+# source states it. A new source enters this file only after the owner has
+# checked its terms as SOURCES.md quotes them.
+#
+# A source is a git repository at a commit, or a list of zips (ADR-047): each
+# zip by its URL, size and ETag, checked before any byte of it is read; only
+# the members the kits name are fetched, by HTTP range, each pinned by its
+# SHA-256 in the kit's manifest. A kit pins a source of zips by the SHA-256 of
+# its zips (specfirst.sources.zips_pin).
 
 sources:
   - name: p7
@@ -144,6 +152,23 @@ sources:
     license: Apache-2.0
     used_for: the ADaM templates the gold decisions of pharmaverse-generic cite, and admiral_adsl
     ci_fetchable: true
+
+  # The FDA releases on phmpt.org (ADR-043): no licence found, so fetched, never
+  # committed, and `ci_fetchable: false`. Read from the S3 objects phmpt.org links,
+  # never from phmpt.org; only the members of the reproduction kit mrna-1273-p201-d57
+  # (phmpt-1, ADR-047).
+  - name: phmpt-p201
+    title: PHMPT release, mRNA-1273-P201 (BLA 125752 S3)
+    zips:
+      - url: https://mdata0612.s3.us-east-2.amazonaws.com/mdocs/multiple/md-production-040125.zip
+        size: 698950743
+        etag: 7a19867c785081d4fe530e5e9f444cb6-41
+      - url: https://mdata0612.s3.us-east-2.amazonaws.com/mdocs/multiple/md-production-050125.zip
+        size: 835113192
+        etag: dad719eeeb532a16e5f71a466f5468d8-49
+    license: "no licence found: fetch, never redistribute (ADR-043)"
+    used_for: SDTM, ADaM and programs of mRNA-1273-P201 Day 57, by member; the reproduction kit mrna-1273-p201-d57
+    ci_fetchable: false
 
 # Files pinned by SHA-256 on top of their commit.
 files:
