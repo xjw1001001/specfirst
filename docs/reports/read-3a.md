@@ -2217,3 +2217,147 @@ src/specfirst/gates.py and standard/BACKLOG.yaml among others. The track
 merges it next, and the gates run again on that merge.
 
 Model use: none; spend: USD 0.
+
+## The merge queue: phmpt-1, catalog-4b, gen-3b, refcheck, exam (`80ef19f` to `aa5c4f0`)
+
+Main moved by code three more times before read-3a's slot.
+
+- `80ef19f` merged phmpt-1 (`151a4ac`) without a conflict. On it the
+  gates read-3a (18 checks), read-2a (19) and read-2c (18) passed on clean
+  clones, each with 3327 unit tests passed and 106 deselected. Then main
+  took catalog-4b (`e28212b`), and the rest of that round (make test,
+  read-2b, read-1d) was stopped by its job names
+  (`python -m specfirst.resources cancel JOB --holder`).
+- `3a57af4` merged catalog-4b. One conflict, docs/lessons.md
+  (catalog-4b's lessons 196 to 200 first). Its light set passed (273
+  tests) and its gates started; the base session asked for the heavy
+  slots, so they were stopped by name too. The base session counted
+  read-3a as ready on the evidence of `2ffd775` and `8b48893` and gave it
+  slot 8 of the merge queue.
+
+### gen-3b before it landed: a pre-check on the trial merge
+
+gen-3b changes harness/knowledge.py and runs.py (`store_prose` reads the
+open phrasing families), makes read-2a's kept dry run again
+(`R-task-6cf99148646a`) and adds 111 files to the store, which the scan
+reads in full. Before gen-3b landed, the track's scan ran on a tree of
+the trial merge of `e0523ea` and gen-3b's `b4c0576` (`git merge-tree`,
+tree `642d51b`, written by `git archive` under /tmp and deleted after; no
+heavy slot): the gate read-3a's `_canary_scan` and `_answers`, the gate
+read-2a's canary scan and kept dry run, and the gate kit's canaries
+(`runs.kit_canaries` on kit 4 of the gate seed), against the same on
+`e0523ea`:
+
+```
+== gate read-3a _canary_scan: PASS
+== gate read-3a _answers: PASS
+  426 lines of decisions.jsonl, each an alternative of a key the task asks or gold's value: no canary
+== gate read-2a canary scan: PASS
+    planted, the same record judged without the reader's records and without the answer forms (the case exists): found (store:paragraphs.jsonl:1)
+== gate read-2a kept dry run: PASS
+  kept run R-task-6cf99148646a: arm R, reader claude-code, model claude-opus-5-5, used ['claude-opus-5-5'], CLI 2.1.327
+    a task that agrees with the task it read on every bound part, within budget, valid output files that are the run's own, canary scan clean against the canaries of the kit written now: yes
+== gate kit: 40692 canaries (32438 on e0523ea)
+```
+
+Of the store, by source: calls/ 716 to 5105, families/ 0 to 3505 (the
+held-out family's file included: the scan draws from every file of the
+store), calls.jsonl 116 to 454, filler.jsonl 21 to 36 (gen-3b wrote its
+records again). gen-3b writes kit 4 of the gate seed differently (109 of
+the 162 pieces of study.json change their text), so about 6000 pieces of
+gold and 6700 of the twin change their text; the totals stay about
+level: gold 13911 to 13914, twin 16900 to 16904. Three pieces of the
+store drop out: two sentences of calls/readback-1.request.json and
+calls/std-2c2-readback-1.request.json ("... at the visit <visit>.",
+"... questionnaires <scales>."). gen-3b's `store_prose` makes the
+attempts of the open families atoms, prose a reader may write, and they
+hold the same sentences with `{visit}` and `{scales}`; main's scan reads
+the same atoms and drops them too. The base session accepted the
+pre-check.
+
+### Slot 8: the merge of main `65f7022`
+
+Main at the slot: exam's follow-up (`65f7022`) on refcheck (`f4086c6`),
+gen-3b (`2327578`) and catalog-4b. The track merged it as `aa5c4f0`. One
+conflict, docs/lessons.md (main's lessons 201 to 220 first; read-3a's 201
+to 203 became 221 to 223). runs.py, gates.py, standard/BACKLOG.yaml and
+CHANGELOG.md merged without one; no file of env/ changed, so nothing was
+installed. The light set:
+
+```
+ruff check src tests
+All checks passed!
+python -m specfirst.lessons --against origin/main
+lessons: 223 rows, numbered 1 to 223, and none of the new ones is on origin/main
+python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+python -m specfirst.asciicheck
+ASCII check: 1988 files checked, 0 with non-ASCII bytes
+backlog.problems(root)
+[]
+pytest tests/unit/test_canary_forms.py tests/unit/test_canary_lines.py tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_progress.py tests/unit/test_gates.py tests/unit/test_reviewlist.py -q
+275 passed in 366.77s (0:06:06)
+specfirst pushcheck commits origin/track/read..HEAD
+pushcheck: origin/track/read..HEAD: 89 commits, 579 files, 87025 lines scanned; 0 findings
+```
+
+Each gate of this report reads a file main changed, so all six ran again
+on clean clones of `aa5c4f0`:
+
+- read-3a and read-2a: harness/knowledge.py, runs.py and the store after
+  gen-3b; read-2a's kept dry run made again.
+- read-2c: its round, replay and conversion run on the ten gate kits and
+  the kept dry run, which gen-3b changes (gen/kits.py, documents.py,
+  natural.py).
+- read-2b: harness/gate2b.py (gen-3b), and kit 4 and the kept dry run
+  with it.
+- read-1d: score/rounds.py and roundcheck.py (exam), and kits 1 to 5
+  (gen-3b).
+- exam-2: exam/job.py (exam); its job runs planted rounds through the
+  canary scan.
+
+Each clean clone runs the unit suite on `aa5c4f0`, which stands in for
+make test.
+
+The gate kit's canaries on `aa5c4f0` against main's scan on `65f7022`, on
+the same kit (kit.yaml SHA-256 `673a5438...` in both), then why each
+piece main's scan holds and this one does not is dropped (the part of the
+allow list that holds the piece or its core, `canary.compared`):
+
+```
+main 65f7022 (main's scan): 38585; track/read aa5c4f0 (this scan): 40692; added 2274, dropped 167, same text from another source 3
+-- added by source: 866 kit:gold, 765 store:calls, 351 store:families, 142 store:calls.jsonl, 80 kit:study.json, 70 kit:twin
+-- dropped by source: 124 store:calls, 32 store:paragraphs.jsonl, 11 store:families
+dropped 167: of gold 0
+  101 task texts: its core
+        ' AGEGR1, SEX, RACEGR1, ETHNIC, HEIGHTBL, WEIGHTBL or BMIBL.",' (store:calls/g3b-r-2.request.json:278)
+        ' An age equal to a cut is in the group that starts there.",' (store:calls/g3b-r-0.request.json:234)
+   66 answer forms (catalog): the piece itself
+        ' "mod-treatment", "value": {"rule": "first_ex_record"}}' (store:paragraphs.jsonl:48)
+        ' {"rule": "first_of_month"}}' (store:paragraphs.jsonl:18)
+```
+
+Each dropped piece is one of two shapes: a text the task gives, with JSON
+at its edge (a quote, or a quote and a comma), whose core the task holds
+(101); or a form of a value or a statement the catalog offers for a key
+the task asks, which a correct answer writes (66). Main's scan keeps
+both, so a correct answer that writes one gives a hit there. None is a
+piece of gold or of the twin. Rule 2 on this evidence: each of the 167 is
+held by the task's text or by the catalog's answer forms, and the plants
+of the gates read-3a and read-2a on `aa5c4f0` (below) find their leaks and
+no hit of a correct answer. The known misses stay the open records under
+i40.
+
+The six gates on clean clones of `aa5c4f0` (UTC, 12-13; each ran the unit
+suite, 3775 passed and 109 deselected, which stands in for make test):
+
+| Gate | Queued to end | Checks | Result | Log |
+| --- | --- | --- | --- | --- |
+| read-3a | 17:36 to 20:43 (the heavy lock taken after 118 min) | 18 | GATE read-3a: PASS (`_answers`: 426 lines, no canary) | docs/reports/read-3a.slot8.gate.log |
+| read-2a | 18:52 to 20:13 | 19 | GATE read-2a: PASS (the planted case found; the kept dry run `R-task-6cf99148646a`: its canary scan clean) | docs/reports/read-3a.slot8.read-2a.gate.log |
+| read-2c | 19:38 to 21:26 | 18 | GATE read-2c: PASS (the kept round 6.json: 5 of 5 outputs byte-identical, nothing sent) | docs/reports/read-3a.slot8.read-2c.gate.log |
+| read-2b | 17:36 to 18:52 | 15 | GATE read-2b: PASS (the kept dry run: its machine not current, older code) | docs/reports/read-3a.slot8.read-2b.gate.log |
+| read-1d | 17:36 to 19:37 | 10 | GATE read-1d: PASS (round 001 of tfl-ae-summary, left out: none; made again from the same runs, the same bytes) | docs/reports/read-3a.slot8.read-1d.gate.log |
+| exam-2 | 19:39 to 21:58 | 12 | GATE exam-2: PASS (the job on five dev and five sealed kits; a planted canary of the kits refused) | docs/reports/read-3a.slot8.exam-2.gate.log |
+
+Model use: none; spend: USD 0.

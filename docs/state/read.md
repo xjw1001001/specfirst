@@ -1033,18 +1033,18 @@ docs/reports/read-3a.k28*.gate.log; make test 3229 passed on the merge):
   surrogate pair is undone whole. K35: the allow list's strings are
   joined by U+001F.
 
-Not on main yet (2026-12-13): the base session counts read-3a as ready on
-the evidence of `2ffd775` and `8b48893` and gives it slot 8 of the merge
-queue, after catalog-4b, gen-3b, refcheck and exam. The track holds
-main's phmpt-1 and catalog-4b (`80ef19f`, `3a57af4`, pushed); the gates
-on those were stopped to free the heavy slots. At slot 8: merge main,
-then make test and the clean-clone gates read-3a, read-2a, read-2c,
-read-2b, read-1d and exam-2 (exam's job runs planted rounds through the
-canary scan) on the merge commit, then merge into main. gen-3b remakes
-read-2a's kept dry run (`R-task-6cf99148646a`) and adds the phrasing
-families to the store, which the scan reads: check the gate read-2a's
-kept dry run against this scan, and the gate kit's canary count and its
-dropped pieces, again.
+Slot 8 (2026-12-13): the track merged main `65f7022` (gen-3b, refcheck,
+exam) as `aa5c4f0`; one conflict, docs/lessons.md (read-3a's rows are 221
+to 223). Every gate of the track reads a file main changed, so all six
+ran again on clean clones of `aa5c4f0` and passed: read-3a, read-2a,
+read-2c, read-2b, read-1d and exam-2, each with 3775 unit tests passed
+(standing in for make test); logs docs/reports/read-3a.slot8*.gate.log.
+The gate kit holds 40692 canaries against 38585 of main's scan on the
+same kit: 2274 added, 167 dropped, none of gold; each dropped piece is a
+text the task gives with JSON at its edge (101) or an answer form of the
+catalog (66). gen-3b's pre-check on the trial merge passed before it
+landed. Ready to merge into main at the base session's word (report:
+docs/reports/read-3a.md, the section of the merge queue).
 
 Item 5 of the second amendment: the rounds track takes `keys` and
 `no_record`, and `round record` then refuses a run whose reason it does
