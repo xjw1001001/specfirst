@@ -572,11 +572,14 @@ def test_the_features_of_the_design_are_facts_of_the_kit():
     kit = kits.parse_kit(manifest(design={"features": stated}))
     assert kit.features == stated and list(kit.features) == sorted(stated)
     assert kits.parse_kit(manifest()).features is None
-    # The other keys of the design record (ADR-030, of the catalog track) are not read here,
-    # and a record without features states none.
-    record = {"model": "parallel", "features": stated, "arms": [{"code": "A"}]}
+    # The other keys of the design record (ADR-030, decision 5) are read by
+    # specfirst.kitdesign (tests/unit/test_kit_design.py); a record without features
+    # states none.
+    record = {"model": "parallel", "features": stated,
+              "cites": [{"doc": "sap", "anchor": "3", "quote": "a parallel design"}],
+              "arms": [{"code": "A", "name": "Arm A", "dose": 1, "unit": "mg"}]}
     assert kits.parse_kit(manifest(design=record)).features == stated
-    assert kits.parse_kit(manifest(design={"arms": []})).features is None
+    assert kits.parse_kit(manifest(design={"model": "parallel"})).features is None
     # Planted: the features at the top of the manifest, where the issue's text put them.
     with pytest.raises(kits.KitError, match="features: the features of the design stand "
                                             "under design.features"):

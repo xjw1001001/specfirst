@@ -53,6 +53,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from specfirst import kit as kits
+from specfirst import kitdesign
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import checks, compiler
 from specfirst.edit import rebuild as rebuilds
@@ -435,20 +436,23 @@ def pilot_data(root: Path) -> Data:
     return Data(f"{PILOT}/sdtm", sdtm=tables)
 
 
-def pilot_arms(data: Data) -> Arms:
-    """The arms of the pilot from its SDTM, in the order of their dose: code (ARMCD), dose
-    (the highest EXDOSE of the arm's exposure records: the high dose of the pilot is
-    titrated, 54 mg and then 81 mg), and the texts that name the arm (ARM, and EXTRT where
-    no other arm's exposure records have the same treatment name). An arm without
-    exposure records (the screen failures, ARMCD `Scrnfail` in the pilot) is no arm of a
-    treatment column. Two arms with the same highest dose are refused: their order would
-    be a guess."""
+def pilot_arms(data: Data, design: kitdesign.Design | None = None) -> Arms:
+    """The arms of the pilot. From its stated design (`design.arms` of kit.yaml, ADR-030,
+    decision 5) when one is given: the planned arms in the protocol's order, each with its
+    code and dose, a planned arm without subjects kept (a column with N = 0); the data are
+    held to the record by `specfirst.kitdesign.check`, which warns. Without one, from the
+    SDTM, in the order of their dose: code (ARMCD), dose (the highest EXDOSE of the arm's
+    exposure records: the high dose of the pilot is titrated, 54 mg and then 81 mg); an
+    arm without exposure records (the screen failures, ARMCD `Scrnfail` in the pilot) is
+    no arm of a treatment column, and two arms with the same highest dose are refused:
+    their order would be a guess. Either way the texts that name an arm are its names
+    (the protocol's, and ARM) and the EXTRT that no other arm's exposure records have."""
     dm, ex = data.sdtm["dm"], data.sdtm["ex"]
     arm_of = {}
     for subject, code, name in zip(dm.column("USUBJID").to_pylist(),
                                    dm.column("ARMCD").to_pylist(), dm.column("ARM").to_pylist(),
                                    strict=True):
-        if code and code.upper() not in ("SCRNFAIL", "NOTASSGN"):
+        if code and code.upper() not in kitdesign.NO_ARM:
             arm_of[subject] = (code, name)
     doses: dict[str, set[float]] = {}
     treatments: dict[str, set[str]] = {}
@@ -459,6 +463,13 @@ def pilot_arms(data: Data) -> Arms:
             code = arm_of[subject][0]
             doses.setdefault(code, set()).add(float(dose))
             treatments.setdefault(code, set()).add(treatment)
+    if design is not None and design.arms:
+        own = {code: {name for name in treatments.get(code, ())
+                      if not any(name in treatments[other] for other in treatments
+                                 if other != code)} for code in treatments}
+        return [{"code": arm.code, "dose": arm.dose, "names": sorted(
+                    {arm.name, *(name for code, name in arm_of.values() if code == arm.code),
+                     *own.get(arm.code, ())})} for arm in design.arms]
     names = {code: name for code, name in arm_of.values() if code in doses}
     found = []
     for code in sorted(names):

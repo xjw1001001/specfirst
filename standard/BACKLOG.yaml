@@ -370,8 +370,8 @@ records:
      kind: add an alternative, status: waits, for: "a table family with one part per comparison (#23, item 3)", adr: ADR-029,
      reason: "in a table whose rows all arms share, the reading per comparison shows the rows of min_percent_any_arm on any data, so no probe separates the two"}
   - {id: i34.reader-asks, issue: 34, layer: docs, target: skills/core-reader/SKILL.md,
-     kind: change the reader's rules, status: waits, for: catalog-4c (ADR-030), adr: ADR-030,
-     reason: "ask on a known ambiguous wording and on a conflict; the gold status asked; guessing an ambiguous reading counted apart"}
+     kind: change the reader's rules, status: waits, for: "catalog-4d, with read-2a's kept dry run made again (it binds the skill and TASK.md by bytes)", adr: ADR-030,
+     reason: "ask on a known ambiguous wording and on a conflict; the gold status asked citing the sentence and the guessed ambiguous reading counted apart are in specfirst.score.reading from catalog-4c"}
   # #42 design features and planned arms from the stated design (ADR-029, ADR-030; catalog-4)
   - {id: i42.design-stated, issue: 42, layer: catalog, target: catalog.yaml (design_rule),
      kind: state a rule, status: accepted, version: catalog@4, adr: ADR-029,

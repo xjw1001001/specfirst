@@ -832,7 +832,9 @@ A kit is one study, packaged so that inputs and gold can never be confused.
 ```text
 kits/<kit_id>/
   kit.yaml            id, tier, archetype, split, generator version, pins,
-                      SHA-256 of every file, identifiability summary
+                      SHA-256 of every file, identifiability summary, and
+                      the stated design (model, features, planned arms,
+                      where the documents state it; ADR-030)
   inputs/             everything an agent may read
     docs/             protocol and SAP in natural form, with anchors
     house/            the house standards: document, parent specs, templates
@@ -867,7 +869,7 @@ builds them on the visible data and on the twin and compares the results.
 | value | Is the alternative, with its parameters, the gold one? | exact match |
 | status | Did the reader tell stated from default from must-ask from conflict? | exact match |
 | citation | Does the quote stand in the document, inside the gold span? | quote found; overlap with the gold anchor |
-| questions | Did the reader ask for exactly the decisions that have no default and no statement? | precision and recall of asks |
+| questions | Did the reader ask for exactly the decisions to ask: those with no default and no statement, those stated in a wording with more than one known reading, and those on which two documents disagree? | precision and recall of asks; a value given for such a decision without the ask is a value error, also when it equals gold, counted apart as a guessed ambiguous reading |
 | unmapped | Did it list as unmapped only what the catalog truly lacks? | precision and recall |
 
 ### 9.2 Build score, the effect of the reading
