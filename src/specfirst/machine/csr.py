@@ -52,149 +52,76 @@ pattern, in either proof,
 changes only the mask of the part's pattern and keeps the text before and
 after it (G1); and with the kit's records at hand
 every decision an entry names binds an analysis of the cell or its method.
-The titles are compared like labels. The footnotes are not compared: the
-layouts state the methods in words of their own, and the CSR's footnotes
-are not copied into git.
+
+A third proof kind, for a fourth class (issue #39, item 4; ADR-032, decision
+8). `method_not_in_registry`: the reference is made by a method, or a release
+of one, that the registry has no option for; it is counted apart from the
+three classes of section 4.8. `printed_counts` is its proof, the test section
+4.8 asks for before a method is blamed: a test of the registry on a table of
+counts (`test.chisq`, `test.fisher.exact`), run on the CSR's own printed
+counts, gives the grid's text and not the CSR's, while the grid's counts are
+the printed ones. When it gives the CSR's text the proof fails: the method is
+in the registry.
+
+The texts (issue #43, ADR-032). The titles, the column labels, the population
+line and the footnotes each get a verdict under the catalogue of accepted
+text differences (`specfirst.machine.accepted`, `standard/accepted@<n>/`):
+identical (equal without blanks), accepted (the entries of the catalogue are
+named and counted) or differs (with the fact that differs: an arm, a dose, an
+N, an analysis set, a method, a number). The population of a grid is the name
+of the analysis set of the analyses its cells show (`population_of`): grid
+schema version 0 has no population line. A text that differs is a difference
+of section 4.8 like a cell: one entry in the `texts` section of the
+exceptions file (`load_text_exceptions`), checked by `judge_texts`. One proof
+kind, `cells_reproduced` (class `reference_error`): a footnote of the CSR
+names another method than the decision record the entry names, and every
+cell of the analyses that record binds equals the CSR's or differs from it
+by its display only. The layouts state the methods in words of their own and
+the CSR's footnotes are not copied into git: an entry names the CSR's text by
+its SHA-256, and a report names a part ("footnote 1") and never its CSR text.
+The stamp of unconfirmed decisions, the last footnote a build over a catalog
+of record version 2 may add, is not compared (ADR-030, decision 1).
+The header of the row labels, the row labels and the section headings stay
+equal without blanks. The parser is `specfirst.machine.csrparse`, which also
+holds that the parsed grid is all the page prints.
 """
 
 from __future__ import annotations
 
 import re
-import shutil
-import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from specfirst.compile import unconfirmed
+from specfirst.machine import accepted
 from specfirst.machine import layout as layouts
+
+# The parser lives in a module of its own, whose bytes a reference record names
+# (ADR-032, decision 5); its names stay reachable here.
+from specfirst.machine.csrparse import (  # noqa: F401
+    FORMAT,
+    CsrError,
+    completeness,
+    page_text,
+    parse,
+    read_table,
+    squeeze,
+)
 from specfirst.machine.layout import HEADER_SECTION
 
-FORMAT = 0
-_COUNT = re.compile(r"\(N=\s*\d+\)")
-_TOKEN = re.compile(r"\S+(?: \S+)*")  # words joined by single blanks
-# A footnote, or a note in the place of footnotes (CSR Table 14-3.11).
-_FOOTNOTE = re.compile(r"^(\[\d+\]|Note:)")
-
-
-class CsrError(ValueError):
-    """The page cannot be read as a table."""
-
-
-def page_text(pdf: Path, page: int | None) -> str:
-    """One page of a PDF as text, or the whole document for page None, by poppler's
-    pdftotext with -layout (lesson 3)."""
-    if shutil.which("pdftotext") is None:
-        raise CsrError("pdftotext is not installed; it comes with poppler")
-    pages = [] if page is None else ["-f", str(page), "-l", str(page)]
-    done = subprocess.run(["pdftotext", "-layout", *pages, str(pdf), "-"], capture_output=True,
-                          text=True, encoding="utf-8", errors="replace")
-    if done.returncode != 0:
-        raise CsrError(f"pdftotext exited {done.returncode}: {done.stderr.strip()}")
-    return done.stdout
-
-
-def _tokens(line: str) -> list[tuple[int, int, str]]:
-    """The texts of a line that stand apart by two blanks or more, with their place."""
-    return [(match.start(), match.end(), match.group()) for match in _TOKEN.finditer(line)]
-
-
-def _nearest(centres: list[float], start: int, end: int) -> int:
-    middle = (start + end) / 2
-    return min(range(len(centres)), key=lambda number: abs(centres[number] - middle))
-
-
-def squeeze(text: str) -> str:
-    """A text without blanks: how labels, titles and cells are compared."""
-    return "".join(text.split())
-
-
-def parse(text: str, table: str) -> dict:
-    """The reference grid of the table `table` ("14-3.01") on a page of text."""
-    lines = text.splitlines()
-    heading = f"Table {table}"
-    at = next((n for n, line in enumerate(lines) if line.strip() == heading), None)
-    if at is None:
-        raise CsrError(f"the page has no line '{heading}'")
-    counts_at = next((n for n in range(at + 1, len(lines)) if _COUNT.search(lines[n])), None)
-    if counts_at is None:
-        raise CsrError(f"{heading}: no line with the counts of the columns, (N=...)")
-    counts = [(match.start(), match.end(), match.group()) for match in
-              _COUNT.finditer(lines[counts_at])]
-    # The other texts of the line of counts: left of the counts, the header of the row
-    # labels; right of them, a column without a count, the text its label ends with.
-    first_count, last_count = counts[0][0], counts[-1][1]
-    stub, extra = [], []
-    for start, end, token in _tokens(lines[counts_at]):
-        if _COUNT.fullmatch(token):
-            continue
-        if end <= first_count:
-            stub.append(token)
-        elif start >= last_count:
-            extra.append((start, end, token))
-        else:
-            raise CsrError(f"{heading}: the line of counts has {token!r} between two counts")
-    centres = [(start + end) / 2 for start, end, _ in counts + extra]
-    # The titles: the table's own line and the lines under it, up to the first empty
-    # line; the column labels: the lines from there to the counts.
-    first_label = next((n for n in range(at + 1, counts_at) if not lines[n].strip()), counts_at)
-    titles = [heading] + [" ".join(lines[n].split()) for n in range(at + 1, first_label)]
-    labels: list[list[str]] = [[] for _ in centres]
-    for n in range(first_label, counts_at):
-        for start, end, token in _tokens(lines[n]):
-            labels[_nearest(centres, start, end)].append(token)
-    for number, (_, _, token) in enumerate(extra, start=len(counts)):
-        labels[number].append(token)
-    columns = [{"label": " ".join(parts), "count": count}
-               for parts, count in zip(labels, [count for _, _, count in counts]
-                                       + [None] * len(extra), strict=True)]
-    body, footnotes = [], []
-    margin = first_count - 4
-    for n in range(counts_at + 1, len(lines)):
-        line = lines[n]
-        if not line.strip():
-            continue
-        if _FOOTNOTE.match(line.strip()) or line.strip().startswith("Source:") or footnotes:
-            if line.strip().startswith("Source:"):
-                break
-            if _FOOTNOTE.match(line.strip()) or not footnotes:
-                footnotes.append(" ".join(line.split()))
-            else:
-                footnotes[-1] += " " + " ".join(line.split())
-            continue
-        tokens = _tokens(line)
-        cells: list[str | None] = [None] * len(centres)
-        named = [token for start, _, token in tokens if start < margin]
-        if not named:
-            raise CsrError(f"{heading}, line {n + 1}: no row label: {line.strip()!r}")
-        if len(named) > 2:
-            raise CsrError(f"{heading}, line {n + 1}: more than two labels: {named}")
-        if len(named) == 2:  # a section heading on the line of its first row
-            body.append({"label": named[0], "cells": None})
-        label = named[-1]
-        for start, end, token in tokens[len(named):]:
-            column = _nearest(centres, start, end)
-            if cells[column] is not None:
-                raise CsrError(f"{heading}, line {n + 1}: two texts in column {column + 1}")
-            cells[column] = token
-        # Indentation is not kept: pdftotext places labels a column or two apart.
-        body.append({"label": label, "cells": None if all(
-            cell is None for cell in cells) else cells})
-    if not body:
-        raise CsrError(f"{heading}: no line under the column labels")
-    population = next((" ".join(line.split()[1:]) for line in lines[:at]
-                       if line.strip().startswith("Population:")), None)
-    return {"reference": FORMAT, "table": table, "titles": titles, "population": population,
-            "stub": " ".join(stub) or None, "columns": columns, "lines": body,
-            "footnotes": footnotes}
-
-
-def read_table(pdf: Path, page: int, table: str) -> dict:
-    """The reference grid of a table, parsed from its page of the PDF."""
-    grid = parse(page_text(pdf, page), table)
-    grid["page"] = page
-    return grid
-
-
 # ---- P2 for a grid against a reference grid --------------------------------------------
+
+
+@dataclass(frozen=True)
+class Text:
+    """One text of an output against the reference's: a title, a column label, the
+    population line or a footnote (ADR-032, decision 3)."""
+
+    part: str  # "title 2", "column 1", "population", "footnote 3"
+    kind: str  # a kind of the catalogue of accepted differences
+    ours: str
+    theirs: str
+    verdict: accepted.Verdict
 
 
 @dataclass
@@ -205,8 +132,25 @@ class Comparison:
     printed: int = 0  # of them, cells the reference prints a text in
     equal: int = 0  # cells whose text is the reference's
     differing: dict[str, tuple[str, str]] = field(default_factory=dict)  # cell -> (ours, theirs)
+    # Every compared cell -> (ours, theirs): a proof reads the CSR's own printed counts.
+    seen: dict[str, tuple[str, str]] = field(default_factory=dict)
     classified: dict[str, str] = field(default_factory=dict)  # cell -> class, proof holds
     problems: list[str] = field(default_factory=list)
+    # The texts of the output (ADR-032): the titles, the column labels, the population
+    # line and the footnotes, each with its verdict under the catalogue of accepted
+    # differences; and of those that differ, the ones with one class and a proof.
+    texts: list[Text] = field(default_factory=list)
+    texts_classified: dict[str, str] = field(default_factory=dict)  # part -> class
+
+    def by_status(self) -> dict[str, int]:
+        found = dict.fromkeys(accepted.STATUSES, 0)
+        for text in self.texts:
+            found[text.verdict.status] += 1
+        return found
+
+    def by_entry(self) -> dict[str, int]:
+        """The accepted texts, counted by the entry of the catalogue that accepts them."""
+        return accepted.counts(text.verdict for text in self.texts)
 
     def lines(self) -> list[str]:
         said = [f"grid {self.output} against CSR Table {self.table}: {self.cells} cells, "
@@ -216,13 +160,45 @@ class Comparison:
         said += [f"  {cell}: ours {ours!r}, CSR {theirs!r}"
                  + (f" ({self.classified[cell]})" if cell in self.classified else "")
                  for cell, (ours, theirs) in sorted(self.differing.items())]
+        other = sum(1 for name in self.classified.values() if name == OTHER_METHOD)
+        if other:
+            said.append(f"  counted apart: {other} cells of a reference made by a method the "
+                        f"registry has no option for ({OTHER_METHOD}): no miss of a reader "
+                        "and no difference of data")
+        if self.texts:
+            status = self.by_status()
+            entries = ", ".join(f"{entry} {number}" for entry, number in self.by_entry().items())
+            said.append(f"grid {self.output}: {len(self.texts)} texts (titles, column labels, "
+                        f"population line, footnotes): {status[accepted.IDENTICAL]} identical, "
+                        f"{status[accepted.ACCEPTED]} accepted"
+                        + (f" ({entries})" if entries else "")
+                        + f", {status[accepted.DIFFERS]} differ, "
+                        f"{len(self.texts_classified)} of them with one class and a proof "
+                        "that holds")
+            # The verdicts, never the CSR's text of a footnote (rule 4): a part by its name.
+            said += [f"  {text.part}: accepted, {', '.join(text.verdict.entries)}"
+                     for text in self.texts if text.verdict.status == accepted.ACCEPTED]
+            said += [f"  {text.part}: differs ({text.verdict.reason})"
+                     + (f" ({self.texts_classified[text.part]})"
+                        if text.part in self.texts_classified else "")
+                     for text in self.texts if text.verdict.status == accepted.DIFFERS]
         return said
 
 
 # ---- the classified differences of cells (section 4.8) ---------------------------------
 
-CLASSES = ("rule_choice", "reference_error", "data_difference")
-PROOFS = ("other_pattern", "other_build")
+CLASSES = ("rule_choice", "reference_error", "data_difference", "method_not_in_registry")
+PROOFS = ("other_pattern", "other_build", "printed_counts")
+# The class of issue #39, item 4 (ADR-032, decision 8): the reference is made by a
+# method, or a release of one, that the registry has no option for. Counted apart: not
+# a miss of the reader, not a difference of data.
+OTHER_METHOD = "method_not_in_registry"
+# Its proof, printed_counts, runs a test on a table of counts under every value of every
+# option the registry lists for it: these, each with one value (tests/unit/test_csr_method
+# holds them against the registry, so a new value fails until the proof runs it).
+TABLE_TESTS = {"test.chisq": {"correction": ("none",)},
+               "test.fisher.exact": {"alternative": ("two_sided",)}}
+_COUNT = re.compile(r"\s*([0-9]+)(?![0-9.])")
 # The keys of an other_build proof besides its kind; at least one is given.
 BUILD_KEYS = ("analyses", "patterns", "template", "display")
 # The display rules an other_build may show a cell by: the registry entry and what
@@ -274,6 +250,9 @@ def load_exceptions(path: Path) -> dict[str, list[dict]]:
             proof = entry["proof"]
             if not isinstance(proof, dict) or proof.get("kind") not in PROOFS:
                 problems.append(f"{where}: 'proof' needs a 'kind' out of {', '.join(PROOFS)}")
+            elif (proof["kind"] == "printed_counts") != (entry["class"] == OTHER_METHOD):
+                problems.append(f"{where}: printed_counts is the proof of a {OTHER_METHOD}, "
+                                "and its only one")
     if problems:
         raise CsrError(f"{path.name}: " + "; ".join(problems))
     return {str(output): list(entries) for output, entries in sets.items()}
@@ -287,13 +266,18 @@ def names_of(entry: dict) -> list[str]:
 
 def judge(found: Comparison, entries: list[dict], planned: dict[str, tuple[str, tuple]],
           ours: dict[str, float | int | None], decisions: set[str] | dict[str, dict],
-          analyses: dict[str, dict] | None = None) -> None:
+          analyses: dict[str, dict] | None = None,
+          ars_methods: dict[str, dict] | None = None,
+          signed: set[tuple[str, str]] | None = None) -> None:
     """Hold every differing cell of a comparison against its one entry; record the classes.
 
     `planned`: cell ID -> (template, shown parts), from the plan of the grid;
     `ours`: ARD row ID -> raw value; `decisions`: the IDs of the kit's
     decision records, or the records by ID; `analyses`: the analyses of the
-    event by ID. With records and analyses, every decision an entry names must
+    event by ID; `ars_methods`: its methods by ID, which a printed_counts proof
+    ties its method to; `signed`: the cells the owner or a clinical SME signed off,
+    each with the CSR's text by its hash (`references.cell_signoffs`), which a
+    printed_counts proof needs. With records and analyses, every decision an entry names must
     bind an analysis of the cell or its method, and an other_build may name
     other analyses. A differing cell without an entry, an entry whose proof
     does not hold, and an entry for a cell that does not differ are problems.
@@ -352,10 +336,220 @@ def judge(found: Comparison, entries: list[dict], planned: dict[str, tuple[str, 
             reasons += _other_build(entry, proof, template, shown, ours, text, theirs,
                                     decisions if isinstance(decisions, dict) else None,
                                     analyses)
+        elif proof["kind"] == "printed_counts":
+            reasons += _printed_counts(entry, proof, shown, found, text, theirs, ours,
+                                       analyses, ars_methods, signed or set())
+        if (entry["class"] == OTHER_METHOD) != (proof["kind"] == "printed_counts"):
+            reasons.append(f"printed_counts is the proof of a {OTHER_METHOD}, and its only one")
         if reasons:
             found.problems.append(f"{where}: the proof does not hold: " + "; ".join(reasons))
         else:
             found.classified[cell_id] = entry["class"]
+
+
+def _printed_counts(entry: dict, proof: dict, shown: tuple, found: Comparison, text: str,
+                    theirs: str, ours: dict, analyses: dict | None,
+                    ars_methods: dict | None, signed: set[tuple[str, str]]) -> list[str]:
+    """Why a printed_counts proof does not hold (ADR-032, decision 8; section 4.8: before
+    blaming a method, test it on the reference's own printed counts).
+
+    The proof names a test of the registry on a table of counts (`method`) and the cells
+    of the table it reads (`rows` and `columns`, as the IDs of cells write them: "r3",
+    "c1"). It holds when all of these hold (review of issue #39, F1, F8 to F11):
+
+    - the method is the registry method of the cell's own analysis (its ARS method's
+      description "Method registry: <id>", binding B2);
+    - the grid's count in every one of those cells is the CSR's;
+    - every test of TABLE_TESTS runs on those counts (one that cannot is not ruled out);
+    - the method on those counts is our raw value of the cell, to 1e-9: the counts are
+      the ones the analysis reads;
+    - the method on those counts, shown by the cell's pattern, is the grid's text;
+    - the CSR's text is one p-value, and no test of TABLE_TESTS on those counts, nor on
+      any table of two or more of their rows by two or more of their columns, is that
+      value at the CSR's own decimals: neither the same method printed with fewer
+      decimals, nor the other test of TABLE_TESTS, nor a test of two arms or without a
+      category gives the CSR's text;
+    - a line of the kit's sign-offs by the owner or a clinical SME names the cell and the
+      CSR's text by its hash, the SHA-256 of the text without its blanks (`text_sha256`;
+      `signed`): what the computation does not try, a person states. It does not try
+      test.cmh (with strata or without, under any statistic or scores), a model, a
+      printed row or column the named cells leave out, rows or arms pooled, another
+      population or visit (review of issue #39, pass 3, F14).
+
+    Each test runs once on each table: the registry lists one value for each of its
+    options.
+    """
+    import math
+
+    from specfirst.machine import methods
+
+    def cells(value: object) -> bool:
+        return isinstance(value, list) and len(value) >= 2 and len(set(value)) == len(
+            value) and all(isinstance(item, str) for item in value)
+
+    if set(proof) != {"kind", "method", "rows", "columns"} or proof[
+            "method"] not in TABLE_TESTS or not cells(proof["rows"]) or not cells(
+            proof["columns"]):
+        return ["printed_counts needs 'method' (one of " + ", ".join(TABLE_TESTS)
+                + "), 'rows' and 'columns': two or more of each, the cells of the counts "
+                "the test reads"]
+    if len(shown) != 1:
+        return [f"the cell shows {len(shown)} results; printed_counts is the proof of a cell "
+                "with one p-value"]
+    name = proof["method"]
+    reasons = []
+    bound = _registry_method(shown[0].analysis, analyses, ars_methods)
+    if bound != name:
+        reasons.append(f"the cell's analysis {shown[0].analysis} is made by "
+                       f"{bound or 'no method the registry names (B2)'}, not {name}")
+    table = []
+    for row in proof["rows"]:
+        counts = []
+        for column in proof["columns"]:
+            cell_id = f"cell:{found.output}/{row}/{column}"
+            if cell_id not in found.seen:
+                reasons.append(f"{cell_id} is no cell of the grid compared with the CSR")
+                continue
+            mine, yours = (_COUNT.match(part) for part in found.seen[cell_id])
+            if yours is None:
+                reasons.append(f"the CSR prints no count in {cell_id}")
+            elif mine is None or int(mine.group(1)) != int(yours.group(1)):
+                reasons.append(f"{cell_id}: the grid's count is not the CSR's "
+                               f"({found.seen[cell_id][0]!r} against "
+                               f"{found.seen[cell_id][1]!r}): the inputs differ, which is no "
+                               "difference of method")
+            else:
+                counts.append(int(yours.group(1)))
+        table.append(counts)
+    if reasons:
+        return reasons
+    tests = {"test.chisq": methods.chisq_p, "test.fisher.exact": methods.fisher_exact_p}
+    values = {}
+    for other, test in tests.items():
+        try:
+            values[other] = test(table)
+        except methods.MethodError as error:
+            # A test that cannot be run cannot be ruled out (review of issue #39, F9).
+            return [f"{other} cannot be run on the CSR's printed counts, so the proof cannot "
+                    f"rule it out: {error}"]
+    if values[name] is None:  # a row or a column of zeros, once the empty ones go (F11)
+        return [f"the counts of rows {', '.join(proof['rows'])} and columns "
+                f"{', '.join(proof['columns'])} are no table {name} reads"]
+    raw = ours.get(shown[0].ard)
+    if not isinstance(raw, (int, float)) or not math.isclose(values[name], raw, rel_tol=1e-9,
+                                                             abs_tol=1e-12):
+        reasons.append(f"{name} on the counts of rows {', '.join(proof['rows'])} and columns "
+                       f"{', '.join(proof['columns'])} gives {values[name]!r}, the cell's "
+                       f"result {raw!r}: those are not the counts the analysis reads")
+    made = methods.pattern_text(values[name], shown[0].pattern) or ""
+    if squeeze(made) != squeeze(text):
+        reasons.append(f"{name} on the CSR's own printed counts gives {made!r}, the grid "
+                       f"{text!r}: the cell is not that method on those counts")
+    printed = _printed_value(theirs)
+    if printed is None:
+        reasons.append(f"the CSR's text {theirs!r} holds no p-value: one number, with a "
+                       "bound before it or not, and nothing else (F10)")
+        return reasons
+    # Every table of two or more of the named rows by two or more of the named columns: a
+    # comparison of two arms, a category left out (review of issue #39, F8). Counted before
+    # they are listed (pass 3, F16).
+    many = _sub_table_count(len(table), len(table[0]))
+    if many > MAX_SUB_TABLES:
+        return reasons + [f"the named counts make {many} tables of two or more rows "
+                          f"and columns; the proof tries at most {MAX_SUB_TABLES}"]
+    for row_set, column_set in _sub_tables(len(table), len(table[0])):
+        whole = len(row_set) == len(table) and len(column_set) == len(table[0])
+        where = "the CSR's own printed counts" if whole else (
+            f"rows {', '.join(proof['rows'][at] for at in row_set)} and columns "
+            f"{', '.join(proof['columns'][at] for at in column_set)} of the CSR's own "
+            "printed counts")
+        part = [[table[row][column] for column in column_set] for row in row_set]
+        hits = []
+        for other, test in tests.items():
+            try:
+                value = values[other] if whole else test(part)
+            except methods.MethodError as error:
+                return reasons + [f"{other} cannot be run on {where}, so the proof cannot "
+                                  f"rule it out: {error}"]
+            if value is not None and _prints(printed, value):
+                # What is shown is that a test of the registry gives the CSR's text, not
+                # that the CSR was made by it: printed with few decimals, it may agree by
+                # rounding alone (review of issue #39, pass 3, F16).
+                hits.append(f"{other} on {where} gives {value!r}, which the CSR prints as "
+                            f"{theirs!r}: a test of the registry on these counts gives the "
+                            "CSR's text, so the proof cannot rule it out")
+        if hits:
+            return reasons + hits
+    if not reasons and (entry["cell"], text_sha256(theirs)) not in signed:
+        # What the computation does not try, a person states (review of issue #39, F1, pass
+        # 3, F14).
+        reasons.append("no sign-off of the cell by the owner or a clinical SME: the proof "
+                       f"ran {' and '.join(TABLE_TESTS)} on the named counts and on every "
+                       "table of two or more of their rows by two or more of their columns, "
+                       "and did not try test.cmh (with strata or without), a model, a "
+                       "printed row or column the named cells leave out, rows or arms "
+                       "pooled, or another population or visit; a line in the sign-offs "
+                       "with the cell, the class, the CSR's text by its hash (csr_sha256: "
+                       "the SHA-256 of the text without its blanks, "
+                       f"{text_sha256(theirs)}), the role and what was read")
+    return reasons
+
+
+# How many tables of the named counts printed_counts tries at most: each runs two tests.
+MAX_SUB_TABLES = 256
+
+
+def _sub_table_count(rows: int, columns: int) -> int:
+    """How many tables `_sub_tables` lists, without listing them."""
+    return (2 ** rows - 1 - rows) * (2 ** columns - 1 - columns)
+
+
+def _sub_tables(rows: int, columns: int) -> list[tuple[tuple[int, ...], tuple[int, ...]]]:
+    """The tables of two or more of the rows by two or more of the columns, by position,
+    the whole table first."""
+    from itertools import combinations
+
+    row_sets = [chosen for size in range(rows, 1, -1)
+                for chosen in combinations(range(rows), size)]
+    column_sets = [chosen for size in range(columns, 1, -1)
+                   for chosen in combinations(range(columns), size)]
+    return [(row_set, column_set) for row_set in row_sets for column_set in column_sets]
+
+
+_PRINTED = re.compile(r"(<|>)?(\d*\.\d+|\d+)")
+
+
+def _printed_value(text: str) -> tuple[str, str] | None:
+    """The value a CSR's p-value text prints, and its bound: ("", "0.013"), ("<", ".001").
+    None unless the text is that and nothing else: a statistic or a mark before the value
+    would be read in its place (review of issue #39, F10)."""
+    found = _PRINTED.fullmatch(squeeze(text))
+    return None if found is None else (found.group(1) or "", found.group(2))
+
+
+def _prints(printed: tuple[str, str], value: float) -> bool:
+    """Whether the CSR's text is `value` printed at the CSR's own decimals (lesson 23:
+    compare with specfirst.machine.results, never by the text)."""
+    from specfirst.machine import results
+
+    bound, number = printed
+    if bound == "<":
+        return value < float(number)
+    if bound == ">":
+        return value > float(number)
+    return results.state(number, value) != "differ"
+
+
+def _registry_method(analysis: str, analyses: dict | None,
+                     ars_methods: dict | None) -> str | None:
+    """The registry method an analysis's ARS method names (binding B2), or None."""
+    from specfirst.machine import ars
+
+    method = (ars_methods or {}).get(((analyses or {}).get(analysis) or {}).get("methodId"))
+    description = str((method or {}).get("description") or "")
+    if not description.startswith(ars.DESCRIPTION_PREFIX):
+        return None
+    return description[len(ars.DESCRIPTION_PREFIX):].strip() or None
 
 
 def _pattern_problems(patterns: dict, shown: tuple) -> list[str]:
@@ -513,21 +707,63 @@ def _body(grid: dict) -> list[tuple[str, object]]:
     return found
 
 
-def compare(grid: dict, reference: dict) -> Comparison:
-    """Every cell of a grid against the reference grid of a CSR table (module docstring)."""
+def population_of(event_sets: dict[str, dict], analyses: dict[str, dict],
+                  shown: set[str]) -> str | None:
+    """The population of a grid: the name of the analysis set of the analyses its cells
+    show. Grid schema version 0 has no population line (ADR-032, decision 3). The names
+    of two sets, joined, when the cells show analyses of two: that equals no line."""
+    names = sorted({str((event_sets.get(analyses[name].get("analysisSetId")) or {}).get(
+        "name") or analyses[name].get("analysisSetId") or "") for name in shown
+        if name in analyses})
+    return "; ".join(name for name in names if name) or None
+
+
+def compare(grid: dict, reference: dict, catalogue: accepted.Catalogue | None = None,
+            population: str | None = None, arms: tuple = ()) -> Comparison:
+    """Every cell and every text of a grid against the reference grid of a CSR table
+    (module docstring).
+
+    `catalogue`: the catalogue of accepted text differences (the default version when
+    none is given); `population`: the population of the grid (`population_of`); with
+    None the population line is not compared, which only a caller without a reporting
+    event may ask for; `arms`: the arm map of the study for the column labels.
+    """
     found = Comparison(grid["output_id"], reference["table"])
+    catalogue = catalogue or accepted.load()
     columns = [column["label"] for column in grid["columns"]]
     theirs_columns = [column["label"] for column in reference["columns"]]
-    if [squeeze(text) for text in columns] != [squeeze(text) for text in theirs_columns]:
-        found.problems.append(f"the column labels {columns} are not the CSR's {theirs_columns}")
+    if len(columns) != len(theirs_columns):
+        found.problems.append(f"the grid has {len(columns)} columns, the CSR "
+                              f"{len(theirs_columns)}: {columns} against {theirs_columns}")
         return found
-    if [squeeze(text) for text in grid["titles"]] != [squeeze(text)
-                                                       for text in reference["titles"]]:
-        found.problems.append(f"the titles {grid['titles']} are not the CSR's "
-                              f"{reference['titles']}")
+
+    def text(part: str, kind: str, ours: str, theirs: str) -> None:
+        found.texts.append(Text(part, kind, ours, theirs, accepted.verdict(
+            catalogue, kind, theirs, ours, arms)))
+
+    # The stamp of unconfirmed decisions is the build's last footnote, not the table's: no
+    # comparison reads it (ADR-030, decision 1).
+    for kind, name, mine, yours in (("title", "titles", grid["titles"], reference["titles"]),
+                                    ("footnote", "footnotes",
+                                     unconfirmed.without_stamp(grid.get("footnotes")),
+                                     reference.get("footnotes") or [])):
+        if len(mine) != len(yours):
+            found.problems.append(f"the grid has {len(mine)} {name}, the CSR {len(yours)}")
+        for number, (ours, theirs) in enumerate(zip(mine, yours, strict=False), start=1):
+            text(f"{kind} {number}", kind, ours, theirs)
+    for number, (ours, theirs) in enumerate(zip(columns, theirs_columns, strict=True), start=1):
+        text(f"column {number}", "column", ours, theirs)
+    printed = reference.get("population")
+    if population is not None:  # None: the caller has no population to compare
+        if printed is None:
+            found.problems.append(f"the grid's analyses are on {population!r}, the CSR "
+                                  "prints no population line")
+        else:
+            text("population", "population", population, printed)
 
     def cell(ours: dict, theirs: str | None) -> None:
         found.cells += 1
+        found.seen[ours["id"]] = (ours["text"], theirs or "")
         if theirs is not None:
             found.printed += 1
         if squeeze(ours["text"]) == squeeze(theirs or ""):
@@ -540,6 +776,9 @@ def compare(grid: dict, reference: dict) -> Comparison:
         found.problems.append(f"the grid has {len(header)} header rows; the CSR has one line "
                               "of counts under the column labels")
     else:
+        if squeeze(header[0].get("label") or "") != squeeze(reference.get("stub") or ""):
+            found.problems.append(f"the header of the row labels is {header[0].get('label')!r}, "
+                                  f"the CSR's {reference.get('stub')!r}")
         for ours, column in zip(header[0]["cells"], reference["columns"], strict=True):
             cell(ours, column["count"])
     ours_lines = _body(grid)
@@ -566,3 +805,150 @@ def compare(grid: dict, reference: dict) -> Comparison:
         for ours, theirs in zip(item["cells"], line["cells"], strict=True):
             cell(ours, theirs)
     return found
+
+
+# ---- the classified differences of texts (ADR-032, decision 3) -------------------------
+
+# One proof kind. cells_reproduced (class reference_error): a footnote of the CSR names
+# another method than the decision record the entry names, and every cell of the analyses
+# that record binds equals the CSR's, or differs from it by its display only. The CSR's
+# own numbers then are those of gold's method, and its footnote says otherwise.
+TEXT_PROOFS = ("cells_reproduced",)
+
+
+def text_sha256(text: str) -> str:
+    """The SHA-256 of a text without its blanks: how an entry names the CSR's text of a
+    part without holding it (rule 4: the CSR's footnotes are not copied into git)."""
+    from specfirst.machine.canonical import sha256_bytes
+
+    return sha256_bytes(squeeze(text).encode("utf-8"))
+
+
+def load_text_exceptions(path: Path) -> dict[str, list[dict]]:
+    """The `texts` section of a kit's exceptions file: output -> entries.
+
+    An entry: `part` (the text of the output: "footnote 1", "title 2", "column
+    3", "population"), `csr_sha256` and `ours_sha256` (the SHA-256 of the CSR's
+    text of the part and of ours, without blanks: the entry is for that pair of
+    texts and no other; review of issue #43, F1), `class`, `decision` and
+    `proof`. Every problem of the shape is reported.
+    """
+    import yaml
+
+    with open(path, encoding="ascii") as handle:
+        data = yaml.safe_load(handle)
+    sets = (data or {}).get("texts") or {}
+    if not isinstance(sets, dict):
+        raise CsrError(f"{path.name}: 'texts' must map an output to its entries")
+    problems = []
+    for output, entries in sets.items():
+        if not isinstance(entries, list):
+            problems.append(f"texts of {output}: expected a list of entries")
+            continue
+        seen = set()
+        for number, entry in enumerate(entries):
+            where = f"texts of {output}[{number}]"
+            if not isinstance(entry, dict) or set(entry) != {
+                    "part", "csr_sha256", "ours_sha256", "class", "decision", "proof"}:
+                problems.append(f"{where}: an entry has exactly part, csr_sha256, ours_sha256, "
+                                "class, decision and proof")
+                continue
+            if not isinstance(entry["part"], str) or not re.fullmatch(
+                    r"population|(title|column|footnote) [1-9][0-9]*", entry["part"]):
+                problems.append(f"{where}: 'part' is population, or title, column or footnote "
+                                "with its number")
+            elif entry["part"] in seen:
+                problems.append(f"{where}: {entry['part']} is listed twice")
+            seen.add(entry["part"])
+            for key in ("csr_sha256", "ours_sha256"):
+                if not isinstance(entry[key], str) or not re.fullmatch(r"[0-9a-f]{64}",
+                                                                       entry[key]):
+                    problems.append(f"{where}: '{key}' is a SHA-256, 64 lower-case hex digits")
+            if not isinstance(entry["decision"], str) or not entry["decision"]:
+                problems.append(f"{where}: 'decision' is a record's ID")
+            if entry["class"] not in CLASSES:
+                problems.append(f"{where}: 'class' must be one of {', '.join(CLASSES)}")
+            proof = entry["proof"]
+            if not isinstance(proof, dict) or proof != {"kind": proof.get("kind")} or \
+                    proof["kind"] not in TEXT_PROOFS:
+                problems.append(f"{where}: 'proof' is a 'kind' out of {', '.join(TEXT_PROOFS)}")
+    if problems:
+        raise CsrError(f"{path.name}: " + "; ".join(problems))
+    return {str(output): list(entries) for output, entries in sets.items()}
+
+
+def _display_only(entry: dict | None) -> bool:
+    """Whether the proof of a cell's entry changes its display only: other patterns, another
+    template, another display rule, and no other analysis."""
+    if entry is None:
+        return False
+    proof = entry["proof"]
+    return proof["kind"] == "other_pattern" or (
+        proof["kind"] == "other_build" and not proof.get("analyses"))
+
+
+def judge_texts(found: Comparison, entries: list[dict], planned: dict[str, tuple[str, tuple]],
+                cell_entries: list[dict], decisions: set[str] | dict[str, dict],
+                analyses: dict[str, dict] | None = None) -> None:
+    """Hold every text of a comparison that differs against its one entry; record the classes.
+
+    Call it after `judge`: a proof reads which cells are classified. `planned`,
+    `decisions` and `analyses` as for `judge`; `cell_entries`: the entries of the
+    output's cells. A differing text without an entry, an entry whose proof does
+    not hold, and an entry for a text that does not differ are problems.
+    """
+    by_part = {entry["part"]: entry for entry in entries}
+    by_cell = {entry["cell"]: entry for entry in cell_entries}
+    differing = {text.part: text for text in found.texts
+                 if text.verdict.status == accepted.DIFFERS}
+    for part in sorted(set(by_part) - set(differing)):
+        found.problems.append(f"{part}: an exception for a text that does not differ from the "
+                              "CSR by more than the catalogue of accepted differences accepts")
+    for part, text in sorted(differing.items()):
+        entry = by_part.get(part)
+        # The reason, never the CSR's text of a footnote (rule 4).
+        where = f"{part}: differs from the CSR ({text.verdict.reason})"
+        if entry is None:
+            found.problems.append(f"{where}: a difference with no class")
+            continue
+        reasons = []
+        if entry["csr_sha256"] != text_sha256(text.theirs):
+            reasons.append("the entry is for another text of the CSR (csr_sha256)")
+        if entry["ours_sha256"] != text_sha256(text.ours):
+            reasons.append("the entry is for another text of ours (ours_sha256): our text "
+                           "changed, and the entry is made again for the new one")
+        name = entry["decision"]
+        if name not in decisions:
+            reasons.append(f"no decision record {name}")
+        elif entry["proof"]["kind"] == "cells_reproduced":
+            if entry["class"] != "reference_error":
+                reasons.append("cells_reproduced proves a reference_error")
+            if text.kind != "footnote" or text.verdict.reason != "method":
+                reasons.append("cells_reproduced is the proof for a footnote that names "
+                               "another method")
+            elif text.verdict.facts != ("method",):
+                # review of issue #43, pass 2, F15: the proof is about a method only
+                reasons.append("the footnotes differ in more than their method ("
+                               + ", ".join(text.verdict.facts[1:]) + "), which "
+                               "cells_reproduced does not prove")
+            if not isinstance(decisions, dict) or analyses is None:
+                reasons.append("the proof is held against the event and the decision "
+                               "records, which the check was not given")
+            else:
+                bound = set(decisions[name].get("binds") or [])
+                cells = sorted(
+                    cell_id for cell_id, (_, shown) in planned.items()
+                    if bound & ({f"ars:{item.analysis}" for item in shown} | {
+                        f"ars:{analyses[item.analysis].get('methodId')}" for item in shown
+                        if item.analysis in analyses}))
+                if not cells:
+                    reasons.append(f"{name} binds no analysis of a cell of the grid nor its "
+                                   "method")
+                reasons += [f"{cell_id} differs from the CSR by more than its display"
+                            for cell_id in cells if cell_id in found.differing and not (
+                                cell_id in found.classified and _display_only(
+                                    by_cell.get(cell_id)))]
+        if reasons:
+            found.problems.append(f"{where}: the proof does not hold: " + "; ".join(reasons))
+        else:
+            found.texts_classified[part] = entry["class"]
