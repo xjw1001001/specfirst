@@ -2156,3 +2156,63 @@ GATE read-3a: PASS
 ```
 
 Model use: none; spend: USD 0.
+
+## The merge of main `2dc1291` (read-1e), and its gates
+
+Main moved by code while the gates of `2ffd775` ran: read-1e (`b9ff762`,
+ADaM in three layers and one end-to-end row per round, ADR-046) and the
+base session's changelog entry. The track merged it as `8b48893`. Two
+conflicts: docs/lessons.md (read-1e's lessons 191 to 195 first; read-3a's
+191 to 193 became 196 to 198, and this report cites them so) and
+standard/BACKLOG.yaml (read-1e's record `i52.keys-before-amendment`
+after the track's i40 records; main's side held the older reason of
+`i40.canary-forms`, unchanged there since the merge base). No file of
+src/ or tests/ conflicted; the track's diff to main is the read-3a work
+alone (src/specfirst/harness: adapter, api, binding, canary, command,
+gate, gate3a, outputs, record, runs; src/specfirst/gates.py;
+standard/BACKLOG.yaml; tests/unit: test_api, test_canary_forms,
+test_canary_lines, test_harness).
+
+In the worktree, on `8b48893`:
+
+```
+ruff check src tests
+All checks passed!
+python -m specfirst.lessons --against origin/main
+lessons: 198 rows, numbered 1 to 198, and none of the new ones is on origin/main
+python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+python -m specfirst.asciicheck
+ASCII check: 1807 files checked, 0 with non-ASCII bytes
+backlog.problems(root)
+[]
+pytest tests/unit/test_canary_forms.py tests/unit/test_canary_lines.py tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_progress.py tests/unit/test_gates.py tests/unit/test_reviewlist.py -q
+272 passed in 334.42s (0:05:34)
+specfirst pushcheck commits origin/track/read..HEAD
+pushcheck: origin/track/read..HEAD: 40 commits, 152 files, 12431 lines scanned; 0 findings
+```
+
+Then make test and the five gates on `8b48893`, the gates on clean clones:
+
+```
+python -m specfirst.resources hold read-mt137 -- make test
+3229 passed, 96 deselected in 8814.33s (2:26:54)
+exit 0
+```
+
+(queued 20:22, ended 22:54 UTC.)
+
+| Gate | Queued to end (UTC, 12-12) | Checks | Unit suite | Result | Log |
+| --- | --- | --- | --- | --- | --- |
+| read-3a | 20:22 to 21:11 | 18 | 3229 passed, 96 deselected | GATE read-3a: PASS (`_answers`: 426 lines, no canary) | docs/reports/read-3a.k28.merge.gate.log |
+| read-2a | 20:22 to 21:28 | 19 | 3229 passed, 96 deselected | GATE read-2a: PASS (the planted case found; the kept dry run's canary scan clean) | docs/reports/read-3a.k28.merge.read-2a.gate.log |
+| read-2c | 20:22 to 21:44 | 18 | 3229 passed, 96 deselected | GATE read-2c: PASS (the kept round 6.json: 5 of 5 outputs byte-identical, nothing sent) | docs/reports/read-3a.k28.merge.read-2c.gate.log |
+| read-2b | 21:11 to 23:49 | 15 | 3229 passed, 96 deselected | GATE read-2b: PASS (the kept dry run: its machine not current, older code) | docs/reports/read-3a.k28.merge.read-2b.gate.log |
+| read-1d | 21:28 to 00:15 (12-13) | 10 | 3229 passed, 96 deselected | GATE read-1d: PASS (round 001 of tfl-ae-summary on 5 train kits, left out: none; made again, the same bytes) | docs/reports/read-3a.k28.merge.read-1d.gate.log |
+
+While they ran, main moved by code again: phmpt-1 (`5d3a10f`, a
+reproduction kit on mRNA-1273-P201, ADR-047), which changes
+src/specfirst/gates.py and standard/BACKLOG.yaml among others. The track
+merges it next, and the gates run again on that merge.
+
+Model use: none; spend: USD 0.

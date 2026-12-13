@@ -970,7 +970,8 @@ records under i40 (`i40.canary-stray-quote`, `i40.canary-answer-order`,
 `6b6d911`; its K59 to K61, words of those records, are fixed in
 `2ffd775`, which its addendum signed. make test (3138 passed) and the
 gates read-3a, read-2a, read-2c, read-2b and read-1d passed on `2ffd775`
-(clean clones; docs/reports/read-3a.k28*.gate.log):
+and again on `8b48893`, its merge with main's read-1e (clean clones;
+docs/reports/read-3a.k28*.gate.log; make test 3229 passed on the merge):
 
 - K28: a RecursionError in decoding a text, in `json.loads` or in the
   walk, makes it a text the scan cannot read whole: a CLI run has no
