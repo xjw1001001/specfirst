@@ -192,13 +192,13 @@ def read_decisions(kit_dir: Path) -> list[dict]:
 
 def _attempt(root: Path, catalog: catalogs.Catalog, house: houses.House, kit_dir: Path,
              design: dict, values: dict[str, dict], log: list[dict], with_r: bool,
-             tier: str, stream: Stream) -> tuple[dict, list[str], list[str]]:
+             tier: str, stream: Stream, split: str) -> tuple[dict, list[str], list[str]]:
     """Build one decision vector into the kit folder. Returns what the manifest says of
     the properties (and of the documents), the defects found, and why the vector does not
     fit the data."""
     listed = decisions.vector(catalog, house, design, values)
     records, written = documents.write(catalog, house, design, listed, tier,
-                                       decisions.SLICE_UNITS, stream, kit_dir)
+                                       decisions.SLICE_UNITS, stream, kit_dir, split=split)
     try:
         compiled = gold.compile_records(catalog, house, records, bind=True)
     except compiler.CompileError as error:
@@ -304,7 +304,7 @@ def _generate(root: Path, seed: str, out: Path, split: str, with_r: bool, say: O
     log = study.read_probes(out)
     properties, defects, unfit = _attempt(
         root, catalog, house, out, design, values, log, with_r, tier,
-        Stream(seed, "documents", designs.study_id(design), 0))
+        Stream(seed, "documents", designs.study_id(design), 0), split)
     if defects:
         raise KitError(f"study {designs.study_id(design)}: {len(defects)} defects: "
                        + "; ".join(defects[:6]))
@@ -424,6 +424,15 @@ def check(root: Path, kit_dir: Path, say: Out = lambda line: None,
                  for problem in items]
     if held_out(design, values) and manifest["split"] != "sealed":
         problems.append(f"a {manifest['split']} kit has a factor that an exam holds out")
+    # The held-out phrasing family (ADR-049): in every paragraph of a sealed kit, in none
+    # of another kit; counted again from the kit's natural.json by `documents.problems`.
+    phrasing, drawn = decisions.HELD_OUT["phrasing"], counted.get("families") or {}
+    if manifest["split"] != "sealed" and drawn.get(phrasing):
+        problems.append(f"a {manifest['split']} kit has {drawn[phrasing]} paragraphs of the "
+                        f"phrasing family {phrasing}, which an exam holds out")
+    if manifest["split"] == "sealed" and (not drawn.get(phrasing) or set(drawn) - {phrasing}):
+        problems.append(f"a sealed kit has paragraphs of {sorted(drawn)}, not of the held-out "
+                        f"phrasing family {phrasing} alone")
     problems += [f"person inputs: {problem}" for problem in person.problems(
         kit_dir, design, manifest.get("outputs") or [], records)]
     say(f"kit {manifest['id']} ({manifest['split']}): {len(manifest['files'])} files have the "

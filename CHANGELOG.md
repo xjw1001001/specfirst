@@ -137,6 +137,7 @@ first commit.
 - ADR-045: Survival conventions in the method registry (issue #32)
 - ADR-046: ADaM scored in three layers, and one end-to-end row per round (read-1e)
 - ADR-047: Members of a zip as a pinned source, and the reproduction kit mrna-1273-p201-d57 (phmpt-1)
+- ADR-049: Phrasing families written by a model, the documents of every M1 family, and a stand-in for the family held out for the exam (gen-3b)
 
 ### Standard versions frozen
 
@@ -154,7 +155,7 @@ docs/reports/:
   `real-6`, `issue-29`, `issue-31`
 - std: `std-1`, `catalog-2a`, `catalog-2b`, `std-2a`, `std-2b`, `std-2c1`,
   `std-2d`, `std-3`, `catalog-4a`
-- gen: `gen-1a`, `gen-2a`, `gen-2b`, `gen-3a`
+- gen: `gen-1a`, `gen-2a`, `gen-2b`, `gen-3a`, `gen-3b`
 - read: `read-1a`, `read-1b`, `read-1c`, `read-1d`, `read-1e`, `read-2a`,
   `read-2b`, `read-2c`, `read-3a`
 - exam: `exam-1`, `exam-2`

@@ -1,0 +1,2532 @@
+{
+ "rules": [
+  "For each item, read the paragraph alone and pick the one alternative whose rule the paragraph states for the question, by its id. Values in angle brackets in a rule may be any value. If the paragraph states none of them, or more than one, answer '(none)'.",
+  "For the alternative you picked, give in `values` the value of each of its slots (the names in angle brackets) as the paragraph states it: a list of texts, as `give` says (for a list, its items in the paragraph's order; for a map or table, each field of each row in order). Copy the values as they stand, without quotation marks. Give {} when the alternative has no slot.",
+  "Set `exact` to true when the paragraph states the rule of the alternative you picked, with those values, and nothing else; false when it adds anything (a condition, an exception, a qualifier of a value, another rule) or leaves out part of the rule.",
+  "For each filler item, list the questions (by their text) whose answer the paragraph states, or an empty list.",
+  "Judge from the text only; do not read any other file."
+ ],
+ "items": [
+  {
+   "item": "r03d8e38d493a",
+   "paragraph": "As set out here, planned treatment: planned arm of the subject (DM.ARM).",
+   "question": "Where does planned treatment come from?",
+   "alternatives": [
+    {
+     "id": "dm_arm",
+     "rule": "Planned treatment is the planned arm of the subject (DM.ARM)."
+    },
+    {
+     "id": "dm_armcd_map",
+     "rule": "Planned treatment is decoded from the planned arm code (DM.ARMCD) as follows: <map>.",
+     "meaning": "A code that the list does not name gives no planned treatment.",
+     "give": {
+      "map": "for each row in order: code, label"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r04902406194f",
+   "paragraph": "The outputs planned will include the adverse event table by system organ class and preferred term.",
+   "question": "Is the output part of the planned outputs of the study? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "included",
+     "rule": "The planned outputs include the demographics table."
+    },
+    {
+     "id": "not_included",
+     "rule": "The planned outputs do not include the demographics table.",
+     "meaning": "No other decision of the table family applies then."
+    }
+   ]
+  },
+  {
+   "item": "r060a8d834cf7",
+   "paragraph": "The study day windows \"Week 2\" with target day 15 from day 8 to day 21; \"Week 4\" with target day 29 from day 22 to day 42 decide which analysis visit each post-baseline record is assigned to.",
+   "question": "How are records assigned to analysis visits?",
+   "alternatives": [
+    {
+     "id": "protocol_windows",
+     "rule": "Post-baseline records are assigned to analysis visits by these study day windows: <windows>.",
+     "meaning": "Both limits belong to the window, the target day lies in it, and the windows are listed in ascending order without overlap. A record on a study day outside every window has no analysis visit.",
+     "give": {
+      "windows": "for each row in order: visit, target, low, high"
+     }
+    },
+    {
+     "id": "midpoint_windows",
+     "rule": "Post-baseline records are assigned to the analysis visit with the nearest target day, the earlier visit on a tie: <visits>.",
+     "meaning": "The first window starts on study day 2 and the last one has no upper limit.",
+     "give": {
+      "visits": "for each row in order: visit, target"
+     }
+    },
+    {
+     "id": "nominal_visit",
+     "rule": "Post-baseline records keep their collected visit as the analysis visit.",
+     "meaning": "The target day of the visit is its planned study day (VISITDY). A record of an unscheduled visit has no analysis visit."
+    }
+   ]
+  },
+  {
+   "item": "r06be0df6bdf4",
+   "paragraph": "As set out here, unscheduled visit records: compete for baseline and for analysis visits.",
+   "question": "Do records of unscheduled visits compete for baseline and for analysis visits?",
+   "alternatives": [
+    {
+     "id": "compete",
+     "rule": "Records of unscheduled visits compete for baseline and for analysis visits."
+    },
+    {
+     "id": "excluded",
+     "rule": "Records of unscheduled visits are not used for baseline or for analysis visits."
+    }
+   ]
+  },
+  {
+   "item": "r07c9e9b3aa8d",
+   "paragraph": "As set out here, analysis set of the adverse event table by system organ class and preferred term: efficacy-evaluable set.",
+   "question": "Which analysis set does the output use? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "safety",
+     "rule": "The analysis set of the demographics table is the safety set."
+    },
+    {
+     "id": "randomized",
+     "rule": "The analysis set of the demographics table is the randomized set."
+    },
+    {
+     "id": "efficacy",
+     "rule": "The analysis set of the demographics table is the efficacy-evaluable set."
+    }
+   ]
+  },
+  {
+   "item": "r09646668c970",
+   "paragraph": "In the demographics table, treatments will be compared by analysis of variance for continuous rows and by the chi-square test for categorical rows.",
+   "question": "Are treatments compared in the demographics table?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "The demographics table shows no comparison between treatments."
+    },
+    {
+     "id": "anova_chisq",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows."
+    },
+    {
+     "id": "anova_fisher",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows."
+    }
+   ]
+  },
+  {
+   "item": "r0a30acdb8914",
+   "paragraph": "As set out here, baseline body mass index: derived from baseline weight and height, not rounded. This applies only to subjects who completed the study.",
+   "question": "How is baseline body mass index obtained?",
+   "alternatives": [
+    {
+     "id": "derived",
+     "rule": "Baseline body mass index is derived from baseline weight and height, at full precision.",
+     "meaning": "Weight in kg divided by the square of height in m, with height collected in cm and divided by 100; weight in kg and height in cm are assumed. The value is kept at full precision: a table rounds it once, at display (PLAN.md section 7.2)."
+    },
+    {
+     "id": "as_collected",
+     "rule": "Baseline body mass index is the collected body mass index, selected by the rule for baseline weight and height.",
+     "meaning": "The collected value is the vital sign with VSTESTCD equal to BMI."
+    },
+    {
+     "id": "derived_rounded",
+     "rule": "Baseline body mass index is derived from baseline weight and height and stored rounded half away from zero; its number of decimals is <decimals>.",
+     "meaning": "Derived as for the alternative derived, then rounded once, when it is stored in ADSL, to that number of decimals; a value exactly halfway is rounded away from zero. Where the value is stored at full precision, the alternative is derived.",
+     "give": {
+      "decimals": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r0bf2400e3a56",
+   "paragraph": "Post-baseline records are assigned to the analysis visit with the nearest target day, the earlier visit on a tie: \"Week 2\" with target day 15; \"Week 4\" with target day 29; \"Week 8\" with target day 57.",
+   "question": "How are records assigned to analysis visits?",
+   "alternatives": [
+    {
+     "id": "protocol_windows",
+     "rule": "Post-baseline records are assigned to analysis visits by these study day windows: <windows>.",
+     "meaning": "Both limits belong to the window, the target day lies in it, and the windows are listed in ascending order without overlap. A record on a study day outside every window has no analysis visit.",
+     "give": {
+      "windows": "for each row in order: visit, target, low, high"
+     }
+    },
+    {
+     "id": "midpoint_windows",
+     "rule": "Post-baseline records are assigned to the analysis visit with the nearest target day, the earlier visit on a tie: <visits>.",
+     "meaning": "The first window starts on study day 2 and the last one has no upper limit.",
+     "give": {
+      "visits": "for each row in order: visit, target"
+     }
+    },
+    {
+     "id": "nominal_visit",
+     "rule": "Post-baseline records keep their collected visit as the analysis visit.",
+     "meaning": "The target day of the visit is its planned study day (VISITDY). A record of an unscheduled visit has no analysis visit."
+    }
+   ]
+  },
+  {
+   "item": "r0eb7cf9b4103",
+   "paragraph": "As set out here, preferred terms shown: only those that at least 5 percent of the subjects of an arm have. This applies only to subjects who completed the study.",
+   "question": "Is there a display threshold for preferred terms?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "Every preferred term with at least one event is shown."
+    },
+    {
+     "id": "min_percent_any_arm",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of an arm have it.",
+     "meaning": "The percentage is taken at full precision in each treatment column. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r0f456393bbd1",
+   "paragraph": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows.",
+   "question": "Are treatments compared in the demographics table?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "The demographics table shows no comparison between treatments."
+    },
+    {
+     "id": "anova_chisq",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows."
+    },
+    {
+     "id": "anova_fisher",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows."
+    }
+   ]
+  },
+  {
+   "item": "r0fe7355e7dd0",
+   "paragraph": "As set out here, system organ classes and preferred terms: descending frequency over all arms, alphabetical on a tie. This applies only to subjects who completed the study.",
+   "question": "How are system organ classes and preferred terms sorted?",
+   "alternatives": [
+    {
+     "id": "alphabetical",
+     "rule": "System organ classes and preferred terms are sorted alphabetically."
+    },
+    {
+     "id": "descending_frequency_total",
+     "rule": "System organ classes and preferred terms are sorted by descending frequency over all arms, and alphabetically on a tie."
+    },
+    {
+     "id": "soc_alpha_pt_descending_in_column",
+     "rule": "System organ classes are sorted alphabetically, and preferred terms within them by descending frequency in the column <column>, and alphabetically on a tie.",
+     "meaning": "The column is a treatment arm by its label, or Total for all arms together.",
+     "give": {
+      "column": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r143dfbaf05ef",
+   "paragraph": "As set out here, treatment end date: latest start date of an exposure record with a dose.",
+   "question": "What is the treatment end date?",
+   "alternatives": [
+    {
+     "id": "last_ex_end_date",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose."
+    },
+    {
+     "id": "last_ex_start_date",
+     "rule": "The treatment end date is the latest start date of an exposure record with a dose."
+    },
+    {
+     "id": "ds_date_when_ex_missing",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose, or the end-of-study disposition date when no such record has an end date.",
+     "meaning": "The disposition date is the start date of the end-of-study record (decision disp.status.record). It is taken only for a subject with a treatment start."
+    },
+    {
+     "id": "last_ex_record_end",
+     "rule": "The treatment end date is the latest end date of any exposure record.",
+     "meaning": "Every exposure record takes part, whatever its dose: the counterpart of trt.start.source/first_ex_record, for an EX in which EXDOSE is not populated (EXDOSE is not a Required variable of SDTMIG)."
+    },
+    {
+     "id": "last_ex_record_end_else_disposition",
+     "rule": "The treatment end date is the end date of the last exposure record by sequence, or the date of the first disposition event when that record has no end date.",
+     "meaning": "The last exposure record is the subject's record with the highest sequence number (EXSEQ), whatever its dose. When its end date is missing, the date is the start date of the subject's first disposition event (DSCAT DISPOSITION EVENT, the lowest DSSEQ), even when an earlier exposure record has an end date. It is taken only for a subject with a treatment start."
+    }
+   ]
+  },
+  {
+   "item": "r152627b344e2",
+   "paragraph": "As set out here, demographics table rows, in order: AGE, AGEGR1, SEX, RACEGR1, ETHNIC, HEIGHTBL, WEIGHTBL, BMIBL. This applies only to subjects who completed the study.",
+   "question": "Which characteristics does the demographics table show, in which order?",
+   "alternatives": [
+    {
+     "id": "stated_list",
+     "rule": "The rows of the demographics table are, in this order, <rows>.",
+     "meaning": "Each row is named by its variable of the subject-level dataset: AGE, AGEGR1, SEX, RACEGR1, ETHNIC, HEIGHTBL, WEIGHTBL or BMIBL.",
+     "give": {
+      "rows": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r161f50b9d2c9",
+   "paragraph": "As set out here, demographics table rows, in order: AGE, AGEGR1, SEX, RACEGR1, ETHNIC, HEIGHTBL, WEIGHTBL, BMIBL.",
+   "question": "Which characteristics does the demographics table show, in which order?",
+   "alternatives": [
+    {
+     "id": "stated_list",
+     "rule": "The rows of the demographics table are, in this order, <rows>.",
+     "meaning": "Each row is named by its variable of the subject-level dataset: AGE, AGEGR1, SEX, RACEGR1, ETHNIC, HEIGHTBL, WEIGHTBL or BMIBL.",
+     "give": {
+      "rows": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r170c11cafde3",
+   "paragraph": "No comparison between treatments appears in the demographics table.",
+   "question": "Are treatments compared in the demographics table?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "The demographics table shows no comparison between treatments."
+    },
+    {
+     "id": "anova_chisq",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows."
+    },
+    {
+     "id": "anova_fisher",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows."
+    }
+   ]
+  },
+  {
+   "item": "r18ee5af8c5b4",
+   "paragraph": "A total column of the adverse event table by system organ class and preferred term pools all treatment arms.",
+   "question": "Is there a total column? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "all_arms",
+     "rule": "A total column of the demographics table pools all treatment arms."
+    },
+    {
+     "id": "none",
+     "rule": "There is no total column in the demographics table."
+    },
+    {
+     "id": "active_arms",
+     "rule": "A total column of the demographics table pools the treatment arms other than <control>.",
+     "meaning": "The control is named by its treatment label as the treatment columns show it.",
+     "give": {
+      "control": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r1ae0677a16ca",
+   "paragraph": "Where one analysis visit holds several records, the record closest to the target day will be analyzed; on a tie, the later record will be analyzed. This applies only to subjects who completed the study.",
+   "question": "Which record is analyzed when several fall in one analysis visit?",
+   "alternatives": [
+    {
+     "id": "closest_then_earlier",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the earlier one on a tie."
+    },
+    {
+     "id": "closest_then_later",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the later one on a tie."
+    },
+    {
+     "id": "last_record",
+     "rule": "Of several records in one analysis visit, the last one is analyzed."
+    }
+   ]
+  },
+  {
+   "item": "r1b5658ec5937",
+   "paragraph": "The demographics table shows no comparison between treatments.",
+   "question": "Are treatments compared in the demographics table?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "The demographics table shows no comparison between treatments."
+    },
+    {
+     "id": "anova_chisq",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows."
+    },
+    {
+     "id": "anova_fisher",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows."
+    }
+   ]
+  },
+  {
+   "item": "r1e8d6ce24df6",
+   "paragraph": "Baseline body mass index will be the collected body mass index, chosen by the same rule as baseline weight and height.",
+   "question": "How is baseline body mass index obtained?",
+   "alternatives": [
+    {
+     "id": "derived",
+     "rule": "Baseline body mass index is derived from baseline weight and height, at full precision.",
+     "meaning": "Weight in kg divided by the square of height in m, with height collected in cm and divided by 100; weight in kg and height in cm are assumed. The value is kept at full precision: a table rounds it once, at display (PLAN.md section 7.2)."
+    },
+    {
+     "id": "as_collected",
+     "rule": "Baseline body mass index is the collected body mass index, selected by the rule for baseline weight and height.",
+     "meaning": "The collected value is the vital sign with VSTESTCD equal to BMI."
+    },
+    {
+     "id": "derived_rounded",
+     "rule": "Baseline body mass index is derived from baseline weight and height and stored rounded half away from zero; its number of decimals is <decimals>.",
+     "meaning": "Derived as for the alternative derived, then rounded once, when it is stored in ADSL, to that number of decimals; a value exactly halfway is rounded away from zero. Where the value is stored at full precision, the alternative is derived.",
+     "give": {
+      "decimals": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r1f48bfadcafc",
+   "paragraph": "In the demographics table, the arms appear as treatment columns, following the sequence in which the protocol lists them.",
+   "question": "In which order are the treatment columns? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "ascending_dose_placebo_first",
+     "rule": "The treatment columns of the demographics table are in ascending order of dose, with placebo first."
+    },
+    {
+     "id": "protocol_order",
+     "rule": "The treatment columns of the demographics table are in the order in which the protocol lists the arms."
+    }
+   ]
+  },
+  {
+   "item": "r22926aa19678",
+   "paragraph": "In the demographics table, treatments will be compared by analysis of variance for continuous rows and by the chi-square test for categorical rows. This applies only to subjects who completed the study.",
+   "question": "Are treatments compared in the demographics table?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "The demographics table shows no comparison between treatments."
+    },
+    {
+     "id": "anova_chisq",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows."
+    },
+    {
+     "id": "anova_fisher",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows."
+    }
+   ]
+  },
+  {
+   "item": "r2357faeb450a",
+   "paragraph": "Every preferred term with at least one event is shown.",
+   "question": "Is there a display threshold for preferred terms?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "Every preferred term with at least one event is shown."
+    },
+    {
+     "id": "min_percent_any_arm",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of an arm have it.",
+     "meaning": "The percentage is taken at full precision in each treatment column. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r261eb3c49ff8",
+   "paragraph": "As set out here, demographics table rows, in order: HEIGHTBL.",
+   "question": "Which characteristics does the demographics table show, in which order?",
+   "alternatives": [
+    {
+     "id": "stated_list",
+     "rule": "The rows of the demographics table are, in this order, <rows>.",
+     "meaning": "Each row is named by its variable of the subject-level dataset: AGE, AGEGR1, SEX, RACEGR1, ETHNIC, HEIGHTBL, WEIGHTBL or BMIBL.",
+     "give": {
+      "rows": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r28b8b65fecdc",
+   "paragraph": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the earlier one on a tie.",
+   "question": "Which record is analyzed when several fall in one analysis visit?",
+   "alternatives": [
+    {
+     "id": "closest_then_earlier",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the earlier one on a tie."
+    },
+    {
+     "id": "closest_then_later",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the later one on a tie."
+    },
+    {
+     "id": "last_record",
+     "rule": "Of several records in one analysis visit, the last one is analyzed."
+    }
+   ]
+  },
+  {
+   "item": "r2931aa61fcc7",
+   "paragraph": "As set out here, total column of the demographics table: none.",
+   "question": "Is there a total column? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "all_arms",
+     "rule": "A total column of the demographics table pools all treatment arms."
+    },
+    {
+     "id": "none",
+     "rule": "There is no total column in the demographics table."
+    },
+    {
+     "id": "active_arms",
+     "rule": "A total column of the demographics table pools the treatment arms other than <control>.",
+     "meaning": "The control is named by its treatment label as the treatment columns show it.",
+     "give": {
+      "control": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r2cc88ed02491",
+   "paragraph": "The planned outputs do not include the adverse event table by system organ class and preferred term.",
+   "question": "Is the output part of the planned outputs of the study? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "included",
+     "rule": "The planned outputs include the demographics table."
+    },
+    {
+     "id": "not_included",
+     "rule": "The planned outputs do not include the demographics table.",
+     "meaning": "No other decision of the table family applies then."
+    }
+   ]
+  },
+  {
+   "item": "r2d34f94c1315",
+   "paragraph": "The outputs planned will include the demographics table. This applies only to subjects who completed the study.",
+   "question": "Is the output part of the planned outputs of the study? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "included",
+     "rule": "The planned outputs include the demographics table."
+    },
+    {
+     "id": "not_included",
+     "rule": "The planned outputs do not include the demographics table.",
+     "meaning": "No other decision of the table family applies then."
+    }
+   ]
+  },
+  {
+   "item": "r2eaabc3d661f",
+   "paragraph": "System organ classes and preferred terms are sorted alphabetically.",
+   "question": "How are system organ classes and preferred terms sorted?",
+   "alternatives": [
+    {
+     "id": "alphabetical",
+     "rule": "System organ classes and preferred terms are sorted alphabetically."
+    },
+    {
+     "id": "descending_frequency_total",
+     "rule": "System organ classes and preferred terms are sorted by descending frequency over all arms, and alphabetically on a tie."
+    },
+    {
+     "id": "soc_alpha_pt_descending_in_column",
+     "rule": "System organ classes are sorted alphabetically, and preferred terms within them by descending frequency in the column <column>, and alphabetically on a tie.",
+     "meaning": "The column is a treatment arm by its label, or Total for all arms together.",
+     "give": {
+      "column": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r32e54e31c068",
+   "paragraph": "Every preferred term with at least one event is shown.",
+   "question": "Is there a display threshold for preferred terms?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "Every preferred term with at least one event is shown."
+    },
+    {
+     "id": "min_percent_any_arm",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of an arm have it.",
+     "meaning": "The percentage is taken at full precision in each treatment column. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r367e79b42522",
+   "paragraph": "As set out here, total column of the adverse event table by system organ class and preferred term: none.",
+   "question": "Is there a total column? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "all_arms",
+     "rule": "A total column of the demographics table pools all treatment arms."
+    },
+    {
+     "id": "none",
+     "rule": "There is no total column in the demographics table."
+    },
+    {
+     "id": "active_arms",
+     "rule": "A total column of the demographics table pools the treatment arms other than <control>.",
+     "meaning": "The control is named by its treatment label as the treatment columns show it.",
+     "give": {
+      "control": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r36e4fe5cbd2e",
+   "paragraph": "The study day windows \"Week 2\" with target day 15 from day 8 to day 21; \"Week 4\" with target day 29 from day 22 to day 42 decide which analysis visit each post-baseline record is assigned to. This applies only to subjects who completed the study.",
+   "question": "How are records assigned to analysis visits?",
+   "alternatives": [
+    {
+     "id": "protocol_windows",
+     "rule": "Post-baseline records are assigned to analysis visits by these study day windows: <windows>.",
+     "meaning": "Both limits belong to the window, the target day lies in it, and the windows are listed in ascending order without overlap. A record on a study day outside every window has no analysis visit.",
+     "give": {
+      "windows": "for each row in order: visit, target, low, high"
+     }
+    },
+    {
+     "id": "midpoint_windows",
+     "rule": "Post-baseline records are assigned to the analysis visit with the nearest target day, the earlier visit on a tie: <visits>.",
+     "meaning": "The first window starts on study day 2 and the last one has no upper limit.",
+     "give": {
+      "visits": "for each row in order: visit, target"
+     }
+    },
+    {
+     "id": "nominal_visit",
+     "rule": "Post-baseline records keep their collected visit as the analysis visit.",
+     "meaning": "The target day of the visit is its planned study day (VISITDY). A record of an unscheduled visit has no analysis visit."
+    }
+   ]
+  },
+  {
+   "item": "r3790a2a98cab",
+   "paragraph": "The visit as collected serves as the analysis visit for every post-baseline record.",
+   "question": "How are records assigned to analysis visits?",
+   "alternatives": [
+    {
+     "id": "protocol_windows",
+     "rule": "Post-baseline records are assigned to analysis visits by these study day windows: <windows>.",
+     "meaning": "Both limits belong to the window, the target day lies in it, and the windows are listed in ascending order without overlap. A record on a study day outside every window has no analysis visit.",
+     "give": {
+      "windows": "for each row in order: visit, target, low, high"
+     }
+    },
+    {
+     "id": "midpoint_windows",
+     "rule": "Post-baseline records are assigned to the analysis visit with the nearest target day, the earlier visit on a tie: <visits>.",
+     "meaning": "The first window starts on study day 2 and the last one has no upper limit.",
+     "give": {
+      "visits": "for each row in order: visit, target"
+     }
+    },
+    {
+     "id": "nominal_visit",
+     "rule": "Post-baseline records keep their collected visit as the analysis visit.",
+     "meaning": "The target day of the visit is its planned study day (VISITDY). A record of an unscheduled visit has no analysis visit."
+    }
+   ]
+  },
+  {
+   "item": "r3868a40c5770",
+   "paragraph": "Post-baseline records keep their collected visit as the analysis visit.",
+   "question": "How are records assigned to analysis visits?",
+   "alternatives": [
+    {
+     "id": "protocol_windows",
+     "rule": "Post-baseline records are assigned to analysis visits by these study day windows: <windows>.",
+     "meaning": "Both limits belong to the window, the target day lies in it, and the windows are listed in ascending order without overlap. A record on a study day outside every window has no analysis visit.",
+     "give": {
+      "windows": "for each row in order: visit, target, low, high"
+     }
+    },
+    {
+     "id": "midpoint_windows",
+     "rule": "Post-baseline records are assigned to the analysis visit with the nearest target day, the earlier visit on a tie: <visits>.",
+     "meaning": "The first window starts on study day 2 and the last one has no upper limit.",
+     "give": {
+      "visits": "for each row in order: visit, target"
+     }
+    },
+    {
+     "id": "nominal_visit",
+     "rule": "Post-baseline records keep their collected visit as the analysis visit.",
+     "meaning": "The target day of the visit is its planned study day (VISITDY). A record of an unscheduled visit has no analysis visit."
+    }
+   ]
+  },
+  {
+   "item": "r38a7e3f969a1",
+   "paragraph": "Post-baseline records are assigned to analysis visits by these study day windows: \"Week 2\" with target day 15 from day 8 to day 21; \"Week 4\" with target day 29 from day 22 to day 42.",
+   "question": "How are records assigned to analysis visits?",
+   "alternatives": [
+    {
+     "id": "protocol_windows",
+     "rule": "Post-baseline records are assigned to analysis visits by these study day windows: <windows>.",
+     "meaning": "Both limits belong to the window, the target day lies in it, and the windows are listed in ascending order without overlap. A record on a study day outside every window has no analysis visit.",
+     "give": {
+      "windows": "for each row in order: visit, target, low, high"
+     }
+    },
+    {
+     "id": "midpoint_windows",
+     "rule": "Post-baseline records are assigned to the analysis visit with the nearest target day, the earlier visit on a tie: <visits>.",
+     "meaning": "The first window starts on study day 2 and the last one has no upper limit.",
+     "give": {
+      "visits": "for each row in order: visit, target"
+     }
+    },
+    {
+     "id": "nominal_visit",
+     "rule": "Post-baseline records keep their collected visit as the analysis visit.",
+     "meaning": "The target day of the visit is its planned study day (VISITDY). A record of an unscheduled visit has no analysis visit."
+    }
+   ]
+  },
+  {
+   "item": "r39b5b3cf630c",
+   "paragraph": "The treatment columns of the adverse event table by system organ class and preferred term are in ascending order of dose, with placebo first.",
+   "question": "In which order are the treatment columns? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "ascending_dose_placebo_first",
+     "rule": "The treatment columns of the demographics table are in ascending order of dose, with placebo first."
+    },
+    {
+     "id": "protocol_order",
+     "rule": "The treatment columns of the demographics table are in the order in which the protocol lists the arms."
+    }
+   ]
+  },
+  {
+   "item": "r3c9173405693",
+   "paragraph": "Post-baseline records are assigned to analysis visits by these study day windows: \"Week 2\" with target day 15 from day 8 to day 21; \"Week 4\" with target day 29 from day 22 to day 42.",
+   "question": "How are records assigned to analysis visits?",
+   "alternatives": [
+    {
+     "id": "protocol_windows",
+     "rule": "Post-baseline records are assigned to analysis visits by these study day windows: <windows>.",
+     "meaning": "Both limits belong to the window, the target day lies in it, and the windows are listed in ascending order without overlap. A record on a study day outside every window has no analysis visit.",
+     "give": {
+      "windows": "for each row in order: visit, target, low, high"
+     }
+    },
+    {
+     "id": "midpoint_windows",
+     "rule": "Post-baseline records are assigned to the analysis visit with the nearest target day, the earlier visit on a tie: <visits>.",
+     "meaning": "The first window starts on study day 2 and the last one has no upper limit.",
+     "give": {
+      "visits": "for each row in order: visit, target"
+     }
+    },
+    {
+     "id": "nominal_visit",
+     "rule": "Post-baseline records keep their collected visit as the analysis visit.",
+     "meaning": "The target day of the visit is its planned study day (VISITDY). A record of an unscheduled visit has no analysis visit."
+    }
+   ]
+  },
+  {
+   "item": "r3fdddae58242",
+   "paragraph": "Displayed numbers in the adverse event table by system organ class and preferred term are rounded half away from zero.",
+   "question": "How are displayed numbers rounded? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "half_away_from_zero",
+     "rule": "Displayed numbers in the demographics table are rounded half away from zero."
+    },
+    {
+     "id": "half_even",
+     "rule": "Displayed numbers in the demographics table are rounded half to even."
+    }
+   ]
+  },
+  {
+   "item": "r4085cbece917",
+   "paragraph": "As set out here, post-baseline records: analysis visit = collected visit. This applies only to subjects who completed the study.",
+   "question": "How are records assigned to analysis visits?",
+   "alternatives": [
+    {
+     "id": "protocol_windows",
+     "rule": "Post-baseline records are assigned to analysis visits by these study day windows: <windows>.",
+     "meaning": "Both limits belong to the window, the target day lies in it, and the windows are listed in ascending order without overlap. A record on a study day outside every window has no analysis visit.",
+     "give": {
+      "windows": "for each row in order: visit, target, low, high"
+     }
+    },
+    {
+     "id": "midpoint_windows",
+     "rule": "Post-baseline records are assigned to the analysis visit with the nearest target day, the earlier visit on a tie: <visits>.",
+     "meaning": "The first window starts on study day 2 and the last one has no upper limit.",
+     "give": {
+      "visits": "for each row in order: visit, target"
+     }
+    },
+    {
+     "id": "nominal_visit",
+     "rule": "Post-baseline records keep their collected visit as the analysis visit.",
+     "meaning": "The target day of the visit is its planned study day (VISITDY). A record of an unscheduled visit has no analysis visit."
+    }
+   ]
+  },
+  {
+   "item": "r44f0e431dc7f",
+   "paragraph": "System organ classes and preferred terms are sorted by descending frequency over all arms, and alphabetically on a tie.",
+   "question": "How are system organ classes and preferred terms sorted?",
+   "alternatives": [
+    {
+     "id": "alphabetical",
+     "rule": "System organ classes and preferred terms are sorted alphabetically."
+    },
+    {
+     "id": "descending_frequency_total",
+     "rule": "System organ classes and preferred terms are sorted by descending frequency over all arms, and alphabetically on a tie."
+    },
+    {
+     "id": "soc_alpha_pt_descending_in_column",
+     "rule": "System organ classes are sorted alphabetically, and preferred terms within them by descending frequency in the column <column>, and alphabetically on a tie.",
+     "meaning": "The column is a treatment arm by its label, or Total for all arms together.",
+     "give": {
+      "column": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r489fad2e96b9",
+   "paragraph": "The treatment end date will be the latest start date among the exposure records that have a dose. This applies only to subjects who completed the study.",
+   "question": "What is the treatment end date?",
+   "alternatives": [
+    {
+     "id": "last_ex_end_date",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose."
+    },
+    {
+     "id": "last_ex_start_date",
+     "rule": "The treatment end date is the latest start date of an exposure record with a dose."
+    },
+    {
+     "id": "ds_date_when_ex_missing",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose, or the end-of-study disposition date when no such record has an end date.",
+     "meaning": "The disposition date is the start date of the end-of-study record (decision disp.status.record). It is taken only for a subject with a treatment start."
+    },
+    {
+     "id": "last_ex_record_end",
+     "rule": "The treatment end date is the latest end date of any exposure record.",
+     "meaning": "Every exposure record takes part, whatever its dose: the counterpart of trt.start.source/first_ex_record, for an EX in which EXDOSE is not populated (EXDOSE is not a Required variable of SDTMIG)."
+    },
+    {
+     "id": "last_ex_record_end_else_disposition",
+     "rule": "The treatment end date is the end date of the last exposure record by sequence, or the date of the first disposition event when that record has no end date.",
+     "meaning": "The last exposure record is the subject's record with the highest sequence number (EXSEQ), whatever its dose. When its end date is missing, the date is the start date of the subject's first disposition event (DSCAT DISPOSITION EVENT, the lowest DSSEQ), even when an earlier exposure record has an end date. It is taken only for a subject with a treatment start."
+    }
+   ]
+  },
+  {
+   "item": "r49249e616566",
+   "paragraph": "System organ classes and preferred terms are sorted alphabetically.",
+   "question": "How are system organ classes and preferred terms sorted?",
+   "alternatives": [
+    {
+     "id": "alphabetical",
+     "rule": "System organ classes and preferred terms are sorted alphabetically."
+    },
+    {
+     "id": "descending_frequency_total",
+     "rule": "System organ classes and preferred terms are sorted by descending frequency over all arms, and alphabetically on a tie."
+    },
+    {
+     "id": "soc_alpha_pt_descending_in_column",
+     "rule": "System organ classes are sorted alphabetically, and preferred terms within them by descending frequency in the column <column>, and alphabetically on a tie.",
+     "meaning": "The column is a treatment arm by its label, or Total for all arms together.",
+     "give": {
+      "column": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r4b4cbe56cf05",
+   "paragraph": "A preferred term is displayed only if 5 percent or more of the subjects in an arm have it.",
+   "question": "Is there a display threshold for preferred terms?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "Every preferred term with at least one event is shown."
+    },
+    {
+     "id": "min_percent_any_arm",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of an arm have it.",
+     "meaning": "The percentage is taken at full precision in each treatment column. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r4d8c6548485e",
+   "paragraph": "Each post-baseline record is assigned to the analysis visit whose target day lies nearest to it, and the earlier visit is chosen when two are equally near: \"Week 2\" with target day 15; \"Week 4\" with target day 29; \"Week 8\" with target day 57.",
+   "question": "How are records assigned to analysis visits?",
+   "alternatives": [
+    {
+     "id": "protocol_windows",
+     "rule": "Post-baseline records are assigned to analysis visits by these study day windows: <windows>.",
+     "meaning": "Both limits belong to the window, the target day lies in it, and the windows are listed in ascending order without overlap. A record on a study day outside every window has no analysis visit.",
+     "give": {
+      "windows": "for each row in order: visit, target, low, high"
+     }
+    },
+    {
+     "id": "midpoint_windows",
+     "rule": "Post-baseline records are assigned to the analysis visit with the nearest target day, the earlier visit on a tie: <visits>.",
+     "meaning": "The first window starts on study day 2 and the last one has no upper limit.",
+     "give": {
+      "visits": "for each row in order: visit, target"
+     }
+    },
+    {
+     "id": "nominal_visit",
+     "rule": "Post-baseline records keep their collected visit as the analysis visit.",
+     "meaning": "The target day of the visit is its planned study day (VISITDY). A record of an unscheduled visit has no analysis visit."
+    }
+   ]
+  },
+  {
+   "item": "r4f56624aa15b",
+   "paragraph": "A partial exposure date will not be completed, and it will be excluded when the treatment dates are derived. This applies only to subjects who completed the study.",
+   "question": "How are partial exposure dates completed?",
+   "alternatives": [
+    {
+     "id": "not_completed",
+     "rule": "A partial exposure date is not completed and is left out of the treatment dates.",
+     "meaning": "The treatment start and end dates are taken from the exposure dates that have a year, a month and a day. A date with a missing part in the middle (a year and a day without the month) is partial."
+    },
+    {
+     "id": "first_day_of_month",
+     "rule": "A partial exposure date with a known month is completed with the first day of that month.",
+     "meaning": "A date with an unknown month is left out of the treatment dates."
+    }
+   ]
+  },
+  {
+   "item": "r4fa460fef794",
+   "paragraph": "No comparison between treatments appears in the demographics table. This applies only to subjects who completed the study.",
+   "question": "Are treatments compared in the demographics table?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "The demographics table shows no comparison between treatments."
+    },
+    {
+     "id": "anova_chisq",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows."
+    },
+    {
+     "id": "anova_fisher",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows."
+    }
+   ]
+  },
+  {
+   "item": "r5094cc0180d9",
+   "paragraph": "The treatment end date will be the latest start date among the exposure records that have a dose.",
+   "question": "What is the treatment end date?",
+   "alternatives": [
+    {
+     "id": "last_ex_end_date",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose."
+    },
+    {
+     "id": "last_ex_start_date",
+     "rule": "The treatment end date is the latest start date of an exposure record with a dose."
+    },
+    {
+     "id": "ds_date_when_ex_missing",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose, or the end-of-study disposition date when no such record has an end date.",
+     "meaning": "The disposition date is the start date of the end-of-study record (decision disp.status.record). It is taken only for a subject with a treatment start."
+    },
+    {
+     "id": "last_ex_record_end",
+     "rule": "The treatment end date is the latest end date of any exposure record.",
+     "meaning": "Every exposure record takes part, whatever its dose: the counterpart of trt.start.source/first_ex_record, for an EX in which EXDOSE is not populated (EXDOSE is not a Required variable of SDTMIG)."
+    },
+    {
+     "id": "last_ex_record_end_else_disposition",
+     "rule": "The treatment end date is the end date of the last exposure record by sequence, or the date of the first disposition event when that record has no end date.",
+     "meaning": "The last exposure record is the subject's record with the highest sequence number (EXSEQ), whatever its dose. When its end date is missing, the date is the start date of the subject's first disposition event (DSCAT DISPOSITION EVENT, the lowest DSSEQ), even when an earlier exposure record has an end date. It is taken only for a subject with a treatment start."
+    }
+   ]
+  },
+  {
+   "item": "r5540826b0a04",
+   "paragraph": "Race will be grouped according to a stated map, and any value that the map does not name will be put in the group \"Other\": \"WHITE\" as \"White\"; \"BLACK OR AFRICAN AMERICAN\" as \"Black\".",
+   "question": "Are race categories regrouped?",
+   "alternatives": [
+    {
+     "id": "not_pooled",
+     "rule": "Race categories are shown as collected and are not pooled."
+    },
+    {
+     "id": "fixed_groups",
+     "rule": "Race is grouped by a stated map, and a value the map does not name is grouped as <other>: <map>.",
+     "meaning": "Each collected value of RACE that the map names goes to its group; any other collected value goes to the group named first in the sentence. A subject without a race has no group. The groups are written to RACEGR1.",
+     "give": {
+      "other": "the value",
+      "map": "for each row in order: race, group"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r56819c913871",
+   "paragraph": "The visit as collected serves as the analysis visit for every post-baseline record. This applies only to subjects who completed the study.",
+   "question": "How are records assigned to analysis visits?",
+   "alternatives": [
+    {
+     "id": "protocol_windows",
+     "rule": "Post-baseline records are assigned to analysis visits by these study day windows: <windows>.",
+     "meaning": "Both limits belong to the window, the target day lies in it, and the windows are listed in ascending order without overlap. A record on a study day outside every window has no analysis visit.",
+     "give": {
+      "windows": "for each row in order: visit, target, low, high"
+     }
+    },
+    {
+     "id": "midpoint_windows",
+     "rule": "Post-baseline records are assigned to the analysis visit with the nearest target day, the earlier visit on a tie: <visits>.",
+     "meaning": "The first window starts on study day 2 and the last one has no upper limit.",
+     "give": {
+      "visits": "for each row in order: visit, target"
+     }
+    },
+    {
+     "id": "nominal_visit",
+     "rule": "Post-baseline records keep their collected visit as the analysis visit.",
+     "meaning": "The target day of the visit is its planned study day (VISITDY). A record of an unscheduled visit has no analysis visit."
+    }
+   ]
+  },
+  {
+   "item": "r5968a2e06099",
+   "paragraph": "The treatment end date is the latest end date of any exposure record.",
+   "question": "What is the treatment end date?",
+   "alternatives": [
+    {
+     "id": "last_ex_end_date",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose."
+    },
+    {
+     "id": "last_ex_start_date",
+     "rule": "The treatment end date is the latest start date of an exposure record with a dose."
+    },
+    {
+     "id": "ds_date_when_ex_missing",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose, or the end-of-study disposition date when no such record has an end date.",
+     "meaning": "The disposition date is the start date of the end-of-study record (decision disp.status.record). It is taken only for a subject with a treatment start."
+    },
+    {
+     "id": "last_ex_record_end",
+     "rule": "The treatment end date is the latest end date of any exposure record.",
+     "meaning": "Every exposure record takes part, whatever its dose: the counterpart of trt.start.source/first_ex_record, for an EX in which EXDOSE is not populated (EXDOSE is not a Required variable of SDTMIG)."
+    },
+    {
+     "id": "last_ex_record_end_else_disposition",
+     "rule": "The treatment end date is the end date of the last exposure record by sequence, or the date of the first disposition event when that record has no end date.",
+     "meaning": "The last exposure record is the subject's record with the highest sequence number (EXSEQ), whatever its dose. When its end date is missing, the date is the start date of the subject's first disposition event (DSCAT DISPOSITION EVENT, the lowest DSSEQ), even when an earlier exposure record has an end date. It is taken only for a subject with a treatment start."
+    }
+   ]
+  },
+  {
+   "item": "r5f86741d18cd",
+   "paragraph": "Actual treatment is the treatment named on the first exposure record of the subject (EX.EXTRT).",
+   "question": "Where does actual treatment come from?",
+   "alternatives": [
+    {
+     "id": "dm_actarm",
+     "rule": "Actual treatment is the actual arm of the subject (DM.ACTARM)."
+    },
+    {
+     "id": "first_ex_treatment",
+     "rule": "Actual treatment is the treatment named on the first exposure record of the subject (EX.EXTRT).",
+     "meaning": "The first exposure record is the one with the earliest start date; the lowest EXSEQ breaks a tie."
+    },
+    {
+     "id": "same_as_planned",
+     "rule": "Actual treatment is the same as planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "r607cc7c2ef6e",
+   "paragraph": "The vital signs table by visit shows the observed value and the change from baseline side by side.",
+   "question": "How are the observed value and the change from baseline arranged?",
+   "alternatives": [
+    {
+     "id": "side_by_side",
+     "rule": "The vital signs table by visit shows the observed value and the change from baseline side by side."
+    },
+    {
+     "id": "stacked",
+     "rule": "The vital signs table by visit shows the observed value and the change from baseline in separate blocks."
+    }
+   ]
+  },
+  {
+   "item": "r616e9ad53dbc",
+   "paragraph": "Where one analysis visit holds several records, the record closest to the target day will be analyzed; on a tie, the later record will be analyzed.",
+   "question": "Which record is analyzed when several fall in one analysis visit?",
+   "alternatives": [
+    {
+     "id": "closest_then_earlier",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the earlier one on a tie."
+    },
+    {
+     "id": "closest_then_later",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the later one on a tie."
+    },
+    {
+     "id": "last_record",
+     "rule": "Of several records in one analysis visit, the last one is analyzed."
+    }
+   ]
+  },
+  {
+   "item": "r632278598b28",
+   "paragraph": "As set out here, age is grouped as below 65 years, 65 to 80 years with 80 included, and above 80 years. This applies only to subjects who completed the study.",
+   "question": "Which age groups are used?",
+   "alternatives": [
+    {
+     "id": "lt65_65to80_gt80",
+     "rule": "Age groups are below 65, 65 to 80 (80 included), and above 80 years.",
+     "meaning": "The groups are labelled <65, 65-80 and >80. An age of exactly 80 is in 65-80."
+    },
+    {
+     "id": "lt65_ge65",
+     "rule": "Age groups are below 65 years, and 65 years and above.",
+     "meaning": "The groups are labelled <65 and >=65."
+    },
+    {
+     "id": "stated_cuts",
+     "rule": "Age groups start at the ages <cuts> years, with one more group below the first of them.",
+     "meaning": "For the cuts 18 and 65 the groups are labelled <18, 18-<65 and >=65. An age equal to a cut is in the group that starts there.",
+     "give": {
+      "cuts": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r653573819d5c",
+   "paragraph": "Subjects are grouped by planned treatment in safety analyses.",
+   "question": "Which treatment groups the safety analyses?",
+   "alternatives": [
+    {
+     "id": "actual",
+     "rule": "Safety analyses group subjects by actual treatment."
+    },
+    {
+     "id": "planned",
+     "rule": "Safety analyses group subjects by planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "r660a25b9e2c2",
+   "paragraph": "As set out here, baseline body mass index: derived from baseline weight and height, not rounded.",
+   "question": "How is baseline body mass index obtained?",
+   "alternatives": [
+    {
+     "id": "derived",
+     "rule": "Baseline body mass index is derived from baseline weight and height, at full precision.",
+     "meaning": "Weight in kg divided by the square of height in m, with height collected in cm and divided by 100; weight in kg and height in cm are assumed. The value is kept at full precision: a table rounds it once, at display (PLAN.md section 7.2)."
+    },
+    {
+     "id": "as_collected",
+     "rule": "Baseline body mass index is the collected body mass index, selected by the rule for baseline weight and height.",
+     "meaning": "The collected value is the vital sign with VSTESTCD equal to BMI."
+    },
+    {
+     "id": "derived_rounded",
+     "rule": "Baseline body mass index is derived from baseline weight and height and stored rounded half away from zero; its number of decimals is <decimals>.",
+     "meaning": "Derived as for the alternative derived, then rounded once, when it is stored in ADSL, to that number of decimals; a value exactly halfway is rounded away from zero. Where the value is stored at full precision, the alternative is derived.",
+     "give": {
+      "decimals": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r6797369bbee6",
+   "paragraph": "As set out here, adverse event related to study treatment when causality is one of: \"POSSIBLE\", \"PROBABLE\". This applies only to subjects who completed the study.",
+   "question": "Which causality values count as related to study treatment?",
+   "alternatives": [
+    {
+     "id": "stated_list",
+     "rule": "An adverse event is related to study treatment when its causality is one of <values>.",
+     "meaning": "The causality is the collected value of AEREL, compared exactly.",
+     "give": {
+      "values": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r6846fb8b63e4",
+   "paragraph": "As set out here, analysis set of the demographics table: efficacy-evaluable set.",
+   "question": "Which analysis set does the output use? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "safety",
+     "rule": "The analysis set of the demographics table is the safety set."
+    },
+    {
+     "id": "randomized",
+     "rule": "The analysis set of the demographics table is the randomized set."
+    },
+    {
+     "id": "efficacy",
+     "rule": "The analysis set of the demographics table is the efficacy-evaluable set."
+    }
+   ]
+  },
+  {
+   "item": "r687dc1030cf8",
+   "paragraph": "System organ classes and preferred terms are ordered by descending frequency across all arms, with ties ordered alphabetically. This applies only to subjects who completed the study.",
+   "question": "How are system organ classes and preferred terms sorted?",
+   "alternatives": [
+    {
+     "id": "alphabetical",
+     "rule": "System organ classes and preferred terms are sorted alphabetically."
+    },
+    {
+     "id": "descending_frequency_total",
+     "rule": "System organ classes and preferred terms are sorted by descending frequency over all arms, and alphabetically on a tie."
+    },
+    {
+     "id": "soc_alpha_pt_descending_in_column",
+     "rule": "System organ classes are sorted alphabetically, and preferred terms within them by descending frequency in the column <column>, and alphabetically on a tie.",
+     "meaning": "The column is a treatment arm by its label, or Total for all arms together.",
+     "give": {
+      "column": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r6b4f80e20842",
+   "paragraph": "The vital signs table by visit will present the observed value and the change from baseline in separate blocks.",
+   "question": "How are the observed value and the change from baseline arranged?",
+   "alternatives": [
+    {
+     "id": "side_by_side",
+     "rule": "The vital signs table by visit shows the observed value and the change from baseline side by side."
+    },
+    {
+     "id": "stacked",
+     "rule": "The vital signs table by visit shows the observed value and the change from baseline in separate blocks."
+    }
+   ]
+  },
+  {
+   "item": "r751ef976cc0f",
+   "paragraph": "The demographics table gives the mean to 1 decimals, the standard deviation to 2, the median to 0, and both the minimum and the maximum to 3. This applies only to subjects who completed the study.",
+   "question": "How many decimals does each statistic have? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "relative_to_data",
+     "rule": "In the demographics table, the mean and the median have one more decimal than the data, the standard deviation has two more, and the minimum and the maximum have as many as the data.",
+     "meaning": "The decimals of the data are the largest number of decimals among the values summarized in the row. Quartiles are shown as the median is."
+    },
+    {
+     "id": "stated_decimals",
+     "rule": "In the demographics table, the mean has <mean> decimals, the standard deviation <sd>, the median <median>, and the minimum and the maximum <range>.",
+     "meaning": "Quartiles are shown as the median is.",
+     "give": {
+      "mean": "the value",
+      "sd": "the value",
+      "median": "the value",
+      "range": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r75401c329005",
+   "paragraph": "The vital signs table by visit will present the observed value and the change from baseline in separate blocks. This applies only to subjects who completed the study.",
+   "question": "How are the observed value and the change from baseline arranged?",
+   "alternatives": [
+    {
+     "id": "side_by_side",
+     "rule": "The vital signs table by visit shows the observed value and the change from baseline side by side."
+    },
+    {
+     "id": "stacked",
+     "rule": "The vital signs table by visit shows the observed value and the change from baseline in separate blocks."
+    }
+   ]
+  },
+  {
+   "item": "r767ed51ebc66",
+   "paragraph": "The treatment end date is the latest end date of an exposure record with a dose, or the end-of-study disposition date when no such record has an end date.",
+   "question": "What is the treatment end date?",
+   "alternatives": [
+    {
+     "id": "last_ex_end_date",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose."
+    },
+    {
+     "id": "last_ex_start_date",
+     "rule": "The treatment end date is the latest start date of an exposure record with a dose."
+    },
+    {
+     "id": "ds_date_when_ex_missing",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose, or the end-of-study disposition date when no such record has an end date.",
+     "meaning": "The disposition date is the start date of the end-of-study record (decision disp.status.record). It is taken only for a subject with a treatment start."
+    },
+    {
+     "id": "last_ex_record_end",
+     "rule": "The treatment end date is the latest end date of any exposure record.",
+     "meaning": "Every exposure record takes part, whatever its dose: the counterpart of trt.start.source/first_ex_record, for an EX in which EXDOSE is not populated (EXDOSE is not a Required variable of SDTMIG)."
+    },
+    {
+     "id": "last_ex_record_end_else_disposition",
+     "rule": "The treatment end date is the end date of the last exposure record by sequence, or the date of the first disposition event when that record has no end date.",
+     "meaning": "The last exposure record is the subject's record with the highest sequence number (EXSEQ), whatever its dose. When its end date is missing, the date is the start date of the subject's first disposition event (DSCAT DISPOSITION EVENT, the lowest DSSEQ), even when an earlier exposure record has an end date. It is taken only for a subject with a treatment start."
+    }
+   ]
+  },
+  {
+   "item": "r7cd157c79ed7",
+   "paragraph": "The continuous rows of the demographics table present n, mean, standard deviation, median, minimum and maximum. This applies only to subjects who completed the study.",
+   "question": "Which statistics do the continuous rows show?",
+   "alternatives": [
+    {
+     "id": "n_mean_sd_median_min_max",
+     "rule": "Continuous rows of the demographics table show n, mean, standard deviation, median, minimum and maximum."
+    },
+    {
+     "id": "with_quartiles",
+     "rule": "Continuous rows of the demographics table show n, mean, standard deviation, median, first and third quartile, minimum and maximum."
+    }
+   ]
+  },
+  {
+   "item": "r7ce957af4a4a",
+   "paragraph": "Age groups are below 65 years, and 65 years and above.",
+   "question": "Which age groups are used?",
+   "alternatives": [
+    {
+     "id": "lt65_65to80_gt80",
+     "rule": "Age groups are below 65, 65 to 80 (80 included), and above 80 years.",
+     "meaning": "The groups are labelled <65, 65-80 and >80. An age of exactly 80 is in 65-80."
+    },
+    {
+     "id": "lt65_ge65",
+     "rule": "Age groups are below 65 years, and 65 years and above.",
+     "meaning": "The groups are labelled <65 and >=65."
+    },
+    {
+     "id": "stated_cuts",
+     "rule": "Age groups start at the ages <cuts> years, with one more group below the first of them.",
+     "meaning": "For the cuts 18 and 65 the groups are labelled <18, 18-<65 and >=65. An age equal to a cut is in the group that starts there.",
+     "give": {
+      "cuts": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r82a23c5094b1",
+   "paragraph": "The demographics table will compare treatments using analysis of variance for continuous rows and Fisher's exact test for categorical rows.",
+   "question": "Are treatments compared in the demographics table?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "The demographics table shows no comparison between treatments."
+    },
+    {
+     "id": "anova_chisq",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows."
+    },
+    {
+     "id": "anova_fisher",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows."
+    }
+   ]
+  },
+  {
+   "item": "r83f4c3613cdc",
+   "paragraph": "As set out here, rounding of displayed numbers in the demographics table: half to even. This applies only to subjects who completed the study.",
+   "question": "How are displayed numbers rounded? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "half_away_from_zero",
+     "rule": "Displayed numbers in the demographics table are rounded half away from zero."
+    },
+    {
+     "id": "half_even",
+     "rule": "Displayed numbers in the demographics table are rounded half to even."
+    }
+   ]
+  },
+  {
+   "item": "r86df8279eece",
+   "paragraph": "Race will be grouped according to a stated map, and any value that the map does not name will be put in the group \"Non-white\": \"WHITE\" as \"White\".",
+   "question": "Are race categories regrouped?",
+   "alternatives": [
+    {
+     "id": "not_pooled",
+     "rule": "Race categories are shown as collected and are not pooled."
+    },
+    {
+     "id": "fixed_groups",
+     "rule": "Race is grouped by a stated map, and a value the map does not name is grouped as <other>: <map>.",
+     "meaning": "Each collected value of RACE that the map names goes to its group; any other collected value goes to the group named first in the sentence. A subject without a race has no group. The groups are written to RACEGR1.",
+     "give": {
+      "other": "the value",
+      "map": "for each row in order: race, group"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r875dc95a2d7f",
+   "paragraph": "DM.ACTARM, the actual arm of the subject, defines actual treatment.",
+   "question": "Where does actual treatment come from?",
+   "alternatives": [
+    {
+     "id": "dm_actarm",
+     "rule": "Actual treatment is the actual arm of the subject (DM.ACTARM)."
+    },
+    {
+     "id": "first_ex_treatment",
+     "rule": "Actual treatment is the treatment named on the first exposure record of the subject (EX.EXTRT).",
+     "meaning": "The first exposure record is the one with the earliest start date; the lowest EXSEQ breaks a tie."
+    },
+    {
+     "id": "same_as_planned",
+     "rule": "Actual treatment is the same as planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "r87f3c2acb7fb",
+   "paragraph": "In the vital signs table by visit, the mean and the median have one more decimal than the data, the standard deviation has two more, and the minimum and the maximum have as many as the data.",
+   "question": "How many decimals does each statistic have? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "relative_to_data",
+     "rule": "In the demographics table, the mean and the median have one more decimal than the data, the standard deviation has two more, and the minimum and the maximum have as many as the data.",
+     "meaning": "The decimals of the data are the largest number of decimals among the values summarized in the row. Quartiles are shown as the median is."
+    },
+    {
+     "id": "stated_decimals",
+     "rule": "In the demographics table, the mean has <mean> decimals, the standard deviation <sd>, the median <median>, and the minimum and the maximum <range>.",
+     "meaning": "Quartiles are shown as the median is.",
+     "give": {
+      "mean": "the value",
+      "sd": "the value",
+      "median": "the value",
+      "range": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r8b849b76180f",
+   "paragraph": "As set out here, preferred terms shown: only those that at least 1 percent of the subjects of an arm have.",
+   "question": "Is there a display threshold for preferred terms?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "Every preferred term with at least one event is shown."
+    },
+    {
+     "id": "min_percent_any_arm",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of an arm have it.",
+     "meaning": "The percentage is taken at full precision in each treatment column. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r8c76e1ebc97c",
+   "paragraph": "As set out here, rounding of displayed numbers in the demographics table: half to even.",
+   "question": "How are displayed numbers rounded? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "half_away_from_zero",
+     "rule": "Displayed numbers in the demographics table are rounded half away from zero."
+    },
+    {
+     "id": "half_even",
+     "rule": "Displayed numbers in the demographics table are rounded half to even."
+    }
+   ]
+  },
+  {
+   "item": "r9039d09dce47",
+   "paragraph": "As set out here, adverse event related to study treatment when causality is one of: \"DEFINITELY RELATED\".",
+   "question": "Which causality values count as related to study treatment?",
+   "alternatives": [
+    {
+     "id": "stated_list",
+     "rule": "An adverse event is related to study treatment when its causality is one of <values>.",
+     "meaning": "The causality is the collected value of AEREL, compared exactly.",
+     "give": {
+      "values": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r918122ea3c37",
+   "paragraph": "System organ classes and preferred terms are ordered by descending frequency across all arms, with ties ordered alphabetically.",
+   "question": "How are system organ classes and preferred terms sorted?",
+   "alternatives": [
+    {
+     "id": "alphabetical",
+     "rule": "System organ classes and preferred terms are sorted alphabetically."
+    },
+    {
+     "id": "descending_frequency_total",
+     "rule": "System organ classes and preferred terms are sorted by descending frequency over all arms, and alphabetically on a tie."
+    },
+    {
+     "id": "soc_alpha_pt_descending_in_column",
+     "rule": "System organ classes are sorted alphabetically, and preferred terms within them by descending frequency in the column <column>, and alphabetically on a tie.",
+     "meaning": "The column is a treatment arm by its label, or Total for all arms together.",
+     "give": {
+      "column": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r95b06484f5eb",
+   "paragraph": "A partial adverse event start date with a known month is completed with the first day of that month, or with the treatment start date when it falls in that month.",
+   "question": "How are partial adverse event start dates completed?",
+   "alternatives": [
+    {
+     "id": "first_of_month_not_before_first_dose",
+     "rule": "A partial adverse event start date with a known month is completed with the first day of that month, or with the treatment start date when it falls in that month.",
+     "meaning": "A date with an unknown month is not completed."
+    },
+    {
+     "id": "first_of_month",
+     "rule": "A partial adverse event start date with a known month is completed with the first day of that month.",
+     "meaning": "A date with an unknown month is not completed."
+    },
+    {
+     "id": "not_completed",
+     "rule": "A partial adverse event start date is not completed and gives no analysis start date."
+    }
+   ]
+  },
+  {
+   "item": "r980b75f68a83",
+   "paragraph": "Each post-baseline record is assigned to the analysis visit whose target day lies nearest to it, and the earlier visit is chosen when two are equally near: \"Week 2\" with target day 15; \"Week 4\" with target day 29; \"Week 8\" with target day 57. This applies only to subjects who completed the study.",
+   "question": "How are records assigned to analysis visits?",
+   "alternatives": [
+    {
+     "id": "protocol_windows",
+     "rule": "Post-baseline records are assigned to analysis visits by these study day windows: <windows>.",
+     "meaning": "Both limits belong to the window, the target day lies in it, and the windows are listed in ascending order without overlap. A record on a study day outside every window has no analysis visit.",
+     "give": {
+      "windows": "for each row in order: visit, target, low, high"
+     }
+    },
+    {
+     "id": "midpoint_windows",
+     "rule": "Post-baseline records are assigned to the analysis visit with the nearest target day, the earlier visit on a tie: <visits>.",
+     "meaning": "The first window starts on study day 2 and the last one has no upper limit.",
+     "give": {
+      "visits": "for each row in order: visit, target"
+     }
+    },
+    {
+     "id": "nominal_visit",
+     "rule": "Post-baseline records keep their collected visit as the analysis visit.",
+     "meaning": "The target day of the visit is its planned study day (VISITDY). A record of an unscheduled visit has no analysis visit."
+    }
+   ]
+  },
+  {
+   "item": "ra228426199eb",
+   "paragraph": "The demographics table gives the mean to 1 decimals, the standard deviation to 2, the median to 0, and both the minimum and the maximum to 3.",
+   "question": "How many decimals does each statistic have? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "relative_to_data",
+     "rule": "In the demographics table, the mean and the median have one more decimal than the data, the standard deviation has two more, and the minimum and the maximum have as many as the data.",
+     "meaning": "The decimals of the data are the largest number of decimals among the values summarized in the row. Quartiles are shown as the median is."
+    },
+    {
+     "id": "stated_decimals",
+     "rule": "In the demographics table, the mean has <mean> decimals, the standard deviation <sd>, the median <median>, and the minimum and the maximum <range>.",
+     "meaning": "Quartiles are shown as the median is.",
+     "give": {
+      "mean": "the value",
+      "sd": "the value",
+      "median": "the value",
+      "range": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "ra3e236766f31",
+   "paragraph": "Records of unscheduled visits are not used for baseline or for analysis visits.",
+   "question": "Do records of unscheduled visits compete for baseline and for analysis visits?",
+   "alternatives": [
+    {
+     "id": "compete",
+     "rule": "Records of unscheduled visits compete for baseline and for analysis visits."
+    },
+    {
+     "id": "excluded",
+     "rule": "Records of unscheduled visits are not used for baseline or for analysis visits."
+    }
+   ]
+  },
+  {
+   "item": "ra4b2349f894e",
+   "paragraph": "The demographics table will compare treatments using analysis of variance for continuous rows and Fisher's exact test for categorical rows. This applies only to subjects who completed the study.",
+   "question": "Are treatments compared in the demographics table?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "The demographics table shows no comparison between treatments."
+    },
+    {
+     "id": "anova_chisq",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows."
+    },
+    {
+     "id": "anova_fisher",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows."
+    }
+   ]
+  },
+  {
+   "item": "ra4e1e0b9b82e",
+   "paragraph": "In the adverse event table by system organ class and preferred term, the arms appear as treatment columns, following the sequence in which the protocol lists them.",
+   "question": "In which order are the treatment columns? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "ascending_dose_placebo_first",
+     "rule": "The treatment columns of the demographics table are in ascending order of dose, with placebo first."
+    },
+    {
+     "id": "protocol_order",
+     "rule": "The treatment columns of the demographics table are in the order in which the protocol lists the arms."
+    }
+   ]
+  },
+  {
+   "item": "ra6ba3e508e3a",
+   "paragraph": "Baseline body mass index is derived from baseline weight and height, at full precision.",
+   "question": "How is baseline body mass index obtained?",
+   "alternatives": [
+    {
+     "id": "derived",
+     "rule": "Baseline body mass index is derived from baseline weight and height, at full precision.",
+     "meaning": "Weight in kg divided by the square of height in m, with height collected in cm and divided by 100; weight in kg and height in cm are assumed. The value is kept at full precision: a table rounds it once, at display (PLAN.md section 7.2)."
+    },
+    {
+     "id": "as_collected",
+     "rule": "Baseline body mass index is the collected body mass index, selected by the rule for baseline weight and height.",
+     "meaning": "The collected value is the vital sign with VSTESTCD equal to BMI."
+    },
+    {
+     "id": "derived_rounded",
+     "rule": "Baseline body mass index is derived from baseline weight and height and stored rounded half away from zero; its number of decimals is <decimals>.",
+     "meaning": "Derived as for the alternative derived, then rounded once, when it is stored in ADSL, to that number of decimals; a value exactly halfway is rounded away from zero. Where the value is stored at full precision, the alternative is derived.",
+     "give": {
+      "decimals": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "ra7e89b81a378",
+   "paragraph": "In the demographics table, the arms appear as treatment columns, following the sequence in which the protocol lists them. This applies only to subjects who completed the study.",
+   "question": "In which order are the treatment columns? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "ascending_dose_placebo_first",
+     "rule": "The treatment columns of the demographics table are in ascending order of dose, with placebo first."
+    },
+    {
+     "id": "protocol_order",
+     "rule": "The treatment columns of the demographics table are in the order in which the protocol lists the arms."
+    }
+   ]
+  },
+  {
+   "item": "rafb3f204ad23",
+   "paragraph": "Race categories are shown as collected and are not pooled.",
+   "question": "Are race categories regrouped?",
+   "alternatives": [
+    {
+     "id": "not_pooled",
+     "rule": "Race categories are shown as collected and are not pooled."
+    },
+    {
+     "id": "fixed_groups",
+     "rule": "Race is grouped by a stated map, and a value the map does not name is grouped as <other>: <map>.",
+     "meaning": "Each collected value of RACE that the map names goes to its group; any other collected value goes to the group named first in the sentence. A subject without a race has no group. The groups are written to RACEGR1.",
+     "give": {
+      "other": "the value",
+      "map": "for each row in order: race, group"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rb3caa273007c",
+   "paragraph": "As set out here, post-baseline records: analysis visit = collected visit.",
+   "question": "How are records assigned to analysis visits?",
+   "alternatives": [
+    {
+     "id": "protocol_windows",
+     "rule": "Post-baseline records are assigned to analysis visits by these study day windows: <windows>.",
+     "meaning": "Both limits belong to the window, the target day lies in it, and the windows are listed in ascending order without overlap. A record on a study day outside every window has no analysis visit.",
+     "give": {
+      "windows": "for each row in order: visit, target, low, high"
+     }
+    },
+    {
+     "id": "midpoint_windows",
+     "rule": "Post-baseline records are assigned to the analysis visit with the nearest target day, the earlier visit on a tie: <visits>.",
+     "meaning": "The first window starts on study day 2 and the last one has no upper limit.",
+     "give": {
+      "visits": "for each row in order: visit, target"
+     }
+    },
+    {
+     "id": "nominal_visit",
+     "rule": "Post-baseline records keep their collected visit as the analysis visit.",
+     "meaning": "The target day of the visit is its planned study day (VISITDY). A record of an unscheduled visit has no analysis visit."
+    }
+   ]
+  },
+  {
+   "item": "rb4392a53a190",
+   "paragraph": "A partial exposure date with a known month is completed with the first day of that month.",
+   "question": "How are partial exposure dates completed?",
+   "alternatives": [
+    {
+     "id": "not_completed",
+     "rule": "A partial exposure date is not completed and is left out of the treatment dates.",
+     "meaning": "The treatment start and end dates are taken from the exposure dates that have a year, a month and a day. A date with a missing part in the middle (a year and a day without the month) is partial."
+    },
+    {
+     "id": "first_day_of_month",
+     "rule": "A partial exposure date with a known month is completed with the first day of that month.",
+     "meaning": "A date with an unknown month is left out of the treatment dates."
+    }
+   ]
+  },
+  {
+   "item": "rb5d1c5ee171c",
+   "paragraph": "The study day windows \"Week 2\" with target day 15 from day 8 to day 21 decide which analysis visit each post-baseline record is assigned to.",
+   "question": "How are records assigned to analysis visits?",
+   "alternatives": [
+    {
+     "id": "protocol_windows",
+     "rule": "Post-baseline records are assigned to analysis visits by these study day windows: <windows>.",
+     "meaning": "Both limits belong to the window, the target day lies in it, and the windows are listed in ascending order without overlap. A record on a study day outside every window has no analysis visit.",
+     "give": {
+      "windows": "for each row in order: visit, target, low, high"
+     }
+    },
+    {
+     "id": "midpoint_windows",
+     "rule": "Post-baseline records are assigned to the analysis visit with the nearest target day, the earlier visit on a tie: <visits>.",
+     "meaning": "The first window starts on study day 2 and the last one has no upper limit.",
+     "give": {
+      "visits": "for each row in order: visit, target"
+     }
+    },
+    {
+     "id": "nominal_visit",
+     "rule": "Post-baseline records keep their collected visit as the analysis visit.",
+     "meaning": "The target day of the visit is its planned study day (VISITDY). A record of an unscheduled visit has no analysis visit."
+    }
+   ]
+  },
+  {
+   "item": "rb5dab4a7db6e",
+   "paragraph": "No completion is applied to a partial adverse event start date, and no analysis start date results from it.",
+   "question": "How are partial adverse event start dates completed?",
+   "alternatives": [
+    {
+     "id": "first_of_month_not_before_first_dose",
+     "rule": "A partial adverse event start date with a known month is completed with the first day of that month, or with the treatment start date when it falls in that month.",
+     "meaning": "A date with an unknown month is not completed."
+    },
+    {
+     "id": "first_of_month",
+     "rule": "A partial adverse event start date with a known month is completed with the first day of that month.",
+     "meaning": "A date with an unknown month is not completed."
+    },
+    {
+     "id": "not_completed",
+     "rule": "A partial adverse event start date is not completed and gives no analysis start date."
+    }
+   ]
+  },
+  {
+   "item": "rb7fc0fc2c137",
+   "paragraph": "As set out here, adverse event related to study treatment when causality is one of: \"POSSIBLE\", \"PROBABLE\".",
+   "question": "Which causality values count as related to study treatment?",
+   "alternatives": [
+    {
+     "id": "stated_list",
+     "rule": "An adverse event is related to study treatment when its causality is one of <values>.",
+     "meaning": "The causality is the collected value of AEREL, compared exactly.",
+     "give": {
+      "values": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rb970865c4039",
+   "paragraph": "As set out here, total column of the demographics table: none. This applies only to subjects who completed the study.",
+   "question": "Is there a total column? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "all_arms",
+     "rule": "A total column of the demographics table pools all treatment arms."
+    },
+    {
+     "id": "none",
+     "rule": "There is no total column in the demographics table."
+    },
+    {
+     "id": "active_arms",
+     "rule": "A total column of the demographics table pools the treatment arms other than <control>.",
+     "meaning": "The control is named by its treatment label as the treatment columns show it.",
+     "give": {
+      "control": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rb99b2f2d0203",
+   "paragraph": "Planned treatment is decoded from the planned arm code (DM.ARMCD) as follows: \"PBO\" means \"Placebo\"; \"LOW\" means \"Low Dose\"; \"HIGH\" means \"High Dose\".",
+   "question": "Where does planned treatment come from?",
+   "alternatives": [
+    {
+     "id": "dm_arm",
+     "rule": "Planned treatment is the planned arm of the subject (DM.ARM)."
+    },
+    {
+     "id": "dm_armcd_map",
+     "rule": "Planned treatment is decoded from the planned arm code (DM.ARMCD) as follows: <map>.",
+     "meaning": "A code that the list does not name gives no planned treatment.",
+     "give": {
+      "map": "for each row in order: code, label"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rc53abfd7a31f",
+   "paragraph": "Subjects are grouped by planned treatment in safety analyses. This applies only to subjects who completed the study.",
+   "question": "Which treatment groups the safety analyses?",
+   "alternatives": [
+    {
+     "id": "actual",
+     "rule": "Safety analyses group subjects by actual treatment."
+    },
+    {
+     "id": "planned",
+     "rule": "Safety analyses group subjects by planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "rc6d31a8dc738",
+   "paragraph": "The treatment end date will be the end date of the exposure record that is last by sequence; when that record has no end date, it will be the date of the first disposition event.",
+   "question": "What is the treatment end date?",
+   "alternatives": [
+    {
+     "id": "last_ex_end_date",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose."
+    },
+    {
+     "id": "last_ex_start_date",
+     "rule": "The treatment end date is the latest start date of an exposure record with a dose."
+    },
+    {
+     "id": "ds_date_when_ex_missing",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose, or the end-of-study disposition date when no such record has an end date.",
+     "meaning": "The disposition date is the start date of the end-of-study record (decision disp.status.record). It is taken only for a subject with a treatment start."
+    },
+    {
+     "id": "last_ex_record_end",
+     "rule": "The treatment end date is the latest end date of any exposure record.",
+     "meaning": "Every exposure record takes part, whatever its dose: the counterpart of trt.start.source/first_ex_record, for an EX in which EXDOSE is not populated (EXDOSE is not a Required variable of SDTMIG)."
+    },
+    {
+     "id": "last_ex_record_end_else_disposition",
+     "rule": "The treatment end date is the end date of the last exposure record by sequence, or the date of the first disposition event when that record has no end date.",
+     "meaning": "The last exposure record is the subject's record with the highest sequence number (EXSEQ), whatever its dose. When its end date is missing, the date is the start date of the subject's first disposition event (DSCAT DISPOSITION EVENT, the lowest DSSEQ), even when an earlier exposure record has an end date. It is taken only for a subject with a treatment start."
+    }
+   ]
+  },
+  {
+   "item": "rc96f0092acfa",
+   "paragraph": "Baseline body mass index will be the collected body mass index, chosen by the same rule as baseline weight and height. This applies only to subjects who completed the study.",
+   "question": "How is baseline body mass index obtained?",
+   "alternatives": [
+    {
+     "id": "derived",
+     "rule": "Baseline body mass index is derived from baseline weight and height, at full precision.",
+     "meaning": "Weight in kg divided by the square of height in m, with height collected in cm and divided by 100; weight in kg and height in cm are assumed. The value is kept at full precision: a table rounds it once, at display (PLAN.md section 7.2)."
+    },
+    {
+     "id": "as_collected",
+     "rule": "Baseline body mass index is the collected body mass index, selected by the rule for baseline weight and height.",
+     "meaning": "The collected value is the vital sign with VSTESTCD equal to BMI."
+    },
+    {
+     "id": "derived_rounded",
+     "rule": "Baseline body mass index is derived from baseline weight and height and stored rounded half away from zero; its number of decimals is <decimals>.",
+     "meaning": "Derived as for the alternative derived, then rounded once, when it is stored in ADSL, to that number of decimals; a value exactly halfway is rounded away from zero. Where the value is stored at full precision, the alternative is derived.",
+     "give": {
+      "decimals": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rcbb4540005d1",
+   "paragraph": "Baseline body mass index is the collected body mass index, selected by the rule for baseline weight and height.",
+   "question": "How is baseline body mass index obtained?",
+   "alternatives": [
+    {
+     "id": "derived",
+     "rule": "Baseline body mass index is derived from baseline weight and height, at full precision.",
+     "meaning": "Weight in kg divided by the square of height in m, with height collected in cm and divided by 100; weight in kg and height in cm are assumed. The value is kept at full precision: a table rounds it once, at display (PLAN.md section 7.2)."
+    },
+    {
+     "id": "as_collected",
+     "rule": "Baseline body mass index is the collected body mass index, selected by the rule for baseline weight and height.",
+     "meaning": "The collected value is the vital sign with VSTESTCD equal to BMI."
+    },
+    {
+     "id": "derived_rounded",
+     "rule": "Baseline body mass index is derived from baseline weight and height and stored rounded half away from zero; its number of decimals is <decimals>.",
+     "meaning": "Derived as for the alternative derived, then rounded once, when it is stored in ADSL, to that number of decimals; a value exactly halfway is rounded away from zero. Where the value is stored at full precision, the alternative is derived.",
+     "give": {
+      "decimals": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rcc26d8dddf65",
+   "paragraph": "The analysis set of the adverse event table by system organ class and preferred term is the randomized set.",
+   "question": "Which analysis set does the output use? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "safety",
+     "rule": "The analysis set of the demographics table is the safety set."
+    },
+    {
+     "id": "randomized",
+     "rule": "The analysis set of the demographics table is the randomized set."
+    },
+    {
+     "id": "efficacy",
+     "rule": "The analysis set of the demographics table is the efficacy-evaluable set."
+    }
+   ]
+  },
+  {
+   "item": "rcdade900a03b",
+   "paragraph": "Continuous rows of the demographics table show n, mean, standard deviation, median, first and third quartile, minimum and maximum.",
+   "question": "Which statistics do the continuous rows show?",
+   "alternatives": [
+    {
+     "id": "n_mean_sd_median_min_max",
+     "rule": "Continuous rows of the demographics table show n, mean, standard deviation, median, minimum and maximum."
+    },
+    {
+     "id": "with_quartiles",
+     "rule": "Continuous rows of the demographics table show n, mean, standard deviation, median, first and third quartile, minimum and maximum."
+    }
+   ]
+  },
+  {
+   "item": "rce2a54bc84d4",
+   "paragraph": "Each post-baseline record is assigned to the analysis visit whose target day lies nearest to it, and the earlier visit is chosen when two are equally near: \"Week 2\" with target day 15.",
+   "question": "How are records assigned to analysis visits?",
+   "alternatives": [
+    {
+     "id": "protocol_windows",
+     "rule": "Post-baseline records are assigned to analysis visits by these study day windows: <windows>.",
+     "meaning": "Both limits belong to the window, the target day lies in it, and the windows are listed in ascending order without overlap. A record on a study day outside every window has no analysis visit.",
+     "give": {
+      "windows": "for each row in order: visit, target, low, high"
+     }
+    },
+    {
+     "id": "midpoint_windows",
+     "rule": "Post-baseline records are assigned to the analysis visit with the nearest target day, the earlier visit on a tie: <visits>.",
+     "meaning": "The first window starts on study day 2 and the last one has no upper limit.",
+     "give": {
+      "visits": "for each row in order: visit, target"
+     }
+    },
+    {
+     "id": "nominal_visit",
+     "rule": "Post-baseline records keep their collected visit as the analysis visit.",
+     "meaning": "The target day of the visit is its planned study day (VISITDY). A record of an unscheduled visit has no analysis visit."
+    }
+   ]
+  },
+  {
+   "item": "rd3b66d4f61dd",
+   "paragraph": "The vital signs table by visit gives the mean to 0 decimals, the standard deviation to 0, the median to 1, and both the minimum and the maximum to 0.",
+   "question": "How many decimals does each statistic have? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "relative_to_data",
+     "rule": "In the demographics table, the mean and the median have one more decimal than the data, the standard deviation has two more, and the minimum and the maximum have as many as the data.",
+     "meaning": "The decimals of the data are the largest number of decimals among the values summarized in the row. Quartiles are shown as the median is."
+    },
+    {
+     "id": "stated_decimals",
+     "rule": "In the demographics table, the mean has <mean> decimals, the standard deviation <sd>, the median <median>, and the minimum and the maximum <range>.",
+     "meaning": "Quartiles are shown as the median is.",
+     "give": {
+      "mean": "the value",
+      "sd": "the value",
+      "median": "the value",
+      "range": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rd56df0ab3ec2",
+   "paragraph": "As set out here, unscheduled visit records: compete for baseline and for analysis visits. This applies only to subjects who completed the study.",
+   "question": "Do records of unscheduled visits compete for baseline and for analysis visits?",
+   "alternatives": [
+    {
+     "id": "compete",
+     "rule": "Records of unscheduled visits compete for baseline and for analysis visits."
+    },
+    {
+     "id": "excluded",
+     "rule": "Records of unscheduled visits are not used for baseline or for analysis visits."
+    }
+   ]
+  },
+  {
+   "item": "rd73d33698820",
+   "paragraph": "The continuous rows of the demographics table present n, mean, standard deviation, median, minimum and maximum.",
+   "question": "Which statistics do the continuous rows show?",
+   "alternatives": [
+    {
+     "id": "n_mean_sd_median_min_max",
+     "rule": "Continuous rows of the demographics table show n, mean, standard deviation, median, minimum and maximum."
+    },
+    {
+     "id": "with_quartiles",
+     "rule": "Continuous rows of the demographics table show n, mean, standard deviation, median, first and third quartile, minimum and maximum."
+    }
+   ]
+  },
+  {
+   "item": "rdbad89a6a502",
+   "paragraph": "As set out here, rounding of displayed numbers in the adverse event table by system organ class and preferred term: half to even.",
+   "question": "How are displayed numbers rounded? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "half_away_from_zero",
+     "rule": "Displayed numbers in the demographics table are rounded half away from zero."
+    },
+    {
+     "id": "half_even",
+     "rule": "Displayed numbers in the demographics table are rounded half to even."
+    }
+   ]
+  },
+  {
+   "item": "rdcccf14c2932",
+   "paragraph": "The treatment end date is the latest end date of any exposure record.",
+   "question": "What is the treatment end date?",
+   "alternatives": [
+    {
+     "id": "last_ex_end_date",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose."
+    },
+    {
+     "id": "last_ex_start_date",
+     "rule": "The treatment end date is the latest start date of an exposure record with a dose."
+    },
+    {
+     "id": "ds_date_when_ex_missing",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose, or the end-of-study disposition date when no such record has an end date.",
+     "meaning": "The disposition date is the start date of the end-of-study record (decision disp.status.record). It is taken only for a subject with a treatment start."
+    },
+    {
+     "id": "last_ex_record_end",
+     "rule": "The treatment end date is the latest end date of any exposure record.",
+     "meaning": "Every exposure record takes part, whatever its dose: the counterpart of trt.start.source/first_ex_record, for an EX in which EXDOSE is not populated (EXDOSE is not a Required variable of SDTMIG)."
+    },
+    {
+     "id": "last_ex_record_end_else_disposition",
+     "rule": "The treatment end date is the end date of the last exposure record by sequence, or the date of the first disposition event when that record has no end date.",
+     "meaning": "The last exposure record is the subject's record with the highest sequence number (EXSEQ), whatever its dose. When its end date is missing, the date is the start date of the subject's first disposition event (DSCAT DISPOSITION EVENT, the lowest DSSEQ), even when an earlier exposure record has an end date. It is taken only for a subject with a treatment start."
+    }
+   ]
+  },
+  {
+   "item": "rdd114fe4ddbf",
+   "paragraph": "Safety analyses group subjects by actual treatment.",
+   "question": "Which treatment groups the safety analyses?",
+   "alternatives": [
+    {
+     "id": "actual",
+     "rule": "Safety analyses group subjects by actual treatment."
+    },
+    {
+     "id": "planned",
+     "rule": "Safety analyses group subjects by planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "rdd1e8fdeff89",
+   "paragraph": "As set out here, system organ classes and preferred terms: descending frequency over all arms, alphabetical on a tie.",
+   "question": "How are system organ classes and preferred terms sorted?",
+   "alternatives": [
+    {
+     "id": "alphabetical",
+     "rule": "System organ classes and preferred terms are sorted alphabetically."
+    },
+    {
+     "id": "descending_frequency_total",
+     "rule": "System organ classes and preferred terms are sorted by descending frequency over all arms, and alphabetically on a tie."
+    },
+    {
+     "id": "soc_alpha_pt_descending_in_column",
+     "rule": "System organ classes are sorted alphabetically, and preferred terms within them by descending frequency in the column <column>, and alphabetically on a tie.",
+     "meaning": "The column is a treatment arm by its label, or Total for all arms together.",
+     "give": {
+      "column": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rdeddac3c6c5c",
+   "paragraph": "As set out here, age is grouped as below 65 years, 65 to 80 years with 80 included, and above 80 years.",
+   "question": "Which age groups are used?",
+   "alternatives": [
+    {
+     "id": "lt65_65to80_gt80",
+     "rule": "Age groups are below 65, 65 to 80 (80 included), and above 80 years.",
+     "meaning": "The groups are labelled <65, 65-80 and >80. An age of exactly 80 is in 65-80."
+    },
+    {
+     "id": "lt65_ge65",
+     "rule": "Age groups are below 65 years, and 65 years and above.",
+     "meaning": "The groups are labelled <65 and >=65."
+    },
+    {
+     "id": "stated_cuts",
+     "rule": "Age groups start at the ages <cuts> years, with one more group below the first of them.",
+     "meaning": "For the cuts 18 and 65 the groups are labelled <18, 18-<65 and >=65. An age equal to a cut is in the group that starts there.",
+     "give": {
+      "cuts": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rdee4a12ebc91",
+   "paragraph": "No completion is applied to a partial adverse event start date, and no analysis start date results from it. This applies only to subjects who completed the study.",
+   "question": "How are partial adverse event start dates completed?",
+   "alternatives": [
+    {
+     "id": "first_of_month_not_before_first_dose",
+     "rule": "A partial adverse event start date with a known month is completed with the first day of that month, or with the treatment start date when it falls in that month.",
+     "meaning": "A date with an unknown month is not completed."
+    },
+    {
+     "id": "first_of_month",
+     "rule": "A partial adverse event start date with a known month is completed with the first day of that month.",
+     "meaning": "A date with an unknown month is not completed."
+    },
+    {
+     "id": "not_completed",
+     "rule": "A partial adverse event start date is not completed and gives no analysis start date."
+    }
+   ]
+  },
+  {
+   "item": "re6e8438697da",
+   "paragraph": "The outputs planned will include the demographics table.",
+   "question": "Is the output part of the planned outputs of the study? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "included",
+     "rule": "The planned outputs include the demographics table."
+    },
+    {
+     "id": "not_included",
+     "rule": "The planned outputs do not include the demographics table.",
+     "meaning": "No other decision of the table family applies then."
+    }
+   ]
+  },
+  {
+   "item": "re91c44202889",
+   "paragraph": "Preferred terms and system organ classes will be listed in alphabetical order. This applies only to subjects who completed the study.",
+   "question": "How are system organ classes and preferred terms sorted?",
+   "alternatives": [
+    {
+     "id": "alphabetical",
+     "rule": "System organ classes and preferred terms are sorted alphabetically."
+    },
+    {
+     "id": "descending_frequency_total",
+     "rule": "System organ classes and preferred terms are sorted by descending frequency over all arms, and alphabetically on a tie."
+    },
+    {
+     "id": "soc_alpha_pt_descending_in_column",
+     "rule": "System organ classes are sorted alphabetically, and preferred terms within them by descending frequency in the column <column>, and alphabetically on a tie.",
+     "meaning": "The column is a treatment arm by its label, or Total for all arms together.",
+     "give": {
+      "column": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "reaba101ce77a",
+   "paragraph": "The demographics table shows no comparison between treatments.",
+   "question": "Are treatments compared in the demographics table?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "The demographics table shows no comparison between treatments."
+    },
+    {
+     "id": "anova_chisq",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows."
+    },
+    {
+     "id": "anova_fisher",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows."
+    }
+   ]
+  },
+  {
+   "item": "reb4e6cb4c376",
+   "paragraph": "A preferred term is displayed only if 1 percent or more of the subjects in an arm have it.",
+   "question": "Is there a display threshold for preferred terms?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "Every preferred term with at least one event is shown."
+    },
+    {
+     "id": "min_percent_any_arm",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of an arm have it.",
+     "meaning": "The percentage is taken at full precision in each treatment column. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rec1ab2536ba9",
+   "paragraph": "DM.ACTARM, the actual arm of the subject, defines actual treatment. This applies only to subjects who completed the study.",
+   "question": "Where does actual treatment come from?",
+   "alternatives": [
+    {
+     "id": "dm_actarm",
+     "rule": "Actual treatment is the actual arm of the subject (DM.ACTARM)."
+    },
+    {
+     "id": "first_ex_treatment",
+     "rule": "Actual treatment is the treatment named on the first exposure record of the subject (EX.EXTRT).",
+     "meaning": "The first exposure record is the one with the earliest start date; the lowest EXSEQ breaks a tie."
+    },
+    {
+     "id": "same_as_planned",
+     "rule": "Actual treatment is the same as planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "redbee179fd27",
+   "paragraph": "A preferred term is displayed only if 5 percent or more of the subjects in an arm have it. This applies only to subjects who completed the study.",
+   "question": "Is there a display threshold for preferred terms?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "Every preferred term with at least one event is shown."
+    },
+    {
+     "id": "min_percent_any_arm",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of an arm have it.",
+     "meaning": "The percentage is taken at full precision in each treatment column. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "redd67ac9f5c2",
+   "paragraph": "A partial exposure date will not be completed, and it will be excluded when the treatment dates are derived.",
+   "question": "How are partial exposure dates completed?",
+   "alternatives": [
+    {
+     "id": "not_completed",
+     "rule": "A partial exposure date is not completed and is left out of the treatment dates.",
+     "meaning": "The treatment start and end dates are taken from the exposure dates that have a year, a month and a day. A date with a missing part in the middle (a year and a day without the month) is partial."
+    },
+    {
+     "id": "first_day_of_month",
+     "rule": "A partial exposure date with a known month is completed with the first day of that month.",
+     "meaning": "A date with an unknown month is left out of the treatment dates."
+    }
+   ]
+  },
+  {
+   "item": "ree7b51d22ee8",
+   "paragraph": "As set out here, treatment end date: latest start date of an exposure record with a dose. This applies only to subjects who completed the study.",
+   "question": "What is the treatment end date?",
+   "alternatives": [
+    {
+     "id": "last_ex_end_date",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose."
+    },
+    {
+     "id": "last_ex_start_date",
+     "rule": "The treatment end date is the latest start date of an exposure record with a dose."
+    },
+    {
+     "id": "ds_date_when_ex_missing",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose, or the end-of-study disposition date when no such record has an end date.",
+     "meaning": "The disposition date is the start date of the end-of-study record (decision disp.status.record). It is taken only for a subject with a treatment start."
+    },
+    {
+     "id": "last_ex_record_end",
+     "rule": "The treatment end date is the latest end date of any exposure record.",
+     "meaning": "Every exposure record takes part, whatever its dose: the counterpart of trt.start.source/first_ex_record, for an EX in which EXDOSE is not populated (EXDOSE is not a Required variable of SDTMIG)."
+    },
+    {
+     "id": "last_ex_record_end_else_disposition",
+     "rule": "The treatment end date is the end date of the last exposure record by sequence, or the date of the first disposition event when that record has no end date.",
+     "meaning": "The last exposure record is the subject's record with the highest sequence number (EXSEQ), whatever its dose. When its end date is missing, the date is the start date of the subject's first disposition event (DSCAT DISPOSITION EVENT, the lowest DSSEQ), even when an earlier exposure record has an end date. It is taken only for a subject with a treatment start."
+    }
+   ]
+  },
+  {
+   "item": "refb122d7a24f",
+   "paragraph": "Race will be grouped according to a stated map, and any value that the map does not name will be put in the group \"Non-white\": \"WHITE\" as \"White\". This applies only to subjects who completed the study.",
+   "question": "Are race categories regrouped?",
+   "alternatives": [
+    {
+     "id": "not_pooled",
+     "rule": "Race categories are shown as collected and are not pooled."
+    },
+    {
+     "id": "fixed_groups",
+     "rule": "Race is grouped by a stated map, and a value the map does not name is grouped as <other>: <map>.",
+     "meaning": "Each collected value of RACE that the map names goes to its group; any other collected value goes to the group named first in the sentence. A subject without a race has no group. The groups are written to RACEGR1.",
+     "give": {
+      "other": "the value",
+      "map": "for each row in order: race, group"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rf201caf85276",
+   "paragraph": "As set out here, analysis set of the demographics table: efficacy-evaluable set. This applies only to subjects who completed the study.",
+   "question": "Which analysis set does the output use? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "safety",
+     "rule": "The analysis set of the demographics table is the safety set."
+    },
+    {
+     "id": "randomized",
+     "rule": "The analysis set of the demographics table is the randomized set."
+    },
+    {
+     "id": "efficacy",
+     "rule": "The analysis set of the demographics table is the efficacy-evaluable set."
+    }
+   ]
+  },
+  {
+   "item": "rf27c3107052c",
+   "paragraph": "Preferred terms and system organ classes will be listed in alphabetical order.",
+   "question": "How are system organ classes and preferred terms sorted?",
+   "alternatives": [
+    {
+     "id": "alphabetical",
+     "rule": "System organ classes and preferred terms are sorted alphabetically."
+    },
+    {
+     "id": "descending_frequency_total",
+     "rule": "System organ classes and preferred terms are sorted by descending frequency over all arms, and alphabetically on a tie."
+    },
+    {
+     "id": "soc_alpha_pt_descending_in_column",
+     "rule": "System organ classes are sorted alphabetically, and preferred terms within them by descending frequency in the column <column>, and alphabetically on a tie.",
+     "meaning": "The column is a treatment arm by its label, or Total for all arms together.",
+     "give": {
+      "column": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rf58a3669977d",
+   "paragraph": "The treatment end date will be the end date of the exposure record that is last by sequence; when that record has no end date, it will be the date of the first disposition event. This applies only to subjects who completed the study.",
+   "question": "What is the treatment end date?",
+   "alternatives": [
+    {
+     "id": "last_ex_end_date",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose."
+    },
+    {
+     "id": "last_ex_start_date",
+     "rule": "The treatment end date is the latest start date of an exposure record with a dose."
+    },
+    {
+     "id": "ds_date_when_ex_missing",
+     "rule": "The treatment end date is the latest end date of an exposure record with a dose, or the end-of-study disposition date when no such record has an end date.",
+     "meaning": "The disposition date is the start date of the end-of-study record (decision disp.status.record). It is taken only for a subject with a treatment start."
+    },
+    {
+     "id": "last_ex_record_end",
+     "rule": "The treatment end date is the latest end date of any exposure record.",
+     "meaning": "Every exposure record takes part, whatever its dose: the counterpart of trt.start.source/first_ex_record, for an EX in which EXDOSE is not populated (EXDOSE is not a Required variable of SDTMIG)."
+    },
+    {
+     "id": "last_ex_record_end_else_disposition",
+     "rule": "The treatment end date is the end date of the last exposure record by sequence, or the date of the first disposition event when that record has no end date.",
+     "meaning": "The last exposure record is the subject's record with the highest sequence number (EXSEQ), whatever its dose. When its end date is missing, the date is the start date of the subject's first disposition event (DSCAT DISPOSITION EVENT, the lowest DSSEQ), even when an earlier exposure record has an end date. It is taken only for a subject with a treatment start."
+    }
+   ]
+  },
+  {
+   "item": "rf6233bf6a3d0",
+   "paragraph": "As set out here, planned treatment: planned arm of the subject (DM.ARM). This applies only to subjects who completed the study.",
+   "question": "Where does planned treatment come from?",
+   "alternatives": [
+    {
+     "id": "dm_arm",
+     "rule": "Planned treatment is the planned arm of the subject (DM.ARM)."
+    },
+    {
+     "id": "dm_armcd_map",
+     "rule": "Planned treatment is decoded from the planned arm code (DM.ARMCD) as follows: <map>.",
+     "meaning": "A code that the list does not name gives no planned treatment.",
+     "give": {
+      "map": "for each row in order: code, label"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rf9a4a5d4a48b",
+   "paragraph": "As set out here, preferred terms shown: only those that at least 5 percent of the subjects of an arm have.",
+   "question": "Is there a display threshold for preferred terms?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "Every preferred term with at least one event is shown."
+    },
+    {
+     "id": "min_percent_any_arm",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of an arm have it.",
+     "meaning": "The percentage is taken at full precision in each treatment column. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    }
+   ]
+  }
+ ],
+ "filler": [],
+ "filler_questions": [],
+ "answer": {
+  "items": [
+   {
+    "item": "<id>",
+    "pick": "<alternative id, or (none)>",
+    "values": {
+     "<slot>": [
+      "<text>"
+     ]
+    },
+    "exact": true
+   }
+  ],
+  "filler": [
+   {
+    "item": "<id>",
+    "states": []
+   }
+  ]
+ }
+}

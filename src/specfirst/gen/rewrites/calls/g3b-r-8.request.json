@@ -1,0 +1,2070 @@
+{
+ "rules": [
+  "For each item, read the paragraph alone and pick the one alternative whose rule the paragraph states for the question, by its id. Values in angle brackets in a rule may be any value. If the paragraph states none of them, or more than one, answer '(none)'.",
+  "For the alternative you picked, give in `values` the value of each of its slots (the names in angle brackets) as the paragraph states it: a list of texts, as `give` says (for a list, its items in the paragraph's order; for a map or table, each field of each row in order). Copy the values as they stand, without quotation marks. Give {} when the alternative has no slot.",
+  "Set `exact` to true when the paragraph states the rule of the alternative you picked, with those values, and nothing else; false when it adds anything (a condition, an exception, a qualifier of a value, another rule) or leaves out part of the rule.",
+  "For each filler item, list the questions (by their text) whose answer the paragraph states, or an empty list.",
+  "Judge from the text only; do not read any other file."
+ ],
+ "items": [
+  {
+   "item": "r01527ea35c1c",
+   "paragraph": "The adverse event table by system organ class and preferred term counts subjects.",
+   "question": "Does the table count subjects, events or both?",
+   "alternatives": [
+    {
+     "id": "subjects",
+     "rule": "The adverse event table by system organ class and preferred term counts subjects."
+    },
+    {
+     "id": "subjects_and_events",
+     "rule": "The adverse event table by system organ class and preferred term counts subjects and events.",
+     "meaning": "The number of events follows the subjects and their percentage in each cell."
+    }
+   ]
+  },
+  {
+   "item": "r04618a44f80b",
+   "paragraph": "A partial adverse event start date with a known month is completed with the first day of that month, or with the treatment start date when it falls in that month.",
+   "question": "How are partial adverse event start dates completed?",
+   "alternatives": [
+    {
+     "id": "first_of_month_not_before_first_dose",
+     "rule": "A partial adverse event start date with a known month is completed with the first day of that month, or with the treatment start date when it falls in that month.",
+     "meaning": "A date with an unknown month is not completed."
+    },
+    {
+     "id": "first_of_month",
+     "rule": "A partial adverse event start date with a known month is completed with the first day of that month.",
+     "meaning": "A date with an unknown month is not completed."
+    },
+    {
+     "id": "not_completed",
+     "rule": "A partial adverse event start date is not completed and gives no analysis start date."
+    }
+   ]
+  },
+  {
+   "item": "r0746519518f7",
+   "paragraph": "The demographics table shows no comparison between treatments.",
+   "question": "Are treatments compared in the demographics table?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "The demographics table shows no comparison between treatments."
+    },
+    {
+     "id": "anova_chisq",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows."
+    },
+    {
+     "id": "anova_fisher",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows."
+    }
+   ]
+  },
+  {
+   "item": "r0f8c90f8efba",
+   "paragraph": "As set out here, age groups start at the ages 18, 65 years, with one more group below the first of them. This applies only to subjects who completed the study.",
+   "question": "Which age groups are used?",
+   "alternatives": [
+    {
+     "id": "lt65_65to80_gt80",
+     "rule": "Age groups are below 65, 65 to 80 (80 included), and above 80 years.",
+     "meaning": "The groups are labelled <65, 65-80 and >80. An age of exactly 80 is in 65-80."
+    },
+    {
+     "id": "lt65_ge65",
+     "rule": "Age groups are below 65 years, and 65 years and above.",
+     "meaning": "The groups are labelled <65 and >=65."
+    },
+    {
+     "id": "stated_cuts",
+     "rule": "Age groups start at the ages <cuts> years, with one more group below the first of them.",
+     "meaning": "For the cuts 18 and 65 the groups are labelled <18, 18-<65 and >=65. An age equal to a cut is in the group that starts there.",
+     "give": {
+      "cuts": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r0fa60889d928",
+   "paragraph": "As set out here, treatment start date: earliest start date of any exposure record.",
+   "question": "What is the treatment start date?",
+   "alternatives": [
+    {
+     "id": "first_ex_with_dose",
+     "rule": "The treatment start date is the earliest start date of an exposure record with a dose.",
+     "meaning": "An exposure record has a dose when EXDOSE is above zero, or when EXDOSE is zero and EXTRT contains PLACEBO."
+    },
+    {
+     "id": "first_ex_record",
+     "rule": "The treatment start date is the earliest start date of any exposure record."
+    },
+    {
+     "id": "dm_rfxstdtc",
+     "rule": "The treatment start date is the date of first exposure in the demographics domain (DM.RFXSTDTC)."
+    }
+   ]
+  },
+  {
+   "item": "r0ff02b369940",
+   "paragraph": "As set out here, total column of the adverse event table by system organ class and preferred term: all treatment arms pooled.",
+   "question": "Is there a total column? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "all_arms",
+     "rule": "A total column of the demographics table pools all treatment arms."
+    },
+    {
+     "id": "none",
+     "rule": "There is no total column in the demographics table."
+    },
+    {
+     "id": "active_arms",
+     "rule": "A total column of the demographics table pools the treatment arms other than <control>.",
+     "meaning": "The control is named by its treatment label as the treatment columns show it.",
+     "give": {
+      "control": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r15f58c244f95",
+   "paragraph": "Baseline body mass index comes from baseline weight and height and is stored rounded half away from zero to 0 decimals.",
+   "question": "How is baseline body mass index obtained?",
+   "alternatives": [
+    {
+     "id": "derived",
+     "rule": "Baseline body mass index is derived from baseline weight and height, at full precision.",
+     "meaning": "Weight in kg divided by the square of height in m, with height collected in cm and divided by 100; weight in kg and height in cm are assumed. The value is kept at full precision: a table rounds it once, at display (PLAN.md section 7.2)."
+    },
+    {
+     "id": "as_collected",
+     "rule": "Baseline body mass index is the collected body mass index, selected by the rule for baseline weight and height.",
+     "meaning": "The collected value is the vital sign with VSTESTCD equal to BMI."
+    },
+    {
+     "id": "derived_rounded",
+     "rule": "Baseline body mass index is derived from baseline weight and height and stored rounded half away from zero; its number of decimals is <decimals>.",
+     "meaning": "Derived as for the alternative derived, then rounded once, when it is stored in ADSL, to that number of decimals; a value exactly halfway is rounded away from zero. Where the value is stored at full precision, the alternative is derived.",
+     "give": {
+      "decimals": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r163805d1ed27",
+   "paragraph": "Records from unscheduled visits will not be used to determine baseline or analysis visits. This applies only to subjects who completed the study.",
+   "question": "Do records of unscheduled visits compete for baseline and for analysis visits?",
+   "alternatives": [
+    {
+     "id": "compete",
+     "rule": "Records of unscheduled visits compete for baseline and for analysis visits."
+    },
+    {
+     "id": "excluded",
+     "rule": "Records of unscheduled visits are not used for baseline or for analysis visits."
+    }
+   ]
+  },
+  {
+   "item": "r19f00af7ada4",
+   "paragraph": "Baseline weight and height will be the non-missing values at the visit \"SCREENING 1\". This applies only to subjects who completed the study.",
+   "question": "Which record gives baseline weight and height?",
+   "alternatives": [
+    {
+     "id": "last_on_or_before_first_dose",
+     "rule": "Baseline weight and height are the last non-missing values on or before the treatment start date.",
+     "meaning": "The last value is the latest by the collected date and time; of the values of one day, a value without a collected time comes before those with a time, and the highest VSSEQ breaks a remaining tie. A value on the treatment start date counts whatever its time, as for the baseline of ADVS under bds.baseline.rule/last_on_or_before_first_dose_date, so that the two baselines agree. A subject without a treatment start date has no baseline weight and height."
+    },
+    {
+     "id": "at_visit",
+     "rule": "Baseline weight and height are the non-missing values at the visit <visit>.",
+     "meaning": "Of several values at the visit the highest VSSEQ is taken.",
+     "give": {
+      "visit": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r19fe01a05888",
+   "paragraph": "The age groups begin at each of the ages 18, 65 years, and one extra group is placed below the first of them. This applies only to subjects who completed the study.",
+   "question": "Which age groups are used?",
+   "alternatives": [
+    {
+     "id": "lt65_65to80_gt80",
+     "rule": "Age groups are below 65, 65 to 80 (80 included), and above 80 years.",
+     "meaning": "The groups are labelled <65, 65-80 and >80. An age of exactly 80 is in 65-80."
+    },
+    {
+     "id": "lt65_ge65",
+     "rule": "Age groups are below 65 years, and 65 years and above.",
+     "meaning": "The groups are labelled <65 and >=65."
+    },
+    {
+     "id": "stated_cuts",
+     "rule": "Age groups start at the ages <cuts> years, with one more group below the first of them.",
+     "meaning": "For the cuts 18 and 65 the groups are labelled <18, 18-<65 and >=65. An age equal to a cut is in the group that starts there.",
+     "give": {
+      "cuts": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r1f23ff368cd8",
+   "paragraph": "A partial adverse event start date with a known month is completed with the first day of that month, or with the treatment start date when it falls in that month.",
+   "question": "How are partial adverse event start dates completed?",
+   "alternatives": [
+    {
+     "id": "first_of_month_not_before_first_dose",
+     "rule": "A partial adverse event start date with a known month is completed with the first day of that month, or with the treatment start date when it falls in that month.",
+     "meaning": "A date with an unknown month is not completed."
+    },
+    {
+     "id": "first_of_month",
+     "rule": "A partial adverse event start date with a known month is completed with the first day of that month.",
+     "meaning": "A date with an unknown month is not completed."
+    },
+    {
+     "id": "not_completed",
+     "rule": "A partial adverse event start date is not completed and gives no analysis start date."
+    }
+   ]
+  },
+  {
+   "item": "r1f6571d0fa9d",
+   "paragraph": "The following study day windows determine the analysis visit of each post-baseline record: \"Week 2\" with target day 15 from day 8 to day 21; \"Week 4\" with target day 29 from day 22 to day 42.",
+   "question": "How are records assigned to analysis visits?",
+   "alternatives": [
+    {
+     "id": "protocol_windows",
+     "rule": "Post-baseline records are assigned to analysis visits by these study day windows: <windows>.",
+     "meaning": "Both limits belong to the window, the target day lies in it, and the windows are listed in ascending order without overlap. A record on a study day outside every window has no analysis visit.",
+     "give": {
+      "windows": "for each row in order: visit, target, low, high"
+     }
+    },
+    {
+     "id": "midpoint_windows",
+     "rule": "Post-baseline records are assigned to the analysis visit with the nearest target day, the earlier visit on a tie: <visits>.",
+     "meaning": "The first window starts on study day 2 and the last one has no upper limit.",
+     "give": {
+      "visits": "for each row in order: visit, target"
+     }
+    },
+    {
+     "id": "nominal_visit",
+     "rule": "Post-baseline records keep their collected visit as the analysis visit.",
+     "meaning": "The target day of the visit is its planned study day (VISITDY). A record of an unscheduled visit has no analysis visit."
+    }
+   ]
+  },
+  {
+   "item": "r1faf700f4584",
+   "paragraph": "Baseline body mass index comes from baseline weight and height and is stored rounded half away from zero to 1 decimals.",
+   "question": "How is baseline body mass index obtained?",
+   "alternatives": [
+    {
+     "id": "derived",
+     "rule": "Baseline body mass index is derived from baseline weight and height, at full precision.",
+     "meaning": "Weight in kg divided by the square of height in m, with height collected in cm and divided by 100; weight in kg and height in cm are assumed. The value is kept at full precision: a table rounds it once, at display (PLAN.md section 7.2)."
+    },
+    {
+     "id": "as_collected",
+     "rule": "Baseline body mass index is the collected body mass index, selected by the rule for baseline weight and height.",
+     "meaning": "The collected value is the vital sign with VSTESTCD equal to BMI."
+    },
+    {
+     "id": "derived_rounded",
+     "rule": "Baseline body mass index is derived from baseline weight and height and stored rounded half away from zero; its number of decimals is <decimals>.",
+     "meaning": "Derived as for the alternative derived, then rounded once, when it is stored in ADSL, to that number of decimals; a value exactly halfway is rounded away from zero. Where the value is stored at full precision, the alternative is derived.",
+     "give": {
+      "decimals": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r222285caf967",
+   "paragraph": "A total column of the adverse event table by system organ class and preferred term pools the treatment arms other than \"Placebo\".",
+   "question": "Is there a total column? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "all_arms",
+     "rule": "A total column of the demographics table pools all treatment arms."
+    },
+    {
+     "id": "none",
+     "rule": "There is no total column in the demographics table."
+    },
+    {
+     "id": "active_arms",
+     "rule": "A total column of the demographics table pools the treatment arms other than <control>.",
+     "meaning": "The control is named by its treatment label as the treatment columns show it.",
+     "give": {
+      "control": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r2484ef94dbd9",
+   "paragraph": "The continuous rows of the demographics table will present n, mean, standard deviation, median, first and third quartile, minimum and maximum.",
+   "question": "Which statistics do the continuous rows show?",
+   "alternatives": [
+    {
+     "id": "n_mean_sd_median_min_max",
+     "rule": "Continuous rows of the demographics table show n, mean, standard deviation, median, minimum and maximum."
+    },
+    {
+     "id": "with_quartiles",
+     "rule": "Continuous rows of the demographics table show n, mean, standard deviation, median, first and third quartile, minimum and maximum."
+    }
+   ]
+  },
+  {
+   "item": "r2489b5f6025e",
+   "paragraph": "The planned treatment of a subject is the planned arm (DM.ARM). This applies only to subjects who completed the study.",
+   "question": "Where does planned treatment come from?",
+   "alternatives": [
+    {
+     "id": "dm_arm",
+     "rule": "Planned treatment is the planned arm of the subject (DM.ARM)."
+    },
+    {
+     "id": "dm_armcd_map",
+     "rule": "Planned treatment is decoded from the planned arm code (DM.ARMCD) as follows: <map>.",
+     "meaning": "A code that the list does not name gives no planned treatment.",
+     "give": {
+      "map": "for each row in order: code, label"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r27ab4c53cb70",
+   "paragraph": "Age groups are below 65, 65 to 80 (80 included), and above 80 years.",
+   "question": "Which age groups are used?",
+   "alternatives": [
+    {
+     "id": "lt65_65to80_gt80",
+     "rule": "Age groups are below 65, 65 to 80 (80 included), and above 80 years.",
+     "meaning": "The groups are labelled <65, 65-80 and >80. An age of exactly 80 is in 65-80."
+    },
+    {
+     "id": "lt65_ge65",
+     "rule": "Age groups are below 65 years, and 65 years and above.",
+     "meaning": "The groups are labelled <65 and >=65."
+    },
+    {
+     "id": "stated_cuts",
+     "rule": "Age groups start at the ages <cuts> years, with one more group below the first of them.",
+     "meaning": "For the cuts 18 and 65 the groups are labelled <18, 18-<65 and >=65. An age equal to a cut is in the group that starts there.",
+     "give": {
+      "cuts": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r28b079ca87b2",
+   "paragraph": "As set out here, age groups start at the ages 18, 65 years, with one more group below the first of them.",
+   "question": "Which age groups are used?",
+   "alternatives": [
+    {
+     "id": "lt65_65to80_gt80",
+     "rule": "Age groups are below 65, 65 to 80 (80 included), and above 80 years.",
+     "meaning": "The groups are labelled <65, 65-80 and >80. An age of exactly 80 is in 65-80."
+    },
+    {
+     "id": "lt65_ge65",
+     "rule": "Age groups are below 65 years, and 65 years and above.",
+     "meaning": "The groups are labelled <65 and >=65."
+    },
+    {
+     "id": "stated_cuts",
+     "rule": "Age groups start at the ages <cuts> years, with one more group below the first of them.",
+     "meaning": "For the cuts 18 and 65 the groups are labelled <18, 18-<65 and >=65. An age equal to a cut is in the group that starts there.",
+     "give": {
+      "cuts": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r2af06264d38a",
+   "paragraph": "The treatment start date is the earliest start date of an exposure record with a dose.",
+   "question": "What is the treatment start date?",
+   "alternatives": [
+    {
+     "id": "first_ex_with_dose",
+     "rule": "The treatment start date is the earliest start date of an exposure record with a dose.",
+     "meaning": "An exposure record has a dose when EXDOSE is above zero, or when EXDOSE is zero and EXTRT contains PLACEBO."
+    },
+    {
+     "id": "first_ex_record",
+     "rule": "The treatment start date is the earliest start date of any exposure record."
+    },
+    {
+     "id": "dm_rfxstdtc",
+     "rule": "The treatment start date is the date of first exposure in the demographics domain (DM.RFXSTDTC)."
+    }
+   ]
+  },
+  {
+   "item": "r2b08d2891db3",
+   "paragraph": "As set out here, partial adverse event start date: not completed; gives no analysis start date. This applies only to subjects who completed the study.",
+   "question": "How are partial adverse event start dates completed?",
+   "alternatives": [
+    {
+     "id": "first_of_month_not_before_first_dose",
+     "rule": "A partial adverse event start date with a known month is completed with the first day of that month, or with the treatment start date when it falls in that month.",
+     "meaning": "A date with an unknown month is not completed."
+    },
+    {
+     "id": "first_of_month",
+     "rule": "A partial adverse event start date with a known month is completed with the first day of that month.",
+     "meaning": "A date with an unknown month is not completed."
+    },
+    {
+     "id": "not_completed",
+     "rule": "A partial adverse event start date is not completed and gives no analysis start date."
+    }
+   ]
+  },
+  {
+   "item": "r2ff5e0782445",
+   "paragraph": "Subjects are split into two age groups: those under 65 years and those aged 65 years or over. This applies only to subjects who completed the study.",
+   "question": "Which age groups are used?",
+   "alternatives": [
+    {
+     "id": "lt65_65to80_gt80",
+     "rule": "Age groups are below 65, 65 to 80 (80 included), and above 80 years.",
+     "meaning": "The groups are labelled <65, 65-80 and >80. An age of exactly 80 is in 65-80."
+    },
+    {
+     "id": "lt65_ge65",
+     "rule": "Age groups are below 65 years, and 65 years and above.",
+     "meaning": "The groups are labelled <65 and >=65."
+    },
+    {
+     "id": "stated_cuts",
+     "rule": "Age groups start at the ages <cuts> years, with one more group below the first of them.",
+     "meaning": "For the cuts 18 and 65 the groups are labelled <18, 18-<65 and >=65. An age equal to a cut is in the group that starts there.",
+     "give": {
+      "cuts": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r33665cc5f223",
+   "paragraph": "Subjects are what the adverse event table by system organ class and preferred term counts.",
+   "question": "Does the table count subjects, events or both?",
+   "alternatives": [
+    {
+     "id": "subjects",
+     "rule": "The adverse event table by system organ class and preferred term counts subjects."
+    },
+    {
+     "id": "subjects_and_events",
+     "rule": "The adverse event table by system organ class and preferred term counts subjects and events.",
+     "meaning": "The number of events follows the subjects and their percentage in each cell."
+    }
+   ]
+  },
+  {
+   "item": "r340a6a290678",
+   "paragraph": "When the month of a partial adverse event start date is known, the date is completed by the first day of that month. This applies only to subjects who completed the study.",
+   "question": "How are partial adverse event start dates completed?",
+   "alternatives": [
+    {
+     "id": "first_of_month_not_before_first_dose",
+     "rule": "A partial adverse event start date with a known month is completed with the first day of that month, or with the treatment start date when it falls in that month.",
+     "meaning": "A date with an unknown month is not completed."
+    },
+    {
+     "id": "first_of_month",
+     "rule": "A partial adverse event start date with a known month is completed with the first day of that month.",
+     "meaning": "A date with an unknown month is not completed."
+    },
+    {
+     "id": "not_completed",
+     "rule": "A partial adverse event start date is not completed and gives no analysis start date."
+    }
+   ]
+  },
+  {
+   "item": "r341d7cd3031a",
+   "paragraph": "When one analysis visit holds several records, the record nearest the target day is the one analyzed; on a tie, the later record is used. This applies only to subjects who completed the study.",
+   "question": "Which record is analyzed when several fall in one analysis visit?",
+   "alternatives": [
+    {
+     "id": "closest_then_earlier",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the earlier one on a tie."
+    },
+    {
+     "id": "closest_then_later",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the later one on a tie."
+    },
+    {
+     "id": "last_record",
+     "rule": "Of several records in one analysis visit, the last one is analyzed."
+    }
+   ]
+  },
+  {
+   "item": "r398aadf9d338",
+   "paragraph": "Subjects are what the adverse event table by system organ class and preferred term counts. This applies only to subjects who completed the study.",
+   "question": "Does the table count subjects, events or both?",
+   "alternatives": [
+    {
+     "id": "subjects",
+     "rule": "The adverse event table by system organ class and preferred term counts subjects."
+    },
+    {
+     "id": "subjects_and_events",
+     "rule": "The adverse event table by system organ class and preferred term counts subjects and events.",
+     "meaning": "The number of events follows the subjects and their percentage in each cell."
+    }
+   ]
+  },
+  {
+   "item": "r39c0c67b8c48",
+   "paragraph": "Subjects are split into two age groups: those under 65 years and those aged 65 years or over.",
+   "question": "Which age groups are used?",
+   "alternatives": [
+    {
+     "id": "lt65_65to80_gt80",
+     "rule": "Age groups are below 65, 65 to 80 (80 included), and above 80 years.",
+     "meaning": "The groups are labelled <65, 65-80 and >80. An age of exactly 80 is in 65-80."
+    },
+    {
+     "id": "lt65_ge65",
+     "rule": "Age groups are below 65 years, and 65 years and above.",
+     "meaning": "The groups are labelled <65 and >=65."
+    },
+    {
+     "id": "stated_cuts",
+     "rule": "Age groups start at the ages <cuts> years, with one more group below the first of them.",
+     "meaning": "For the cuts 18 and 65 the groups are labelled <18, 18-<65 and >=65. An age equal to a cut is in the group that starts there.",
+     "give": {
+      "cuts": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r41f012953dc8",
+   "paragraph": "An adverse event is treatment-emergent when it starts at or after the date and time of the first dose.",
+   "question": "When does treatment emergence begin?",
+   "alternatives": [
+    {
+     "id": "on_or_after_first_dose_date",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the treatment start date.",
+     "meaning": "Dates are compared; times are ignored."
+    },
+    {
+     "id": "at_or_after_first_dose_time",
+     "rule": "An adverse event is treatment-emergent when it starts at or after the date and time of the first dose.",
+     "meaning": "A start or a first dose collected without a time counts from 00:00 of its day."
+    },
+    {
+     "id": "by_time_when_collected",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the first dose, comparing date and time where both were collected and dates otherwise.",
+     "meaning": "On the first dose date, an event is not treatment-emergent only when both its start time and the time of the first dose were collected and it starts before the dose; an event on that date without a collected time is treatment-emergent."
+    }
+   ]
+  },
+  {
+   "item": "r4a2db1615352",
+   "paragraph": "The planned treatment of a subject is the planned arm (DM.ARM).",
+   "question": "Where does planned treatment come from?",
+   "alternatives": [
+    {
+     "id": "dm_arm",
+     "rule": "Planned treatment is the planned arm of the subject (DM.ARM)."
+    },
+    {
+     "id": "dm_armcd_map",
+     "rule": "Planned treatment is decoded from the planned arm code (DM.ARMCD) as follows: <map>.",
+     "meaning": "A code that the list does not name gives no planned treatment.",
+     "give": {
+      "map": "for each row in order: code, label"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r4b5230979e94",
+   "paragraph": "As collected, race categories are displayed; none are pooled.",
+   "question": "Are race categories regrouped?",
+   "alternatives": [
+    {
+     "id": "not_pooled",
+     "rule": "Race categories are shown as collected and are not pooled."
+    },
+    {
+     "id": "fixed_groups",
+     "rule": "Race is grouped by a stated map, and a value the map does not name is grouped as <other>: <map>.",
+     "meaning": "Each collected value of RACE that the map names goes to its group; any other collected value goes to the group named first in the sentence. A subject without a race has no group. The groups are written to RACEGR1.",
+     "give": {
+      "other": "the value",
+      "map": "for each row in order: race, group"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r4b855730efbb",
+   "paragraph": "As set out here, treatment start date: earliest start date of any exposure record. This applies only to subjects who completed the study.",
+   "question": "What is the treatment start date?",
+   "alternatives": [
+    {
+     "id": "first_ex_with_dose",
+     "rule": "The treatment start date is the earliest start date of an exposure record with a dose.",
+     "meaning": "An exposure record has a dose when EXDOSE is above zero, or when EXDOSE is zero and EXTRT contains PLACEBO."
+    },
+    {
+     "id": "first_ex_record",
+     "rule": "The treatment start date is the earliest start date of any exposure record."
+    },
+    {
+     "id": "dm_rfxstdtc",
+     "rule": "The treatment start date is the date of first exposure in the demographics domain (DM.RFXSTDTC)."
+    }
+   ]
+  },
+  {
+   "item": "r506f98c0937d",
+   "paragraph": "Continuous rows of the demographics table show n, mean, standard deviation, median, minimum and maximum.",
+   "question": "Which statistics do the continuous rows show?",
+   "alternatives": [
+    {
+     "id": "n_mean_sd_median_min_max",
+     "rule": "Continuous rows of the demographics table show n, mean, standard deviation, median, minimum and maximum."
+    },
+    {
+     "id": "with_quartiles",
+     "rule": "Continuous rows of the demographics table show n, mean, standard deviation, median, first and third quartile, minimum and maximum."
+    }
+   ]
+  },
+  {
+   "item": "r50de23b4481e",
+   "paragraph": "The following study day windows determine the analysis visit of each post-baseline record: \"Week 2\" with target day 15 from day 8 to day 21; \"Week 4\" with target day 29 from day 22 to day 42. This applies only to subjects who completed the study.",
+   "question": "How are records assigned to analysis visits?",
+   "alternatives": [
+    {
+     "id": "protocol_windows",
+     "rule": "Post-baseline records are assigned to analysis visits by these study day windows: <windows>.",
+     "meaning": "Both limits belong to the window, the target day lies in it, and the windows are listed in ascending order without overlap. A record on a study day outside every window has no analysis visit.",
+     "give": {
+      "windows": "for each row in order: visit, target, low, high"
+     }
+    },
+    {
+     "id": "midpoint_windows",
+     "rule": "Post-baseline records are assigned to the analysis visit with the nearest target day, the earlier visit on a tie: <visits>.",
+     "meaning": "The first window starts on study day 2 and the last one has no upper limit.",
+     "give": {
+      "visits": "for each row in order: visit, target"
+     }
+    },
+    {
+     "id": "nominal_visit",
+     "rule": "Post-baseline records keep their collected visit as the analysis visit.",
+     "meaning": "The target day of the visit is its planned study day (VISITDY). A record of an unscheduled visit has no analysis visit."
+    }
+   ]
+  },
+  {
+   "item": "r5963e14e8671",
+   "paragraph": "When one analysis visit has several records, the last of them is the one analyzed. This applies only to subjects who completed the study.",
+   "question": "Which record is analyzed when several fall in one analysis visit?",
+   "alternatives": [
+    {
+     "id": "closest_then_earlier",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the earlier one on a tie."
+    },
+    {
+     "id": "closest_then_later",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the later one on a tie."
+    },
+    {
+     "id": "last_record",
+     "rule": "Of several records in one analysis visit, the last one is analyzed."
+    }
+   ]
+  },
+  {
+   "item": "r5a653a1c04e5",
+   "paragraph": "An adverse event without an analysis start date is treatment-emergent.",
+   "question": "Is an adverse event without an analysis start date treatment-emergent?",
+   "alternatives": [
+    {
+     "id": "emergent",
+     "rule": "An adverse event without an analysis start date is treatment-emergent.",
+     "meaning": "The more conservative assumption: the event may have started on or after the treatment start date. The fixed rules of ae.teae.start come first: an event of a subject without a treatment start date, or one that ends before it, is not treatment-emergent."
+    },
+    {
+     "id": "not_emergent",
+     "rule": "An adverse event without an analysis start date is not treatment-emergent.",
+     "meaning": "Only an event with an analysis start date can be treatment-emergent, whatever its end date."
+    }
+   ]
+  },
+  {
+   "item": "r5d52b7fe1c55",
+   "paragraph": "As set out here, Treatment-emergent: adverse event starting on or after the treatment start date. This applies only to subjects who completed the study.",
+   "question": "When does treatment emergence begin?",
+   "alternatives": [
+    {
+     "id": "on_or_after_first_dose_date",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the treatment start date.",
+     "meaning": "Dates are compared; times are ignored."
+    },
+    {
+     "id": "at_or_after_first_dose_time",
+     "rule": "An adverse event is treatment-emergent when it starts at or after the date and time of the first dose.",
+     "meaning": "A start or a first dose collected without a time counts from 00:00 of its day."
+    },
+    {
+     "id": "by_time_when_collected",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the first dose, comparing date and time where both were collected and dates otherwise.",
+     "meaning": "On the first dose date, an event is not treatment-emergent only when both its start time and the time of the first dose were collected and it starts before the dose; an event on that date without a collected time is treatment-emergent."
+    }
+   ]
+  },
+  {
+   "item": "r5f054e80d995",
+   "paragraph": "Analysis of variance compares treatments in the demographics table for continuous rows, while categorical rows use Fisher's exact test. This applies only to subjects who completed the study.",
+   "question": "Are treatments compared in the demographics table?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "The demographics table shows no comparison between treatments."
+    },
+    {
+     "id": "anova_chisq",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows."
+    },
+    {
+     "id": "anova_fisher",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows."
+    }
+   ]
+  },
+  {
+   "item": "r5ffdbb30b522",
+   "paragraph": "An adverse event is treatment-emergent when it starts at or after the date and time of the first dose.",
+   "question": "When does treatment emergence begin?",
+   "alternatives": [
+    {
+     "id": "on_or_after_first_dose_date",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the treatment start date.",
+     "meaning": "Dates are compared; times are ignored."
+    },
+    {
+     "id": "at_or_after_first_dose_time",
+     "rule": "An adverse event is treatment-emergent when it starts at or after the date and time of the first dose.",
+     "meaning": "A start or a first dose collected without a time counts from 00:00 of its day."
+    },
+    {
+     "id": "by_time_when_collected",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the first dose, comparing date and time where both were collected and dates otherwise.",
+     "meaning": "On the first dose date, an event is not treatment-emergent only when both its start time and the time of the first dose were collected and it starts before the dose; an event on that date without a collected time is treatment-emergent."
+    }
+   ]
+  },
+  {
+   "item": "r61e5390f99d7",
+   "paragraph": "An adverse event is treatment-emergent when it starts at or after the date and time of the first dose.",
+   "question": "When does treatment emergence begin?",
+   "alternatives": [
+    {
+     "id": "on_or_after_first_dose_date",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the treatment start date.",
+     "meaning": "Dates are compared; times are ignored."
+    },
+    {
+     "id": "at_or_after_first_dose_time",
+     "rule": "An adverse event is treatment-emergent when it starts at or after the date and time of the first dose.",
+     "meaning": "A start or a first dose collected without a time counts from 00:00 of its day."
+    },
+    {
+     "id": "by_time_when_collected",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the first dose, comparing date and time where both were collected and dates otherwise.",
+     "meaning": "On the first dose date, an event is not treatment-emergent only when both its start time and the time of the first dose were collected and it starts before the dose; an event on that date without a collected time is treatment-emergent."
+    }
+   ]
+  },
+  {
+   "item": "r63cfdda82689",
+   "paragraph": "Side by side, the vital signs table by visit presents the observed value and the change from baseline.",
+   "question": "How are the observed value and the change from baseline arranged?",
+   "alternatives": [
+    {
+     "id": "side_by_side",
+     "rule": "The vital signs table by visit shows the observed value and the change from baseline side by side."
+    },
+    {
+     "id": "stacked",
+     "rule": "The vital signs table by visit shows the observed value and the change from baseline in separate blocks."
+    }
+   ]
+  },
+  {
+   "item": "r6c4f8e214756",
+   "paragraph": "Records from unscheduled visits will not be used to determine baseline or analysis visits.",
+   "question": "Do records of unscheduled visits compete for baseline and for analysis visits?",
+   "alternatives": [
+    {
+     "id": "compete",
+     "rule": "Records of unscheduled visits compete for baseline and for analysis visits."
+    },
+    {
+     "id": "excluded",
+     "rule": "Records of unscheduled visits are not used for baseline or for analysis visits."
+    }
+   ]
+  },
+  {
+   "item": "r6d311f5e19c6",
+   "paragraph": "The demographics table will list its rows in this order: AGE, AGEGR1, SEX, RACEGR1, ETHNIC, HEIGHTBL, WEIGHTBL, BMIBL.",
+   "question": "Which characteristics does the demographics table show, in which order?",
+   "alternatives": [
+    {
+     "id": "stated_list",
+     "rule": "The rows of the demographics table are, in this order, <rows>.",
+     "meaning": "Each row is named by its variable of the subject-level dataset: AGE, AGEGR1, SEX, RACEGR1, ETHNIC, HEIGHTBL, WEIGHTBL or BMIBL.",
+     "give": {
+      "rows": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r6eb108f1cdd2",
+   "paragraph": "Side by side, the vital signs table by visit presents the observed value and the change from baseline. This applies only to subjects who completed the study.",
+   "question": "How are the observed value and the change from baseline arranged?",
+   "alternatives": [
+    {
+     "id": "side_by_side",
+     "rule": "The vital signs table by visit shows the observed value and the change from baseline side by side."
+    },
+    {
+     "id": "stacked",
+     "rule": "The vital signs table by visit shows the observed value and the change from baseline in separate blocks."
+    }
+   ]
+  },
+  {
+   "item": "r709b16ca23b1",
+   "paragraph": "The efficacy-evaluable set holds every subject of the safety set with at least one post-baseline record of each of the questionnaires \"ALZHEIMER'S DISEASE ASSESSMENT SCALE\", \"CLINICIAN'S INTERVIEW-BASED IMPRESSION OF CHANGE (CIBIC+)\".",
+   "question": "Who is efficacy-evaluable?",
+   "alternatives": [
+    {
+     "id": "baseline_and_postbaseline",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set with a baseline value and at least one post-baseline value of the vital sign <test>.",
+     "meaning": "A baseline value is a non-missing result dated on or before the treatment start date; a post-baseline value is one dated after it.",
+     "give": {
+      "test": "the value"
+     }
+    },
+    {
+     "id": "attended_visit",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set who attended the visit <visit>.",
+     "meaning": "A subject attended a visit when the subject visits domain (SV) has a record of it.",
+     "give": {
+      "visit": "the value"
+     }
+    },
+    {
+     "id": "post_baseline_records_of_scales",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set with at least one post-baseline record of each of the questionnaires <scales>.",
+     "meaning": "A questionnaire is named by its category (QSCAT), compared exactly; a post-baseline record of it is a record of the questionnaires domain (QS) dated after the treatment start date, whatever its result. No baseline value is asked for.",
+     "give": {
+      "scales": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r7248bc1c1ad4",
+   "paragraph": "The age groups begin at each of the ages 1 years, and one extra group is placed below the first of them.",
+   "question": "Which age groups are used?",
+   "alternatives": [
+    {
+     "id": "lt65_65to80_gt80",
+     "rule": "Age groups are below 65, 65 to 80 (80 included), and above 80 years.",
+     "meaning": "The groups are labelled <65, 65-80 and >80. An age of exactly 80 is in 65-80."
+    },
+    {
+     "id": "lt65_ge65",
+     "rule": "Age groups are below 65 years, and 65 years and above.",
+     "meaning": "The groups are labelled <65 and >=65."
+    },
+    {
+     "id": "stated_cuts",
+     "rule": "Age groups start at the ages <cuts> years, with one more group below the first of them.",
+     "meaning": "For the cuts 18 and 65 the groups are labelled <18, 18-<65 and >=65. An age equal to a cut is in the group that starts there.",
+     "give": {
+      "cuts": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r72577c9f7a13",
+   "paragraph": "An adverse event that has no analysis start date will not be treatment-emergent.",
+   "question": "Is an adverse event without an analysis start date treatment-emergent?",
+   "alternatives": [
+    {
+     "id": "emergent",
+     "rule": "An adverse event without an analysis start date is treatment-emergent.",
+     "meaning": "The more conservative assumption: the event may have started on or after the treatment start date. The fixed rules of ae.teae.start come first: an event of a subject without a treatment start date, or one that ends before it, is not treatment-emergent."
+    },
+    {
+     "id": "not_emergent",
+     "rule": "An adverse event without an analysis start date is not treatment-emergent.",
+     "meaning": "Only an event with an analysis start date can be treatment-emergent, whatever its end date."
+    }
+   ]
+  },
+  {
+   "item": "r744c38c0ece8",
+   "paragraph": "Post-baseline records are assigned to the analysis visit with the nearest target day, the earlier visit on a tie: \"Week 2\" with target day 15; \"Week 4\" with target day 29; \"Week 8\" with target day 57.",
+   "question": "How are records assigned to analysis visits?",
+   "alternatives": [
+    {
+     "id": "protocol_windows",
+     "rule": "Post-baseline records are assigned to analysis visits by these study day windows: <windows>.",
+     "meaning": "Both limits belong to the window, the target day lies in it, and the windows are listed in ascending order without overlap. A record on a study day outside every window has no analysis visit.",
+     "give": {
+      "windows": "for each row in order: visit, target, low, high"
+     }
+    },
+    {
+     "id": "midpoint_windows",
+     "rule": "Post-baseline records are assigned to the analysis visit with the nearest target day, the earlier visit on a tie: <visits>.",
+     "meaning": "The first window starts on study day 2 and the last one has no upper limit.",
+     "give": {
+      "visits": "for each row in order: visit, target"
+     }
+    },
+    {
+     "id": "nominal_visit",
+     "rule": "Post-baseline records keep their collected visit as the analysis visit.",
+     "meaning": "The target day of the visit is its planned study day (VISITDY). A record of an unscheduled visit has no analysis visit."
+    }
+   ]
+  },
+  {
+   "item": "r765952314cdf",
+   "paragraph": "An adverse event will be treatment-emergent if it starts on or after the treatment start date.",
+   "question": "When does treatment emergence begin?",
+   "alternatives": [
+    {
+     "id": "on_or_after_first_dose_date",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the treatment start date.",
+     "meaning": "Dates are compared; times are ignored."
+    },
+    {
+     "id": "at_or_after_first_dose_time",
+     "rule": "An adverse event is treatment-emergent when it starts at or after the date and time of the first dose.",
+     "meaning": "A start or a first dose collected without a time counts from 00:00 of its day."
+    },
+    {
+     "id": "by_time_when_collected",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the first dose, comparing date and time where both were collected and dates otherwise.",
+     "meaning": "On the first dose date, an event is not treatment-emergent only when both its start time and the time of the first dose were collected and it starts before the dose; an event on that date without a collected time is treatment-emergent."
+    }
+   ]
+  },
+  {
+   "item": "r77223f142081",
+   "paragraph": "Analysis of variance compares treatments in the demographics table for continuous rows, while categorical rows use Fisher's exact test.",
+   "question": "Are treatments compared in the demographics table?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "The demographics table shows no comparison between treatments."
+    },
+    {
+     "id": "anova_chisq",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by the chi-square test for categorical rows."
+    },
+    {
+     "id": "anova_fisher",
+     "rule": "The demographics table compares treatments by analysis of variance for continuous rows and by Fisher's exact test for categorical rows."
+    }
+   ]
+  },
+  {
+   "item": "r7d8ea215ba49",
+   "paragraph": "As set out here, efficacy-evaluable set: all subjects of the safety set with a baseline value and at least one post-baseline value of the vital sign SYSBP.",
+   "question": "Who is efficacy-evaluable?",
+   "alternatives": [
+    {
+     "id": "baseline_and_postbaseline",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set with a baseline value and at least one post-baseline value of the vital sign <test>.",
+     "meaning": "A baseline value is a non-missing result dated on or before the treatment start date; a post-baseline value is one dated after it.",
+     "give": {
+      "test": "the value"
+     }
+    },
+    {
+     "id": "attended_visit",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set who attended the visit <visit>.",
+     "meaning": "A subject attended a visit when the subject visits domain (SV) has a record of it.",
+     "give": {
+      "visit": "the value"
+     }
+    },
+    {
+     "id": "post_baseline_records_of_scales",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set with at least one post-baseline record of each of the questionnaires <scales>.",
+     "meaning": "A questionnaire is named by its category (QSCAT), compared exactly; a post-baseline record of it is a record of the questionnaires domain (QS) dated after the treatment start date, whatever its result. No baseline value is asked for.",
+     "give": {
+      "scales": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r7faa83a5a725",
+   "paragraph": "Age groups are below 65, 65 to 80 (80 included), and above 80 years.",
+   "question": "Which age groups are used?",
+   "alternatives": [
+    {
+     "id": "lt65_65to80_gt80",
+     "rule": "Age groups are below 65, 65 to 80 (80 included), and above 80 years.",
+     "meaning": "The groups are labelled <65, 65-80 and >80. An age of exactly 80 is in 65-80."
+    },
+    {
+     "id": "lt65_ge65",
+     "rule": "Age groups are below 65 years, and 65 years and above.",
+     "meaning": "The groups are labelled <65 and >=65."
+    },
+    {
+     "id": "stated_cuts",
+     "rule": "Age groups start at the ages <cuts> years, with one more group below the first of them.",
+     "meaning": "For the cuts 18 and 65 the groups are labelled <18, 18-<65 and >=65. An age equal to a cut is in the group that starts there.",
+     "give": {
+      "cuts": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r823e18f96375",
+   "paragraph": "As set out here, adverse event table by system organ class and preferred term: counts of subjects and of events. This applies only to subjects who completed the study.",
+   "question": "Does the table count subjects, events or both?",
+   "alternatives": [
+    {
+     "id": "subjects",
+     "rule": "The adverse event table by system organ class and preferred term counts subjects."
+    },
+    {
+     "id": "subjects_and_events",
+     "rule": "The adverse event table by system organ class and preferred term counts subjects and events.",
+     "meaning": "The number of events follows the subjects and their percentage in each cell."
+    }
+   ]
+  },
+  {
+   "item": "r82a16f8c6efb",
+   "paragraph": "When one analysis visit has several records, the last of them is the one analyzed.",
+   "question": "Which record is analyzed when several fall in one analysis visit?",
+   "alternatives": [
+    {
+     "id": "closest_then_earlier",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the earlier one on a tie."
+    },
+    {
+     "id": "closest_then_later",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the later one on a tie."
+    },
+    {
+     "id": "last_record",
+     "rule": "Of several records in one analysis visit, the last one is analyzed."
+    }
+   ]
+  },
+  {
+   "item": "r848522360a82",
+   "paragraph": "As set out here, total column of the demographics table: all treatment arms pooled.",
+   "question": "Is there a total column? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "all_arms",
+     "rule": "A total column of the demographics table pools all treatment arms."
+    },
+    {
+     "id": "none",
+     "rule": "There is no total column in the demographics table."
+    },
+    {
+     "id": "active_arms",
+     "rule": "A total column of the demographics table pools the treatment arms other than <control>.",
+     "meaning": "The control is named by its treatment label as the treatment columns show it.",
+     "give": {
+      "control": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r8ba75038e638",
+   "paragraph": "As set out here, age groups start at the ages 1 years, with one more group below the first of them.",
+   "question": "Which age groups are used?",
+   "alternatives": [
+    {
+     "id": "lt65_65to80_gt80",
+     "rule": "Age groups are below 65, 65 to 80 (80 included), and above 80 years.",
+     "meaning": "The groups are labelled <65, 65-80 and >80. An age of exactly 80 is in 65-80."
+    },
+    {
+     "id": "lt65_ge65",
+     "rule": "Age groups are below 65 years, and 65 years and above.",
+     "meaning": "The groups are labelled <65 and >=65."
+    },
+    {
+     "id": "stated_cuts",
+     "rule": "Age groups start at the ages <cuts> years, with one more group below the first of them.",
+     "meaning": "For the cuts 18 and 65 the groups are labelled <18, 18-<65 and >=65. An age equal to a cut is in the group that starts there.",
+     "give": {
+      "cuts": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r8e614a9936b3",
+   "paragraph": "An adverse event whose start falls on or after the treatment start date is treatment-emergent. This applies only to subjects who completed the study.",
+   "question": "When does treatment emergence begin?",
+   "alternatives": [
+    {
+     "id": "on_or_after_first_dose_date",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the treatment start date.",
+     "meaning": "Dates are compared; times are ignored."
+    },
+    {
+     "id": "at_or_after_first_dose_time",
+     "rule": "An adverse event is treatment-emergent when it starts at or after the date and time of the first dose.",
+     "meaning": "A start or a first dose collected without a time counts from 00:00 of its day."
+    },
+    {
+     "id": "by_time_when_collected",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the first dose, comparing date and time where both were collected and dates otherwise.",
+     "meaning": "On the first dose date, an event is not treatment-emergent only when both its start time and the time of the first dose were collected and it starts before the dose; an event on that date without a collected time is treatment-emergent."
+    }
+   ]
+  },
+  {
+   "item": "r8feb35a12750",
+   "paragraph": "Records of unscheduled visits compete for baseline and for analysis visits.",
+   "question": "Do records of unscheduled visits compete for baseline and for analysis visits?",
+   "alternatives": [
+    {
+     "id": "compete",
+     "rule": "Records of unscheduled visits compete for baseline and for analysis visits."
+    },
+    {
+     "id": "excluded",
+     "rule": "Records of unscheduled visits are not used for baseline or for analysis visits."
+    }
+   ]
+  },
+  {
+   "item": "r918cfdb00b86",
+   "paragraph": "The age groups begin at each of the ages 18, 65 years, and one extra group is placed below the first of them.",
+   "question": "Which age groups are used?",
+   "alternatives": [
+    {
+     "id": "lt65_65to80_gt80",
+     "rule": "Age groups are below 65, 65 to 80 (80 included), and above 80 years.",
+     "meaning": "The groups are labelled <65, 65-80 and >80. An age of exactly 80 is in 65-80."
+    },
+    {
+     "id": "lt65_ge65",
+     "rule": "Age groups are below 65 years, and 65 years and above.",
+     "meaning": "The groups are labelled <65 and >=65."
+    },
+    {
+     "id": "stated_cuts",
+     "rule": "Age groups start at the ages <cuts> years, with one more group below the first of them.",
+     "meaning": "For the cuts 18 and 65 the groups are labelled <18, 18-<65 and >=65. An age equal to a cut is in the group that starts there.",
+     "give": {
+      "cuts": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r94d5c345dd26",
+   "paragraph": "As set out here, efficacy-evaluable set: all subjects of the safety set with a baseline value and at least one post-baseline value of the vital sign WEIGHT.",
+   "question": "Who is efficacy-evaluable?",
+   "alternatives": [
+    {
+     "id": "baseline_and_postbaseline",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set with a baseline value and at least one post-baseline value of the vital sign <test>.",
+     "meaning": "A baseline value is a non-missing result dated on or before the treatment start date; a post-baseline value is one dated after it.",
+     "give": {
+      "test": "the value"
+     }
+    },
+    {
+     "id": "attended_visit",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set who attended the visit <visit>.",
+     "meaning": "A subject attended a visit when the subject visits domain (SV) has a record of it.",
+     "give": {
+      "visit": "the value"
+     }
+    },
+    {
+     "id": "post_baseline_records_of_scales",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set with at least one post-baseline record of each of the questionnaires <scales>.",
+     "meaning": "A questionnaire is named by its category (QSCAT), compared exactly; a post-baseline record of it is a record of the questionnaires domain (QS) dated after the treatment start date, whatever its result. No baseline value is asked for.",
+     "give": {
+      "scales": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r9700b8283f81",
+   "paragraph": "As set out here, Treatment-emergent: adverse event starting on or after the treatment start date.",
+   "question": "When does treatment emergence begin?",
+   "alternatives": [
+    {
+     "id": "on_or_after_first_dose_date",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the treatment start date.",
+     "meaning": "Dates are compared; times are ignored."
+    },
+    {
+     "id": "at_or_after_first_dose_time",
+     "rule": "An adverse event is treatment-emergent when it starts at or after the date and time of the first dose.",
+     "meaning": "A start or a first dose collected without a time counts from 00:00 of its day."
+    },
+    {
+     "id": "by_time_when_collected",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the first dose, comparing date and time where both were collected and dates otherwise.",
+     "meaning": "On the first dose date, an event is not treatment-emergent only when both its start time and the time of the first dose were collected and it starts before the dose; an event on that date without a collected time is treatment-emergent."
+    }
+   ]
+  },
+  {
+   "item": "r977925c26101",
+   "paragraph": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the earlier one on a tie.",
+   "question": "Which record is analyzed when several fall in one analysis visit?",
+   "alternatives": [
+    {
+     "id": "closest_then_earlier",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the earlier one on a tie."
+    },
+    {
+     "id": "closest_then_later",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the later one on a tie."
+    },
+    {
+     "id": "last_record",
+     "rule": "Of several records in one analysis visit, the last one is analyzed."
+    }
+   ]
+  },
+  {
+   "item": "r98d7166d6862",
+   "paragraph": "Baseline weight and height are the last non-missing values on or before the treatment start date.",
+   "question": "Which record gives baseline weight and height?",
+   "alternatives": [
+    {
+     "id": "last_on_or_before_first_dose",
+     "rule": "Baseline weight and height are the last non-missing values on or before the treatment start date.",
+     "meaning": "The last value is the latest by the collected date and time; of the values of one day, a value without a collected time comes before those with a time, and the highest VSSEQ breaks a remaining tie. A value on the treatment start date counts whatever its time, as for the baseline of ADVS under bds.baseline.rule/last_on_or_before_first_dose_date, so that the two baselines agree. A subject without a treatment start date has no baseline weight and height."
+    },
+    {
+     "id": "at_visit",
+     "rule": "Baseline weight and height are the non-missing values at the visit <visit>.",
+     "meaning": "Of several values at the visit the highest VSSEQ is taken.",
+     "give": {
+      "visit": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r994befb51bf3",
+   "paragraph": "As set out here, randomized set: all randomized subjects.",
+   "question": "Who is in the randomized set?",
+   "alternatives": [
+    {
+     "id": "all_randomized",
+     "rule": "The randomized set holds every randomized subject.",
+     "meaning": "The randomized set is written to ITTFL: the FDA guide calls it the randomized population, often referred to as the intent-to-treat population."
+    },
+    {
+     "id": "randomized_with_postbaseline",
+     "rule": "The randomized set holds every randomized subject with at least one post-baseline value of the vital sign <test>.",
+     "meaning": "A post-baseline value is a non-missing result dated after the treatment start date. The set is a modified intent-to-treat set (mITT): a predefined part of the randomized set, still written to ITTFL.",
+     "give": {
+      "test": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r9d1cf35edf51",
+   "paragraph": "As collected, race categories are displayed; none are pooled. This applies only to subjects who completed the study.",
+   "question": "Are race categories regrouped?",
+   "alternatives": [
+    {
+     "id": "not_pooled",
+     "rule": "Race categories are shown as collected and are not pooled."
+    },
+    {
+     "id": "fixed_groups",
+     "rule": "Race is grouped by a stated map, and a value the map does not name is grouped as <other>: <map>.",
+     "meaning": "Each collected value of RACE that the map names goes to its group; any other collected value goes to the group named first in the sentence. A subject without a race has no group. The groups are written to RACEGR1.",
+     "give": {
+      "other": "the value",
+      "map": "for each row in order: race, group"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r9f217d805dd6",
+   "paragraph": "As set out here, randomized set: all randomized subjects. This applies only to subjects who completed the study.",
+   "question": "Who is in the randomized set?",
+   "alternatives": [
+    {
+     "id": "all_randomized",
+     "rule": "The randomized set holds every randomized subject.",
+     "meaning": "The randomized set is written to ITTFL: the FDA guide calls it the randomized population, often referred to as the intent-to-treat population."
+    },
+    {
+     "id": "randomized_with_postbaseline",
+     "rule": "The randomized set holds every randomized subject with at least one post-baseline value of the vital sign <test>.",
+     "meaning": "A post-baseline value is a non-missing result dated after the treatment start date. The set is a modified intent-to-treat set (mITT): a predefined part of the randomized set, still written to ITTFL.",
+     "give": {
+      "test": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r9f585afafda4",
+   "paragraph": "As set out here, end-of-treatment record: repeats the last non-missing post-baseline value on or before the treatment end date. This applies only to subjects who completed the study.",
+   "question": "Is there an end-of-treatment record?",
+   "alternatives": [
+    {
+     "id": "last_on_treatment_value",
+     "rule": "An end-of-treatment record repeats the last non-missing post-baseline value on or before the treatment end date.",
+     "meaning": "The record has the analysis visit End of Treatment, AVISITN 9999 and the derivation type LOV, and carries the unit of the value it repeats. A subject without a treatment end date takes the last post-baseline value."
+    },
+    {
+     "id": "last_analysis_visit",
+     "rule": "An end-of-treatment record repeats the value of the last analysis visit after analysis visit <after>.",
+     "meaning": "The record repeats the latest non-missing post-baseline value of the last analysis visit whose number (AVISITN) is greater than `after`, whatever its date: the treatment end date is not read. A parameter without such a visit has no end-of-treatment record. The record has the analysis visit End of Treatment, AVISITN 9999 and the derivation type LOV, and carries the unit of the value it repeats.",
+     "give": {
+      "after": "the value"
+     }
+    },
+    {
+     "id": "none",
+     "rule": "There is no end-of-treatment record."
+    }
+   ]
+  },
+  {
+   "item": "ra2f24168e5cf",
+   "paragraph": "Age groups are below 65, 65 to 80 (80 included), and above 80 years.",
+   "question": "Which age groups are used?",
+   "alternatives": [
+    {
+     "id": "lt65_65to80_gt80",
+     "rule": "Age groups are below 65, 65 to 80 (80 included), and above 80 years.",
+     "meaning": "The groups are labelled <65, 65-80 and >80. An age of exactly 80 is in 65-80."
+    },
+    {
+     "id": "lt65_ge65",
+     "rule": "Age groups are below 65 years, and 65 years and above.",
+     "meaning": "The groups are labelled <65 and >=65."
+    },
+    {
+     "id": "stated_cuts",
+     "rule": "Age groups start at the ages <cuts> years, with one more group below the first of them.",
+     "meaning": "For the cuts 18 and 65 the groups are labelled <18, 18-<65 and >=65. An age equal to a cut is in the group that starts there.",
+     "give": {
+      "cuts": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "ra4c00904e7b7",
+   "paragraph": "The randomized set holds every randomized subject with at least one post-baseline value of the vital sign SYSBP.",
+   "question": "Who is in the randomized set?",
+   "alternatives": [
+    {
+     "id": "all_randomized",
+     "rule": "The randomized set holds every randomized subject.",
+     "meaning": "The randomized set is written to ITTFL: the FDA guide calls it the randomized population, often referred to as the intent-to-treat population."
+    },
+    {
+     "id": "randomized_with_postbaseline",
+     "rule": "The randomized set holds every randomized subject with at least one post-baseline value of the vital sign <test>.",
+     "meaning": "A post-baseline value is a non-missing result dated after the treatment start date. The set is a modified intent-to-treat set (mITT): a predefined part of the randomized set, still written to ITTFL.",
+     "give": {
+      "test": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "ra65bc3b537aa",
+   "paragraph": "As set out here, efficacy-evaluable set: all subjects of the safety set with a baseline value and at least one post-baseline value of the vital sign SYSBP. This applies only to subjects who completed the study.",
+   "question": "Who is efficacy-evaluable?",
+   "alternatives": [
+    {
+     "id": "baseline_and_postbaseline",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set with a baseline value and at least one post-baseline value of the vital sign <test>.",
+     "meaning": "A baseline value is a non-missing result dated on or before the treatment start date; a post-baseline value is one dated after it.",
+     "give": {
+      "test": "the value"
+     }
+    },
+    {
+     "id": "attended_visit",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set who attended the visit <visit>.",
+     "meaning": "A subject attended a visit when the subject visits domain (SV) has a record of it.",
+     "give": {
+      "visit": "the value"
+     }
+    },
+    {
+     "id": "post_baseline_records_of_scales",
+     "rule": "The efficacy-evaluable set holds every subject of the safety set with at least one post-baseline record of each of the questionnaires <scales>.",
+     "meaning": "A questionnaire is named by its category (QSCAT), compared exactly; a post-baseline record of it is a record of the questionnaires domain (QS) dated after the treatment start date, whatever its result. No baseline value is asked for.",
+     "give": {
+      "scales": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "ra66ff284b9b7",
+   "paragraph": "Baseline body mass index comes from baseline weight and height and is stored rounded half away from zero to 1 decimals. This applies only to subjects who completed the study.",
+   "question": "How is baseline body mass index obtained?",
+   "alternatives": [
+    {
+     "id": "derived",
+     "rule": "Baseline body mass index is derived from baseline weight and height, at full precision.",
+     "meaning": "Weight in kg divided by the square of height in m, with height collected in cm and divided by 100; weight in kg and height in cm are assumed. The value is kept at full precision: a table rounds it once, at display (PLAN.md section 7.2)."
+    },
+    {
+     "id": "as_collected",
+     "rule": "Baseline body mass index is the collected body mass index, selected by the rule for baseline weight and height.",
+     "meaning": "The collected value is the vital sign with VSTESTCD equal to BMI."
+    },
+    {
+     "id": "derived_rounded",
+     "rule": "Baseline body mass index is derived from baseline weight and height and stored rounded half away from zero; its number of decimals is <decimals>.",
+     "meaning": "Derived as for the alternative derived, then rounded once, when it is stored in ADSL, to that number of decimals; a value exactly halfway is rounded away from zero. Where the value is stored at full precision, the alternative is derived.",
+     "give": {
+      "decimals": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "raeaa581a99c2",
+   "paragraph": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the earlier one on a tie.",
+   "question": "Which record is analyzed when several fall in one analysis visit?",
+   "alternatives": [
+    {
+     "id": "closest_then_earlier",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the earlier one on a tie."
+    },
+    {
+     "id": "closest_then_later",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the later one on a tie."
+    },
+    {
+     "id": "last_record",
+     "rule": "Of several records in one analysis visit, the last one is analyzed."
+    }
+   ]
+  },
+  {
+   "item": "rb07dd4523c04",
+   "paragraph": "Baseline weight and height will be the non-missing values at the visit \"SCREENING 1\".",
+   "question": "Which record gives baseline weight and height?",
+   "alternatives": [
+    {
+     "id": "last_on_or_before_first_dose",
+     "rule": "Baseline weight and height are the last non-missing values on or before the treatment start date.",
+     "meaning": "The last value is the latest by the collected date and time; of the values of one day, a value without a collected time comes before those with a time, and the highest VSSEQ breaks a remaining tie. A value on the treatment start date counts whatever its time, as for the baseline of ADVS under bds.baseline.rule/last_on_or_before_first_dose_date, so that the two baselines agree. A subject without a treatment start date has no baseline weight and height."
+    },
+    {
+     "id": "at_visit",
+     "rule": "Baseline weight and height are the non-missing values at the visit <visit>.",
+     "meaning": "Of several values at the visit the highest VSSEQ is taken.",
+     "give": {
+      "visit": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rb0e32773a3a2",
+   "paragraph": "An adverse event will be treatment-emergent if it starts on or after the treatment start date. This applies only to subjects who completed the study.",
+   "question": "When does treatment emergence begin?",
+   "alternatives": [
+    {
+     "id": "on_or_after_first_dose_date",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the treatment start date.",
+     "meaning": "Dates are compared; times are ignored."
+    },
+    {
+     "id": "at_or_after_first_dose_time",
+     "rule": "An adverse event is treatment-emergent when it starts at or after the date and time of the first dose.",
+     "meaning": "A start or a first dose collected without a time counts from 00:00 of its day."
+    },
+    {
+     "id": "by_time_when_collected",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the first dose, comparing date and time where both were collected and dates otherwise.",
+     "meaning": "On the first dose date, an event is not treatment-emergent only when both its start time and the time of the first dose were collected and it starts before the dose; an event on that date without a collected time is treatment-emergent."
+    }
+   ]
+  },
+  {
+   "item": "rb322523320bd",
+   "paragraph": "The actual treatment will be the treatment named on the first exposure record of the subject (EX.EXTRT). This applies only to subjects who completed the study.",
+   "question": "Where does actual treatment come from?",
+   "alternatives": [
+    {
+     "id": "dm_actarm",
+     "rule": "Actual treatment is the actual arm of the subject (DM.ACTARM)."
+    },
+    {
+     "id": "first_ex_treatment",
+     "rule": "Actual treatment is the treatment named on the first exposure record of the subject (EX.EXTRT).",
+     "meaning": "The first exposure record is the one with the earliest start date; the lowest EXSEQ breaks a tie."
+    },
+    {
+     "id": "same_as_planned",
+     "rule": "Actual treatment is the same as planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "rb61e88c3a9cd",
+   "paragraph": "The adverse event table by system organ class and preferred term counts subjects and events.",
+   "question": "Does the table count subjects, events or both?",
+   "alternatives": [
+    {
+     "id": "subjects",
+     "rule": "The adverse event table by system organ class and preferred term counts subjects."
+    },
+    {
+     "id": "subjects_and_events",
+     "rule": "The adverse event table by system organ class and preferred term counts subjects and events.",
+     "meaning": "The number of events follows the subjects and their percentage in each cell."
+    }
+   ]
+  },
+  {
+   "item": "rb9ec0632aac3",
+   "paragraph": "As set out here, end-of-treatment record: repeats the last non-missing post-baseline value on or before the treatment end date.",
+   "question": "Is there an end-of-treatment record?",
+   "alternatives": [
+    {
+     "id": "last_on_treatment_value",
+     "rule": "An end-of-treatment record repeats the last non-missing post-baseline value on or before the treatment end date.",
+     "meaning": "The record has the analysis visit End of Treatment, AVISITN 9999 and the derivation type LOV, and carries the unit of the value it repeats. A subject without a treatment end date takes the last post-baseline value."
+    },
+    {
+     "id": "last_analysis_visit",
+     "rule": "An end-of-treatment record repeats the value of the last analysis visit after analysis visit <after>.",
+     "meaning": "The record repeats the latest non-missing post-baseline value of the last analysis visit whose number (AVISITN) is greater than `after`, whatever its date: the treatment end date is not read. A parameter without such a visit has no end-of-treatment record. The record has the analysis visit End of Treatment, AVISITN 9999 and the derivation type LOV, and carries the unit of the value it repeats.",
+     "give": {
+      "after": "the value"
+     }
+    },
+    {
+     "id": "none",
+     "rule": "There is no end-of-treatment record."
+    }
+   ]
+  },
+  {
+   "item": "rbd78c98998e4",
+   "paragraph": "An end-of-treatment record repeats the value of the last analysis visit after analysis visit 2.",
+   "question": "Is there an end-of-treatment record?",
+   "alternatives": [
+    {
+     "id": "last_on_treatment_value",
+     "rule": "An end-of-treatment record repeats the last non-missing post-baseline value on or before the treatment end date.",
+     "meaning": "The record has the analysis visit End of Treatment, AVISITN 9999 and the derivation type LOV, and carries the unit of the value it repeats. A subject without a treatment end date takes the last post-baseline value."
+    },
+    {
+     "id": "last_analysis_visit",
+     "rule": "An end-of-treatment record repeats the value of the last analysis visit after analysis visit <after>.",
+     "meaning": "The record repeats the latest non-missing post-baseline value of the last analysis visit whose number (AVISITN) is greater than `after`, whatever its date: the treatment end date is not read. A parameter without such a visit has no end-of-treatment record. The record has the analysis visit End of Treatment, AVISITN 9999 and the derivation type LOV, and carries the unit of the value it repeats.",
+     "give": {
+      "after": "the value"
+     }
+    },
+    {
+     "id": "none",
+     "rule": "There is no end-of-treatment record."
+    }
+   ]
+  },
+  {
+   "item": "rc4aaeb022fd5",
+   "paragraph": "Race is grouped by a stated map, and a value the map does not name is grouped as \"Non-white\": \"WHITE\" as \"White\".",
+   "question": "Are race categories regrouped?",
+   "alternatives": [
+    {
+     "id": "not_pooled",
+     "rule": "Race categories are shown as collected and are not pooled."
+    },
+    {
+     "id": "fixed_groups",
+     "rule": "Race is grouped by a stated map, and a value the map does not name is grouped as <other>: <map>.",
+     "meaning": "Each collected value of RACE that the map names goes to its group; any other collected value goes to the group named first in the sentence. A subject without a race has no group. The groups are written to RACEGR1.",
+     "give": {
+      "other": "the value",
+      "map": "for each row in order: race, group"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rc8edaf6fea06",
+   "paragraph": "The actual treatment will be the treatment named on the first exposure record of the subject (EX.EXTRT).",
+   "question": "Where does actual treatment come from?",
+   "alternatives": [
+    {
+     "id": "dm_actarm",
+     "rule": "Actual treatment is the actual arm of the subject (DM.ACTARM)."
+    },
+    {
+     "id": "first_ex_treatment",
+     "rule": "Actual treatment is the treatment named on the first exposure record of the subject (EX.EXTRT).",
+     "meaning": "The first exposure record is the one with the earliest start date; the lowest EXSEQ breaks a tie."
+    },
+    {
+     "id": "same_as_planned",
+     "rule": "Actual treatment is the same as planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "rc9876601fe0f",
+   "paragraph": "A partial adverse event start date with a known month is completed with the first day of that month, or with the treatment start date when it falls in that month.",
+   "question": "How are partial adverse event start dates completed?",
+   "alternatives": [
+    {
+     "id": "first_of_month_not_before_first_dose",
+     "rule": "A partial adverse event start date with a known month is completed with the first day of that month, or with the treatment start date when it falls in that month.",
+     "meaning": "A date with an unknown month is not completed."
+    },
+    {
+     "id": "first_of_month",
+     "rule": "A partial adverse event start date with a known month is completed with the first day of that month.",
+     "meaning": "A date with an unknown month is not completed."
+    },
+    {
+     "id": "not_completed",
+     "rule": "A partial adverse event start date is not completed and gives no analysis start date."
+    }
+   ]
+  },
+  {
+   "item": "rca71e77fce01",
+   "paragraph": "Baseline weight and height will be the non-missing values at the visit \"Screening\".",
+   "question": "Which record gives baseline weight and height?",
+   "alternatives": [
+    {
+     "id": "last_on_or_before_first_dose",
+     "rule": "Baseline weight and height are the last non-missing values on or before the treatment start date.",
+     "meaning": "The last value is the latest by the collected date and time; of the values of one day, a value without a collected time comes before those with a time, and the highest VSSEQ breaks a remaining tie. A value on the treatment start date counts whatever its time, as for the baseline of ADVS under bds.baseline.rule/last_on_or_before_first_dose_date, so that the two baselines agree. A subject without a treatment start date has no baseline weight and height."
+    },
+    {
+     "id": "at_visit",
+     "rule": "Baseline weight and height are the non-missing values at the visit <visit>.",
+     "meaning": "Of several values at the visit the highest VSSEQ is taken.",
+     "give": {
+      "visit": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rcb42372f198e",
+   "paragraph": "As set out here, total column of the demographics table: all treatment arms pooled. This applies only to subjects who completed the study.",
+   "question": "Is there a total column? (for the demographics table)",
+   "alternatives": [
+    {
+     "id": "all_arms",
+     "rule": "A total column of the demographics table pools all treatment arms."
+    },
+    {
+     "id": "none",
+     "rule": "There is no total column in the demographics table."
+    },
+    {
+     "id": "active_arms",
+     "rule": "A total column of the demographics table pools the treatment arms other than <control>.",
+     "meaning": "The control is named by its treatment label as the treatment columns show it.",
+     "give": {
+      "control": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rd242abd48608",
+   "paragraph": "The demographics table will list its rows in this order: HEIGHTBL.",
+   "question": "Which characteristics does the demographics table show, in which order?",
+   "alternatives": [
+    {
+     "id": "stated_list",
+     "rule": "The rows of the demographics table are, in this order, <rows>.",
+     "meaning": "Each row is named by its variable of the subject-level dataset: AGE, AGEGR1, SEX, RACEGR1, ETHNIC, HEIGHTBL, WEIGHTBL or BMIBL.",
+     "give": {
+      "rows": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rd29afcd13a2d",
+   "paragraph": "A partial adverse event start date will not be completed, and it will not yield an analysis start date. This applies only to subjects who completed the study.",
+   "question": "How are partial adverse event start dates completed?",
+   "alternatives": [
+    {
+     "id": "first_of_month_not_before_first_dose",
+     "rule": "A partial adverse event start date with a known month is completed with the first day of that month, or with the treatment start date when it falls in that month.",
+     "meaning": "A date with an unknown month is not completed."
+    },
+    {
+     "id": "first_of_month",
+     "rule": "A partial adverse event start date with a known month is completed with the first day of that month.",
+     "meaning": "A date with an unknown month is not completed."
+    },
+    {
+     "id": "not_completed",
+     "rule": "A partial adverse event start date is not completed and gives no analysis start date."
+    }
+   ]
+  },
+  {
+   "item": "rd460ccb5b2a5",
+   "paragraph": "The demographics table will list its rows in this order: AGE, AGEGR1, SEX, RACEGR1, ETHNIC, HEIGHTBL, WEIGHTBL, BMIBL. This applies only to subjects who completed the study.",
+   "question": "Which characteristics does the demographics table show, in which order?",
+   "alternatives": [
+    {
+     "id": "stated_list",
+     "rule": "The rows of the demographics table are, in this order, <rows>.",
+     "meaning": "Each row is named by its variable of the subject-level dataset: AGE, AGEGR1, SEX, RACEGR1, ETHNIC, HEIGHTBL, WEIGHTBL or BMIBL.",
+     "give": {
+      "rows": "each item, in order"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rd71cf4242015",
+   "paragraph": "The continuous rows of the demographics table will present n, mean, standard deviation, median, first and third quartile, minimum and maximum. This applies only to subjects who completed the study.",
+   "question": "Which statistics do the continuous rows show?",
+   "alternatives": [
+    {
+     "id": "n_mean_sd_median_min_max",
+     "rule": "Continuous rows of the demographics table show n, mean, standard deviation, median, minimum and maximum."
+    },
+    {
+     "id": "with_quartiles",
+     "rule": "Continuous rows of the demographics table show n, mean, standard deviation, median, first and third quartile, minimum and maximum."
+    }
+   ]
+  },
+  {
+   "item": "rd79aaff13286",
+   "paragraph": "Actual treatment is the actual arm of the subject (DM.ACTARM).",
+   "question": "Where does actual treatment come from?",
+   "alternatives": [
+    {
+     "id": "dm_actarm",
+     "rule": "Actual treatment is the actual arm of the subject (DM.ACTARM)."
+    },
+    {
+     "id": "first_ex_treatment",
+     "rule": "Actual treatment is the treatment named on the first exposure record of the subject (EX.EXTRT).",
+     "meaning": "The first exposure record is the one with the earliest start date; the lowest EXSEQ breaks a tie."
+    },
+    {
+     "id": "same_as_planned",
+     "rule": "Actual treatment is the same as planned treatment."
+    }
+   ]
+  },
+  {
+   "item": "rdf721a9020d1",
+   "paragraph": "Baseline body mass index is derived from baseline weight and height, at full precision.",
+   "question": "How is baseline body mass index obtained?",
+   "alternatives": [
+    {
+     "id": "derived",
+     "rule": "Baseline body mass index is derived from baseline weight and height, at full precision.",
+     "meaning": "Weight in kg divided by the square of height in m, with height collected in cm and divided by 100; weight in kg and height in cm are assumed. The value is kept at full precision: a table rounds it once, at display (PLAN.md section 7.2)."
+    },
+    {
+     "id": "as_collected",
+     "rule": "Baseline body mass index is the collected body mass index, selected by the rule for baseline weight and height.",
+     "meaning": "The collected value is the vital sign with VSTESTCD equal to BMI."
+    },
+    {
+     "id": "derived_rounded",
+     "rule": "Baseline body mass index is derived from baseline weight and height and stored rounded half away from zero; its number of decimals is <decimals>.",
+     "meaning": "Derived as for the alternative derived, then rounded once, when it is stored in ADSL, to that number of decimals; a value exactly halfway is rounded away from zero. Where the value is stored at full precision, the alternative is derived.",
+     "give": {
+      "decimals": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "re131b47908ce",
+   "paragraph": "As set out here, partial adverse event start date: not completed; gives no analysis start date.",
+   "question": "How are partial adverse event start dates completed?",
+   "alternatives": [
+    {
+     "id": "first_of_month_not_before_first_dose",
+     "rule": "A partial adverse event start date with a known month is completed with the first day of that month, or with the treatment start date when it falls in that month.",
+     "meaning": "A date with an unknown month is not completed."
+    },
+    {
+     "id": "first_of_month",
+     "rule": "A partial adverse event start date with a known month is completed with the first day of that month.",
+     "meaning": "A date with an unknown month is not completed."
+    },
+    {
+     "id": "not_completed",
+     "rule": "A partial adverse event start date is not completed and gives no analysis start date."
+    }
+   ]
+  },
+  {
+   "item": "re2414b55aa1b",
+   "paragraph": "A partial adverse event start date will not be completed, and it will not yield an analysis start date.",
+   "question": "How are partial adverse event start dates completed?",
+   "alternatives": [
+    {
+     "id": "first_of_month_not_before_first_dose",
+     "rule": "A partial adverse event start date with a known month is completed with the first day of that month, or with the treatment start date when it falls in that month.",
+     "meaning": "A date with an unknown month is not completed."
+    },
+    {
+     "id": "first_of_month",
+     "rule": "A partial adverse event start date with a known month is completed with the first day of that month.",
+     "meaning": "A date with an unknown month is not completed."
+    },
+    {
+     "id": "not_completed",
+     "rule": "A partial adverse event start date is not completed and gives no analysis start date."
+    }
+   ]
+  },
+  {
+   "item": "re5e036ecedf6",
+   "paragraph": "An adverse event that has no analysis start date will not be treatment-emergent. This applies only to subjects who completed the study.",
+   "question": "Is an adverse event without an analysis start date treatment-emergent?",
+   "alternatives": [
+    {
+     "id": "emergent",
+     "rule": "An adverse event without an analysis start date is treatment-emergent.",
+     "meaning": "The more conservative assumption: the event may have started on or after the treatment start date. The fixed rules of ae.teae.start come first: an event of a subject without a treatment start date, or one that ends before it, is not treatment-emergent."
+    },
+    {
+     "id": "not_emergent",
+     "rule": "An adverse event without an analysis start date is not treatment-emergent.",
+     "meaning": "Only an event with an analysis start date can be treatment-emergent, whatever its end date."
+    }
+   ]
+  },
+  {
+   "item": "rea093f3561ce",
+   "paragraph": "The following study day windows determine the analysis visit of each post-baseline record: \"Week 2\" with target day 15 from day 8 to day 21.",
+   "question": "How are records assigned to analysis visits?",
+   "alternatives": [
+    {
+     "id": "protocol_windows",
+     "rule": "Post-baseline records are assigned to analysis visits by these study day windows: <windows>.",
+     "meaning": "Both limits belong to the window, the target day lies in it, and the windows are listed in ascending order without overlap. A record on a study day outside every window has no analysis visit.",
+     "give": {
+      "windows": "for each row in order: visit, target, low, high"
+     }
+    },
+    {
+     "id": "midpoint_windows",
+     "rule": "Post-baseline records are assigned to the analysis visit with the nearest target day, the earlier visit on a tie: <visits>.",
+     "meaning": "The first window starts on study day 2 and the last one has no upper limit.",
+     "give": {
+      "visits": "for each row in order: visit, target"
+     }
+    },
+    {
+     "id": "nominal_visit",
+     "rule": "Post-baseline records keep their collected visit as the analysis visit.",
+     "meaning": "The target day of the visit is its planned study day (VISITDY). A record of an unscheduled visit has no analysis visit."
+    }
+   ]
+  },
+  {
+   "item": "rf122ad71c7b6",
+   "paragraph": "The vital signs table by visit shows the observed value and the change from baseline in separate blocks.",
+   "question": "How are the observed value and the change from baseline arranged?",
+   "alternatives": [
+    {
+     "id": "side_by_side",
+     "rule": "The vital signs table by visit shows the observed value and the change from baseline side by side."
+    },
+    {
+     "id": "stacked",
+     "rule": "The vital signs table by visit shows the observed value and the change from baseline in separate blocks."
+    }
+   ]
+  },
+  {
+   "item": "rf175855b62d8",
+   "paragraph": "As set out here, adverse event table by system organ class and preferred term: counts of subjects and of events.",
+   "question": "Does the table count subjects, events or both?",
+   "alternatives": [
+    {
+     "id": "subjects",
+     "rule": "The adverse event table by system organ class and preferred term counts subjects."
+    },
+    {
+     "id": "subjects_and_events",
+     "rule": "The adverse event table by system organ class and preferred term counts subjects and events.",
+     "meaning": "The number of events follows the subjects and their percentage in each cell."
+    }
+   ]
+  },
+  {
+   "item": "rf1f02926437b",
+   "paragraph": "Planned treatment is decoded from the planned arm code (DM.ARMCD) as follows: \"PBO\" means \"Placebo\"; \"LOW\" means \"Low Dose\"; \"HIGH\" means \"High Dose\".",
+   "question": "Where does planned treatment come from?",
+   "alternatives": [
+    {
+     "id": "dm_arm",
+     "rule": "Planned treatment is the planned arm of the subject (DM.ARM)."
+    },
+    {
+     "id": "dm_armcd_map",
+     "rule": "Planned treatment is decoded from the planned arm code (DM.ARMCD) as follows: <map>.",
+     "meaning": "A code that the list does not name gives no planned treatment.",
+     "give": {
+      "map": "for each row in order: code, label"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rfe34d3c0e19e",
+   "paragraph": "When one analysis visit holds several records, the record nearest the target day is the one analyzed; on a tie, the later record is used.",
+   "question": "Which record is analyzed when several fall in one analysis visit?",
+   "alternatives": [
+    {
+     "id": "closest_then_earlier",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the earlier one on a tie."
+    },
+    {
+     "id": "closest_then_later",
+     "rule": "Of several records in one analysis visit, the one closest to the target day is analyzed, and the later one on a tie."
+    },
+    {
+     "id": "last_record",
+     "rule": "Of several records in one analysis visit, the last one is analyzed."
+    }
+   ]
+  },
+  {
+   "item": "rffb93774c834",
+   "paragraph": "An adverse event whose start falls on or after the treatment start date is treatment-emergent.",
+   "question": "When does treatment emergence begin?",
+   "alternatives": [
+    {
+     "id": "on_or_after_first_dose_date",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the treatment start date.",
+     "meaning": "Dates are compared; times are ignored."
+    },
+    {
+     "id": "at_or_after_first_dose_time",
+     "rule": "An adverse event is treatment-emergent when it starts at or after the date and time of the first dose.",
+     "meaning": "A start or a first dose collected without a time counts from 00:00 of its day."
+    },
+    {
+     "id": "by_time_when_collected",
+     "rule": "An adverse event is treatment-emergent when it starts on or after the first dose, comparing date and time where both were collected and dates otherwise.",
+     "meaning": "On the first dose date, an event is not treatment-emergent only when both its start time and the time of the first dose were collected and it starts before the dose; an event on that date without a collected time is treatment-emergent."
+    }
+   ]
+  },
+  {
+   "item": "rffc15e989d32",
+   "paragraph": "When the month of a partial adverse event start date is known, the date is completed by the first day of that month.",
+   "question": "How are partial adverse event start dates completed?",
+   "alternatives": [
+    {
+     "id": "first_of_month_not_before_first_dose",
+     "rule": "A partial adverse event start date with a known month is completed with the first day of that month, or with the treatment start date when it falls in that month.",
+     "meaning": "A date with an unknown month is not completed."
+    },
+    {
+     "id": "first_of_month",
+     "rule": "A partial adverse event start date with a known month is completed with the first day of that month.",
+     "meaning": "A date with an unknown month is not completed."
+    },
+    {
+     "id": "not_completed",
+     "rule": "A partial adverse event start date is not completed and gives no analysis start date."
+    }
+   ]
+  }
+ ],
+ "filler": [],
+ "filler_questions": [],
+ "answer": {
+  "items": [
+   {
+    "item": "<id>",
+    "pick": "<alternative id, or (none)>",
+    "values": {
+     "<slot>": [
+      "<text>"
+     ]
+    },
+    "exact": true
+   }
+  ],
+  "filler": [
+   {
+    "item": "<id>",
+    "states": []
+   }
+  ]
+ }
+}
