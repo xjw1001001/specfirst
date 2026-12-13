@@ -444,6 +444,17 @@ def test_catalog4b_gate_adds_the_review_list():
     assert commands["review list"] == "specfirst status --review"
 
 
+def test_catalog4c_gate_adds_the_stated_design():
+    """ADR-030, decision 5: the gate of catalog-4c is that of catalog-4b with the check
+    "stated design" on the pilot, before the cache is checked again."""
+    names = [check.name for check in gates.GATES["catalog-4c"]]
+    before = [check.name for check in gates.GATES["catalog-4b"]]
+    assert [name for name in names if name != "stated design"] == before
+    assert names.index("stated design") == names.index("review list") + 1
+    commands = {check.name: check.shows for check in gates.GATES["catalog-4c"]}
+    assert commands["stated design"] == "specfirst.kitdesign.run: cdiscpilot01"
+
+
 def test_std2a_gate_has_the_checks_of_adr_025():
     """PLAN.md section 13.4 and ADR-025: the check by result on the pilot, the records against
     the build, and the planted defects of the check."""

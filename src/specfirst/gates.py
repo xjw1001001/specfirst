@@ -329,7 +329,7 @@ def _catalog3() -> tuple[Check, ...]:
     )
 
 
-def _catalog4(review: bool = False) -> tuple[Check, ...]:
+def _catalog4(review: bool = False, design: bool = False) -> tuple[Check, ...]:
     """The checks of the gate catalog-4a (ADR-029, ADR-030): those of the standard on the
     draft pair of version 4 and the migration from version 3. The unit tests hold the new
     fields to planted defects: the review of a record, a provisional default, a known
@@ -337,7 +337,8 @@ def _catalog4(review: bool = False) -> tuple[Check, ...]:
     together. The slice stays on version 3 until version 4 is frozen (part catalog-4d), so
     the check "layout v0" of std-2c1 is not one of these. With `review` (catalog-4b), the
     check "review list" of ADR-030, decision 3: every point the data name is a heading of
-    docs/state/sme-review.md that names the same decision."""
+    docs/state/sme-review.md that names the same decision. With `design` (catalog-4c),
+    the check "stated design" of ADR-030, decision 5 on the pilot (`kitdesign.run`)."""
     pair = "--catalog catalog@4 --house open-default@4"
     fourth = std1.FOURTH
     return (
@@ -367,9 +368,17 @@ def _catalog4(review: bool = False) -> tuple[Check, ...]:
         Check("templates", "specfirst.compile.gate.templates_check: catalog@4, open-default@4",
               lambda ctx: std1.templates_check(ctx.root, ctx.out, fourth)),
         *((Check("review list", "specfirst status --review", _review_list),) if review else ()),
+        *((Check("stated design", f"specfirst.kitdesign.run: {PILOT}", _stated_design),)
+          if design else ()),
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     )
+
+
+def _stated_design(ctx: Context) -> bool:
+    from specfirst import kitdesign
+
+    return kitdesign.run(ctx.root, PILOT, ctx.out)
 
 
 def _review_list(ctx: Context) -> bool:
@@ -1795,6 +1804,11 @@ GATES: dict[str, tuple[Check, ...]] = {
     # list held to docs/state/sme-review.md. The refusal, the stamp, the two scores and the
     # review lines of a log are held to planted defects by the unit tests.
     "catalog-4b": _catalog4(review=True),
+    # catalog-4c (ADR-030, decisions 4 to 6; issues #34 and #42): the scoring of asks, the
+    # stage-T paragraph on population flags, the stated design of a kit; the checks of
+    # catalog-4b and the pilot's design record held to its SAP and its data. The asks, the
+    # paragraph and the record are held to planted defects by the unit tests.
+    "catalog-4c": _catalog4(review=True, design=True),
     # PLAN.md section 13.4: the round trip is exact for every alternative;
     # compiled fragments pass yamaa check and the ARS schema; every entry has
     # at least one public source.

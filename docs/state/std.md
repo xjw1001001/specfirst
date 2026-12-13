@@ -506,11 +506,44 @@ base session's word: no move of main by documents alone now).
   reads since the merge of main `cf80a27`); a score at stage T through
   `scorer.run` with reviewed gold, holding the cell IDs of gold's grids at
   stages C and T equal (review, second pass, G13).
-- Next: catalog-4c (core-reader sections 4 and 5 with #38's
-  reading rule of the data cut, the scoring of asks, the stated design in
-  kit.yaml), the owner's freeze, catalog-4d (the slice on version 4; the
-  pilot's kit.yaml states design.crossover and
-  design.ascending_dose_cohorts, both false, cited).
+- catalog-4c (ADR-030, decisions 4 to 6; in progress): the scoring of
+  asks (gold `asked` that cites a document of the study is a wording with
+  more than one known reading; a value given for it without the ask is a
+  value error, counted apart as "guessed an ambiguous reading",
+  `score.reading`, `score.report`), the oracle's text of no answer, the
+  stage-T paragraph on population flags by meaning (`harness.task`), the
+  stated design of a kit (`specfirst.kitdesign`: the record `design` of
+  kit.yaml, read into `kit.Kit.design`; its check of the data, which warns
+  and changes nothing; `separate.pilot_arms` from the record), PLAN.md 8
+  and 9.1, the gate catalog-4c (catalog-4b's checks and "stated design").
+  The pilot's record waits for refcheck (#39) on main, which changes the
+  pilot's kit.yaml. Report: docs/reports/catalog-4c.md. On track/catalog4:
+  `15f6761`, `d083d6c`.
+- For catalog-4d, from catalog-4c:
+  - the reader's rules (core-reader sections 4 and 5; TASK.md's sentence
+    on when to ask, `harness.task`, to the same three cases), with read-2a's
+    kept dry run made again once: it binds both files by bytes
+    (`binding.task_problems`), so an edit before the remake fails the check
+    "arm R" (the base session's answer of 2026-12-12). The skill text and
+    its five planted tests are written and wait outside the checkout (the
+    catalog4 session's scratchpad, hold4d/). Then report the `core` hash as
+    "not current" (ADR-031) and tell read-3 (#40), whose canary scan reads
+    core-reader text through the skills, to check its canary count at its
+    next merge;
+  - the generator writes a generated kit's record `design` from its design
+    file (generated kits carry none before), and the kits of every gate
+    seed and the kept dry run are made again once, with the move to
+    version 4;
+  - `gen.documents`' tier check refuses an asked decision that cites a
+    document: the tier `ask` plants the ambiguous sentence, whose gold
+    `asked` cites it, and the oracle answers it;
+  - the pilot's kit.yaml states design.crossover and
+    design.ascending_dose_cohorts, both false, cited;
+  - #38, item 4 (a repeat at another data cut): no rule for the reader in
+    catalog-4c or 4d; BACKLOG `i38.cut-repeat-rule` waits for the table
+    variants (the base session's answer of 2026-12-12, option A).
+- Next: the rest of catalog-4c, the owner's freeze, catalog-4d (the slice
+  on version 4).
 - The provisional defaults and the provisional rule of open-default@4
   name their points of docs/state/sme-review.md (`SME-64` for
   pop.adsl.subjects; `SME-74` for pop.safety.rule, tfl.ae.summary.rows and

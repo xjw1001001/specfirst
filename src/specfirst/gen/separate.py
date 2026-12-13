@@ -436,6 +436,12 @@ def pilot_data(root: Path) -> Data:
     return Data(f"{PILOT}/sdtm", sdtm=tables)
 
 
+def pilot_design(root: Path) -> kitdesign.Design | None:
+    """The stated design of the pilot (`design` of kits/cdiscpilot01/kit.yaml, ADR-030,
+    decision 5), whose planned arms `pilot_arms` takes; None when the kit states none."""
+    return kits.load_kit(root, PILOT).design
+
+
 def pilot_arms(data: Data, design: kitdesign.Design | None = None) -> Arms:
     """The arms of the pilot. From its stated design (`design.arms` of kit.yaml, ADR-030,
     decision 5) when one is given: the planned arms in the protocol's order, each with its
@@ -504,7 +510,7 @@ def pilot_matrix(root: Path, vector: str = "house", span: int = SPAN,
     # The features of the design, as the kit of this root states them (issue #38).
     records = house_vector(machine.catalog, machine.house, PILOT_VECTORS[vector],
                            features=scorepilot.features(root))
-    made = Mutation(machine, data, pilot_arms(data), records, span).matrix(
+    made = Mutation(machine, data, pilot_arms(data, pilot_design(root)), records, span).matrix(
         study=f"{PILOT}, vector {vector}")
     made["vector"] = vector
     return made
@@ -533,7 +539,8 @@ def own_matrix(root: Path, span: int = SPAN, machine: Machine | None = None,
     except rebuilds.RebuildError as error:
         raise SeparationError(str(error)) from error
     units = tuple(dict.fromkeys(record["unit"] for record in records))
-    made = Mutation(machine, data, pilot_arms(data), records, span, rebuilt=rebuilt).matrix(
+    made = Mutation(machine, data, pilot_arms(data, kit.design), records, span,
+                    rebuilt=rebuilt).matrix(
         units, study=f"{PILOT}, its own vector over {kit.standard[0]} and {kit.standard[1]}")
     made["vector"] = OWN
     return made

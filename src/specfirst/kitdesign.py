@@ -256,3 +256,46 @@ def lines(findings: list[Finding]) -> list[str]:
                      + (f" and {more} more" if more > 0 else ""))
         said.append(text)
     return said
+
+
+# ---- a kit's record, held to its documents and its data -------------------------------------
+
+
+def run(root, kit_id: str, out=print) -> bool:
+    """The gate check of a kit's stated design: the record is read (`specfirst.kit`
+    refuses one that is not a design record), it states its planned arms, each citation's
+    quote stands in its document as a script reads it (`machine.decisions.Quotes`: a PDF
+    by poppler's pdftotext), and the findings of `check` on the kit's SDTM are printed.
+    The findings warn and never fail the check. The kit is assembled from the fetch cache
+    at its pinned hashes (`kit.assemble`), which the cache does not change."""
+    import pyarrow.parquet as pq
+
+    from specfirst import kit as kits
+    from specfirst.machine import decisions
+
+    kit = kits.load_kit(root, kit_id)
+    design = kit.design
+    if design is None or not design.arms:
+        out(f"design {kit_id}: kit.yaml states no planned arms (design.arms)")
+        return False
+    folder = kits.assembled_dir(root, kit_id)
+    problems = kits.assemble(root, kit, folder)
+    for problem in problems:
+        out(f"design {kit_id}: assemble: {problem}")
+    if problems:
+        return False
+    quotes = decisions.Quotes({doc.id: folder / doc.file for doc in kit.documents})
+    missing = [cite for cite in design.cites if not quotes.found(cite["doc"], cite["quote"])]
+    for cite in missing:
+        out(f"design {kit_id}: the quote of {cite['doc']}#{cite['anchor']} is not in the "
+            f"document: {cite['quote']!r}")
+    sdtm = {path.stem: pq.read_table(path)
+            for path in sorted((folder / kit.sdtm).glob("*.parquet"))}
+    findings = check(design, sdtm, kit.features)
+    for line in lines(findings):
+        out(f"design {kit_id}: {line}")
+    out(f"design {kit_id}: model {design.model}, {len(design.arms)} planned arms "
+        f"({', '.join(arm.code for arm in design.arms)}), "
+        f"{len(design.cites) - len(missing)} of {len(design.cites)} citations found in "
+        f"their documents; {len(findings)} findings of the data (they warn)")
+    return not missing
