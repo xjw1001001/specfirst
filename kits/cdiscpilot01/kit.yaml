@@ -52,6 +52,7 @@ build:
   decisions:
     - gold/decisions/efficacy.jsonl
     - gold/decisions/safety.jsonl
+    - gold/decisions/csr-real-4a.jsonl
   # Our own file, in this folder: how Pilot 7's specifications take what the
   # compiled fragment of a catalog record computes (the check by result, std-2a,
   # ADR-025: `specfirst check cdiscpilot01 --by-result`).
@@ -233,6 +234,47 @@ results:
         reference: {csr: gold/reference/csr/CSR.pdf, page: 61, table: "14-3.13",
                     produced_by: {engine: SAS, release: not stated}}
         family: custom:efficacy-categorical
+  # real-4a (ADR-044): the ADSL tables of the CSR, populations (14-1.01), end of study
+  # (14-1.02), subjects by site (14-1.03) and demographics (14-2.01). Our own event,
+  # written from the SAP (sections 6, 9.1, 9.2, templates 1 to 4) and the analysis
+  # results metadata of the Define-XML; it embeds no result. Each reference is read by
+  # the wide reader (format 2) with its reading (ADR-044, decision 3, and its amendment
+  # (2)). The families of the populations, the end of study and the subjects by site are
+  # not in the catalog yet (custom); the demographics are those of the intent-to-treat
+  # population, beside CDISC's example on the safety population. Per recommendation,
+  # pending SME review.
+  - id: csr-real-4a
+    ars: gold/events/csr-real-4a.json
+    schema: gold/spec/ars/ars_ldm.schema.json
+    subject_key: USUBJID
+    # The SAS default for quantiles, as for the demographics of CDISC's example (E4,
+    # tfl.quantile.definition); the medians of the tables are the same under either.
+    binding:
+      options:
+        summary.continuous: {quantile_definition: sas5}
+    outputs:
+      - id: Out14-1-01
+        layout: gold/layout/Out14-1-01.yaml
+        reference: {csr: gold/reference/csr/CSR.pdf, page: 43, table: "14-1.01",
+                    reading: {stub: 0}, produced_by: {engine: SAS, release: not stated}}
+        family: custom:populations
+      - id: Out14-1-02
+        layout: gold/layout/Out14-1-02.yaml
+        reference: {csr: gold/reference/csr/CSR.pdf, page: 44, table: "14-1.02",
+                    reading: {stub: 0}, produced_by: {engine: SAS, release: not stated}}
+        family: custom:disposition
+      - id: Out14-1-03
+        layout: gold/layout/Out14-1-03.yaml
+        reference: {csr: gold/reference/csr/CSR.pdf, page: 45, table: "14-1.03",
+                    reading: {words: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
+                    produced_by: {engine: SAS, release: not stated}}
+        family: custom:subjects-by-site
+      - id: Out14-2-01
+        layout: gold/layout/Out14-2-01.yaml
+        reference: {csr: gold/reference/csr/CSR.pdf, pages: [46, 48], table: "14-2.01",
+                    reading: {stub: 0}, produced_by: {engine: SAS, release: not stated}}
+        family: tfl-demographics
+        variant: {population: intent-to-treat}
 
 # The documents of the kit. `cited_as` is how Pilot 7's claims name them, and how the
 # `referenceDocuments` of an ARS file do (issue #31): CDISC's example names the SAP

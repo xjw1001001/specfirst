@@ -1,0 +1,4470 @@
+{
+  "id": "RE_CDISCPILOT01_CSR_REAL4A",
+  "name": "CDISCPILOT01: the ADSL tables of the CSR (populations, end of study, subjects by site, demographics)",
+  "description": "Written by specfirst (real-4a, ADR-044) from the SAP (sections 6, 9.1, 9.2 and templates 1 to 4), the analysis results metadata of the Define-XML of the ADaM data and the shells of the CSR. MIT license.",
+  "version": 1,
+  "mainListOfContents": {
+    "name": "ADSL tables of real-4a",
+    "contentsList": {
+      "listItems": [
+        {
+          "name": "Table 14-1.01: Summary of Populations",
+          "level": 1,
+          "order": 1,
+          "outputId": "Out14-1-01",
+          "sublist": {
+            "listItems": [
+              {
+                "name": "Number of subjects entered by planned treatment",
+                "level": 2,
+                "order": 1,
+                "analysisId": "An_ALL_N"
+              },
+              {
+                "name": "Number of subjects entered by planned treatment, all treatments",
+                "level": 2,
+                "order": 2,
+                "analysisId": "An_ALL_N_Tot"
+              },
+              {
+                "name": "Subjects of the intent-to-treat population by planned treatment",
+                "level": 2,
+                "order": 3,
+                "analysisId": "An_POP_ITT"
+              },
+              {
+                "name": "Subjects of the intent-to-treat population by planned treatment, all treatments",
+                "level": 2,
+                "order": 4,
+                "analysisId": "An_POP_ITT_Tot"
+              },
+              {
+                "name": "Subjects of the safety population by planned treatment",
+                "level": 2,
+                "order": 5,
+                "analysisId": "An_POP_SAF"
+              },
+              {
+                "name": "Subjects of the safety population by planned treatment, all treatments",
+                "level": 2,
+                "order": 6,
+                "analysisId": "An_POP_SAF_Tot"
+              },
+              {
+                "name": "Subjects of the efficacy population by planned treatment",
+                "level": 2,
+                "order": 7,
+                "analysisId": "An_POP_EFF"
+              },
+              {
+                "name": "Subjects of the efficacy population by planned treatment, all treatments",
+                "level": 2,
+                "order": 8,
+                "analysisId": "An_POP_EFF_Tot"
+              },
+              {
+                "name": "Subjects of the subjects who completed Week 24 by planned treatment",
+                "level": 2,
+                "order": 9,
+                "analysisId": "An_POP_COM24"
+              },
+              {
+                "name": "Subjects of the subjects who completed Week 24 by planned treatment, all treatments",
+                "level": 2,
+                "order": 10,
+                "analysisId": "An_POP_COM24_Tot"
+              },
+              {
+                "name": "Subjects of the subjects who completed the study by planned treatment",
+                "level": 2,
+                "order": 11,
+                "analysisId": "An_POP_COMSTD"
+              },
+              {
+                "name": "Subjects of the subjects who completed the study by planned treatment, all treatments",
+                "level": 2,
+                "order": 12,
+                "analysisId": "An_POP_COMSTD_Tot"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Table 14-1.02: Summary of End of Study Data",
+          "level": 1,
+          "order": 2,
+          "outputId": "Out14-1-02",
+          "sublist": {
+            "listItems": [
+              {
+                "name": "Number of subjects in the intent-to-treat population by planned treatment",
+                "level": 2,
+                "order": 1,
+                "analysisId": "An_ITT_N"
+              },
+              {
+                "name": "Number of subjects in the intent-to-treat population by planned treatment, all treatments",
+                "level": 2,
+                "order": 2,
+                "analysisId": "An_ITT_N_Tot"
+              },
+              {
+                "name": "Subjects by completion status at Week 24",
+                "level": 2,
+                "order": 3,
+                "analysisId": "An_COMPL"
+              },
+              {
+                "name": "Subjects by completion status at Week 24, all treatments",
+                "level": 2,
+                "order": 4,
+                "analysisId": "An_COMPL_Tot"
+              },
+              {
+                "name": "Completion status at Week 24: Fisher exact test of the treatments",
+                "level": 2,
+                "order": 5,
+                "analysisId": "An_COMPL_Fisher"
+              },
+              {
+                "name": "Subjects who did not complete Week 24 by reason for early termination",
+                "level": 2,
+                "order": 6,
+                "analysisId": "An_REASON"
+              },
+              {
+                "name": "Subjects who did not complete Week 24 by reason for early termination, all treatments",
+                "level": 2,
+                "order": 7,
+                "analysisId": "An_REASON_Tot"
+              },
+              {
+                "name": "Early termination for an adverse event against all other subjects: Fisher exact test of the treatments",
+                "level": 2,
+                "order": 8,
+                "analysisId": "An_AE_Fisher"
+              },
+              {
+                "name": "Early termination for lack of efficacy against all other subjects: Fisher exact test of the treatments",
+                "level": 2,
+                "order": 9,
+                "analysisId": "An_LOE_Fisher"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Table 14-1.03: Summary of Number of Subjects By Site",
+          "level": 1,
+          "order": 3,
+          "outputId": "Out14-1-03",
+          "sublist": {
+            "listItems": [
+              {
+                "name": "Number of subjects entered by planned treatment",
+                "level": 2,
+                "order": 1,
+                "analysisId": "An_ALL_N"
+              },
+              {
+                "name": "Subjects of the intent-to-treat population by planned treatment and site",
+                "level": 2,
+                "order": 2,
+                "analysisId": "An_SITE_ITT"
+              },
+              {
+                "name": "Subjects of the intent-to-treat population by planned treatment and site, all treatments",
+                "level": 2,
+                "order": 3,
+                "analysisId": "An_SITE_ITT_Tot"
+              },
+              {
+                "name": "Subjects of the intent-to-treat population by planned treatment, all sites",
+                "level": 2,
+                "order": 4,
+                "analysisId": "An_SITE_ITT_Sum"
+              },
+              {
+                "name": "Subjects of the intent-to-treat population by planned treatment, all sites, all treatments",
+                "level": 2,
+                "order": 5,
+                "analysisId": "An_SITE_ITT_Sum_Tot"
+              },
+              {
+                "name": "Subjects of the efficacy population by planned treatment and site",
+                "level": 2,
+                "order": 6,
+                "analysisId": "An_SITE_EFF"
+              },
+              {
+                "name": "Subjects of the efficacy population by planned treatment and site, all treatments",
+                "level": 2,
+                "order": 7,
+                "analysisId": "An_SITE_EFF_Tot"
+              },
+              {
+                "name": "Subjects of the efficacy population by planned treatment, all sites",
+                "level": 2,
+                "order": 8,
+                "analysisId": "An_SITE_EFF_Sum"
+              },
+              {
+                "name": "Subjects of the efficacy population by planned treatment, all sites, all treatments",
+                "level": 2,
+                "order": 9,
+                "analysisId": "An_SITE_EFF_Sum_Tot"
+              },
+              {
+                "name": "Subjects of the subjects who completed Week 24 by planned treatment and site",
+                "level": 2,
+                "order": 10,
+                "analysisId": "An_SITE_COM"
+              },
+              {
+                "name": "Subjects of the subjects who completed Week 24 by planned treatment and site, all treatments",
+                "level": 2,
+                "order": 11,
+                "analysisId": "An_SITE_COM_Tot"
+              },
+              {
+                "name": "Subjects of the subjects who completed Week 24 by planned treatment, all sites",
+                "level": 2,
+                "order": 12,
+                "analysisId": "An_SITE_COM_Sum"
+              },
+              {
+                "name": "Subjects of the subjects who completed Week 24 by planned treatment, all sites, all treatments",
+                "level": 2,
+                "order": 13,
+                "analysisId": "An_SITE_COM_Sum_Tot"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Table 14-2.01: Summary of Demographic and Baseline Characteristics",
+          "level": 1,
+          "order": 4,
+          "outputId": "Out14-2-01",
+          "sublist": {
+            "listItems": [
+              {
+                "name": "Number of subjects in the intent-to-treat population by planned treatment",
+                "level": 2,
+                "order": 1,
+                "analysisId": "An_ITT_N"
+              },
+              {
+                "name": "Age (y): summary by planned treatment",
+                "level": 2,
+                "order": 2,
+                "analysisId": "An_AGE"
+              },
+              {
+                "name": "Age (y): summary by planned treatment, all treatments",
+                "level": 2,
+                "order": 3,
+                "analysisId": "An_AGE_Tot"
+              },
+              {
+                "name": "Age (y): one-way analysis of variance of the treatments",
+                "level": 2,
+                "order": 4,
+                "analysisId": "An_AGE_Anova"
+              },
+              {
+                "name": "Age group: subjects by category and planned treatment",
+                "level": 2,
+                "order": 5,
+                "analysisId": "An_AGEGR1"
+              },
+              {
+                "name": "Age group: subjects by category and planned treatment, all treatments",
+                "level": 2,
+                "order": 6,
+                "analysisId": "An_AGEGR1_Tot"
+              },
+              {
+                "name": "Age group: Pearson chi-square test of the treatments",
+                "level": 2,
+                "order": 7,
+                "analysisId": "An_AGEGR1_ChiSq"
+              },
+              {
+                "name": "Sex: subjects with a value by planned treatment",
+                "level": 2,
+                "order": 8,
+                "analysisId": "An_SEX_N"
+              },
+              {
+                "name": "Sex: subjects with a value by planned treatment, all treatments",
+                "level": 2,
+                "order": 9,
+                "analysisId": "An_SEX_N_Tot"
+              },
+              {
+                "name": "Sex: subjects by category and planned treatment",
+                "level": 2,
+                "order": 10,
+                "analysisId": "An_SEX"
+              },
+              {
+                "name": "Sex: subjects by category and planned treatment, all treatments",
+                "level": 2,
+                "order": 11,
+                "analysisId": "An_SEX_Tot"
+              },
+              {
+                "name": "Sex: Pearson chi-square test of the treatments",
+                "level": 2,
+                "order": 12,
+                "analysisId": "An_SEX_ChiSq"
+              },
+              {
+                "name": "Race (origin): subjects with a value by planned treatment",
+                "level": 2,
+                "order": 13,
+                "analysisId": "An_ORIGIN_N"
+              },
+              {
+                "name": "Race (origin): subjects with a value by planned treatment, all treatments",
+                "level": 2,
+                "order": 14,
+                "analysisId": "An_ORIGIN_N_Tot"
+              },
+              {
+                "name": "Race (origin): subjects by category and planned treatment",
+                "level": 2,
+                "order": 15,
+                "analysisId": "An_ORIGIN"
+              },
+              {
+                "name": "Race (origin): subjects by category and planned treatment, all treatments",
+                "level": 2,
+                "order": 16,
+                "analysisId": "An_ORIGIN_Tot"
+              },
+              {
+                "name": "Race (origin): Pearson chi-square test of the treatments",
+                "level": 2,
+                "order": 17,
+                "analysisId": "An_ORIGIN_ChiSq"
+              },
+              {
+                "name": "MMSE: summary by planned treatment",
+                "level": 2,
+                "order": 18,
+                "analysisId": "An_MMSE"
+              },
+              {
+                "name": "MMSE: summary by planned treatment, all treatments",
+                "level": 2,
+                "order": 19,
+                "analysisId": "An_MMSE_Tot"
+              },
+              {
+                "name": "MMSE: one-way analysis of variance of the treatments",
+                "level": 2,
+                "order": 20,
+                "analysisId": "An_MMSE_Anova"
+              },
+              {
+                "name": "Duration of disease (months): summary by planned treatment",
+                "level": 2,
+                "order": 21,
+                "analysisId": "An_DURDIS"
+              },
+              {
+                "name": "Duration of disease (months): summary by planned treatment, all treatments",
+                "level": 2,
+                "order": 22,
+                "analysisId": "An_DURDIS_Tot"
+              },
+              {
+                "name": "Duration of disease (months): one-way analysis of variance of the treatments",
+                "level": 2,
+                "order": 23,
+                "analysisId": "An_DURDIS_Anova"
+              },
+              {
+                "name": "Duration of disease group: subjects by category and planned treatment",
+                "level": 2,
+                "order": 24,
+                "analysisId": "An_DURDSGR1"
+              },
+              {
+                "name": "Duration of disease group: subjects by category and planned treatment, all treatments",
+                "level": 2,
+                "order": 25,
+                "analysisId": "An_DURDSGR1_Tot"
+              },
+              {
+                "name": "Duration of disease group: Pearson chi-square test of the treatments",
+                "level": 2,
+                "order": 26,
+                "analysisId": "An_DURDSGR1_ChiSq"
+              },
+              {
+                "name": "Years of education: summary by planned treatment",
+                "level": 2,
+                "order": 27,
+                "analysisId": "An_EDUC"
+              },
+              {
+                "name": "Years of education: summary by planned treatment, all treatments",
+                "level": 2,
+                "order": 28,
+                "analysisId": "An_EDUC_Tot"
+              },
+              {
+                "name": "Years of education: one-way analysis of variance of the treatments",
+                "level": 2,
+                "order": 29,
+                "analysisId": "An_EDUC_Anova"
+              },
+              {
+                "name": "Baseline weight (kg): summary by planned treatment",
+                "level": 2,
+                "order": 30,
+                "analysisId": "An_WEIGHT"
+              },
+              {
+                "name": "Baseline weight (kg): summary by planned treatment, all treatments",
+                "level": 2,
+                "order": 31,
+                "analysisId": "An_WEIGHT_Tot"
+              },
+              {
+                "name": "Baseline weight (kg): one-way analysis of variance of the treatments",
+                "level": 2,
+                "order": 32,
+                "analysisId": "An_WEIGHT_Anova"
+              },
+              {
+                "name": "Baseline height (cm): summary by planned treatment",
+                "level": 2,
+                "order": 33,
+                "analysisId": "An_HEIGHT"
+              },
+              {
+                "name": "Baseline height (cm): summary by planned treatment, all treatments",
+                "level": 2,
+                "order": 34,
+                "analysisId": "An_HEIGHT_Tot"
+              },
+              {
+                "name": "Baseline height (cm): one-way analysis of variance of the treatments",
+                "level": 2,
+                "order": 35,
+                "analysisId": "An_HEIGHT_Anova"
+              },
+              {
+                "name": "Baseline BMI: summary by planned treatment",
+                "level": 2,
+                "order": 36,
+                "analysisId": "An_BMI"
+              },
+              {
+                "name": "Baseline BMI: summary by planned treatment, all treatments",
+                "level": 2,
+                "order": 37,
+                "analysisId": "An_BMI_Tot"
+              },
+              {
+                "name": "Baseline BMI: one-way analysis of variance of the treatments",
+                "level": 2,
+                "order": 38,
+                "analysisId": "An_BMI_Anova"
+              },
+              {
+                "name": "Baseline BMI group: subjects by category and planned treatment",
+                "level": 2,
+                "order": 39,
+                "analysisId": "An_BMIGR1"
+              },
+              {
+                "name": "Baseline BMI group: subjects by category and planned treatment, all treatments",
+                "level": 2,
+                "order": 40,
+                "analysisId": "An_BMIGR1_Tot"
+              },
+              {
+                "name": "Baseline BMI group: Pearson chi-square test of the treatments",
+                "level": 2,
+                "order": 41,
+                "analysisId": "An_BMIGR1_ChiSq"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "analysisSets": [
+    {
+      "id": "AnalysisSet_ALL",
+      "name": "All Subjects",
+      "level": 1,
+      "order": 1,
+      "condition": {
+        "dataset": "ADSL",
+        "variable": "USUBJID",
+        "comparator": "NE",
+        "value": [
+          ""
+        ]
+      }
+    },
+    {
+      "id": "AnalysisSet_ITT",
+      "name": "Intent-to-Treat",
+      "level": 1,
+      "order": 2,
+      "condition": {
+        "dataset": "ADSL",
+        "variable": "ITTFL",
+        "comparator": "EQ",
+        "value": [
+          "Y"
+        ]
+      }
+    }
+  ],
+  "dataSubsets": [
+    {
+      "id": "DS_ITT",
+      "name": "Subjects of the intent-to-treat population (ITTFL = Y)",
+      "level": 1,
+      "order": 1,
+      "condition": {
+        "dataset": "ADSL",
+        "variable": "ITTFL",
+        "comparator": "EQ",
+        "value": [
+          "Y"
+        ]
+      }
+    },
+    {
+      "id": "DS_SAF",
+      "name": "Subjects of the safety population (SAFFL = Y)",
+      "level": 1,
+      "order": 2,
+      "condition": {
+        "dataset": "ADSL",
+        "variable": "SAFFL",
+        "comparator": "EQ",
+        "value": [
+          "Y"
+        ]
+      }
+    },
+    {
+      "id": "DS_EFF",
+      "name": "Subjects of the efficacy population (EFFFL = Y)",
+      "level": 1,
+      "order": 3,
+      "condition": {
+        "dataset": "ADSL",
+        "variable": "EFFFL",
+        "comparator": "EQ",
+        "value": [
+          "Y"
+        ]
+      }
+    },
+    {
+      "id": "DS_COM24",
+      "name": "Subjects who completed Week 24 (COMP24FL = Y)",
+      "level": 1,
+      "order": 4,
+      "condition": {
+        "dataset": "ADSL",
+        "variable": "COMP24FL",
+        "comparator": "EQ",
+        "value": [
+          "Y"
+        ]
+      }
+    },
+    {
+      "id": "DS_COMSTD",
+      "name": "Subjects who did not discontinue the study (DISCONFL not Y)",
+      "level": 1,
+      "order": 5,
+      "condition": {
+        "dataset": "ADSL",
+        "variable": "DISCONFL",
+        "comparator": "NE",
+        "value": [
+          "Y"
+        ]
+      }
+    },
+    {
+      "id": "DS_ET24",
+      "name": "Subjects who discontinued before Week 24 (COMP24FL not Y and VISNUMEN below 12)",
+      "level": 1,
+      "order": 6,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADSL",
+              "variable": "COMP24FL",
+              "comparator": "NE",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADSL",
+              "variable": "VISNUMEN",
+              "comparator": "LT",
+              "value": [
+                "12"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_SEX",
+      "name": "Subjects with a sex (SEX not missing)",
+      "level": 1,
+      "order": 7,
+      "condition": {
+        "dataset": "ADSL",
+        "variable": "SEX",
+        "comparator": "NE",
+        "value": [
+          ""
+        ]
+      }
+    },
+    {
+      "id": "DS_RACE",
+      "name": "Subjects with a race (RACE not missing)",
+      "level": 1,
+      "order": 8,
+      "condition": {
+        "dataset": "ADSL",
+        "variable": "RACE",
+        "comparator": "NE",
+        "value": [
+          ""
+        ]
+      }
+    }
+  ],
+  "analysisGroupings": [
+    {
+      "id": "AnlsGrouping_TRT01P",
+      "name": "Planned treatment",
+      "groupingDataset": "ADSL",
+      "groupingVariable": "TRT01PN",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Grp_Pbo",
+          "name": "Placebo",
+          "level": 1,
+          "order": 1,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "TRT01PN",
+            "comparator": "EQ",
+            "value": [
+              "0"
+            ]
+          }
+        },
+        {
+          "id": "Grp_Low",
+          "name": "Xanomeline Low Dose",
+          "level": 1,
+          "order": 2,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "TRT01PN",
+            "comparator": "EQ",
+            "value": [
+              "54"
+            ]
+          }
+        },
+        {
+          "id": "Grp_High",
+          "name": "Xanomeline High Dose",
+          "level": 1,
+          "order": 3,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "TRT01PN",
+            "comparator": "EQ",
+            "value": [
+              "81"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AnlsGrouping_TOT",
+      "name": "All planned treatments",
+      "groupingDataset": "ADSL",
+      "groupingVariable": "TRT01PN",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Grp_Tot",
+          "name": "Total",
+          "level": 1,
+          "order": 1,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "TRT01PN",
+            "comparator": "IN",
+            "value": [
+              "0",
+              "54",
+              "81"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AnlsGrouping_SITE",
+      "name": "Pooled site and site",
+      "groupingDataset": "ADSL",
+      "groupingVariable": "SITEID",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Grp_Site_701_701",
+          "name": "701 701",
+          "level": 1,
+          "order": 1,
+          "compoundExpression": {
+            "logicalOperator": "AND",
+            "whereClauses": [
+              {
+                "level": 2,
+                "order": 1,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEGR1",
+                  "comparator": "EQ",
+                  "value": [
+                    "701"
+                  ]
+                }
+              },
+              {
+                "level": 2,
+                "order": 2,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEID",
+                  "comparator": "EQ",
+                  "value": [
+                    "701"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "Grp_Site_703_703",
+          "name": "703 703",
+          "level": 1,
+          "order": 2,
+          "compoundExpression": {
+            "logicalOperator": "AND",
+            "whereClauses": [
+              {
+                "level": 2,
+                "order": 1,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEGR1",
+                  "comparator": "EQ",
+                  "value": [
+                    "703"
+                  ]
+                }
+              },
+              {
+                "level": 2,
+                "order": 2,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEID",
+                  "comparator": "EQ",
+                  "value": [
+                    "703"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "Grp_Site_704_704",
+          "name": "704 704",
+          "level": 1,
+          "order": 3,
+          "compoundExpression": {
+            "logicalOperator": "AND",
+            "whereClauses": [
+              {
+                "level": 2,
+                "order": 1,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEGR1",
+                  "comparator": "EQ",
+                  "value": [
+                    "704"
+                  ]
+                }
+              },
+              {
+                "level": 2,
+                "order": 2,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEID",
+                  "comparator": "EQ",
+                  "value": [
+                    "704"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "Grp_Site_705_705",
+          "name": "705 705",
+          "level": 1,
+          "order": 4,
+          "compoundExpression": {
+            "logicalOperator": "AND",
+            "whereClauses": [
+              {
+                "level": 2,
+                "order": 1,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEGR1",
+                  "comparator": "EQ",
+                  "value": [
+                    "705"
+                  ]
+                }
+              },
+              {
+                "level": 2,
+                "order": 2,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEID",
+                  "comparator": "EQ",
+                  "value": [
+                    "705"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "Grp_Site_708_708",
+          "name": "708 708",
+          "level": 1,
+          "order": 5,
+          "compoundExpression": {
+            "logicalOperator": "AND",
+            "whereClauses": [
+              {
+                "level": 2,
+                "order": 1,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEGR1",
+                  "comparator": "EQ",
+                  "value": [
+                    "708"
+                  ]
+                }
+              },
+              {
+                "level": 2,
+                "order": 2,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEID",
+                  "comparator": "EQ",
+                  "value": [
+                    "708"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "Grp_Site_709_709",
+          "name": "709 709",
+          "level": 1,
+          "order": 6,
+          "compoundExpression": {
+            "logicalOperator": "AND",
+            "whereClauses": [
+              {
+                "level": 2,
+                "order": 1,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEGR1",
+                  "comparator": "EQ",
+                  "value": [
+                    "709"
+                  ]
+                }
+              },
+              {
+                "level": 2,
+                "order": 2,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEID",
+                  "comparator": "EQ",
+                  "value": [
+                    "709"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "Grp_Site_710_710",
+          "name": "710 710",
+          "level": 1,
+          "order": 7,
+          "compoundExpression": {
+            "logicalOperator": "AND",
+            "whereClauses": [
+              {
+                "level": 2,
+                "order": 1,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEGR1",
+                  "comparator": "EQ",
+                  "value": [
+                    "710"
+                  ]
+                }
+              },
+              {
+                "level": 2,
+                "order": 2,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEID",
+                  "comparator": "EQ",
+                  "value": [
+                    "710"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "Grp_Site_713_713",
+          "name": "713 713",
+          "level": 1,
+          "order": 8,
+          "compoundExpression": {
+            "logicalOperator": "AND",
+            "whereClauses": [
+              {
+                "level": 2,
+                "order": 1,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEGR1",
+                  "comparator": "EQ",
+                  "value": [
+                    "713"
+                  ]
+                }
+              },
+              {
+                "level": 2,
+                "order": 2,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEID",
+                  "comparator": "EQ",
+                  "value": [
+                    "713"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "Grp_Site_716_716",
+          "name": "716 716",
+          "level": 1,
+          "order": 9,
+          "compoundExpression": {
+            "logicalOperator": "AND",
+            "whereClauses": [
+              {
+                "level": 2,
+                "order": 1,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEGR1",
+                  "comparator": "EQ",
+                  "value": [
+                    "716"
+                  ]
+                }
+              },
+              {
+                "level": 2,
+                "order": 2,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEID",
+                  "comparator": "EQ",
+                  "value": [
+                    "716"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "Grp_Site_718_718",
+          "name": "718 718",
+          "level": 1,
+          "order": 10,
+          "compoundExpression": {
+            "logicalOperator": "AND",
+            "whereClauses": [
+              {
+                "level": 2,
+                "order": 1,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEGR1",
+                  "comparator": "EQ",
+                  "value": [
+                    "718"
+                  ]
+                }
+              },
+              {
+                "level": 2,
+                "order": 2,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEID",
+                  "comparator": "EQ",
+                  "value": [
+                    "718"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "Grp_Site_900_702",
+          "name": "900 702",
+          "level": 1,
+          "order": 11,
+          "compoundExpression": {
+            "logicalOperator": "AND",
+            "whereClauses": [
+              {
+                "level": 2,
+                "order": 1,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEGR1",
+                  "comparator": "EQ",
+                  "value": [
+                    "900"
+                  ]
+                }
+              },
+              {
+                "level": 2,
+                "order": 2,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEID",
+                  "comparator": "EQ",
+                  "value": [
+                    "702"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "Grp_Site_900_706",
+          "name": "900 706",
+          "level": 1,
+          "order": 12,
+          "compoundExpression": {
+            "logicalOperator": "AND",
+            "whereClauses": [
+              {
+                "level": 2,
+                "order": 1,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEGR1",
+                  "comparator": "EQ",
+                  "value": [
+                    "900"
+                  ]
+                }
+              },
+              {
+                "level": 2,
+                "order": 2,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEID",
+                  "comparator": "EQ",
+                  "value": [
+                    "706"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "Grp_Site_900_707",
+          "name": "900 707",
+          "level": 1,
+          "order": 13,
+          "compoundExpression": {
+            "logicalOperator": "AND",
+            "whereClauses": [
+              {
+                "level": 2,
+                "order": 1,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEGR1",
+                  "comparator": "EQ",
+                  "value": [
+                    "900"
+                  ]
+                }
+              },
+              {
+                "level": 2,
+                "order": 2,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEID",
+                  "comparator": "EQ",
+                  "value": [
+                    "707"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "Grp_Site_900_711",
+          "name": "900 711",
+          "level": 1,
+          "order": 14,
+          "compoundExpression": {
+            "logicalOperator": "AND",
+            "whereClauses": [
+              {
+                "level": 2,
+                "order": 1,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEGR1",
+                  "comparator": "EQ",
+                  "value": [
+                    "900"
+                  ]
+                }
+              },
+              {
+                "level": 2,
+                "order": 2,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEID",
+                  "comparator": "EQ",
+                  "value": [
+                    "711"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "Grp_Site_900_714",
+          "name": "900 714",
+          "level": 1,
+          "order": 15,
+          "compoundExpression": {
+            "logicalOperator": "AND",
+            "whereClauses": [
+              {
+                "level": 2,
+                "order": 1,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEGR1",
+                  "comparator": "EQ",
+                  "value": [
+                    "900"
+                  ]
+                }
+              },
+              {
+                "level": 2,
+                "order": 2,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEID",
+                  "comparator": "EQ",
+                  "value": [
+                    "714"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "Grp_Site_900_715",
+          "name": "900 715",
+          "level": 1,
+          "order": 16,
+          "compoundExpression": {
+            "logicalOperator": "AND",
+            "whereClauses": [
+              {
+                "level": 2,
+                "order": 1,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEGR1",
+                  "comparator": "EQ",
+                  "value": [
+                    "900"
+                  ]
+                }
+              },
+              {
+                "level": 2,
+                "order": 2,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEID",
+                  "comparator": "EQ",
+                  "value": [
+                    "715"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "Grp_Site_900_717",
+          "name": "900 717",
+          "level": 1,
+          "order": 17,
+          "compoundExpression": {
+            "logicalOperator": "AND",
+            "whereClauses": [
+              {
+                "level": 2,
+                "order": 1,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEGR1",
+                  "comparator": "EQ",
+                  "value": [
+                    "900"
+                  ]
+                }
+              },
+              {
+                "level": 2,
+                "order": 2,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "SITEID",
+                  "comparator": "EQ",
+                  "value": [
+                    "717"
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AnlsGrouping_AGEGR1",
+      "name": "Age group",
+      "groupingDataset": "ADSL",
+      "groupingVariable": "AGEGR1",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Grp_Age_Lt65",
+          "name": "<65 yrs",
+          "level": 1,
+          "order": 1,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "AGEGR1",
+            "comparator": "EQ",
+            "value": [
+              "<65"
+            ]
+          }
+        },
+        {
+          "id": "Grp_Age_65_80",
+          "name": "65-80 yrs",
+          "level": 1,
+          "order": 2,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "AGEGR1",
+            "comparator": "EQ",
+            "value": [
+              "65-80"
+            ]
+          }
+        },
+        {
+          "id": "Grp_Age_Gt80",
+          "name": ">80 yrs",
+          "level": 1,
+          "order": 3,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "AGEGR1",
+            "comparator": "EQ",
+            "value": [
+              ">80"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AnlsGrouping_SEX",
+      "name": "Sex",
+      "groupingDataset": "ADSL",
+      "groupingVariable": "SEX",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Grp_Sex_M",
+          "name": "Male",
+          "level": 1,
+          "order": 1,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "SEX",
+            "comparator": "EQ",
+            "value": [
+              "M"
+            ]
+          }
+        },
+        {
+          "id": "Grp_Sex_F",
+          "name": "Female",
+          "level": 1,
+          "order": 2,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "SEX",
+            "comparator": "EQ",
+            "value": [
+              "F"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AnlsGrouping_ORIGIN",
+      "name": "Race (origin)",
+      "groupingDataset": "ADSL",
+      "groupingVariable": "RACE",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Grp_Org_Cau",
+          "name": "Caucasian",
+          "level": 1,
+          "order": 1,
+          "compoundExpression": {
+            "logicalOperator": "AND",
+            "whereClauses": [
+              {
+                "level": 2,
+                "order": 1,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "RACE",
+                  "comparator": "EQ",
+                  "value": [
+                    "WHITE"
+                  ]
+                }
+              },
+              {
+                "level": 2,
+                "order": 2,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "ETHNIC",
+                  "comparator": "NE",
+                  "value": [
+                    "HISPANIC OR LATINO"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "Grp_Org_Afr",
+          "name": "African Descent",
+          "level": 1,
+          "order": 2,
+          "compoundExpression": {
+            "logicalOperator": "AND",
+            "whereClauses": [
+              {
+                "level": 2,
+                "order": 1,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "RACE",
+                  "comparator": "EQ",
+                  "value": [
+                    "BLACK OR AFRICAN AMERICAN"
+                  ]
+                }
+              },
+              {
+                "level": 2,
+                "order": 2,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "ETHNIC",
+                  "comparator": "NE",
+                  "value": [
+                    "HISPANIC OR LATINO"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "Grp_Org_His",
+          "name": "Hispanic",
+          "level": 1,
+          "order": 3,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "ETHNIC",
+            "comparator": "EQ",
+            "value": [
+              "HISPANIC OR LATINO"
+            ]
+          }
+        },
+        {
+          "id": "Grp_Org_Oth",
+          "name": "Other",
+          "level": 1,
+          "order": 4,
+          "compoundExpression": {
+            "logicalOperator": "AND",
+            "whereClauses": [
+              {
+                "level": 2,
+                "order": 1,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "RACE",
+                  "comparator": "NOTIN",
+                  "value": [
+                    "WHITE",
+                    "BLACK OR AFRICAN AMERICAN"
+                  ]
+                }
+              },
+              {
+                "level": 2,
+                "order": 2,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "ETHNIC",
+                  "comparator": "NE",
+                  "value": [
+                    "HISPANIC OR LATINO"
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AnlsGrouping_DURDSGR1",
+      "name": "Duration of disease group",
+      "groupingDataset": "ADSL",
+      "groupingVariable": "DURDSGR1",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Grp_Dur_Lt12",
+          "name": "<12 months",
+          "level": 1,
+          "order": 1,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "DURDSGR1",
+            "comparator": "EQ",
+            "value": [
+              "<12"
+            ]
+          }
+        },
+        {
+          "id": "Grp_Dur_Ge12",
+          "name": ">=12 months",
+          "level": 1,
+          "order": 2,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "DURDSGR1",
+            "comparator": "EQ",
+            "value": [
+              ">=12"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AnlsGrouping_BMIBLGR1",
+      "name": "Baseline BMI group",
+      "groupingDataset": "ADSL",
+      "groupingVariable": "BMIBLGR1",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Grp_Bmi_Lt25",
+          "name": "<25",
+          "level": 1,
+          "order": 1,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "BMIBLGR1",
+            "comparator": "EQ",
+            "value": [
+              "<25"
+            ]
+          }
+        },
+        {
+          "id": "Grp_Bmi_25_30",
+          "name": "25-<30",
+          "level": 1,
+          "order": 2,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "BMIBLGR1",
+            "comparator": "EQ",
+            "value": [
+              "25-<30"
+            ]
+          }
+        },
+        {
+          "id": "Grp_Bmi_Ge30",
+          "name": ">=30",
+          "level": 1,
+          "order": 3,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "BMIBLGR1",
+            "comparator": "EQ",
+            "value": [
+              ">=30"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AnlsGrouping_COMP24",
+      "name": "Completion status at Week 24",
+      "groupingDataset": "ADSL",
+      "groupingVariable": "COMP24FL",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Grp_Comp_Y",
+          "name": "Completed Week 24",
+          "level": 1,
+          "order": 1,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "COMP24FL",
+            "comparator": "EQ",
+            "value": [
+              "Y"
+            ]
+          }
+        },
+        {
+          "id": "Grp_Comp_N",
+          "name": "Early Termination (prior to Week 24)",
+          "level": 1,
+          "order": 2,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "COMP24FL",
+            "comparator": "EQ",
+            "value": [
+              "N"
+            ]
+          }
+        },
+        {
+          "id": "Grp_Comp_Miss",
+          "name": "Missing",
+          "level": 1,
+          "order": 3,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "COMP24FL",
+            "comparator": "EQ",
+            "value": [
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AnlsGrouping_DCREAS",
+      "name": "Reason for early termination",
+      "groupingDataset": "ADSL",
+      "groupingVariable": "DCREASCD",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Grp_Rsn_AE",
+          "name": "Adverse Event",
+          "level": 1,
+          "order": 1,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "DCREASCD",
+            "comparator": "EQ",
+            "value": [
+              "Adverse Event"
+            ]
+          }
+        },
+        {
+          "id": "Grp_Rsn_Death",
+          "name": "Death",
+          "level": 1,
+          "order": 2,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "DCREASCD",
+            "comparator": "EQ",
+            "value": [
+              "Death"
+            ]
+          }
+        },
+        {
+          "id": "Grp_Rsn_LoE",
+          "name": "Lack of Efficacy[2]",
+          "level": 1,
+          "order": 3,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "DCREASCD",
+            "comparator": "EQ",
+            "value": [
+              "Lack of Efficacy"
+            ]
+          }
+        },
+        {
+          "id": "Grp_Rsn_Lost",
+          "name": "Lost to Follow-up",
+          "level": 1,
+          "order": 4,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "DCREASCD",
+            "comparator": "EQ",
+            "value": [
+              "Lost to Follow-up"
+            ]
+          }
+        },
+        {
+          "id": "Grp_Rsn_Subj",
+          "name": "Subject decided to withdraw",
+          "level": 1,
+          "order": 5,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "DCREASCD",
+            "comparator": "EQ",
+            "value": [
+              "Withdrew Consent"
+            ]
+          }
+        },
+        {
+          "id": "Grp_Rsn_Phys",
+          "name": "Physician decided to withdraw subject",
+          "level": 1,
+          "order": 6,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "DCREASCD",
+            "comparator": "EQ",
+            "value": [
+              "Physician Decision"
+            ]
+          }
+        },
+        {
+          "id": "Grp_Rsn_Crit",
+          "name": "Protocol criteria not met",
+          "level": 1,
+          "order": 7,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "DCREASCD",
+            "comparator": "EQ",
+            "value": [
+              "I/E Not Met"
+            ]
+          }
+        },
+        {
+          "id": "Grp_Rsn_Viol",
+          "name": "Protocol violation",
+          "level": 1,
+          "order": 8,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "DCREASCD",
+            "comparator": "EQ",
+            "value": [
+              "Protocol Violation"
+            ]
+          }
+        },
+        {
+          "id": "Grp_Rsn_Spon",
+          "name": "Sponsor decision",
+          "level": 1,
+          "order": 9,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "DCREASCD",
+            "comparator": "EQ",
+            "value": [
+              "Sponsor Decision"
+            ]
+          }
+        },
+        {
+          "id": "Grp_Rsn_Miss",
+          "name": "Missing",
+          "level": 1,
+          "order": 10,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "DCREASCD",
+            "comparator": "EQ",
+            "value": [
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AnlsGrouping_ET_AE",
+      "name": "Early termination for an adverse event",
+      "groupingDataset": "ADSL",
+      "groupingVariable": "DCREASCD",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Grp_ET_AE_Yes",
+          "name": "Early termination for an adverse event",
+          "level": 1,
+          "order": 1,
+          "compoundExpression": {
+            "logicalOperator": "AND",
+            "whereClauses": [
+              {
+                "level": 2,
+                "order": 1,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "COMP24FL",
+                  "comparator": "NE",
+                  "value": [
+                    "Y"
+                  ]
+                }
+              },
+              {
+                "level": 2,
+                "order": 2,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "VISNUMEN",
+                  "comparator": "LT",
+                  "value": [
+                    "12"
+                  ]
+                }
+              },
+              {
+                "level": 2,
+                "order": 3,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "DCREASCD",
+                  "comparator": "EQ",
+                  "value": [
+                    "Adverse Event"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "Grp_ET_AE_No",
+          "name": "All other subjects",
+          "level": 1,
+          "order": 2,
+          "compoundExpression": {
+            "logicalOperator": "NOT",
+            "whereClauses": [
+              {
+                "level": 2,
+                "order": 1,
+                "compoundExpression": {
+                  "logicalOperator": "AND",
+                  "whereClauses": [
+                    {
+                      "level": 3,
+                      "order": 1,
+                      "condition": {
+                        "dataset": "ADSL",
+                        "variable": "COMP24FL",
+                        "comparator": "NE",
+                        "value": [
+                          "Y"
+                        ]
+                      }
+                    },
+                    {
+                      "level": 3,
+                      "order": 2,
+                      "condition": {
+                        "dataset": "ADSL",
+                        "variable": "VISNUMEN",
+                        "comparator": "LT",
+                        "value": [
+                          "12"
+                        ]
+                      }
+                    },
+                    {
+                      "level": 3,
+                      "order": 3,
+                      "condition": {
+                        "dataset": "ADSL",
+                        "variable": "DCREASCD",
+                        "comparator": "EQ",
+                        "value": [
+                          "Adverse Event"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AnlsGrouping_ET_LOE",
+      "name": "Early termination for lack of efficacy",
+      "groupingDataset": "ADSL",
+      "groupingVariable": "DCREASCD",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Grp_ET_LOE_Yes",
+          "name": "Early termination for lack of efficacy",
+          "level": 1,
+          "order": 1,
+          "compoundExpression": {
+            "logicalOperator": "AND",
+            "whereClauses": [
+              {
+                "level": 2,
+                "order": 1,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "COMP24FL",
+                  "comparator": "NE",
+                  "value": [
+                    "Y"
+                  ]
+                }
+              },
+              {
+                "level": 2,
+                "order": 2,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "VISNUMEN",
+                  "comparator": "LT",
+                  "value": [
+                    "12"
+                  ]
+                }
+              },
+              {
+                "level": 2,
+                "order": 3,
+                "condition": {
+                  "dataset": "ADSL",
+                  "variable": "DCREASCD",
+                  "comparator": "EQ",
+                  "value": [
+                    "Lack of Efficacy"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "Grp_ET_LOE_No",
+          "name": "All other subjects",
+          "level": 1,
+          "order": 2,
+          "compoundExpression": {
+            "logicalOperator": "NOT",
+            "whereClauses": [
+              {
+                "level": 2,
+                "order": 1,
+                "compoundExpression": {
+                  "logicalOperator": "AND",
+                  "whereClauses": [
+                    {
+                      "level": 3,
+                      "order": 1,
+                      "condition": {
+                        "dataset": "ADSL",
+                        "variable": "COMP24FL",
+                        "comparator": "NE",
+                        "value": [
+                          "Y"
+                        ]
+                      }
+                    },
+                    {
+                      "level": 3,
+                      "order": 2,
+                      "condition": {
+                        "dataset": "ADSL",
+                        "variable": "VISNUMEN",
+                        "comparator": "LT",
+                        "value": [
+                          "12"
+                        ]
+                      }
+                    },
+                    {
+                      "level": 3,
+                      "order": 3,
+                      "condition": {
+                        "dataset": "ADSL",
+                        "variable": "DCREASCD",
+                        "comparator": "EQ",
+                        "value": [
+                          "Lack of Efficacy"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "id": "Mth_Count",
+      "name": "Count of subjects",
+      "label": "Count of subjects",
+      "description": "Method registry: count.subjects",
+      "operations": [
+        {
+          "id": "Mth_Count_1_n",
+          "name": "Count of subjects",
+          "order": 1,
+          "resultPattern": "(N=X)"
+        }
+      ]
+    },
+    {
+      "id": "Mth_CatPct",
+      "name": "Count and percent of subjects",
+      "label": "n (%)",
+      "description": "Count and percent of subjects; the operations are bound by their names (rule B3)",
+      "operations": [
+        {
+          "id": "Mth_CatPct_1_n",
+          "name": "Count of subjects",
+          "order": 1,
+          "resultPattern": "X"
+        },
+        {
+          "id": "Mth_CatPct_2_pct",
+          "name": "Percent of subjects",
+          "order": 2,
+          "referencedOperationRelationships": [
+            {
+              "id": "Mth_CatPct_2_pct_NUM",
+              "referencedOperationRole": {
+                "controlledTerm": "NUMERATOR"
+              },
+              "operationId": "Mth_CatPct_1_n"
+            },
+            {
+              "id": "Mth_CatPct_2_pct_DEN",
+              "referencedOperationRole": {
+                "controlledTerm": "DENOMINATOR"
+              },
+              "operationId": "Mth_Count_1_n"
+            }
+          ],
+          "resultPattern": "XX%"
+        }
+      ]
+    },
+    {
+      "id": "Mth_ContSumm",
+      "name": "Summary of a continuous variable",
+      "label": "n, Mean, SD, Median, Min, Max",
+      "description": "Method registry: summary.continuous",
+      "operations": [
+        {
+          "id": "Mth_ContSumm_1_n",
+          "name": "Count of non-missing values",
+          "order": 1,
+          "resultPattern": "X"
+        },
+        {
+          "id": "Mth_ContSumm_2_Mean",
+          "name": "Mean",
+          "order": 2,
+          "resultPattern": "X.X"
+        },
+        {
+          "id": "Mth_ContSumm_3_SD",
+          "name": "Standard deviation",
+          "order": 3,
+          "resultPattern": "X.XX"
+        },
+        {
+          "id": "Mth_ContSumm_4_Median",
+          "name": "Median",
+          "order": 4,
+          "resultPattern": "X.X"
+        },
+        {
+          "id": "Mth_ContSumm_5_Min",
+          "name": "Minimum",
+          "order": 5,
+          "resultPattern": "X.X"
+        },
+        {
+          "id": "Mth_ContSumm_6_Max",
+          "name": "Maximum",
+          "order": 6,
+          "resultPattern": "X.X"
+        }
+      ]
+    },
+    {
+      "id": "Mth_Anova",
+      "name": "One-way analysis of variance",
+      "label": "ANOVA",
+      "description": "Method registry: test.anova.oneway",
+      "operations": [
+        {
+          "id": "Mth_Anova_1_pval",
+          "name": "P-value",
+          "order": 1,
+          "resultPattern": "X.XXX"
+        }
+      ]
+    },
+    {
+      "id": "Mth_ChiSq",
+      "name": "Pearson chi-square test",
+      "label": "Chi-square test",
+      "description": "Method registry: test.chisq",
+      "operations": [
+        {
+          "id": "Mth_ChiSq_1_pval",
+          "name": "P-value",
+          "order": 1,
+          "resultPattern": "X.XXX"
+        }
+      ]
+    },
+    {
+      "id": "Mth_Fisher",
+      "name": "Fisher exact test",
+      "label": "Fisher exact test",
+      "description": "Method registry: test.fisher.exact",
+      "operations": [
+        {
+          "id": "Mth_Fisher_1_pval",
+          "name": "P-value",
+          "order": 1,
+          "resultPattern": "X.XXX"
+        }
+      ]
+    }
+  ],
+  "analyses": [
+    {
+      "id": "An_ALL_N",
+      "name": "Number of subjects entered by planned treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ALL",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_ALL_N_Tot",
+      "name": "Number of subjects entered by planned treatment, all treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ALL",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TOT",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_POP_ITT",
+      "name": "Subjects of the intent-to-treat population by planned treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ALL",
+      "dataSubsetId": "DS_ITT",
+      "methodId": "Mth_CatPct",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_NUM",
+          "analysisId": "An_POP_ITT"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_DEN",
+          "analysisId": "An_ALL_N"
+        }
+      ]
+    },
+    {
+      "id": "An_POP_ITT_Tot",
+      "name": "Subjects of the intent-to-treat population by planned treatment, all treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ALL",
+      "dataSubsetId": "DS_ITT",
+      "methodId": "Mth_CatPct",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TOT",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_NUM",
+          "analysisId": "An_POP_ITT_Tot"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_DEN",
+          "analysisId": "An_ALL_N_Tot"
+        }
+      ]
+    },
+    {
+      "id": "An_POP_SAF",
+      "name": "Subjects of the safety population by planned treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ALL",
+      "dataSubsetId": "DS_SAF",
+      "methodId": "Mth_CatPct",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_NUM",
+          "analysisId": "An_POP_SAF"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_DEN",
+          "analysisId": "An_ALL_N"
+        }
+      ]
+    },
+    {
+      "id": "An_POP_SAF_Tot",
+      "name": "Subjects of the safety population by planned treatment, all treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ALL",
+      "dataSubsetId": "DS_SAF",
+      "methodId": "Mth_CatPct",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TOT",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_NUM",
+          "analysisId": "An_POP_SAF_Tot"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_DEN",
+          "analysisId": "An_ALL_N_Tot"
+        }
+      ]
+    },
+    {
+      "id": "An_POP_EFF",
+      "name": "Subjects of the efficacy population by planned treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ALL",
+      "dataSubsetId": "DS_EFF",
+      "methodId": "Mth_CatPct",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_NUM",
+          "analysisId": "An_POP_EFF"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_DEN",
+          "analysisId": "An_ALL_N"
+        }
+      ]
+    },
+    {
+      "id": "An_POP_EFF_Tot",
+      "name": "Subjects of the efficacy population by planned treatment, all treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ALL",
+      "dataSubsetId": "DS_EFF",
+      "methodId": "Mth_CatPct",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TOT",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_NUM",
+          "analysisId": "An_POP_EFF_Tot"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_DEN",
+          "analysisId": "An_ALL_N_Tot"
+        }
+      ]
+    },
+    {
+      "id": "An_POP_COM24",
+      "name": "Subjects of the subjects who completed Week 24 by planned treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ALL",
+      "dataSubsetId": "DS_COM24",
+      "methodId": "Mth_CatPct",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_NUM",
+          "analysisId": "An_POP_COM24"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_DEN",
+          "analysisId": "An_ALL_N"
+        }
+      ]
+    },
+    {
+      "id": "An_POP_COM24_Tot",
+      "name": "Subjects of the subjects who completed Week 24 by planned treatment, all treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ALL",
+      "dataSubsetId": "DS_COM24",
+      "methodId": "Mth_CatPct",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TOT",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_NUM",
+          "analysisId": "An_POP_COM24_Tot"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_DEN",
+          "analysisId": "An_ALL_N_Tot"
+        }
+      ]
+    },
+    {
+      "id": "An_POP_COMSTD",
+      "name": "Subjects of the subjects who completed the study by planned treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ALL",
+      "dataSubsetId": "DS_COMSTD",
+      "methodId": "Mth_CatPct",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_NUM",
+          "analysisId": "An_POP_COMSTD"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_DEN",
+          "analysisId": "An_ALL_N"
+        }
+      ]
+    },
+    {
+      "id": "An_POP_COMSTD_Tot",
+      "name": "Subjects of the subjects who completed the study by planned treatment, all treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ALL",
+      "dataSubsetId": "DS_COMSTD",
+      "methodId": "Mth_CatPct",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TOT",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_NUM",
+          "analysisId": "An_POP_COMSTD_Tot"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_DEN",
+          "analysisId": "An_ALL_N_Tot"
+        }
+      ]
+    },
+    {
+      "id": "An_SITE_ITT",
+      "name": "Subjects of the intent-to-treat population by planned treatment and site",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ALL",
+      "dataSubsetId": "DS_ITT",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_SITE",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_SITE_ITT_Tot",
+      "name": "Subjects of the intent-to-treat population by planned treatment and site, all treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ALL",
+      "dataSubsetId": "DS_ITT",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TOT",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_SITE",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_SITE_ITT_Sum",
+      "name": "Subjects of the intent-to-treat population by planned treatment, all sites",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ALL",
+      "dataSubsetId": "DS_ITT",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_SITE_ITT_Sum_Tot",
+      "name": "Subjects of the intent-to-treat population by planned treatment, all sites, all treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ALL",
+      "dataSubsetId": "DS_ITT",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TOT",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_SITE_EFF",
+      "name": "Subjects of the efficacy population by planned treatment and site",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ALL",
+      "dataSubsetId": "DS_EFF",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_SITE",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_SITE_EFF_Tot",
+      "name": "Subjects of the efficacy population by planned treatment and site, all treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ALL",
+      "dataSubsetId": "DS_EFF",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TOT",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_SITE",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_SITE_EFF_Sum",
+      "name": "Subjects of the efficacy population by planned treatment, all sites",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ALL",
+      "dataSubsetId": "DS_EFF",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_SITE_EFF_Sum_Tot",
+      "name": "Subjects of the efficacy population by planned treatment, all sites, all treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ALL",
+      "dataSubsetId": "DS_EFF",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TOT",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_SITE_COM",
+      "name": "Subjects of the subjects who completed Week 24 by planned treatment and site",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ALL",
+      "dataSubsetId": "DS_COM24",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_SITE",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_SITE_COM_Tot",
+      "name": "Subjects of the subjects who completed Week 24 by planned treatment and site, all treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ALL",
+      "dataSubsetId": "DS_COM24",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TOT",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_SITE",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_SITE_COM_Sum",
+      "name": "Subjects of the subjects who completed Week 24 by planned treatment, all sites",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ALL",
+      "dataSubsetId": "DS_COM24",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_SITE_COM_Sum_Tot",
+      "name": "Subjects of the subjects who completed Week 24 by planned treatment, all sites, all treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ALL",
+      "dataSubsetId": "DS_COM24",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TOT",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_ITT_N",
+      "name": "Number of subjects in the intent-to-treat population by planned treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_ITT_N_Tot",
+      "name": "Number of subjects in the intent-to-treat population by planned treatment, all treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TOT",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_COMPL",
+      "name": "Subjects by completion status at Week 24",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_CatPct",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_COMP24",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_NUM",
+          "analysisId": "An_COMPL"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_DEN",
+          "analysisId": "An_ITT_N"
+        }
+      ]
+    },
+    {
+      "id": "An_COMPL_Tot",
+      "name": "Subjects by completion status at Week 24, all treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_CatPct",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TOT",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_COMP24",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_NUM",
+          "analysisId": "An_COMPL_Tot"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_DEN",
+          "analysisId": "An_ITT_N_Tot"
+        }
+      ]
+    },
+    {
+      "id": "An_COMPL_Fisher",
+      "name": "Completion status at Week 24: Fisher exact test of the treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_Fisher",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": false
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_COMP24",
+          "resultsByGroup": false
+        }
+      ]
+    },
+    {
+      "id": "An_REASON",
+      "name": "Subjects who did not complete Week 24 by reason for early termination",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ITT",
+      "dataSubsetId": "DS_ET24",
+      "methodId": "Mth_CatPct",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_DCREAS",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_NUM",
+          "analysisId": "An_REASON"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_DEN",
+          "analysisId": "An_ITT_N"
+        }
+      ]
+    },
+    {
+      "id": "An_REASON_Tot",
+      "name": "Subjects who did not complete Week 24 by reason for early termination, all treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ITT",
+      "dataSubsetId": "DS_ET24",
+      "methodId": "Mth_CatPct",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TOT",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_DCREAS",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_NUM",
+          "analysisId": "An_REASON_Tot"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_DEN",
+          "analysisId": "An_ITT_N_Tot"
+        }
+      ]
+    },
+    {
+      "id": "An_AE_Fisher",
+      "name": "Early termination for an adverse event against all other subjects: Fisher exact test of the treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_Fisher",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": false
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_ET_AE",
+          "resultsByGroup": false
+        }
+      ]
+    },
+    {
+      "id": "An_LOE_Fisher",
+      "name": "Early termination for lack of efficacy against all other subjects: Fisher exact test of the treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_Fisher",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": false
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_ET_LOE",
+          "resultsByGroup": false
+        }
+      ]
+    },
+    {
+      "id": "An_AGE",
+      "name": "Age (y): summary by planned treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "AGE",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_AGE_Tot",
+      "name": "Age (y): summary by planned treatment, all treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "AGE",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TOT",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_AGE_Anova",
+      "name": "Age (y): one-way analysis of variance of the treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "AGE",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_Anova",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": false
+        }
+      ]
+    },
+    {
+      "id": "An_AGEGR1",
+      "name": "Age group: subjects by category and planned treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_CatPct",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_AGEGR1",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_NUM",
+          "analysisId": "An_AGEGR1"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_DEN",
+          "analysisId": "An_ITT_N"
+        }
+      ]
+    },
+    {
+      "id": "An_AGEGR1_Tot",
+      "name": "Age group: subjects by category and planned treatment, all treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_CatPct",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TOT",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_AGEGR1",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_NUM",
+          "analysisId": "An_AGEGR1_Tot"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_DEN",
+          "analysisId": "An_ITT_N_Tot"
+        }
+      ]
+    },
+    {
+      "id": "An_AGEGR1_ChiSq",
+      "name": "Age group: Pearson chi-square test of the treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_ChiSq",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": false
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_AGEGR1",
+          "resultsByGroup": false
+        }
+      ]
+    },
+    {
+      "id": "An_SEX_N",
+      "name": "Sex: subjects with a value by planned treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ITT",
+      "dataSubsetId": "DS_SEX",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_SEX_N_Tot",
+      "name": "Sex: subjects with a value by planned treatment, all treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ITT",
+      "dataSubsetId": "DS_SEX",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TOT",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_SEX",
+      "name": "Sex: subjects by category and planned treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_CatPct",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_SEX",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_NUM",
+          "analysisId": "An_SEX"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_DEN",
+          "analysisId": "An_ITT_N"
+        }
+      ]
+    },
+    {
+      "id": "An_SEX_Tot",
+      "name": "Sex: subjects by category and planned treatment, all treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_CatPct",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TOT",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_SEX",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_NUM",
+          "analysisId": "An_SEX_Tot"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_DEN",
+          "analysisId": "An_ITT_N_Tot"
+        }
+      ]
+    },
+    {
+      "id": "An_SEX_ChiSq",
+      "name": "Sex: Pearson chi-square test of the treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_ChiSq",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": false
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_SEX",
+          "resultsByGroup": false
+        }
+      ]
+    },
+    {
+      "id": "An_ORIGIN_N",
+      "name": "Race (origin): subjects with a value by planned treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ITT",
+      "dataSubsetId": "DS_RACE",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_ORIGIN_N_Tot",
+      "name": "Race (origin): subjects with a value by planned treatment, all treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ITT",
+      "dataSubsetId": "DS_RACE",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TOT",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_ORIGIN",
+      "name": "Race (origin): subjects by category and planned treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_CatPct",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_ORIGIN",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_NUM",
+          "analysisId": "An_ORIGIN"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_DEN",
+          "analysisId": "An_ITT_N"
+        }
+      ]
+    },
+    {
+      "id": "An_ORIGIN_Tot",
+      "name": "Race (origin): subjects by category and planned treatment, all treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_CatPct",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TOT",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_ORIGIN",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_NUM",
+          "analysisId": "An_ORIGIN_Tot"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_DEN",
+          "analysisId": "An_ITT_N_Tot"
+        }
+      ]
+    },
+    {
+      "id": "An_ORIGIN_ChiSq",
+      "name": "Race (origin): Pearson chi-square test of the treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_ChiSq",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": false
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_ORIGIN",
+          "resultsByGroup": false
+        }
+      ]
+    },
+    {
+      "id": "An_MMSE",
+      "name": "MMSE: summary by planned treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "MMSETOT",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_MMSE_Tot",
+      "name": "MMSE: summary by planned treatment, all treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "MMSETOT",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TOT",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_MMSE_Anova",
+      "name": "MMSE: one-way analysis of variance of the treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "MMSETOT",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_Anova",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": false
+        }
+      ]
+    },
+    {
+      "id": "An_DURDIS",
+      "name": "Duration of disease (months): summary by planned treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "DURDIS",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_DURDIS_Tot",
+      "name": "Duration of disease (months): summary by planned treatment, all treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "DURDIS",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TOT",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_DURDIS_Anova",
+      "name": "Duration of disease (months): one-way analysis of variance of the treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "DURDIS",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_Anova",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": false
+        }
+      ]
+    },
+    {
+      "id": "An_DURDSGR1",
+      "name": "Duration of disease group: subjects by category and planned treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_CatPct",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_DURDSGR1",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_NUM",
+          "analysisId": "An_DURDSGR1"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_DEN",
+          "analysisId": "An_ITT_N"
+        }
+      ]
+    },
+    {
+      "id": "An_DURDSGR1_Tot",
+      "name": "Duration of disease group: subjects by category and planned treatment, all treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_CatPct",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TOT",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_DURDSGR1",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_NUM",
+          "analysisId": "An_DURDSGR1_Tot"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_DEN",
+          "analysisId": "An_ITT_N_Tot"
+        }
+      ]
+    },
+    {
+      "id": "An_DURDSGR1_ChiSq",
+      "name": "Duration of disease group: Pearson chi-square test of the treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_ChiSq",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": false
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_DURDSGR1",
+          "resultsByGroup": false
+        }
+      ]
+    },
+    {
+      "id": "An_EDUC",
+      "name": "Years of education: summary by planned treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "EDUCLVL",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_EDUC_Tot",
+      "name": "Years of education: summary by planned treatment, all treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "EDUCLVL",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TOT",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_EDUC_Anova",
+      "name": "Years of education: one-way analysis of variance of the treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "EDUCLVL",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_Anova",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": false
+        }
+      ]
+    },
+    {
+      "id": "An_WEIGHT",
+      "name": "Baseline weight (kg): summary by planned treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "WEIGHTBL",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_WEIGHT_Tot",
+      "name": "Baseline weight (kg): summary by planned treatment, all treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "WEIGHTBL",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TOT",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_WEIGHT_Anova",
+      "name": "Baseline weight (kg): one-way analysis of variance of the treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "WEIGHTBL",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_Anova",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": false
+        }
+      ]
+    },
+    {
+      "id": "An_HEIGHT",
+      "name": "Baseline height (cm): summary by planned treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "HEIGHTBL",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_HEIGHT_Tot",
+      "name": "Baseline height (cm): summary by planned treatment, all treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "HEIGHTBL",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TOT",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_HEIGHT_Anova",
+      "name": "Baseline height (cm): one-way analysis of variance of the treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "HEIGHTBL",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_Anova",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": false
+        }
+      ]
+    },
+    {
+      "id": "An_BMI",
+      "name": "Baseline BMI: summary by planned treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "BMIBL",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_BMI_Tot",
+      "name": "Baseline BMI: summary by planned treatment, all treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "BMIBL",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TOT",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_BMI_Anova",
+      "name": "Baseline BMI: one-way analysis of variance of the treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "BMIBL",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_Anova",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": false
+        }
+      ]
+    },
+    {
+      "id": "An_BMIGR1",
+      "name": "Baseline BMI group: subjects by category and planned treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_CatPct",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_BMIBLGR1",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_NUM",
+          "analysisId": "An_BMIGR1"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_DEN",
+          "analysisId": "An_ITT_N"
+        }
+      ]
+    },
+    {
+      "id": "An_BMIGR1_Tot",
+      "name": "Baseline BMI group: subjects by category and planned treatment, all treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_CatPct",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TOT",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_BMIBLGR1",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_NUM",
+          "analysisId": "An_BMIGR1_Tot"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_CatPct_2_pct_DEN",
+          "analysisId": "An_ITT_N_Tot"
+        }
+      ]
+    },
+    {
+      "id": "An_BMIGR1_ChiSq",
+      "name": "Baseline BMI group: Pearson chi-square test of the treatments",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_ITT",
+      "methodId": "Mth_ChiSq",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": false
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_BMIBLGR1",
+          "resultsByGroup": false
+        }
+      ]
+    }
+  ],
+  "globalDisplaySections": [
+    {
+      "sectionType": "Footnote",
+      "subSections": [
+        {
+          "id": "Fn_POP_1",
+          "text": "NOTE: N in the column headers is the number of subjects who entered the study (signed the informed consent). The ITT population: all randomized subjects. The Safety population: all randomized subjects known to have taken at least one dose of the randomized study drug. The Efficacy population: the subjects of the safety population with at least one post-baseline ADAS-Cog and CIBIC+ assessment."
+        },
+        {
+          "id": "Fn_EOS_1",
+          "text": "[1] Fisher exact test."
+        },
+        {
+          "id": "Fn_EOS_2",
+          "text": "[2] Based on either patient/caregiver perception or physician perception."
+        },
+        {
+          "id": "Fn_SITE_1",
+          "text": "Note: ITT: the number of subjects in the ITT population; Eff: the number of subjects in the Efficacy population; Com: the number of subjects who completed Week 24."
+        },
+        {
+          "id": "Fn_DEM_1",
+          "text": "[1] P-values: ANOVA treatment group comparison for each continuous variable; Pearson's chi-square test for categorical variables."
+        },
+        {
+          "id": "Fn_DEM_2",
+          "text": "NOTE: Duration of disease is computed as months between date of enrollment and date of onset of the first definite symptoms of Alzheimer's disease."
+        }
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "Out14-1-01",
+      "name": "Table 14-1.01",
+      "version": 1,
+      "displays": [
+        {
+          "order": 1,
+          "display": {
+            "id": "Disp14-1-01",
+            "name": "Table 14-1.01",
+            "version": 1,
+            "displayTitle": "Summary of Populations",
+            "displaySections": [
+              {
+                "sectionType": "Title",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSection": {
+                      "id": "Out14-1-01_T1",
+                      "text": "Table 14-1.01"
+                    }
+                  },
+                  {
+                    "order": 2,
+                    "subSection": {
+                      "id": "Out14-1-01_T2",
+                      "text": "Summary of Populations"
+                    }
+                  }
+                ]
+              },
+              {
+                "sectionType": "Footnote",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSectionId": "Fn_POP_1"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "Out14-1-02",
+      "name": "Table 14-1.02",
+      "version": 1,
+      "displays": [
+        {
+          "order": 1,
+          "display": {
+            "id": "Disp14-1-02",
+            "name": "Table 14-1.02",
+            "version": 1,
+            "displayTitle": "Summary of End of Study Data",
+            "displaySections": [
+              {
+                "sectionType": "Title",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSection": {
+                      "id": "Out14-1-02_T1",
+                      "text": "Table 14-1.02"
+                    }
+                  },
+                  {
+                    "order": 2,
+                    "subSection": {
+                      "id": "Out14-1-02_T2",
+                      "text": "Summary of End of Study Data"
+                    }
+                  }
+                ]
+              },
+              {
+                "sectionType": "Footnote",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSectionId": "Fn_EOS_1"
+                  },
+                  {
+                    "order": 2,
+                    "subSectionId": "Fn_EOS_2"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "Out14-1-03",
+      "name": "Table 14-1.03",
+      "version": 1,
+      "displays": [
+        {
+          "order": 1,
+          "display": {
+            "id": "Disp14-1-03",
+            "name": "Table 14-1.03",
+            "version": 1,
+            "displayTitle": "Summary of Number of Subjects By Site",
+            "displaySections": [
+              {
+                "sectionType": "Title",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSection": {
+                      "id": "Out14-1-03_T1",
+                      "text": "Table 14-1.03"
+                    }
+                  },
+                  {
+                    "order": 2,
+                    "subSection": {
+                      "id": "Out14-1-03_T2",
+                      "text": "Summary of Number of Subjects By Site"
+                    }
+                  }
+                ]
+              },
+              {
+                "sectionType": "Rowlabel Header",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSection": {
+                      "id": "Out14-1-03_R1",
+                      "text": "Pooled Id Site Id"
+                    }
+                  }
+                ]
+              },
+              {
+                "sectionType": "Footnote",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSectionId": "Fn_SITE_1"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "Out14-2-01",
+      "name": "Table 14-2.01",
+      "version": 1,
+      "displays": [
+        {
+          "order": 1,
+          "display": {
+            "id": "Disp14-2-01",
+            "name": "Table 14-2.01",
+            "version": 1,
+            "displayTitle": "Summary of Demographic and Baseline Characteristics",
+            "displaySections": [
+              {
+                "sectionType": "Title",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSection": {
+                      "id": "Out14-2-01_T1",
+                      "text": "Table 14-2.01"
+                    }
+                  },
+                  {
+                    "order": 2,
+                    "subSection": {
+                      "id": "Out14-2-01_T2",
+                      "text": "Summary of Demographic and Baseline Characteristics"
+                    }
+                  }
+                ]
+              },
+              {
+                "sectionType": "Footnote",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSectionId": "Fn_DEM_1"
+                  },
+                  {
+                    "order": 2,
+                    "subSectionId": "Fn_DEM_2"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
