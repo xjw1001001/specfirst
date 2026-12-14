@@ -46,7 +46,7 @@ TABLES = {
     "14-1.01": ("Out14-1-01", 43, None, {"stub": 0}, "custom:populations", None),
     "14-1.02": ("Out14-1-02", 44, None, {"stub": 0}, "custom:disposition", None),
     "14-1.03": ("Out14-1-03", 45, None, {"words": [1] * 12}, "custom:subjects-by-site", None),
-    "14-2.01": ("Out14-2-01", 46, 48, {"stub": 0}, "tfl-demographics",
+    "14-2.01": ("Out14-2-01", 46, 48, {"stub": 0}, "custom:csr-demographics",
                 {"population": "intent-to-treat"}),
     "14-4.01": ("Out14-4-01", 62, None, {"stub": 0}, "custom:exposure", None),
 }
