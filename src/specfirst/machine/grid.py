@@ -159,10 +159,12 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
     used = {part.analysis or analysis_id for block in layout.blocks
             for analysis_id, _ in (block.analyses or ((None, None),)) for part in block.parts}
     used |= {block.analysis for block in layout.blocks
-             if block.kind in ("statistics", "groups", "terms")}
+             if block.kind in ("statistics", "groups", "terms") and block.analysis}
     used |= {item.analysis for block in layout.blocks for item in block.shown}
     used |= {part.analysis for block in layout.blocks if block.lead is not None
              for part in block.lead.parts}  # real-4, K5
+    used |= {item.analysis for block in layout.blocks if block.total_row is not None
+             for item in block.total_row.shown}  # real-4, K6
     found_columns = _columns(event, layout, rows, used)
     if not found_columns:
         raise GridError(f"the column grouping {layout.grouping} has no group")
@@ -256,8 +258,10 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
     def by_group(block: layouts.Block) -> list[PlannedRow]:
         """One row per group of the row grouping, in its order (a groups block); of a
         data-driven one, one row per value the results have, A to Z, and in a mock shell one
-        placeholder row (amendment of std-2c)."""
-        analysis = event.analyses[block.analysis]
+        placeholder row (amendment of std-2c). Under columns.within the column of each item
+        shows the item's analysis, and a total row may follow (real-4, K6)."""
+        of_item = {item.column: item.analysis for item in block.shown}
+        names = [item.analysis for item in block.shown] or [block.analysis]
         grouping = event.groupings[block.grouping]
         labels = dict(block.labels)
         members: list[tuple[results.Group, str]]
@@ -268,8 +272,11 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
         elif rows is None:
             members = [(("value", ""), f"<{grouping.get('name') or block.grouping}>")]
         else:
+            # The values any of the block's analyses has results for (real-4, K6).
             members = [(("value", value), labels.get(value, value))
-                       for (value,) in values_of(block.analysis, [block.grouping])]
+                       for value in sorted({value for name in names
+                                            for (value,) in values_of(name, [block.grouping])},
+                                           key=a_to_z)]
         made = []
         extra = {cell.column: cell for cell in block.extra}
         named = {group: {cell.column: cell for cell in cells}
@@ -301,7 +308,8 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
                         number == 0 and block.lead is None) else None
                     row_cells.append(extra_cell(column, own.get(column_group[1]) or first, {}))
                     continue
-                shows, groups = placed(analysis["id"], column_group)
+                shows, groups = placed(of_item[within[column]] if of_item else block.analysis,
+                                       column_group)
                 groups[block.grouping] = member
                 row_cells.append(PlannedCell(column, tuple(
                     _shown(event, part, ard_id(event, shows, part.operation, groups)
@@ -309,6 +317,16 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
                     for part in block.parts)))
             made.append(PlannedRow(label, block.cell, tuple(row_cells), block.section,
                                    block.indent, block.zero))
+        if block.total_row is not None:  # after the groups' rows (real-4, K6)
+            of_total = {item.column: item.analysis for item in block.total_row.shown}
+            total_cells = []
+            for column, column_group, _ in columns:
+                shows, groups = placed(of_total[within[column]], column_group)
+                total_cells.append(PlannedCell(column, tuple(
+                    _shown(event, part, ard_id(event, shows, part.operation, groups),
+                           shows["id"]) for part in block.parts)))
+            made.append(PlannedRow(block.total_row.label, block.cell, tuple(total_cells),
+                                   block.section, block.indent, block.zero))
         return made
 
     def values_of(analysis_id: str, names: list[str]) -> list[tuple[str, ...]]:

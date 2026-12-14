@@ -7,6 +7,11 @@ rows (`lead`, the count of the subjects a characteristic counts), which then hol
 first row's extra cells; and the extra cells of named rows (`extra_rows`, the test of one
 group against the rest).
 
+K6, a groups block under columns.within: one analysis for each item in the item's column of
+every group (`analyses`), and a total row after the groups' rows (`total_row`). K8, the count
+of a group inside the spanner over its columns: the comparison with a page of the wide
+reader holds it as the count of the spanner's first column, where columns.within puts it.
+
 The toy's safety set by arm and sex (worked out by hand): arm A has 4 subjects (F 2, M 2),
 arm B 3 (F 1, M 2), arm C none; the total 7 (F 3, M 4).
 """
@@ -291,3 +296,315 @@ def test_only_the_first_row_of_a_section_shares_the_line_of_its_heading():
     assert found.joined == 1  # "Sex n" only
     assert any("line 3: the grid has the row 'Mean', the CSR 'Age (y) Mean'" in problem
                for problem in found.problems), found.problems
+
+
+# ---- K6: a groups block under columns.within, with its total row -------------------------
+#
+# Worked out by hand: the safety set by arm and sex as above; of it, the subjects aged 60 or
+# more (OLD): arm A F 2 (61, 70), M 0 (55, no age); arm B F 1, M 2; the total F 3, M 2; by
+# arm A 2, B 3, C 0, total 5. Under 60 (YOUNG): one subject, arm A, M.
+
+WITHIN = [{"id": "saf", "label": "Safety"}, {"id": "old", "label": "60+"}]
+COUNT = {"cell": "{n}", "parts": {"n": {"operation": "M_N_n", "pattern": "XX"}}}
+BY_ITEM = [{"analysis": "A_SEXN", "column": "saf"}, {"analysis": "A_SEXN_OLD", "column": "old"}]
+TOTAL_ROW = {"label": "TOTAL", "analyses": [{"analysis": "A_N", "column": "saf"},
+                                            {"analysis": "A_N_OLD", "column": "old"}]}
+
+
+def within_event_data(sex_driven: bool = False) -> dict:
+    """event_data with the subsets OLD (aged 60 or more) and YOUNG (under 60), the counts by
+    arm and sex of the safety set in each (A_SEXN, A_SEXN_OLD, A_SEXN_YOUNG), the count by
+    arm of OLD (A_N_OLD), and the twins of all of them for the total column."""
+    data = event_data(sex_driven)
+    data["dataSubsets"] += [
+        {"id": "OLD", "name": "Aged 60 or more", **toy.condition("ADSL", "AGE", "GE", "60")},
+        {"id": "YOUNG", "name": "Aged under 60", **toy.condition("ADSL", "AGE", "LT", "60")}]
+    for name, subset in (("A_SEXN", None), ("A_SEXN_OLD", "OLD"), ("A_SEXN_YOUNG", "YOUNG")):
+        more = {"analysisSetId": "SAF", **({"dataSubsetId": subset} if subset else {})}
+        data["analyses"] += [
+            toy.analysis(name, "M_N", "ADSL", "USUBJID", [("ARM", True), ("SEX", True)], **more),
+            toy.analysis(f"{name}_Tot", "M_N", "ADSL", "USUBJID", [("TOT", True), ("SEX", True)],
+                         **more)]
+    data["analyses"] += [
+        toy.analysis(name, "M_N", "ADSL", "USUBJID", [(grouping, True)], analysisSetId="SAF",
+                     dataSubsetId="OLD")
+        for name, grouping in (("A_N_OLD", "ARM"), ("A_N_OLD_Tot", "TOT"))]
+    return data
+
+
+@pytest.fixture(scope="module")
+def within_event():
+    return ars.index(within_event_data())
+
+
+@pytest.fixture(scope="module")
+def within_rows(root):
+    return toy.run(root, within_event_data())
+
+
+def within_layout(**keys) -> dict:
+    """A header and a groups block by sex under columns.within (the safety set and OLD), with
+    its total row and the total column; `keys` added to the block, a key given None taken
+    away."""
+    block = {"kind": "groups", "grouping": "SEX", **copy.deepcopy(COUNT),
+             "analyses": copy.deepcopy(BY_ITEM), "total_row": copy.deepcopy(TOTAL_ROW)}
+    block.update(copy.deepcopy(keys))
+    for key in [key for key, value in block.items() if value is None]:
+        del block[key]
+    return {"layout": 0, "output": displays.OUTPUT,
+            "columns": {"grouping": "ARM", "total": dict(TOTAL), "within": copy.deepcopy(WITHIN)},
+            "rows": [copy.deepcopy(HEADER), block]}
+
+
+COLUMNS = [("Arm_A", "saf"), ("Arm_A", "old"), ("Arm_B", "saf"), ("Arm_B", "old"),
+           ("Arm_C", "saf"), ("Arm_C", "old"), ("Tot_1", "saf"), ("Tot_1", "old")]
+
+
+def within_ard(event, row: str, group: str, item: str) -> str:
+    """The ARD row a cell of the toy's grid under columns.within shows."""
+    if row == "TOTAL":
+        name = {"saf": "A_N", "old": "A_N_OLD"}[item]
+        groups = {}
+    else:
+        name = {"saf": "A_SEXN", "old": "A_SEXN_OLD"}[item]
+        groups = {"SEX": ("id", row)}
+    if group == "Tot_1":
+        return ard_of(event, name + "_Tot", "M_N_n", TOT=("id", group), **groups)
+    return ard_of(event, name, "M_N_n", ARM=("id", group), **groups)
+
+
+def test_under_within_each_item_shows_its_analysis_and_a_total_row_follows(within_event,
+                                                                           within_rows, root):
+    built = grid.build(within_event, layout.parse(within_layout()), within_rows)
+    assert [column["label"] for column in built["columns"]] == ["Safety", "60+"] * 4
+    assert [column.get("spanner") for column in built["columns"]] == [
+        "Arm_A", "Arm_A", "Arm_B", "Arm_B", "Arm_C", "Arm_C", "Total", "Total"]
+    found = body(built)
+    assert [label for label, _, _ in found] == ["Sex_F", "Sex_M", "TOTAL"]
+    assert found[0][1] == ["2", "2", "1", "1", "0", "0", "3", "3"]
+    assert found[1][1] == ["2", "0", "2", "2", "0", "0", "4", "2"]
+    assert found[2][1] == ["4", "2", "3", "3", "0", "0", "7", "5"]
+    for label, _, ards in found:
+        assert ards == [[within_ard(within_event, label, group, item)] for group, item in COLUMNS]
+    header = next(row for row in built["rows"] if row.get("section") == layout.HEADER_SECTION)
+    # the count of each arm stands in its first column (real-3), as before
+    assert [cell["text"] for cell in header["cells"]] == [
+        "(N=4)", "", "(N=3)", "", "(N=0)", "", "(N=7)", ""]
+    assert grid.grid_problems(built, root) == []
+
+
+def test_without_a_total_row_the_groups_rows_stand_alone(within_event, within_rows):
+    found = body(grid.build(within_event, layout.parse(within_layout(total_row=None)),
+                            within_rows))
+    assert [label for label, _, _ in found] == ["Sex_F", "Sex_M"]
+
+
+def test_a_mock_shell_under_within(within_event):
+    found = body(grid.shell(within_event, layout.parse(within_layout())))
+    assert [label for label, _, _ in found] == ["Sex_F", "Sex_M", "TOTAL"]
+    assert all(texts == ["xx"] * 8 for _, texts, _ in found)
+
+
+def test_a_data_driven_row_grouping_has_the_values_of_all_the_blocks_analyses(root):
+    data = within_event_data(sex_driven=True)
+    event = ars.index(data)
+    rows = toy.run(root, data)
+    found = body(grid.build(event, layout.parse(within_layout()), rows))
+    assert [label for label, _, _ in found] == ["F", "M", "TOTAL"]
+    assert found[1][1] == ["2", "0", "2", "2", "0", "0", "4", "2"]
+    # YOUNG has no woman: the rows are the values of all the block's analyses, F with them,
+    # and the cells of F in YOUNG's column have no ARD row; no zero is made up for them (the
+    # review of real-3a, F2)
+    young = within_layout(analyses=[{"analysis": "A_SEXN_YOUNG", "column": "saf"}, BY_ITEM[1]],
+                          total_row=None)
+    with pytest.raises(grid.GridError, match="results of the layout are not in the ARD"):
+        grid.build(event, layout.parse(young), rows)
+
+
+def test_the_unplanted_layout_under_within_fits():
+    assert problems_of(within_layout(), within_event_data()) == []
+
+
+@pytest.mark.parametrize(("keys", "message"), [
+    ({"analyses": None, "analysis": "A_SEXN"},
+     "under columns.within a groups block names its 'analyses', one for each item"),
+    ({"analyses": BY_ITEM[:1]}, "analyses: every item of columns.within is the 'column' of one"),
+    ({"analyses": [BY_ITEM[0], {**BY_ITEM[1], "column": "saf"}]},
+     "analyses: every item of columns.within is the 'column' of one"),
+    ({"analyses": [BY_ITEM[0], {**BY_ITEM[1], "column": "all"}]},
+     "analyses: every item of columns.within is the 'column' of one"),
+    ({"analyses": [BY_ITEM[0], {**BY_ITEM[1], "analysis": "A_SEXN"}]},
+     "the analysis 'A_SEXN' is listed twice"),
+    ({"analyses": [BY_ITEM[0], {**BY_ITEM[1], "heading": "{group}"}]},
+     "lists, for each item of columns.within, an 'analysis' and the item"),
+    ({"analyses": []}, "lists, for each item of columns.within, an 'analysis' and the item"),
+    ({"analysis": "A_SEXN"}, "names its 'analyses', in place of an 'analysis'"),
+    ({"total_row": {"analyses": TOTAL_ROW["analyses"]}}, "total_row: gives its 'label' and"),
+    ({"total_row": {**TOTAL_ROW, "analyses": TOTAL_ROW["analyses"][:1]}},
+     "total_row: every item of columns.within is the 'column' of one analysis"),
+    ({"lead": LEAD}, "under columns.within has no lead row and no extra cells"),
+    ({"extra": p_cell("A_SEX_P")}, "under columns.within has no lead row and no extra cells"),
+])
+def test_a_planted_form_under_within_is_refused(keys, message):
+    with pytest.raises(layout.LayoutError, match=message):
+        layout.parse(within_layout(**keys))
+
+
+def test_the_keys_of_k6_stand_under_columns_within_only():
+    data = within_layout()
+    del data["columns"]["within"]
+    with pytest.raises(layout.LayoutError, match="names 'analyses' and a 'total_row' under "
+                                                 "columns.within only"):
+        layout.parse(data)
+    data = groups_layout(total_row=TOTAL_ROW)
+    with pytest.raises(layout.LayoutError, match="under columns.within only"):
+        layout.parse(data)
+
+
+@pytest.mark.parametrize(("keys", "message"), [
+    ({"analyses": [{"analysis": "A_N", "column": "saf"}, BY_ITEM[1]]},
+     "analysis 'A_N': a groups block shows an analysis split by the column grouping ARM and "
+     "the row grouping SEX, nothing else"),
+    ({"analyses": [{"analysis": "A_NONE", "column": "saf"}, BY_ITEM[1]]},
+     "analysis 'A_NONE': not in the reporting event"),
+    ({"total_row": {**TOTAL_ROW, "analyses": [
+        {"analysis": "A_SEXN_YOUNG", "column": "saf"}, TOTAL_ROW["analyses"][1]]}},
+     "the total row shows an analysis whose only grouping is the column grouping ARM"),
+    ({"total_row": {**TOTAL_ROW, "analyses": [{"analysis": "A_N_OLD", "column": "saf"},
+                                              {"analysis": "A_N", "column": "old"}]}},
+     "not of the records of the block's analysis in the column 'saf' (A_SEXN)"),
+    ({"total_row": {**TOTAL_ROW, "analyses": [{"analysis": "A_NONE", "column": "saf"},
+                                              TOTAL_ROW["analyses"][1]]}},
+     "total_row, analysis 'A_NONE': not in the reporting event"),
+    ({"parts": {"n": {"operation": "M_CAT_n", "pattern": "XX"}}},
+     "'M_CAT_n' is not an operation of its method"),
+    ({"total_row": {**TOTAL_ROW, "analyses": [{"analysis": "A_AGE", "column": "saf"},
+                                              TOTAL_ROW["analyses"][1]]}},
+     "total_row, analysis 'A_AGE', part 'n': 'M_N_n' is not an operation of its method"),
+    ({"grouping": "SOX"}, "the row grouping 'SOX' is not a grouping of the event"),
+    ({"labels": {"Sex_X": "X"}}, "labels: 'Sex_X' is not a group of SEX"),
+])
+def test_a_planted_analysis_under_within_is_refused(keys, message):
+    found = problems_of(within_layout(**keys), within_event_data())
+    assert any(message in problem for problem in found), found
+
+
+def test_each_analysis_of_the_block_and_of_its_total_row_needs_its_twin():
+    for twin in ("A_SEXN_OLD_Tot", "A_N_OLD_Tot"):
+        data = within_event_data()
+        data["analyses"] = [a for a in data["analyses"] if a["id"] != twin]
+        found = problems_of(within_layout(), data)
+        assert any(f"'{twin}' is not in the reporting event" in problem for problem in found), \
+            found
+
+
+def test_the_analyses_of_the_total_row_belong_to_its_block(within_event):
+    """They stand in one block of the body (`block_analyses`; the count under the header may
+    stand in the body again, as A_N does here) and the total column shows their twins
+    (`in_group_columns`)."""
+    block = layout.parse(within_layout()).blocks[1]
+    assert layout.block_analyses(block) == {"A_SEXN", "A_SEXN_OLD", "A_N", "A_N_OLD"}
+    assert layout.in_group_columns(block, within_event) == {
+        "A_SEXN", "A_SEXN_OLD", "A_N", "A_N_OLD"}
+
+
+# ---- K8: the count of an arm inside its spanner -------------------------------------------
+
+
+def reference_of(built: dict, **changes) -> dict:
+    """A reference grid of the wide reader (format 2) that prints a built grid as it is, the
+    count of each group in the spanner over its columns; `changes` replace its keys."""
+    header = next(row for row in built["rows"] if row.get("section") == layout.HEADER_SECTION)
+    spanners: list[dict] = []
+    for number, column in enumerate(built["columns"], start=1):
+        if spanners and spanners[-1]["label"] == column.get("spanner"):
+            spanners[-1]["columns"][1] = number
+        elif column.get("spanner") is not None:
+            spanners.append({"label": column["spanner"],
+                             "count": header["cells"][number - 1]["text"], "rule": "____",
+                             "columns": [number, number]})
+    reference = {"reference": 2, "table": "1", "titles": list(built["titles"]),
+                 "population": None, "stub": header.get("label"),
+                 "columns": [{"label": column["label"], "count": None}
+                             for column in built["columns"]],
+                 "spanners": spanners,
+                 "lines": [{"label": row["label"], "cells": [cell["text"] for cell in row["cells"]]}
+                           for row in built["rows"] if row.get("section") != layout.HEADER_SECTION],
+                 "footnotes": list(built["footnotes"])}
+    reference.update(copy.deepcopy(changes))
+    return reference
+
+
+@pytest.fixture(scope="module")
+def within_grid(within_event, within_rows):
+    return grid.build(within_event, layout.parse(within_layout()), within_rows)
+
+
+def test_the_count_in_a_spanner_is_the_count_of_its_first_column(within_grid):
+    from specfirst.machine import csr
+
+    found = csr.compare(within_grid, reference_of(within_grid))
+    assert found.problems == []
+    assert found.differing == {}
+    assert len(found.header) == 8 and found.cells == 8 + 3 * 8
+    spanners = [text for text in found.texts if text.part.startswith("spanner")]
+    assert [text.part for text in spanners] == [f"spanner {n}" for n in range(1, 5)]
+    assert all(text.verdict.status == "identical" for text in spanners)
+
+
+def test_a_count_in_a_spanner_that_differs_is_a_difference_of_its_first_cell(within_grid):
+    from specfirst.machine import csr
+
+    reference = reference_of(within_grid)
+    reference["spanners"][1]["count"] = "(N=9)"
+    found = csr.compare(within_grid, reference)
+    assert found.problems == []
+    assert found.differing == {"cell:Out_AE/r1/c3": ("(N=3)", "(N=9)")}
+
+
+def test_a_format_1_grid_prints_its_counts_under_the_columns(within_grid):
+    """Without the reader's spanners the counts come from the columns, as before K8."""
+    from specfirst.machine import csr
+
+    reference = reference_of(within_grid)
+    del reference["spanners"]
+    found = csr.compare(within_grid, reference)
+    assert found.problems == []
+    assert sorted(found.differing) == [f"cell:Out_AE/r1/c{n}" for n in (1, 3, 5, 7)]
+    assert not any(text.part.startswith("spanner") for text in found.texts)
+
+
+def test_a_spanner_label_that_differs_is_a_text_that_differs(within_grid):
+    from specfirst.machine import csr
+
+    reference = reference_of(within_grid)
+    reference["spanners"][0]["label"] = "Arm X"
+    found = csr.compare(within_grid, reference)
+    text = next(text for text in found.texts if text.part == "spanner 1")
+    assert (text.ours, text.theirs) == ("Arm_A", "Arm X")
+    assert text.verdict.status != "identical"
+
+
+@pytest.mark.parametrize(("change", "message"), [
+    (lambda spanners: spanners[0]["columns"].__setitem__(1, 3),
+     "spanner 1: the CSR's spans the columns 1 to 3, where the grid has the spanners "
+     "['Arm_A', 'Arm_B']"),
+    (lambda spanners: spanners.pop(), "column 7: the grid has the spanner 'Total', the CSR none"),
+])
+def test_a_planted_spanner_is_seen(within_grid, change, message):
+    from specfirst.machine import csr
+
+    reference = reference_of(within_grid)
+    change(reference["spanners"])
+    found = csr.compare(within_grid, reference)
+    assert any(message in problem for problem in found.problems), found.problems
+
+
+def test_a_count_in_the_spanner_and_under_its_column_is_refused(within_grid):
+    from specfirst.machine import csr
+
+    reference = reference_of(within_grid)
+    reference["columns"][0]["count"] = "(N=4)"
+    found = csr.compare(within_grid, reference)
+    assert any("spanner 1: the CSR prints a count in the spanner and under its first column"
+               in problem for problem in found.problems), found.problems

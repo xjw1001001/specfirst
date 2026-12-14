@@ -31,7 +31,9 @@ classes of the differences and the review follow in later sections.
   57442fe").
 - Piece 3, the layout kinds, has begun: K5 and the first part of K4 are
   built (section "Piece 3: K5 and the first part of K4"; ADR-003, the
-  amendment of real-4, points 4 and 5).
+  amendment of real-4, points 4 and 5), then the first part of K6, K8
+  and the second part of K4, for 14-1.03 (section "Piece 3: K6, K8 and
+  the second part of K4"; points 6 to 8).
 - No table is built, compared or classified yet. No difference has a class.
 
 ## What was read, and how
@@ -1437,6 +1439,101 @@ $ pytest -q tests/unit/test_layout_kinds.py
 33 passed in 4.15s
 $ pytest -q tests/unit/test_layout_kinds.py tests/unit/test_grid.py tests/unit/test_layout_real4.py tests/unit/test_layout_std2c.py tests/unit/test_layout_terms.py tests/unit/test_efficacy.py tests/unit/test_efficacy_5b.py tests/unit/test_pending_v0.py tests/unit/test_count_records.py tests/unit/test_ars.py tests/unit/test_rebuild.py tests/unit/test_gen_gold.py tests/unit/test_byresult.py tests/unit/test_csr_texts.py tests/unit/test_csr_as_printed.py tests/unit/test_csr_method.py tests/unit/test_csrparse.py tests/unit/test_accepted.py tests/unit/test_shells.py
 786 passed in 208.16s (0:03:28)
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 2037 files checked, 0 with non-ASCII bytes
+```
+
+## Piece 3: K6, K8 and the second part of K4 (2026-12-14)
+
+What Table 14-1.03 (real-4a) needs: three counts under each arm for each
+site, a line of totals, the count of each arm in its spanner, and two stub
+columns. ADR-003, the amendment of real-4, points 6 to 8.
+
+- **K6, first part.** Under columns.within a groups block names
+  `analyses`, one analysis for each item, shown in the item's column of
+  every group, and an optional `total_row` after the groups' rows, whose
+  analyses (one for each item) have the column grouping as their only
+  grouping and the records of the block's analysis of that item. The total
+  column shows the twins. The cell of a terms block across two sub-columns
+  of an arm (14-5.0x) is the other half of K6 and follows with real-4b.
+- **K8.** `csr.compare` reads the wide reader's spanners: each label
+  against the grid's spanner over the same columns, as a column label is;
+  a count in a spanner as the count of its first column, where
+  columns.within puts the count of a group. A format 1 page is compared as
+  before.
+- **K4, second part.** No key: the row grouping of 14-1.03 lists one group
+  per site, with a compound condition on the pooled site and the site,
+  named by the two values joined by a blank. A data-driven grouping would
+  leave a site without completers without results in the completers'
+  column, where the CSR prints zeros.
+- **For real-4a.** The population line of 14-1.03 names one population;
+  the grid's analyses are of three analysis sets, whose names
+  `csr.population_of` joins. That text difference is the part's to settle
+  (an accepted text or a classified one).
+- **Not changed.** Grid schema version 0, PLAN.md, standard/schemas/,
+  csrparse.py (no re-pin), the registry; every layout that exists.
+
+Code: src/specfirst/machine/layout.py (`analyses` and `total_row` of a
+groups block, `TotalRow`, their reading and checks; the analyses of a
+total row counted by `in_group_columns` and `block_analyses`), grid.py (a
+groups block under columns.within and its total row), csr.py (the spanners
+and their counts). Tests: tests/unit/test_layout_kinds.py, 36 tests more
+(69 in all).
+
+**Tests first.** The test file against the modules of K5 (the 33 that
+pass are K5's and K4's; the 7 errors are the tests of K8, whose grid
+under columns.within the modules of K5 do not build):
+
+```
+$ pytest -q tests/unit/test_layout_kinds.py      (the modules of K5)
+29 failed, 33 passed, 7 errors in 7.63s
+```
+
+**Planted defects in the code.** Each rule broken in a copy of the drafted
+module, one at a time, in a scratch copy of the checkout; the test file run
+against each:
+
+| Plant | What is broken | Tests that fail |
+| --- | --- | --- |
+| items-cover | the items need not each be the column of one analysis | 4 |
+| analyses-needed | under columns.within a groups block may name one `analysis` | 1 |
+| outside-within | `analyses` and `total_row` are taken without columns.within | 1 |
+| no-lead | under columns.within a lead row or extra cells are taken | 2 |
+| item-form | an item of `analyses` with more keys is read | 1 |
+| item-twice | an analysis may be listed for two items | 1 |
+| both | `analysis` and `analyses` are both taken | 1 |
+| total-form | a total row without a label is read | 1 |
+| groupings | an analysis of the block may have any groupings | 1 |
+| total-groupings | an analysis of the total row may have any groupings | 1 |
+| total-records | an analysis of the total row may be of other records | 1 |
+| total-parts | the total row's operations are not checked | 1 |
+| labels | a label of a group the grouping lacks is taken | 1 |
+| twin-columns | the total row's analyses are not held to twins | 2 |
+| one-block | the total row's analyses are not counted in their block | 1 |
+| item-analysis | every column shows the first item's analysis | 2 |
+| total-missing | the total row is not planned | 4 |
+| total-twin | the total column shows the analysis, not its twin | 2 failed, 7 errors |
+| values-union | a data-driven grouping takes the values of the first analysis only | 1 |
+| spanner-count | the count in a spanner is not read | 2 |
+| spanner-cover | a spanner over columns of two spanners of the grid is taken | 1 |
+| uncovered | a grid spanner no CSR spanner covers is taken | 1 |
+| spanner-text | a spanner's label is not compared | 2 |
+| both-counts | a count in the spanner and under its column is taken | 1 |
+| format-1 | a page without spanners is read as one with them | 1 |
+
+All 25 fail. item-form passed at first: its planted item carried a key
+whose value the form refuses anyway; the test now gives a key with a text
+value, and the plant fails it. Restored: 69 passed.
+
+**In the checkout:**
+
+```
+$ pytest -q tests/unit/test_layout_kinds.py
+69 passed in 4.50s
+$ pytest -q tests/unit/test_layout_kinds.py tests/unit/test_grid.py tests/unit/test_layout_real4.py tests/unit/test_layout_std2c.py tests/unit/test_layout_terms.py tests/unit/test_efficacy.py tests/unit/test_efficacy_5b.py tests/unit/test_pending_v0.py tests/unit/test_count_records.py tests/unit/test_ars.py tests/unit/test_rebuild.py tests/unit/test_gen_gold.py tests/unit/test_byresult.py tests/unit/test_csr_texts.py tests/unit/test_csr_as_printed.py tests/unit/test_csr_method.py tests/unit/test_csrparse.py tests/unit/test_accepted.py tests/unit/test_shells.py tests/unit/test_csr_wide.py tests/unit/test_csr_efficacy_grids.py
+873 passed in 228.52s (0:03:48)
 $ make lint
 All checks passed!
 $ make ascii

@@ -20,6 +20,11 @@ git. It is parsed again from the pinned PDF on every run of the check.
 The comparison (`compare`) holds a built grid against a reference grid:
 
 - the column labels and the counts under them (the cells of the header row);
+  on a page the wide reader read (format 2), its spanners too: the label of
+  each against the grid's spanner over the same columns, as a column label
+  is, and a count the CSR prints in a spanner (an arm's "(N=..)" over the
+  columns of the arm) as the count of the spanner's first column, where a
+  layout with columns.within puts it (real-4, layout kind K8);
 - the lines of the body in their order: a section heading of the grid (its
   rows' `section`) against a line without cells, a row against a line with
   cells. Labels are compared without their blanks: pdftotext writes the
@@ -835,6 +840,29 @@ def compare(grid: dict, reference: dict, catalogue: accepted.Catalogue | None = 
             text(f"{kind} {number}", kind, ours, theirs)
     for number, (ours, theirs) in enumerate(zip(columns, theirs_columns, strict=True), start=1):
         text(f"column {number}", "column", ours, theirs)
+    counted: dict[int, str] = {}  # column index -> the count its spanner prints (real-4, K8)
+    if "spanners" in reference:  # a grid of the wide reader (format 2)
+        over_ours = [column.get("spanner") for column in grid["columns"]]
+        covered: set[int] = set()
+        for number, spanner in enumerate(reference["spanners"], start=1):
+            first, last = spanner["columns"]
+            covered |= set(range(first - 1, last))
+            over = set(over_ours[first - 1:last])
+            if len(over) != 1 or None in over:
+                found.problems.append(
+                    f"spanner {number}: the CSR's spans the columns {first} to {last}, where the "
+                    f"grid has the spanners {sorted(str(name) for name in over)}")
+            else:
+                text(f"spanner {number}", "column", str(next(iter(over))), spanner["label"])
+            if spanner.get("count") is not None:
+                if reference["columns"][first - 1]["count"] is not None:
+                    found.problems.append(
+                        f"spanner {number}: the CSR prints a count in the spanner and under its "
+                        "first column; the grid has one line of counts")
+                counted[first - 1] = spanner["count"]
+        found.problems += [f"column {index + 1}: the grid has the spanner {name!r}, the CSR none"
+                           for index, name in enumerate(over_ours)
+                           if name is not None and index not in covered]
     printed = reference.get("population")
     if population is not None:  # None: the caller has no population to compare
         if printed is None:
@@ -861,9 +889,10 @@ def compare(grid: dict, reference: dict, catalogue: accepted.Catalogue | None = 
         if squeeze(header[0].get("label") or "") != squeeze(reference.get("stub") or ""):
             found.problems.append(f"the header of the row labels is {header[0].get('label')!r}, "
                                   f"the CSR's {reference.get('stub')!r}")
-        for ours, column in zip(header[0]["cells"], reference["columns"], strict=True):
+        for index, (ours, column) in enumerate(zip(header[0]["cells"], reference["columns"],
+                                                   strict=True)):
             found.header.add(ours["id"])
-            cell(ours, column["count"])
+            cell(ours, column["count"] if column["count"] is not None else counted.get(index))
     ours_lines = _body(grid)
     theirs_lines = reference["lines"]
     pairs = _paired(ours_lines, theirs_lines)

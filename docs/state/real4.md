@@ -172,8 +172,15 @@ difference and its proof, every cell traced. Worktree
   `lead` row and `extra_rows`) and the first part of K4 (`csr.compare`
   joins a section heading and its first row on one CSR line) are built
   (report, "Piece 3: K5 and the first part of K4"; ADR-003, the
-  amendment of real-4, points 4 and 5); K6 and K8 (14-1.03) are next,
-  then K1, K3, K2, K7 and K9. At a merge of main:
+  amendment of real-4, points 4 and 5); then, for 14-1.03, the first
+  part of K6 (a groups block under columns.within: `analyses` by item,
+  `total_row`), K8 (`csr.compare` reads the reader's spanners and their
+  counts) and the second part of K4 (no key: one defined group per
+  site, its condition on both fields; report, "Piece 3: K6, K8 and the
+  second part of K4"; points 6 to 8). For real-4a: 14-1.03's
+  population line against three analysis sets is the part's to settle.
+  Next: the other half of K6 (a terms cell across two sub-columns,
+  real-4b), K1, K3, K2, K7 and K9. At a merge of main:
   env/engines.json is written again (`specfirst engines manifest
   --write`), never merged by hand; lessons added here follow main's last;
   a docs-only merge's light set includes tests/unit/test_reviewlist.py.
