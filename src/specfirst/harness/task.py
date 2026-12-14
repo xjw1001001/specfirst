@@ -553,8 +553,13 @@ def render(catalog: Catalog, units: tuple[str, ...], keys: tuple[tuple[str, str]
             "  The decisions are in the documents; look at the data only when a document\n"
             "  sends you there."
             if stage == "C" else
+            # Population flags by meaning (ADR-030, decision 6).
             f"- `{ADAM}/`: the analysis datasets ADSL and ADAE of the study (Parquet),\n"
-            "  already built. Only the table decisions are asked here.")
+            "  already built. Only the table decisions are asked here. A table's analysis\n"
+            "  set is a population flag of ADSL. Match an analysis set to its flag by the\n"
+            "  flag's label first, where the data has one (the column's label in the\n"
+            "  Parquet file's field metadata), then by the plan's definition of the set,\n"
+            "  never by the variable's name alone.")
     lines = [
         "# Reading task",
         "",

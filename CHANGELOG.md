@@ -127,7 +127,12 @@ first commit.
   commit, runs the reader and returns round records, counts only; the
   spread of fresh runs says, for each unit, how many kits of its set are
   seen, and each line of a round record how many of the kits it counted,
-  never more (ADR-041, the amendment of 2026-12-12).
+  never more (ADR-041, the amendment of 2026-12-12). The job refuses a
+  sealed seed while its kits would be written in the test-only stand-in
+  of the held-out phrasing family, and any kit whose manifest marks it
+  test-only, removing the kits written; only the gate's throwaway seed is
+  let through, by a keyword no command line or workflow script reaches
+  (ADR-041, the amendment of 2026-12-13).
 
 ### Decision records
 

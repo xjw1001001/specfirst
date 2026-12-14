@@ -1209,9 +1209,11 @@ def study(root: Path, name: str, machine: Machine | None = None) -> Study:
 
         # The pilot's records are written over the pair its manifest names (ADR-022): a
         # decision that pair does not have takes no house default of another version.
-        machine = machine or Machine(root, pair=load_kit(root, PILOT).standard)
+        kit = load_kit(root, PILOT)
+        machine = machine or Machine(root, pair=kit.standard)
         data = separate.pilot_data(root)
-        arms = separate.pilot_arms(data)
+        # The planned arms of its stated design, where kit.yaml states them (ADR-030).
+        arms = separate.pilot_arms(data, kit.design)
         return Study(PILOT, machine, data, pilot_vector(machine, root), lambda records: arms,
                      PILOT_EDITS)
     if name == "sep01":

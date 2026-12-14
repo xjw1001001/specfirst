@@ -21,7 +21,7 @@ from pathlib import Path
 
 import yaml
 
-from specfirst import outputid
+from specfirst import kitdesign, outputid
 from specfirst import sources as pinned
 from specfirst.machine.canonical import sha256_bytes, sha256_file
 from specfirst.paths import build_dir, cache_dir
@@ -209,10 +209,12 @@ class Kit:
     reference_log: str | None = None
     # The features of the study's design (issue #38, ADR-033): `design.features` of
     # kit.yaml, a design feature of the catalog -> whether the study has it. A default of
-    # the house may depend on them. None: the kit does not state them. `design` is the
-    # design record of a kit (ADR-030, of the catalog track); its other keys are read by the
-    # code of that record, not here.
+    # the house may depend on them. None: the kit does not state them.
     features: dict[str, bool] | None = None
+    # The other keys of the design record of the kit (ADR-030, decision 5): its model,
+    # where the documents state it, its planned arms (`specfirst.kitdesign`). None: the kit
+    # has no record `design`.
+    design: kitdesign.Design | None = None
     # The ADaM datasets compiled from the kit's decision records over its `standard`, in
     # place of a yamaa project (`build.compile`; a reproduction kit, ADR-042). Empty: the
     # kit's ADaM is built by its pinned project.
@@ -630,6 +632,11 @@ def parse_kit(data: object) -> Kit:
         problems.append("design.features: must map each design feature of the study to "
                         "true or false")
         features = None
+    stated_design = None
+    if design is not None:
+        stated_design, found = kitdesign.parse(design, {doc.id for doc in documents},
+                                               features)
+        problems += found
 
     references: list[ReferenceRecord] = []
     with_reference = {display.output: display.reference for spec in result_sets
@@ -692,6 +699,7 @@ def parse_kit(data: object) -> Kit:
         keys=tuple(sorted((name, tuple(columns)) for name, columns in keys.items())),
         features=None if features is None else dict(sorted(features.items())),
         own_project=own_project,
+        design=stated_design,
     )
 
 
