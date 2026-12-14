@@ -71,6 +71,8 @@ SUBJECT_KEY = "USUBJID"
 # subdivides the subject population, and only such a grouping has its groups listed.
 SUBJECT_DATASET = "ADSL"
 SLICE_DATASETS = ("ADSL", "ADAE")
+# A kit of the scope m1 builds every dataset of the house standard (ADR-048).
+M1_DATASETS = ("ADSL", "ADAE", "ADVS")
 # Where the parts of a kit are, relative to its folder.
 HOUSE = "inputs/house"
 SPEC = "gold/spec"
@@ -157,16 +159,18 @@ def order_values(values: list[str], arms: list[dict], rule: str | None) -> list[
 
 
 def compile_records(catalog: catalogs.Catalog, house: houses.House, records: list[dict],
-                    depth: int = 3, bind: bool = False) -> compiler.Compiled:
+                    depth: int = 3, bind: bool = False,
+                    datasets: tuple[str, ...] = SLICE_DATASETS) -> compiler.Compiled:
     """Compile decision records for a kit.
 
     The specs name the house standard of the kit (`inputs/house`), `depth`
-    folders above `adam/`: 3 in a kit (gold/spec/adam). Raises
+    folders above `adam/`: 3 in a kit (gold/spec/adam). `datasets` are the ADaM datasets
+    the kit builds (`M1_DATASETS` for a kit of the scope m1). Raises
     `compiler.CompileError`.
     """
     up = "/".join([".."] * depth)
     options = {"sdtm_dir": f"{up}/inputs/data/sdtm", "adam_dir": "../../data/adam"}
-    view = house_view(house)
+    view = house_view(house, datasets)
     # The gold of a generated kit holds the provisional defaults (ADR-030, decision 1).
     compiled = compiler.compile_decisions(catalog, view, records, f"{up}/{HOUSE}",
                                           allow_proposed=True, **options)
@@ -219,12 +223,15 @@ def resolve_groupings(data: dict, tables: dict[str, ard.Table], layouts: dict[st
     """A copy of a reporting event whose data-driven groupings on ADSL list their groups.
 
     The groups of a grouping are the values of its variable, in its own
-    dataset, on the records of the analysis set of the analyses that use it.
-    A group has the ID `<grouping>_<n>`, n counting the values in sorted
-    order, so that the ID of a result does not depend on the column order;
-    its `order` is the place the layout gives its column. A data-driven
-    grouping on another dataset (organ class, preferred term) is left as it
-    is: its groups are the combinations that occur (rule I9; ADR-011).
+    dataset, on the records of the analysis set of the analyses that use it,
+    or of any of their sets when they use more than one: the four tables of
+    a kit of m1 share the treatment grouping, the demographics on one set
+    and the adverse events on another. A group has the ID `<grouping>_<n>`,
+    n counting the values in sorted order, so that the ID of a result does
+    not depend on the column order; its `order` is the place the layout
+    gives its column. A data-driven grouping on another dataset (organ
+    class, preferred term) is left as it is: its groups are the combinations
+    that occur (rule I9; ADR-011).
     """
     data = copy.deepcopy(data)
     event = ars.index(data)
@@ -240,13 +247,16 @@ def resolve_groupings(data: dict, tables: dict[str, ard.Table], layouts: dict[st
                  if any(entry["groupingId"] == grouping["id"]
                         for entry in analysis.get("orderedGroupings") or [])]
         sets = sorted({analysis.get("analysisSetId") or "" for analysis in users})
-        if len(sets) != 1:
+        if not sets:
             raise GoldError(f"grouping '{grouping['id']}' is used with the analysis sets "
                             f"{sets}; its groups can be listed for one")
         dataset = grouping["groupingDataset"]
         values = engine.group_values(dataset, grouping)
-        if sets[0]:
-            values = values[engine.where(dataset, event.sets[sets[0]])]
+        if "" not in sets:  # an analysis without a set reads every record
+            within = engine.where(dataset, event.sets[sets[0]])
+            for other in sets[1:]:
+                within = within | engine.where(dataset, event.sets[other])
+            values = values[within]
         found = sorted(set(values.tolist()) - {""})
         if not found:
             raise GoldError(f"grouping '{grouping['id']}': no record of {dataset} in the "
@@ -288,6 +298,38 @@ class Shown:
     event: ars.Event | None = None
     data: dict | None = None                                 # the reporting event, groups listed
     plans: list[runner.SpecPlan] = field(default_factory=list)
+    # output ID -> the event its grid was built from, where it is not `event` (`ordered_for`)
+    events: dict[str, ars.Event] = field(default_factory=dict)
+
+    def event_of(self, output: str) -> ars.Event | None:
+        """The event the grid of `output` was built from; its mock shell is built from it
+        too."""
+        return self.events.get(output, self.event)
+
+
+def ordered_for(event: ars.Event, layout: dict, arms: list[dict]) -> ars.Event:
+    """The event as the grid of `layout` reads it: the groups of its column grouping in the
+    order its own layout names.
+
+    In a kit of m1 the layouts of several outputs share one grouping of treatment and may
+    name different orders of its columns (tfl.columns.arms by unit); the listing of the
+    groups (`resolve_groupings`) gives a grouping one order, that of the last of them. The
+    event itself when the grouping has the layout's order already: always in the slice,
+    which has one layout, so its grids do not change.
+    """
+    columns = layout.get("columns") or {}
+    grouping = event.groupings.get(columns.get("grouping"))
+    rule = columns.get("order")
+    if grouping is None or grouping.get("dataDriven") or not rule:
+        return event
+    groups = grouping.get("groups") or []
+    ordered = order_values(sorted(group["name"] for group in groups), arms, rule)
+    places = [ordered.index(group["name"]) + 1 for group in groups]
+    if [group.get("order") for group in groups] == places:
+        return event
+    changed = {**grouping, "groups": [{**group, "order": place}
+                                      for group, place in zip(groups, places, strict=True)]}
+    return dataclasses.replace(event, groupings={**event.groupings, grouping["id"]: changed})
 
 
 def show(root: Path, compiled: compiler.Compiled, plans: list[runner.SpecPlan],
@@ -302,12 +344,15 @@ def show(root: Path, compiled: compiler.Compiled, plans: list[runner.SpecPlan],
     found.event, _, found.rows, found.decimals = python_results(root, found.data, tables)
     by_id = results.by_id(found.rows)
     for layout in compiled.layouts.values():
-        made = display.build(found.event, layout, by_id, found.decimals)
+        output = display.output_id(layout)
+        event = ordered_for(found.event, layout, arms)
+        if event is not found.event:
+            found.events[output] = event
+        made = display.build(event, layout, by_id, found.decimals)
         problems = grid.grid_problems(made, root)
         if problems:
-            raise GoldError(f"the grid of {display.output_id(layout)} is not valid: "
-                            + "; ".join(problems[:5]))
-        found.grids[display.output_id(layout)] = made
+            raise GoldError(f"the grid of {output} is not valid: " + "; ".join(problems[:5]))
+        found.grids[output] = made
     return found
 
 
@@ -325,9 +370,11 @@ class Workbench:
     DEPTH = 5   # v/<n>/gold/spec/adam is five folders below the scratch folder
 
     def __init__(self, root: Path, catalog: catalogs.Catalog, house: houses.House,
-                 kit_dir: Path, which: str, scratch: Path):
+                 kit_dir: Path, which: str, scratch: Path,
+                 datasets: tuple[str, ...] = SLICE_DATASETS):
         self.root, self.catalog, self.house = root, catalog, house
         self.scratch, self.sdtm = scratch, PLACES[which][0]
+        self.datasets = datasets
         self.runs = 0
         self._adam: dict[str, list[runner.SpecPlan]] = {}
         self._shown: dict[str, Shown] = {}
@@ -337,7 +384,8 @@ class Workbench:
             shutil.copyfile(path, scratch / self.sdtm / path.name)
 
     def compile(self, records: list[dict]) -> compiler.Compiled:
-        return compile_records(self.catalog, self.house, records, depth=self.DEPTH)
+        return compile_records(self.catalog, self.house, records, depth=self.DEPTH,
+                               datasets=self.datasets)
 
     def adam(self, compiled: compiler.Compiled) -> list[runner.SpecPlan]:
         """The ADaM of a compile; a set of specs that was run before is not run again."""
@@ -461,10 +509,28 @@ def reach(kit_dir: Path, shown: Shown, catalog: catalogs.Catalog,
     layout of a built output. A decision with no such element cannot change
     a cell: the outputs of this study do not read it.
     """
+    read_ars, read_adam, built = _read_elements(kit_dir, shown, set(shown.grids))
+    found = {}
+    for record in records:
+        key = (record["id"], record["unit"])
+        binds = shown.compiled.binds.get(key, [])
+        layout = [part for part in shown.compiled.layout_binds.get(key, [])
+                  if part[len("layout:"):].split("/")[0] in built]
+        on_the_way = sorted((set(binds) & (read_ars | read_adam)) | set(layout))
+        found[decision_id(record, catalog)] = {
+            "id": record["id"], "unit": record["unit"], "binds": binds,
+            "layout": shown.compiled.layout_binds.get(key, []), "read": on_the_way}
+    return found
+
+
+def _read_elements(kit_dir: Path, shown: Shown, grids: set[str],
+                   ) -> tuple[set[str], set[str], set[str]]:
+    """What the cells of the grids `grids` (output IDs) read: the ARS elements, the ADaM
+    columns, and the units whose layout is built."""
     event = shown.event
     behind: set[str] = set()
-    for made in shown.grids.values():
-        for row in made["rows"]:
+    for output in sorted(grids):
+        for row in shown.grids[output]["rows"]:
             for cell in row["cells"]:
                 for key in cell["ard"]:
                     analysis = event.analyses[key[len("ard:"):].split("/")[0]]
@@ -481,18 +547,45 @@ def reach(kit_dir: Path, shown: Shown, catalog: catalogs.Catalog,
     read_adam = upstream(kit_dir, shown.plans, event, behind) if event is not None else set()
     outputs = {display.output_id(layout) for layout in shown.compiled.layouts.values()}
     built = {unit for unit, layout in shown.compiled.layouts.items()
-             if display.output_id(layout) in shown.grids and display.output_id(layout) in outputs}
-    found = {}
-    for record in records:
-        key = (record["id"], record["unit"])
-        binds = shown.compiled.binds.get(key, [])
-        layout = [part for part in shown.compiled.layout_binds.get(key, [])
-                  if part[len("layout:"):].split("/")[0] in built]
-        on_the_way = sorted((set(binds) & (read_ars | read_adam)) | set(layout))
-        found[decision_id(record, catalog)] = {
-            "id": record["id"], "unit": record["unit"], "binds": binds,
-            "layout": shown.compiled.layout_binds.get(key, []), "read": on_the_way}
+             if display.output_id(layout) in grids and display.output_id(layout) in outputs}
+    return read_ars, read_adam, built
+
+
+def reach_by_output(kit_dir: Path, shown: Shown, catalog: catalogs.Catalog,
+                    records: list[dict]) -> dict[str, dict[str, list[str]]]:
+    """For a kit of the scope m1: per decision, per output that reads it, the elements it
+    sets that the cells of that output read (`reach` for one output at a time).
+    decision ID -> output ID -> elements; an output that reads none is left out."""
+    found: dict[str, dict[str, list[str]]] = {}
+    for output in sorted(shown.grids):
+        read = _read_elements(kit_dir, shown, {output})
+        for record in records:
+            on_the_way = _on_the_way(shown, (record["id"], record["unit"]), read)
+            if on_the_way:
+                found.setdefault(decision_id(record, catalog), {})[output] = on_the_way
     return found
+
+
+def _on_the_way(shown: Shown, key: tuple[str, str],
+                read: tuple[set[str], set[str], set[str]]) -> list[str]:
+    """The elements the decision `key` sets in the build `shown` that the cells read."""
+    read_ars, read_adam, built = read
+    layout = [part for part in shown.compiled.layout_binds.get(key, [])
+              if part[len("layout:"):].split("/")[0] in built]
+    return sorted((set(shown.compiled.binds.get(key, [])) & (read_ars | read_adam))
+                  | set(layout))
+
+
+def reads(kit_dir: Path, shown: Shown, key: tuple[str, str], output: str) -> bool:
+    """Whether the cells of `output` read an element the decision `key` (entry, unit) sets
+    in the build `shown` (`reach_by_output` for one decision and one output). P4 asks it of
+    a variant's build where the kit's own build does not read the decision: the kit's own
+    value may set nothing (ADR-048, decision 3: `bds.eot.record` against none). A variant
+    is built on a copy of the kit's SDTM at the same path (`Workbench`), so `kit_dir`
+    gives its columns."""
+    if output not in shown.grids:
+        return False
+    return bool(_on_the_way(shown, key, _read_elements(kit_dir, shown, {output})))
 
 
 def add_decisions(trace: graph.Graph, records: list[dict], reached: dict[str, dict],
@@ -582,7 +675,7 @@ def build(root: Path, catalog: catalogs.Catalog, kit_dir: Path, which: str,
     for output, made in sorted(shown.grids.items()):
         layout = next(layout for layout in compiled.layouts.values()
                       if display.output_id(layout) == output)
-        shell = display.build(shown.event, layout, None)
+        shell = display.build(shown.event_of(output), layout, None)
         for kind, value in (("", made), (".shell", shell)):
             path = into / GRID / f"{output}{kind}.json"
             write_json(path, value)

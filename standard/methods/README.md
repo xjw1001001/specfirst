@@ -8,6 +8,7 @@ Version 0, started by real-2 (ADR-002).
 | Entry | Kind | Operations |
 | --- | --- | --- |
 | `count.subjects` | descriptive | n |
+| `count.records` | descriptive | n |
 | `percent.subjects` | descriptive | pct |
 | `summary.continuous` | descriptive | n, mean, sd, median, q1, q3, min, max |
 | `test.chisq` | test | p_value |
@@ -36,6 +37,8 @@ the Kaplan-Meier estimate with its median and the limits of the median
 (`estimate.km_product_limit`, Python and R), the log-rank test, unstratified or
 stratified (`test.logrank`, Python and R), and the Cox model with its numbered
 handling of tied event times (`model.cox_ph`, R only).
+ADR-048's amendment of gen-2c adds the count of records (`count.records`, Python
+and R), which the house open-default@3 binds for a count of adverse events.
 
 `specfirst methods` lists the entries and checks `registry.json`.
 

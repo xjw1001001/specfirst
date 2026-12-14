@@ -40,6 +40,11 @@ def count_subjects(values: Iterable[object]) -> int:
     return len({value for value in values if not _missing(value)})
 
 
+def count_records(values: Iterable[object]) -> int:
+    """count.records: the number of values that are not missing, one per record."""
+    return sum(1 for value in values if not _missing(value))
+
+
 def percent(numerator: float | None, denominator: float | None) -> float | None:
     """percent.subjects: 100 * numerator / denominator; missing when it does not exist."""
     if numerator is None or denominator is None or denominator == 0:

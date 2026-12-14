@@ -9,6 +9,7 @@
     datasetjson.py, define.py   Dataset-JSON 1.1 and Define-XML 2.1 writers
     study.py      one study folder: visible data, twin, probes.jsonl, manifest
     gate.py       the checks of the gate gen-1a
+    scopes.py     the scope of a kit (the slice or m1) and its vector by (entry, unit)
     decisions.py  the decisions of a study, sampled within the house standard (stage S1)
     gold.py       gold from decisions: specs, ADaM, results, grid, graph (stage S5)
     display.py    the grid of a compiled house layout (layout draft 0)
@@ -39,3 +40,22 @@ sorted outputs.
 # part that reaches main first; in gen-3b the natural documents of a kit are drawn from the
 # phrasing families of the template store, and a sealed kit from the held-out family alone.
 GENERATOR = "gen-1b.1"
+# The version of the generator for a study of the scope m1 (every table family of M1,
+# docs/decisions/ADR-048.md, decision 8): the files of such a study name it, and a change
+# that reaches only m1 studies changes it alone, so the slice kits and the kept dry run of
+# read-2a keep their bytes. gen-1b.1: the first. gen-2c.1: what stopped the first writing
+# of the m1 kits of gen-2c (ADR-048, amendment of gen-2c): the method count.records, a
+# variant the engines do not compute counted apart in P4, the cells P2 accepts at an exact
+# half counted in kit.yaml, and the three defects of a3105d6; with what stopped the third
+# writing, before any of it left the track: the shell check of a level's subjects and
+# events, five columns of ADVS for conformance, three rows of REACHES_M1 for the vital
+# signs table and the parts of three probes of the slice for it; and the documents of
+# gen-3b (its phrasing families by split and documents.home_of), merged into track/gen
+# before any kit of the scope m1 left it.
+GENERATOR_M1 = "gen-2c.1"
+
+
+def version(design: dict) -> str:
+    """The version of the generator that a study of this design names: `GENERATOR_M1` for
+    a design of the scope m1 (`design.yaml` field `scope`), else `GENERATOR`."""
+    return GENERATOR_M1 if design.get("scope") == "m1" else GENERATOR
