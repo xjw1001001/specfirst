@@ -177,7 +177,8 @@ difference and its proof, every cell traced. Worktree
   `total_row`), K8 (`csr.compare` reads the reader's spanners and their
   counts) and the second part of K4 (no key: one defined group per
   site, its condition on both fields; report, "Piece 3: K6, K8 and the
-  second part of K4"; points 6 to 8). For real-4a: 14-1.03's
+  second part of K4"; points 6 to 8); the full `make test` on
+  `91a8562`, which holds both, passes, 4052 passed. For real-4a: 14-1.03's
   population line against three analysis sets is the part's to settle.
   Next: the other half of K6 (a terms cell across two sub-columns,
   real-4b), K1, K3, K2, K7 and K9. At a merge of main:

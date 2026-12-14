@@ -33,7 +33,8 @@ classes of the differences and the review follow in later sections.
   built (section "Piece 3: K5 and the first part of K4"; ADR-003, the
   amendment of real-4, points 4 and 5), then the first part of K6, K8
   and the second part of K4, for 14-1.03 (section "Piece 3: K6, K8 and
-  the second part of K4"; points 6 to 8).
+  the second part of K4"; points 6 to 8). The full `make test` on
+  `91a8562`, which holds both, passes (4052 passed; same section).
 - No table is built, compared or classified yet. No difference has a class.
 
 ## What was read, and how
@@ -1445,6 +1446,11 @@ $ make ascii
 ASCII check: 2037 files checked, 0 with non-ASCII bytes
 ```
 
+The full `make test` on this commit was queued and cancelled while it
+still waited for a slot of the heavy lock (`python -m specfirst.resources
+cancel real4-maketest6`; no test had run), so that one run covers K5 and
+the next section: it is at the end of the next section.
+
 ## Piece 3: K6, K8 and the second part of K4 (2026-12-14)
 
 What Table 14-1.03 (real-4a) needs: three counts under each arm for each
@@ -1539,3 +1545,27 @@ All checks passed!
 $ make ascii
 ASCII check: 2037 files checked, 0 with non-ASCII bytes
 ```
+
+The full `make test` on `91a8562`, which holds K5 and the first part of
+K4 too, through the heavy lock, and the docs checks after it:
+
+```
+$ python -m specfirst.resources hold real4-maketest7 -- make test
+heavy lock /run/lock/specfirst-heavy.lock: taken after 3 min (slot 0, processors 0-3)
+. scripts/env.sh && python -m pytest -m "not evidence" -q
+4052 passed, 109 deselected in 8788.80s (2:26:28)
+make test exit 0 at 2026-12-14T13:26:16Z
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 2037 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: 226 rows, numbered 1 to 226, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ specfirst engines manifest --check
+engines: env/engines.json is the manifest of the checkout
+```
+
+4052 is the 3983 of the merge of main `57442fe` and the 69 tests of
+tests/unit/test_layout_kinds.py.
