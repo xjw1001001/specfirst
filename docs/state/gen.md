@@ -96,6 +96,25 @@ section 13.5), first for the slice "adverse event summary first" (ADR-005).
   Review: docs/reports/gen-3b.review.md (signed in pass 3). See "gen-3b:
   what it holds". H8 of the gen-2b review is still open (see "Open"):
   gen-3b's bump did not change those two texts.
+- gen-1b and gen-2c (2026-12-14), gates passed, review signed; merged into
+  `main` after base's check. Every M1 table family of `catalog@3` /
+  `open-default@3` (demographics, the summary of adverse events, adverse
+  events by organ class and term, vital signs by visit) in a kit of the
+  scope `m1` (ADR-048 and its amendments of gen-1b and of gen-2c, the
+  latter: the twin of an m1 kit carries the probes its decisions list,
+  `kits.twin_coverage`). GENERATOR stays "gen-1b.1", GENERATOR_M1 is
+  "gen-2c.1"; no slice kit changes. Gates on clean clones:
+  - gen-1a and gen-1b on `9c34807`, 8 of 8 each;
+  - gen-2c, gen-3a, gen-3b, read-1a, read-1e, read-2a, read-2b, read-2c,
+    read-3a, exam-1, exam-2, issue-29, issue-32, repo-1, std-2b, std-2c1
+    and std-3 on `8d21650`, the merge of `main` `57442fe`;
+  - gen-2a and gen-2b on `ce837e9`, A5's idiom for main's `67cfc6c`
+    (lesson 231).
+
+  Report: docs/reports/gen-1b.md and docs/reports/gen-2c.md (the gates
+  table, the logs beside it). Reviews: docs/reports/gen-1b.review.md
+  (signed in pass 4) and docs/reports/gen-2c.review.md (signed in pass 7,
+  at `91aea51`). H8 of the gen-2b review is still open.
 
 ## A kit: what the folder holds
 
@@ -206,8 +225,9 @@ shown.grids["Out_AESUM"], shown.rows, shown.plans  # grid, ARD (Python), ADaM ta
   gen-2b review). The reason in the matrix quotes the note of the row, which says
   "only a table on the safety set reads the rule": a table on the
   efficacy-evaluable set reads it too (that set is a part of the safety
-  set). Both texts stand in the bytes of every kit; they change with the
-  next `GENERATOR` (finding H8 of the gen-2b review). A decision that the output
+  set). Both texts stand in the bytes of every kit; gen-1b corrects them,
+  with its `GENERATOR` (finding H8 of the gen-2b review; ADR-048, decision
+  8). A decision that the output
   reads and that data could separate is separated in every kit: a kit in
   which one is not is not written, and the gates gen-2a and gen-2b fail on
   it. (Kits of `gen-2a.*` and `catalog-2c.*` could leave such a decision
@@ -485,14 +505,13 @@ runs for another seed (docs/reports/gen-3a.review.md, pass 2):
   column has a size with a rounding half (a multiple of 8, 16 or 32 at 0, 1
   or 2 decimals): up to 31 more subjects than the arm planned (ADR-023,
   decision 3).
-- With the next `GENERATOR` (finding H8 of the gen-2b review, not
-  blocking): the note of the row of `pop.safety.rule` in `probes.REACHES`
-  says "only a table on the safety set reads the rule" (the efficacy-
-  evaluable set reads it too), and `verify.NO_PROBE` says "on any data of
-  this design that follow SDTMIG v3.4" where the premise is that the study
-  records a randomization for every subject with an arm. Both stand in the
-  bytes of every kit (the log of probes, the matrix), so they wait for a
-  change that makes new kits anyway.
+- Finding H8 of the gen-2b review (not blocking) is corrected in gen-1b,
+  with its `GENERATOR` (ADR-048, decision 8): the note of the row of
+  `pop.safety.rule` in `probes.REACHES` now says "only a table on the
+  safety set or on a part of it (the efficacy-evaluable set) reads the
+  rule", and `verify.NO_PROBE` says "on any data of this design that follow
+  SDTMIG v3.4 and keep the premise its row names". Both stand in the bytes
+  of every kit (the log of probes, the matrix).
 - The row of `pop.safety.rule` rests on that premise, per recommendation,
   pending SME review (SME-34; ADR-023, decision 4). The other way: plant a dosed
   subject with a planned arm and no record RANDOMIZED and claim the rule
@@ -547,27 +566,658 @@ For the real track:
 
 ## Next
 
-- read-2a (needs read-1a and gen-3a): the task folder takes `inputs/` of a
-  kit (the natural documents in `inputs/docs/`); `specfirst ask` answers from
-  `gold/oracle.yaml`. See "The documents of a kit".
-- Then the rest of gen-1, gen-2 and gen-3. For gen-3: gen-3b (below; see
-  "Passed") did the documents of every M1 family, two open phrasing
-  families of every statement template, rewrites further from the
-  standard form, and the mechanism of the held-out family with a test-only
-  stand-in; gen-3c is next: the gate on gen-rest's kits and the real
-  held-out family (section 6.7).
-- The rework owed before the gate of the full gen-2 (the owner's answer of
-  2026-11-17 on finding G1 of the gen-2a review) is done: part gen-2b,
-  ADR-023 (see "Passed").
+The rest of gen-1 and gen-2 (PLAN.md section 13.5) beyond the slice of
+ADR-005: the parts gen-1b and gen-2c, choices in ADR-048 (to be written with
+the first code commit; plan of 2026-12-09, sent to base before any code).
+The rest of gen-3 (the natural documents of the other families, more
+rewrites per statement, the held-out phrasing family) is gen-3b, in the
+sister session gen-docs, which owns src/specfirst/gen/natural*,
+documents.py and gate3.py; gen-1b and gen-2c do not touch them, except
+the summary limit of a kit of several families (base's D1, 2026-12-12).
+gen-3b is on `main` (`2327578`, merged into track/gen with `main` at that
+commit); gen-3c is next there: the gate on gen-rest's kits and the real
+held-out family (section 6.7).
+
+### Where gen-1b and gen-2c stand (2026-12-10)
+
+ADR-048 is accepted (afc89ad: base approved the text at 1f688b8 and its
+corrections for the owner, 2026-12-09). On the branch, the commit 74f90a8
+(scopes, the m1 slots and scenarios); the rest is in the working tree until
+the family modules are in. Base's notes of 2026-12-09, done in the tree:
+`scope` keeps the default slice in `kits.generate`, `kits.sample_design`
+and `pgfix.sample` (pinned by a test, so the exam's sealed kits stay slice
+kits until exam and base name m1); a slice design draws no new field
+(pinned paths, a planted sampler); a pair separated by a refusal names the
+verification (`refused`, the summary's `refusals` and
+`separated_by_refusal`, counted apart in the report); FEXACT's 6 to 10
+percent is a note in tests/unit/test_gen_exact.py, no backlog item.
+
+- done, unit-tested: the vector by (entry, unit) and its views
+  (`scopes`); the m1 design and subject process (two time points in two
+  positions, BMI at screening, times on the first dose date) and the SDTM
+  writers; `reaches.REACHES_M1`; `gold.reach_by_output`;
+  `verify.mutate_outputs` (P4 over every output, refusals, `fit_slots`);
+  the SOC/PT recipes and finders (`plant_socpt`, with the SOC/PT parts of
+  the two count probes, keyed `<probe>@tfl-ae-soc-pt`); the SOC/PT
+  reference (`reference_socpt`, which reproduced an earlier machine grid
+  cell for cell); the exact Fisher test (`exact`); P3 with no unused ADaM
+  column (`conformance`, 35 columns with their sources); `kits.check` of
+  an m1 kit.
+- done, unit-tested: the demographics reference (`reference_demog`, in
+  `verify.reference_of`): exact statistics (a standard deviation rounded
+  by its square), its tests against scipy and numpy; it reproduced the
+  machine's demographics grid of an earlier m1 build cell for cell
+  (31 rows, BMI at full precision included).
+- done, in review: the vital signs recipes (`plant_vitals`, 11 probes);
+  the rows of `REACHES_M1` for the vital signs table (`bds.eot.record`
+  only where the table shows End of Treatment; `bds.unscheduled.use` not
+  under a scheduled baseline visit with nominal visits and no last value
+  on treatment shown), held by `reaches.problems` and a planted row; the
+  condition `has` of `probes.holds`; per-record decimals of a vital sign
+  (`subjects.Vital.decimals`, for `data_decimals_differ_from_stated` on a
+  whole-unit parameter).
+- planting checked on 80 m1 twins (the gate seeds of gen-1b and gen-2c,
+  the set gen-1b and five sets of the subagents' tests; script in the
+  session's scratchpad, no build): three recipes of `plant_socpt` failed
+  and are fixed. `decisions.fit_slots` kept a sort by the column "Total"
+  in a table without a total column (gen-1b-vitals kit 3); it now sorts by
+  the highest dose's column there. `_changeable` lets the subjects of the
+  demographics and vital signs probes take events (`_ae_blind`: their
+  tables read none; `pvalue_below_display_limit` adds 60 subjects to a
+  column, gen-1b-v3 kit 4). `terms_with_equal_frequency` evens the two
+  terms in the column of the count probes too, through subjects the
+  summary counts already (gen-2c kit 10). All 80 plant on the fixed code.
+- done, unit-tested: the vital signs reference (`reference_vitals`, in
+  `verify.reference_of`; imports `reference` and `reference_demog` only):
+  the analysis records read from the words of the six bds entries, its
+  own protocol and midpoint windows (held equal to `plant_vitals.windows`
+  on the 10 gen-1b designs, every day), stacked and side by side, P2
+  failing on a changed cell and on two rows swapped. It reproduced the
+  machine's vital signs grid of an earlier m1 build cell for cell (71 rows),
+  but that build held no vital signs probe: windows, tiebreaks, side by
+  side, stated decimals, a total column and empty cells are held by unit
+  tests only until the first m1 kit. `data_decimals_differ_from_stated`
+  now plants one decimal more than its test (`Vital.decimals`), so a
+  whole-unit scope separates too. Its ten readings and those of
+  `reference_demog` are marked READING, per recommendation, pending SME
+  review.
+- found by the vital signs reference, for std (nothing under standard/
+  changed): bds.window.table does not say what AVISITN is under protocol
+  or midpoint windows, yet `last_analysis_visit` compares `after` with it;
+  under `scheduled_baseline_visit` a value at the scheduled visit dated
+  after the first dose is baseline and post-baseline by the words;
+  `last_on_treatment_value` does not say whether unscheduled values may be
+  repeated under `excluded`; "the values summarized in the row" of
+  `tfl.decimals.rule` is ambiguous side by side (value and change in one
+  row); the layout's cell templates print " ()" for an SD that cannot be
+  calculated and ", " for an empty minimum and maximum.
+- done, unit-tested: the demographics recipes (`plant_demog`, 9 probes);
+  `probes.PENDING` is gone (every probe of M1 has a recipe). Recipes whose
+  property rests on whole columns (p-value below the display limit, the
+  sparse row, the quartiles) keep it while later recipes add subjects,
+  through `probes.Planter.on_fresh`: they change the age, sex, race or
+  ethnicity of later subjects, which no other recipe reads. ETHNIC "NOT
+  REPORTED" (C43234, in CORE's sdtmct-2025-09-26) is a term of
+  `terms.CT`. The structural probes `end_of_treatment_visit_shown` and
+  `pvalue_column_shown` have a finder that finds nothing to find, as
+  `output_shape` (P4 holds what they separate).
+- The slice kits keep their bytes (base, 2026-12-11): the compare of the
+  kits gen-2a 1 to 10, main 40d4b1d against a4e8a09, found 34 of 1326
+  files changed, all text from f6dc328 (`scope` in the slice manifests,
+  the note of `pop.safety.rule` in `probes.REACHES`, `verify.NO_PROBE`).
+  Fixed in 1bc14a5 (base's choice A): no scope for the slice, the texts of
+  gen-2a for the slice, `NO_PROBE_M1` and REACHES_M1's own row of
+  `pop.safety.rule` for m1, a unit test that pins them. The second compare
+  (main 40d4b1d against 1bc14a5) gives `differ: 0`, the third (main
+  a9f80b1 against 62c81e6, after its merge) too; it runs once more after
+  gen-3b is on main;
+  outputs in docs/reports/gen-2c.md. Heavy jobs only through `python -m
+  specfirst.resources hold` from the merge of 40d4b1d (ops-1, four slots).
+- P3 on the layers of SME-85 (ADR-048, amendment of gen-2c, 2026-12-10,
+  approved by base for the owner): a column is used when SME-85's rule
+  (ADR-046 decision 1, track rounds) puts it in the layer printed or used;
+  an orphan is a column of the layer conformance that `conformance.COLUMNS`
+  does not name. On the earlier m1 build the first rule needed 35 names,
+  23 of them used under SME-85; the list keeps the other 12, all
+  pharmaverseadam v1.4.0, none judged (`python -m
+  specfirst.gen.conformance KIT [visible|twin]` prints it). SME-93 asks
+  whether the 12 are there for conformance alone, taken with SME-85.
+  P3 calls rounds' `specfirst.score.layers.mark` (read-1e, on main as
+  b9ff762, merged here as dc581f9): `conformance.printed_or_used`
+  (3a185c5, tests f167ef1) marks one dataset of a kit from its ADaM column
+  names, ARS file, graph edges and working columns
+  (`score.candidate.passes_through` on the kit's specs); the stand-in
+  `used_by_layers` is gone (base, 2026-12-10: the switch inside gen-2c if
+  rounds lands first). The report of gen-2c checks the list on the new m1 kits
+  (`listed_but_used`, orphans). SME block of this track: SME-93 to SME-99
+  (base, 2026-12-10; SME-98 taken with SME-34); SME-100 on is real4's.
+- the gate gen-1b's probe coverage (`gate.probes_check` on
+  `gate.M1_SEEDS`, run by hand without CORE, 2026-12-10): all four planted
+  defects seen; every one of the 10 seeds 0 problems (76 or 79 pairs of
+  alternatives, 55 or 57 probes needed, all logged and found in the twin;
+  27 to 44 found in the visible data). Two fixes on the way: in m1 the
+  part of `statistic_at_rounding_half` for the SOC/PT table separates the
+  rounding pairs too, so the planted defect names the probe;
+  `terms_with_equal_frequency` puts its terms in one subject at least of
+  the highest dose's column when the kit has no threshold (gen-1b-2).
+- written, not yet run: the gate gen-1b (the checks of gen-1a on the seeds
+  `gate.M1_SEEDS`, `gates.GATES["gen-1b"]`) and the gate gen-2c
+  (`gate2c`, `gates.GATES["gen-2c"]`; its coverage is unit-tested on
+  matrices made by hand; the planted build `without:<family>` in
+  `kits.main`). A slice study generated with this tree equals main's but
+  for the H8 note and the field `scope` (SDTM, design and truth identical
+  for gen-2a kit 4; pinned by
+  `test_a_slice_study_keeps_its_sdtm_design_and_truth`).
+- agreed with gen-docs (gen-3b, track/gen3, 2026-12-09), for whichever
+  merge comes second: `kits._attempt_m1` passes `split=split` to
+  `documents.write`, and `kits._check_m1` gets gen-3b's held-out-family
+  lines after its `held_out` check; m1 kits use `documents.home_of(entry,
+  unit)` of track/gen3; one `GENERATOR` bump, "gen-1b.1", by the first
+  merge, and "gen-3b.1" by the second if they land more than a day apart
+  (each remake of read-2a's dry run told to base first). gen-docs adds the
+  design paragraphs of the m1 fields (`scope`, BMI, `collection.vitalSigns`)
+  after this merge.
+- base, 2026-12-12: the check "person inputs" of the gate read-2b
+  (src/specfirst/harness/gate2b.py) wanted `generator` to start with
+  "read-2b", so every bump of `GENERATOR` failed it; gen-docs changes it to
+  `== genkits.GENERATOR`, with a unit test, on track/gen3 and lands first.
+  Take it from main; do not make the change here. Merging before gen-docs:
+  tell base first.
+- base, 2026-12-12, the merge queue: exam has the next code merge into
+  main; no code merge into main until exam-1 and exam-2 land or base lifts
+  the hold (8 hours at most). Work, test, push track/gen and ask for review
+  as usual; when ready to merge, tell base and take the slot base gives (in
+  the order tracks report ready); merge main once more after exam lands.
+  Docs-only merges into main are not held.
+- the first m1 kit (kit 1 of the set gen-1b, both engines, written by a
+  scratch script through `kits._attempt_m1` under `resources hold`, kept in
+  /root/gen-rest/m1/k1; the script patches in track/gen3's
+  `documents.home_of` for mod-bds-visits until gen-3b is on main): on
+  a4e8a09 six defects, the column order of the two AE tables (one order of
+  the shared grouping `Grp_TRT01P` served every layout) and the mock shell
+  of SOC/PT (placeholder rows against the rows of the data). Fixed in
+  116dd74 (`gold.ordered_for`; `verify.shell_problems` holds placeholders
+  to the rows of their level), each planted first; the second build has 0
+  defects, every cell equal to the hand calculation on both datasets, the
+  engines agree. make test on 116dd74: 2727 passed; pushed 2026-12-11.
+- P4 covers every decision of a kit (base, 2026-12-11, after the second
+  build's P4 checked no decision: the scratch script's `only` was empty):
+  `verify.p4_coverage` in `kits._attempt_m1` and `_check_m1`, the plant
+  `gate2c.planted_coverage`; the probe check of gen-1a and gen-1b fails a
+  study with nothing to check (`gate.nothing_to_check`, planted with no
+  unit). 44f40f8. The report of gen-2c gives per kit the decisions P4
+  checked. P4 on six decisions of the m1 kit (kept in
+  /root/gen-rest/m1/k1p4): the five applicable ones separated, every pair,
+  the two of the first build's defects among them; `pop.safety.rule` read
+  and not applicable (probes.REACHES); the coverage check reports the 56
+  others; 133 s, 15 builds.
+- main c3ecbfc (read-1b, read-1c) merged as 21fe30e; make test 4 on
+  b2fe3b0 cancelled after a minute so that one run (make test 5) covers
+  the merge. make test 5 on a9290a7: 1 failed, 2961 passed; the failure
+  was `test_the_gate_checks_see_their_planted_defects`, which still counted
+  three plants of the probe check after 44f40f8 added a fourth (no unit);
+  the test now counts four and names the new one (lesson 226: 225 before
+  the merge of main 57442fe, 224 before that of 730c041, 221 before that
+  of 27580f6, 204 before that of 65f7022, 196 before that of 2327578).
+  The unit
+  suite on a clean clone of c0eca9d (`scripts/clean_clone_gate.sh ops-1`,
+  base's choice instead of make test in place): 2962 passed, gate ops-1
+  passed; pushed 2026-12-11. main cf80a27 (ops-1 K2) merged as efb93c6.
+- `specfirst rebuild` and `specfirst edit` refuse a kit of m1
+  (`rebuild.m1_refusal`; base, 2026-12-11: m1 kits come with this part):
+  `Rebuilder._tables`, and `score.candidate.Machine._tables` that a
+  rebuild is held to, build every grid from one event, so a table could
+  take another table's column order. The fix (`gold.ordered_for` per
+  layout in both) is the record `i45.per-output-events` of
+  standard/BACKLOG.yaml; it waits, as it may move the scorer's S9 plants
+  on the pilot. `gen/layoutcheck.py` refuses a kit of m1 in its folder
+  (`layoutcheck.m1_refusal`). tests/unit/test_m1_refusals.py, planted.
+- the checks of the gate gen-1b run by hand on c0eca9d (identical hashes,
+  CDISC CORE, controlled terms, probes on `gate.M1_SEEDS`; a scratch
+  script under `resources hold`, 2026-12-11, CORE reports kept in
+  /root/gen-rest/g1b/core): all four pass. CORE on 20 datasets (11 domains
+  with VS), 86 to 94 findings each, none unexplained, every entry of
+  `core_findings.yaml` needed: the file needs no new entry for m1. VS has
+  no finding about its records; CORE cannot execute four of its rules
+  (CORE-002061, -002101, -002120, -002121, entries `engine-*`), a limit
+  for the report. Controlled terms: 1074721 values, 0 problems. Probes:
+  44 or 45 decisions apply, 76 or 79 pairs, every probe logged and found.
+- the SME numbers (ADR-048, decision 10): `python -m specfirst.gen.smefacts
+  [--gen-1b DIR] [FOLDER...]` counts SME-94 to SME-97 on studies or m1
+  kits (time points and positions, unscheduled visits, the body mass index
+  against weight and height, subjects without a race) and prints SME-98
+  (the rows of REACHES_M1 that limit a claim) and SME-99 (the readings
+  marked READING) from the code. Numbers of the ten gen-1b studies in the
+  new draft docs/reports/gen-1b.md; SME-93, SME-98, SME-99 and the R check
+  of the twelve conformance columns in pharmaverseadam (all present at
+  c7d3881) in docs/reports/gen-2c.md. Run again on the gate's studies and
+  kits. The body mass index spreads from 7.8 to 60.5 kg/m2 (weight and
+  height drawn apart, the slice's draws): a limit in the gen-1b report.
+- found while listing SME-98, fixed in 2970530: the table by organ class and
+  term had lost the row of `tfl.columns.arms` (REACHES_M1), so a kit drawing
+  it by actual treatment from the first exposure record, placebo first,
+  would not be written; no kit 1 to 10 of gen-2c or gen-1b draws it.
+  The probe check's line counted the two SOC/PT parts as probes ("57 of
+  55"); `gate.probes_line` gives them apart (84ed8d8).
+- the R7 review of gen-1b, pass 1 (docs/reports/gen-1b.review.md, on
+  005aad5): not signed, J1 to J3 block, J4 to J10 do not. Answered in
+  bdd2965 and 017b45f (the report's section "The findings of the first
+  review"): the parts of decision 4 for the demographics and vital signs
+  tables (`statistic_at_rounding_half`, `category_with_zero_count`,
+  `data_decimals_differ_from_stated` at `@tfl-demographics`, the first at
+  `@tfl-vitals-by-visit` too; `probes.PER_TABLE`), the means at a half
+  planted last (`plant_demog.LATE`, `plant_vitals.LATE`) and given a column
+  or cell of a fitting size where none has one (`plant_demog._resize`:
+  subjects who withdraw before day 2, or no longer evaluable;
+  `plant_vitals._drop_values`: a test not done at a visit), kept only when
+  every line planted before is still found (`probes.lines_hold`); the
+  probe check by (entry, table) (`present.keys`, `present.serves`) and its
+  plant in `gate.planted_probe_defects`; the m1 rows of REACHES in the m1
+  log (J3); the amendment of ADR-048 for base's choice A (J4, proposed);
+  `_find_after_end` checks the window (J6); plants of J7;
+  `smefacts --pilot` (J9); Limits for J5, J8, J10.
+  `sparse_categorical_row` passes over a row whose Fisher walk is above a
+  quarter of `exact.MAX_TABLES` (kit 2 of the set gen-1b grew from 1.6 to
+  2.5 million partial tables after planting). Unit tests of the touched
+  files: 366 passed. The slice kits gen-2a 1 to 10: `differ: 0` against
+  main cf80a27 (bdd2965).
+- the R7 review of gen-1b, pass 2 (on ff13ecf): not signed; J1, J3 to J10
+  settled in the code; J11 (a crash of the vital signs part after a
+  refused resize) and J12 (two pilot numbers) block, with J2's totals
+  still to recompute; J13 to J16 do not. Answered in 379d35d (the report's
+  section "The findings of the second review"): J11's loop variable, J14
+  the part's own cell (`plant_vitals.mean_texts`), J15 `lines_hold` after
+  the age moves, J16 the lever test; J13 a line of the Limits (the hand
+  calculation stops on a Fisher walk above `exact.MAX_TABLES`; gen-1b-7's
+  race table needs 31 million). 370 unit tests of the gen files pass; the
+  numbers are in the report: the robustness run (50 designs: every part
+  planted, no problem of the probe check, 4 tables refused by the Fisher
+  bound), the gate's four checks by hand on 379d35d (pass), `smefacts`
+  (SME totals recomputed, the pilot's lines from `--pilot`), the slice
+  compare (differ 0).
+- the R7 review of gen-1b, pass 3 (on 67d9f0d): not signed, J17 blocks
+  (the vital signs part took a cell the planned table does not show
+  before it gave a shown cell a size; kit 2 of gen-1b, whose table then
+  printed alike); J18, J19 slips of the report. Answered in 3e4ec01 (the
+  order of the cells and `plant_vitals.table_apart`, three tests that fail
+  on plant_vitals of 379d35d), e1ba922 and a3b28cf (the robustness run on
+  3e4ec01, all 70 designs: every part in every twin, no problem, 6
+  demographics tables refused by the Fisher bound; the ten gate studies'
+  probe logs byte for byte those of the gate run of 379d35d). 372 unit
+  tests of the gen files pass.
+- the R7 review of gen-1b, pass 4 (on a3b28cf): SIGNED; J20 (a docstring)
+  and J21 (the order of a block) do not block, answered in the next commit.
+  Left for gen-1b: the gate on a clean clone after gen-3b's merge, and
+  base's approval of the ADR-048 amendment of gen-1b (choice A).
+- gen-2c, the bound of the exact Fisher test: the robustness run (70 m1
+  designs on 3e4ec01) finds 6 demographics tables above `exact.MAX_TABLES`,
+  among them kit 2 of the seed gen-2c, which P2 would refuse, failing the
+  gate gen-2c. Base chose A (2026-12-12, for the owner): such a design is
+  drawn again, with conditions; base approved the amendment of gen-2c of
+  ADR-048 (55db6a6, replacing 82df2f4's proposed text) and the BACKLOG
+  record `pv.fisher-large-tables`. The code (8e9cbef): both bounds, each
+  with its own count (`kits.fisher_refusal`: `exact.walk_size` against
+  `exact.MAX_TABLES`, the engines' `methods.fisher_exact_p` against
+  `FISHER_MAX_TABLES`), `kits.fisher_walk`, `kits.m1_design`,
+  `reference_demog.fisher_tables`; kit.yaml `designs_redrawn` (reason
+  `fisher_walk`) only when a design was passed over; a refusal when the
+  draws run out. Six tests, five plants that fail them. Slice compare on
+  8e9cbef: differ 0 (kit 4 of gen-2a, read-2a's kept kit, among them).
+  docs/reports/gen-2c.md, "A design over a bound ... is drawn again".
+- gen-2c, the m1 kits of the gate (2026-12-12): no kit of gen-2c 1 to 10
+  can be written yet, before the redraw or with it (both trees with the
+  stand-in for gen-3b's home_of; the redraw changes kit 2 only). Fixed in
+  a3105d6, each test failing under its plant: a treatment grouping of two
+  analysis sets (`gold.resolve_groupings`), one treatment visit listed
+  twice (tfl.vs.scope), ADAE.AEACN and AESER in `conformance.COLUMNS`
+  (SME-93). Left, none in this track's files, sent to base with a
+  recommendation each (one question, 2026-12-12; no answer yet): no
+  `count.records` in the method registry (P4 builds every alternative, so
+  every kit with the SOC/PT table fails); the engines' Fisher refusal of a
+  P4 variant stops the kit (`mutate_outputs` catches GoldError only);
+  statistics at an exact half rounded wrongly in doubles (kits 5 and 8).
+  55db6a6 and a3105d6 not pushed until kits are written and compared.
+  docs/reports/gen-2c.md, "The m1 kits of gen-2c: the first writing".
+- base's approvals of 2026-12-12 (for the owner), each planted first:
+  the method `count.records` (a9e858f, ac6da2a; Python and R, vectors,
+  recompute template; registry.json and env/engines.json written again;
+  SME-120); decision 7 as amended, a variant the engines refuse is not
+  computed (7fae3e8, 5487a6a; counted apart, never separates; a claimed
+  decision no computed variant separates is unfit); P2 at an exact half
+  (6cd429a, 2fb295f; exact arithmetic, the printed other neighbour only,
+  proof `half_in_floating_error`, counted per kit); (3), a change of the
+  registry's rounding, dropped (SME-26 answer A stands). GENERATOR_M1
+  `gen-2c.1` (4768f94); the slice's GENERATOR stays `read-2b.1`.
+  ADR-048's amendment "what stopped the m1 kits of gen-2c".
+- the third writing (2026-12-12) and its fixes: the shell check under
+  subjects_and_events (f53a7e8, ce7fa8a); five ADVS columns for
+  conformance and three rows of REACHES_M1 for the vital signs table
+  (91ab717; SME-93 now 19 columns, 18 pharmaverseadam, ADVS.AVALU
+  judged); the parts of three probes for the vital signs table
+  (`plant_vitals`, 964a0de and 91ab717); `plant_demog._Lighter` keeps a
+  later fresh subject under the weight probe (ee10cbb).
+- kit 2: a decision whose every other value is refused (base's narrowed
+  rule (a)): `kits.fisher_variants`, reason `fisher_walk_variant` in
+  `designs_redrawn` (e223830 plants, d6c34d3 code, ADR paragraph to base
+  with "ready"). main 449dcaf (exam-1, exam-2) merged as b8fc151; lesson
+  renumbered 191 (196 after main b9ff762); `make install` run (pyrage).
+- kit 10: P4 reads a variant's build where the gold build does not read
+  the decision (bds.eot.record none sets nothing; 23a6d04, 181d2a8), and
+  the matrix keeps the gold readers in `outputs` for the check, the
+  others in `read_through_variants` (87c6704, bbcce1a; C1 of the first
+  review). From 18bd37f a value's build is asked for every pair,
+  separated or not (27fc9a8 plants; D2 of the second review: a claimed
+  pair read only through a variant that the twin does not separate is
+  unfit). ADR-048's paragraph on decision 3 proposed, for base.
+- writings of the ten m1 kits of gen-2c (scratch, /root/gen-rest/k10 to
+  k12, each with a stand-in for gen-3b's `documents.home_of`): on b8fc151
+  kits 1 to 9 (kit 10 refused by P4); on 181d2a8 all ten, kits 1 to 9 the
+  same bytes, B0 (no `fisher_variants`) the same but kit 2 (refused), the
+  slice kits unchanged; on 3a185c5 all ten, kits 1 to 9 the same bytes
+  again (P3 through `layers.mark` changes none), kit 10 differs in its
+  matrix by C1's fix alone. `kits.check` of kits 10 and 2: P2 to P4 hold,
+  the matrix decided again equals the kit's; every problem is one of the
+  documents (no accepted text for the statements m1 adds, the summary
+  over 60 lines, a slot check of the template of `demo.age.groups`),
+  which gen-3b's store and summary rule are for: the gate gen-2c passes
+  only on the merge of gen-3b.
+- the robustness count of the two reasons (scratch `k9/robust4.py`, on
+  922b470): of the 70 first designs, fisher_walk 11 (hand walk 7, the six
+  of robust3 and the twin of gate seed 10; the engines' bound 4),
+  fisher_walk_variant 1 (gen-rob 2), kept 58; in the report and
+  pv.fisher-large-tables. The gate gen-1b calculates no table, so its two
+  studies over a bound (seeds 7, 10) move no gate.
+- the R7 review of gen-2c, pass 1 (on b8fc151 to 4bf5ba5): not signed;
+  C1 (kit 10's check) and C2 (the report) block; answered in the report's
+  section "The findings of the first review". Pass 2 (on a3fdfbb, the
+  same reviewer): not signed; C1 settled, P3 through layers.mark right;
+  D1 (gen-3b's summary limit of 80 lines for several families, the m1
+  pages have 86 to 91): base, for the owner, 2026-12-12: option (a), 100
+  lines of 110 for several families, a slice kit keeps 60 by 100; made in
+  the merge of gen-3b after it lands (the plant first: 100 lines pass,
+  101 fail), with an ADR-049 amendment of decision 9 whose text goes to
+  base before the commit (draft in the scratch folder), and the gate
+  gen-3b run on the merge too; D2 fixed in 18bd37f; D3 to D5
+  corrected in the report and the ADR. The seventh writing (18bd37f,
+  scratch k13): all ten kits the bytes of the sixth, kit 10's check as
+  before. Pass 3 after the merge of gen-3b and the gates.
+- SME block of this track's second part: SME-120 to SME-129 (base,
+  2026-12-12); SME-120, which records a number of events counts, is
+  written in docs/reports/gen-2c.md (recommended A, every ADAE record of
+  the cell with AESEQ, pending SME review; base approved A as written,
+  2026-12-12). At the merge into main: SME-120's "Current state" line and
+  a note on the block SME-120 to SME-129 go into docs/state/sme-review.md
+  (base, 2026-12-12).
+- base approved for the owner (2026-12-12) the texts of
+  gen-2c-texts-for-base-2026-12-12.md (shared notes): the paragraph on
+  fisher_walk_variant (with the edit "the kit's own, which it lists
+  first"), decision 3 after D2, the end of the P2 half rule, SME-120, the
+  ADR-049 amendment of decision 9 (committed in the merge of gen-3b, with
+  "approved by the base session 2026-12-12"; draft in the scratch folder,
+  adr049-amend.md), C3 fail closed (in pv.fisher-large-tables), C4 as
+  written (ADR-049's amendment and SME-120 committed in `aa2e4e2`).
+- gen-3b is on main (`2327578`), merged here (`3d59980`; lessons 196 and
+  197 of gen-2c are 204 and 205). `e3896bd`: `_attempt_m1` hands the split
+  to `documents.write`; `kits.phrasing_problems`, gen-3b's held-out lines,
+  shared by `check` and `_check_m1`; `MAX_LINES_FAMILIES = 100`, plants
+  first. The stand-in `m1patch.py` is dropped (gen-3b's `home_of`).
+- Fourth slice compare (main `2327578` against `e3896bd`): every file of
+  the ten slice kits is main's but kit.yaml's `registry_sha256` (pins,
+  unbound by read-2a's kept run). Eighth writing on `e3896bd`: all ten m1
+  kits, the same designs, data, results, grids and matrices as the
+  seventh; documents, decision citations and kit.yaml differ;
+  `kits.check` 0 problems in each (docs/reports/gen-2c.md).
+- exam/job.py `write_kits`, agreed with gen-docs (2026-12-13): its
+  test_only refusal (track/gen3 `659c97c`) takes the signature, the
+  refusals call and a block after `secrets += [...]`; exam's scope item of
+  this track adds only `scope=entry.get("scope")` to the
+  `genkits.generate` call, with the scope in the seed's entry of
+  kits/seeds/seeds.yaml (`exam encrypt --scope`, checked by `exam
+  check`). After the merge of gen-2c; whoever lands second resolves.
+- Gates, on clean clones of the final commit, two chains (scratch
+  `g3/chain.sh`): gen-1b, gen-2c, gen-3b, gen-2a, gen-2b, gen-3a,
+  issue-29, exam-1, exam-2; read-1a, read-2a, read-2b, read-2c, read-1e,
+  issue-32, repo-1, std-2b, std-3. The real-* gates, issue-31 and
+  phmpt-1 are left out: no real kit names count.records (only the house
+  ARS of the SOC/PT table, which real kits do not build), the machine's
+  change is a branch for count.records alone, and their check "registry"
+  is the one issue-32 and repo-1 run. Review pass 3 (D7) added gen-1a,
+  std-2c1 and read-3a (a third chain); read-1d's checks are read-1e's.
+  Pass 3 waits for the gates (D6, the read-2a bullet of the impact list,
+  fixed). Then "ready" to base for a merge slot.
+- The 21 gates on `0715a89` (2026-12-13, 05:04 to 20:25 UTC) all failed:
+  each in `test_gen_scopes.py::test_a_slice_study_keeps_its_sdtm_design_and_truth`
+  (the study names `GENERATOR`, which gen-3b's bump changed; the test now
+  writes it under read-2b.1 and keeps its hashes, 9b591f8, lesson 228),
+  gen-2c also in its check "kits" (the plant of an unused ADaM column did
+  not copy gold/spec, 6dba8fd, lesson 229). Main `65f7022` merged
+  (`9c34807`: refcheck and exam; no gen file; lessons renumbered to 221
+  to 224). The 21 gates run again on clean clones of `9c34807` (scratch
+  `g5/chain.sh`); main's new gates issue-43 and issue-39 are left out
+  with the real-* gates (docs/reports/gen-2c.md).
+- Main `27580f6` (read-3a) merged while those gates ran (base, 2026-12-13:
+  do not stop them; merge, renumber, and by the queue rule rerun on a
+  clean clone only the gates that read a file read-3a changed or where
+  the merge conflicts in src/ or tests/). Conflict: docs/lessons.md alone
+  (track/gen's lessons now 224 to 227). Reruns on the merge: gen-3b,
+  read-2a, read-2b, read-2c, read-3a, read-1e, exam-2 (the harness's
+  canary scan, runs, binding, api), repo-1 and issue-32 (docs/lessons.md;
+  repo-1 also CHANGELOG.md and ADR-038), std-2c1 (standard/BACKLOG.yaml);
+  each reason and each gate not rerun in docs/reports/gen-2c.md. Queue
+  after read-3: gen-docs (track/gen3), then the next "ready".
+- gen-2c failed again on `9c34807`, in its check "kits" alone: the plant
+  of a twin without one family's probes (`gate2c.planted_without`) had
+  never worked (it emptied the family's recipes and `probes.chosen`
+  raises KeyError for a listed probe without one) and had never run (the
+  plant before it failed on `0715a89`). Now `kits.plant_without`: each
+  recipe of the family's module, `LATE` too, keeps its name and plants
+  nothing (lesson 230, unit test in test_gen_gate2c.py). Only gen-2c's
+  plant enters it. Fixed, P4 refused the twins without the probes of the
+  demographics and of the vital signs, but kit 1 without those of the
+  organ class and term table was written: its other data separate every
+  pair of that table. The writer of an m1 kit now also holds the twin to
+  the probe check of gen-1b (`kits.twin_coverage`, after P4), which
+  refuses it; the ten kits of the gate seed pass it, and no gate but
+  gen-2c writes an m1 kit (no kit's bytes change; GENERATOR_M1 stays).
+  Review pass 4 (9fe8a60): the refusal named every table of a shared
+  entry (D8); it now names the decisions, `<entry>@<unit>`, and the test
+  holds each plant to its own family (80ca5e9). D9: the writer's new rule
+  is ADR-048's amendment of gen-2c of 2026-12-14, approved by base with
+  four edits (06f7cdb, docs only). Main `730c041` (exam-testonly) merged
+  as `00d7809`; it added no rerun. Main `57442fe` (catalog-4c: the stated
+  design of a kit, the scoring of asks, population flags by meaning)
+  merged next; only lessons.md conflicted (main's 225 first; gen-2c's
+  rows now 226 to 230). It changes modules that 19 of the 21 gates reach
+  (harness.task, score.reading and score.report, specfirst.kit and the new
+  kitdesign, gen.separate, edit.rebuild); gen-1a and gen-1b reach none and
+  keep their result on `9c34807` (docs/reports/gen-2c.md). On the clean
+  clone of the merge `8d21650`, gen-2a failed A5 in "pilot tests" with
+  main's code: read-3a's K28 (`67cfc6c`) added two `except (ValueError,
+  RecursionError)` lines to harness/api.py that yamaa also has, and main
+  `57442fe` fails gen-2a, gen-2b, real-1, real-2, real-3a, real-3, real-5a
+  and real-5b the same way. With
+  base's yes, `ce837e9` (tests/pilot/test_pilot.py alone) counts that
+  clause as an idiom; gen-2a and gen-2b run again on `ce837e9`, the other
+  17 stand on `8d21650` (lesson 231).
+
+### What M1 is
+
+catalog@3 has four table families (`units`, kind `table_family`):
+`tfl-demographics`, `tfl-ae-summary` (the slice, done), `tfl-ae-soc-pt`,
+`tfl-vitals-by-visit`; open-default@3 has one ARS and one layout template
+for each (outputs `Out_DM`, `Out_AESUM`, `Out_AESOCPT`, `Out_VS`) and the
+datasets ADSL, ADAE and ADVS. A kit of the scope `m1` carries all four;
+the slice kits stay (below).
+
+### The decisions to add (catalog@3, PG-FIX designs)
+
+A kit of the slice decides 22 or 23 entries; a kit of `m1` 62 or 63 pairs
+(entry, unit), by the design (an efficacy-evaluable set or not; the ten
+designs of the seed `gen-2a`, counted with `catalog.keys()` and
+`applies_when`).
+
+- `mod-demographics` (drawn now, at the house default before):
+  `demo.age.groups`, `demo.race.pooling`, `demo.baseline.record`,
+  `demo.bmi.rule`.
+- `mod-bds-visits` (new): `bds.timepoint.handling`, `bds.baseline.rule`,
+  `bds.window.table`, `bds.window.tiebreak`, `bds.unscheduled.use`,
+  `bds.eot.record`.
+- The entries of every family, once per family that has them:
+  `tfl.output.include`, `tfl.population`, `tfl.columns.arms`,
+  `tfl.columns.total`, `tfl.rounding.rule` (four families),
+  `tfl.percent.format` (demographics, AE summary, SOC/PT),
+  `tfl.decimals.rule` (demographics, vital signs).
+- `tfl-demographics`: `tfl.demog.rows` (no default: always stated),
+  `tfl.demog.stats`, `tfl.denominator`, `tfl.quantile.definition`,
+  `tfl.pvalue.format`, `tfl.tests.include`.
+- `tfl-ae-soc-pt`: `tfl.ae.socpt.sort`, `tfl.ae.socpt.threshold`,
+  `tfl.ae.socpt.counts`.
+- `tfl-vitals-by-visit`: `tfl.vs.scope` (no default: always stated),
+  `tfl.vs.layout`.
+
+### The probes to add (catalog@3 probes.yaml; none has a recipe yet)
+
+- Demographics: `age_at_cut_points`, `race_value_the_map_regroups`,
+  `weight_at_screening_and_day_1`, `collected_bmi_differs_from_derived`,
+  `derived_bmi_with_more_decimals`, `missing_characteristic_value`,
+  `group_size_separating_quantiles`, `sparse_categorical_row`,
+  `pvalue_below_display_limit` (stress), `pvalue_column_shown`
+  (structural).
+- Vital signs: `day_1_value_after_first_dose_time`,
+  `only_unscheduled_predose_value`,
+  `record_in_other_window_than_collected_visit`,
+  `record_in_gap_between_protocol_windows`,
+  `two_records_equally_far_from_target`,
+  `two_records_in_window_later_one_farther`,
+  `two_time_points_of_one_parameter_in_one_visit`,
+  `two_positions_at_one_time_point_in_one_visit` (stress),
+  `unscheduled_record_inside_window` (stress),
+  `last_visit_after_treatment_end`, `last_visit_early`,
+  `end_of_treatment_visit_shown` (structural),
+  `data_decimals_differ_from_stated` (also demographics).
+- SOC/PT: `term_frequency_order_not_alphabetical`,
+  `term_order_differs_between_columns`,
+  `soc_frequency_order_not_alphabetical`, `term_at_display_threshold`,
+  `terms_with_equal_frequency` (stress).
+- Recipes that exist and now serve more tables: `statistic_at_rounding_half`
+  (one counted column or statistic per table that the kit includes, each
+  for that table's own set, grouping, rounding rule and decimals: a percent
+  of a term for SOC/PT, a mean of an integer measurement at a half for
+  demographics and vital signs), `category_with_zero_count` (a term and a
+  category in one arm and not another), `randomized_never_dosed` and
+  `dosed_without_postbaseline_value` (inside each table's set).
+- Every recipe gets its finder in `present.FINDERS` and a planted defect in
+  the tests (rule R5).
+
+### What changes in the generator
+
+- Design model (`pgfix`, `design`): the vital signs measured at time points
+  in some visits (VSTPT, VSTPTNUM, a reference to the dose) and in two
+  positions (VSPOS); a collected body mass index in some designs; the
+  protocol windows of every visit stated (they are: `windowLower`,
+  `windowUpper`); unscheduled visits that measure vital signs. New draws
+  take new child streams, so the draws of today stay as they are.
+- Subject process (`subjects`): times of collection on the first dose date;
+  records off the target day, inside and between windows; ages and races
+  the probes need; a missing value of a categorical characteristic; an
+  adverse event dictionary whose frequencies the sort and threshold probes
+  can set.
+- SDTM writers (`sdtm`, `define`): VS with VSTPT, VSTPTNUM, VSPOS, VSDTC
+  with a time, unscheduled VISIT and VISITNUM; SV for unscheduled visits;
+  Define-XML for every new variable; `core_findings.yaml` explains what
+  CORE reports on the new records.
+- Decisions (`decisions`, `probes.REACHES`): a value per (entry, unit), as
+  the records already are; `REACHES` per output (an entry may be read by
+  several tables; it is applicable when an included output reads it and no
+  other decision of the kit makes its alternatives give the same output on
+  any data of the design that follow SDTMIG v3.4, as ADR-023 reads the
+  gate). New rows of kind (a), for example: `tfl.quantile.definition` only
+  with quartiles; `tfl.pvalue.format` only with tests; `bds.eot.record`
+  `none` only where `tfl.vs.scope` shows the visit End of Treatment.
+- Gold (`gold`, `kits`): the four outputs compiled and built, ADVS
+  included, with both engines; grids by `specfirst.machine.grid` (layout
+  spec v0, as the slice since std-2c2).
+- P2 (`reference`): the hand calculation of the three families from SDTM
+  rows and decision values, by the words of the entries, sharing no code
+  with the compiler, yamaa, the engines, the registry or the grid builder
+  (ADR-007, decision 5): demographics (counts, percents, n, mean, SD,
+  median, quartiles by sas5 and r7, minimum, maximum, ANOVA, chi-square
+  and Fisher's exact test for r x c tables, the decimals rule), SOC/PT
+  (subjects and events by organ class and term, the three sorts, the
+  threshold), vital signs by visit (baseline, windows, tiebreak,
+  unscheduled records, time points, end of treatment, value and change).
+- P3: "no spec element is unused" (owed since gen-2a): with four outputs
+  the check fails on an ADaM column no cell reads unless it is listed as a
+  conformance variable (the house specs carry no `conformance_only` tag; a
+  list in gen, and a note to the std track for open-default@4).
+- P4 (`verify`): the mutation of every decision over every output of the
+  kit; the matrix names per decision the outputs that read it.
+- Scenarios (`decisions.SCENARIOS` for `m1`): over a set of ten every
+  decision is read and claimed in some kit; one kit of ten leaves one
+  family out (`tfl.output.include` not_included).
+
+### What changes in a kit's files (scope `m1`)
+
+- `kit.yaml`: `scope: m1` in place of `slice`, `outputs` lists four, the
+  properties per output; `GENERATOR` new.
+- `gold/decisions.jsonl`: 62 or 63 records; `gold/identifiability.json`:
+  one entry per (entry, unit), with the outputs that read it.
+- `gold/spec/`: adam/advs.yaml, layout/ of four outputs, one ARS file with
+  four outputs; `gold/data/adam/advs.parquet`; `gold/grid/` and
+  `gold/out/` for `Out_DM`, `Out_AESUM`, `Out_AESOCPT`, `Out_VS`;
+  `gold/reference/<output>.json` for each; the same under `twin/gold/`.
+- `inputs/data/sdtm/vs.*` and `sv.*` with the new variables and records;
+  `probes.jsonl` with the new probes.
+- `inputs/docs/` and `gold/docs/`: written by `documents` for the units of
+  the scope, as today (gen-3b fills the store of the natural form for the
+  new statements; until then those paragraphs are `missing`, which
+  `kits.check` counts (the gate gen-2c's check `kits`, as gen-2c's sixth
+  writing showed), as does the gate gen-3a on slice kits).
+
+### The slice stays
+
+`kits.generate` takes the scope. The gates of the slice and of the read
+track keep kits of the scope `ae-summary-first` of the seed `gen-2a`
+(gen-2a, gen-2b, gen-3a, read-1a, read-2a, read-2b, read-2c, issue-29).
+Their kits get new bytes from the new `GENERATOR` (and the two texts of H8
+are corrected then); their decision vectors are to stay the same, so the
+store of the natural form needs no text for them. read-2a's kept dry run
+is made again once per merge that changes a slice kit (pre-approved, USD 5
+a run at most; base is told first).
+
+### Parts and gates
+
+- gen-1b: the design model, the subject process, the SDTM writers and the
+  probe recipes for every M1 decision. Gate `gen-1b`, the gate of gen-1:
+  for 10 seeds (`gen-1b-1` to `-10`, each with the vector of scenario n of
+  `m1`), visible and twin SDTM pass CDISC CORE with no unexplained error;
+  generating again gives identical hashes; `probes.jsonl` shows at least
+  one probe in the twin for every pair of alternatives of every M1
+  decision that applies to the design. Each check fails first on planted
+  defects. The gate gen-1a stays as it is.
+- gen-2c: kits of the scope `m1`. Gate `gen-2c`, the gate of gen-2: 10
+  kits of the seed `gen-2c` pass P1 to P4; every applicable decision is
+  separated on the twin; the engines agree; splits and held-out factors as
+  in gen-2a. Plants: a kit whose twin lacks a probe of each new family must
+  not be written; a reference defect per family; an orphan ADaM column.
+- Order of the work: the vector per (entry, unit) and the scope first
+  (slice vectors unchanged, a test holds it); then SOC/PT (ADAE exists),
+  demographics, vital signs; then the gates, the review (R7) and clean
+  clones of gen-1b and gen-2c and of every gate that uses slice kits.
+- Domain choices go by recommendation, pending SME review, with a section
+  "Numbers for SME-..." in the report (time point and position names,
+  unscheduled visit names and numbers, the collected body mass index, the
+  missing categorical value).
 
 How to run things:
 
 - After merging `main`: `make install` once; `specfirst doctor`.
 - `specfirst gate gen-2a` writes ten kits twice (20 builds, four at a
   time) and decides each again: about 15 minutes. `specfirst gate gen-1a`
-  takes about 20 minutes, nearly all of it CORE. Wrap every gate, test
-  suite or generator run in `flock /run/lock/specfirst-heavy.lock
-  <command>` (lesson 32).
+  takes about 20 minutes, nearly all of it CORE. A gate takes its slot of
+  the heavy lock itself; every other test suite or generator run goes
+  through `python -m specfirst.resources hold JOB -- CMD`, never `flock` by
+  hand (ADR-034 and its amendments; lesson 32).
 - One kit takes about a minute and a half without R. A kit that does not
   separate a decision the output reads is not written (no second vector).
 - `scripts/clean_clone_gate.sh <wp>` runs a gate on a clone under `/tmp`;

@@ -38,13 +38,14 @@ only (PLAN.md section 7.3). Issue #32 adds the time-to-event methods (ADR-045):
 the Kaplan-Meier estimate with its median and the limits of the median
 (`estimate.km_product_limit`, Python and R), the log-rank test, unstratified or
 stratified (`test.logrank`, Python and R), and the Cox model with its numbered
-handling of tied event times (`model.cox_ph`, R only). real-4 adds the count
-of records (`count.records`, Python and R, ADR-044): the events of a term, which
-the house templates name as `Mth_EventCount`; and two display rules of the CSR's
-descriptive tables: a p-value with the texts of its bounds, a flag, its trailing
-zeros and its rounding in two steps (`display.pvalue`), and a row label cut after
-a number of characters (`display.truncate`). Their texts and numbers are keys of
-the layout (`specfirst.machine.layout`).
+handling of tied event times (`model.cox_ph`, R only).
+ADR-048's amendment of gen-2c adds the count of records (`count.records`, Python
+and R), which the house open-default@3 binds for a count of adverse events;
+real-4 (ADR-044) counts with it the events of a term. real-4 adds two display
+rules of the CSR's descriptive tables: a p-value with the texts of its bounds, a
+flag, its trailing zeros and its rounding in two steps (`display.pvalue`), and a
+row label cut after a number of characters (`display.truncate`). Their texts and
+numbers are keys of the layout (`specfirst.machine.layout`).
 
 `specfirst methods` lists the entries and checks `registry.json`.
 

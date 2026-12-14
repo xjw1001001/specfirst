@@ -41,7 +41,7 @@ def count_subjects(values: Iterable[object]) -> int:
 
 
 def count_records(values: Iterable[object]) -> int:
-    """count.records: the number of values that are not missing, each record once."""
+    """count.records: the number of values that are not missing, one per record."""
     return sum(1 for value in values if not _missing(value))
 
 
