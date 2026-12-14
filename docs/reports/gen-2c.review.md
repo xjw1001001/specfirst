@@ -1398,3 +1398,711 @@ Reviewer: a fresh-context agent (Claude, Opus 5.5) that did not write
 gen-2c
 
 Result: waiting for the gates
+
+## Pass 4 (2026-12-14, commit 9fe8a60)
+
+Commit: `9fe8a60471e86352c10f8306cdddeee3e163ff9a`, HEAD of track/gen,
+working tree clean. New since pass 3, of the track itself: `1372fd2`
+(docs: pass 3, D6, D7), `6dba8fd` and `9b591f8` (the two fixes after the
+21 gates on 0715a89 failed), `9c34807` (merge of main `65f7022`),
+`b91c3dd` (docs), `dc43a5d` (merge of main `27580f6`, read-3a),
+`7d0928c` (docs), `00d7809` (merge of main `730c041`, exam-testonly) and
+`9fe8a60` (`kits.plant_without`, `kits.twin_coverage`). Same rules as
+before; my scripts and outputs are in /root/gen-rest/review-2c4. Gate
+state as the clone logs in build/gates/<gate>/clone/gate.log showed it
+at about 07:15 UTC: PASS on 9c34807 for gen-1a, gen-1b, gen-2a, gen-3b,
+read-1a, read-1e, read-2a, read-2b, read-2c, read-3a and std-2c1; those
+of exam-1, exam-2, gen-3a, issue-29, repo-1, std-2b and std-3 were
+still of 0715a89, and gen-2b's not there yet. I did not wait.
+
+### What I read
+
+- `git show` of 6dba8fd (`gate2c.planted_p3`), 9b591f8
+  (test_gen_scopes.py) and 9fe8a60 (kits.py: `twin_coverage`,
+  `_generate_m1`, `plant_without`, `kits.main`; the last two tests of
+  test_gen_gate2c.py); `present.coverage`; `probes.slice_entries`,
+  `needed`, `chosen`; `scopes.is_family`; `gate2c.planted_without`.
+- ADR-048 decisions 4, 7 and 9; `git diff 0715a89 9fe8a60 --
+  docs/decisions/` touches ADR-032, ADR-038 and ADR-041 only.
+- docs/reports/gen-2c.md: "Review pass 3", "The gates on 0715a89" with
+  its subsections, "The merge of main 27580f6", "The gates on 9c34807"
+  with its subsections, "What runs on the final commit", "What the
+  change reaches"; lesson 229; the diff of docs/state/gen.md in 9fe8a60;
+  docs/reports/gen-2c.0715a89.gate.log and gen-2c.9c34807.gate.log
+  (head, check lines, result).
+- src/specfirst/gates.py: the entries and helpers of the ten gates kept
+  on 9c34807; `gen.command.read_seed`, `gen.splits.add`, the imports of
+  exam/seeds.py; docs/reports/gen-1b.md, robust3.
+
+### What I ran
+
+Windows git read only; Python under WSL by pass4a.sh and pass4b.sh in
+/root/gen-rest/review-2c4, and two import scripts read by Windows
+Python over the share (closure.py, paths.py). All at 9fe8a60. No kit
+written, no gate, build or CORE run, no model called. Long lines are
+wrapped; "[...]" marks a cut or a note.
+
+test_families4.py (mine) builds the twin of the planted kit as the last
+test of test_gen_gate2c.py does, in memory, and for each family's plant
+prints what `twin_coverage` returns and, for each problem, the families
+its text names and those of its entry or probe:
+
+```text
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_gen_gate2c.py
+8 passed in 18.86s
+$ PYTHONPATH=<checkout>:/root/gen-rest/review-2c4 python -m pytest -q -s
+  -p no:cacheprovider -p tests.conftest test_families4.py
+honest: ([], [])
+== plant without tfl-demographics: 23 problems; families ['tfl-ae-soc-pt',
+  'tfl-ae-summary', 'tfl-demographics', 'tfl-vitals-by-visit']
+  probe age_at_cut_points: the twin does not carry it
+     text names []; entry/probe families []
+  [...]
+  demo.age.groups: no probe in the twin separates lt65_65to80_gt80 from
+  lt65_ge65
+     text names []; entry/probe families []
+  [...]
+  tfl.rounding.rule (tfl-demographics): no probe in the twin separates
+  half_away_from_zero from half_even
+     text names ['tfl-demographics']; entry/probe families
+     ['tfl-ae-soc-pt', 'tfl-ae-summary', 'tfl-demographics',
+     'tfl-vitals-by-visit']
+  [...]
+== plant without tfl-ae-soc-pt: 11 problems; families ['tfl-ae-soc-pt',
+  'tfl-ae-summary', 'tfl-demographics', 'tfl-vitals-by-visit']
+  [five probes of the table "the twin does not carry it", each of
+   tfl-ae-soc-pt; tfl.ae.socpt.sort 3 pairs and tfl.ae.socpt.threshold 1
+   pair, of tfl-ae-soc-pt; and:]
+  tfl.percent.format (tfl-ae-soc-pt): [...] entry/probe families
+     ['tfl-ae-soc-pt', 'tfl-ae-summary', 'tfl-demographics']
+  tfl.rounding.rule (tfl-ae-soc-pt): [...] entry/probe families [all four]
+== plant without tfl-vitals-by-visit: 24 problems; families
+  ['tfl-ae-soc-pt', 'tfl-ae-summary', 'tfl-demographics',
+  'tfl-vitals-by-visit']
+  [ten probes "the twin does not carry it" with families [] (no
+   entry that lists them has a unit tfl-);
+   data_decimals_differ_from_stated, ['tfl-demographics',
+   'tfl-vitals-by-visit']; eleven pairs of bds.* decisions, families [];
+   tfl.rounding.rule (tfl-vitals-by-visit), all four;
+   tfl.decimals.rule (tfl-vitals-by-visit), demographics and vitals]
+1 passed in 13.70s
+exit 0
+```
+
+The ten gates kept on 9c34807 against the src files changed between
+9c34807 and 9fe8a60 (exam/job, sealgate, workflow; gates; gen/kits;
+harness/adapter, api, binding, canary, command, gate, gate3a, outputs,
+record, runs). closure.py follows every specfirst import from each
+gate's entry modules (gen.gate; gen.gate2; gen.gate3; kit,
+machine.build and recompute for issue-29; exam.gate1; score.gate;
+edit.rebuild and edit.loop): module-level imports, then the
+function-level imports of a changed module inside that closure.
+
+```text
+$ py -3 closure.py . <the changed modules> top
+gen-1a: 32 modules; changed among them: []
+gen-1b: 32 modules; changed among them: []
+gen-2a: 58 modules; changed among them: ['specfirst.gen.kits']
+gen-2b: 58 modules; changed among them: ['specfirst.gen.kits']
+gen-3a: 59 modules; changed among them: ['specfirst.gen.kits']
+issue-29: 43 modules; changed among them: []
+exam-1: 62 modules; changed among them: ['specfirst.gen.kits']
+read-1a: 75 modules; changed among them: ['specfirst.gen.kits']
+std-2b: 43 modules; changed among them: []
+std-3: 45 modules; changed among them: []
+gen-1a, gen-1b: function-level: gen.gate.decided, design_of -> gen.kits
+exam-1: gen.splits._number_of, add, harness.provenance.Context -> gen.kits
+read-1a: gen.splits._number_of, add -> gen.kits
+std-2b, std-3: edit.rebuild.m1_refusal -> gen.kits
+[the other three: none]
+```
+
+Every import followed, function-level ones too (cli and gates left
+out), reaches the harness from all ten; paths.py shows the one route,
+through `gen.splits.add` -> `gen.command.read_seed` -> `exam.seeds`
+(imported only for a seed file `.age`, which uses `roundcheck.FREEZE`
+alone) -> `score.roundcheck` (module-level imports of canary and runs).
+
+pass4b.sh:
+
+```text
+$ ruff check src/specfirst/gen/kits.py src/specfirst/gen/gate2c.py
+  tests/unit/test_gen_gate2c.py tests/unit/test_gen_scopes.py
+All checks passed!
+$ python -m specfirst.lessons --against origin/main
+lessons: 229 rows, numbered 1 to 229, and none of the new ones is on
+  origin/main
+$ python -m specfirst.asciicheck
+ASCII check: 2042 files checked, 0 with non-ASCII bytes
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_gen_scopes.py
+11 passed in 5.38s
+```
+
+The slice's `GENERATOR` at 9fe8a60 (D10):
+
+```text
+$ git rev-parse --short origin/main
+730c041
+$ git rev-list --count origin/main..9fe8a60
+98
+$ [the loop of pass 3 over those commits] | sort | uniq -c
+     13 GENERATOR = "gen-1b.1"
+     85 GENERATOR = "read-2b.1"
+$ git diff origin/main 9fe8a60 -- src/specfirst/gen/__init__.py
+  | grep -E '^[-+](GENERATOR|def version)'
++GENERATOR_M1 = "gen-2c.1"
++def version(design: dict) -> str:
+```
+
+### What holds
+
+- 6dba8fd: `planted_p3` copies gold/spec with the twin's build and
+  SDTM; P3 of a whole kit opens the project there. The plant passes on
+  9c34807 ("an ADaM column that nothing uses: adam:ADSL.XORPHAN" in
+  gen-2c.9c34807.gate.log).
+- 9b591f8: the slice study test writes the study under read-2b.1
+  (`GENERATOR` patched in `specfirst.gen`, `study` and `pgfix`) and keeps
+  its three pinned hashes, so gen-3b's bump changed the stamp of a slice
+  study and nothing else; its two plants fail (report), the file passes
+  here. My pass 3 ran no test_gen_scopes.py (lesson 227 is the gen
+  session's).
+- `plant_without`: each recipe of the family's module, `LATE` too, keeps
+  its name and plants nothing, so `probes.chosen` picks the same probes
+  and none is planted. Only `gate2c.planted_without` passes `without:`.
+- `twin_coverage` refuses right: it is the probe check of gen-1b
+  (`present.coverage` over every M1 unit), the honest twin passes it
+  (above), the ten kits of the gate seed pass it (report, g8/wo3.py), and
+  robust3 found no problem of that check on 70 m1 twins (gen-1b's
+  report), so it should seldom refuse a kit P4 lets through. GENERATOR_M1
+  may stay: a kit it passes keeps its bytes, a kit it refuses has none,
+  and no m1 kit has left the track.
+- Q1, decision 9: D9. Q2, the families: D8.
+- Q3, the reruns: right. The kits.py change reaches `_generate_m1`, which
+  only gen-2c's kits enter (`scope=scopes.M1` is passed by gate2c alone;
+  `kits.generate` and `gate2.write_all` default to the slice), and the
+  `without:` branch, which only gen-2c's plant enters. Of the ten kept
+  gates none imports at module level a module changed since 9c34807 but
+  gen.kits, and its diff changes only `twin_coverage`, `_generate_m1`,
+  `plant_without` and the `without:` branch of `kits.main`, which none of
+  them calls; the only route into the harness or exam is `splits.add`,
+  which exam-1 calls with plain seed files (`*.seed`). The unit suite
+  of 9fe8a60 runs in each of the eleven reruns. The 9c34807 runs of
+  exam-2, issue-32 and repo-1, still queued, are superseded by their
+  reruns.
+- D7 is settled: gen-1a, std-2c1 and read-3a pass on clean clones of
+  9c34807, every check (gen-1a: identical hashes, CDISC CORE, controlled
+  terms, probes); std-2c1 and read-3a run again on 9fe8a60, and gen-1a
+  may keep its result (closure above). read-1d is named as covered by
+  read-1e. Leaving out issue-43 and issue-39 holds: against main the
+  change touches src/specfirst/machine only in ard.py and methods.py
+  (count.records) and edit/rebuild.py, not csrparse.py or the accepted
+  texts.
+- D6 holds in substance (D10 for the label).
+
+### Findings
+
+D8. BLOCKS (or a BACKLOG record that base accepts). `twin_coverage`
+names every table family for each plant.
+
+- Where: src/specfirst/gen/kits.py, `twin_coverage`: for a problem of
+  an entry, `hits` is the entry and `named |= {unit for entry in hits for
+  unit in entry.units if unit in units}` adds every unit of it, though
+  the head "entry (family)" names one family; a problem of a decision of
+  a module (mod-demographics, mod-bds-visits) names no family.
+- Failure scenario: on the twin of the planted kit, each of the three
+  plants gives the same list: tfl-ae-soc-pt, tfl-ae-summary,
+  tfl-demographics, tfl-vitals-by-visit (above). tfl-ae-summary is a
+  family of the slice that no plant touches. The entries that several
+  tables share bring the whole list (tfl.rounding.rule, all four;
+  tfl.percent.format, three). The demographics plant is named also by
+  entries and probes of its own (tfl.denominator,
+  missing_characteristic_value and others); the vital signs plant only
+  by shared ones (tfl.rounding.rule, tfl.decimals.rule,
+  data_decimals_differ_from_stated); module decisions name nothing. A
+  refused kit's error ("families: ...") then
+  points at tables whose probes are there. The checks that should hold
+  the names cannot fail. The unit test asserts `family in families`, and
+  `gate2c.planted_without` accepts `family in text`. Both hold for any
+  family whenever this check refuses, because the list holds all four.
+- What would settle it: the family the head names where it names one
+  ("entry (family)", "probe p@family"); the entry's or probe's families
+  only where it names none; a module decision mapped to the families
+  that read it (or the list described as what it is). Then a unit test
+  that holds each plant to its own family. The one exception is a probe
+  two families share (`data_decimals_differ_from_stated`: demographics
+  and vital signs). Such a fix changes only the text of an m1 refusal and
+  the tests, so only gen-2c would run again. Or, if base keeps the gate
+  runs for the code as it is, a record in standard/BACKLOG.yaml naming
+  the list and the two loose checks. The refusal itself is right.
+
+D9. BLOCKS (text only; base's approval). The writer's new refusal is in
+no decision of ADR-048.
+
+- Where: `kits._generate_m1` after P4 (its comment: "ADR-048, decision
+  9: a twin without the probes the decisions list is not written, even
+  where its other data separate every pair"); ADR-048 has no change.
+- Answer to Q1: `twin_coverage` meets decision 9 as written. Its plant
+  ("a kit whose twin lacks a probe of each new family is not written")
+  now holds for the three families, and decision 9 does not say which
+  check refuses. But it adds a rule of the writer that no decision states.
+  Decision 7, after ADR-023 decision 5, refuses a kit in which an
+  applicable decision is unseparated on the twin. Now an m1 kit is also
+  refused when every decision is separated, if the twin lacks a probe
+  the applicable decisions list or a pair has no separating probe in the
+  log. That is the gate gen-1b's check of studies (decision 9, first
+  bullet) applied to every m1 kit. A slice kit has no such rule:
+  `kits._generate` calls no `present.coverage`. In substance this
+  amends decision 7.
+- Failure scenario: a later m1 kit (an exam kit from a seed, say) is
+  refused with every decision separated, by a rule a reader of ADR-048
+  cannot find. Or a later part drops the check because no decision asks
+  for it, and the plant fails again.
+- What would settle it: a sentence in ADR-048's amendment of gen-2c
+  (decision 7 or 9 as amended): the writer of an m1 kit holds its twin to
+  gen-1b's probe check after P4 and refuses the kit on any problem,
+  naming the families. Base approves it for the owner, as for the
+  paragraph on decision 3. No code changes.
+
+D10. Does not block. The paragraph that settled D6 labels its output
+"that of the final code commit `dc43a5d`", but 9fe8a60 changes kits.py.
+Its claims hold at 9fe8a60 (98 commits, 13 with gen-1b.1 and 85 with
+read-2b.1; against main only `GENERATOR_M1` and `version`, above).
+What would settle it: the output of the commit that merges, when that
+commit is known.
+
+### What I did not check
+
+- Every gate result since 9c34807 beyond the result and check lines of
+  gen-1a, std-2c1 and read-3a, and the eleven reruns on 9fe8a60.
+- `gate2c.planted_without` end to end (it writes kits); the report's
+  g7 and g8 outputs stand for it.
+- `twin_coverage` on seeds other than the gate seed.
+- The work merged from main (read-3a's canary scan, exam-testonly,
+  refcheck) beyond what the rerun list rests on.
+
+### Verdict
+
+Waiting for the gates. D1 to D7 are settled. The two fixes after the
+gates on 0715a89 are right, and so are the plant and the refusal of
+9fe8a60. The rerun list (gen-2c and the ten of read-3a's merge on
+9fe8a60, the other ten on 9c34807) is right. D8 blocks (the families
+named by the refusal; a fix or a BACKLOG record). D9 blocks (one ADR
+sentence for base). D10 does not block. I sign when D8 and D9 are
+settled and the gates pass: the eleven on clean clones of the final
+commit, and the other ten on 9c34807.
+
+Reviewer: a fresh-context agent (Claude, Opus 5.5) that did not write
+gen-2c
+
+Result: waiting for the gates
+
+## Pass 5 (2026-12-14, commit 8d21650)
+
+Commit: `8d216503ca05a8bf2cc21b74e8026d90f407d5b4`, HEAD of track/gen.
+The working tree holds only pass 4 of this file, not yet committed. New
+since pass 4: `80ca5e9` (D8), `06f7cdb` (D9, docs only) and `8d21650`
+(merge of main `57442fe`, catalog-4c). My scripts and outputs:
+/root/gen-rest/review-2c4 (pass5.sh, pass5.out, test_named5.py,
+plant_allunits.py, plant_everylister.py, calls.py). No kit written, no
+gate, build or CORE run, no model called.
+
+### What I read
+
+- `git show` of 80ca5e9 (`kits.twin_coverage`, the refusal in
+  `_generate_m1`, the test) and 06f7cdb (ADR-048: "Amendment of gen-2c
+  (2026-12-14)" and the pointer at the end of decision 7).
+- 8d21650: its message; for the five files both sides changed since the
+  merge base `730c041` (docs/lessons.md, docs/state/sme-review.md,
+  edit/rebuild.py, gates.py, standard/BACKLOG.yaml), the lines each
+  parent added that the merge does not hold; the rows 224 to 230 of
+  docs/lessons.md; the merge's edit of test_gen_gate2c.py; `git diff
+  06f7cdb 8d21650` of src/.
+- docs/reports/gen-2c.md: "Review pass 4: the decisions a refusal names
+  (D8)", "The ADR (06f7cdb) and the merge of main 57442fe (catalog-4c)",
+  "What runs on the final commit".
+
+### What I ran
+
+pass5.sh (test_named5.py is pass 4's test_families4.py printing the
+decisions; plant_allunits makes a pair name every unit of its entry, the
+fault of 9fe8a60; plant_everylister makes a lacking probe name every
+decision that lists it):
+
+```text
+$ ruff check src/specfirst/gen/kits.py tests/unit/test_gen_gate2c.py
+All checks passed!
+$ python -m specfirst.lessons --against origin/main
+lessons: 230 rows, numbered 1 to 230, and none of the new ones is on
+  origin/main
+$ python -m specfirst.asciicheck
+ASCII check: 2058 files checked, 0 with non-ASCII bytes
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_gen_gate2c.py
+8 passed in 21.96s
+$ PYTHONPATH=/root/gen-rest/review-2c4 python -m pytest -q
+  -p no:cacheprovider -p plant_allunits tests/unit/test_gen_gate2c.py::
+  test_a_twin_without_the_probes_of_a_family_fails_the_check_of_gen_1b
+E           AssertionError: ('tfl-demographics', [...]
+E             Extra items in the left set:
+$ [the same with -p plant_everylister]
+E           AssertionError: ('tfl-vitals-by-visit', [...]
+E             Extra items in the left set:
+$ PYTHONPATH=<checkout>:/root/gen-rest/review-2c4 python -m pytest -q -s
+  -p no:cacheprovider -p tests.conftest test_named5.py
+honest: ([], [])
+== plant without tfl-demographics: 23 problems; tables ['tfl-demographics']
+   decisions demo.age.groups, demo.baseline.record, demo.bmi.rule,
+   demo.race.pooling (each @mod-demographics); tfl.decimals.rule,
+   tfl.denominator, tfl.percent.format, tfl.pvalue.format,
+   tfl.quantile.definition, tfl.rounding.rule, tfl.tests.include (each
+   @tfl-demographics)
+== plant without tfl-ae-soc-pt: 11 problems; tables ['tfl-ae-soc-pt']
+   decisions tfl.ae.socpt.sort, tfl.ae.socpt.threshold,
+   tfl.percent.format, tfl.rounding.rule (each @tfl-ae-soc-pt)
+== plant without tfl-vitals-by-visit: 24 problems; tables
+  ['tfl-vitals-by-visit']
+   decisions bds.baseline.rule, bds.eot.record, bds.timepoint.handling,
+   bds.unscheduled.use, bds.window.table, bds.window.tiebreak (each
+   @mod-bds-visits); tfl.decimals.rule, tfl.rounding.rule (each
+   @tfl-vitals-by-visit)
+1 passed in 19.38s
+exit 0
+```
+
+The merge, by the method of pass 3 (`comm` of each parent's added lines
+against 8d21650): 0 lines missing in each of the five files, but for the
+five gen-2c rows of docs/lessons.md, which stand as 226 to 230 after
+main's 225 (catalog-4c) with the same text (`diff` of the rows without
+their numbers: none). The merge's one other edit of a track file is the
+lesson number in test_gen_gate2c.py (229 to 230).
+
+closure.py (pass 4) on 8d21650, the changed modules being edit.rebuild,
+gates, gen.separate, harness.task, kit, kitdesign, score.reading and
+score.report:
+
+```text
+gen-1a: 32 modules; changed among them: []
+gen-1b: 32 modules; changed among them: []
+[gen-2a, gen-2b, gen-3a, issue-29, exam-1: kit and kitdesign; read-1a
+ also score.reading and score.report; std-2b and std-3 also
+ edit.rebuild]
+gen-1a, gen-1b: function-level imports of changed modules: []
+[the others: gen.documents.problems -> score.reading (gen-2a, gen-2b,
+ gen-3a, exam-1, read-1a); exam.gate1.seen_column -> score.report;
+ machine.build -> edit.rebuild (issue-29); edit.rebuild.study ->
+ gen.separate and kit (std-2b, std-3)]
+$ py -3 calls.py . sample_design draw_vector
+functions followed: 46
+modules called into: ['specfirst.compile.house',
+  'specfirst.compile.predicate', 'specfirst.gen.decisions',
+  'specfirst.gen.design', 'specfirst.gen.pgfix', 'specfirst.gen.probes',
+  'specfirst.gen.scopes', 'specfirst.gen.sdtm']
+```
+
+### What holds
+
+- D8 is settled. `twin_coverage` returns decisions, `<entry>@<unit>`: a
+  pair names its decision under the family its line names, and a lacking
+  probe names the decisions that list it (a part: its family only) where
+  no pair names that entry. Each plant now names its own family and
+  modules only (above), and the refusal ends "(decisions: ...)". The unit
+  test holds each plant to exactly its family; it fails on both my
+  plants. The change is the text of an m1 refusal and its test, so no
+  kit's bytes change.
+- D9 is settled. Base approved the amendment of 2026-12-14 for the
+  owner. It says what the code does: after P4 the m1 writer holds the
+  twin to gen-1b's probe check, refuses a kit that fails it, and names
+  the decisions. The slice writer is unchanged. Decision 7 points to it.
+- The merge 8d21650 is right (above): one conflict, docs/lessons.md, with
+  main's row first and gen-2c's renumbered; every other line of both
+  parents kept; the lessons check passes with 230 rows.
+- The rerun list is right: 19 gates on clean clones of 8d21650, and
+  gen-1a and gen-1b keep 9c34807. My closure on 8d21650 agrees with the
+  report's on 57442fe. gen-1a and gen-1b reach none of the eight changed
+  modules at module level, and no function in their closure imports one.
+  gen-1b's `design_of` and `decided` import gen.kits, which loads
+  specfirst.kit and kitdesign at module level. But the functions they
+  call (`sample_design`, `draw_vector`) call into none of the eight
+  (calls.py). gen-1a's slice seeds return from `design_of` before that
+  import. The other eight reach a changed module through a function
+  their checks call (the documents check of a kit through
+  `score.reading`, the pilot's arms, the reading task's text), so they
+  run again. The list
+  errs, if at all, on the side of running more. Both kept logs on
+  9c34807 say PASS.
+- D10 stands as in pass 4. At 8d21650 there are 101 commits (16 with
+  gen-1b.1, 85 with read-2b.1), and against main only `GENERATOR_M1`
+  and `version` change. The output should be refreshed on the commit
+  that merges.
+
+### Findings
+
+None new. D8 and D9 are settled; D10 does not block.
+
+### Verdict
+
+Waiting for the gates. D1 to D9 are settled, and D10 does not block. I
+sign when the 19 gates pass on clean clones of the final commit (now
+8d21650), with gen-1a and gen-1b keeping their PASS on 9c34807.
+
+Reviewer: a fresh-context agent (Claude, Opus 5.5) that did not write
+gen-2c
+
+Result: waiting for the gates
+
+## Pass 6 (2026-12-14, commit ce837e9)
+
+Commit: `ce837e926b77073a6c4333415ce46b6cac564f24`, HEAD of track/gen,
+one parent `8d21650`. The working tree holds passes 4 and 5 of this
+file and three docs of the gen session, not yet committed: row 231 of
+docs/lessons.md, the section "gen-2a on `8d21650`: A5 and main's except
+clause (ce837e9)" and the output of D10 refreshed in
+docs/reports/gen-2c.md, and the note on `8d21650` in docs/state/gen.md.
+My scripts and outputs: /root/gen-rest/review-2c6 (pass6.sh, pass6.out,
+pass6b.sh, pass6b.out, a5probe.py). No kit written, no gate, build or
+CORE run, no model called.
+
+### What I read
+
+- `git show ce837e9` (message, stat, diff); in tests/pilot/test_pilot.py
+  `_code_lines`, `a5_adapted` and the marker (`pytestmark =
+  pytest.mark.evidence`, line 55).
+- `<scratch>/g11/logs/gen-2a.gate.log` (13 checks: "pilot tests" FAIL in
+  A5-adapted, the 12 others PASS) and `<scratch>/g11/launch.sh` (the 19
+  gates of chains F1 to F3 on `8d21650`).
+- src/specfirst/gates.py: every call of pytest, `_unit_tests`,
+  `_pilot_tests`, `_pilot_tests_2`, `_gen2_checks` and the gates real-1
+  to real-6; the marker `evidence` in pyproject.toml; `make test`.
+- `git show 67cfc6c -- src/specfirst/harness/api.py`; `git diff` of the
+  three docs; docs/reports/read-3a.md on its slot 8 of the merge queue.
+
+### What I ran
+
+Windows git, read only:
+
+```text
+$ git log --format='%h %p %s' 8d21650..HEAD
+ce837e9 8d21650 tests/pilot: A5 counts the except clause of ValueError
+  and RecursionError as an idiom
+$ git show --stat --format= ce837e9
+ tests/pilot/test_pilot.py | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+$ git merge-base --is-ancestor 67cfc6c origin/main && echo yes
+yes
+$ git merge-base --is-ancestor 67cfc6c 9c34807 || echo no
+no
+$ git show 67cfc6c -- src/specfirst/harness/api.py | grep '^[-+].*Recursion'
++    except (ValueError, RecursionError):
++    except (ValueError, RecursionError) as error:
++    except RecursionError:  # review of read-3a, fourth pass, K28
+$ git diff --quiet 57442fe ce837e9 -- src/specfirst/harness/api.py && echo same
+same
+$ git diff --quiet 57442fe 8d21650 -- tests/pilot/test_pilot.py && echo same
+same
+$ grep -n '"pytest", "tests/pilot"\|_pytest(ctx, "tests/pilot"' \
+    src/specfirst/gates.py
+445:        [sys.executable, "-m", "pytest", "tests/pilot", "-m", ...
+493:    return _pytest(ctx, "tests/pilot", "pilot.xml", REAL2_PILOT_TESTS)
+```
+
+Line 445 is `_pilot_tests`, which only real-1 takes (line 1688). Line
+493 is `_pilot_tests_2`, which `_gen2_checks` takes (line 1605: gen-2a
+and gen-2b, lines 2154 and 2155), and real-2, real-3a, real-3, real-5a
+and real-5b (lines 1705, 1728, 1761, 1791, 1824). real-6 (line 1836)
+runs tests/reproduce, not tests/pilot. read-1a, read-1b and read-1c run
+tests/score under the same check name (lines 2183, 2204, 2225). No other
+pytest call of gates.py names tests/pilot or the whole tests folder
+without a marker. `_unit_tests` runs `pytest -m "not evidence" -q`. The
+19 gates of `launch.sh`:
+
+```text
+F1  gen-2c read-2c gen-2b exam-1 issue-32 std-2c1
+F2  read-3a gen-2a read-1a exam-2 repo-1 gen-3b
+F3  read-2a read-2b gen-3a issue-29 read-1e std-2b std-3
+```
+
+The output of D10, again, on `8d21650` and on `ce837e9`:
+
+```text
+$ git rev-list --count origin/main..8d21650
+101
+$ for c in $(git rev-list origin/main..8d21650); do git show \
+    $c:src/specfirst/gen/__init__.py | grep '^GENERATOR = '; done \
+    | sort | uniq -c
+     16 GENERATOR = "gen-1b.1"
+     85 GENERATOR = "read-2b.1"
+$ [the same for ce837e9]
+102
+     17 GENERATOR = "gen-1b.1"
+     85 GENERATOR = "read-2b.1"
+$ git diff --stat 8d21650 ce837e9
+ tests/pilot/test_pilot.py | 4 +++-
+```
+
+The list of the 16 commits, the diff against main (`GENERATOR_M1` and
+`version` only) and the `git log -p` lines are those of the report.
+
+WSL, pass6.sh and pass6b.sh. a5probe.py loads tests/pilot/test_pilot.py
+of the checkout, gives `a5_adapted` the checkout and the fetch cache,
+and changes IDIOMS and `_code_lines` in memory only: (1) except lines in
+a temporary file; (2) the lines the new idiom takes out of the count, on
+both sides; (3) A5 with the IDIOMS of `8d21650` and with those of
+`ce837e9`; (4) a plant, api.py with one more line of the yamaa file the
+failure names, a plant of my own, not the report's copies:
+
+```text
+$ ruff check tests/pilot/test_pilot.py
+All checks passed!
+$ python -m specfirst.lessons --against origin/main
+lessons: 231 rows, numbered 1 to 231, and none of the new ones is on
+  origin/main
+$ python -m specfirst.asciicheck
+ASCII check: 2058 files checked, 0 with non-ASCII bytes
+$ python -m pytest tests/pilot -m 'not evidence' --collect-only -q
+  -p no:cacheprovider
+no tests collected (6 deselected) in 0.70s
+$ python a5probe.py
+IDIOMS: ('.mkdir(', 'except(ValueError,RecursionError)')  allowed: 2
+== 1. which except lines the idiom hides
+   hidden   except (ValueError, RecursionError):
+   hidden   except (ValueError, RecursionError) as error:
+   counted  except (RecursionError, ValueError) as error:
+   counted  except (ValueError, RecursionError, TypeError) as error:
+   counted  except (ValueError, TypeError) as error:
+   counted  except (json.JSONDecodeError, RecursionError) as error:
+== 2. lines the idiom hides in our files and in the cached sources
+   ours: src/specfirst/harness/adapter.py:
+     except(ValueError,RecursionError):#K28,K32
+   ours: src/specfirst/harness/api.py: except(ValueError,RecursionError):
+   ours: src/specfirst/harness/api.py:
+     except(ValueError,RecursionError)aserror:
+   ours: src/specfirst/harness/binding.py:
+     except(ValueError,RecursionError):#K28,K32
+   ours: src/specfirst/harness/binding.py:
+     except(ValueError,RecursionError)aserror:
+   ours: src/specfirst/harness/canary.py:
+     except(ValueError,RecursionError):
+   ours: src/specfirst/harness/record.py:
+     except(ValueError,RecursionError):#K28,K32
+   ours: src/specfirst/harness/runs.py:
+     except(ValueError,RecursionError):#K28,K32
+   theirs (Python files of p7, yamaa, p6, ars): 2
+== 3. A5 on the checkout with the old IDIOMS
+   [the test's summary lines: 369 Python files of ours, 673 of p7,
+   yamaa, p6, ars; 7 R files, 1189 of 16 cached sources]
+   problems: ['src/specfirst/harness/api.py: shares 4 lines with cached
+   sources, for example with yamaa:tools/validation/check_diagnostics.py,
+   and is not in SOURCES.md']
+== 3. A5 on the checkout with the IDIOMS of ce837e9
+   [the same summary lines]
+   problems: []
+== 4. plant: api.py with one more line of
+   yamaa/tools/validation/check_diagnostics.py
+   the line: """Checkeverymappingandexactexistingliteralsoutsidethe
+   canonicalregistry."""
+   problems: ['src/specfirst/harness/api.py: shares 3 lines with cached
+   sources, for example with yamaa:tools/validation/check_diagnostics.py,
+   and is not in SOURCES.md']
+```
+
+(Long lines of the output are wrapped here; the words are as printed.)
+
+### Answers
+
+- (a) `ce837e9` changes tests/pilot/test_pilot.py alone (3 lines in, 1
+  out), and its message names the cause: "main's 67cfc6c (read-3a, K28)
+  added two lines to src/specfirst/harness/api.py" and yamaa has both.
+  The change is the IDIOMS line and its comment: `SHARED_LINES_ALLOWED`
+  stays 2, `_code_lines` and `a5_adapted` are untouched. 67cfc6c is on
+  main and not in `9c34807`, where gen-2a passed. That fits the failure
+  showing up first on the merge `8d21650`.
+- (b) The idiom is narrow. It is a substring of the line with its white
+  space removed, and it ends at the closing parenthesis. So it hides the
+  two-name clause in that order, with or without `as error` or a
+  trailing comment, and nothing else: the reversed order, a third name
+  and another pair are counted (part 1). In the Python files of the
+  four compared sources it takes out 2 lines in all. Those are the two
+  lines of yamaa, so no other shared line can drop out of any file's
+  count. In ours it takes out the clause in six harness files, which
+  only lowers their counts. A5 on the checkout fails with the old IDIOMS
+  exactly as the gate log does (api.py, 4 lines, check_diagnostics.py)
+  and passes with the new ones. My plant of a third line of that yamaa
+  file fails A5 at 3 lines, one over the limit, as the report's plant
+  does. The report's other two plants (SOURCES.md without runner.py,
+  six yamaa lines in a new file) are review real-1's S8 again. I did
+  not rerun those; the idiom cannot touch them, since neither holds the
+  clause.
+- (c) The claim holds. Of the 19 gates on `8d21650`, only gen-2a and
+  gen-2b run tests/pilot. The gates that run it are gen-2a, gen-2b,
+  real-1, real-2, real-3a, real-3, real-5a and real-5b, and none of the
+  real gates is among the 19. read-1a runs tests/score under the name
+  "pilot tests". One precision: every gate's "unit tests" (and
+  `make test`) collects tests/pilot/test_pilot.py, imports it, and
+  deselects its six cases by the marker. `ce837e9` changes a constant
+  of the module, it still imports (the collection above), and it cannot
+  change what those runs select. So the other 17 can stand on
+  `8d21650`.
+- (d) Row 231 is the last row and the only new one: the diff adds one
+  line after 230, and the lessons check passes with 231 rows. Its list
+  of the gates that run tests/pilot is right, real-6 left out. Its
+  account of read-3a's slot 8 agrees with docs/reports/read-3a.md: the
+  six gates on clean clones of `aa5c4f0`, which holds 67cfc6c, were
+  read-3a, read-2a, read-2c, read-2b, read-1d and exam-2, and none
+  runs tests/pilot.
+  Its rule names only Python files; see D11.
+- (e) The new section of the report is right. Its log excerpt is that of
+  the gate log, line for line, and its grep is the one above. Its four
+  lines of api.py match my run with the old IDIOMS. Its run at
+  `ce837e9` (1 passed) matches mine. Two small things: "every other
+  check passed" lists 8 of the 12 (environment, pins, lint and registry
+  passed too), and the four-line block shows no command (D12). The
+  state note says the same as the report. "real-1 to real-5b" is a
+  range in the order of gates.py, which has no real-4, so it names the
+  six of the lesson; listing them would read more plainly. The last
+  paragraph of the section says, in the past tense, that chain F1's
+  gen-2b on `8d21650` "was stopped" (@@CANCEL@@) and that the gen-2b
+  of `ce837e9` started only after it ended. It is a plan until then;
+  see the verdict.
+- D10 is settled. The output is now labelled `8d21650`, and my rerun
+  gives the same numbers and list. `ce837e9` adds one commit with
+  `gen-1b.1` and does not touch src/specfirst/gen/__init__.py, so what
+  the output shows still holds on the final commit.
+
+### Findings
+
+- D11 (does not block, text). Lesson 231's rule says "Any change of a
+  Python file under src/ or tests/ can reach every gate that runs
+  tests/pilot". A5 has a second half: it compares the R files under r/
+  with the R files of every cached source (16) under the same limit. So
+  a change of an R file under r/ reaches the same eight gates. The rule
+  should name r/ too.
+- D12 (does not block, R8). The report says "origin/main (`57442fe`)
+  fails the check the same way". The state note says main "fails
+  gen-2a, gen-2b and real-1 to real-5b the same way", and the message
+  of `ce837e9` says the check failed "on origin/main 57442fe". Neither
+  doc shows a command or output for main. It is true by the files: the
+  two `git diff --quiet` lines above show that api.py of `57442fe` is
+  that of `ce837e9`, and test_pilot.py of `57442fe` is that of
+  `8d21650`. So A5 with the old IDIOMS on this checkout (part 3) is
+  main's case for api.py. The report should show those two lines (the
+  message stays as committed). The block of the four lines of api.py
+  shows no command either.
+
+### Verdict
+
+Waiting for the gates. D1 to D10 are settled; D11 and D12 do not block.
+`ce837e9` is right and narrow, and my sign-off will cover it. I sign
+when:
+
+- gen-2a and gen-2b pass on clean clones of `ce837e9`;
+- the other 17 pass on clean clones of `8d21650` (so far, by the chain
+  outputs: gen-2c, read-3a, read-2a and read-2b PASS, gen-2a FAIL as
+  above, the rest running), and gen-1a and gen-1b keep their PASS on
+  `9c34807`;
+- @@CANCEL@@ carries the time of the cancel, with its command and
+  output (R8), and the log of gen-2b on `ce837e9` shows a start after
+  it.
+
+Reviewer: a fresh-context agent (Claude, Opus 5.5) that did not write
+gen-2c
+
+Result: waiting for the gates

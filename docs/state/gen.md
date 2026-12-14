@@ -1011,7 +1011,15 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   rows now 226 to 230). It changes modules that 19 of the 21 gates reach
   (harness.task, score.reading and score.report, specfirst.kit and the new
   kitdesign, gen.separate, edit.rebuild); gen-1a and gen-1b reach none and
-  keep their result on `9c34807` (docs/reports/gen-2c.md).
+  keep their result on `9c34807` (docs/reports/gen-2c.md). On the clean
+  clone of the merge `8d21650`, gen-2a failed A5 in "pilot tests" with
+  main's code: read-3a's K28 (`67cfc6c`) added two `except (ValueError,
+  RecursionError)` lines to harness/api.py that yamaa also has, and main
+  `57442fe` fails gen-2a, gen-2b, real-1, real-2, real-3a, real-3, real-5a
+  and real-5b the same way. With
+  base's yes, `ce837e9` (tests/pilot/test_pilot.py alone) counts that
+  clause as an idiom; gen-2a and gen-2b run again on `ce837e9`, the other
+  17 stand on `8d21650` (lesson 231).
 
 ### What M1 is
 

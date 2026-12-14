@@ -2950,13 +2950,243 @@ modules: they keep their result on `9c34807`.
 
 ### What runs on the final commit
 
-Nineteen gates run on clean clones of the final commit: the eleven of
+Nineteen gates run on clean clones of the final commit (`8d21650`; gen-2a
+and gen-2b on `ce837e9`, section "gen-2a on `8d21650`"): the eleven of
 before (gen-2c, gen-3b, read-2a, read-2b, read-2c, read-3a, read-1e,
 exam-2, repo-1, issue-32, std-2c1) and the eight the merge of `57442fe`
 adds (gen-2a, gen-2b, gen-3a, issue-29, exam-1, read-1a, std-2b, std-3).
 gen-1a and gen-1b keep their result on `9c34807`: neither reads a file
 main `27580f6`, `730c041` or `57442fe` changed, and the probe check of
 the writer runs only on m1 kits, which neither writes.
+
+Nor do they reach the code `9fe8a60` and `80ca5e9` changed after
+`9c34807` (base's condition): the only src file the two commits change
+is src/specfirst/gen/kits.py, in the import of `present`, the new
+`twin_coverage` before `_generate_m1`, its call in `_generate_m1`, the
+new `_plants_nothing` and `plant_without`, and their branch of `main`,
+and the gate of gen-1a and gen-1b (src/specfirst/gen/gate.py) calls two
+other functions of kits.py, which neither commit changes:
+
+```text
+$ git diff -U0 9c34807 8d21650 -- src/specfirst/gen/kits.py | grep '^@@'
+@@ -88,0 +89 @@ from specfirst.gen import (
+@@ -694,0 +696,33 @@ def kept_reach(kept: dict, outputs: dict[str, str], records: list[dict],
+@@ -722,0 +757,8 @@ def _generate_m1(root: Path, seed: str, out: Path, split: str, with_r: bool, say
+@@ -727 +768,0 @@ def _generate_m1(root: Path, seed: str, out: Path, split: str, with_r: bool, say
+@@ -1168,0 +1210,21 @@ def _planted_clock(people: list) -> str:
+@@ -1188,6 +1250 @@ def main() -> int:
+$ grep -n "kits\.[a-z_]*(" src/specfirst/gen/gate.py
+123:    return kits.sample_design(seed, label, "train", scenario, scopes.M1)[0]
+136:    return {"vector": kits.draw_vector(catalog, house, design, seed, "train",
+```
+
+(The diff between `9c34807` and `8d21650` also holds catalog-4c's
+change of src/specfirst/gen/separate.py, which the closure above shows
+neither gate reaches.)
+
+`kitdesign.parse` runs where `specfirst.kit` loads a kit.yaml of real
+data with a record `design` (`kit.py`, the loader's check of the
+record), as base asked to check. No generated kit carries one: the
+manifests `kits._generate` (slice) and `kits._generate_m1` write have no
+key `design`, and the m1 kits of the check "kits" on this branch have
+none either (kits 1 and 4 of both builds: 21 keys, `design` not among
+them). The slice and m1 kits keep their bytes, and their checks do not
+reach the new record.
+
+The light set of the merge is above (lessons, ASCII, ruff, unit tests);
+`make lint` and `make test` run on each clean clone as the gates' checks
+"lint" and "unit tests".
+
+The runs these reruns supersede were stopped on 2026-12-14 at 07:36 UTC
+with base's yes: chains A and B on `9c34807` (gen-3a and issue-32 in
+their unit tests, then issue-29, exam-1 and exam-2, and repo-1, std-2b
+and std-3), chain D on `80ca5e9` (gen-2c in its unit tests), the two
+chains that waited on `80ca5e9`, and the two log copiers. Each was this
+checkout's own (its command, its folder, its parent checked); none held
+the CORE lock, and none was past its last check. After the stop
+`specfirst doctor` showed slots 0 to 2 free (slot 3 another checkout's)
+and no clone left. The 19 gates on `8d21650` started at 07:37 UTC in
+three chains, each gate in a slot of its own.
+
+### gen-2a on `8d21650`: A5 and main's except clause (ce837e9)
+
+gen-2a failed on its clean clone of `8d21650` in the check "pilot tests";
+the other twelve passed (environment, pins, lint, registry, unit tests,
+method vectors, kits, separation, engines, splits, cache untouched,
+ASCII):
+
+```text
+--- A5-adapted
+recorded as adapted: src/specfirst/machine/lineage.py shares 73 lines with cached sources
+recorded as adapted: src/specfirst/machine/runner.py shares 3 lines with cached sources
+compared 369 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
+compared 7 R files of ours with 1189 of 16 cached sources; the most lines a file that is not recorded shares: 2 (allowed: 2)
+F
+...
+E       AssertionError: src/specfirst/harness/api.py: shares 4 lines with cached sources, for example with yamaa:tools/validation/check_diagnostics.py, and is not in SOURCES.md
+FAILED tests/pilot/test_pilot.py::test_pilot[A5-adapted] - AssertionError: sr...
+1 failed, 5 passed in 73.66s (0:01:13)
+tests/pilot: test_pilot[A5-adapted]: failure
+-- FAIL pilot tests (74.0 s)
+GATE gen-2a: FAIL
+```
+
+The cause is main's, not this branch's: the file is read-3a's, and
+main's `67cfc6c` (read-3a, K28) added two except clauses to it between
+`9c34807` (where gen-2a passed) and `8d21650`. The lines A5 counts, with
+the same rule as the test (white space removed, more than 30 characters,
+no comment or import), on the file of `8d21650` and on that of `9c34807`
+(a5lines_probe.py, a copy of `_code_lines` over the files of p7, yamaa,
+p6 and ars in the fetch cache):
+
+```text
+$ git show 9c34807:src/specfirst/harness/api.py > /tmp/api_9c34807.py
+$ python a5lines_probe.py src/specfirst/harness/api.py /tmp/api_9c34807.py
+src/specfirst/harness/api.py 4
+    except(ValueError,RecursionError): <- ['yamaa:tools/validation/check_diagnostics.py']
+    except(ValueError,RecursionError)aserror: <- ['yamaa:python/src/yamaa/_locked_functions.py']
+    excepturllib.error.HTTPErroraserror: <- ['yamaa:tools/ci/check_pypi_release.py']
+    request=urllib.request.Request( <- ['yamaa:tools/benchmark_docs/review_status.py']
+/tmp/api_9c34807.py 2
+    excepturllib.error.HTTPErroraserror: <- ['yamaa:tools/ci/check_pypi_release.py']
+    request=urllib.request.Request( <- ['yamaa:tools/benchmark_docs/review_status.py']
+```
+
+origin/main (`57442fe`) fails the check the same way: it has the same
+api.py as `ce837e9` and the same test as `8d21650`:
+
+```text
+$ git diff --quiet 57442fe ce837e9 -- src/specfirst/harness/api.py && echo "api.py: 57442fe = ce837e9"
+api.py: 57442fe = ce837e9
+$ git diff --quiet 57442fe 8d21650 -- tests/pilot/test_pilot.py && echo "test_pilot.py: 57442fe = 8d21650"
+test_pilot.py: 57442fe = 8d21650
+```
+
+The gates that run
+tests/pilot are gen-2a and gen-2b (`_gen2_checks`) and real-1, real-2,
+real-3a, real-3, real-5a and real-5b; read-1a, read-1b and read-1c run
+tests/score under the same check name:
+
+```text
+$ grep -n 'pytest tests/pilot' src/specfirst/gates.py
+1605:        Check("pilot tests", "SPECFIRST_STRICT=1 pytest tests/pilot -s -q", _pilot_tests_2),
+1687:        Check("pilot tests", "SPECFIRST_STRICT=1 pytest tests/pilot -m evidence -s -q",
+1705:        Check("pilot tests", "SPECFIRST_STRICT=1 pytest tests/pilot -s -q", _pilot_tests_2),
+1728:        Check("pilot tests", "SPECFIRST_STRICT=1 pytest tests/pilot -s -q", _pilot_tests_2),
+1761:        Check("pilot tests", "SPECFIRST_STRICT=1 pytest tests/pilot -s -q", _pilot_tests_2),
+1791:        Check("pilot tests", "SPECFIRST_STRICT=1 pytest tests/pilot -s -q", _pilot_tests_2),
+1824:        Check("pilot tests", "SPECFIRST_STRICT=1 pytest tests/pilot -s -q", _pilot_tests_2),
+```
+
+(line 1605 is `_gen2_checks`, which gen-2a and gen-2b take; the others are
+real-1, real-2, real-3a, real-3, real-5a and real-5b.) Of the 19 gates of
+`8d21650`, only gen-2a and gen-2b.
+
+With base's yes (2026-12-14), one commit of the test file alone, `ce837e9`,
+counts the except clause of the two builtins as an idiom; the limit (2)
+and the rest of the check are as they were (lesson 231):
+
+```text
+$ git show ce837e9 -- tests/pilot/test_pilot.py
+@@ -61,7 +61,9 @@ ENGINE_PIN = "cdiscpilot01/program/adam/python/requirements.txt"
+ # lines an unrecorded file of ours may share with them (common idioms).
+ COMPARED_SOURCES = ("p7", "yamaa", "p6", "ars")
+ SHARED_LINES_ALLOWED = 2
+-IDIOMS = (".mkdir(",)  # lines every Python program has; they are not counted
++# Lines every Python program has; they are not counted. The except clause of the two
++# builtins json.loads raises came with read-3a's K28 (harness/api.py, yamaa has it too).
++IDIOMS = (".mkdir(", "except(ValueError,RecursionError)")
+ ADAPTED_ROW = re.compile(r"^\| `([^`|]+\.(?:py|R))` \| https://github\.com/", re.MULTILINE)
+```
+
+On the checkout at `ce837e9`:
+
+```text
+$ ruff check tests/pilot/test_pilot.py
+All checks passed!
+$ SPECFIRST_STRICT=1 nice -n 10 pytest tests/pilot -k A5-adapted -s -q -p no:cacheprovider
+
+--- A5-adapted
+recorded as adapted: src/specfirst/machine/lineage.py shares 73 lines with cached sources
+recorded as adapted: src/specfirst/machine/runner.py shares 3 lines with cached sources
+compared 369 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
+compared 7 R files of ours with 1189 of 16 cached sources; the most lines a file that is not recorded shares: 2 (allowed: 2)
+.
+1 passed, 5 deselected in 9.57s
+```
+
+The planted defects of A5 are those of the review of real-1 (its S8): a
+SOURCES.md without the row of runner.py, and six lines of a yamaa file in
+a new file of ours. Neither is a committed test, so the gen-2a log does
+not show them; they ran again on copies of src/, tests/, r/ and
+third_party/ at `ce837e9`, with `a5_adapted` and IDIOMS of that commit,
+and a third plant for the new idiom: api.py with one more line of the
+yamaa file it shares the except clause with.
+
+```text
+$ python a5plant_probe.py
+IDIOMS: ('.mkdir(', 'except(ValueError,RecursionError)')  allowed: 2
+== the checkout as it is
+   problems: []
+== SOURCES.md without the row of runner.py
+   problems: ['src/specfirst/machine/runner.py: shares 3 lines with cached sources, for example with p7:.github/scripts/resolved_specs.py, and is not in SOURCES.md']
+== six lines of yamaa/evaluations/harbor/author.py in a new file of ours
+   problems: ['src/specfirst/borrowed.py: shares 6 lines with cached sources, for example with yamaa:evaluations/harbor/author.py, and is not in SOURCES.md']
+== harness/api.py with one more line of yamaa/tools/validation/check_diagnostics.py
+   problems: ['src/specfirst/harness/api.py: shares 3 lines with cached sources, for example with yamaa:tools/validation/check_diagnostics.py, and is not in SOURCES.md']
+```
+
+(each case also printed the test's three summary lines, as above.) Each
+plant fails A5, the last by one line over the limit.
+
+gen-2a and gen-2b run again on clean clones of `ce837e9`; the other 17
+stand on `8d21650`, since tests/pilot is read by no other gate of the 19
+(`make test` and the check "unit tests" leave out the marker
+`evidence`) and `ce837e9` changes nothing else. Chain F1's gen-2b on
+`8d21650`, which `ce837e9` supersedes, was stopped as it started, by a
+waiter of this checkout's that ran the cancel of the resources tool
+(its output, then chain F1's lines):
+
+```text
+F1's gen-2b started: $ bash scripts/clean_clone_gate.sh gen-2b "" 8d216503ca05a8bf2cc21b74e8026d90f407d5b4   start 12-14 10:45:36
+$ python3 -m specfirst.resources cancel "clean-clone gen-2b" --holder
+SIGTERM sent to pid 1109876: clean-clone gen-2b, holding slot 1 (/run/lock/specfirst-heavy.1.lock), in specfirst-gen; and to every process under it
+cancelled   12-14 10:45:40
+
+$ bash scripts/clean_clone_gate.sh gen-2b "" 8d216503ca05a8bf2cc21b74e8026d90f407d5b4   start 12-14 10:45:36
+gen-2b exit 143   end 12-14 10:45:40
+$ bash scripts/clean_clone_gate.sh exam-1 "" 8d216503ca05a8bf2cc21b74e8026d90f407d5b4   start 12-14 10:45:40
+```
+
+The gen-2b of `ce837e9` waited for the line "gen-2b exit" of chain F1
+and started at 11:26:24 UTC, after its gen-2a, so the two never ran at
+once:
+
+```text
+chain G on ce837e926b77073a6c4333415ce46b6cac564f24: gen-2a gen-2b
+$ bash scripts/clean_clone_gate.sh gen-2a "" ce837e926b77073a6c4333415ce46b6cac564f24   start 12-14 10:01:21
+gen-2a exit 0   end 12-14 11:26:24
+GATE gen-2a: PASS
+waiting for chain F1's gen-2b to end   12-14 11:26:24
+$ bash scripts/clean_clone_gate.sh gen-2b "" ce837e926b77073a6c4333415ce46b6cac564f24   start 12-14 11:26:24
+gen-2b exit 0   end 12-14 12:33:46
+GATE gen-2b: PASS
+chain G done
+```
+
+After the last gate no clone was left and every slot was free:
+
+```text
+$ ls -d /tmp/specfirst-clean-*
+ls: cannot access '/tmp/specfirst-clean-*': No such file or directory
+$ python -m specfirst.resources report
+993.0 GB free on the temporary folder; 433.7 GB free on the host drive C: of the WSL disk (registry); 15.9 GB of memory available
+heavy lock slot 0 /run/lock/specfirst-heavy.lock (processors 0-3): free
+heavy lock slot 1 /run/lock/specfirst-heavy.1.lock (processors 4-7): free
+heavy lock slot 2 /run/lock/specfirst-heavy.2.lock (processors 8-11): free
+heavy lock slot 3 /run/lock/specfirst-heavy.3.lock (processors 12-15): free
+CORE lock /run/lock/specfirst-core.lock: free
+```
 
 ## What the change reaches (base's impact list)
 
@@ -2989,24 +3219,25 @@ gen-2c.1).
   The change sets no slice `GENERATOR` of its own: each of its commits
   has main's value of the time, `read-2b.1` before the merge of gen-3b and
   `gen-1b.1` (gen-3b's bump) from it on, and the final commit's is
-  main's. Only `GENERATOR_M1` changes (review pass 3, D6: the output
-  below is that of the final code commit `dc43a5d`, after the merges of
-  main `65f7022` and `27580f6`; it was first written for `0715a89`):
+  main's. Only `GENERATOR_M1` changes (review pass 3, D6, refreshed for
+  pass 5, D10: the output below is that of `8d21650`, the merge of main
+  `57442fe` and the final code commit; it was first written for
+  `0715a89`, then for `dc43a5d`):
 
   ```text
-  $ git rev-list --count origin/main..dc43a5d
-  95
-  $ for c in $(git rev-list origin/main..dc43a5d); do git show $c:src/specfirst/gen/__init__.py | grep '^GENERATOR = '; done | sort | uniq -c
-       10 GENERATOR = "gen-1b.1"
+  $ git rev-list --count origin/main..8d21650
+  101
+  $ for c in $(git rev-list origin/main..8d21650); do git show $c:src/specfirst/gen/__init__.py | grep '^GENERATOR = '; done | sort | uniq -c
+       16 GENERATOR = "gen-1b.1"
        85 GENERATOR = "read-2b.1"
-  $ for c in $(git rev-list origin/main..dc43a5d); do git show $c:src/specfirst/gen/__init__.py | grep -q '^GENERATOR = "gen-1b.1"$' && git log -1 --format=%h $c; done
-  dc43a5d b91c3dd 9c34807 9b591f8 6dba8fd 1372fd2 0715a89 aa2e4e2 e3896bd 3d59980
+  $ for c in $(git rev-list origin/main..8d21650); do git show $c:src/specfirst/gen/__init__.py | grep -q '^GENERATOR = "gen-1b.1"$' && git log -1 --format=%h $c; done
+  8d21650 06f7cdb 80ca5e9 9fe8a60 00d7809 7d0928c dc43a5d b91c3dd 9c34807 9b591f8 6dba8fd 1372fd2 0715a89 aa2e4e2 e3896bd 3d59980
   $ git show origin/main:src/specfirst/gen/__init__.py | grep '^GENERATOR = '
   GENERATOR = "gen-1b.1"
-  $ git diff origin/main dc43a5d -- src/specfirst/gen/__init__.py | grep -E '^[-+](GENERATOR|def version)'
+  $ git diff origin/main 8d21650 -- src/specfirst/gen/__init__.py | grep -E '^[-+](GENERATOR|def version)'
   +GENERATOR_M1 = "gen-2c.1"
   +def version(design: dict) -> str:
-  $ git log -p --format='commit %h' origin/main..dc43a5d -- src/specfirst/gen/__init__.py | grep -E "^commit|^[-+]GENERATOR"
+  $ git log -p --format='commit %h' origin/main..8d21650 -- src/specfirst/gen/__init__.py | grep -E "^commit|^[-+]GENERATOR"
   commit aa2e4e2
   commit 3d59980
   commit 91ab717
@@ -3017,9 +3248,10 @@ gen-2c.1).
   +GENERATOR_M1 = "gen-1b.1"
   ```
 
-  The ten commits with `gen-1b.1` are the merge of main `2327578` and
-  the nine after it, the merges of main `65f7022` (`9c34807`) and
-  `27580f6` (`dc43a5d`) among them;
+  The sixteen commits with `gen-1b.1` are the merge of main `2327578`
+  and the fifteen after it, the merges of main `65f7022` (`9c34807`),
+  `27580f6` (`dc43a5d`), `730c041` (`00d7809`) and `57442fe`
+  (`8d21650`) among them;
   `git log -p` shows no diff of a merge, and aa2e4e2 and 91ab717 change
   comments only. `registry_sha256` is under `pins`
   (`kits._generate`), which `binding.UNBOUND = ("pins",)` leaves out of
@@ -3113,7 +3345,51 @@ kit pins only the version of yamaa (`pins.engines`), not the registry.
 
 ## Gates
 
-(to come: on clean clones of the final commit, after gen-3b's merge, above.)
+Every gate on a clean clone (`scripts/clean_clone_gate.sh <gate> "" <sha>`),
+on 2026-12-14, times in UTC. Each runs the full unit suite as its check
+"unit tests": 4194 passed, 109 deselected (the marker `evidence`) on
+`8d21650` and on `ce837e9`. `8d21650` is
+8d216503ca05a8bf2cc21b74e8026d90f407d5b4, the merge of main `57442fe`;
+`ce837e9` is ce837e926b77073a6c4333415ce46b6cac564f24, the fix of A5
+above, whose only parent is `8d21650`. Each log names its commit in full
+in its first line.
+
+| Gate | Commit | Start | End | Checks | Result | Log |
+| --- | --- | --- | --- | --- | --- | --- |
+| gen-2c | `8d21650` | 07:37:09 | 09:40:04 | 12 of 12 | PASS | docs/reports/gen-2c.8d21650.gate.log |
+| read-2c | `8d21650` | 09:40:04 | 10:45:36 | 18 of 18 | PASS | docs/reports/gen-2c.read-2c.8d21650.gate.log |
+| exam-1 | `8d21650` | 10:45:40 | 11:45:02 | 11 of 11 | PASS | docs/reports/gen-2c.exam-1.8d21650.gate.log |
+| issue-32 | `8d21650` | 11:45:02 | 12:47:21 | 11 of 11 | PASS | docs/reports/gen-2c.issue-32.8d21650.gate.log |
+| std-2c1 | `8d21650` | 12:47:21 | 13:45:47 | 19 of 19 | PASS | docs/reports/gen-2c.std-2c1.8d21650.gate.log |
+| read-3a | `8d21650` | 07:37:09 | 08:42:23 | 18 of 18 | PASS | docs/reports/gen-2c.read-3a.8d21650.gate.log |
+| read-1a | `8d21650` | 09:51:43 | 11:20:24 | 14 of 14 | PASS | docs/reports/gen-2c.read-1a.8d21650.gate.log |
+| exam-2 | `8d21650` | 11:20:24 | 12:35:06 | 12 of 12 | PASS | docs/reports/gen-2c.exam-2.8d21650.gate.log |
+| repo-1 | `8d21650` | 12:35:06 | 13:34:32 | 12 of 12 | PASS | docs/reports/gen-2c.repo-1.8d21650.gate.log |
+| gen-3b | `8d21650` | 13:34:32 | 14:28:53 | 20 of 20 | PASS | docs/reports/gen-2c.gen-3b.8d21650.gate.log |
+| read-2a | `8d21650` | 07:37:09 | 08:42:05 | 19 of 19 | PASS | docs/reports/gen-2c.read-2a.8d21650.gate.log |
+| read-2b | `8d21650` | 08:42:05 | 09:44:23 | 15 of 15 | PASS | docs/reports/gen-2c.read-2b.8d21650.gate.log |
+| gen-3a | `8d21650` | 09:44:23 | 10:48:54 | 15 of 15 | PASS | docs/reports/gen-2c.gen-3a.8d21650.gate.log |
+| issue-29 | `8d21650` | 10:48:54 | 13:36:13 | 12 of 12 | PASS | docs/reports/gen-2c.issue-29.8d21650.gate.log |
+| read-1e | `8d21650` | 13:36:13 | 14:46:06 | 12 of 12 | PASS | docs/reports/gen-2c.read-1e.8d21650.gate.log |
+| std-2b | `8d21650` | 14:46:06 | 15:40:18 | 9 of 9 | PASS | docs/reports/gen-2c.std-2b.8d21650.gate.log |
+| std-3 | `8d21650` | 15:40:18 | 16:45:08 | 10 of 10 | PASS | docs/reports/gen-2c.std-3.8d21650.gate.log |
+| gen-2a | `ce837e9` | 10:01:21 | 11:26:24 | 13 of 13 | PASS | docs/reports/gen-2c.gen-2a.ce837e9.gate.log |
+| gen-2b | `ce837e9` | 11:26:24 | 12:33:46 | 13 of 13 | PASS | docs/reports/gen-2c.gen-2b.ce837e9.gate.log |
+
+gen-1a and gen-1b keep their result on `9c34807` (section "What runs on
+the final commit"): 4018 passed, 109 deselected in their unit tests.
+
+| Gate | Commit | Checks | Result | Log |
+| --- | --- | --- | --- | --- |
+| gen-1a | `9c34807` | 8 of 8 | PASS | docs/reports/gen-2c.gen-1a.9c34807.gate.log |
+| gen-1b | `9c34807` | 8 of 8 | PASS | docs/reports/gen-2c.gen-1b.9c34807.gate.log |
+
+Superseded runs: gen-2a on `8d21650` FAILED in "pilot tests" alone (12
+of 13 checks passed; docs/reports/gen-2c.gen-2a.8d21650.gate.log, section
+"gen-2a on `8d21650`"), and chain F1's gen-2b on `8d21650` was stopped
+as it started (no log). gen-2c on `9c34807` FAILED in "kits"
+(docs/reports/gen-2c.9c34807.gate.log), on `0715a89` likewise
+(docs/reports/gen-2c.0715a89.gate.log); both are fixed above.
 
 ## Numbers for SME-93, SME-98 and SME-99
 
