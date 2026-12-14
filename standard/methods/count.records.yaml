@@ -1,7 +1,6 @@
 # Method registry entry (PLAN.md section 7.3). Format: README.md in this folder.
-# real-4 (ADR-044, decision 7): the events of a term in CSR Tables 14-5.01 and
-# 14-5.02. The house templates name it from open-default@1 (ars/common.yaml,
-# Mth_EventCount, "Count of records").
+# ADR-048, amendment of gen-2c (2026-12-12): the frozen house open-default@3 binds it
+# (Mth_EventCount, the alternative subjects_and_events of tfl.ae.socpt.counts).
 id: count.records
 kind: descriptive
 title: Count of records
@@ -11,12 +10,10 @@ operations:
     result: integer
     ars_names: ["Count of records"]
 semantics:
-  - >-
-    The result is the number of records of the cell whose value of the
-    analysis variable is not missing. Two records with the same value are
-    counted twice.
+  - The result is the number of records of the cell whose analysis variable is not missing.
   - A missing value is not counted. For text, the empty text is a missing value.
   - A cell without records gives 0, not a missing result.
+  - Records are not told apart by their values. Two records with the same value count twice.
 options: {}
 implementations: [python, r]
 vectors: tests/methods/count_records.json

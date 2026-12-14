@@ -40,8 +40,8 @@ separate its decisions (`study.generate` with the vector).
 result engines agree. P4 includes: every decision that the output reads is
 separated on the twin, unless another decision of the kit makes its
 alternatives give the same output on any data of the design that follow
-SDTMIG v3.4 (`probes.REACHES`). A kit in which one is not separated is not
-written; no other vector is drawn for it.
+SDTMIG v3.4 and keep the premise its row names (`probes.REACHES`). A kit in
+which one is not separated is not written; no other vector is drawn for it.
 A kit that cannot be written leaves no folder. `generate_checked` builds the
 kit a second time in a process of its own and compares every hash (P1).
 
@@ -78,18 +78,26 @@ from specfirst.compile import compiler, versions
 from specfirst.compile import house as houses
 from specfirst.gen import (
     GENERATOR,
+    GENERATOR_M1,
     decisions,
+    display,
     documents,
+    exact,
     gold,
     person,
     pgfix,
+    present,
     probes,
     reference,
+    reference_demog,
+    scopes,
+    sdtm,
     study,
     verify,
 )
 from specfirst.gen import design as designs
 from specfirst.gen.rng import Stream, seed_sha256
+from specfirst.machine import methods as machine_methods
 from specfirst.machine import registry as registries
 from specfirst.machine import runner
 from specfirst.machine.canonical import sha256_file, write_json
@@ -127,14 +135,17 @@ def scenario_of(seed: str, number: int | None) -> int:
     return Stream(seed, "scenario").below(count)
 
 
-def sample_design(seed: str, label: str, split: str, scenario: dict) -> tuple[dict, int]:
+def sample_design(seed: str, label: str, split: str, scenario: dict,
+                  scope: str = "ae-summary-first", start: int = 0) -> tuple[dict, int]:
     """The design of a kit, and how many designs were drawn before it.
 
     A design that cannot carry the scenario of the kit is drawn again, and
-    so is a design that an exam holds out, unless the kit is sealed.
+    so is a design that an exam holds out, unless the kit is sealed. The
+    draws begin at the number `start` (`m1_design` passes over a design).
     """
-    for number in range(MAX_DESIGNS):
-        design = pgfix.sample(seed if number == 0 else f"{seed}/design-{number}", label)
+    for number in range(start, MAX_DESIGNS):
+        design = pgfix.sample(seed if number == 0 else f"{seed}/design-{number}", label,
+                              scope)
         if not decisions.scenario_fits(scenario, design):
             continue
         if split == "sealed" or not decisions.held_out_design(design):
@@ -263,13 +274,14 @@ def _attempt(root: Path, catalog: catalogs.Catalog, house: houses.House, kit_dir
 
 def generate(root: Path, seed: str, out: Path, split: str = "train", with_r: bool = True,
              say: Out = lambda line: None, number: int | None = None,
-             tier: str | None = None) -> dict:
+             tier: str | None = None, scope: str = SLICE) -> dict:
     """Write one kit into `out` and return its manifest. Raises `KitError`.
 
     `number` is the number of the kit in a set; it gives the scenario of the
     kit and the tier of its documents. A kit of its own draws both from its
     seed; `tier` names the tier instead. A kit that cannot be written leaves
-    nothing behind: the folder is removed.
+    nothing behind: the folder is removed. `scope` is the slice or m1
+    (`specfirst.gen.scopes`; docs/decisions/ADR-048.md).
     """
     if split not in decisions.SPLITS:
         raise KitError(f"a split is one of {', '.join(decisions.SPLITS)}, not '{split}'")
@@ -278,8 +290,13 @@ def generate(root: Path, seed: str, out: Path, split: str = "train", with_r: boo
     if out.exists() and any(out.iterdir()):
         raise KitError(f"{out} is not empty")
     try:
-        return _generate(root, seed, out, split, with_r, say, number,
-                         tier or documents.tier_of(seed, number))
+        scopes.check(scope)
+    except scopes.ScopeError as error:
+        raise KitError(str(error)) from None
+    make = _generate_m1 if scope == scopes.M1 else _generate
+    try:
+        return make(root, seed, out, split, with_r, say, number,
+                    tier or documents.tier_of(seed, number))
     except Exception:
         shutil.rmtree(out, ignore_errors=True)
         raise
@@ -360,6 +377,440 @@ def _generate(root: Path, seed: str, out: Path, split: str, with_r: bool, say: O
     return manifest
 
 
+# ---- a kit of the scope m1 (ADR-048) ------------------------------------------------------
+
+
+# The reasons a kit of m1 passes over a design for its data (kit.yaml, `designs_redrawn`):
+# a table of its own vector over a bound (`fisher_walk`), or a decision of the
+# demographics table whose every other value is (`fisher_variants`).
+FISHER_WALK = "fisher_walk"
+FISHER_WALK_VARIANT = "fisher_walk_variant"
+
+
+def fisher_refusal(counts: list[list[int]]) -> str | None:
+    """Why an exact Fisher test of a table of counts cannot be summed where a kit needs
+    it, or None: the hand calculation of P2 refuses a walk of `exact.walk_size` above
+    `exact.MAX_TABLES` (ADR-048, decision 5), and the engines refuse more than
+    `FISHER_MAX_TABLES` tables with the table's margins (test.fisher.exact, statement 6;
+    the machine's own walk, which R's counts alike). Each bound is held with the count
+    and the constant of the step that refuses; a table at a bound is kept."""
+    size = exact.walk_size(counts)
+    if size > exact.MAX_TABLES:
+        return (f"the hand calculation's walk has a size of {size} partial tables, more "
+                f"than {exact.MAX_TABLES}")
+    try:
+        machine_methods.fisher_exact_p(counts)
+    except machine_methods.MethodError as error:
+        return f"the engines: {error}"
+    return None
+
+
+def _in_memory(catalog: catalogs.Catalog, design: dict, seed: str, vector: scopes.Vector,
+               which: str, memo: dict | None) -> reference.Tables:
+    """The SDTM of one dataset of a design, simulated in memory as `study.generate`
+    simulates it; once per dataset of a design when `memo` is given (`m1_design`)."""
+    if memo is not None and which in memo:
+        return memo[which]
+    people, _ = study.simulate(design, catalog, seed, which, study.VISIBLE_SHARE,
+                               scopes.view(vector, scopes.SLICE_OUTPUT), vector)
+    tables = sdtm.build(design, people)
+    if memo is not None:
+        memo[which] = tables
+    return tables
+
+
+def fisher_walk(catalog: catalogs.Catalog, design: dict, seed: str,
+                vector: scopes.Vector, memo: dict | None = None) -> str | None:
+    """Why the demographics table of a kit of m1 cannot be built or checked on the data
+    of its design, or None: a table it compares with Fisher's exact test (the tests of
+    anova_fisher) that one of the two bounds refuses (`fisher_refusal`), on the visible
+    data or the twin, simulated in memory as `study.generate` simulates them, before any
+    file is written (ADR-048, decision 5 and its amendment of gen-2c)."""
+    family = "tfl-demographics"
+    view = scopes.view(vector, family)
+    if not scopes.included(vector, family) or \
+            (view.get("tfl.tests.include") or {}).get("rule") != "anova_fisher":
+        return None
+    arms = [reference.Arm(arm["code"], arm["dose"], tuple(arm["names"]))
+            for arm in gold.arms_of(design, scopes.view(vector, scopes.SLICE_OUTPUT))]
+    for which in study.PLACES:
+        tables = _in_memory(catalog, design, seed, vector, which, memo)
+        try:
+            found = reference_demog.fisher_tables(tables, view, arms)
+        except reference.CannotCalculate:
+            return None  # P2 reports it as a defect of the kit
+        for label, counts in found:
+            why = fisher_refusal(counts)
+            if why is not None:
+                return f"{which}: {label}: {why}"
+    return None
+
+
+def fisher_variants(catalog: catalogs.Catalog, design: dict, seed: str,
+                    vector: scopes.Vector, memo: dict | None = None) -> str | None:
+    """Why P4 could compute no other value of a decision the demographics table of a kit
+    of m1 claims, or None: every value P4 builds of it other than the kit's own
+    (`verify.options`, with `decisions.fit_slots`) gives a table that a bound of Fisher's
+    exact test refuses (`fisher_refusal`). Then no computed variant can separate the
+    decision, and the kit would be unfit (ADR-048, decision 7 as amended of gen-2c, rule
+    (2)). A decision with one refused value and another computed is left to rule (2)
+    (base, 2026-12-12). A value is refused as the kit's own vector is (`fisher_walk`): a
+    table refused on the visible data or the twin, simulated in memory (once per dataset
+    of a design, with `memo`) before any file is written, and only when the value gives
+    the table Fisher's tests. The claim is
+    the condition of reaches.REACHES_M1 under the parameters P4 and the log of the probes
+    take (`probes.Parameters.of_kit`); a decision the table does not read gives the
+    tables of the kit's own vector, which `fisher_walk` passed."""
+    from specfirst.gen import reaches
+
+    family = "tfl-demographics"
+    if not scopes.included(vector, family):
+        return None
+    parameters = probes.Parameters.of_kit(
+        design, scopes.view(vector, scopes.SLICE_OUTPUT)).as_record()
+    view = scopes.view(vector, family)
+    seen: dict[tuple, str | None] = {}
+
+    def refused(changed: scopes.Vector) -> str | None:
+        values = scopes.view(changed, family)
+        if values["tfl.output.include"]["rule"] == "not_included" or \
+                values["tfl.tests.include"]["rule"] != "anova_fisher":
+            return None  # no table of Fisher's test: computed
+        arms = [reference.Arm(arm["code"], arm["dose"], tuple(arm["names"]))
+                for arm in gold.arms_of(design, scopes.view(changed, scopes.SLICE_OUTPUT))]
+        for which in study.PLACES:
+            tables = _in_memory(catalog, design, seed, vector, which, memo)
+            try:
+                found = reference_demog.fisher_tables(tables, values, arms)
+            except reference.CannotCalculate:
+                return None  # P4 builds it; any defect is its own
+            for label, counts in found:
+                key = tuple(tuple(row) for row in counts)
+                if key not in seen:
+                    seen[key] = fisher_refusal(counts)
+                if seen[key] is not None:
+                    return f"{which}: {label}: {seen[key]}"
+        return None
+
+    for entry_id, unit in list(vector):
+        if (scopes.is_family(unit) and unit != family) or \
+                not reaches.claimed(family, entry_id, view, parameters):
+            continue
+        choices = verify.options(catalog.entries[entry_id], design, parameters, view)
+        reasons = []
+        for choice in choices[1:]:
+            changed = {item: dict(value) for item, value in vector.items()}
+            changed[(entry_id, unit)] = dict(choice)
+            decisions.fit_slots(design, changed)
+            why = refused(changed)
+            if why is None:
+                break
+            reasons.append(f"{verify.label(choice, choices)}: {why}")
+        else:
+            if reasons:
+                return f"{entry_id}@{unit}: every other value is refused: " + \
+                    "; ".join(reasons)
+    return None
+
+
+def m1_design(catalog: catalogs.Catalog, house: houses.House, seed: str, label: str,
+              split: str, scenario: dict
+              ) -> tuple[dict, int, scopes.Vector, list[tuple[int, str, str]]]:
+    """The design of a kit of m1, how many designs were drawn before it, its vector, and
+    the designs passed over for their data, each with its reason and why (`fisher_walk`:
+    a table of the kit's own vector over a bound; `fisher_variants`: a decision of the
+    demographics table whose every other value is). Such a design is drawn again as one
+    that cannot carry the scenario is (`sample_design`: the seeds `<seed>/design-<n>`,
+    `MAX_DESIGNS` at most), so the kit stays a function of its seed. Raises KitError,
+    before any file is written, when the draws run out."""
+    start, redrawn = 0, []
+    while True:
+        try:
+            design, drawn = sample_design(seed, label, split, scenario, scopes.M1, start)
+        except KitError:
+            if not redrawn:
+                raise
+            counts = ", ".join(
+                f"{reason}: {sum(1 for _, each, _ in redrawn if each == reason)}"
+                for reason in (FISHER_WALK, FISHER_WALK_VARIANT)
+                if any(each == reason for _, each, _ in redrawn))
+            raise KitError(
+                f"no design for the scenario after {MAX_DESIGNS} draws: {len(redrawn)} "
+                f"passed over for their data ({counts}), the last: design "
+                f"{redrawn[-1][0]} ({redrawn[-1][1]}), {redrawn[-1][2]}") from None
+        vector = draw_vector(catalog, house, design, seed, split, scenario["values"])
+        memo: dict = {}
+        reason, why = FISHER_WALK, fisher_walk(catalog, design, seed, vector, memo)
+        if why is None:
+            reason, why = FISHER_WALK_VARIANT, fisher_variants(catalog, design, seed, vector,
+                                                               memo)
+        if why is None:
+            return design, drawn, vector, redrawn
+        redrawn.append((drawn, reason, why))
+        start = drawn + 1
+
+
+def draw_vector(catalog: catalogs.Catalog, house: houses.House, design: dict, seed: str,
+                split: str, given: dict[tuple[str, str], str]) -> scopes.Vector:
+    """Stage S1 of a kit of the scope m1: its vector by (entry, unit), drawn from its
+    design and seed before any data exist; `given` fixes the decisions of its scenario."""
+    return decisions.sample_vector(catalog, house, design,
+                                   probes.Parameters.of(design).as_record(),
+                                   Stream(seed, "decisions", designs.study_id(design), 0),
+                                   split, given=given)
+
+
+def output_ids(compiled) -> dict[str, str]:
+    """family -> output ID, for every output a compile plans."""
+    return {unit: display.output_id(layout) for unit, layout in sorted(compiled.layouts.items())}
+
+
+def p2_output(tables: reference.Tables, design: dict, halves: list[str] | None = None):
+    """P2 of one output of a kit of the scope m1, as `verify.mutate_outputs` calls it; the
+    cells accepted at an exact half go to `halves`, when given."""
+    def check(family: str, values: dict[str, dict], arms: list[dict],
+              made: dict | None) -> list[str]:
+        return verify.p2_output(family, tables, values, arms, made, design,
+                                halves=halves) or []
+    return check
+
+
+def _reference_files(kit_dir: Path, which: str, tables: reference.Tables, design: dict,
+                     vector: scopes.Vector, families: list[str], arms: list[dict]) -> None:
+    for family in families:
+        found = verify.reference_of(family, tables, scopes.view(vector, family), arms, design)
+        if found is not None:
+            write_json(kit_dir / gold.PLACES[which][1] / REFERENCE / f"{family}.json",
+                       reference.as_record(found))
+
+
+def _attempt_m1(root: Path, catalog: catalogs.Catalog, house: houses.House, kit_dir: Path,
+                design: dict, vector: scopes.Vector, log: list[dict], with_r: bool,
+                tier: str, stream: Stream, split: str
+                ) -> tuple[dict, list[str], list[str], dict[str, str]]:
+    """`_attempt` for a kit of the scope m1: every output of the vector, built on both
+    datasets, P2 per output with a reference, P3, and P4 over every output on the twin.
+    Returns also family -> output ID."""
+    units = scopes.units_of(catalog, scopes.M1)
+    listed = scopes.records_of(vector, catalog)
+    records, written = documents.write(catalog, house, design, listed, tier, units, stream,
+                                       kit_dir, split=split)
+    try:
+        compiled = gold.compile_records(catalog, house, records, bind=True,
+                                        datasets=gold.M1_DATASETS)
+    except compiler.CompileError as error:
+        return {}, ["cannot compile: " + "; ".join(error.problems)], [], {}
+    manifest = compiled.manifest()
+    binds = {(item["id"], item["unit"]): item["binds"] for item in manifest["decisions"]}
+    gold.write_spec(kit_dir / gold.SPEC, compiled)
+    outputs = output_ids(compiled)
+    families = list(outputs)
+    arms = gold.arms_of(design, scopes.view(vector, scopes.SLICE_OUTPUT))
+    defects: list[str] = []
+    properties: dict = {}
+    by_output: dict = {}
+    for which in gold.PLACES:
+        tables = study.read_tables(kit_dir, which)
+        try:
+            shown, _, record = gold.build(root, catalog, kit_dir, which, compiled, records, arms,
+                                          with_r=with_r)
+        except gold.GoldError as error:
+            return {}, [f"{which}: cannot be built: {error}"], [], outputs
+        by_output[which] = gold.reach_by_output(kit_dir, shown, catalog, records)
+        _reference_files(kit_dir, which, tables, design, vector, families, arms)
+        cells: dict[str, dict] = {}
+        for family, output in outputs.items():
+            made = shown.grids.get(output)
+            halves: list[str] = []
+            differ = verify.p2_output(family, tables, scopes.view(vector, family), arms, made,
+                                      design, halves=halves)
+            defects += [f"{which}: P2 of {family}: {problem}" for problem in differ or []]
+            count = sum(len(row["cells"]) for row in made["rows"]) if made else 0
+            # ADR-048, amendment of gen-2c: the cells P2 accepts at an exact half, apart.
+            cells[family] = {"cells": count, "reference": differ is not None,
+                             "cells_equal_to_the_reference":
+                                 count - len(differ) - len(halves)
+                                 if differ is not None else None,
+                             verify.HALF_PROOF: len(halves)}
+        defects += [f"{which}: {problem}" for problem in verify.shell_problems(kit_dir, which)]
+        lines, problems = verify.p3(root, kit_dir, which, records, catalog, whole=True)
+        defects += [f"{which}: P3: {problem}" for problem in problems]
+        engines = record.get("engines") or {}
+        if with_r and not engines.get("agree"):
+            defects += [f"{which}: the engines disagree: {problem}"
+                        for problem in engines.get("disagreements", ["no comparison"])]
+        properties[which] = {
+            "subjects": record["datasets"].get("ADSL"), "events": record["datasets"].get("ADAE"),
+            "vital_signs": record["datasets"].get("ADVS"), "results": record["results"],
+            "outputs": cells,
+            "engines_agree": bool(engines.get("agree")) if with_r else None,
+            "R": record.get("r"),
+            "trace": lines[-2] if len(lines) >= 2 else "",
+        }
+    if defects:
+        return properties, defects, [], outputs
+    scratch = Path(tempfile.mkdtemp(prefix="specfirst-kit-"))
+    variant_halves: list[str] = []
+    try:
+        matrix, problems, unfit = verify.mutate_outputs(
+            root, catalog, house, kit_dir, "twin", design, records, by_output["twin"], outputs,
+            log, scratch, p2_of=p2_output(study.read_tables(kit_dir, "twin"), design,
+                                          variant_halves))
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+    properties["twin"][f"p4_{verify.HALF_PROOF}"] = len(variant_halves)
+    # Base, 2026-12-11: P4 covers every decision of the kit, and every one an output reads
+    # (the reach of the gold), or the kit is not written.
+    read = {f"{record['id']}@{record['unit']}" for record in records
+            if set(by_output["twin"].get(gold.decision_id(record, catalog), {}))
+            & set(outputs.values())}
+    problems += verify.p4_coverage(matrix, records, read)
+    defects += [f"twin: P4: {problem}" for problem in problems]
+    write_json(kit_dir / IDENTIFIABILITY, matrix)
+    states = verify.identifiable(matrix)
+    final = [{**record, "binds": [bind for bind in binds.get((record["id"], record["unit"]), [])
+                                  if not bind.startswith("layout:")],
+              **({"identifiable": states[(record["id"], record["unit"])]}
+                 if (record["id"], record["unit"]) in states else {})}
+             for record in records]
+    gold.write_decisions(kit_dir, final)
+    properties["identifiability"] = matrix["summary"]
+    properties["documents"] = written
+    return properties, defects, unfit, outputs
+
+
+def kept_reach(kept: dict, outputs: dict[str, str], records: list[dict],
+               catalog: catalogs.Catalog) -> dict[str, dict[str, list[str]]]:
+    """The reach of the gold build as the check of a written kit takes it from the kept
+    matrix (`verify.mutate_outputs`' `by_output`): per decision, the outputs of its
+    `outputs`. Those read only through a variant (`read_through_variants`) are left out:
+    the new mutation finds them again in the variants' builds."""
+    by_family = {family: output for family, output in outputs.items()}
+    by_output = {verify._name(item): {by_family[family]: [] for family in item["outputs"]
+                                      if family in by_family}
+                 for item in kept.get("decisions") or []}
+    return {gold.decision_id(record, catalog): by_output.get(
+        f"{record['id']}@{record['unit']}", {}) for record in records}
+
+
+def twin_coverage(catalog: catalogs.Catalog, design: dict, log: list[dict], tables: dict,
+                  units: tuple[str, ...]) -> tuple[list[str], list[str]]:
+    """The check of the probes of gen-1b on the twin of a kit (ADR-048, decision 9): the twin
+    carries every probe that the applicable decisions of the units list, and a probe of the
+    log separates every pair of their alternatives (`present.coverage`). Returns the
+    problems and the decisions they concern, `<entry>@<unit>` as P4 names them: a pair names
+    its decision, and the family its line names where several tables read the entry; a
+    probe the twin lacks names the decisions that list it (the family of a part only) when
+    no pair already names one of them."""
+    _, _, problems = present.coverage(catalog, design, log, tables, "twin", units=units)
+    entries = probes.slice_entries(catalog, design, units)
+    by_id = {entry.id: entry for entry in entries}
+    named: set[str] = set()
+    lacking: list[tuple[str, str]] = []
+    for problem in problems:
+        head = problem.split(":", 1)[0]
+        if head.startswith("probe "):
+            probe, _, part = head.removeprefix("probe ").partition("@")
+            lacking.append((probe, part))
+            continue
+        entry_id, _, family = head.partition(" (")
+        if family:
+            named.add(f"{entry_id}@{family.removesuffix(')')}")
+        elif entry_id in by_id:
+            named |= {f"{entry_id}@{unit}" for unit in by_id[entry_id].units if unit in units}
+    seen = {name.split("@")[0] for name in named}
+    for probe, part in lacking:
+        named |= {f"{entry.id}@{unit}" for entry in entries
+                  if probe in entry.probes and entry.id not in seen
+                  for unit in entry.units if unit in units and part in ("", unit)}
+    return problems, sorted(named)
+
+
+def _generate_m1(root: Path, seed: str, out: Path, split: str, with_r: bool, say: Out,
+                 number: int | None, tier: str) -> dict:
+    catalog = catalogs.load(catalogs.default_dir(root))
+    house = houses.load(houses.default_dir(root))
+    try:  # a kit names frozen versions only (ADR-020, decision 1)
+        versions.require_usable(root, [catalog.label, house.label], "a generated kit")
+    except versions.VersionError as error:
+        raise KitError(str(error)) from None
+    label = study.catalog_label(catalog)
+    scenario_number = scenario_of(seed, number)
+    scenario = decisions.m1_scenario(scenario_number)
+    design, designs_drawn, vector, redrawn = m1_design(catalog, house, seed, label, split,
+                                                       scenario)
+    generated = study.generate(root, design, seed, out, vector=vector)
+    gold.copy_house(house, out)
+    log = study.read_probes(out)
+    properties, defects, unfit, outputs = _attempt_m1(
+        root, catalog, house, out, design, vector, log, with_r, tier,
+        Stream(seed, "documents", designs.study_id(design), 0), split)
+    if defects:
+        raise KitError(f"study {designs.study_id(design)}: {len(defects)} defects: "
+                       + "; ".join(defects[:6]))
+    if unfit:
+        named = sorted({line.split(":")[0] for line in unfit})
+        raise KitError(f"study {designs.study_id(design)}: the twin does not separate "
+                       f"{len(unfit)} pairs of alternatives that an output reads and that "
+                       "no other decision makes equal: " + "; ".join(unfit[:6])
+                       + f" (decisions: {', '.join(named)})")
+    units = scopes.units_of(catalog, scopes.M1)
+    # ADR-048, decision 9: a twin without the probes the decisions list is not written, even
+    # where its other data separate every pair (gen-2c's plant of a family's probes).
+    missing, named = twin_coverage(catalog, design, log, study.read_tables(out, "twin"), units)
+    if missing:
+        raise KitError(f"study {designs.study_id(design)}: the twin lacks the probes that the "
+                       f"decisions of the design list: {len(missing)} problems: "
+                       + "; ".join(missing[:6]) + f" (decisions: {', '.join(named)})")
+    shutil.rmtree(out / "work", ignore_errors=True)
+    import pyarrow
+
+    written = properties.pop("documents")
+    manifest = {
+        "kit": FORMAT,
+        "id": designs.study_id(design).lower(),
+        "title": design["study"]["label"],
+        "tier": "A",
+        "archetype": design["archetype"],
+        "scope": scopes.M1,
+        "split": split,
+        "generator": GENERATOR_M1,
+        "catalog": {"name": catalog.name, "version": catalog.version},
+        "house": house.label,
+        "seed_sha256": seed_sha256(seed),
+        "pins": {
+            "engines": {runner.ENGINE: runner.engine_version(), "pyarrow": pyarrow.__version__,
+                        "R": properties["visible"]["R"]},
+            "registry_sha256": sha256_file(registries.json_path(root)),
+        },
+        "study": {"id": designs.study_id(design), "arms": len(designs.arms(design)),
+                  "designs_drawn_before": designs_drawn, "domains": generated["domains"],
+                  "visible_share": generated["visible_share"],
+                  # ADR-048, the amendment of gen-2c: only a kit that passed over a design
+                  # for its data names it, so that every other kit keeps its bytes.
+                  **({"designs_redrawn": [{"design": number, "reason": reason}
+                                          for number, reason, _ in redrawn]}
+                     if redrawn else {})},
+        "units": list(units),
+        "datasets": list(gold.M1_DATASETS),
+        "outputs": [{"unit": family, "id": outputs[family]} for family in units
+                    if family in outputs],
+        "decisions": {"file": gold.DECISIONS, "scenario": scenario_number + 1,
+                      "given": scopes.as_list(scenario["values"])},
+        "documents": written,
+        "probes": probe_lists(log),
+        "properties": properties,
+    }
+    records = read_decisions(out)
+    person.write(out, design, manifest["outputs"], records)
+    (out / documents.SUMMARY).write_text(
+        documents.summary(manifest, design, records, manifest["probes"]["visible"],
+                          manifest["probes"]["twin"]), encoding="ascii", newline="\n")
+    manifest["files"] = all_files(out)
+    write_manifest(out, manifest)
+    return manifest
+
+
 def probe_lists(log: list[dict]) -> dict[str, list[str]]:
     """The probes of the log of a kit, by dataset (section 6.5: the visible data carry a
     part of them, recorded in the kit)."""
@@ -374,6 +825,22 @@ def write_manifest(kit_dir: Path, manifest: dict) -> None:
 
 
 # ---- a written kit, checked again ----------------------------------------------------------
+
+
+def phrasing_problems(split: str, counted: dict) -> list[str]:
+    """The held-out phrasing family (ADR-049): in every paragraph of a sealed kit, in none
+    of another kit. `counted` is what `documents.problems` counted again from the kit's
+    natural.json (its field `families`: family -> paragraphs). Every kit, of the slice or
+    of the scope m1, is held to it."""
+    phrasing, drawn = decisions.HELD_OUT["phrasing"], counted.get("families") or {}
+    problems = []
+    if split != "sealed" and drawn.get(phrasing):
+        problems.append(f"a {split} kit has {drawn[phrasing]} paragraphs of the "
+                        f"phrasing family {phrasing}, which an exam holds out")
+    if split == "sealed" and (not drawn.get(phrasing) or set(drawn) - {phrasing}):
+        problems.append(f"a sealed kit has paragraphs of {sorted(drawn)}, not of the held-out "
+                        f"phrasing family {phrasing} alone")
+    return problems
 
 
 def check(root: Path, kit_dir: Path, say: Out = lambda line: None,
@@ -400,14 +867,21 @@ def check(root: Path, kit_dir: Path, say: Out = lambda line: None,
         return [f"no usable {MANIFEST}: {error}"]
     problems = [f"file {problem}" for problem in
                 hash_differences(manifest.get("files") or {}, all_files(kit_dir))]
-    wanted = {"kit": FORMAT, "tier": "A", "generator": GENERATOR, "house": house.label,
+    m1 = manifest.get("scope") == scopes.M1
+    wanted = {"kit": FORMAT, "tier": "A", "generator": GENERATOR_M1 if m1 else GENERATOR,
+              "house": house.label,
               "catalog": {"name": catalog.name, "version": catalog.version}}
+    if m1:
+        wanted |= {"units": list(scopes.units_of(catalog, scopes.M1)),
+                   "datasets": list(gold.M1_DATASETS)}
     problems += [f"{MANIFEST}: '{key}' is {manifest.get(key)!r}, this checkout has {value!r}"
                  for key, value in wanted.items() if manifest.get(key) != value]
     if manifest.get("split") not in decisions.SPLITS:
         problems.append(f"{MANIFEST}: no split")
     if problems:
         return problems
+    if m1:
+        return _check_m1(root, kit_dir, manifest, catalog, house, say, mutation, engines)
     design = designs.load(kit_dir / "gold" / "design.yaml")
     records = read_decisions(kit_dir)
     values = decisions.as_values(records)
@@ -424,15 +898,7 @@ def check(root: Path, kit_dir: Path, say: Out = lambda line: None,
                  for problem in items]
     if held_out(design, values) and manifest["split"] != "sealed":
         problems.append(f"a {manifest['split']} kit has a factor that an exam holds out")
-    # The held-out phrasing family (ADR-049): in every paragraph of a sealed kit, in none
-    # of another kit; counted again from the kit's natural.json by `documents.problems`.
-    phrasing, drawn = decisions.HELD_OUT["phrasing"], counted.get("families") or {}
-    if manifest["split"] != "sealed" and drawn.get(phrasing):
-        problems.append(f"a {manifest['split']} kit has {drawn[phrasing]} paragraphs of the "
-                        f"phrasing family {phrasing}, which an exam holds out")
-    if manifest["split"] == "sealed" and (not drawn.get(phrasing) or set(drawn) - {phrasing}):
-        problems.append(f"a sealed kit has paragraphs of {sorted(drawn)}, not of the held-out "
-                        f"phrasing family {phrasing} alone")
+    problems += phrasing_problems(manifest["split"], counted)
     problems += [f"person inputs: {problem}" for problem in person.problems(
         kit_dir, design, manifest.get("outputs") or [], records)]
     say(f"kit {manifest['id']} ({manifest['split']}): {len(manifest['files'])} files have the "
@@ -507,6 +973,142 @@ def check(root: Path, kit_dir: Path, say: Out = lambda line: None,
     return problems
 
 
+def _grid(kit_dir: Path, which: str, output: str) -> dict | None:
+    path = kit_dir / gold.PLACES[which][1] / gold.GRID / f"{output}.json"
+    if not path.is_file():
+        return None
+    with open(path, encoding="ascii") as handle:
+        return json.load(handle)
+
+
+def _check_m1(root: Path, kit_dir: Path, manifest: dict, catalog: catalogs.Catalog,
+              house: houses.House, say: Out, mutation: bool, engines: bool) -> list[str]:
+    """`check` for a kit of the scope m1: P2 of every output with a reference, its reference
+    files, P3 with no unused ADaM column, the engines, and P4 over every output again.
+
+    Which outputs read a decision comes from the kit's matrix (its field `outputs`, a file
+    under the hashes of the manifest); every separation, claim and P2 of a variant is
+    decided again by a new mutation, which must give the matrix the kit holds."""
+    from specfirst import schemas
+    from specfirst.machine import results
+    from specfirst.machine.canonical import read_jsonl
+
+    problems: list[str] = []
+    design = designs.load(kit_dir / "gold" / "design.yaml")
+    records = read_decisions(kit_dir)
+    vector = scopes.as_vector(records)
+    arms = gold.arms_of(design, scopes.view(vector, scopes.SLICE_OUTPUT))
+    log = study.read_probes(kit_dir)
+    outputs = {item["unit"]: item["id"] for item in manifest.get("outputs") or []}
+    for record in records:
+        problems += [f"decision {record.get('id')}@{record.get('unit')}: {problem}"
+                     for problem in schemas.problems(catalog.record_schema, record,
+                                                     root=root)]
+    found, counted = documents.problems(catalog, house, kit_dir, manifest, records, design, log)
+    problems += [f"documents, {check}: {problem}" for check, items in found.items()
+                 for problem in items]
+    if held_out(design, scopes.view(vector, scopes.SLICE_OUTPUT)) and \
+            manifest["split"] != "sealed":
+        problems.append(f"a {manifest['split']} kit has a factor that an exam holds out")
+    problems += phrasing_problems(manifest["split"], counted)
+    problems += [f"person inputs: {problem}" for problem in person.problems(
+        kit_dir, design, manifest.get("outputs") or [], records)]
+    say(f"kit {manifest['id']} ({manifest['split']}, scope {scopes.M1}): "
+        f"{len(manifest['files'])} files have the hashes of {MANIFEST}; {len(records)} "
+        f"decision records; {len(outputs)} outputs; documents: {counted.get('recovered')} of "
+        f"{counted.get('decisions')} decisions recovered")
+    for which, (_, place) in gold.PLACES.items():
+        tables = study.read_tables(kit_dir, which)
+        said = []
+        for family, output in outputs.items():
+            view = scopes.view(vector, family)
+            made = _grid(kit_dir, which, output)
+            halves: list[str] = []
+            differ = verify.p2_output(family, tables, view, arms, made, design, halves=halves)
+            if differ is None:
+                said.append(f"{family} no reference")
+                continue
+            problems += [f"{which}: P2 of {family}: {problem}" for problem in differ]
+            kept = (((manifest.get("properties") or {}).get(which) or {}).get("outputs")
+                    or {}).get(family) or {}
+            if kept.get(verify.HALF_PROOF, 0) != len(halves):
+                problems.append(f"{which}: P2 of {family}: {len(halves)} cells at an exact half "
+                                f"({verify.HALF_PROOF}), and {MANIFEST} says "
+                                f"{kept.get(verify.HALF_PROOF, 0)}")
+            cells = sum(len(row["cells"]) for row in made["rows"]) if made else 0
+            said.append(f"{family} {cells - len(differ) - len(halves)} of {cells}"
+                        + (f" ({len(halves)} at an exact half)" if halves else ""))
+            path = kit_dir / place / REFERENCE / f"{family}.json"
+            again = verify.reference_of(family, tables, view, arms, design)
+            if not path.is_file():
+                problems.append(f"{which}: no reference file of {family}")
+                continue
+            with open(path, encoding="ascii") as handle:
+                if json.load(handle) != json.loads(json.dumps(reference.as_record(again))):
+                    problems.append(f"{which}: the reference file of {family} is not the "
+                                    "hand calculation")
+        problems += [f"{which}: {problem}" for problem in verify.shell_problems(kit_dir, which)]
+        lines, found_p3 = verify.p3(root, kit_dir, which, records, catalog, whole=True)
+        problems += [f"{which}: P3: {problem}" for problem in found_p3]
+        ard = kit_dir / place / gold.ARD
+        if (ard / f"{gold.EVENT}.r.jsonl").is_file():
+            rows = {name: results.by_id(read_jsonl(ard / f"{gold.EVENT}{end}"))
+                    for name, end in (("Python", ".jsonl"), ("R", ".r.jsonl"))}
+            agreement, disagreements = results.agreement(rows["Python"], rows["R"])
+            problems += [f"{which}: the engines disagree: {problem}"
+                         for problem in disagreements]
+        else:
+            agreement = ["the kit was written without the R engine"]
+            if engines:
+                problems.append(f"{which}: the kit has no results of the R engine")
+        say(f"  {which}: P2 cells equal to the hand calculation: {'; '.join(said)}; "
+            f"{lines[-1] if lines else ''}; {'; '.join(agreement)}")
+    if not mutation:
+        return problems
+    with open(kit_dir / IDENTIFIABILITY, encoding="ascii") as handle:
+        kept = json.load(handle)
+    by_output = kept_reach(kept, outputs, records, catalog)
+    scratch = Path(tempfile.mkdtemp(prefix="specfirst-kit-check-"))
+    variant_halves: list[str] = []
+    try:
+        matrix, defects, unfit = verify.mutate_outputs(
+            root, catalog, house, kit_dir, "twin", design, records, by_output, outputs, log,
+            scratch, p2_of=p2_output(study.read_tables(kit_dir, "twin"), design,
+                                     variant_halves))
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+    kept_halves = ((manifest.get("properties") or {}).get("twin") or {}).get(
+        f"p4_{verify.HALF_PROOF}", 0)
+    if kept_halves != len(variant_halves):
+        problems.append(f"twin: P4: {len(variant_halves)} cells of the variants at an exact "
+                        f"half ({verify.HALF_PROOF}), and {MANIFEST} says {kept_halves}")
+    # Base, 2026-12-11: the new mutation covers every decision of the kit, and every one
+    # the kit's matrix says an output reads.
+    read = {verify._name(item) for item in kept.get("decisions") or [] if item.get("read")}
+    covered = verify.p4_coverage(matrix, records, read)
+    problems += [f"twin: P4: {problem}" for problem in [*defects, *unfit, *covered]]
+    if kept != json.loads(json.dumps(matrix)):
+        problems.append(f"{IDENTIFIABILITY} is not the matrix a new mutation gives")
+    if manifest["properties"].get("identifiability") != json.loads(json.dumps(
+            matrix["summary"])):
+        problems.append(f"{MANIFEST}: the identifiability summary is not that of a new "
+                        "mutation")
+    states = verify.identifiable(matrix)
+    problems += [f"decision {r['id']}@{r['unit']}: 'identifiable' is not what the matrix says"
+                 for r in records if (r["id"], r["unit"]) in states
+                 and states[(r["id"], r["unit"])] != r.get("identifiable")]
+    summary = matrix["summary"]
+    valued = sum(1 for record in records if record.get("value") is not None)
+    say(f"  twin: P4 {summary['builds']} builds of {summary['decisions']} decisions (of the "
+        f"kit's {valued} with a value; {summary['read']} read by an output) over "
+        f"{len(outputs)} outputs: {len(summary['separated'])} separated "
+        f"({len(summary['separated_by_refusal'])} only by a refusal), "
+        f"{summary['applicable']} applicable, {len(summary['applicable_and_unseparated'])} "
+        f"applicable and unseparated, {summary['pairs_refused']} pairs refused, "
+        f"{summary.get('pairs_not_computed', 0)} pairs not computed")
+    return problems
+
+
 def held_out(design: dict, values: dict[str, dict]) -> bool:
     """Whether a kit has a factor that an exam holds out (PLAN.md section 6.7)."""
     return decisions.held_out_design(design) or decisions.held_out_combination(values)
@@ -546,7 +1148,8 @@ def generate_apart(root: Path, seed: str, out: Path, split: str, with_r: bool = 
                    planted: str = "", number: int | None = None,
                    hash_seed: str | None = None, zone: str | None = APART_ZONE,
                    tier: str | None = None,
-                   pair: tuple[str, str] | None = None) -> dict[str, str]:
+                   pair: tuple[str, str] | None = None,
+                   scope: str = SLICE) -> dict[str, str]:
     """`generate` in a process of its own; returns the hashes of the kit it wrote.
 
     The process has another seed for Python's string hashes, another time
@@ -568,7 +1171,7 @@ def generate_apart(root: Path, seed: str, out: Path, split: str, with_r: bool = 
         env.update({"TZ": zone, "LC_ALL": "C"})
     job = {"root": str(root.resolve()), "seed": seed, "out": str(out.resolve()), "split": split,
            "with_r": with_r, "planted": planted, "number": number, "tier": tier,
-           "pair": list(pair) if pair else None}
+           "pair": list(pair) if pair else None, "scope": scope}
     done = subprocess.run([sys.executable, "-B", "-m", "specfirst.gen.kits"], cwd=out.parent,
                           env=env, input=json.dumps(job), capture_output=True, text=True)
     if done.returncode != 0:
@@ -579,14 +1182,15 @@ def generate_apart(root: Path, seed: str, out: Path, split: str, with_r: bool = 
 
 def generate_checked(root: Path, seed: str, out: Path, split: str = "train",
                      say: Out = lambda line: None, number: int | None = None,
-                     tier: str | None = None) -> dict:
+                     tier: str | None = None, scope: str = SLICE) -> dict:
     """Write a kit and build it again in a process of its own: the two must be the same
     bytes (P1). The kit is removed when they are not."""
-    manifest = generate(root, seed, out, split, say=say, number=number, tier=tier)
+    manifest = generate(root, seed, out, split, say=say, number=number, tier=tier,
+                        scope=scope)
     scratch = Path(tempfile.mkdtemp(prefix="specfirst-kit-p1-"))
     try:
         second = generate_apart(root, seed, scratch / "second", split, number=number,
-                                tier=tier)
+                                tier=tier, scope=scope)
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
     problems = hash_differences(kit_hashes(out), second)
@@ -601,6 +1205,27 @@ def _planted_clock(people: list) -> str:
     """Planted defect: a time stamp that depends on the seed of Python's string hashes."""
     number = hash("specfirst") % 86400
     return f"2001-01-01T{number // 3600:02d}:{number // 60 % 60:02d}:{number % 60:02d}"
+
+
+def _plants_nothing(planter: object) -> None:
+    """A recipe that plants nothing (the planted build `without:<family>`)."""
+    return None
+
+
+def plant_without(family: str) -> None:
+    """Planted defect of gen-2c (ADR-048 decision 9): a twin without the probes of one table
+    family of M1. Every recipe of the family's module, its late parts too, plants nothing.
+    The names stay: `probes.chosen` wants a recipe for each probe a decision lists, so an
+    emptied table stops the build at its first probe (KeyError), before any check of the
+    kit can refuse it."""
+    from specfirst.gen import plant_demog, plant_socpt, plant_vitals
+
+    module = {"tfl-ae-soc-pt": plant_socpt, "tfl-demographics": plant_demog,
+              "tfl-vitals-by-visit": plant_vitals}[family]
+    for name in ("RECIPES", "LATE"):
+        table = getattr(module, name, None)
+        if table:
+            setattr(module, name, {probe: _plants_nothing for probe in table})
 
 
 def main() -> int:
@@ -619,6 +1244,10 @@ def main() -> int:
             return original_generate(*args, values=unfollowed(values), **options)
 
         study.generate = generate_unfollowed
+    elif str(job.get("planted")).startswith("without:"):
+        # A twin without the probes of one table family of M1 (gen-2c, ADR-048 decision 9):
+        # the generator must refuse to write the kit.
+        plant_without(job["planted"].split(":", 1)[1])
     elif job.get("planted") == "folder":
         # A manifest that names the folder it was built in.
         original = yaml.safe_dump
@@ -632,7 +1261,8 @@ def main() -> int:
     try:
         generate(Path(job["root"]), job["seed"], Path(job["out"]), job["split"],
                  with_r=job.get("with_r", True), number=job.get("number"),
-                 say=lambda line: print(line, file=sys.stderr), tier=job.get("tier"))
+                 say=lambda line: print(line, file=sys.stderr), tier=job.get("tier"),
+                 scope=job.get("scope") or SLICE)
     except KitError as error:
         print(f"cannot write the kit: {error}", file=sys.stderr)
         return 1

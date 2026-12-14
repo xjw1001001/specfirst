@@ -35,6 +35,11 @@ classes of the differences and the review follow in later sections.
   and the second part of K4, for 14-1.03 (section "Piece 3: K6, K8 and
   the second part of K4"; points 6 to 8). The full `make test` on
   `91a8562`, which holds both, passes (4052 passed; same section).
+- Main `27b8869` (gen-1b and gen-2c) is merged as `a9710a4`: main's
+  `count.records` is taken whole, real-4's tests of its use kept beside
+  it, and lesson 231's check of A5 passes on the merge; the full `make
+  test` on it passes (4411 passed; section "The merge of main
+  27b8869").
 - No table is built, compared or classified yet. No difference has a class.
 
 ## What was read, and how
@@ -1569,3 +1574,143 @@ engines: env/engines.json is the manifest of the checkout
 
 4052 is the 3983 of the merge of main `57442fe` and the 69 tests of
 tests/unit/test_layout_kinds.py.
+
+## The merge of main 27b8869 (2026-12-14)
+
+Main `27b8869` was merged into `track/real4` as `a9710a4` (parents
+`e876823` and `27b8869`). It brings gen-1b and gen-2c (ADR-048 and its
+amendment of gen-2c): the gen code of the m1 kits, read-3a's A5 fix
+`ce837e9` (an idiom of tests/pilot/test_pilot.py) and lessons 226 to
+231. It adds the method `count.records` to the registry (`ac6da2a`,
+2026-12-12), which real-4's piece 4 had added on this track before
+(`9687141`, 2026-12-11), both with the same meaning: the number of
+records of a cell whose analysis variable is not missing, two records
+with the same value counted twice.
+
+Twelve files conflicted. The resolution takes main's entry whole and
+keeps real-4's own lines beside it:
+
+- standard/methods/count.records.yaml, tests/methods/count_records.json:
+  main's (four statements, six cases). The engines' lines (ard.py,
+  methods.py, r/specfirstr/R/) were the same on both sides and merged by
+  themselves into one; the docstring of `methods.count_records` is
+  main's.
+- src/specfirst/recompute/pywrite.py: main's three hunks (the template
+  cites statements 1, 2 and 4, and serves an analysis whose only method
+  is count.records). The file is main's, byte for byte.
+- tests/unit/test_count_records.py: main's. real-4's tests of its use
+  move to tests/unit/test_count_records_house.py: the house's table by
+  organ class and term with `subjects_and_events` counts every record of
+  a term on both engines, and the recomputation script counts the same;
+  its check of the template's comment now reads "statements 1 to 4".
+- tests/unit/test_ars.py and test_registry.py: main's name of a method
+  that is not in the registry (`count.nothing`); the list of entries
+  keeps `display.pvalue` and `display.truncate`.
+- standard/methods/README.md: main's sentence on count.records, then
+  real-4's use of it and its two display rules.
+- standard/methods/registry.json and env/engines.json: written again
+  with the tools, not merged by hand. The registry is main's and
+  real-4's two display entries; its hash `b00a40c9...` replaces main's
+  `c803841e...`, which moves to the manifest's superseded list. As with
+  real-4's entries before, registry_sha256 changes in every generated
+  kit and reader task folder; read-2a's kept dry run binds only the
+  entries the slice reaches, and none of them changed.
+- docs/lessons.md: main's rows 226 to 231 stay first; piece 1's row is
+  renumbered 232.
+
+Against main, the merged src/specfirst/machine/methods.py differs only
+by real-4's display rules (and the heading comment that names
+count.records), and tests/unit/test_registry.py only by the two entries.
+The checks on the merge, before its commit:
+
+```
+$ python -m specfirst.lessons --against origin/main
+lessons: 232 rows, numbered 1 to 232, and none of the new ones is on origin/main
+exit 0
+$ python -m specfirst.release check
+release: [Unreleased]: lists ADR-048, which git did not add in the history up to HEAD
+release: FAILED
+exit 1
+$ specfirst engines manifest --check
+engines: env/engines.json is the manifest of the checkout
+exit 0
+$ specfirst methods
+test.fisher.exact                  test         8 statements  python+r operations: p_value; options: alternative=two_sided
+test.logrank                       test         5 statements  python+r operations: p_value; options: censor=[], strata=[]
+methods: 22 entries
+exit 0
+$ make lint
+. scripts/env.sh && python -m ruff check .
+All checks passed!
+exit 0
+$ make ascii
+. scripts/env.sh && python -m specfirst.asciicheck
+ASCII check: 2102 files checked, 0 with non-ASCII bytes
+exit 0
+$ SPECFIRST_STRICT=1 pytest tests/pilot -k A5-adapted -s -q
+
+--- A5-adapted
+recorded as adapted: src/specfirst/machine/lineage.py shares 73 lines with cached sources
+recorded as adapted: src/specfirst/machine/runner.py shares 3 lines with cached sources
+compared 380 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
+compared 7 R files of ours with 1189 of 16 cached sources; the most lines a file that is not recorded shares: 2 (allowed: 2)
+.
+1 passed, 5 deselected in 7.52s
+exit 0
+$ python -m pytest -q tests/unit/test_count_records.py tests/unit/test_count_records_house.py tests/methods/test_methods.py tests/unit/test_registry.py tests/unit/test_ars.py tests/unit/test_recompute.py tests/unit/test_layout_kinds.py tests/unit/test_kit.py
+........................................................................ [ 72%]
+......................................................                   [100%]
+198 passed in 66.71s (0:01:06)
+exit 0
+$ python -m pytest -q tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_progress.py tests/unit/test_gates.py tests/unit/test_reviewlist.py
+........................................................................ [ 95%]
+.......                                                                  [100%]
+151 passed in 224.42s (0:03:44)
+exit 0
+```
+
+The release check fails before the commit: [Unreleased] lists ADR-048,
+which only the merge's commit adds to the history up to HEAD. On the
+commit it passes (the last checks below).
+
+The full `make test` on `a9710a4`, through the heavy lock:
+
+```
+$ python -m specfirst.resources hold real4-maketest8 -- make test
+heavy lock /run/lock/specfirst-heavy.lock: taken (slot 0, processors 0-3)
+. scripts/env.sh && python -m pytest -m "not evidence" -q
+4411 passed, 109 deselected in 10420.29s (2:53:40)
+make test exit 0 at 2026-12-14T21:18:56Z
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 2102 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: 232 rows, numbered 1 to 232, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ specfirst engines manifest --check
+engines: env/engines.json is the manifest of the checkout
+```
+
+During the run, at about 19:50Z, a scratch script of this session wrote
+docs/decisions/ADR-003.md in the checkout (the points of the next
+landing) for under a minute; the file was put back from a copy taken
+just before and equals the commit's again. No test failed.
+
+The base session's merge queue rule: `make test`, lint and the light set
+on the merge, and a gate again on a clean clone only where the merge
+conflicts in src/ or tests/ or where main's code touches a file the gate
+reads. The merge conflicts in src/ and tests/ (the count of records);
+lesson 231 adds that a change of a Python file under src/ or tests/
+reaches every gate that runs tests/pilot through its case A5-adapted.
+
+- real-4: not run again. It has not run yet: a skeleton of the shared
+  pieces, it runs on a clean clone at integration, after the last merge
+  of main.
+- real-1, real-2, real-3a, real-3, real-5a, real-5b (and gen-2a, gen-2b),
+  the gates that run tests/pilot: not run; lesson 231's check runs on
+  the merge in their place (`SPECFIRST_STRICT=1 pytest tests/pilot -k
+  A5-adapted`, above), and the conflicting code is main's.
+
+No other gate is this work package's to hold.

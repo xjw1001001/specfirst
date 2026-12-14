@@ -166,11 +166,11 @@ class PyWriter:
         return f"{records}.loc[{kept}, {column}].dropna().nunique()"
 
     def count_records(self, records: str, variable: str, dataset: str) -> str:
-        """count.records, statements 1 and 2: the records whose value is not missing."""
+        """count.records, statements 1, 2 and 4: every record whose value is not missing."""
         column = lit(variable)
         if self.types(dataset, variable) == "text":
             return f"int(({records}[{column}].fillna(\"\") != \"\").sum())"
-        return f"int({records}[{column}].notna().sum())"
+        return f"len({records}[{column}].dropna())"
 
     # -- the script ---------------------------------------------------------------
     def write(self) -> tuple[str, str]:
@@ -243,9 +243,9 @@ class PyWriter:
                             f"numpy's method {QUANTILE[option]}")
             if self.types(a.dataset, a.variable) != "number":
                 raise NotCovered(f"a continuous summary of the text column {a.variable}")
-        elif "count.records" in methods:
-            body += comment(f"count.records, statements 1 to 3: the records of the cell whose "
-                            f"value of {a.dataset}.{a.variable} is not missing, each once")
+        elif methods == ("count.records",):
+            body += comment(f"count.records, statements 1 to 4: the records of the cell whose "
+                            f"{a.dataset}.{a.variable} is not missing, each counted")
         else:
             body += comment(f"count.subjects, statements 1 to 3: the distinct non-missing values "
                             f"of {a.dataset}.{a.variable} on the records of the cell"
@@ -268,7 +268,7 @@ class PyWriter:
             body.append("    n = len(x)")
             for op in a.operations:
                 body.append(f"    rows.append(({lit(op.id)}, *key, num({formula[op.operation]})))")
-        elif "count.records" in methods:
+        elif methods == ("count.records",):
             body.append(f"    n = {self.count_records('cell', a.variable, a.dataset)}")
             body.append(f"    rows.append(({lit(ops['n'].id)}, *key, num(n)))")
         else:
