@@ -63,25 +63,25 @@
                 "analysisId": "An_POP_EFF_Tot"
               },
               {
-                "name": "Subjects of the subjects who completed Week 24 by planned treatment",
+                "name": "Subjects who completed Week 24 by planned treatment",
                 "level": 2,
                 "order": 9,
                 "analysisId": "An_POP_COM24"
               },
               {
-                "name": "Subjects of the subjects who completed Week 24 by planned treatment, all treatments",
+                "name": "Subjects who completed Week 24 by planned treatment, all treatments",
                 "level": 2,
                 "order": 10,
                 "analysisId": "An_POP_COM24_Tot"
               },
               {
-                "name": "Subjects of the subjects who completed the study by planned treatment",
+                "name": "Subjects who completed the study by planned treatment",
                 "level": 2,
                 "order": 11,
                 "analysisId": "An_POP_COMSTD"
               },
               {
-                "name": "Subjects of the subjects who completed the study by planned treatment, all treatments",
+                "name": "Subjects who completed the study by planned treatment, all treatments",
                 "level": 2,
                 "order": 12,
                 "analysisId": "An_POP_COMSTD_Tot"
@@ -173,64 +173,64 @@
                 "analysisId": "An_SITE_ITT"
               },
               {
-                "name": "Subjects of the intent-to-treat population by planned treatment and site, all treatments",
-                "level": 2,
-                "order": 3,
-                "analysisId": "An_SITE_ITT_Tot"
-              },
-              {
-                "name": "Subjects of the intent-to-treat population by planned treatment, all sites",
-                "level": 2,
-                "order": 4,
-                "analysisId": "An_SITE_ITT_Sum"
-              },
-              {
-                "name": "Subjects of the intent-to-treat population by planned treatment, all sites, all treatments",
-                "level": 2,
-                "order": 5,
-                "analysisId": "An_SITE_ITT_Sum_Tot"
-              },
-              {
                 "name": "Subjects of the efficacy population by planned treatment and site",
                 "level": 2,
-                "order": 6,
+                "order": 3,
                 "analysisId": "An_SITE_EFF"
-              },
-              {
-                "name": "Subjects of the efficacy population by planned treatment and site, all treatments",
-                "level": 2,
-                "order": 7,
-                "analysisId": "An_SITE_EFF_Tot"
-              },
-              {
-                "name": "Subjects of the efficacy population by planned treatment, all sites",
-                "level": 2,
-                "order": 8,
-                "analysisId": "An_SITE_EFF_Sum"
-              },
-              {
-                "name": "Subjects of the efficacy population by planned treatment, all sites, all treatments",
-                "level": 2,
-                "order": 9,
-                "analysisId": "An_SITE_EFF_Sum_Tot"
               },
               {
                 "name": "Subjects of the subjects who completed Week 24 by planned treatment and site",
                 "level": 2,
-                "order": 10,
+                "order": 4,
                 "analysisId": "An_SITE_COM"
+              },
+              {
+                "name": "Subjects of the intent-to-treat population by planned treatment and site, all treatments",
+                "level": 2,
+                "order": 5,
+                "analysisId": "An_SITE_ITT_Tot"
+              },
+              {
+                "name": "Subjects of the efficacy population by planned treatment and site, all treatments",
+                "level": 2,
+                "order": 6,
+                "analysisId": "An_SITE_EFF_Tot"
               },
               {
                 "name": "Subjects of the subjects who completed Week 24 by planned treatment and site, all treatments",
                 "level": 2,
-                "order": 11,
+                "order": 7,
                 "analysisId": "An_SITE_COM_Tot"
+              },
+              {
+                "name": "Subjects of the intent-to-treat population by planned treatment, all sites",
+                "level": 2,
+                "order": 8,
+                "analysisId": "An_SITE_ITT_Sum"
+              },
+              {
+                "name": "Subjects of the efficacy population by planned treatment, all sites",
+                "level": 2,
+                "order": 9,
+                "analysisId": "An_SITE_EFF_Sum"
               },
               {
                 "name": "Subjects of the subjects who completed Week 24 by planned treatment, all sites",
                 "level": 2,
-                "order": 12,
+                "order": 10,
                 "analysisId": "An_SITE_COM_Sum"
+              },
+              {
+                "name": "Subjects of the intent-to-treat population by planned treatment, all sites, all treatments",
+                "level": 2,
+                "order": 11,
+                "analysisId": "An_SITE_ITT_Sum_Tot"
+              },
+              {
+                "name": "Subjects of the efficacy population by planned treatment, all sites, all treatments",
+                "level": 2,
+                "order": 12,
+                "analysisId": "An_SITE_EFF_Sum_Tot"
               },
               {
                 "name": "Subjects of the subjects who completed Week 24 by planned treatment, all sites, all treatments",
@@ -303,22 +303,22 @@
                 "analysisId": "An_SEX_N_Tot"
               },
               {
-                "name": "Sex: subjects by category and planned treatment",
+                "name": "Sex: Pearson chi-square test of the treatments",
                 "level": 2,
                 "order": 10,
+                "analysisId": "An_SEX_ChiSq"
+              },
+              {
+                "name": "Sex: subjects by category and planned treatment",
+                "level": 2,
+                "order": 11,
                 "analysisId": "An_SEX"
               },
               {
                 "name": "Sex: subjects by category and planned treatment, all treatments",
                 "level": 2,
-                "order": 11,
-                "analysisId": "An_SEX_Tot"
-              },
-              {
-                "name": "Sex: Pearson chi-square test of the treatments",
-                "level": 2,
                 "order": 12,
-                "analysisId": "An_SEX_ChiSq"
+                "analysisId": "An_SEX_Tot"
               },
               {
                 "name": "Race (origin): subjects with a value by planned treatment",
@@ -333,22 +333,22 @@
                 "analysisId": "An_ORIGIN_N_Tot"
               },
               {
-                "name": "Race (origin): subjects by category and planned treatment",
+                "name": "Race (origin): Pearson chi-square test of the treatments",
                 "level": 2,
                 "order": 15,
+                "analysisId": "An_ORIGIN_ChiSq"
+              },
+              {
+                "name": "Race (origin): subjects by category and planned treatment",
+                "level": 2,
+                "order": 16,
                 "analysisId": "An_ORIGIN"
               },
               {
                 "name": "Race (origin): subjects by category and planned treatment, all treatments",
                 "level": 2,
-                "order": 16,
-                "analysisId": "An_ORIGIN_Tot"
-              },
-              {
-                "name": "Race (origin): Pearson chi-square test of the treatments",
-                "level": 2,
                 "order": 17,
-                "analysisId": "An_ORIGIN_ChiSq"
+                "analysisId": "An_ORIGIN_Tot"
               },
               {
                 "name": "MMSE: summary by planned treatment",
@@ -2459,7 +2459,7 @@
     },
     {
       "id": "An_POP_COM24",
-      "name": "Subjects of the subjects who completed Week 24 by planned treatment",
+      "name": "Subjects who completed Week 24 by planned treatment",
       "version": 1,
       "reason": {
         "controlledTerm": "SPECIFIED IN SAP"
@@ -2492,7 +2492,7 @@
     },
     {
       "id": "An_POP_COM24_Tot",
-      "name": "Subjects of the subjects who completed Week 24 by planned treatment, all treatments",
+      "name": "Subjects who completed Week 24 by planned treatment, all treatments",
       "version": 1,
       "reason": {
         "controlledTerm": "SPECIFIED IN SAP"
@@ -2525,7 +2525,7 @@
     },
     {
       "id": "An_POP_COMSTD",
-      "name": "Subjects of the subjects who completed the study by planned treatment",
+      "name": "Subjects who completed the study by planned treatment",
       "version": 1,
       "reason": {
         "controlledTerm": "SPECIFIED IN SAP"
@@ -2558,7 +2558,7 @@
     },
     {
       "id": "An_POP_COMSTD_Tot",
-      "name": "Subjects of the subjects who completed the study by planned treatment, all treatments",
+      "name": "Subjects who completed the study by planned treatment, all treatments",
       "version": 1,
       "reason": {
         "controlledTerm": "SPECIFIED IN SAP"

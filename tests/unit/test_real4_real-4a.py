@@ -254,6 +254,12 @@ def test_each_table_equals_its_pages_or_each_difference_has_a_class(world, folde
                                                                     event, table):
     found = compare(world, folder, spec, event, table)
     assert found.problems == [], f"{table}: " + "; ".join(found.problems[:5])
+    # The build's own comparison of the grid with the event: among others, the list of
+    # contents names the analyses of the output in the order the rows show them.
+    output = TABLES[table][0]
+    layout = layouts.read(folder / _display(spec, output).layout)
+    made = grid.build(event, layout, world["rows"])
+    assert grid.compare_reference(event, layout, made, world["rows"], {}).problems == []
     assert found.equal + len(found.classified) == found.cells
     assert len(found.texts_classified) == sum(
         1 for text in found.texts if text.verdict.status == accepted.DIFFERS)
