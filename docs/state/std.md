@@ -483,7 +483,8 @@ base session's word: no move of main by documents alone now).
   `a9aa894` (the test of that combined stage-T path, lesson 200) and
   `cee7276` (151a4ac, documents); on `cee7276` catalog-4b, read-1a,
   read-1e and real-6 pass again on clean clones (the report says why the
-  other four gates did not run again), then the merge into main.
+  other four gates did not run again). Merged into main as `e28212b`
+  (parents `151a4ac` and `fb1ec4d`), pushed after pushcheck.
 - The default pair stays version 3 until catalog-4d: no kit, task, kept
   run or score names version 4.
 - For catalog-4d, from catalog-4b: the generator's gold grids take the
@@ -505,11 +506,90 @@ base session's word: no move of main by documents alone now).
   reads since the merge of main `cf80a27`); a score at stage T through
   `scorer.run` with reviewed gold, holding the cell IDs of gold's grids at
   stages C and T equal (review, second pass, G13).
-- Next: catalog-4c (core-reader sections 4 and 5 with #38's
-  reading rule of the data cut, the scoring of asks, the stated design in
-  kit.yaml), the owner's freeze, catalog-4d (the slice on version 4; the
-  pilot's kit.yaml states design.crossover and
-  design.ascending_dose_cohorts, both false, cited).
+- catalog-4c (ADR-030, decisions 4 to 6; in progress): the scoring of
+  asks (gold `asked` that cites a document of the study is a wording with
+  more than one known reading; a value given for it without the ask is a
+  value error, counted apart as "guessed an ambiguous reading",
+  `score.reading`, `score.report`; only where gold's value is scored), the
+  stage-T paragraph on population flags by meaning (`harness.task`), the
+  stated design of a kit (`specfirst.kitdesign`: the record `design` of
+  kit.yaml, read into `kit.Kit.design`; its check of the data, which warns
+  and changes nothing; `separate.pilot_arms` from the record), PLAN.md 8
+  and 9.1, the gate catalog-4c (catalog-4b's checks and "stated design").
+  The pilot's record in kits/cdiscpilot01/kit.yaml (after refcheck, main
+  `f4086c6`): parallel, Pbo, Xan_Lo and Xan_Hi at 0, 54 and 81 mg, cited
+  from the SAP's sections 4 and 1.2; its check warns of the 72 subjects
+  of Xan_Hi with two dose levels (the titration). Its `arms` give the arm
+  map of accepted@1's arm_code_vs_name (`machine.accepted.Arm(code,
+  name)`), which no check passes yet (BACKLOG `i43.arm-map`). Report:
+  docs/reports/catalog-4c.md; review: docs/reports/catalog-4c.review.md.
+  On track/catalog4: `15f6761`, `d083d6c`, `f2d0f99`, the merge of main
+  `63b5eb5` (f4086c6), `7ffe0bc`, `f3ea112`, `a9755e8` (review, first
+  pass: signed on conditions), `ace9ca7` (its fixes), the merge of main
+  `51e676b` (27580f6, read-3a), `cd1cde2` (documents), `5f3ae12` (the
+  fixes of the review's second pass, signed on conditions: S1 to S3),
+  the merge of main `6ebfb98` (730c041, exam-testonly; the lesson is
+  225). Gates on clean clones: the seven on `ace9ca7`, and catalog-4c,
+  read-2a and read-2b again on the merge `6ebfb98` (report, section
+  "The gate").
+- For catalog-4d, from catalog-4c:
+  - the reader's rules (core-reader sections 4 and 5; TASK.md's sentence
+    on when to ask, `harness.task`, to the same three cases), with read-2a's
+    kept dry run made again once: it binds both files by bytes
+    (`binding.task_problems`), so an edit before the remake fails the check
+    "arm R" (the base session's answer of 2026-12-12). The skill text and
+    its five planted tests are written and wait outside the checkout (the
+    catalog4 session's scratchpad, hold4d/). Then report the `core` hash as
+    "not current" (ADR-031) and tell read-3 (#40), whose canary scan reads
+    core-reader text through the skills, to check its canary count at its
+    next merge;
+  - the generator writes a generated kit's record `design` from its design
+    file (generated kits carry none before), and the kits of every gate
+    seed and the kept dry run are made again once, with the move to
+    version 4;
+  - `gen.documents`' tier check refuses an asked decision that cites a
+    document: the tier `ask` plants the ambiguous sentence, whose gold
+    `asked` cites it, and the oracle answers it;
+  - with that tier, the oracle's text of no answer
+    (`harness.oracle.NO_ANSWER`), the rule of every generated
+    `gold/oracle.yaml` and PLAN.md section 11.3 ("The oracle answers only
+    decisions that have no house default and are not stated") name the
+    three cases together; section 11.3 is not among ADR-030's sections of
+    PLAN.md (decision 8): a point for the base session (review F4). The
+    text catalog-4c wrote for it was taken back, so that main says what
+    the oracle answers today;
+  - the columns of a build from the planned arms of the stated design: a
+    planned arm nobody entered is a column with a count of 0 (catalog@4,
+    `tfl.columns.arms`, BACKLOG `i42.planned-arms`); today the columns
+    come from the arms found in the data (`resolve_groupings`), and
+    `pilot_arms` keeps such an arm only in its list (review F2);
+  - the model `sequential_cohorts` held to the feature
+    design.ascending_dose_cohorts once catalog@4 is the slice's catalog
+    (`kitdesign.parse` holds crossover, multiple arms and a single
+    group's one arm today; review F7);
+  - the pilot's kit.yaml states design.crossover and
+    design.ascending_dose_cohorts, both false, cited;
+  - BACKLOG `i43.arm-map`, if the base session agrees: `build.csr_against`
+    passes `csr.compare` the kit's arm map from `Kit.design.arms`, with
+    the gates that check the pilot run again (as proposed in catalog-4c's
+    report);
+  - a generated kit's gold ADaM keeps no column labels
+    (`canonical.write_parquet` writes no field metadata), so at stage T
+    the plan's definition decides which flag is a set (the stage-T clause
+    "where the data has one"); whether the generator keeps the labels, a
+    change of every generated kit's bytes, goes with the remake (review
+    S2 and T5);
+  - #38, item 4 (a repeat at another data cut): no rule for the reader in
+    catalog-4c or 4d; BACKLOG `i38.cut-repeat-rule` waits for the table
+    variants (the base session's answer of 2026-12-12, option A).
+- After catalog-4d, from catalog-4c: the conflict of two documents
+  (ADR-030, decision 4) has no tier of the generator and no score: BACKLOG
+  `i34.conflict-tier` (gold's form of a conflict, an ask about it a right
+  ask, a value without it a value error); until then a gold `conflict` is
+  not scored (review F3). No script holds a design citation's anchor to
+  the section it names, only its quote to the document (review F11).
+- Next: the rest of catalog-4c, the owner's freeze, catalog-4d (the slice
+  on version 4).
 - The provisional defaults and the provisional rule of open-default@4
   name their points of docs/state/sme-review.md (`SME-64` for
   pop.adsl.subjects; `SME-74` for pop.safety.rule, tfl.ae.summary.rows and

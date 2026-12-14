@@ -34,8 +34,9 @@ read-1b, read-1c and ops-1 K2, with code; see "The merge of main
 exam, read-1e and phmpt, with the conflict in scorer.py the base session
 approved; see "The merge of main `5d3a10f`"), `a9aa894` (a test of the
 combined stage-T path of `scorer.staged`; lesson 200), `cee7276` (merges
-main `151a4ac`, documents only), and the commit of this report and the
-state.
+main `151a4ac`, documents only), and `fb1ec4d` (this report and the
+state). Merged into main as `e28212b` (parents `151a4ac` and `fb1ec4d`),
+in slot 4 of the base session's queue.
 The lessons of catalog-4b were 174 to 177 until `bc79492`, then 180 to
 183, follow main's 182 as 183 to 186 from `b7b1278`, and follow main's 195
 as 196 to 199 from the merge of main `5d3a10f`; the review's

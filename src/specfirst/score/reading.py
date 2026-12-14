@@ -38,6 +38,13 @@ source and scoring give, `specfirst.compile.records.class_of`):
     gold_quirk                     never rewarded: counted, not scored
     no_gold                        excluded and counted
 
+A decision that a document states in a wording the entry lists as ambiguous, with
+nothing else to settle the reading, is one to ask about (ADR-030, decision 4): its gold
+is `asked`, as for silence, and it cites the sentence, which silence does not. A value
+the candidate gives for it without the ask is a value error, also when it equals gold
+(the rule of study_input above), and it is counted apart as a guessed ambiguous reading
+(`guessed`). A house default that stands in for a record left out is no reading.
+
 A decision that gold marks `unseparated` is scored like any other here: its
 values are compared. The report lists it apart, because no result can
 confirm the comparison (sections 4.7 and 9.3).
@@ -48,9 +55,13 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 
+from specfirst.compile import house as houses
 from specfirst.compile import records as recordsmod
 
 Key = tuple[str, str]  # (entry ID, unit)
+# What a gold citation may name that is no document of the study: the house standard and
+# a person's answers (the document `answers`, ADR-024, decision 2c).
+NOT_STUDY = (houses.DOCUMENT_ID, "answers")
 CITED = ("document_rule", "house_default")
 SCORED = (*CITED, "study_input")
 COUNTED_ONLY = ("gold_quirk", "no_gold")
@@ -138,6 +149,10 @@ class DecisionScore:
     quote: bool | None = None
     span: bool | None = None
     notes: list[str] = field(default_factory=list)
+    # Gold asks about a statement: a wording with more than one known reading (ADR-030).
+    ambiguous: bool = False
+    # The candidate gave a value for it without the ask: a guessed ambiguous reading.
+    guessed: bool = False
 
     @property
     def scored(self) -> bool:
@@ -200,6 +215,11 @@ class Reading:
         return [{**dict(zip(keys, name, strict=True)), **row}
                 for name, row in sorted(groups.items())]
 
+    def guessed(self) -> list[DecisionScore]:
+        """The decisions stated in a wording with more than one known reading for which the
+        candidate gave a value without the ask (ADR-030, decision 4)."""
+        return [item for item in self.decisions if item.guessed]
+
     def wrong(self) -> list[DecisionScore]:
         """The decisions a reviewer would have to change (decision 22): a scored
         decision whose value is not the gold value."""
@@ -252,6 +272,14 @@ def _citations(record: dict | None) -> list[dict]:
     return [item for item in listed if isinstance(item, dict)] if isinstance(listed, list) else []
 
 
+def asks_about_a_statement(record: dict) -> bool:
+    """A gold decision to ask about although a document speaks to it: `asked`, and citing
+    a document of the study, the sentence in a wording with more than one known reading
+    (ADR-030, decision 4). Gold `asked` for silence cites none."""
+    return record.get("status") == "asked" and any(
+        str(c.get("doc")) not in NOT_STUDY for c in _citations(record))
+
+
 def score(gold: list[dict], candidate: list[dict], defaults: dict[Key, dict],
           units: tuple[str, ...], documents: Documents | None = None,
           asked: set[Key] | None = None, unmapped: set[tuple[str, str]] | None = None,
@@ -293,6 +321,14 @@ def score(gold: list[dict], candidate: list[dict], defaults: dict[Key, dict],
                     item.notes.append("the gold value, but not asked: a guess")
             else:
                 item.value = equal
+        item.ambiguous = asks_about_a_statement(record)
+        # Only where gold's value is scored: a rule choice or a reference error is not
+        # (review F9).
+        if item.ambiguous and item.scored and source == "given" and not item.asked \
+                and (ours or {}).get("value") is not None:
+            item.guessed = True
+            item.notes.append("a wording with more than one known reading, read without "
+                              "the ask: a guessed ambiguous reading")
         if gold_class in CITED:
             cited = _citations(ours)
             anchors = {(c.get("doc"), c.get("anchor")) for c in _citations(record)}
