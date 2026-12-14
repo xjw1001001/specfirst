@@ -14,7 +14,7 @@ work package real-4 (ADR-044; docs/reports/real-4.md, "Plan: the fan-out").
   own under `build`; tests/unit/test_real4_real-4b.py (21 tests, each check
   with plants).
 - Open: the comparison with the CSR and the exceptions (they wait for real-4's
-  shared pieces S1 to S3, below); the review.
+  shared pieces S1 to S3 and base's ruling on S4, below); the review.
 
 ## What was read
 
@@ -219,28 +219,40 @@ only numbers of 0.001 or more. Reported to real-4, which owns the registry.
 
 ## Open: real-4's shared pieces
 
-Sent to real-4 on 2026-12-14; the base session sets the order if real-4
-cannot schedule them. The part is "ready" only when every cell is classed
-with a proof.
+Sent to real-4 on 2026-12-14; real-4 answered the same day (about 22:30Z)
+and scheduled them. The part is "ready" only when every cell is classed with
+a proof.
 
-- S1, wrapped labels: the CSR prints the first part of a label longer than 27
-  characters on the line of its cells and the rest on the next line, without
-  cells (41 lines in 14-5.01, 1 in 14-5.02).
-- S2, rows in another order: a rule_choice proof for the CSR's order against
-  gold's (custom:r4b-ae-sort, custom:r4b-cm-sort). 14-5.02's CSR breaks a tie
-  of the high dose's count against A to Z (SYNCOPE before PARTIAL SEIZURES),
-  so a proof by the same rows paired by label fits, a sort rule does not.
-- S3, other_build with display.pvalue, and statement 4 for numbers below
-  0.001 (above).
-- S4, footnotes 1, 4 and 5 of 14-5.01 and 14-5.02: reworded against SAP
-  template 13's notes, with no fact for footnote_reworded to hold.
-- Output identity: 14-5.01 would have the variant ID of CDISC's example
-  Out14-3-2-1 (tfl-ae-soc-pt), which kit.py refuses. Proposed: the family
-  custom:csr-ae-soc-pt for 14-5.01 and 14-5.02 ([subset=serious]), and
-  custom:cm-class-ingredient for 14-7.04, as kit.yaml has them now, pending
-  real-4's answer.
-- kit.yaml's `build`: the decision file and `own_project` lines, written as
-  proposed, pending real-4's answer.
+- S1, wrapped labels: in real-4's `76e0883` (K4, third part): a row's label
+  is woven over its line and the lines without cells after it, counted as
+  `continued`. real-4 measured it on these pages: 14-5.01 41 continued lines,
+  1275 of 1275 cells equal; 14-5.02 1 line, 35 of 35. The grid keeps whole
+  labels (no layout key); the truncation at 40 and 38 (SME-108) is the
+  label's text, not its wrap, and stays. To check on our build after the
+  merge.
+- S2, rows in another order: a `rows` proof `other_order` (an ADR-032
+  amendment, base to approve), each level stated as `alphabetical` or
+  `descending` in a named column, ties in any order and counted apart; rows
+  then pair by label. Ours, from the layout spec's `descending_in_column`
+  (first level A to Z, the nested one by a column's count): 14-5.01 and
+  14-5.02 `[alphabetical, descending in "Xanomeline High n(%) [AEs]"]`
+  (14-5.02's SYNCOPE / PARTIAL SEIZURES passes as a tie), 14-7.04
+  `[alphabetical, descending in "Placebo"]`; decisions custom:r4b-ae-sort and
+  custom:r4b-cm-sort. After K3 and S3.
+- S3, p-values: `display: display.pvalue` in other_build and other_pattern;
+  the statement-4 finding taken as a new statement 7 (rounding twice only for
+  a number of at least one unit of the pattern's last decimal), vector
+  0.00048074 under "X.XXX" giving "0.000". Moves the registry's hash. After
+  K3 (about 04:00Z), before S2.
+- S4, footnotes 1, 4 and 5 of 14-5.01 and 14-5.02, which hold no fact:
+  waits for base's ruling (real-4 recommends a texts proof `quoted`: our
+  footnote found in a page of a pinned document, no fact in either note).
+- Output identity: settled, as proposed (SME-104, shared with real-4a's
+  14-2.01): custom:csr-ae-soc-pt for 14-5.01 and 14-5.02
+  ([subset=serious]), custom:cm-class-ingredient for 14-7.04.
+- kit.yaml's `build`: the decision file line and `own_project`, settled as
+  written; real-4 resolves kit.yaml at the merges. The references block only
+  through `specfirst kit lock --references`.
 
 ## Lessons (unnumbered; real-4 numbers them)
 
@@ -255,18 +267,22 @@ with a proof.
   line of the cells: a line without cells after a row is the rest of a label,
   not a section heading.
 
-## SME candidates (unnumbered; real-4 numbers them)
+## SME points (numbered by real-4)
 
-- The order of the AE terms (A to Z, the house default) against the CSR's
-  order by the high dose's count; the order of the concomitant medications by
-  total incidence (SAP 11.6) against the CSR's.
-- The percents without decimals and a zero with its percent (SAP templates 13
-  and 24) against the CSR's one decimal and zero alone.
-- The p-values with 3 decimals, rounded once, against E25's display.
-- The truncation of the labels at 40 and 38 characters, copied from the CSR
-  with no source and no house default.
-- The population of 14-7.04: the safety set, where template 24 names all
-  subjects (the same 254 subjects in the pilot).
+All approved by base as recommended, pending SME review.
+
+- SME-104: the output identity of a CSR print whose variant ID equals an
+  output of the ARS example (custom:csr-<family>; shared with real-4a).
+- SME-105: the order of the AE terms (A to Z, the house default) against the
+  CSR's order by the high dose's count; the order of the concomitant
+  medications by total incidence (SAP 11.6) against the CSR's.
+- SME-106: the percents without decimals and a zero with its percent (SAP
+  templates 13 and 24) against the CSR's one decimal and zero alone.
+- SME-107: the p-values with 3 decimals, rounded once, against E25's display.
+- SME-108: the truncation of the labels at 40 and 38 characters, copied from
+  the CSR with no source and no house default.
+- SME-109: the population of 14-7.04: the safety set, where template 24 names
+  all subjects (the same 254 subjects in the pilot).
 
 ## Process notes
 
