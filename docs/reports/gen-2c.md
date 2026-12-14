@@ -2896,14 +2896,67 @@ repo-1 (CHANGELOG.md, docs/lessons.md, ADR-041), issue-32
 on that list; exam-1 imports none of the three exam modules
 (`exam/gate1.py`: versions, gen, harness.provenance, score).
 
+### The ADR (06f7cdb) and the merge of main `57442fe` (catalog-4c)
+
+Base approved the amendment of ADR-048 for D9 on 2026-12-14, for the
+owner, with four edits; it is `06f7cdb`, docs only. Main then moved to
+`57442fe`, the merge of track/catalog4 (catalog-4c, ADR-030): the stated
+design of a kit (`specfirst.kitdesign`, the record `design` of
+kits/cdiscpilot01/kit.yaml), the scoring of asks (`score.reading`,
+`score.report`), population flags by meaning (the text of a reading task,
+`harness.task`), the pilot's arms from its stated design
+(`gen.separate`, `edit.rebuild`), its gate in `gates.py`, PLAN.md
+sections 8 and 9.1, standard/BACKLOG.yaml. One conflict,
+docs/lessons.md: main's row 225 comes first, so gen-2c's 225 to 229 are
+now 226 to 230. On the merge (lessons, ASCII, ruff, and the unit test
+files of gen-2c, the scopes, catalog-4c's kit design and the gates):
+
+```text
+lessons: 230 rows, numbered 1 to 230, and none of the new ones is on origin/main
+ASCII check: 2058 files checked, 0 with non-ASCII bytes
+All checks passed!
+95 passed in 28.02s
+```
+
+By the queue rule a gate runs again when it reads a file the merge
+changed. The import closure of each gate that was to keep its result on
+`9c34807`, on a tree of `57442fe` (the reviewer's script of pass 4,
+`closure.py`, module-level imports; then where a function imports one of
+them, cut):
+
+```text
+gen-1a: 31 modules; changed among them: []
+gen-1b: 31 modules; changed among them: []
+gen-2a: 55 modules; changed among them: ['specfirst.kit', 'specfirst.kitdesign']
+gen-2b: 55 modules; changed among them: ['specfirst.kit', 'specfirst.kitdesign']
+gen-3a: 56 modules; changed among them: ['specfirst.kit', 'specfirst.kitdesign']
+issue-29: 44 modules; changed among them: ['specfirst.kit', 'specfirst.kitdesign']
+exam-1: 59 modules; changed among them: ['specfirst.kit', 'specfirst.kitdesign']
+read-1a: 72 modules; changed among them: ['specfirst.kit', 'specfirst.kitdesign', 'specfirst.score.reading', 'specfirst.score.report']
+std-2b: 44 modules; changed among them: ['specfirst.edit.rebuild', 'specfirst.kit', 'specfirst.kitdesign']
+std-3: 46 modules; changed among them: ['specfirst.edit.rebuild', 'specfirst.kit', 'specfirst.kitdesign']
+gen-2a: function-level imports of changed modules: ['specfirst.gen.documents.problems -> specfirst.score.reading', 'specfirst.kitdesign.run -> specfirst.kit']
+issue-29: function-level imports of changed modules: ['specfirst.kitdesign.run -> specfirst.kit', 'specfirst.machine.build.kit_cells -> specfirst.edit.rebuild', 'specfirst.machine.build.review_stamp -> specfirst.edit.rebuild']
+exam-1: function-level imports of changed modules: ['specfirst.exam.gate1.seen_column -> specfirst.score.report', 'specfirst.gen.documents.problems -> specfirst.score.reading', 'specfirst.kitdesign.run -> specfirst.kit']
+```
+
+`specfirst.kit` is imported at module level by `machine.build` and
+`machine.graph`, so every gate that builds a kit loads it; the changes
+that act are where a check calls them: the reading task's text in the
+read and exam gates, `score.reading` in the documents check of a kit
+(gen-2a, gen-2b, gen-3a, gen-2c, exam-1), the pilot's arms in std-2b,
+std-3, read-1a and issue-29. gen-1a and gen-1b reach none of the eight
+modules: they keep their result on `9c34807`.
+
 ### What runs on the final commit
 
-The ten reruns of read-3a's merge (above) run on the final commit, not
-on `dc43a5d`, and so does gen-2c, for the plant: eleven clean-clone
-gates. The other ten keep their result on `9c34807`: none reads a file
-main `27580f6` or `730c041` changed, the plant's branch is entered by
-gen-2c's check "kits" only, and the probe check of the writer runs only
-on m1 kits, which no other gate writes.
+Nineteen gates run on clean clones of the final commit: the eleven of
+before (gen-2c, gen-3b, read-2a, read-2b, read-2c, read-3a, read-1e,
+exam-2, repo-1, issue-32, std-2c1) and the eight the merge of `57442fe`
+adds (gen-2a, gen-2b, gen-3a, issue-29, exam-1, read-1a, std-2b, std-3).
+gen-1a and gen-1b keep their result on `9c34807`: neither reads a file
+main `27580f6`, `730c041` or `57442fe` changed, and the probe check of
+the writer runs only on m1 kits, which neither writes.
 
 ## What the change reaches (base's impact list)
 

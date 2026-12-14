@@ -737,9 +737,10 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   the merge. make test 5 on a9290a7: 1 failed, 2961 passed; the failure
   was `test_the_gate_checks_see_their_planted_defects`, which still counted
   three plants of the probe check after 44f40f8 added a fourth (no unit);
-  the test now counts four and names the new one (lesson 225: 224 before
-  the merge of main 730c041, 221 before that of 27580f6, 204 before that
-  of 65f7022, 196 before that of 2327578). The unit
+  the test now counts four and names the new one (lesson 226: 225 before
+  the merge of main 57442fe, 224 before that of 730c041, 221 before that
+  of 27580f6, 204 before that of 65f7022, 196 before that of 2327578).
+  The unit
   suite on a clean clone of c0eca9d (`scripts/clean_clone_gate.sh ops-1`,
   base's choice instead of make test in place): 2962 passed, gate ops-1
   passed; pushed 2026-12-11. main cf80a27 (ops-1 K2) merged as efb93c6.
@@ -968,9 +969,9 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
 - The 21 gates on `0715a89` (2026-12-13, 05:04 to 20:25 UTC) all failed:
   each in `test_gen_scopes.py::test_a_slice_study_keeps_its_sdtm_design_and_truth`
   (the study names `GENERATOR`, which gen-3b's bump changed; the test now
-  writes it under read-2b.1 and keeps its hashes, 9b591f8, lesson 227),
+  writes it under read-2b.1 and keeps its hashes, 9b591f8, lesson 228),
   gen-2c also in its check "kits" (the plant of an unused ADaM column did
-  not copy gold/spec, 6dba8fd, lesson 228). Main `65f7022` merged
+  not copy gold/spec, 6dba8fd, lesson 229). Main `65f7022` merged
   (`9c34807`: refcheck and exam; no gen file; lessons renumbered to 221
   to 224). The 21 gates run again on clean clones of `9c34807` (scratch
   `g5/chain.sh`); main's new gates issue-43 and issue-39 are left out
@@ -991,7 +992,7 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   raises KeyError for a listed probe without one) and had never run (the
   plant before it failed on `0715a89`). Now `kits.plant_without`: each
   recipe of the family's module, `LATE` too, keeps its name and plants
-  nothing (lesson 229, unit test in test_gen_gate2c.py). Only gen-2c's
+  nothing (lesson 230, unit test in test_gen_gate2c.py). Only gen-2c's
   plant enters it. Fixed, P4 refused the twins without the probes of the
   demographics and of the vital signs, but kit 1 without those of the
   organ class and term table was written: its other data separate every
@@ -1001,12 +1002,16 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   gen-2c writes an m1 kit (no kit's bytes change; GENERATOR_M1 stays).
   Review pass 4 (9fe8a60): the refusal named every table of a shared
   entry (D8); it now names the decisions, `<entry>@<unit>`, and the test
-  holds each plant to its own family. D9: the writer's new rule needs a
-  sentence in ADR-048, base's to approve.
-  Main `730c041` (exam-testonly) merged as `00d7809` (lessons now 225 to
-  229); it adds no rerun. The ten reruns of read-3a and gen-2c run on
-  the final commit instead of `dc43a5d`; the other ten keep their result
-  on `9c34807` (docs/reports/gen-2c.md).
+  holds each plant to its own family (80ca5e9). D9: the writer's new rule
+  is ADR-048's amendment of gen-2c of 2026-12-14, approved by base with
+  four edits (06f7cdb, docs only). Main `730c041` (exam-testonly) merged
+  as `00d7809`; it added no rerun. Main `57442fe` (catalog-4c: the stated
+  design of a kit, the scoring of asks, population flags by meaning)
+  merged next; only lessons.md conflicted (main's 225 first; gen-2c's
+  rows now 226 to 230). It changes modules that 19 of the 21 gates reach
+  (harness.task, score.reading and score.report, specfirst.kit and the new
+  kitdesign, gen.separate, edit.rebuild); gen-1a and gen-1b reach none and
+  keep their result on `9c34807` (docs/reports/gen-2c.md).
 
 ### What M1 is
 

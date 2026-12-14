@@ -176,7 +176,7 @@ def test_the_build_without_a_family_keeps_each_probe_chosen_and_plants_none_of_i
 def test_a_twin_without_the_probes_of_a_family_fails_the_check_of_gen_1b(root, monkeypatch):
     """ADR-048 decision 9: a twin that lacks the probes of a new family is not written. On
     the twin of the planted kit the other data separate every pair of the organ class and
-    term table without its probes (the clean-clone gate gen-2c, lesson 229), so the writer
+    term table without its probes (the clean-clone gate gen-2c, lesson 230), so the writer
     holds the twin to the check of the probes of gen-1b too: the honest twin passes it, and
     the twin of each family's plant fails it, and the decisions it names are of that family
     and of the modules alone (planted, rule R5)."""

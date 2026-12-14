@@ -1929,7 +1929,11 @@ to it (part catalog-4d).
   subject not randomized.
 - Recommended: the three signals, any one of them enough, per
   recommendation, pending SME review (catalog-4).
-- Current state: the entry's definition and the house layer above.
+- Current state: the entry's definition and the house layer above. The
+  pilot stays on version 3 until part catalog-4d; there its 52 screen
+  failures leave RANDFL and ITTFL (306 to 254 subjects flagged), SAFFL
+  (254) and EFFFL (234) stay, and no printed cell of its three compiled
+  outputs moves (catalog-4c report).
 - Numbers: on the pilot 52 by arm code and 52 by DS. Version 3's fixed
   randomized rule (RANDFL) compares SCRNFAIL in capitals only, and the
   pilot has no RANDOMIZED record, so there its 52 screen failures count
