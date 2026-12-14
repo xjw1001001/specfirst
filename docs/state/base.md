@@ -176,6 +176,28 @@ section 11.5.
   ops-1 needs 16 (H1, J1); ADR-034 says 3000 MiB (3.15 GB).
 - CI: the job `checks` checks out with `fetch-depth: 0`.
 
+## spike-csr
+
+The owner's decision of 2026-12-14 on finding 11 of base-0 (typed-in CSR
+values in `evidence/csr_hylaw_spike.py`), branch `track/spike`. Evidence:
+docs/reports/spike-csr.md. Review: docs/reports/spike-csr.review.md.
+
+- E26 parses page 138 of the pinned CSR.pdf from the fetch cache (held to
+  its SHA-256 in sources.yaml; poppler through `csrparse.page_text`) with a
+  fail-closed reading of its own; no CSR value or arm name is typed in.
+  Usage, variants and output unchanged (38, 45 and 51 of 51). csrparse.py
+  is unchanged: `main`'s parser refuses this page (arm label and N on one
+  line), so no kit is re-locked (base's option A).
+- E26 now needs p6 and pdftotext (`tests/evidence_cases.py`). PLAN.md
+  section 3.1 still says "E24, E25: needs pdftotext": changing it needs an
+  ADR.
+- Later: the spike can move to real-4's wide reader once it is on `main`
+  (it read this page with `{stub: 0}`: 36 cells and both p-values right,
+  the column labels shifted by one).
+- Done on `c7c1ebe`: the clean-clone gate base-0 passed (unit tests 4266
+  passed, evidence 8 passed; docs/reports/spike-csr.base-0.clean-clone.gate.log);
+  the review signed on its third pass. Merge into `main` after base's go.
+
 ## Open
 
 - ADR-000's four schema points of item 7: the owner took ADR-004's
@@ -187,8 +209,6 @@ section 11.5.
   Items 2 to 4 of its last section are open questions for the owner.
 - No container definition in env/ yet (section 12; needed in M2).
 - The Ubuntu distribution has no Linux user; the environment is root's.
-- `evidence/csr_hylaw_spike.py` holds typed-in CSR values: decide before
-  the repository becomes public (report, finding 11).
 - After site-2 (2026-12-09): P4-3 of its review, the round reader of the
   progress page (`roundfiles._shown`) hides only the parts of a path that
   have the form of a kit ID, while read-1d's `shown_path` hides every part
