@@ -62,6 +62,8 @@ def python_result(method: str, case: dict) -> dict:
     given, options = case["input"], case.get("options") or {}
     if method == "count.subjects":
         return {"n": methods.count_subjects(given["values"])}
+    if method == "count.records":
+        return {"n": methods.count_records(given["values"])}
     if method == "percent.subjects":
         return {"pct": methods.percent(given["numerator"], given["denominator"])}
     if method == "summary.continuous":

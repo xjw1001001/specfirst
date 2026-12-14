@@ -563,7 +563,11 @@ def _nothing_to_find(record: dict, data: Data, design: dict) -> list[str]:
 
 
 FINDERS: dict[str, Finder] = {
+    # Structural probes plant nothing: what they separate shows in the shape of an output
+    # for any data, and P4 of gen-2c holds each pair to that (verify.mutate_outputs).
     "output_shape": _nothing_to_find,
+    "end_of_treatment_visit_shown": _nothing_to_find,
+    "pvalue_column_shown": _nothing_to_find,
     "arms_listed_out_of_dose_order": _out_of_dose_order,
     "arm_label_differs_from_decode": _arm_label,
     "actual_arm_differs_from_planned": _actual_differs,
@@ -596,9 +600,16 @@ FINDERS: dict[str, Finder] = {
 }
 
 
+def finders() -> dict[str, Finder]:
+    """Every check: those of the slice and those of the families of M1 beyond it."""
+    from specfirst.gen import plant_demog, plant_socpt, plant_vitals
+
+    return {**FINDERS, **plant_demog.FINDERS, **plant_vitals.FINDERS, **plant_socpt.FINDERS}
+
+
 def find(record: dict, tables: Tables, design: dict) -> list[str]:
     """Why a logged probe is not in the data. An empty list means it is there."""
-    finder = FINDERS.get(record["probe"])
+    finder = finders().get(part_name(record))
     if finder is None:
         return [f"no check for the probe '{record['probe']}'"]
     try:
@@ -610,7 +621,9 @@ def find(record: dict, tables: Tables, design: dict) -> list[str]:
 def planted_for(log: list[dict]) -> str:
     """What the twin's probes were made for (gen-2b): the table's analysis set, grouping,
     decimals and window, the calibrated column, and the recipes that follow them."""
-    twin = {record["probe"]: record for record in log if record["data"] == "twin"}
+    # By the name of the line: a study of the scope m1 logs the part of a probe for a
+    # table family of M1 as a line of its own.
+    twin = {part_name(record): record for record in log if record["data"] == "twin"}
     counts = twin["statistic_at_rounding_half"]["detail"]
     values = counts["decisions"]
     window = values["ae.teae.end"]
@@ -640,6 +653,38 @@ def planted_for(log: list[dict]) -> str:
     return "; ".join(parts)
 
 
+def part_name(record: dict) -> str:
+    """The name of a line of probes.jsonl: the probe, or "<probe>@<family>" for the part
+    of a probe planted for a table family of M1 (`probes.all_recipes`)."""
+    family = (record.get("detail") or {}).get("family")
+    return f"{record['probe']}@{family}" if family else record["probe"]
+
+
+def keys(catalog: catalogs.Catalog, design: dict,
+         units: tuple[str, ...] = probes.SLICE_UNITS) -> list[tuple[catalogs.Entry, str | None]]:
+    """The decisions the probes of a study serve, each with its table family: an entry that
+    several families of the units read once per family (a decision is keyed by its entry
+    and its unit, ADR-048, decision 2), every other entry once, with None."""
+    from specfirst.gen import scopes
+
+    found: list[tuple[catalogs.Entry, str | None]] = []
+    for entry in probes.slice_entries(catalog, design, units):
+        families = [unit for unit in entry.units if unit in units and scopes.is_family(unit)]
+        found += [(entry, family) for family in families] if len(families) > 1 \
+            else [(entry, None)]
+    return found
+
+
+def serves(record: dict, family: str | None) -> bool:
+    """Whether a line of the log serves the table of `family` (None: the decision is read
+    by one table): a line of a probe planted once per table (`probes.PER_TABLE`) serves
+    the table of its part, or the probe's own; every other line serves every table."""
+    if family is None or record["probe"] not in probes.PER_TABLE:
+        return True
+    own = (record.get("detail") or {}).get("family") or probes.PER_TABLE[record["probe"]]
+    return own == family
+
+
 def coverage(catalog: catalogs.Catalog, design: dict, records: list[dict], tables: Tables,
              which: str = "twin",
              units: tuple[str, ...] = probes.SLICE_UNITS) -> tuple[int, int, list[str]]:
@@ -650,39 +695,48 @@ def coverage(catalog: catalogs.Catalog, design: dict, records: list[dict], table
     the pair, as the catalog says, and must be found in the data. The twin
     must carry every probe that these decisions list. The log is what is
     being checked: which pairs a probe separates is read from the catalog,
-    and a line of the log that claims other pairs is a problem.
+    and a line of the log that claims other pairs is a problem. A decision
+    that several table families read is checked per family (`keys`), and a
+    line counts for a family only when it serves that family's table
+    (`serves`): the parts of decision 4 of ADR-048 each serve their own.
     """
     own = [r for r in records if r["data"] == which]
-    logged = [record["probe"] for record in own]
+    # A line of the part of a probe for a family (detail "family") is its own line: the
+    # probe is "<probe>@<family>" here, and separates the pairs of the probe.
+    logged = [part_name(record) for record in own]
     problems = [f"probe {probe}: logged {logged.count(probe)} times"
                 for probe in sorted(set(logged)) if logged.count(probe) > 1]
     found: dict[str, list[str]] = {}
     claims: dict[str, dict[str, list[list]]] = {}
-    for record in own:
+    lines: dict[str, dict] = {}
+    for record, name in zip(own, logged, strict=True):
         probe = record["probe"]
         if probe not in catalog.probes:
             problems.append(f"probe {probe}: not a probe of the catalog")
             continue
-        found[probe] = find(record, tables, design)
-        claims[probe] = probes.claimed_pairs(catalog, design, probe)
-        if record.get("separates") != claims[probe]:
-            problems.append(f"probe {probe}: the log claims other pairs than the catalog gives")
+        lines[name] = record
+        found[name] = find(record, tables, design)
+        claims[name] = probes.claimed_pairs(catalog, design, probe)
+        if record.get("separates") != claims[name]:
+            problems.append(f"probe {name}: the log claims other pairs than the catalog gives")
     problems += [f"probe {probe}: {problem}" for probe, issues in sorted(found.items())
                  for problem in issues]
     if which == "twin":
         problems += [f"probe {probe}: the twin does not carry it"
-                     for probe in probes.needed(catalog, design, units) if probe not in found]
+                     for probe in probes.needed(catalog, design, units) if probe not in found
+                     and probe not in probes.NOT_PLANTABLE]
     pairs = 0
-    for entry in probes.slice_entries(catalog, design, units):
+    for entry, family in keys(catalog, design, units):
+        where = entry.id if family is None else f"{entry.id} ({family})"
         for first, second in probes.pairs_of(entry, design):
             pairs += 1
-            claiming = [probe for probe in found
-                        if [first, second] in claims[probe].get(entry.id, [])]
+            claiming = [probe for probe in found if serves(lines[probe], family)
+                        and [first, second] in claims[probe].get(entry.id, [])]
             if not claiming:
-                problems.append(f"{entry.id}: no probe in the {which} separates {first} "
+                problems.append(f"{where}: no probe in the {which} separates {first} "
                                 f"from {second}")
             elif not any(not found[probe] for probe in claiming):
-                problems.append(f"{entry.id}: {first} and {second}: every probe that should "
+                problems.append(f"{where}: {first} and {second}: every probe that should "
                                 f"separate them is missing from the data "
                                 f"({', '.join(claiming)})")
     return pairs, len(found), problems

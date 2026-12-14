@@ -50,6 +50,10 @@ Out = Callable[[str], None]
 # The seeds of the gate. They are development seeds and may be read by anyone;
 # seeds of dev, test and sealed kits are never written into the repository.
 SEEDS = tuple(f"gen-1a-{number}" for number in range(1, 11))
+# The seeds of the gate gen-1b (ADR-048, decision 9): studies of the scope m1, seed n
+# given the vector of scenario n of m1 (`decisions.m1_scenario`) on a design that can
+# carry it.
+M1_SEEDS = tuple(f"gen-1b-{number}" for number in range(1, 11))
 FINDINGS_FILE = Path(__file__).with_name("core_findings.yaml")
 STANDARD = "SDTMIG V3.4"
 DEFINE_VERSION = "2.1.0"
@@ -108,14 +112,48 @@ OWN_DATA: dict[int, dict] = {
 }
 
 
+def design_of(seed: str, label: str) -> dict:
+    """The design of the study of a seed of a gate: a slice study's from pgfix, an m1
+    study's as a kit of that scenario draws it (`kits.sample_design`)."""
+    if seed not in M1_SEEDS:
+        return pgfix.sample(seed, label)
+    from specfirst.gen import decisions, kits, scopes
+
+    scenario = decisions.m1_scenario(M1_SEEDS.index(seed))
+    return kits.sample_design(seed, label, "train", scenario, scopes.M1)[0]
+
+
+def decided(root: Path, catalog: catalogs.Catalog, design: dict, seed: str) -> dict:
+    """The keyword of `study.generate` that holds the decisions of the study of a seed:
+    `values` for the slice, `vector` (by entry and unit) for a study of the scope m1."""
+    if seed not in M1_SEEDS:
+        return {"values": values_for(root, catalog, design, seed)}
+    from specfirst.compile import house as houses
+    from specfirst.gen import decisions, kits
+
+    scenario = decisions.m1_scenario(M1_SEEDS.index(seed))
+    house = houses.load(houses.default_dir(root))
+    return {"vector": kits.draw_vector(catalog, house, design, seed, "train",
+                                       scenario["values"])}
+
+
+def units_of(catalog: catalogs.Catalog, seeds: tuple[str, ...]) -> tuple[str, ...]:
+    """The units whose decisions the probes of the studies of these seeds serve."""
+    if seeds and seeds[0] in M1_SEEDS:
+        from specfirst.gen import scopes
+
+        return scopes.units_of(catalog, scopes.M1)
+    return probes.SLICE_UNITS
+
+
 def generate_all(root: Path, folder: Path, seeds: tuple[str, ...] = SEEDS) -> dict[str, dict]:
     """One study per seed in `folder/<seed>`; returns the manifests."""
     catalog = catalogs.load(catalogs.default_dir(root))
     manifests = {}
     for seed in seeds:
-        design = pgfix.sample(seed, study.catalog_label(catalog))
+        design = design_of(seed, study.catalog_label(catalog))
         manifests[seed] = study.generate(root, design, seed, folder / seed,
-                                         values=values_for(root, catalog, design, seed))
+                                         **decided(root, catalog, design, seed))
     return manifests
 
 
@@ -196,13 +234,13 @@ def determinism_check(root: Path, out: Out, folder: Path,
 
     # Planted defect: a build that stamps its files with another time than the
     # study date, as a writer that reads the clock would.
-    design = pgfix.sample(seeds[0], label)
-    values = values_for(root, catalog, design, seeds[0])
-    study.generate(root, design, seeds[0], planted_in / "honest", values=values)
+    design = design_of(seeds[0], label)
+    given = decided(root, catalog, design, seeds[0])
+    study.generate(root, design, seeds[0], planted_in / "honest", **given)
     stamp = study.data_stamp
     study.data_stamp = lambda people: "2001-01-01T00:00:01"
     try:
-        study.generate(root, design, seeds[0], planted_in / "clocked", values=values)
+        study.generate(root, design, seeds[0], planted_in / "clocked", **given)
     finally:
         study.data_stamp = stamp
     honest = build_hashes(planted_in / "honest")
@@ -264,7 +302,7 @@ def determinism_check(root: Path, out: Out, folder: Path,
 
 def design_text(root: Path, seed: str) -> str:
     catalog = catalogs.load(catalogs.default_dir(root))
-    return designs.dump(pgfix.sample(seed, study.catalog_label(catalog)))
+    return designs.dump(design_of(seed, study.catalog_label(catalog)))
 
 
 # -- CDISC CORE ----------------------------------------------------------------
@@ -558,7 +596,7 @@ def _core_check(root: Path, out: Out, folder: Path, seeds: tuple[str, ...],
     studies = folder / "first"
     if not studies.is_dir():
         generate_all(root, studies, seeds)
-    first_design = pgfix.sample(seeds[0], label)
+    first_design = design_of(seeds[0], label)
     seen = planted_core_defects(root, out, studies / seeds[0], folder, explained, first_design,
                                 label)
     kept = _keep(folder / "planted-core" / "core" / "twin.json", keep, "planted-twin.json")
@@ -729,7 +767,7 @@ def terms_check(root: Path, out: Out, folder: Path, seeds: tuple[str, ...] = SEE
     label = study.catalog_label(catalog)
 
     def lists_of(seed: str, tables: dict[str, list[dict]]) -> dict[str, dict]:
-        return sdtm.study_codelists(pgfix.sample(seed, label), tables)
+        return sdtm.study_codelists(design_of(seed, label), tables)
 
     # Planted defects: a value outside its codelist, and a term with a wrong code.
     first = study.read_tables(studies / seeds[0], "twin")
@@ -782,29 +820,48 @@ def terms_check(root: Path, out: Out, folder: Path, seeds: tuple[str, ...] = SEE
 # -- probes --------------------------------------------------------------------
 
 
+def nothing_to_check(entries: int, pairs: int) -> list[str]:
+    """A study whose check of the probes has no decision or no pair of alternatives to
+    check fails: a coverage of nothing passes with zero of everything (base, 2026-12-11)."""
+    if entries and pairs:
+        return []
+    return [f"nothing to check: {entries} decisions apply, {pairs} pairs of alternatives"]
+
+
 def planted_probe_defects(out: Out, catalog: catalogs.Catalog, design: dict, log: list[dict],
-                          tables: dict[str, list[dict]]) -> bool:
-    """The coverage check must see a probe that is not in the data, and a missing log line."""
+                          tables: dict[str, list[dict]],
+                          units: tuple[str, ...] = probes.SLICE_UNITS) -> bool:
+    """The coverage check must see a study with no decision to check, a probe that is not
+    in the data, and a missing log line; for a study of the scope m1 also a probe of the
+    table by organ class and term whose events are taken away, and a log without the parts
+    of the probes planted once per table (`probes.PER_TABLE`)."""
+    pairs, _, _ = present.coverage(catalog, design, log, tables, units=())
+    found = nothing_to_check(len(probes.slice_entries(catalog, design, ())), pairs)
+    if not found:
+        out("the check did not see a study with no decision to check")
+        return False
+    out(f"planted defect: no unit, so no decision of the study to check: {found[0]}")
     target = next(r for r in log if r["data"] == "twin"
                   and r["probe"] == "ae_on_first_dose_date_without_time")
     subject = target["subjects"][0]
     broken = copy.deepcopy(tables)
     broken["AE"] = [row for row in broken["AE"] if row["USUBJID"] != subject]
-    _, _, problems = present.coverage(catalog, design, log, broken)
+    _, _, problems = present.coverage(catalog, design, log, broken, units=units)
     if not any("ae.teae.start" in problem for problem in problems):
         out("the check did not see a probe whose records were removed from the data")
         return False
     out(f"planted defect: the records of a logged probe are removed from the data: "
         f"{len(problems)} problems, for example: {problems[-1][:150]}")
     shorter = [r for r in log if r["probe"] != "two_disposition_events"]
-    _, _, problems = present.coverage(catalog, design, shorter, tables)
+    _, _, problems = present.coverage(catalog, design, shorter, tables, units=units)
     if not any("disp.status.record" in problem for problem in problems):
         out("the check did not see a pair of alternatives without a probe in the log")
         return False
     out(f"planted defect: a probe is left out of the log: {problems[0][:150]}")
     counts = copy.deepcopy(tables)
     record = next(r for r in log if r["data"] == "twin"
-                  and r["probe"] == "statistic_at_rounding_half")
+                  and r["probe"] == "statistic_at_rounding_half"
+                  and not (r.get("detail") or {}).get("family"))
     # A subject of the calibrated column (the decisions of the log, the hand calculation)
     # with a serious treatment-emergent event loses the seriousness of every event.
     column = probes.spared_column(counts, record["detail"]["decisions"], record["detail"]["arm"])
@@ -812,12 +869,59 @@ def planted_probe_defects(out: Out, catalog: catalogs.Catalog, design: dict, log
     for row in counts["AE"]:
         if row["USUBJID"] == victim:
             row["AESER"] = "N"
-    _, _, problems = present.coverage(catalog, design, log, counts)
-    if not any("tfl.rounding.rule" in problem for problem in problems):
+    _, _, problems = present.coverage(catalog, design, log, counts, units=units)
+    # In a study of the scope m1 the probe's part for the table by organ class and term
+    # separates the pairs of tfl.rounding.rule too, so the check names the probe, not the
+    # decision.
+    if not any("tfl.rounding.rule" in problem if units == probes.SLICE_UNITS
+               else problem.startswith("probe statistic_at_rounding_half: ")
+               for problem in problems):
         out("the check did not see counts that are no longer at a rounding half")
         return False
     out(f"planted defect: one serious event less in the calibrated column: {problems[0][:150]}")
+    if units == probes.SLICE_UNITS:
+        return True
+    record = next(r for r in log if r["data"] == "twin"
+                  and r["probe"] == "term_at_display_threshold")
+    term = record["detail"]["at"][1]
+    fewer = copy.deepcopy(tables)
+    fewer["AE"] = [row for row in fewer["AE"] if row["AEDECOD"] != term]
+    _, _, problems = present.coverage(catalog, design, log, fewer, units=units)
+    if not any("tfl.ae.socpt.threshold" in problem for problem in problems):
+        out("the check did not see a term at the display threshold whose events are gone")
+        return False
+    out(f"planted defect: the events of the term at the display threshold are removed: "
+        f"{problems[0][:150]}")
+    # Without its parts for the other tables, a probe planted once per table serves only its
+    # own table: the pairs of tfl.rounding.rule of the demographics table lose their probe.
+    whole = [r for r in log if "@" not in present.part_name(r)]
+    _, _, problems = present.coverage(catalog, design, whole, tables, units=units)
+    lost = [problem for problem in problems
+            if problem.startswith("tfl.rounding.rule (tfl-demographics)")]
+    if not lost:
+        out("the check did not see a log without the parts of a probe for the other tables")
+        return False
+    out(f"planted defect: the parts of the probes for one table are left out of the log: "
+        f"{len(problems)} problems, for example: {lost[0][:150]}")
     return True
+
+
+def probes_line(seed: str, entries: int, pairs: int, checked: int, needed: int,
+                twin: list[dict], visible: list[dict], problems: int) -> str:
+    """The line of one seed. A line of the log for the part of a probe for one table (detail
+    `family`, `present.part_name`) is counted apart from the probes: in a study of the scope
+    m1 the twin logs the needed probes and two such parts, and a count of lines alone read
+    "57 of 55 probes"."""
+    def parts(lines: list[dict]) -> int:
+        return sum(1 for record in lines if "@" in present.part_name(record))
+
+    def besides(count: int) -> str:
+        return f", and {count} parts of a probe for one table" if count else ""
+
+    return (f"seed {seed}: {entries} decisions apply, {pairs} pairs of alternatives; twin: "
+            f"{checked - parts(twin)} of {needed} probes logged and found in the data"
+            f"{besides(parts(twin))}; visible: {len(visible) - parts(visible)} probes logged "
+            f"and found{besides(parts(visible))}; {problems} problems")
 
 
 def probes_check(root: Path, out: Out, folder: Path, seeds: tuple[str, ...] = SEEDS) -> bool:
@@ -827,34 +931,40 @@ def probes_check(root: Path, out: Out, folder: Path, seeds: tuple[str, ...] = SE
     studies = folder / "first"
     if not studies.is_dir():
         generate_all(root, studies, seeds)
-    first = pgfix.sample(seeds[0], label)
+    units = units_of(catalog, seeds)
+    first = design_of(seeds[0], label)
     if not planted_probe_defects(out, catalog, first, study.read_probes(studies / seeds[0]),
-                                 study.read_tables(studies / seeds[0], "twin")):
+                                 study.read_tables(studies / seeds[0], "twin"), units):
         return False
     ok = True
     for seed in seeds:
-        design = pgfix.sample(seed, label)
+        design = design_of(seed, label)
         log = study.read_probes(studies / seed)
         named = {record["catalog"] for record in log}
         pairs, checked, problems = present.coverage(
-            catalog, design, log, study.read_tables(studies / seed, "twin"))
+            catalog, design, log, study.read_tables(studies / seed, "twin"), units=units)
         if named != {label}:
             problems.append(f"the log names the catalog {sorted(named)}, not '{label}'")
         visible = [r for r in log if r["data"] == "visible"]
         _, _, missing = present.coverage(catalog, design, log,
-                                         study.read_tables(studies / seed, "visible"), "visible")
+                                         study.read_tables(studies / seed, "visible"), "visible",
+                                         units=units)
         found = [p for p in missing if p.startswith("probe ")]
         problems += [f"visible data: {problem}" for problem in found]
-        needed = probes.needed(catalog, design)
-        out(f"seed {seed}: {len(probes.slice_entries(catalog, design))} decisions apply, "
-            f"{pairs} pairs of alternatives; twin: {checked} of {len(needed)} probes logged and "
-            f"found in the data; visible: {len(visible)} probes logged and found; "
-            f"{len(problems)} problems")
+        needed = [probe for probe in probes.needed(catalog, design, units)
+                  if probe not in probes.NOT_PLANTABLE]
+        entries = present.keys(catalog, design, units)
+        problems += nothing_to_check(len(entries), pairs)
+        out(probes_line(seed, len(entries), pairs, checked, len(needed),
+                        [r for r in log if r["data"] == "twin"], visible, len(problems)))
         out(f"  planted for: {present.planted_for(log)}")
         for problem in problems[:15]:
             out(f"  {problem}")
         ok = ok and not problems
-    out(f"units of the slice: {', '.join(probes.SLICE_UNITS)}")
+    out(f"units: {', '.join(units)}")
+    if units != probes.SLICE_UNITS:
+        for probe, why in sorted(probes.NOT_PLANTABLE.items()):
+            out(f"not plantable: {probe}: {why}")
     return ok
 
 
@@ -897,6 +1007,29 @@ def controlled_terms(root: Path, out: Out) -> bool:
 def probe_coverage(root: Path, out: Out) -> bool:
     try:
         return probes_check(root, out, SCRATCH.get())
+    finally:
+        SCRATCH.remove()
+
+
+# -- the gate gen-1b: the same checks on the studies of the scope m1 (ADR-048) ---------
+
+
+def determinism_m1(root: Path, out: Out) -> bool:
+    return determinism_check(root, out, SCRATCH.get(), M1_SEEDS)
+
+
+def core_m1(root: Path, out: Out) -> bool:
+    return core_check(root, out, SCRATCH.get(), M1_SEEDS,
+                      keep=build_dir(root) / "gates" / "gen-1b" / "core")
+
+
+def controlled_terms_m1(root: Path, out: Out) -> bool:
+    return terms_check(root, out, SCRATCH.get(), M1_SEEDS)
+
+
+def probe_coverage_m1(root: Path, out: Out) -> bool:
+    try:
+        return probes_check(root, out, SCRATCH.get(), M1_SEEDS)
     finally:
         SCRATCH.remove()
 

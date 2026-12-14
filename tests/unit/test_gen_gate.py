@@ -39,6 +39,17 @@ def test_the_gate_has_the_checks_of_the_plan():
     assert len(gate.SEEDS) == 10 and len(set(gate.SEEDS)) == 10
 
 
+def test_the_gate_of_m1_has_the_same_checks_on_its_own_seeds(catalog):
+    """ADR-048 decision 9: gen-1b is the gate of gen-1 on 10 studies of the scope m1."""
+    from specfirst.gen import scopes
+
+    assert [check.name for check in gates.GATES["gen-1b"]] == [
+        check.name for check in gates.GATES["gen-1a"]]
+    assert len(set(gate.M1_SEEDS)) == 10 and not set(gate.M1_SEEDS) & set(gate.SEEDS)
+    assert gate.units_of(catalog, gate.M1_SEEDS) == scopes.units_of(catalog, scopes.M1)
+    assert gate.units_of(catalog, gate.SEEDS) == gate.probes.SLICE_UNITS
+
+
 # -- the list of explained findings ---------------------------------------------
 
 
@@ -536,7 +547,10 @@ def test_the_gate_checks_see_their_planted_defects(root, catalog, tmp_path):
     assert said[-1] == "identical hashes: 0 problems"
     said.clear()
     assert gate.probes_check(root, said.append, tmp_path, seeds) is True
-    assert sum(line.startswith("planted defect:") for line in said) == 3
+    # Four plants: no unit, so nothing to check (base, 2026-12-11), then the three of before.
+    assert sum(line.startswith("planted defect:") for line in said) == 4
+    assert any(line.startswith("planted defect: no unit, so no decision of the study to check: "
+                               "nothing to check: 0 decisions apply") for line in said)
     assert any("0 problems" in line for line in said)
 
 
@@ -659,3 +673,46 @@ def test_the_country_codes_are_those_of_iso_3166():
     from specfirst.gen import terms
 
     assert sorted(terms.COUNTRIES) == ["CAN", "DEU", "ESP", "GBR", "POL", "USA"]
+
+
+def test_a_study_with_no_decision_or_no_pair_to_check_fails_the_probe_check():
+    """Base, 2026-12-11: a coverage of nothing passes with zero of everything, so the check
+    of the probes fails a study with no decision that applies or no pair of alternatives
+    (`gate.nothing_to_check`; the gate plants it with no unit)."""
+    assert gate.nothing_to_check(12, 40) == []
+    for entries, pairs in ((0, 0), (12, 0), (0, 40)):
+        found = gate.nothing_to_check(entries, pairs)
+        assert found == [f"nothing to check: {entries} decisions apply, {pairs} pairs of "
+                         "alternatives"]
+
+
+def test_the_line_of_a_seed_counts_the_parts_of_a_probe_apart():
+    """The check of the probes on the 10 seeds of gen-1b printed "twin: 57 of 55 probes
+    logged": the twin of a study of the scope m1 logs the 55 needed probes and two parts of
+    a probe for the table by organ class and term (`present.part_name`). The line counts
+    the probes and gives the parts apart; a study of the slice has no part."""
+    def line(probe: str, family: str | None = None) -> dict:
+        return {"probe": probe, "detail": {"family": family} if family else {}}
+
+    twin = [line(f"p{n}") for n in range(55)] + [line("p0", "tfl-ae-soc-pt"),
+                                                 line("p1", "tfl-ae-soc-pt")]
+    visible = [line(f"p{n}") for n in range(27)] + [line("p0", "tfl-ae-soc-pt")]
+    said = gate.probes_line("gen-1b-1", 44, 76, len(twin), 55, twin, visible, 0)
+    assert said == ("seed gen-1b-1: 44 decisions apply, 76 pairs of alternatives; twin: 55 of "
+                    "55 probes logged and found in the data, and 2 parts of a probe for one "
+                    "table; visible: 27 probes logged and found, and 1 parts of a probe for "
+                    "one table; 0 problems")
+    slice_line = gate.probes_line("gen-2a-1", 22, 30, 28, 28, twin[:28], visible[:10], 0)
+    assert "parts" not in slice_line and "twin: 28 of 28 probes" in slice_line
+
+
+def test_the_check_of_a_study_takes_the_units_of_its_scope(catalog):
+    """`specfirst gen check` held a study's probes to the decisions of the slice whatever its
+    scope, so an m1 study (or the folder of an m1 kit) passed on the slice alone. It takes
+    the units of the scope the design names."""
+    from specfirst.gen import probes, scopes
+
+    assert command.check_units(catalog, {"archetype": "PG-FIX"}) == probes.SLICE_UNITS
+    m1 = command.check_units(catalog, {"archetype": "PG-FIX", "scope": "m1"})
+    assert m1 == scopes.units_of(catalog, scopes.M1) and len(m1) > len(probes.SLICE_UNITS)
+    assert "tfl-vitals-by-visit" in m1 and "tfl-vitals-by-visit" not in probes.SLICE_UNITS

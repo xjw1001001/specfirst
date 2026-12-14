@@ -115,14 +115,14 @@ def tables(design, people):
     return sdtm.build(design, people)
 
 
-def test_every_row_has_every_variable_of_its_domain(tables):
+def test_every_row_has_every_variable_of_its_domain(design, tables):
     assert list(tables) == list(sdtm.ORDER)
     for name, rows in tables.items():
-        names = [v.name for v in sdtm.DOMAINS[name].variables]
+        names = [v.name for v in sdtm.domain_of(name, design).variables]
         assert rows, name
         assert all(list(row) == names for row in rows)
         assert all(row["DOMAIN"] == name for row in rows)
-        for variable in sdtm.DOMAINS[name].variables:
+        for variable in sdtm.domain_of(name, design).variables:
             if variable.core == "Req":
                 assert all(row[variable.name] is not None for row in rows), variable.name
 
@@ -278,7 +278,7 @@ def test_parquet_and_dataset_json_hold_the_same_rows(design, tables, people, tmp
     study.write_dataset(tmp_path, design, tables, label, study.data_stamp(people))
     for name, rows in tables.items():
         names, read_back = datasetjson.read_rows(tmp_path / f"{name.lower()}.json")
-        assert names == [v.name for v in sdtm.DOMAINS[name].variables]
+        assert names == [v.name for v in sdtm.domain_of(name, design).variables]
         table = pq.read_table(tmp_path / f"{name.lower()}.parquet")
         assert table.column_names == names
         assert table.to_pylist() == read_back == rows, name
@@ -288,7 +288,7 @@ def test_parquet_and_dataset_json_hold_the_same_rows(design, tables, people, tmp
     assert f"for the catalog {label}" in text and 'def:DefineVersion="2.1.0"' in text
     for name in tables:
         assert f'<ItemGroupDef OID="IG.{name}"' in text
-    assert text.count("<ItemDef ") == sum(len(sdtm.DOMAINS[n].variables) for n in tables)
+    assert text.count("<ItemDef ") == sum(len(sdtm.domain_of(n, design).variables) for n in tables)
     assert 'def:HasNoData="Yes"' in text  # ACTARMUD holds no value
     # Text files carry no clock: the stamp is the last date of the study.
     stamp = study.data_stamp(people)
@@ -299,3 +299,55 @@ def test_parquet_and_dataset_json_hold_the_same_rows(design, tables, people, tmp
 def test_a_domain_list_limits_what_is_written(design, people):
     limited = sdtm.build(design, people, ("DM", "AE"))
     assert list(limited) == ["DM", "AE"]
+
+
+def test_a_study_of_the_scope_m1_writes_time_points_and_the_body_mass_index(catalog, design,
+                                                                             people):
+    m1 = pgfix.sample(SEED, study.catalog_label(catalog), "m1")
+    # The draws of the slice stay: the same subjects, measured alike.
+    assert designs.scope(m1) == "m1" and designs.scope(design) == "ae-summary-first"
+    assert {k: v for k, v in m1.items() if k not in ("scope", "generator", "studyDesign",
+                                                      "collection")} == \
+        {k: v for k, v in design.items() if k not in ("generator", "studyDesign",
+                                                       "collection")}
+    ctx = subjects.Context.of(m1)
+    found = subjects.base_subjects(ctx, Stream(SEED, "base"))
+    subjects.assign_identifiers(m1, found)
+    assert [(s.usubjid, [(v.code, v.value) for v in s.vitals if v.code != "BMI"])
+            for s in found] == [(s.usubjid, [(v.code, v.value) for v in s.vitals])
+                                for s in people]
+    rows = sdtm.build(m1, found, ("VS",))["VS"]
+    first = designs.timepoints(m1)[0]
+    for row in rows:
+        timed = row["VSTESTCD"] in designs.timepoint_tests(m1)
+        assert (row["VSTPT"], row["VSTPTNUM"], row["VSPOS"]) == (
+            (first["name"], first["number"], first["position"]) if timed else (None, None, None))
+    assert "VSTPT" not in sdtm.build(design, people, ("VS",))["VS"][0]
+    assert sdtm.domain_of("VS", m1).keys[-2:] == ("VSTPTNUM", "VSDTC")
+    # The body mass index of the screening visit: its weight over the square of its height.
+    by_visit: dict[tuple[str, float], dict[str, float]] = {}
+    for row in rows:
+        by_visit.setdefault((row["USUBJID"], row["VISITNUM"]), {})[row["VSTESTCD"]] = \
+            row["VSSTRESN"]
+    collected = [values for values in by_visit.values() if "BMI" in values]
+    assert collected and all(
+        values["BMI"] == round(values["WEIGHT"] / (values["HEIGHT"] / 100) ** 2, 1)
+        for values in collected)
+    assert {row["VISITNUM"] for row in rows if row["VSTESTCD"] == "BMI"} == {1.0}
+
+
+def test_the_last_result_before_exposure_compares_times_in_a_study_of_the_scope_m1(catalog):
+    m1 = pgfix.sample(SEED, study.catalog_label(catalog), "m1")
+    ctx = subjects.Context.of(m1)
+    subject = next(s for s in subjects.base_subjects(ctx, Stream(SEED, "base")) if s.dosed)
+    subjects.assign_identifiers(m1, [subject])
+    day1 = [v for v in subject.vitals if v.date == subject.first_dose and v.code == "PULSE"]
+    assert len(day1) == 1
+    later = subjects.Vital(**{**day1[0].__dict__, "value": day1[0].value + 7,
+                              "time": "23:59", "timepoint": 2, "position": "STANDING"})
+    subject.vitals.append(later)
+    rows = [r for r in sdtm.build(m1, [subject], ("VS",))["VS"] if r["VSTESTCD"] == "PULSE"]
+    flagged = [r for r in rows if r["VSLOBXFL"] == "Y"]
+    assert len(flagged) == 1 and flagged[0]["VSDTC"] == day1[0].date.isoformat()
+    timed = next(r for r in rows if r["VSDTC"].endswith("T23:59"))
+    assert timed["VSTPTNUM"] == 2 and timed["VSPOS"] == "STANDING"
