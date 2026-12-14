@@ -17,8 +17,11 @@ on 2026-11-11 and gave the expected output.
 
 Three of the `csr_` scripts read `csr.txt`, the output of
 `pdftotext -layout CSR.pdf csr.txt` (poppler 24.02 was used) on the CSR of
-R Consortium Pilot 6. `csr_hylaw_spike.py` reads the datasets only; the
-values of its one-page table are typed into the script.
+R Consortium Pilot 6. `csr_hylaw_spike.py` reads its one-page table itself:
+page 138 of the pinned CSR.pdf from the fetch cache, held to its SHA-256 in
+third_party/sources.yaml, turned into text by pdftotext and parsed by a
+fail-closed reading of that page. Until 2026-12-14 the values were typed into
+the script; the owner had them replaced (rule 4; docs/reports/spike-csr.md).
 
 These are spikes, not product code. Work package base-0 turns them into
 tests. real-2 replaces `ars_spike.py` with the real engines, and real-4
