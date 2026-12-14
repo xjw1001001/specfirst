@@ -167,9 +167,13 @@ difference and its proof, every cell traced. Worktree
   `57442fe` fails the check "pilot tests" (A5-adapted) of the gates that
   run tests/pilot (read-3a's lines in harness/api.py); gen-rest's fix
   comes in with a later merge of main, and no other fix is made here (the
-  base session); the gate real-4 runs no tests/pilot. Then the layout
-  kinds (piece 3)
-  in the order the parts need them. At a merge of main:
+  base session); the gate real-4 runs no tests/pilot. Piece 3, the
+  layout kinds, in the order the parts need them: K5 (a groups block's
+  `lead` row and `extra_rows`) and the first part of K4 (`csr.compare`
+  joins a section heading and its first row on one CSR line) are built
+  (report, "Piece 3: K5 and the first part of K4"; ADR-003, the
+  amendment of real-4, points 4 and 5); K6 and K8 (14-1.03) are next,
+  then K1, K3, K2, K7 and K9. At a merge of main:
   env/engines.json is written again (`specfirst engines manifest
   --write`), never merged by hand; lessons added here follow main's last;
   a docs-only merge's light set includes tests/unit/test_reviewlist.py.

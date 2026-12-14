@@ -28,7 +28,10 @@ classes of the differences and the review follow in later sections.
   "The merge of main 27580f6 and the full make test"). Main `57442fe`
   (exam-testonly and catalog-4c) is merged as `9629481`, and the full
   `make test` on it passes (3983 passed; section "The merge of main
-  57442fe"). Piece 3 (the layout kinds) is next.
+  57442fe").
+- Piece 3, the layout kinds, has begun: K5 and the first part of K4 are
+  built (section "Piece 3: K5 and the first part of K4"; ADR-003, the
+  amendment of real-4, points 4 and 5).
 - No table is built, compared or classified yet. No difference has a class.
 
 ## What was read, and how
@@ -1344,3 +1347,98 @@ with a cached source. That cause is main's, not this merge's; gen-rest
 fixes it in tests/pilot/test_pilot.py and it comes in with a later merge
 of main. The gate real-4 runs no tests/pilot, and `make test` deselects
 them (they are marked `evidence`); no other fix is made here.
+
+## Piece 3: K5 and the first part of K4 (2026-12-14)
+
+The first layout kinds, in the order of the plan (K5 and K4 first, for
+real-4a and real-4b): what Tables 14-1.02 and 14-2.01 need beyond the groups
+block of real-5b and issue #31. ADR-003, the amendment of real-4, points 4
+and 5.
+
+- **K5.** A groups block may give `lead`, a row above its groups' rows
+  whose parts name an analysis of the block's dataset and analysis set, by
+  the column grouping alone (the total column shows its twin). The lead row
+  is then the block's first row and holds the cells of `extra`. And
+  `extra_rows`, the cells of extra columns in the rows of named groups,
+  each part an analysis that compares the column grouping and is split by
+  no grouping. 14-2.01 prints the count of a categorical characteristic's
+  subjects with its p-value on such a lead row; 14-1.02 prints p-values on
+  chosen rows of a block. Which test a row carries is real-4a's to read;
+  the layout places the result and checks its groupings.
+- **K4, first part.** 14-2.01 prints a characteristic's name left of its
+  first row's label on that row's line, and the wide reader (`stub: 0`)
+  reads the text left of the first column as one label. The grid keeps the
+  name as the rows' section; `csr.compare` holds a heading and the first
+  row of its section against one such line, counts it (`joined`) and says
+  so. Refcheck's parse reads a line of two labels as a heading line and a
+  row (real-5b), so no comparison of the efficacy outputs changes.
+- **Not changed.** Grid schema version 0, PLAN.md and every file of
+  standard/schemas/; every layout that exists (all keys are optional);
+  csrparse.py (no re-pin, the five records stand); the registry.
+
+Code: src/specfirst/machine/layout.py (`lead`, `extra_rows`, their reading
+and checks; the lead row's analyses counted by `in_group_columns` for the
+total column's twin and by `block_analyses` for "one block per analysis"),
+grid.py (the lead row and the named cells of a groups block), csr.py
+(`_paired`, `Comparison.joined`). Tests: tests/unit/test_layout_kinds.py,
+33 tests.
+
+**Tests first.** The test file against the modules as they were before
+piece 3 (the four that pass hold what the code did before: the extra
+cells in a block's first row, a heading on a line of its own, and planted
+lines the comparison saw before):
+
+```
+$ pytest -q tests/unit/test_layout_kinds.py      (the modules unchanged)
+29 failed, 4 passed in 6.49s
+```
+
+**Planted defects in the code.** Each rule broken in a copy of the drafted
+module, one at a time, in a scratch copy of the checkout; the file of tests
+run against each:
+
+| Plant (K5) | What is broken | Tests that fail |
+| --- | --- | --- |
+| lead-last | the lead row is not planned | 3 |
+| lead-keeps-first | with a lead row, `extra` stays in the first group's row | 2 |
+| named-ignored | a named row's cell is dropped | 2 |
+| lead-total | the total column shows the lead's analysis, not its twin | 2 |
+| lead-groupings | the lead's analysis may have any groupings | 1 |
+| lead-records | the lead's analysis may be of another dataset or analysis set | 1 |
+| named-group | a group the grouping does not list is taken | 1 |
+| named-twice | a named cell may stand where `extra` puts one | 1 |
+| named-split | a named cell's analysis may be split by a grouping | 1 |
+| named-driven | `extra_rows` on a data-driven grouping is taken | 1 |
+| named-column | a named cell may stand in a column that is no extra column | 1 |
+| twin | the lead's analysis is not held to a twin of the total column | 1 |
+| repeated | the lead's analysis may stand in a second block | 1 |
+| lead-form | a lead row with more keys is read | 1 |
+| rows-form | a group with no cell is read | 1 |
+
+| Plant (K4) | What is broken | Tests that fail |
+| --- | --- | --- |
+| never-join | a heading never shares a line | 5 |
+| any-label | a heading joins whatever the line's label | 2 |
+| no-cells | a heading joins a line without cells | 1 |
+| length | the count of lines does not subtract the joined ones | 1 |
+| label-check | a joined row's label is held to the line's whole label | 2 |
+| count | `joined` is not counted | 4 |
+| said | the comparison's lines do not say it | 1 |
+| second-row | a joined line consumes the heading only | 3 |
+
+Restored: 33 passed. The 19 test files of the layout, the grid, the
+comparison and their callers (the scratch copy with the drafted modules):
+786 passed in 190.81s.
+
+**In the checkout:**
+
+```
+$ pytest -q tests/unit/test_layout_kinds.py
+33 passed in 4.15s
+$ pytest -q tests/unit/test_layout_kinds.py tests/unit/test_grid.py tests/unit/test_layout_real4.py tests/unit/test_layout_std2c.py tests/unit/test_layout_terms.py tests/unit/test_efficacy.py tests/unit/test_efficacy_5b.py tests/unit/test_pending_v0.py tests/unit/test_count_records.py tests/unit/test_ars.py tests/unit/test_rebuild.py tests/unit/test_gen_gold.py tests/unit/test_byresult.py tests/unit/test_csr_texts.py tests/unit/test_csr_as_printed.py tests/unit/test_csr_method.py tests/unit/test_csrparse.py tests/unit/test_accepted.py tests/unit/test_shells.py
+786 passed in 208.16s (0:03:28)
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 2037 files checked, 0 with non-ASCII bytes
+```

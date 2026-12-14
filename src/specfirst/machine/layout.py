@@ -94,9 +94,20 @@ the pattern each result is shown by. It holds rules, no numbers (rule R6).
           n: {operation: <operation ID>, pattern: "XX"}
         extra:                optional (issue #31): the cells of extra columns in the
           <name>: {cell: "{p}", parts: {p: {analysis: <ID>, operation: <ID>}}}
-                              first row of the block; the analysis compares the
-                              column grouping and the row grouping (a test of the
-                              table of the two)
+                              first row of the block (its lead row when it has one);
+                              the analysis compares the column grouping and the row
+                              grouping (a test of the table of the two)
+        lead:                 optional (real-4, K5): a row above the rows of the groups,
+          label: n            such as the count of the subjects the block counts; each
+          cell: "{n}"         part names its analysis, of the dataset and analysis set
+          parts:              of the block's analysis, whose only grouping is the column
+            n: {analysis: <ID>, operation: <ID>, pattern: "XX"}   grouping, by group
+        extra_rows:           optional (real-4, K5): the cells of extra columns in the
+          <group>:            row of a named group of a row grouping that lists its
+            <name>: {cell: "{p}", parts: {p: {analysis: <ID>, operation: <ID>}}}
+                              groups; each part's analysis compares the column grouping
+                              and is split by no grouping (a test of the table its
+                              analysis defines, such as one group against the rest)
 
       - kind: terms           one row per value of a data-driven row grouping (issue #31)
         analysis: <analysis ID>   split by the column grouping and the row grouping
@@ -253,6 +264,11 @@ real-4's amendment (ADR-044, decision 7) adds the keys of display.pvalue on
 a part (`above`, `flag`, `trailing_zeros`, `rounding_steps`) and
 `truncate` on a level of a terms block. A layout without them is built as
 before.
+
+real-4's layout kinds (ADR-003, the amendment of real-4) add, to a groups
+block, the lead row above its groups' rows (`lead`), which then holds the
+first row's extra cells, and the extra cells of named rows (`extra_rows`)
+(K5). A layout without them is built as before.
 """
 
 from __future__ import annotations
@@ -280,7 +296,7 @@ _BLOCK_KEYS = {"header": {"kind", "label", "cell", "parts"},
                "analyses": {"kind", "section", "indent", "cell", "parts", "analyses", "zero"},
                "statistics": {"kind", "analysis", "section", "indent", "columns", "rows"},
                "groups": {"kind", "analysis", "grouping", "section", "indent", "labels", "cell",
-                          "parts", "extra", "zero"},
+                          "parts", "extra", "zero", "lead", "extra_rows"},
                "terms": {"kind", "analysis", "grouping", "sort", "by", "column", "threshold",
                          "section", "indent", "cell", "parts", "extra", "nested", "zero",
                          "truncate"},
@@ -324,6 +340,16 @@ class ExtraCell:
     """The cell of an extra column in a row: its column, template and parts."""
 
     column: str
+    cell: str
+    parts: tuple[Part, ...]
+
+
+@dataclass(frozen=True)
+class Lead:
+    """The row above the rows of a groups block (real-4, K5): its label, cell template and
+    parts, each part naming its analysis."""
+
+    label: str
     cell: str
     parts: tuple[Part, ...]
 
@@ -416,6 +442,9 @@ class Block:
     sort_column: str | None = None  # terms: the label of the column of descending_in_column
     threshold: Threshold | None = None  # terms
     truncate: int | None = None  # terms: display.truncate, the characters of a label (real-4)
+    lead: Lead | None = None  # groups: the row above the groups' rows (real-4, K5)
+    # groups: the cells of extra columns in the rows of named groups (real-4, K5)
+    extra_rows: tuple[tuple[str, tuple[ExtraCell, ...]], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -626,6 +655,35 @@ def _zero(data: dict, parts: tuple[Part, ...], where: str, problems: list[str]) 
     return Zero(given["part"], given["cell"])
 
 
+def _lead(given: object, where: str, problems: list[str]) -> Lead | None:
+    """The row above the rows of a groups block (real-4, K5): a label, a cell template and
+    its parts, each part naming its analysis."""
+    if given is None:
+        return None
+    here = f"{where}, lead"
+    if not isinstance(given, dict) or set(given) != {"label", "cell", "parts"} or not isinstance(
+            given["label"], str):
+        problems.append(f"{here}: gives a 'label', a 'cell' template and its 'parts'")
+        return None
+    parts = _parts(given["cell"], given["parts"], "header", here, problems)
+    return None if parts is None else Lead(given["label"], given["cell"], parts)
+
+
+def _extra_rows(given: object, where: str,
+                problems: list[str]) -> tuple[tuple[str, tuple[ExtraCell, ...]], ...]:
+    """The cells of extra columns in the rows of named groups (real-4, K5)."""
+    if given is None:
+        return ()
+    if not isinstance(given, dict) or not given or not all(
+            isinstance(group, str) and isinstance(cells, dict) and cells
+            for group, cells in given.items()):
+        problems.append(f"{where}: 'extra_rows' maps a group to the cells of extra columns in "
+                        "its row, at least one")
+        return ()
+    return tuple(sorted((group, _extra_cells(cells, f"{where}, extra_rows '{group}'", problems))
+                        for group, cells in given.items()))
+
+
 def _groups(data: dict, where: str, problems: list[str]) -> Block | None:
     """A groups block: one row per group of a row grouping (amendment of real-5b)."""
     analysis, grouping, section = data.get("analysis"), data.get("grouping"), data.get("section")
@@ -651,7 +709,9 @@ def _groups(data: dict, where: str, problems: list[str]) -> Block | None:
                  indent=_indent(data.get("indent", 0), where, problems), analysis=analysis,
                  grouping=grouping, labels=tuple(sorted(labels.items())),
                  extra=_extra_cells(data.get("extra"), where, problems),
-                 zero=_zero(data, parts, where, problems))
+                 zero=_zero(data, parts, where, problems),
+                 lead=_lead(data.get("lead"), where, problems),
+                 extra_rows=_extra_rows(data.get("extra_rows"), where, problems))
 
 
 def _terms(data: dict, where: str, problems: list[str]) -> Block | None:
@@ -1079,6 +1139,8 @@ def in_group_columns(block: Block, event: ars.Event) -> set[str]:
     found |= {item.analysis for item in block.shown}
     if block.nested is not None:
         found |= {block.nested.analysis} | {name for _, name in block.nested.parts}
+    if block.lead is not None:  # real-4, K5
+        found |= {part.analysis for part in block.lead.parts if part.analysis}
     return found
 
 
@@ -1186,8 +1248,11 @@ def block_analyses(block: Block) -> set[str]:
         found |= {part.analysis for part in block.parts if part.analysis}
         found |= {name for _, name in (block.nested.parts if block.nested else ())}
     cells = [*block.extra, *(block.nested.extra if block.nested else ()),
-             *(cell for row in block.statistics for cell in row.extra)]
+             *(cell for row in block.statistics for cell in row.extra),
+             *(cell for _, row in block.extra_rows for cell in row)]
     found |= {part.analysis for cell in cells for part in cell.parts if part.analysis}
+    if block.lead is not None:  # real-4, K5
+        found |= {part.analysis for part in block.lead.parts if part.analysis}
     return found
 
 
@@ -1292,6 +1357,73 @@ def _groups_problems(layout: Layout, event: ars.Event, block: Block, where: str)
         found += _part_problems(event, analysis, part, f"{at}, part '{part.name}'")
     found += _extra_problems(layout, event, block.extra, at, [
         (layout.grouping, False), (block.grouping or "", False)])
+    found += _lead_problems(layout, event, block, analysis, at)
+    found += _extra_rows_problems(layout, event, block, rows, at)
+    return found
+
+
+def _lead_problems(layout: Layout, event: ars.Event, block: Block, analysis: dict,
+                   at: str) -> list[str]:
+    """The lead row of a groups block (real-4, K5): each part shows an analysis of the
+    block's dataset and analysis set whose only grouping is the column grouping, by group."""
+    if block.lead is None:
+        return []
+    found = []
+    for part in block.lead.parts:
+        here = f"{at}, lead, part '{part.name}'"
+        other = event.analyses.get(part.analysis or "")
+        if other is None:
+            found.append(f"{here}: the analysis '{part.analysis}' is not in the reporting event")
+            continue
+        if [(entry["groupingId"], bool(entry.get("resultsByGroup")))
+                for entry in event.groupings_of(other)] != [(layout.grouping, True)]:
+            found.append(f"{here}: the lead row shows an analysis whose only grouping is the "
+                         f"column grouping {layout.grouping}, with results by group")
+        if any(other.get(key) != analysis.get(key) for key in ("dataset", "analysisSetId")):
+            found.append(f"{here}: the analysis '{part.analysis}' is not of the dataset and "
+                         "analysis set of the block's analysis")
+        found += _part_problems(event, other, part, here)
+    return found
+
+
+def _extra_rows_problems(layout: Layout, event: ars.Event, block: Block, rows: dict,
+                         at: str) -> list[str]:
+    """The cells of extra columns in the rows of named groups (real-4, K5): groups of a row
+    grouping that lists them; each part's analysis compares the column grouping and is split
+    by no grouping; no cell given twice (the first row's cells of `extra`)."""
+    if not block.extra_rows:
+        return []
+    if rows.get("dataDriven"):
+        return [f"{at}: extra_rows names groups of a grouping that lists them; "
+                f"{block.grouping} is data-driven"]
+    ordered = [group["id"] for _, group in sorted(
+        enumerate(rows.get("groups") or []), key=lambda item: (item[1].get("order", 0), item[0]))]
+    found = [f"{at}: extra_rows: '{group}' is not a group of {block.grouping}"
+             for group, _ in block.extra_rows if group not in ordered]
+    first = {cell.column for cell in block.extra} if block.lead is None else set()
+    extra = {name for name, _ in layout.extra}
+    for group, cells in block.extra_rows:
+        here = f"{at}, extra_rows '{group}'"
+        if ordered and group == ordered[0]:
+            found += [f"{here}, extra '{cell.column}': the first row's cell is given by "
+                      "'extra' already" for cell in cells if cell.column in first]
+        for cell in cells:
+            column = f"{here}, extra '{cell.column}'"
+            if cell.column not in extra:
+                found.append(f"{column}: not an extra column of the layout")
+            for part in cell.parts:
+                other = event.analyses.get(part.analysis or "")
+                if other is None:
+                    found.append(f"{column}, part '{part.name}': the analysis "
+                                 f"'{part.analysis}' is not in the reporting event")
+                    continue
+                has = [(entry["groupingId"], bool(entry.get("resultsByGroup")))
+                       for entry in event.groupings_of(other)]
+                if (layout.grouping, False) not in has or any(split for _, split in has):
+                    found.append(f"{column}, part '{part.name}': the analysis '{part.analysis}' "
+                                 f"compares the column grouping {layout.grouping} and is split "
+                                 "by no grouping")
+                found += _part_problems(event, other, part, f"{column}, part '{part.name}'")
     return found
 
 

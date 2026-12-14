@@ -161,6 +161,8 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
     used |= {block.analysis for block in layout.blocks
              if block.kind in ("statistics", "groups", "terms")}
     used |= {item.analysis for block in layout.blocks for item in block.shown}
+    used |= {part.analysis for block in layout.blocks if block.lead is not None
+             for part in block.lead.parts}  # real-4, K5
     found_columns = _columns(event, layout, rows, used)
     if not found_columns:
         raise GridError(f"the column grouping {layout.grouping} has no group")
@@ -270,13 +272,34 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
                        for (value,) in values_of(block.analysis, [block.grouping])]
         made = []
         extra = {cell.column: cell for cell in block.extra}
-        for number, (member, label) in enumerate(members):
-            row_cells = []
+        named = {group: {cell.column: cell for cell in cells}
+                 for group, cells in block.extra_rows}  # real-4, K5
+        if block.lead is not None:
+            # The lead row above the groups' rows (real-4, K5) is the block's first row: it
+            # holds the extra cells of `extra`.
+            lead_cells = []
             for column, column_group, _ in columns:
                 if column_group[0] == EXTRA:
-                    # The extra cells of a groups block stand in its first row (issue #31).
-                    row_cells.append(extra_cell(column, extra.get(column_group[1])
-                                                if number == 0 else None, {}))
+                    lead_cells.append(extra_cell(column, extra.get(column_group[1]), {}))
+                    continue
+                lead_shown = []
+                for part in block.lead.parts:
+                    shows, groups = placed(part.analysis, column_group)
+                    lead_shown.append(_shown(event, part, ard_id(event, shows, part.operation,
+                                                                 groups), shows["id"]))
+                lead_cells.append(PlannedCell(column, tuple(lead_shown)))
+            made.append(PlannedRow(block.lead.label, block.lead.cell, tuple(lead_cells),
+                                   block.section, block.indent))
+        for number, (member, label) in enumerate(members):
+            row_cells = []
+            own = named.get(member[1], {}) if member[0] == "id" else {}
+            for column, column_group, _ in columns:
+                if column_group[0] == EXTRA:
+                    # The extra cells of a groups block stand in its first row (issue #31),
+                    # unless it has a lead row; a named row has its own (real-4, K5).
+                    first = extra.get(column_group[1]) if (
+                        number == 0 and block.lead is None) else None
+                    row_cells.append(extra_cell(column, own.get(column_group[1]) or first, {}))
                     continue
                 shows, groups = placed(analysis["id"], column_group)
                 groups[block.grouping] = member

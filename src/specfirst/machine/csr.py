@@ -24,7 +24,12 @@ The comparison (`compare`) holds a built grid against a reference grid:
   rows' `section`) against a line without cells, a row against a line with
   cells. Labels are compared without their blanks: pdftotext writes the
   label "p-value(Xan High - Xan Low)[1][3]" of one page with a blank before
-  "[1]" and that of another without;
+  "[1]" and that of another without. A section heading and the first row of
+  its section stand against one line with cells where the CSR prints the
+  heading on that row's line, left of its label (real-4, layout kind K4:
+  the wide reader reads the text left of the first column as the label,
+  heading included); the line's label is then the heading, one blank and
+  the row's label, and the comparison counts such lines (`joined`);
 - every cell: its text without blanks, against the reference cell the same
   way. Blanks carry no number: a pattern pads with them, pdftotext places
   them, and SAP template 5 writes "xx.x(x.xx)" where the CSR prints
@@ -153,6 +158,9 @@ class Comparison:
     # differences; and of those that differ, the ones with one class and a proof.
     texts: list[Text] = field(default_factory=list)
     texts_classified: dict[str, str] = field(default_factory=dict)  # part -> class
+    # Lines where the CSR prints a section heading on the line of its first row (real-4,
+    # K4): the grid's heading and row against that one line.
+    joined: int = 0
 
     def by_status(self) -> dict[str, int]:
         found = dict.fromkeys(accepted.STATUSES, 0)
@@ -177,6 +185,9 @@ class Comparison:
             said.append(f"  counted apart: {other} cells of a reference made by a method the "
                         f"registry has no option for ({OTHER_METHOD}): no miss of a reader "
                         "and no difference of data")
+        if self.joined:
+            said.append(f"  {self.joined} section headings stand on the line of their first "
+                        "row in the CSR, each read as the heading and the row")
         printed = sum(1 for kind in self.proofs.values() if kind == AS_PRINTED)
         if printed:
             said.append(f"  counted apart: {printed} cells of the line of counts as the CSR "
@@ -755,6 +766,29 @@ def _body(grid: dict) -> list[tuple[str, object]]:
     return found
 
 
+def _paired(ours: list[tuple[str, object]], theirs: list[dict]
+            ) -> list[tuple[tuple[str, object], dict, bool]]:
+    """The lines of a grid's body against the CSR's, in order, up to the shorter: one to
+    one, but a section heading and the first row of its section against one line of the
+    CSR with cells whose label is the heading, one blank and the row's label (real-4, K4);
+    such a pair is the row's, marked joined."""
+    found = []
+    mine = 0
+    for line in theirs:
+        if mine >= len(ours):
+            break
+        kind, item = ours[mine]
+        if (kind == "heading" and line["cells"] is not None and mine + 1 < len(ours)
+                and ours[mine + 1][0] == "row"
+                and squeeze(f"{item} {ours[mine + 1][1]['label']}") == squeeze(line["label"])):
+            found.append((ours[mine + 1], line, True))
+            mine += 2
+            continue
+        found.append((ours[mine], line, False))
+        mine += 1
+    return found
+
+
 def population_of(event_sets: dict[str, dict], analyses: dict[str, dict],
                   shown: set[str]) -> str | None:
     """The population of a grid: the name of the analysis set of the analyses its cells
@@ -832,18 +866,19 @@ def compare(grid: dict, reference: dict, catalogue: accepted.Catalogue | None = 
             cell(ours, column["count"])
     ours_lines = _body(grid)
     theirs_lines = reference["lines"]
-    if len(ours_lines) != len(theirs_lines):
-        found.problems.append(f"the grid has {len(ours_lines)} lines under the header, the CSR "
-                              f"{len(theirs_lines)}")
-    pairs = zip(ours_lines, theirs_lines, strict=False)  # a difference of length is above
-    for number, ((kind, item), line) in enumerate(pairs, start=1):
+    pairs = _paired(ours_lines, theirs_lines)
+    found.joined = sum(1 for _, _, joined in pairs if joined)
+    if len(ours_lines) - found.joined != len(theirs_lines):
+        found.problems.append(f"the grid has {len(ours_lines) - found.joined} lines under the "
+                              f"header, the CSR {len(theirs_lines)}")
+    for number, ((kind, item), line, joined) in enumerate(pairs, start=1):
         where = f"line {number}"
         if kind == "heading":
             if line["cells"] is not None or squeeze(str(item)) != squeeze(line["label"]):
                 found.problems.append(f"{where}: the grid has the heading {item!r}, the CSR "
                                       f"{line['label']!r} with cells {line['cells']}")
             continue
-        if squeeze(item["label"]) != squeeze(line["label"]):
+        if not joined and squeeze(item["label"]) != squeeze(line["label"]):
             found.problems.append(f"{where}: the grid has the row {item['label']!r}, the CSR "
                                   f"{line['label']!r}")
             continue
