@@ -13,9 +13,55 @@ held-out family's ciphertext, stays with gen-3c (ADR-049, decision 4).
 
 ## Verdict
 
-(Filled in when the gates of the final commit are in: `make test` and the
-gate exam-2, each on a clean clone, after the merge of `main` that brings
-exam's amendment P3-N2.)
+PASS. The gate exam-2 passed on a clean clone of `c911b6f`, the merge of
+`main` `27580f6` that brings exam's amendment P3-N2: 12 checks of 12,
+about 73 minutes (log: docs/reports/exam-testonly.exam-2.c911b6f.gate.log).
+Its check "unit tests" is `make test`'s run, `pytest -m "not evidence"`:
+3779 passed, 109 deselected. The check "refusals" plants the sealed seed
+`sealed-1` and is refused with the new line alone, no kit written; every
+other row shows its own refusal. The check "the job" writes the five dev
+kits and the five sealed kits through `write_kits(...,
+allow_test_only=True)`, holds their manifests' marks, and keeps the four
+sealed round records:
+
+```
+$ scripts/clean_clone_gate.sh exam-2
+gate exam-2 at commit c911b6fbacb4273191a35d2043bc9ffe10a50131 (clean)
+...
+3779 passed, 109 deselected in 3292.99s (0:54:52)
+...
+  planted, a sealed seed while its kits would be written in the test-only stand-in (ADR-041, the amendment of 2026-12-13); no kit written: refused (exam: refused: the sealed kits would be written in the test-only family h0-test)
+...
+  exam kits: 5 dev kits written, a process of its own: passes
+...
+  exam kits: 5 sealed kits written, the code that of the freeze gate-freeze-1: passes
+...
+  exam record: 4 sealed round records, kept: passes
+...
+PASS  environment          0.8 s
+PASS  pins                 1.9 s
+PASS  lint                 0.2 s
+PASS  unit tests        3295.2 s
+PASS  seeds                1.8 s
+PASS  not run              0.0 s
+PASS  refusals             7.2 s
+PASS  the job           1096.3 s
+PASS  workflow             0.4 s
+PASS  scratch removed      0.4 s
+PASS  cache untouched      0.9 s
+PASS  ASCII                0.1 s
+GATE exam-2: PASS
+
+clean clone gate exam-2: PASS (clone: /tmp/specfirst-clean-P0g0Lc/specfirst)
+```
+
+CI on `c911b6f`: `ci` success (run 49173252757), `reader` success (run
+49173252784). The merge resolved nothing by hand in src/ or tests/
+(`git show --remerge-diff --format= c911b6f -- src tests` prints no line;
+section "The merge of main for the queue"). Review: pass 3 SIGNED for
+`2e5aadb..c911b6f`; its one finding, T14, is settled by the two pointers
+in ADR-041 the base session approved, a change of docs only on top of
+`c911b6f`, checked with the light set before the push.
 
 ## What was built
 
@@ -247,6 +293,64 @@ ASCII check: 1958 files checked, 0 with non-ASCII bytes
 
 T12 changes only what the gate prints when the condition fails; the
 condition itself is that of pass 1, and the clean clone shows it passing.
+
+## The merge of main for the queue
+
+`main` `27580f6` (exam's amendment P3-N2 and its docstring change
+P12-N4 at slot 7, then read-3a) merged into `track/gen3` as `c911b6f`.
+One conflict, ADR-041: exam's amendment of 2026-12-12 now stands before
+this change's of 2026-12-13, in date order. `job.write_kits` merged
+cleanly: exam's docstring lines and this change's keyword, sentence and
+check side by side. The CHANGELOG's exam paragraph names the refusals;
+lesson 224 follows main's 223. Main changed env/ in nothing (`git diff
+--name-only 2327578 origin/main -- env/` is empty), and none of its code
+touches what this change reads (gen/, the kits' manifests, the refusals,
+sealgate). The merge resolved nothing by hand in src/ or tests/, and
+brings there only this change's five files:
+
+```
+$ git show --remerge-diff --format= c911b6f -- src tests | wc -l
+0
+$ git diff --stat 27580f6 c911b6f -- src tests
+ src/specfirst/exam/job.py        | 73 +++++++++++++++++++++++++++++++---
+ src/specfirst/exam/sealgate.py   | 51 ++++++++++++++++++++----
+ src/specfirst/exam/workflow.py   | 41 +++++++++++++++++++
+ tests/unit/test_exam_job.py      | 85 ++++++++++++++++++++++++++++++++++++++--
+ tests/unit/test_exam_workflow.py | 42 +++++++++++++++++++-
+ 5 files changed, 274 insertions(+), 18 deletions(-)
+```
+
+The light set and the exam tests on the merge:
+
+```
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 1996 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: 224 rows, numbered 1 to 224, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ python -c 'from pathlib import Path; from specfirst.compile import backlog; print("backlog problems:", backlog.problems(Path(".")))'
+backlog problems: []
+$ python -m pytest -q tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_progress.py tests/unit/test_gates.py tests/unit/test_reviewlist.py
+150 passed in 387.76s (0:06:27)
+$ python -m pytest -q tests/unit/test_exam_job.py tests/unit/test_exam_workflow.py tests/unit/test_exam_freeze.py
+102 passed in 448.50s (0:07:28)
+$ python -m specfirst exam workflow
+.github/workflows/exam.yml: the key of the exam only in the step of the environment exam, every action pinned, counts only
+```
+
+Review pass 3 signed `2e5aadb..c911b6f`: the merge brought nothing into
+src/ or tests/ beyond this change (`git diff aa5c4f0 27580f6 -- src
+tests` is empty, and read-3a's clean clone of exam-2 passed on
+`aa5c4f0`), the amendments read whole in date order, and T10 to T13 are
+settled. Its one new finding, T14 (ADR-041's header and decision 14 name
+no pointer to the amendment of 2026-12-13), is ADR text: the base session
+approved two pointers for the owner (2026-12-13, with two edits of its
+own), added after the gate as a change of docs only: a sentence of the
+header, and a last item of decision 14 that says the refusal after a kit
+is written removes the kits written.
 
 ## The lines of write_kits
 

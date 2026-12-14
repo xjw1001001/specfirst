@@ -20,6 +20,17 @@ test` and the gate exam-2, each on a clean clone, after a merge of `main`)
 have not run; what they must show is in the section "What the gates must
 show".
 
+Result of pass 3 (`2e5aadb..c911b6f`): SIGNED. `1435bc2` settles T10 to
+T13 as they were asked; the merge `c911b6f` of main `27580f6` keeps
+write_kits whole (the keyword, its call of `refusals`, `given =
+out.exists()`, the check after each kit) and both amendments of ADR-041
+whole and in date order. Nothing main brought reads a test-only mark or
+meets the new lines differently: the code of `c911b6f` is that of
+`aa5c4f0`, where read-3a's clean-clone gate exam-2 passed, plus this
+change alone. One new finding, not blocking (T14: ADR-041's header and
+decision 14 do not point to the amendment of 2026-12-13; section "Pass 3"
+at the end).
+
 Result of pass 2 (`659c97c..2e5aadb`): SIGNED. The fixes of T1, T4 to T9
 do what they say, T2 and T3 are settled as backlog records, and the
 gate's new condition on the real kits holds on the documents the real
@@ -850,5 +861,251 @@ documents the real generator writes for the gate's kits. T10 to T13 are
 wording and a diagnostic, none blocking; T10 and T11 are records the base
 session gave leave for, so their words go to it. The gates and the
 report's Verdict remain.
+
+Reviewer: a fresh-context subagent of the session gen-docs, 2026-12-13
+
+## Pass 3 (2e5aadb..c911b6f)
+
+### How pass 3 was done
+
+The range is two commits. `1435bc2` fixes T10 to T13: two docstrings of
+job.py, the problem lines of the two kits steps of sealgate.py, the
+reasons of the two backlog records, and the report's section "Review
+pass 2 and its fixes". `c911b6f` merges main `27580f6`, which brings
+exam's P3-N2 and P12-N4 (through `65f7022`), read-3a's canary scan
+(`27580f6`), and refcheck's issues #43 and #39 (`f4086c6`). It also
+brings ADR-041's amendment of 2026-12-12, CHANGELOG and lesson 224. I read
+the diffs with Windows git. I ran the checks in WSL on a `git archive`
+copy of `c911b6f` in /tmp/fcr3-c911 (scratch files fcr3-*), with no git
+under WSL and no gate, clean clone or full `make test`. I changed no file
+but this one.
+
+The fact the rest leans on: `git diff --stat aa5c4f0 27580f6 -- src
+tests` is empty, and `git diff 27580f6 c911b6f -- src tests` is exactly
+this change's five files (job.py, sealgate.py, workflow.py and the two
+test files). `aa5c4f0` is the commit on which read-3a's slot 8 ran the
+gate exam-2 on a clean clone: "GATE exam-2: PASS", with 3775 unit tests
+(docs/reports/read-3a.slot8.exam-2.gate.log). So the code of `c911b6f` is
+code that gate passed, plus this change alone. Against `1435bc2`, this
+change's code at `c911b6f` differs only in write_kits' docstring (main's
+P12-N4). env/ and pyproject.toml are unchanged by the merge.
+
+### What I ran, pass 3
+
+- W. On the copy of `c911b6f`: the `-k "test_only or allow_test_only or
+  marks"` set of test_exam_job.py and test_exam_workflow.py gives "4
+  passed, 88 deselected"; the two files whole give "92 passed"; ruff on
+  src/specfirst/exam and the two files gives "All checks passed!";
+  `python -m specfirst exam workflow` prints its OK line.
+- X. The log check (`job.log_lines`) of a log of the job's forms holding
+  both refusal lines, with `c911b6f`'s roundcheck: "exam: log: 7 lines, 0
+  problems", "exam: ok".
+- Y. `backlog.problems` on `c911b6f`: [].
+- Z1. T12. I took the problem expressions of the two kits steps from
+  sealgate.py by AST, at `2e5aadb` and at `c911b6f`, and evaluated them
+  on planted kit states (the expression itself, not a copy of it). Each
+  of the seven cases has the same verdict as before:
+
+  ```
+  dev kits written / good: old passes, new passes
+  dev kits written / kit 5 marked: old FAILS, new FAILS: kit-005 is marked test-only ['h0-test']
+  dev kits written / code 1: old FAILS, new FAILS: <the step's last three lines>
+  sealed kits written / good: old passes, new passes
+  sealed kits written / kit 3 unmarked: old FAILS, new FAILS: kit-003 is marked [], not ['h0-test']
+  sealed kits written / kit 1 marked True: old FAILS, new FAILS: kit-001 is marked [True], not ['h0-test']
+  sealed kits written / no freeze line: old FAILS, new FAILS: <the step's last three lines>
+  ```
+
+- Z2. `specfirst.lessons` on the text of `c911b6f`: `problems` gives [];
+  `against` main `27580f6` gives []. For each of track/catalog4,
+  track/gen and track/read, `against` that branch's text, as if it had
+  reached main first, gives "lesson 224 is on <branch> already ...;
+  renumber to 225" (228 for track/gen).
+- ADR-041.md, CHANGELOG.md, docs/lessons.md, the report, job.py,
+  sealgate.py and BACKLOG.yaml at `c911b6f`: no CR, no non-ASCII byte. No
+  conflict marker in ADR-041, src/specfirst/exam, CHANGELOG or lessons.
+
+### 1. ADR-041: the order and the two amendments
+
+At `c911b6f` the amendments stand in date order: 2026-12-11 (line 708),
+2026-12-12 (line 852) and 2026-12-13 (line 890 to the end, line 940).
+`git diff 1435bc2 c911b6f -- docs/decisions/ADR-041.md` is main's two
+edits and nothing else: the header's sentence on the amendment of
+2026-12-12 and P9-N4, and that amendment's block, inserted before this
+change's. The amendment of 2026-12-12 reads whole: its two items and its
+three Consequences, as on main. The amendment of 2026-12-13 is unchanged
+from `1435bc2` and reads whole: the approval line, the paragraph on
+ADR-049 and the third guard, items 1 to 3, and the closing line on item 3
+of track exam's list. The two amendments touch different things (the
+content check and round.schema.json; decision 14), and neither needs the
+other.
+
+CHANGELOG's exam paragraph reads whole after the merge: main's "never
+more (ADR-041, the amendment of 2026-12-12)" and then this change's
+sentence on the two refusals "(ADR-041, the amendment of 2026-12-13)".
+One gap, T14 below: the header names the amendments of 2026-12-11 and
+2026-12-12 but not that of 2026-12-13.
+
+### 2. The merged write_kits
+
+At `c911b6f`:
+
+- job.py:372-375: the signature ends `repo: Path | None = None, *,
+  allow_test_only: bool = False`.
+- 425-426: `refusals(state, name, entry["split"], seed, numbers, freeze,
+  entry.get("freeze"), allow_test_only=allow_test_only)`.
+- 436: `given = out.exists()`, before the loop over the kits.
+- 448-452: after each kit, `marked = test_only_marks(folder)`; when it is
+  marked and the keyword is not set, `_remove_kits(out, given)`, then the
+  refusal "exam: refused: kit N of the set is of the test-only family
+  ...".
+
+The merge changed only the docstring. It holds main's sentence on `repo`
+("the repository that holds the tag of a sealed seed's freeze ...;
+review P12-N4") and this change's sentence on `allow_test_only`, both
+whole. One line of it is left short ("review P12-N4). Under Actions the
+mask commands"). That is cosmetic only, and ruff passes.
+
+### 3. What main brought, against this change
+
+- `roundcheck.seen_problems` joins `_place_problems`, so it runs in
+  `rounds.content_problems` and in the writer's check. It reads a line's
+  `seen` and `kits` and nothing of a kit's manifest. The round this change
+  lets through (the gate's sealed round, from kits of h0-test) is the
+  round read-3a's slot-8 gate exam-2 already wrote on `aa5c4f0`, with
+  `seen_problems` in the code. gen-3b is in `aa5c4f0` too, so its sealed
+  kits were h0-test as well. Its log shows "exam kits: 5 sealed kits
+  written, the code that of the freeze gate-freeze-1: passes" and "exam
+  record: 4 sealed round records, kept: passes". This change returns the
+  gate to that path through the driver's constant. No interaction.
+- read-3a's canary scan (harness/canary.py, gate3a.py, runs.py, api.py)
+  works on a run's outputs. The exam job reaches the harness only in
+  `run_round` (`api`, `ledger`), which this change does not touch. The
+  job's log check uses `roundcheck.why` and `roundcheck.secrets_of`, and
+  the merge does not change them (roundcheck's diff is `seen_problems`
+  and its docstring). X: both refusal lines pass.
+- gates.py: the merge's 239 lines name neither exam nor sealgate. The
+  entry of the gate exam-2 is as at `1435bc2`. score/rounds.py: one
+  docstring sentence.
+- At `c911b6f`, nothing under src/specfirst/score or src/specfirst/harness
+  reads `documents.test_only`. `git grep test_only` there finds only a
+  probe's name in a kept transcript. So the premise of
+  `i57.round-test-only` still holds after the merge.
+
+### 4. T10 to T13 as fixed in 1435bc2
+
+- T10: settled. The reason now says that the guard rests on the job alone
+  today, why that holds, and that a second guard keeps it so if either
+  fact changes. I checked both facts at `c911b6f`:
+  - `natural_families.families_of("sealed")` is `(HELD_OUT,)`, and every
+    other split draws from `OPEN = ("m1", "m2")`, so only a sealed kit
+    can carry h0-test.
+  - `round record` refuses `--freeze` (rounds.py:1104). `rounds.make`
+    refuses sealed kits unless `kit_sets == "seeds"` (rounds.py:740-741),
+    and only job.py:564 passes "seeds".
+
+  "From any other caller" is exact today. What rounds.make holds is the
+  argument, not the caller, and the reason's "if either changes" covers
+  that.
+- T11: settled. The proposed rule now excepts write_kits' own call of
+  `refusals`, which hands the keyword on, as well as the gate's
+  in-process check. The alias case reads "(in command.py or elsewhere)".
+- T12: settled. Z1: the verdict is the same in each planted case, and a
+  wrong mark now names the kit and its mark (`_passes` prints the first
+  three). The condition is that of pass 2, which S showed holds on the
+  kits the generator writes, so the clean clone should show both steps
+  passing.
+- T13: settled, all three.
+  - job.py:39-40 now reads "which only the gate exam-2 passes: its driver
+    as a constant, its check "refusals" in its own process"
+    (`refusals`' own docstring, job.py:283-284, already said "the gate
+    exam-2").
+  - job.py:359 and the report say "exam: FAILED (<the OSError's
+    class>)", which is what job.py:460 and 500 print
+    (`type(error).__name__`).
+  - The report's Limits names `job.WITHHELD`, whose text is job.py:87.
+
+  The report's section "Review pass 2 and its fixes" says what was done.
+  I did not rerun its 102-test line, which includes test_exam_freeze.py,
+  but W ran the 92 of the other two files.
+
+### 5. Lesson 224
+
+The row says what happened. My pass-1 script was r5b.sh in the shared
+scratchpad, and the plants D1 to D3 were mine and fail by design. The
+coordinator's message of pass 2 says its next run of that name printed
+them. The row has four cells, which lessons.py allows, and `problems` is
+[] (Z2). The check is a procedure, like lesson 223's: a prefix in every
+brief, one for the coordinator's own scripts, and a look at the script
+before its output is read as a result.
+
+Two notes, neither a defect:
+
+- The number: 224 is free on main (`27580f6` ends at 223). But
+  track/catalog4 (catalog-4c), track/gen (gen-2c) and track/read (read-3a)
+  each hold a lesson 224 of their own. Whichever branch reaches main
+  second renumbers. `python -m specfirst.lessons --against origin/main`
+  says so, as Z2 shows, so the merge into main must run it.
+- A wording choice, by recommendation: the check puts the duty on the
+  brief and the coordinator. The subagent can carry a third, cheap guard
+  of its own: write no scratch file over one it did not write (test for
+  it first, or `set -o noclobber`). It could end the row's check cell.
+
+### New finding, pass 3
+
+#### T14. ADR-041's header and decision 14 do not point to the amendment of 2026-12-13 (does not block)
+
+File: docs/decisions/ADR-041.md, lines 11 to 27 (the header) and decision
+14 (lines 444 to 477).
+
+What is wrong:
+
+- The merge took main's header, which now lists the amendments: those of
+  2026-12-11 (decisions 14 and 16) and of 2026-12-12 (the description of
+  `seen` and its bound). The amendment of 2026-12-13 is not named, so a
+  reader of the status paragraph learns of two amendments out of three.
+- The header still says decision 14 was amended "on 2026-12-11", but the
+  amendment of 2026-12-13 amends decision 14 too ("Decision 14 gains a
+  refusal").
+- Decision 14's own list cites the amendment of 2026-12-11 inline (line
+  471), but has no pointer to the refusal of 2026-12-13.
+
+The header was already short of it before the merge, and I missed that in
+passes 1 and 2. Main's list makes the gap visible. docs/exam.md, the
+CHANGELOG and the job's docstring all name the refusal, so nothing is
+wrong in the code.
+
+What would settle it: one sentence in the header, for example "The
+amendment of 2026-12-13 at the end (track exam's items 1 and 2, after
+gen-3b), approved by the base session, adds to decision 14 the refusals
+of a kit of a test-only family". Also a closing bullet or line in
+decision 14's list that points to it. It is an ADR text, so it is the
+base session's to approve, since the base session approved the amendment.
+
+### What the gates must show, pass 3
+
+- The gate exam-2 on a clean clone of `c911b6f` must show what passes 1
+  and 2 list, and what read-3a's slot-8 log shows on `aa5c4f0`:
+  - "exam kits: 5 dev kits written, a process of its own: passes";
+  - "exam kits: 5 sealed kits written, the code that of the freeze
+    gate-freeze-1: passes";
+  - "exam record: 4 sealed round records, kept: passes";
+  - "each record of the dev round scores a line";
+  - in the check "refusals", the planted row "refused (exam: refused: the
+    sealed kits would be written in the test-only family h0-test)", alone.
+- Its unit suite should count 3779 tests, if the clean clone collects as
+  read-3a's slot 8 did on `aa5c4f0` (3775; the tests of `aa5c4f0` are
+  those of `27580f6`). The extra four are the test functions this change
+  adds, none parametrized.
+- Before this branch merges into main: `python -m specfirst.lessons
+  --against origin/main`, because of lesson 224 (section 5).
+
+Verdict, pass 3: SIGNED. `1435bc2` fixes T10 to T13 as asked, and Z1
+shows the gate's new problem lines keep its verdict in every planted case.
+The merge `c911b6f` keeps write_kits and both amendments whole and in
+order, and brings nothing that reads a test-only mark or meets the new
+lines differently: its code is the gate-passed `aa5c4f0` plus this change
+alone. T14 is a pointer in the ADR's text and does not block. The gate
+exam-2 and the unit suite on the clean clone of `c911b6f` remain.
 
 Reviewer: a fresh-context subagent of the session gen-docs, 2026-12-13
