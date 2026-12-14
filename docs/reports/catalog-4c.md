@@ -17,10 +17,11 @@ the state, lesson 221, the draft report), `63b5eb5` (the merge of main
 facts of the kept dry run), `a9755e8` (the review's first pass),
 `ace9ca7` (its fixes and the report's last sections, section "The
 review"), `51e676b` (the merge of main `27580f6`, read-3a; the lesson is
-224 from it), `cd1cde2` (the first gates' logs, documents), then the fixes
-of the review's second pass and the gates' records. What the part adds
-over main:
-`git diff --stat 27580f6 HEAD`.
+224 from it), `cd1cde2` (the first gates' logs, documents), `5f3ae12`
+(the fixes of the review's second pass), `6ebfb98` (the merge of main
+`730c041`, exam-testonly; the lesson is 225 from it), then the gates'
+records. What the part adds over main:
+`git diff --stat 730c041 HEAD`.
 
 ## Acceptance
 
@@ -534,6 +535,24 @@ gates' reruns:
     standard/BACKLOG.yaml: 191 records for 37 issues; 70 open, 19 accepted, 75 done, 27 waits
     backlog: 0 problems
 
+On the merge `6ebfb98` (section "The merge of main 730c041"), before the
+gates' reruns, the same checks and the light set of tests with main's
+two changed test files:
+
+    $ make lint
+    All checks passed!
+    $ make ascii
+    ASCII check: 2006 files checked, 0 with non-ASCII bytes
+    $ python -m specfirst.lessons --against origin/main
+    lessons: 225 rows, numbered 1 to 225, and none of the new ones is on origin/main
+    $ python -m specfirst.release check
+    release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+    $ python -c "specfirst.compile.gate.backlog_check(root, print)"
+    standard/BACKLOG.yaml: 193 records for 38 issues; 72 open, 19 accepted, 75 done, 27 waits
+    backlog: 0 problems
+    $ pytest tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_progress.py tests/unit/test_gates.py tests/unit/test_reviewlist.py tests/unit/test_exam_job.py tests/unit/test_exam_workflow.py -q
+    243 passed in 427.98s (0:07:07)
+
 ## What it does not do
 
 - The reader's rules of decision 4 (core-reader sections 4 and 5,
@@ -588,6 +607,20 @@ the keep, the runs, the API), src/specfirst/score/rounds.py and
 roundcheck.py, src/specfirst/exam/job.py and the schema of a round
 record; none of it is a file of catalog-4c. Which gates were run again
 on the merge is in section "The gate".
+
+## The merge of main 730c041
+
+`6ebfb98` merges main `730c041` (exam-testonly: no exam counts a
+test-only phrasing family, ADR-041's amendment of 2026-12-13). One
+conflict, docs/lessons.md: main's row 224 (exam-testonly) kept,
+catalog-4c's lesson renumbered 225. Git merged the rest without a
+conflict (standard/BACKLOG.yaml: 193 records now, 0 problems). Main's
+code is src/specfirst/exam/job.py, sealgate.py and workflow.py with
+their tests (test_exam_job.py, test_exam_workflow.py); outside
+src/specfirst/exam/ only the command `specfirst exam` and the checks of
+the gates exam-1 and exam-2 reach them, and none is a file of catalog-4c.
+The gate catalog-4c's unit tests run main's changed tests on the merged
+tree (section "The gate").
 
 ## The review
 
