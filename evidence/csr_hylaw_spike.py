@@ -36,6 +36,7 @@ Expected output (reference ADaM of Pilot 7; SciPy 1.18.1):
 """
 import re
 import sys
+from collections import Counter
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
@@ -66,6 +67,8 @@ _RULE = re.compile(r"_{3,}")
 _WORD = re.compile(r"\S+")
 _CELL = re.compile(r"(\d+)\(\s*(\d+)%\)|\d+\.\d+|\d+")  # a count and its percent, a p, a count
 _NUMBER = re.compile(r"\d+(?:\.\d+)?")
+_LETTERS = re.compile(r"[A-Za-z]+")
+_DIGIT = re.compile(r"\d")
 
 
 class PageError(ValueError):
@@ -86,6 +89,15 @@ def csr_pdf(cache, manifest):
         raise PageError(f"{SOURCE}/{DOCUMENT}: SHA-256 {found}, but third_party/sources.yaml "
                         f"pins {pin.sha256}")
     return pdf
+
+
+def _shape(text):
+    """Text of the page as its shape: the layout's own words (n, Normal, High, NOTES:)
+    kept, other letters '*', digits '#'. A refusal names what it found this way and
+    never quotes the page (rule 4): under the gate base-0 it reaches a gate log, and a
+    gate log is committed."""
+    return " ".join(word if word in (*ROWS, END) else _DIGIT.sub("#", _LETTERS.sub("*", word))
+                    for word in text.split())
 
 
 def _words(line):
@@ -120,6 +132,44 @@ def _status(baseline):
     return ("normal", "high")[baseline] + " at baseline"
 
 
+def _body(lines):
+    """The lines of the body: from the first empty line under the line of rules to the
+    line NOTES:, read without the parse (for `completeness`)."""
+    rule = next((n for n, line in enumerate(lines) if _RULE.search(line)), len(lines))
+    start = next((n for n in range(rule, len(lines)) if not lines[n].strip()), len(lines))
+    end = next((n for n in range(start, len(lines)) if lines[n].strip().startswith(END)),
+               len(lines))
+    return lines[start:end]
+
+
+def completeness(text, page):
+    """Why the parsed page does not hold every number of the page's body; nothing when
+    it does.
+
+    The numbers of the body are counted again from the text alone, labels included,
+    and held as a multiset to the numbers of the parsed page: its counts, the
+    percents printed beside them, its p-values and the numbers in its block labels.
+    A number the parse lost, added, read twice or read wrong fails it. The messages
+    give counts only (rule 4)."""
+    on_page = Counter(number for line in _body(text.splitlines())
+                      for number in _NUMBER.findall(line))
+    parsed = Counter()
+    for block in page["blocks"]:
+        parsed.update(_NUMBER.findall(block["label"]))
+        parsed.update(str(value) for arm in block["counts"] for side in arm for value in side)
+        parsed.update(value for arm in block["pct"] for side in arm for value in side
+                      if value is not None)
+        parsed.update([block["p"]])
+    problems = []
+    if on_page - parsed:
+        problems.append(f"{sum((on_page - parsed).values())} numbers of the body are not in "
+                        "the parsed page")
+    if parsed - on_page:
+        problems.append(f"{sum((parsed - on_page).values())} numbers of the parsed page are "
+                        "not in the body")
+    return problems
+
+
 def read_page(text):
     """The printed values of Table 14-6.06 on its page of text, or PageError.
 
@@ -127,6 +177,11 @@ def read_page(text):
     the blocks in page order; per arm, counts holds (n, Normal, High) for the
     subjects normal and for those high at baseline, pct the percents printed
     next to Normal and High (None for a bare count), p the p-value as printed.
+
+    Every number right of the labels is a cell in exactly one column, and every
+    column is filled as the layout says; `completeness` then counts the numbers
+    of the body again, labels included. A number on a line of label text joins
+    the block's label: `parameters_of` refuses a label no PARAM has.
     """
     lines = text.splitlines()
     heading = f"Table {TABLE}"
@@ -140,7 +195,7 @@ def read_page(text):
     if len(groups) != ARMS or _ARM.sub("", lines[arm_at]).strip():
         raise PageError(f"{heading}: the line of the arms has {len(groups)} groups "
                         f"'<label> (N=<n>)', expected {ARMS}, and nothing else: "
-                        f"{lines[arm_at].strip()!r}")
+                        f"{_shape(lines[arm_at])!r}")
     arms = [(g.group(1), int(g.group(2))) for g in groups]
     rule_line = lines[arm_at + 1] if arm_at + 1 < len(lines) else ""
     rules = [(m.start(), m.end() - 1) for m in _RULE.finditer(rule_line)]
@@ -149,22 +204,20 @@ def read_page(text):
                         f"expected {ARMS}, and nothing else")
     for number, (g, (start, end)) in enumerate(zip(groups, rules, strict=True), 1):
         if g.end() <= start or g.start() > end:
-            raise PageError(f"{heading}: arm {number}, {g.group()!r}, does not stand over "
-                            "its rule")
+            raise PageError(f"{heading}: arm {number} does not stand over its rule")
 
     # The column header: the lines under the rules, up to the first empty one.
     first = arm_at + 2
     stop = next((n for n in range(first, len(lines)) if not lines[n].strip()), len(lines))
-    header = lines[first:stop]
     sides = [[[], []] for _ in range(ARMS)]  # per arm, the phrases of its two sub-columns
     p_words = []
-    for line in header:
+    for line in lines[first:stop]:
         by_arm = [[] for _ in range(ARMS)]
         for start, end, word in _words(line):
             arm = _arm_of(rules, (start + end - 1) / 2)
             if arm is None:
-                raise PageError(f"{heading}: a word of the column header, {word!r} at "
-                                f"character {start}, stands under no arm")
+                raise PageError(f"{heading}: a word of the column header, {_shape(word)!r} "
+                                f"at character {start}, stands under no arm")
             if arm == "p":
                 p_words.append((start, end))
             elif arm != "stub":
@@ -175,8 +228,7 @@ def read_page(text):
             phrases = _phrases(words)
             if len(phrases) != 2:
                 raise PageError(f"{heading}: arm {arm + 1} has {len(phrases)} sub-column "
-                                f"headers on a line, expected 2: "
-                                f"{[' '.join(p[2]) for p in phrases]}")
+                                f"headers on a line, expected 2")
             for side, phrase in enumerate(phrases):
                 sides[arm][side].append(phrase)
     if not p_words:
@@ -190,7 +242,8 @@ def read_page(text):
                 and ROWS[2] in said[1] and ROWS[1] not in said[1]):
             raise PageError(f"{heading}: arm {arm + 1}: the header of its left sub-column "
                             f"must hold the word {ROWS[1]!r} and that of its right one "
-                            f"{ROWS[2]!r}; they hold {sorted(said[0])} and {sorted(said[1])}")
+                            f"{ROWS[2]!r}; they read {_shape(' '.join(sorted(said[0])))!r} "
+                            f"and {_shape(' '.join(sorted(said[1])))!r}")
         for baseline, side in enumerate((left, right)):
             columns.append((min(p[0] for p in side), max(p[1] for p in side), arm, baseline))
     columns.append((min(s for s, _ in p_words), max(e for _, e in p_words), None, None))
@@ -202,59 +255,57 @@ def read_page(text):
         _, _, arm, baseline = column
         return "the p-value" if arm is None else f"arm {arm + 1}, {_status(baseline)}"
 
-    # The body: the lines after the header, up to the notes.
+    # The body: the lines after the header, up to the notes. A label is the text left
+    # of the first column; a word that runs into it is text that is no cell.
     end_at = next((n for n in range(stop, len(lines)) if lines[n].strip().startswith(END)),
                   None)
     if end_at is None:
         raise PageError(f"{heading}: the page has no line that starts with {END!r}")
-    blocks, pending, block, found = [], [], None, 0
+    blocks, pending, block = [], [], None
     for n in range(stop, end_at):
         line = lines[n]
         if not line.strip():
             continue
-        words = _words(line)
-        label_words = [w for w in words if w[1] <= columns[0][0]]
-        if words[:len(label_words)] != label_words:
-            raise PageError(f"{heading}, line {n + 1}: a label stands right of a cell")
+        label_words = [w for w in _words(line) if w[1] <= columns[0][0]]
         label = " ".join(w[2] for w in label_words)
         rest_at = label_words[-1][1] if label_words else 0
         rest = line[rest_at:]
-        found += len(_NUMBER.findall(rest))
         if _CELL.sub("", rest).strip():
             raise PageError(f"{heading}, line {n + 1}: text that is no cell: "
-                            f"{_CELL.sub(' ', rest).split()}")
+                            f"{_shape(_CELL.sub(' ', rest))!r}")
         row = ROWS[len(block["rows"])] if block else ROWS[0]
-        where = (f"{heading}, block {len(blocks) + 1}"
-                 + (f" ({block['label']!r})" if block else "") + f", row {row!r}")
+        where = f"{heading}, block {len(blocks) + 1}, row {row!r}"
         cells = {}
         for m in _CELL.finditer(rest):
             start, end = rest_at + m.start(), rest_at + m.end()
             hit = [c for c in columns if start < c[1] and c[0] < end]
             if not hit:
-                raise PageError(f"{where}: the text {m.group()!r} at character {start} is in "
-                                "no column")
+                raise PageError(f"{where}: the text {_shape(m.group())!r} at character "
+                                f"{start} is in no column")
             if len(hit) > 1:
-                raise PageError(f"{where}: the text {m.group()!r} at character {start} "
-                                f"overlaps two columns, {name(hit[0])} and {name(hit[1])}")
+                raise PageError(f"{where}: the text {_shape(m.group())!r} at character "
+                                f"{start} overlaps two columns, {name(hit[0])} and "
+                                f"{name(hit[1])}")
             if hit[0] in cells:
-                raise PageError(f"{where}: two cells in the column of {name(hit[0])}: "
-                                f"{cells[hit[0]].group()!r} and {m.group()!r}")
+                raise PageError(f"{where}: two cells in the column of {name(hit[0])}, at "
+                                f"characters {rest_at + cells[hit[0]].start()} and {start}")
             cells[hit[0]] = m
         if not cells:
             if block:
-                raise PageError(f"{where}: a line without cells, {label!r}, inside the block")
+                raise PageError(f"{where}: a line without cells, {_shape(label)!r}, inside "
+                                "the block")
             pending.append(label)
             continue
         if not block:
-            if label_words[-1:] == [] or label_words[-1][2] != ROWS[0]:
+            if not label_words or label_words[-1][2] != ROWS[0]:
                 raise PageError(f"{where}: expected the row {ROWS[0]!r} at the end of a "
-                                f"parameter's label, found {label!r}")
+                                f"parameter's label, found {_shape(label)!r}")
             title = " ".join([*pending, *(w[2] for w in label_words[:-1])])
             if not title:
                 raise PageError(f"{where}: the block has no parameter label")
             block, pending = {"label": title, "rows": []}, []
         elif label != row:
-            raise PageError(f"{where}: expected the row {row!r}, found {label!r}")
+            raise PageError(f"{where}: expected the row {row!r}, found {_shape(label)!r}")
         values = {}
         for column in columns:
             m = cells.get(column)
@@ -262,15 +313,15 @@ def read_page(text):
                 if row == ROWS[0] and (m is None or "." not in m.group()):
                     raise PageError(f"{where}: no p-value in the column of the p-value")
                 if row != ROWS[0] and m is not None:
-                    raise PageError(f"{where}: a cell {m.group()!r} in the column of the "
-                                    f"p-value, which only the row {ROWS[0]!r} has")
+                    raise PageError(f"{where}: a cell {_shape(m.group())!r} in the column of "
+                                    f"the p-value, which only the row {ROWS[0]!r} has")
                 if m is not None:
                     values[column] = m.group()
                 continue
             if m is None:
                 raise PageError(f"{where}: no cell in the column of {name(column)}")
             if "." in m.group() or (row == ROWS[0] and m.group(1)):
-                raise PageError(f"{where}: the cell {m.group()!r} in the column of "
+                raise PageError(f"{where}: the cell {_shape(m.group())!r} in the column of "
                                 f"{name(column)} is not a count")
             values[column] = (int(m.group(1) or m.group()), m.group(2))
         block["rows"].append(values)
@@ -293,10 +344,9 @@ def read_page(text):
                 column = next(c for c in columns if c[2] == arm and c[3] == baseline)
                 n, low, up = n_row[column][0], normal[column], high[column]
                 if n != low[0] + up[0]:
-                    raise PageError(f"{heading}, block {number} ({b['label']!r}), arm "
-                                    f"{arm + 1}, {_status(baseline)}: n is {n} but the rows "
-                                    f"{ROWS[1]} and {ROWS[2]} add to {low[0] + up[0]} "
-                                    f"({low[0]} + {up[0]})")
+                    raise PageError(f"{heading}, block {number}, arm {arm + 1}, "
+                                    f"{_status(baseline)}: n is not the sum of the rows "
+                                    f"{ROWS[1]} and {ROWS[2]}")
                 arm_counts.append((n, low[0], up[0]))
                 arm_pct.append((low[1], up[1]))
             counts.append(tuple(arm_counts))
@@ -304,11 +354,10 @@ def read_page(text):
         out.append({"label": b["label"], "counts": counts, "pct": pct,
                     "p": n_row[columns[-1]]})
     page = {"arms": arms, "blocks": out}
-    used = sum(len(ROWS) * 2 * ARMS + 1 for _ in out) + sum(
-        v is not None for b in out for arm in b["pct"] for side in arm for v in side)
-    if found != used:
-        raise PageError(f"{heading}: the cells of the body hold {found} numbers, the parse "
-                        f"used {used}")
+    problems = completeness(text, page)
+    if problems:
+        raise PageError(f"{heading}: the parsed page is not the whole body: "
+                        + "; ".join(problems))
     return page
 
 
@@ -324,17 +373,27 @@ def parameters_of(data, page):
     for code, label in data.select("PARAMCD", "PARAM").unique().iter_rows():
         labels.setdefault(" ".join(label.split()), set()).add(code)
     codes = []
-    for block in page["blocks"]:
+    for number, block in enumerate(page["blocks"], 1):
         found = labels.get(" ".join(block["label"].split()), set())
         if len(found) != 1:
-            raise PageError(f"the block {block['label']!r} names no parameter of the data, "
-                            f"or more than one: {sorted(found)}")
+            raise PageError(f"block {number}: its label, {_shape(block['label'])!r}, names "
+                            f"{len(found)} parameters of the data, expected 1")
         codes.append(found.pop())
     return codes
 
 
+def _names(label, trta):
+    """Whether a page's arm label names an arm of the data: each of its words, a final
+    '.' left out, starts the word of TRTA at its place."""
+    words, theirs = label.lower().split(), trta.lower().split()
+    return len(words) <= len(theirs) and all(
+        word.rstrip(".") and their.startswith(word.rstrip("."))
+        for word, their in zip(words, theirs, strict=False))
+
+
 def arms_of(data, page):
-    """The TRTA of each column of arms, by the order of TRTAN, held to the page's N."""
+    """The TRTA of each column of arms: the arms of the data in the order of TRTAN, each
+    held to the column's label (`_names`) and to its N."""
     found = (data.group_by("TRTAN", "TRTA").agg(pl.col("USUBJID").n_unique().alias("N"))
              .sort("TRTAN"))
     if found.height != len(page["arms"]):
@@ -343,10 +402,12 @@ def arms_of(data, page):
     names = []
     for number, (row, (label, n)) in enumerate(
             zip(found.iter_rows(named=True), page["arms"], strict=True), 1):
+        if not _names(label, row["TRTA"]):
+            raise PageError(f"column {number} of the page: its label, {_shape(label)!r}, does "
+                            "not name the arm the data put there by the order of TRTAN")
         if row["N"] != n:
-            raise PageError(f"column {number} of the page, {label!r} (N={n}), is the arm "
-                            f"{row['TRTA']!r} of the data by the order of TRTAN, which has "
-                            f"{row['N']} subjects")
+            raise PageError(f"column {number} of the page: the arm the data put there by the "
+                            "order of TRTAN does not have the page's N subjects")
         names.append(row["TRTA"])
     return names
 
