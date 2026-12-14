@@ -1,0 +1,1541 @@
+{
+  "id": "RE_CDISCPILOT01_CSR_REAL4B",
+  "name": "CDISCPILOT01: adverse events and concomitant medications by class and term",
+  "description": "Written by specfirst (real-4b, ADR-044) from the SAP (sections 11.2, 11.3 and the paragraph on concomitant medications of section 11; templates 13, 14 and 24) for CSR Tables 14-5.01, 14-5.02 and 14-7.04. It embeds no result. MIT license.",
+  "version": 1,
+  "mainListOfContents": {
+    "name": "Tables of real-4b",
+    "contentsList": {
+      "listItems": [
+        {
+          "name": "Table 14-5.01: Incidence of Treatment Emergent Adverse Events by Treatment Group",
+          "level": 1,
+          "order": 1,
+          "outputId": "Out14-5-01",
+          "sublist": {
+            "listItems": [
+              {
+                "name": "Number of subjects in the safety population by actual treatment",
+                "level": 2,
+                "order": 1,
+                "analysisId": "An_SAF_N"
+              },
+              {
+                "name": "Subjects with treatment-emergent adverse events any: subjects, percent and events",
+                "level": 2,
+                "order": 2,
+                "analysisId": "An_TEAE_Any_Summ"
+              },
+              {
+                "name": "Subjects with treatment-emergent adverse events any: Fisher's exact test, placebo vs. low dose",
+                "level": 2,
+                "order": 3,
+                "analysisId": "An_TEAE_Any_PboLow"
+              },
+              {
+                "name": "Subjects with treatment-emergent adverse events any: Fisher's exact test, placebo vs. high dose",
+                "level": 2,
+                "order": 4,
+                "analysisId": "An_TEAE_Any_PboHigh"
+              },
+              {
+                "name": "Subjects with treatment-emergent adverse events by system organ class: subjects, percent and events",
+                "level": 2,
+                "order": 5,
+                "analysisId": "An_TEAE_Soc_Summ"
+              },
+              {
+                "name": "Subjects with treatment-emergent adverse events by system organ class: Fisher's exact test, placebo vs. low dose",
+                "level": 2,
+                "order": 6,
+                "analysisId": "An_TEAE_Soc_PboLow"
+              },
+              {
+                "name": "Subjects with treatment-emergent adverse events by system organ class: Fisher's exact test, placebo vs. high dose",
+                "level": 2,
+                "order": 7,
+                "analysisId": "An_TEAE_Soc_PboHigh"
+              },
+              {
+                "name": "Subjects with treatment-emergent adverse events by system organ class and preferred term: subjects, percent and events",
+                "level": 2,
+                "order": 8,
+                "analysisId": "An_TEAE_SocPt_Summ"
+              },
+              {
+                "name": "Subjects with treatment-emergent adverse events by system organ class and preferred term: Fisher's exact test, placebo vs. low dose",
+                "level": 2,
+                "order": 9,
+                "analysisId": "An_TEAE_SocPt_PboLow"
+              },
+              {
+                "name": "Subjects with treatment-emergent adverse events by system organ class and preferred term: Fisher's exact test, placebo vs. high dose",
+                "level": 2,
+                "order": 10,
+                "analysisId": "An_TEAE_SocPt_PboHigh"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Table 14-5.02: Incidence of Treatment Emergent Serious Adverse Events by Treatment Group",
+          "level": 1,
+          "order": 2,
+          "outputId": "Out14-5-02",
+          "sublist": {
+            "listItems": [
+              {
+                "name": "Number of subjects in the safety population by actual treatment",
+                "level": 2,
+                "order": 1,
+                "analysisId": "An_SAF_N"
+              },
+              {
+                "name": "Subjects with treatment-emergent serious adverse events any: subjects, percent and events",
+                "level": 2,
+                "order": 2,
+                "analysisId": "An_TESAE_Any_Summ"
+              },
+              {
+                "name": "Subjects with treatment-emergent serious adverse events any: Fisher's exact test, placebo vs. low dose",
+                "level": 2,
+                "order": 3,
+                "analysisId": "An_TESAE_Any_PboLow"
+              },
+              {
+                "name": "Subjects with treatment-emergent serious adverse events any: Fisher's exact test, placebo vs. high dose",
+                "level": 2,
+                "order": 4,
+                "analysisId": "An_TESAE_Any_PboHigh"
+              },
+              {
+                "name": "Subjects with treatment-emergent serious adverse events by system organ class: subjects, percent and events",
+                "level": 2,
+                "order": 5,
+                "analysisId": "An_TESAE_Soc_Summ"
+              },
+              {
+                "name": "Subjects with treatment-emergent serious adverse events by system organ class: Fisher's exact test, placebo vs. low dose",
+                "level": 2,
+                "order": 6,
+                "analysisId": "An_TESAE_Soc_PboLow"
+              },
+              {
+                "name": "Subjects with treatment-emergent serious adverse events by system organ class: Fisher's exact test, placebo vs. high dose",
+                "level": 2,
+                "order": 7,
+                "analysisId": "An_TESAE_Soc_PboHigh"
+              },
+              {
+                "name": "Subjects with treatment-emergent serious adverse events by system organ class and preferred term: subjects, percent and events",
+                "level": 2,
+                "order": 8,
+                "analysisId": "An_TESAE_SocPt_Summ"
+              },
+              {
+                "name": "Subjects with treatment-emergent serious adverse events by system organ class and preferred term: Fisher's exact test, placebo vs. low dose",
+                "level": 2,
+                "order": 9,
+                "analysisId": "An_TESAE_SocPt_PboLow"
+              },
+              {
+                "name": "Subjects with treatment-emergent serious adverse events by system organ class and preferred term: Fisher's exact test, placebo vs. high dose",
+                "level": 2,
+                "order": 10,
+                "analysisId": "An_TESAE_SocPt_PboHigh"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Table 14-7.04: Summary of Concomitant Medications (Number of Subjects)",
+          "level": 1,
+          "order": 3,
+          "outputId": "Out14-7-04",
+          "sublist": {
+            "listItems": [
+              {
+                "name": "Number of subjects in the safety population by actual treatment",
+                "level": 2,
+                "order": 1,
+                "analysisId": "An_SAF_N"
+              },
+              {
+                "name": "Subjects receiving a concomitant medication any: subjects and percent",
+                "level": 2,
+                "order": 2,
+                "analysisId": "An_CM_Any_Summ"
+              },
+              {
+                "name": "Subjects receiving a concomitant medication by medication class: subjects and percent",
+                "level": 2,
+                "order": 3,
+                "analysisId": "An_CM_Cls_Summ"
+              },
+              {
+                "name": "Subjects receiving a concomitant medication by medication class and ingredient: subjects and percent",
+                "level": 2,
+                "order": 4,
+                "analysisId": "An_CM_ClsMed_Summ"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "analysisSets": [
+    {
+      "id": "AnalysisSet_SAF",
+      "name": "Safety population",
+      "level": 1,
+      "order": 1,
+      "condition": {
+        "dataset": "ADSL",
+        "variable": "SAFFL",
+        "comparator": "EQ",
+        "value": [
+          "Y"
+        ]
+      }
+    }
+  ],
+  "dataSubsets": [
+    {
+      "id": "DS_TEAE",
+      "name": "Treatment-emergent adverse events",
+      "level": 1,
+      "order": 1,
+      "condition": {
+        "dataset": "ADAE",
+        "variable": "TRTEMFL",
+        "comparator": "EQ",
+        "value": [
+          "Y"
+        ]
+      }
+    },
+    {
+      "id": "DS_TEAE_PboLow",
+      "name": "Treatment-emergent adverse events, placebo and low dose",
+      "level": 1,
+      "order": 2,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADAE",
+              "variable": "TRTEMFL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADSL",
+              "variable": "TRT01A",
+              "comparator": "IN",
+              "value": [
+                "Placebo",
+                "Xanomeline Low Dose"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_TEAE_PboHigh",
+      "name": "Treatment-emergent adverse events, placebo and high dose",
+      "level": 1,
+      "order": 3,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADAE",
+              "variable": "TRTEMFL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADSL",
+              "variable": "TRT01A",
+              "comparator": "IN",
+              "value": [
+                "Placebo",
+                "Xanomeline High Dose"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_TESAE",
+      "name": "Treatment-emergent serious adverse events",
+      "level": 1,
+      "order": 4,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADAE",
+              "variable": "TRTEMFL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADAE",
+              "variable": "AESER",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_TESAE_PboLow",
+      "name": "Treatment-emergent serious adverse events, placebo and low dose",
+      "level": 1,
+      "order": 5,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADAE",
+              "variable": "TRTEMFL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADAE",
+              "variable": "AESER",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 3,
+            "condition": {
+              "dataset": "ADSL",
+              "variable": "TRT01A",
+              "comparator": "IN",
+              "value": [
+                "Placebo",
+                "Xanomeline Low Dose"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_TESAE_PboHigh",
+      "name": "Treatment-emergent serious adverse events, placebo and high dose",
+      "level": 1,
+      "order": 6,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADAE",
+              "variable": "TRTEMFL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADAE",
+              "variable": "AESER",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 3,
+            "condition": {
+              "dataset": "ADSL",
+              "variable": "TRT01A",
+              "comparator": "IN",
+              "value": [
+                "Placebo",
+                "Xanomeline High Dose"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "analysisGroupings": [
+    {
+      "id": "AnlsGrouping_TRT01A",
+      "name": "Actual treatment",
+      "groupingDataset": "ADSL",
+      "groupingVariable": "TRT01A",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Grp_Pbo",
+          "name": "Placebo",
+          "level": 1,
+          "order": 1,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "TRT01A",
+            "comparator": "EQ",
+            "value": [
+              "Placebo"
+            ]
+          }
+        },
+        {
+          "id": "Grp_Low",
+          "name": "Xanomeline Low Dose",
+          "level": 1,
+          "order": 2,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "TRT01A",
+            "comparator": "EQ",
+            "value": [
+              "Xanomeline Low Dose"
+            ]
+          }
+        },
+        {
+          "id": "Grp_High",
+          "name": "Xanomeline High Dose",
+          "level": 1,
+          "order": 3,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "TRT01A",
+            "comparator": "EQ",
+            "value": [
+              "Xanomeline High Dose"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AnlsGrouping_AEBODSYS",
+      "name": "System organ class",
+      "groupingDataset": "ADAE",
+      "groupingVariable": "AEBODSYS",
+      "dataDriven": true
+    },
+    {
+      "id": "AnlsGrouping_AEDECOD",
+      "name": "Preferred term",
+      "groupingDataset": "ADAE",
+      "groupingVariable": "AEDECOD",
+      "dataDriven": true
+    },
+    {
+      "id": "AnlsGrouping_CMCLAS",
+      "name": "Medication class",
+      "groupingDataset": "ADCM",
+      "groupingVariable": "CMCLAS",
+      "dataDriven": true
+    },
+    {
+      "id": "AnlsGrouping_CMDECOD",
+      "name": "Ingredient",
+      "groupingDataset": "ADCM",
+      "groupingVariable": "CMDECOD",
+      "dataDriven": true
+    }
+  ],
+  "methods": [
+    {
+      "id": "Mth_Count",
+      "name": "Count of subjects",
+      "label": "Count of subjects",
+      "description": "Method registry: count.subjects",
+      "operations": [
+        {
+          "id": "Mth_Count_1_n",
+          "name": "Count of subjects",
+          "order": 1,
+          "resultPattern": "(N=X)"
+        }
+      ]
+    },
+    {
+      "id": "Mth_AeSumm",
+      "name": "Subjects, percent of subjects and events",
+      "label": "n (%) [AEs]",
+      "description": "Count and percent of subjects with a record, and the number of records (the events); the operations are bound by their names (rule B3)",
+      "operations": [
+        {
+          "id": "Mth_AeSumm_1_n",
+          "name": "Count of subjects",
+          "label": "n",
+          "order": 1,
+          "resultPattern": "X"
+        },
+        {
+          "id": "Mth_AeSumm_2_pct",
+          "name": "Percent of subjects",
+          "label": "%",
+          "order": 2,
+          "referencedOperationRelationships": [
+            {
+              "id": "Mth_AeSumm_2_pct_NUM",
+              "referencedOperationRole": {
+                "controlledTerm": "NUMERATOR"
+              },
+              "operationId": "Mth_AeSumm_1_n"
+            },
+            {
+              "id": "Mth_AeSumm_2_pct_DEN",
+              "referencedOperationRole": {
+                "controlledTerm": "DENOMINATOR"
+              },
+              "operationId": "Mth_Count_1_n"
+            }
+          ],
+          "resultPattern": "XX"
+        },
+        {
+          "id": "Mth_AeSumm_3_e",
+          "name": "Count of records",
+          "label": "AEs",
+          "order": 3,
+          "resultPattern": "X"
+        }
+      ]
+    },
+    {
+      "id": "Mth_CmSumm",
+      "name": "Subjects and percent of subjects",
+      "label": "n (%)",
+      "description": "Count and percent of subjects with a record; the operations are bound by their names (rule B3)",
+      "operations": [
+        {
+          "id": "Mth_CmSumm_1_n",
+          "name": "Count of subjects",
+          "label": "n",
+          "order": 1,
+          "resultPattern": "X"
+        },
+        {
+          "id": "Mth_CmSumm_2_pct",
+          "name": "Percent of subjects",
+          "label": "%",
+          "order": 2,
+          "referencedOperationRelationships": [
+            {
+              "id": "Mth_CmSumm_2_pct_NUM",
+              "referencedOperationRole": {
+                "controlledTerm": "NUMERATOR"
+              },
+              "operationId": "Mth_CmSumm_1_n"
+            },
+            {
+              "id": "Mth_CmSumm_2_pct_DEN",
+              "referencedOperationRole": {
+                "controlledTerm": "DENOMINATOR"
+              },
+              "operationId": "Mth_Count_1_n"
+            }
+          ],
+          "resultPattern": "XX"
+        }
+      ]
+    },
+    {
+      "id": "Mth_Fisher",
+      "name": "Fisher's exact test",
+      "label": "Fisher's exact test",
+      "description": "Method registry: test.fisher.exact",
+      "operations": [
+        {
+          "id": "Mth_Fisher_1_pval",
+          "name": "P-value",
+          "order": 1,
+          "resultPattern": "X.XXX"
+        }
+      ]
+    }
+  ],
+  "analyses": [
+    {
+      "id": "An_SAF_N",
+      "name": "Number of subjects in the safety population by actual treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_TEAE_Any_Summ",
+      "name": "Subjects with treatment-emergent adverse events any: subjects, percent and events",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADAE",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_TEAE",
+      "methodId": "Mth_AeSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_AeSumm_2_pct_NUM",
+          "analysisId": "An_TEAE_Any_Summ"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_AeSumm_2_pct_DEN",
+          "analysisId": "An_SAF_N"
+        }
+      ]
+    },
+    {
+      "id": "An_TEAE_Any_PboLow",
+      "name": "Subjects with treatment-emergent adverse events any: Fisher's exact test, placebo vs. low dose",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADAE",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_TEAE_PboLow",
+      "methodId": "Mth_Fisher",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": false
+        }
+      ]
+    },
+    {
+      "id": "An_TEAE_Any_PboHigh",
+      "name": "Subjects with treatment-emergent adverse events any: Fisher's exact test, placebo vs. high dose",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADAE",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_TEAE_PboHigh",
+      "methodId": "Mth_Fisher",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": false
+        }
+      ]
+    },
+    {
+      "id": "An_TEAE_Soc_Summ",
+      "name": "Subjects with treatment-emergent adverse events by system organ class: subjects, percent and events",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADAE",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_TEAE",
+      "methodId": "Mth_AeSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_AEBODSYS",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_AeSumm_2_pct_NUM",
+          "analysisId": "An_TEAE_Soc_Summ"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_AeSumm_2_pct_DEN",
+          "analysisId": "An_SAF_N"
+        }
+      ]
+    },
+    {
+      "id": "An_TEAE_Soc_PboLow",
+      "name": "Subjects with treatment-emergent adverse events by system organ class: Fisher's exact test, placebo vs. low dose",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADAE",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_TEAE_PboLow",
+      "methodId": "Mth_Fisher",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": false
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_AEBODSYS",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_TEAE_Soc_PboHigh",
+      "name": "Subjects with treatment-emergent adverse events by system organ class: Fisher's exact test, placebo vs. high dose",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADAE",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_TEAE_PboHigh",
+      "methodId": "Mth_Fisher",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": false
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_AEBODSYS",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_TEAE_SocPt_Summ",
+      "name": "Subjects with treatment-emergent adverse events by system organ class and preferred term: subjects, percent and events",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADAE",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_TEAE",
+      "methodId": "Mth_AeSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_AEBODSYS",
+          "resultsByGroup": true
+        },
+        {
+          "order": 3,
+          "groupingId": "AnlsGrouping_AEDECOD",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_AeSumm_2_pct_NUM",
+          "analysisId": "An_TEAE_SocPt_Summ"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_AeSumm_2_pct_DEN",
+          "analysisId": "An_SAF_N"
+        }
+      ]
+    },
+    {
+      "id": "An_TEAE_SocPt_PboLow",
+      "name": "Subjects with treatment-emergent adverse events by system organ class and preferred term: Fisher's exact test, placebo vs. low dose",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADAE",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_TEAE_PboLow",
+      "methodId": "Mth_Fisher",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": false
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_AEBODSYS",
+          "resultsByGroup": true
+        },
+        {
+          "order": 3,
+          "groupingId": "AnlsGrouping_AEDECOD",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_TEAE_SocPt_PboHigh",
+      "name": "Subjects with treatment-emergent adverse events by system organ class and preferred term: Fisher's exact test, placebo vs. high dose",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADAE",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_TEAE_PboHigh",
+      "methodId": "Mth_Fisher",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": false
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_AEBODSYS",
+          "resultsByGroup": true
+        },
+        {
+          "order": 3,
+          "groupingId": "AnlsGrouping_AEDECOD",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_TESAE_Any_Summ",
+      "name": "Subjects with treatment-emergent serious adverse events any: subjects, percent and events",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADAE",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_TESAE",
+      "methodId": "Mth_AeSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_AeSumm_2_pct_NUM",
+          "analysisId": "An_TESAE_Any_Summ"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_AeSumm_2_pct_DEN",
+          "analysisId": "An_SAF_N"
+        }
+      ]
+    },
+    {
+      "id": "An_TESAE_Any_PboLow",
+      "name": "Subjects with treatment-emergent serious adverse events any: Fisher's exact test, placebo vs. low dose",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADAE",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_TESAE_PboLow",
+      "methodId": "Mth_Fisher",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": false
+        }
+      ]
+    },
+    {
+      "id": "An_TESAE_Any_PboHigh",
+      "name": "Subjects with treatment-emergent serious adverse events any: Fisher's exact test, placebo vs. high dose",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADAE",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_TESAE_PboHigh",
+      "methodId": "Mth_Fisher",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": false
+        }
+      ]
+    },
+    {
+      "id": "An_TESAE_Soc_Summ",
+      "name": "Subjects with treatment-emergent serious adverse events by system organ class: subjects, percent and events",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADAE",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_TESAE",
+      "methodId": "Mth_AeSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_AEBODSYS",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_AeSumm_2_pct_NUM",
+          "analysisId": "An_TESAE_Soc_Summ"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_AeSumm_2_pct_DEN",
+          "analysisId": "An_SAF_N"
+        }
+      ]
+    },
+    {
+      "id": "An_TESAE_Soc_PboLow",
+      "name": "Subjects with treatment-emergent serious adverse events by system organ class: Fisher's exact test, placebo vs. low dose",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADAE",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_TESAE_PboLow",
+      "methodId": "Mth_Fisher",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": false
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_AEBODSYS",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_TESAE_Soc_PboHigh",
+      "name": "Subjects with treatment-emergent serious adverse events by system organ class: Fisher's exact test, placebo vs. high dose",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADAE",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_TESAE_PboHigh",
+      "methodId": "Mth_Fisher",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": false
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_AEBODSYS",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_TESAE_SocPt_Summ",
+      "name": "Subjects with treatment-emergent serious adverse events by system organ class and preferred term: subjects, percent and events",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADAE",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_TESAE",
+      "methodId": "Mth_AeSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_AEBODSYS",
+          "resultsByGroup": true
+        },
+        {
+          "order": 3,
+          "groupingId": "AnlsGrouping_AEDECOD",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_AeSumm_2_pct_NUM",
+          "analysisId": "An_TESAE_SocPt_Summ"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_AeSumm_2_pct_DEN",
+          "analysisId": "An_SAF_N"
+        }
+      ]
+    },
+    {
+      "id": "An_TESAE_SocPt_PboLow",
+      "name": "Subjects with treatment-emergent serious adverse events by system organ class and preferred term: Fisher's exact test, placebo vs. low dose",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADAE",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_TESAE_PboLow",
+      "methodId": "Mth_Fisher",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": false
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_AEBODSYS",
+          "resultsByGroup": true
+        },
+        {
+          "order": 3,
+          "groupingId": "AnlsGrouping_AEDECOD",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_TESAE_SocPt_PboHigh",
+      "name": "Subjects with treatment-emergent serious adverse events by system organ class and preferred term: Fisher's exact test, placebo vs. high dose",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADAE",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_TESAE_PboHigh",
+      "methodId": "Mth_Fisher",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": false
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_AEBODSYS",
+          "resultsByGroup": true
+        },
+        {
+          "order": 3,
+          "groupingId": "AnlsGrouping_AEDECOD",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_CM_Any_Summ",
+      "name": "Subjects receiving a concomitant medication any: subjects and percent",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADCM",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "methodId": "Mth_CmSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_CmSumm_2_pct_NUM",
+          "analysisId": "An_CM_Any_Summ"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_CmSumm_2_pct_DEN",
+          "analysisId": "An_SAF_N"
+        }
+      ]
+    },
+    {
+      "id": "An_CM_Cls_Summ",
+      "name": "Subjects receiving a concomitant medication by medication class: subjects and percent",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADCM",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "methodId": "Mth_CmSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_CMCLAS",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_CmSumm_2_pct_NUM",
+          "analysisId": "An_CM_Cls_Summ"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_CmSumm_2_pct_DEN",
+          "analysisId": "An_SAF_N"
+        }
+      ]
+    },
+    {
+      "id": "An_CM_ClsMed_Summ",
+      "name": "Subjects receiving a concomitant medication by medication class and ingredient: subjects and percent",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADCM",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "methodId": "Mth_CmSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_CMCLAS",
+          "resultsByGroup": true
+        },
+        {
+          "order": 3,
+          "groupingId": "AnlsGrouping_CMDECOD",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_CmSumm_2_pct_NUM",
+          "analysisId": "An_CM_ClsMed_Summ"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_CmSumm_2_pct_DEN",
+          "analysisId": "An_SAF_N"
+        }
+      ]
+    }
+  ],
+  "globalDisplaySections": [
+    {
+      "sectionType": "Footnote",
+      "subSections": [
+        {
+          "id": "Fn_AE_1",
+          "text": "Note: Treatment emergent events are defined as events which start or worsen or recur on or after the start of treatment."
+        },
+        {
+          "id": "Fn_AE_2",
+          "text": "Note: Adverse events are coded using MedDRA."
+        },
+        {
+          "id": "Fn_AE_3",
+          "text": "Note: Percentages are based on the number of subjects in the safety population within each treatment group."
+        },
+        {
+          "id": "Fn_AE_4",
+          "text": "Note: P-values are based on Fisher's Exact test for the comparison of placebo versus each active treatment group."
+        },
+        {
+          "id": "Fn_AE_5",
+          "text": "Note: Total Events represent the total number of times an event was recorded within each treatment group."
+        }
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "Out14-5-01",
+      "name": "Table 14-5.01",
+      "version": 1,
+      "displays": [
+        {
+          "order": 1,
+          "display": {
+            "id": "Disp14-5-01",
+            "name": "Table 14-5.01",
+            "version": 1,
+            "displayTitle": "Incidence of Treatment Emergent Adverse Events by Treatment Group",
+            "displaySections": [
+              {
+                "sectionType": "Title",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSection": {
+                      "id": "Out14-5-01_T1",
+                      "text": "Table 14-5.01"
+                    }
+                  },
+                  {
+                    "order": 2,
+                    "subSection": {
+                      "id": "Out14-5-01_T2",
+                      "text": "Incidence of Treatment Emergent Adverse Events by Treatment Group"
+                    }
+                  }
+                ]
+              },
+              {
+                "sectionType": "Rowlabel Header",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSection": {
+                      "id": "Out14-5-01_R1",
+                      "text": "System Organ Class/ Preferred Term"
+                    }
+                  }
+                ]
+              },
+              {
+                "sectionType": "Footnote",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSectionId": "Fn_AE_1"
+                  },
+                  {
+                    "order": 2,
+                    "subSectionId": "Fn_AE_2"
+                  },
+                  {
+                    "order": 3,
+                    "subSectionId": "Fn_AE_3"
+                  },
+                  {
+                    "order": 4,
+                    "subSectionId": "Fn_AE_4"
+                  },
+                  {
+                    "order": 5,
+                    "subSectionId": "Fn_AE_5"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "Out14-5-02",
+      "name": "Table 14-5.02",
+      "version": 1,
+      "displays": [
+        {
+          "order": 1,
+          "display": {
+            "id": "Disp14-5-02",
+            "name": "Table 14-5.02",
+            "version": 1,
+            "displayTitle": "Incidence of Treatment Emergent Serious Adverse Events by Treatment Group",
+            "displaySections": [
+              {
+                "sectionType": "Title",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSection": {
+                      "id": "Out14-5-02_T1",
+                      "text": "Table 14-5.02"
+                    }
+                  },
+                  {
+                    "order": 2,
+                    "subSection": {
+                      "id": "Out14-5-02_T2",
+                      "text": "Incidence of Treatment Emergent Serious Adverse Events by Treatment Group"
+                    }
+                  }
+                ]
+              },
+              {
+                "sectionType": "Rowlabel Header",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSection": {
+                      "id": "Out14-5-02_R1",
+                      "text": "System Organ Class/ Preferred Term"
+                    }
+                  }
+                ]
+              },
+              {
+                "sectionType": "Footnote",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSectionId": "Fn_AE_1"
+                  },
+                  {
+                    "order": 2,
+                    "subSectionId": "Fn_AE_2"
+                  },
+                  {
+                    "order": 3,
+                    "subSectionId": "Fn_AE_3"
+                  },
+                  {
+                    "order": 4,
+                    "subSectionId": "Fn_AE_4"
+                  },
+                  {
+                    "order": 5,
+                    "subSectionId": "Fn_AE_5"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "Out14-7-04",
+      "name": "Table 14-7.04",
+      "version": 1,
+      "displays": [
+        {
+          "order": 1,
+          "display": {
+            "id": "Disp14-7-04",
+            "name": "Table 14-7.04",
+            "version": 1,
+            "displayTitle": "Summary of Concomitant Medications (Number of Subjects)",
+            "displaySections": [
+              {
+                "sectionType": "Title",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSection": {
+                      "id": "Out14-7-04_T1",
+                      "text": "Table 14-7.04"
+                    }
+                  },
+                  {
+                    "order": 2,
+                    "subSection": {
+                      "id": "Out14-7-04_T2",
+                      "text": "Summary of Concomitant Medications (Number of Subjects)"
+                    }
+                  }
+                ]
+              },
+              {
+                "sectionType": "Rowlabel Header",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSection": {
+                      "id": "Out14-7-04_R1",
+                      "text": "Therapeutic class, n (%)"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

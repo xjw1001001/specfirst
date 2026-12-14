@@ -34,6 +34,13 @@ build:
   # Pilot 7's reviewed claims: <dataset>-claims.json, imported as candidate
   # cites edges.
   claims: gold/claims
+  # A yamaa project of our own, in this folder (ADR-044, decision 5): it runs after the
+  # pinned project, on the kit's SDTM and the datasets that project built. real-4b: ADCM,
+  # the concomitant medications of CSR Table 14-7.04.
+  own_project:
+    project: gold/adam/project.yaml
+    specs:
+      - gold/adam/adcm.yaml
   # Our own files, in this folder: every difference between our results and a
   # reference, with its class and its proof (PLAN.md section 4.8, ADR-002); the
   # kit's file and one file per part of real-4 (ADR-044, decision 6). An entry
@@ -52,6 +59,8 @@ build:
   decisions:
     - gold/decisions/efficacy.jsonl
     - gold/decisions/safety.jsonl
+    # real-4b: Tables 14-5.01, 14-5.02 and 14-7.04 (ADR-044).
+    - gold/decisions/csr-real-4b.jsonl
   # Our own file, in this folder: how Pilot 7's specifications take what the
   # compiled fragment of a catalog record computes (the check by result, std-2a,
   # ADR-025: `specfirst check cdiscpilot01 --by-result`).
@@ -233,6 +242,39 @@ results:
         reference: {csr: gold/reference/csr/CSR.pdf, page: 61, table: "14-3.13",
                     produced_by: {engine: SAS, release: not stated}}
         family: custom:efficacy-categorical
+  # real-4b begin (ADR-044): CSR Tables 14-5.01 and 14-5.02, the adverse events by organ
+  # class and term, and 14-7.04, the concomitant medications by therapeutic class and
+  # ingredient. Our own event, written from the SAP (section 11, templates 13 and 24) and
+  # the CSR's pages; it embeds no result. 14-7.04 reads ADCM, a dataset of our own
+  # (build.own_project). The pages of 14-5.01 and 14-5.02 are read by the words of their
+  # five columns (the wide reader, ADR-044's amendment of 2026-12-13). Their family is a
+  # custom one: CDISC's example holds tfl-ae-soc-pt in this kit (Out14-3-2-1), and two
+  # outputs of one variant ID are refused (ADR-033). Per recommendation, pending SME
+  # review.
+  - id: csr-real-4b
+    ars: gold/events/csr-real-4b.json
+    schema: gold/spec/ars/ars_ldm.schema.json
+    subject_key: USUBJID
+    outputs:
+      - id: Out14-5-01
+        layout: gold/layout/Out14-5-01.yaml
+        reference: {csr: gold/reference/csr/CSR.pdf, pages: [63, 78], table: "14-5.01",
+                    reading: {words: [2, 2, 2, 2, 2]},
+                    produced_by: {engine: SAS, release: not stated}}
+        family: custom:csr-ae-soc-pt
+      - id: Out14-5-02
+        layout: gold/layout/Out14-5-02.yaml
+        reference: {csr: gold/reference/csr/CSR.pdf, page: 79, table: "14-5.02",
+                    reading: {words: [2, 2, 2, 2, 2]},
+                    produced_by: {engine: SAS, release: not stated}}
+        family: custom:csr-ae-soc-pt
+        variant: {subset: serious}
+      - id: Out14-7-04
+        layout: gold/layout/Out14-7-04.yaml
+        reference: {csr: gold/reference/csr/CSR.pdf, pages: [149, 150], table: "14-7.04",
+                    produced_by: {engine: SAS, release: not stated}}
+        family: custom:cm-class-ingredient
+  # real-4b end
 
 # The documents of the kit. `cited_as` is how Pilot 7's claims name them, and how the
 # `referenceDocuments` of an ARS file do (issue #31): CDISC's example names the SAP
