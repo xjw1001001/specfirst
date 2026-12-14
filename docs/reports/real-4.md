@@ -40,6 +40,10 @@ classes of the differences and the review follow in later sections.
   it, and lesson 231's check of A5 passes on the merge; the full `make
   test` on it passes (4411 passed; section "The merge of main
   27b8869").
+- Piece 3 goes on: the second half of K6 (no key), K5 for 14-5.0x, K1 and
+  the third part of K4 are built (section "Piece 3: K6's second half, K5
+  for 14-5.0x, K1 and K4's third part"; ADR-003, the amendment of real-4,
+  points 9 to 11). With them the kinds of real-4c are in.
 - No table is built, compared or classified yet. No difference has a class.
 
 ## What was read, and how
@@ -1714,3 +1718,198 @@ reaches every gate that runs tests/pilot through its case A5-adapted.
   A5-adapted`, above), and the conflicting code is main's.
 
 No other gate is this work package's to hold.
+
+## Piece 3: K6's second half, K5 for 14-5.0x, K1 and K4's third part (2026-12-14)
+
+What Tables 14-5.01 and 14-5.02 (real-4b), 14-3.10 and 14-7.01 to 14-7.03
+(real-4c) need: the subjects and the events of a term in one cell, the
+tests of the row of any event, statistics as columns, and a stub of up to
+four levels with the arm's N in it and labels that wrap. ADR-003, the
+amendment of real-4, points 9 to 11. With these in, the kinds of real-4c
+are in.
+
+- **K6, second part: no key.** The wide reader reads each arm of 14-5.01
+  as one column, its label the arm's with the two sub-labels, and the
+  count and percent of subjects and the number of events in one cell
+  (section "Piece 1: the wide reader"). Layout v0 shows that cell
+  already: a part of a terms block or an analyses block may show an
+  analysis of the same records split the same way (amendment of std-2c),
+  at both levels of the terms (`nested.parts`), and `zero` writes the
+  cell of a count of zero alone. tests/unit/test_layout_std2c.py ("a
+  part of the same records") holds it.
+- **K5 for 14-5.0x.** The row of any event prints the two tests in the
+  extra columns. An analysis of an analyses block may give the extra
+  cells of its row (`extra`, as a row of a statistics block does); each
+  part names an analysis that compares the column grouping alone. A row
+  without them keeps empty extra cells, as before.
+- **K1.** A layout may name `columns.statistics` in place of
+  `columns.grouping`: one column per statistic (an id, a label and
+  optionally a spanner). It then has a header block with a label only
+  (empty cells: the CSR prints no counts under these columns) and
+  `group_rows` blocks: one row per group of the last of its row groupings
+  under each group of the first, which is the section of its rows; `cells`
+  gives each column an operation of an analysis split by the row
+  groupings and nothing else; `skip` names the groups an analysis has no
+  rows for, its cells there empty (the change at baseline). The section
+  stands left of the first row's label on the CSR's line, which the
+  comparison already joins (K4, first part). 14-3.10 prints its spanner
+  as a rule with words, which the wide reader keeps as the spanner's rule
+  and no label; `csr.compare` reads the rule's words as the label.
+- **K4, third part.** A group_rows block names one to four row
+  groupings; every grouping between the section and the last gives a
+  heading row before the rows under each of its groups (with a `section`
+  of the block's own, the first does too). A cell placed `at` such a
+  grouping stands on its heading rows: the arm's N, which the CSR prints
+  in the stub; its analysis is split by that grouping and by none, some
+  or all above it, and its column stands first. `only` names the groups
+  of a grouping a block lists (14-7.03's change from baseline has no
+  baseline row). In the comparison, a grid with more columns than the
+  CSR whose first columns the CSR's stub header names prints them in the
+  stub, after their row's label, and each such cell is held to the number
+  printed there; the grid's heading and heading rows above a row stand
+  against the row's line and as few lines without cells after it as the
+  texts need, each text in order and broken over the lines anywhere.
+- **On the real pages (scratch only).** Grids built by hand in this shape
+  from the parsed 14-7.01 and 14-7.03 (their own cells and labels, the
+  three arms' counts), compared with the drafted csr.py: no problem,
+  every cell equal, 39 and 8 lines of the grid on the line of a row below
+  them, 9 and 1 lines of the CSR that go on with a label. The real grids
+  are real-4c's.
+- **Not changed.** Grid schema version 0, PLAN.md, standard/schemas/,
+  csrparse.py (no re-pin), the registry; every layout that exists.
+
+Code: src/specfirst/machine/layout.py (`extra` of an analysis of an
+analyses block, kept in `extra_rows` by analysis; `columns.statistics`, a
+header block with a label only, the block `group_rows` with `at` and
+`only`, their reading and checks, the analyses of its cells in
+`block_analyses`), grid.py (the extra cells of a row of an analyses
+block; the columns of statistics and the section, heading rows and rows
+of a group_rows block), csr.py (a spanner's words in its rule; the
+columns printed in the stub; the lines of a stub of several levels and
+their continuations, `stacked` and `continued`). Tests:
+tests/unit/test_layout_kinds.py, 62 tests more (131 in all).
+
+**Tests first.** In scratch, each kind's tests ran first against the
+modules before it and failed: K5's but the guard named below, K1's 27,
+K4's 23 new ones (and the two of K1 whose messages it changes). Three
+expectations of K4's tests
+were mine to correct while writing the code (a count of continued lines
+off by one, and two planted pages whose lines realign after the plant so
+that a later message is the first). Two tests were added after the code,
+for rules no test held (a section that is not text; a page of format 1),
+each failing on its planted defect below. The test file against the
+modules of a9710a4, in the checkout before the code (61 of the 62 new
+tests fail; the one that passes is a planted form the reading refused
+before, an analysis with a key it does not know, held by the plant
+item-keys below):
+
+```
+the three modules are those the drafts were made from
+$ pytest -q tests/unit/test_layout_kinds.py      (the modules unchanged)
+52 failed, 70 passed, 9 errors in 11.68s
+```
+
+**Planted defects in the code.** Each rule broken in a copy of the drafted
+modules (a scratch copy of the checkout, never the checkout), the tests of
+the kind run, the draft put back. K5 for 14-5.0x, 13 tests selected:
+
+| Plant | What it breaks | Tests that fail |
+| --- | --- | --- |
+| parse-drop | an analysis's `extra` is read and dropped | 10 |
+| item-keys | an item of an analyses block may carry an unknown key | 1 |
+| no-block | the cells read are not kept in the block | 7 |
+| checks-skip | the extra cells of a row are not checked | 4 |
+| groupings-wrong | they are held to another grouping than the column grouping alone | 3 |
+| block-analyses | their analyses are not counted in their block | 1 |
+| twin-needed | their analyses are held to twins of the total column | 1 |
+| grid-ignore | the grid leaves the extra cells of a row empty | 2 |
+| every-row | the grid puts one row's extra cells in every row | 2 |
+
+K1, 27 tests selected:
+
+| Plant | What it breaks | Tests that fail |
+| --- | --- | --- |
+| both | `grouping` and `statistics` are both taken | 1 |
+| none | an empty list of statistics is taken | 1 |
+| twice | a column id may be listed twice | 1 |
+| no-total | a total, extra or within column is taken beside statistics | 1 |
+| blocks-only | another block kind is taken under statistics | 1 |
+| header-parts | a header block with parts is taken under statistics | 1 |
+| outside | a group_rows block is taken without statistics | 1 |
+| header-plain | a header block with a label only is taken without statistics | 1 |
+| cover | a column without its cell is taken | 1 |
+| unknown-cell | a cell of no column is taken | 1 |
+| by-count | five row groupings are taken | 1 |
+| cell-form | a cell without its operation gets another message | 1 |
+| skip-form | a group named as text, not a list, is taken | 1 |
+| early | a layout of statistics is checked as one of a column grouping | 13 |
+| grouping | a row grouping not in the event is taken | 1 |
+| driven | a data-driven row grouping is taken | 1 |
+| labels | a label of a group of no row grouping is taken | 1 |
+| cell-analysis | a cell of an analysis not in the event is taken | 1 |
+| cell-groupings | a cell's analysis may have any groupings | 1 |
+| cell-parts | a cell's operation and pattern are not checked | 1 |
+| skip-analysis | a skip of an analysis not in the block is taken | 1 |
+| skip-group | a skip of a group of no row grouping is taken | 1 |
+| block-analyses | the analyses of the cells are not counted in their block | 1 |
+| sections (grid) | the first grouping's group is not the section | 4 |
+| skip (grid) | a skipped group's cells are filled | 2 |
+| labels (grid) | the block's labels are not used | 1 |
+| spanners (grid) | the columns of statistics lose their spanners | 3 |
+| order (grid) | the groups stand in reverse order | 3 |
+| rule-label (csr) | a spanner without a label is compared as having none | 1 |
+| rule-strip (csr) | the rule's dashes stay in the label | 1 |
+
+K4's third part, 56 tests selected (the kinds of the stub, K1 and K4's
+first part):
+
+| Plant | What it breaks | Tests that fail |
+| --- | --- | --- |
+| by-four | five row groupings are taken | 1 |
+| section-text | a section that is not text is taken | 1 |
+| headed | a cell may stand `at` the grouping of the section | 1 |
+| at-check | `at` may name any grouping, or no text | 4 |
+| at-dropped | `at` is read and dropped | 7 |
+| only-form | `only` may name a grouping not in `by` | 1 |
+| only-dropped | `only` is read and dropped | 3 |
+| stub-first | a column placed `at` may stand after the others | 1 |
+| above | the analysis of a placed cell may be split by levels below it | 1 |
+| level | the analysis of a placed cell need not be split by its level | 1 |
+| placed-as-row | a placed cell is checked as a cell of the rows | 6 |
+| only-groups | `only` may list a group of another grouping | 1 |
+| no-heading (grid) | no heading rows | 7 |
+| every-heading (grid) | a heading row before every row | 7 |
+| own-section (grid) | the block's section is ignored with two groupings | 1 |
+| indent (grid) | heading rows and rows share one indent | 3 |
+| placed-everywhere (grid) | a placed cell also stands on the rows | 8 |
+| only-ignored (grid) | every group is listed despite `only` | 2 |
+| stub-off (csr) | no column is read as printed in the stub | 7 |
+| stub-named (csr) | the grid's extra columns are taken as the stub's unnamed | 1 |
+| stub-format1 (csr) | a page of format 1 gets stub columns | 1 |
+| stacked-off (csr) | the levels of a stub on one line are not read | 5 |
+| literal-only (csr) | a count in the stub that differs is not read | 1 |
+| no-continuation (csr) | a label that wraps is not read | 1 |
+| one-more (csr) | a line without cells after a whole row is read as its label's | 2 |
+| woven-whole (csr) | a text left unread in the stub passes | 2 |
+| stub-read (csr) | a cell of the stub is held to nothing | 3 |
+| heading-cells (csr) | the empty cells of heading rows are not counted | 1 |
+| stacked-count (csr) | the stacked lines are not counted | 3 |
+| continued-count (csr) | the continued lines are not counted | 1 |
+
+All 69 fail. Restored: 131 passed. One defect of the draft was found
+before planting: the list of columns without a cell took the name of the
+layout's text for a missing result, which then printed "[]" for a mean
+without data; the test of K1's cells caught it.
+
+**In the checkout:**
+
+```
+$ pytest -q tests/unit/test_layout_kinds.py
+131 passed in 8.71s
+$ pytest -q tests/unit/test_layout_kinds.py tests/unit/test_grid.py tests/unit/test_layout_real4.py tests/unit/test_layout_std2c.py tests/unit/test_layout_terms.py tests/unit/test_efficacy.py tests/unit/test_efficacy_5b.py tests/unit/test_pending_v0.py tests/unit/test_count_records.py tests/unit/test_ars.py tests/unit/test_rebuild.py tests/unit/test_gen_gold.py tests/unit/test_byresult.py tests/unit/test_csr_texts.py tests/unit/test_csr_as_printed.py tests/unit/test_csr_method.py tests/unit/test_csrparse.py tests/unit/test_accepted.py tests/unit/test_shells.py tests/unit/test_csr_wide.py tests/unit/test_csr_efficacy_grids.py tests/unit/test_count_records_house.py tests/unit/test_gen_shells.py tests/unit/test_viewer.py
+985 passed in 251.54s (0:04:11)
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 2102 files checked, 0 with non-ASCII bytes
+```

@@ -186,8 +186,16 @@ difference and its proof, every cell traced. Worktree
   second part of K4"; points 6 to 8); the full `make test` on
   `91a8562`, which holds both, passes, 4052 passed. For real-4a: 14-1.03's
   population line against three analysis sets is the part's to settle.
-  Next: the other half of K6 (a terms cell across two sub-columns,
-  real-4b), K1, K3, K2, K7 and K9. At a merge of main:
+  Then the second half of K6 (no key: a part of the same records), K5 for
+  14-5.0x (an analysis's own extra cells), K1 (`columns.statistics`,
+  `group_rows`) and the third part of K4 (one to four row groupings, a
+  cell placed `at` a level, `only`; in the comparison the columns printed
+  in the stub, `stacked` and `continued`) are built (report, "Piece 3:
+  K6's second half, K5 for 14-5.0x, K1 and K4's third part"; points 9 to
+  11): the kinds of real-4c are in. Next: K3 (14-4.01: column sets by
+  analysis set, and a rule of the wide reader for the labels under a set's
+  rule, which changes csrparse.py and so re-pins the five records), K2, K7
+  and K9. At a merge of main:
   env/engines.json is written again (`specfirst engines manifest
   --write`), never merged by hand; lessons added here follow main's last;
   a docs-only merge's light set includes tests/unit/test_reviewlist.py.
