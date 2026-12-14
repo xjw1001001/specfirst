@@ -19,9 +19,14 @@ facts of the kept dry run), `a9755e8` (the review's first pass),
 review"), `51e676b` (the merge of main `27580f6`, read-3a; the lesson is
 224 from it), `cd1cde2` (the first gates' logs, documents), `5f3ae12`
 (the fixes of the review's second pass), `6ebfb98` (the merge of main
-`730c041`, exam-testonly; the lesson is 225 from it), then the gates'
-records. What the part adds over main:
-`git diff --stat 730c041 HEAD`.
+`730c041`, exam-testonly; the lesson is 225 from it), `595e093` and
+`e3ec52e` (the gates' logs, section "The gate"), `3dc2e48` (the
+review's third pass and its fixes), `951d4ab` (docs/state/sme-review.md,
+SME-61's current state, as the base session approved, right before the
+merge). What the part adds over main:
+`git diff --stat 730c041 951d4ab`. Merged into main as `57442fe`
+(parents `730c041` and `951d4ab`), in slot 10 of the base session's
+queue.
 
 ## Acceptance
 
@@ -586,8 +591,6 @@ After the gates, read-1a's check "pilot tests" on the worktree at
   "Description of Clinical Study".
 - Issue #38, item 4 (a repeat at another data cut): BACKLOG
   `i38.cut-repeat-rule`, option A.
-- docs/state/sme-review.md, SME-61: its "Current state" line, as the base
-  session approved it, comes with the merge into main.
 
 ## The merge of main f4086c6
 

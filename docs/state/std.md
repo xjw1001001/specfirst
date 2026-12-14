@@ -531,7 +531,10 @@ base session's word: no move of main by documents alone now).
   the merge of main `6ebfb98` (730c041, exam-testonly; the lesson is
   225). Gates on clean clones: the seven on `ace9ca7`, and catalog-4c,
   read-2a and read-2b again on the merge `6ebfb98` (report, section
-  "The gate").
+  "The gate"); review, third pass: signed on T1, fixed (`3dc2e48`);
+  SME-61's current state (`951d4ab`). Merged into main as `57442fe`
+  (parents `730c041` and `951d4ab`), pushed after pushcheck, in slot 10
+  of the base session's queue.
 - For catalog-4d, from catalog-4c:
   - the reader's rules (core-reader sections 4 and 5; TASK.md's sentence
     on when to ask, `harness.task`, to the same three cases), with read-2a's
@@ -588,8 +591,8 @@ base session's word: no move of main by documents alone now).
   ask, a value without it a value error); until then a gold `conflict` is
   not scored (review F3). No script holds a design citation's anchor to
   the section it names, only its quote to the document (review F11).
-- Next: the rest of catalog-4c, the owner's freeze, catalog-4d (the slice
-  on version 4).
+- Next: the owner's freeze of version 4, then catalog-4d (the slice on
+  version 4).
 - The provisional defaults and the provisional rule of open-default@4
   name their points of docs/state/sme-review.md (`SME-64` for
   pop.adsl.subjects; `SME-74` for pop.safety.rule, tfl.ae.summary.rows and
