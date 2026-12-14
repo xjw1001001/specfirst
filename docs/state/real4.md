@@ -164,10 +164,16 @@ difference and its proof, every cell traced. Worktree
   merged as `9629481` (kit.py: `Kit(...)` passes both sides' keys;
   lessons.md: piece 1's row renumbered 226); the full `make test` on it
   passes, 3983 passed (report, "The merge of main 57442fe"). Main
-  `57442fe` fails the check "pilot tests" (A5-adapted) of the gates that
-  run tests/pilot (read-3a's lines in harness/api.py); gen-rest's fix
-  comes in with a later merge of main, and no other fix is made here (the
-  base session); the gate real-4 runs no tests/pilot. Piece 3, the
+  `57442fe` failed the check "pilot tests" (A5-adapted) of the gates that
+  run tests/pilot (read-3a's lines in harness/api.py); its fix `ce837e9`
+  came with main `27b8869` (gen-1b and gen-2c), merged as `a9710a4`
+  (report, "The merge of main 27b8869"): main's `count.records` taken
+  whole (the same meaning as real-4's), real-4's tests of its use in
+  tests/unit/test_count_records_house.py, the registry and
+  env/engines.json written again, lessons.md: piece 1's row renumbered
+  232; lesson 231's check of A5 passes on the merge, and the full `make
+  test` on it passes, 4411 passed. The gate real-4 runs no
+  tests/pilot. Piece 3, the
   layout kinds, in the order the parts need them: K5 (a groups block's
   `lead` row and `extra_rows`) and the first part of K4 (`csr.compare`
   joins a section heading and its first row on one CSR line) are built
