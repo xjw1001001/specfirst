@@ -14,8 +14,12 @@ the job, counts only (issue #57; docs/decisions/ADR-041.md, decisions 10 to 16).
                  freeze tag or under another, a tag with a dev seed, a sealed seed whose
                  code is not that of its freeze tag's commit (a unit's skill changed, the
                  scorer changed, a module of the top folder on one side only, a tag the
-                 repository lacks; review N9), one seed under two names, and a second
-                 sealed exam of a freeze once its record is committed (the acceptance)
+                 repository lacks; review N9), one seed under two names, a sealed seed
+                 while its kits would be written in the test-only stand-in h0-test
+                 (ADR-041, the amendment of 2026-12-13; the other rows of the sealed
+                 seed pass the keyword `allow_test_only`, so each shows its own
+                 refusal), and a second sealed exam of a freeze once its record is
+                 committed (the acceptance)
     the job      the steps of the workflow, each a process of its own whose output
                  (stdout and stderr) is the log, as `2>&1 | tee` makes it: five dev kits
                  of a throwaway seed, the round through a planted API, the round records
@@ -28,7 +32,12 @@ the job, counts only (issue #57; docs/decisions/ADR-041.md, decisions 10 to 16).
                  sealed with the tag; the same runs against a tag whose commit changes
                  the scorer keep none (review N9); a second sealed exam of the freeze
                  refused on the records the job wrote (the acceptance, review P2-N5); its
-                 log passes #47's content check (ADR-041, the amendment of 2026-12-11)
+                 log passes #47's content check (ADR-041, the amendment of 2026-12-11).
+                 The driver of the steps passes `allow_test_only=True` to the kits step,
+                 a constant no input sets, so the sealed kits of the stand-in are
+                 written; no dev kit's manifest names a test-only family, and every
+                 sealed kit's names the one `job.test_only_family` gives (the amendment
+                 of 2026-12-13)
     workflow     .github/workflows/exam.yml against its rules, and a plant per rule this
                  part adds
 
@@ -150,6 +159,11 @@ def _git(folder: Path, *words: str) -> None:
 
 
 SCORER = "src/specfirst/score/rounds.py"  # a file of the scorer, in no unit's hash
+
+# The refusal of a sealed seed while the held-out family is the test-only stand-in
+# (ADR-041, the amendment of 2026-12-13; until gen-3c).
+TEST_ONLY_REFUSED = ("exam: refused: the sealed kits would be written in the test-only "
+                     "family h0-test")
 
 
 NEW_PART = "yaml.py"  # a module of the top folder: `python -m` imports it first (P11-F1)
@@ -412,6 +426,9 @@ def refusals_check(root: Path, out: Out) -> bool:
         ("the sealed seed also a dev seed (an index written by hand)", "sealed-1", "twice",
          None, FREEZE, "1", "exam: refused: the seed sealed-1 is also the seed dev-2 of the "
          "index"),
+        ("a sealed seed while its kits would be written in the test-only stand-in "
+         "(ADR-041, the amendment of 2026-12-13)", "sealed-1", None, None, FREEZE, "1",
+         TEST_ONLY_REFUSED),
         ("a second sealed exam of the freeze, its record committed (acceptance)",
          "sealed-1", "recorded", None, FREEZE, "4",
          f"exam: refused: a sealed round of the freeze {FREEZE} exists (1 record)"),
@@ -436,8 +453,12 @@ def refusals_check(root: Path, out: Out) -> bool:
         splits.write(state, rows or [])
         printed: list[str] = []
         folder = _scratch() / f"refused-{number}"
+        # Each row's own refusal stops the job: the throwaway seed's kits are let through
+        # the test-only stand-in but in the row that plants that refusal (ADR-041, the
+        # amendment of 2026-12-13; gen-3c, with the real family, drops that row).
         code = job.write_kits(root, seed, folder, freeze, printed.append, environ,
-                              round_text, state, repo=repo)
+                              round_text, state, repo=repo,
+                              allow_test_only=expected != TEST_ONLY_REFUSED)
         hit = code == 1 and expected in printed and not folder.exists()
         good = _holds(out, f"{name}; no kit written", [expected] if hit else printed,
                       expected) and good
@@ -472,7 +493,8 @@ if step == "kits":
         code = job.write_kits(root, given["name"], Path(given["out"]), given["freeze"],
                               print, None, given["round"], Path(given["state"]),
                               lambda line: masks.write(line + "\n"),
-                              Path(given["repo"]) if given.get("repo") else None)
+                              Path(given["repo"]) if given.get("repo") else None,
+                              allow_test_only=True)  # a constant: no input sets it
 elif step == "round":
     folders = job.kit_folders(Path(given["kits"]))
     code = job.run_round(root, given["round"], Path(given["kits"]), Path(given["work"]),
@@ -513,6 +535,13 @@ def _replies(root: Path, folders: list[Path]):
     return api.Planted(replies)
 
 
+def _sealed_marks() -> list[str]:
+    """The test-only families a sealed kit's manifest names: the stand-in h0-test until
+    gen-3c writes the held-out family, none after (ADR-049, decision 4)."""
+    family = job.test_only_family("sealed")
+    return [family] if family else []
+
+
 def job_check(root: Path, out: Out) -> bool:
     from specfirst.score import rounds
 
@@ -526,7 +555,9 @@ def job_check(root: Path, out: Out) -> bool:
     log += text
     folders = job.kit_folders(kits)
     good = _passes(out, f"exam kits: {len(folders)} dev kits written, a process of its own",
-                   [] if code == 0 and len(folders) == 5 and {
+                   ([f"{folder.name} is marked test-only {job.test_only_marks(folder)}"
+                     for folder in folders if job.test_only_marks(folder)])
+                   if code == 0 and len(folders) == 5 and {
                        genkits.read_manifest(folder)["split"] for folder in folders} == {
                        "dev"} else text.splitlines()[-3:])
     code, text = _step(root, "round", {"kits": str(kits), "work": str(work), "round": "1",
@@ -593,6 +624,9 @@ def _sealed_round(root: Path, out: Out, state: Path, environ: dict[str, str]) ->
     masks = _scratch() / "sealed-masks.txt"
     out("  a sealed round:")
     log = ""
+    # The throwaway seed's kits are of the test-only stand-in h0-test, as every sealed kit
+    # until gen-3c: the gate's driver lets them through with the constant
+    # `allow_test_only=True`, which no input sets (ADR-041, the amendment of 2026-12-13).
     code, text = _step(root, "kits", {"name": "sealed-1", "out": str(kits), "freeze": FREEZE,
                                       "round": "2", "state": str(state), "masks": str(masks),
                                       "repo": str(repo)}, environ)
@@ -600,7 +634,10 @@ def _sealed_round(root: Path, out: Out, state: Path, environ: dict[str, str]) ->
     folders = job.kit_folders(kits)
     good = _passes(out, f"exam kits: {len(folders)} sealed kits written, the code that of "
                    f"the freeze {FREEZE}",
-                   [] if code == 0 and len(folders) == len(KITS) and {
+                   ([f"{folder.name} is marked {job.test_only_marks(folder)}, not "
+                     f"{_sealed_marks()}" for folder in folders
+                     if job.test_only_marks(folder) != _sealed_marks()])
+                   if code == 0 and len(folders) == len(KITS) and {
                        genkits.read_manifest(folder)["split"] for folder in folders} == {
                        "sealed"} and f"exam: the code is that of the freeze {FREEZE}"
                    in text.splitlines() else text.splitlines()[-3:])
