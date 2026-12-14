@@ -269,7 +269,14 @@ a proof.
     0.15, the flag of its p-value display (custom:r4b-pvalue-display);
     recommended: a texts proof that the added sentence states the flag the
     cell entries' `pvalue` proof uses, and nothing else.
-  Both are ADR-032 matters for base; open until then.
+  real-4 took both to base for rulings as S5 (quoted also holds when the
+  only marks that differ are relation words and neither footnote holds a
+  number; typographic quotes and dashes folded) and S6 (a texts proof
+  `display_flag`: the CSR's footnote without its last sentence equals ours
+  under the catalogue, that sentence holds one number with a relation before
+  it, the `below` of a pvalue flag in an other_build cell entry of the same
+  output citing the same decision). Both land after K3, tests first; the four
+  footnotes (4 and 5 of two tables) stay open until then.
 - Output identity: settled, as proposed (SME-104, shared with real-4a's
   14-2.01): custom:csr-ae-soc-pt for 14-5.01 and 14-5.02
   ([subset=serious]), custom:cm-class-ingredient for 14-7.04.
