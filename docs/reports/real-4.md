@@ -25,8 +25,10 @@ classes of the differences and the review follow in later sections.
   refcheck's parse does not read are read whole; the five efficacy records
   are re-pinned with their grids unchanged. Main `27580f6` is merged as
   `a049401`, and the full `make test` on it passes (3923 passed; section
-  "The merge of main 27580f6 and the full make test"). Piece 3 (the
-  layout kinds) is next.
+  "The merge of main 27580f6 and the full make test"). Main `57442fe`
+  (exam-testonly and catalog-4c) is merged as `9629481`, and the full
+  `make test` on it passes (3983 passed; section "The merge of main
+  57442fe"). Piece 3 (the layout kinds) is next.
 - No table is built, compared or classified yet. No difference has a class.
 
 ## What was read, and how
@@ -1266,3 +1268,79 @@ lessons: lesson 224 is on origin/main already (found in exam-testonly); renumber
 $ python -m specfirst.release check
 release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
 ```
+
+## The merge of main 57442fe (2026-12-14)
+
+Main `57442fe` was merged into `track/real4` as `9629481` (parents
+`ecdcc0d` and `57442fe`). It brings two work packages: exam-testonly
+(`730c041`, track/gen3, ADR-041's amendment of 2026-12-13) and
+catalog-4c (the stated design, ADR-030 decision 5): the module
+`specfirst.kitdesign`, the record `design` of kit.yaml, which `parse_kit`
+reads wherever a kit loads, and changes of src/specfirst/harness/task.py,
+score/report.py, score/reading.py, gen/separate.py, edit/rebuild.py,
+exam/ and gates.py. No lock in env/ and no entry of the method registry
+changes.
+
+Two conflicts, each resolved by keeping both sides:
+
+- src/specfirst/kit.py: the call `Kit(...)` at the end of `parse_kit`.
+  Piece 2b passes `own_project`, catalog-4c `design`; the call passes
+  both. The dataclass and the rest of `parse_kit` merged by themselves.
+- docs/lessons.md: main adds rows 224 (exam-testonly) and 225
+  (catalog-4c); they stay first and piece 1's row is renumbered 226.
+
+kits/cdiscpilot01/kit.yaml, src/specfirst/gates.py and
+tests/unit/test_kit.py merged by themselves. kit.yaml keeps the
+exceptions file and the efficacy records piece 1 re-pinned (parser
+`e45cda62...`) and gains main's record `design`. env/engines.json was
+written again with the tool, not merged by hand, and did not change.
+
+The checks on the merge, before its commit:
+
+```
+$ specfirst engines manifest --write
+engines: 10 entries written to env/engines.json; 0 moved to superseded
+$ specfirst engines manifest --check
+engines: env/engines.json is the manifest of the checkout
+$ python -m specfirst.lessons --against origin/main
+lessons: 226 rows, numbered 1 to 226, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 2036 files checked, 0 with non-ASCII bytes
+$ pytest -q tests/unit/test_kit.py tests/unit/test_kit_design.py tests/unit/test_references.py tests/unit/test_csr_wide.py tests/unit/test_csr_efficacy_grids.py tests/unit/test_task_flags.py tests/unit/test_reading_asks.py
+200 passed in 36.36s
+```
+
+The full `make test` on `9629481`, through the heavy lock:
+
+```
+$ python -m specfirst.resources hold real4-maketest5 -- make test
+heavy lock /run/lock/specfirst-heavy.3.lock: taken (slot 3, processors 12-15)
+. scripts/env.sh && python -m pytest -m "not evidence" -q
+3983 passed, 109 deselected in 9105.26s (2:31:45)
+make test exit 0 at 2026-12-14T10:14:57Z
+```
+
+The base session's merge queue rule: `make test`, lint and the light set
+on the merge, and a gate again on a clean clone only where the merge
+conflicts in src/ or tests/ or where main's code touches a file the gate
+reads. The light set's tests (test_release, test_sources, test_progress,
+test_gates, test_reviewlist) are in the full run above. The gates of this
+work package:
+
+- real-4: not run again. The conflict in kit.py and main's kit.py are
+  files its checks "kit" and "descriptive" read, but the gate has not run
+  yet: it is a skeleton of the shared pieces and runs on a clean clone at
+  integration, after the last merge of main.
+
+No other gate is this work package's to hold. The base session reported
+that main `57442fe` fails the check "pilot tests" (case A5-adapted) of
+the gates that run tests/pilot: read-3a's `except (ValueError,
+RecursionError)` lines in src/specfirst/harness/api.py share four lines
+with a cached source. That cause is main's, not this merge's; gen-rest
+fixes it in tests/pilot/test_pilot.py and it comes in with a later merge
+of main. The gate real-4 runs no tests/pilot, and `make test` deselects
+them (they are marked `evidence`); no other fix is made here.

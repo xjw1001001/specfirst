@@ -160,9 +160,15 @@ difference and its proof, every cell traced. Worktree
   line without cells, as printed. Main `27580f6` (read-3a) is merged as
   `a049401` (lessons.md: piece 1's row renumbered 224); the full `make
   test` on it passes, 3923 passed (report, "The merge of main 27580f6 and
-  the full make test"). Main is now `730c041`, with a lesson 224 of its
-  own: at the next merge of main piece 1's lesson becomes 225 (the base
-  session: merge it then, not before). Then the layout kinds (piece 3)
+  the full make test"). Main `57442fe` (exam-testonly and catalog-4c) is
+  merged as `9629481` (kit.py: `Kit(...)` passes both sides' keys;
+  lessons.md: piece 1's row renumbered 226); the full `make test` on it
+  passes, 3983 passed (report, "The merge of main 57442fe"). Main
+  `57442fe` fails the check "pilot tests" (A5-adapted) of the gates that
+  run tests/pilot (read-3a's lines in harness/api.py); gen-rest's fix
+  comes in with a later merge of main, and no other fix is made here (the
+  base session); the gate real-4 runs no tests/pilot. Then the layout
+  kinds (piece 3)
   in the order the parts need them. At a merge of main:
   env/engines.json is written again (`specfirst engines manifest
   --write`), never merged by hand; lessons added here follow main's last;
