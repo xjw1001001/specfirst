@@ -553,6 +553,13 @@ two changed test files:
     $ pytest tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_progress.py tests/unit/test_gates.py tests/unit/test_reviewlist.py tests/unit/test_exam_job.py tests/unit/test_exam_workflow.py -q
     243 passed in 427.98s (0:07:07)
 
+After the gates, read-1a's check "pilot tests" on the worktree at
+`e3ec52e`, whose src/, tests/, kits/ and standard/ are those of
+`6ebfb98` (review, third pass, T1):
+
+    $ SPECFIRST_STRICT=1 pytest tests/score -s -q
+    4 passed in 41.66s
+
 ## What it does not do
 
 - The reader's rules of decision 4 (core-reader sections 4 and 5,
@@ -618,7 +625,7 @@ conflict (standard/BACKLOG.yaml: 193 records now, 0 problems). Main's
 code is src/specfirst/exam/job.py, sealgate.py and workflow.py with
 their tests (test_exam_job.py, test_exam_workflow.py); outside
 src/specfirst/exam/ only the command `specfirst exam` and the checks of
-the gates exam-1 and exam-2 reach them, and none is a file of catalog-4c.
+the gate exam-2 reach them, and none is a file of catalog-4c.
 The gate catalog-4c's unit tests run main's changed tests on the merged
 tree (section "The gate").
 
@@ -659,6 +666,20 @@ What became of each:
 | S5: the report did not say in one sentence which decisions `guessed` counts | note | the sentence added (section "The scoring of asks") |
 | S6: the older test blocks named no commit; `std1.backlog_check`; `7d45ffa` missing | note | each block names the tree it ran on; the function's module named; `7d45ffa` in the list of commits |
 | S7: the held texts of catalog-4d are only in the session's scratchpad | note | as below; said again to the base session in the report of "ready" |
+
+A third fresh-context reviewer (another subagent, a new context) read
+`5f3ae12`, the merge `6ebfb98`, `595e093` and `e3ec52e`, the ten logs
+and this section "The gate", and signed on one condition, T1 (the same
+file, section "Third pass: the gate"); it found the second pass's
+conditions held but for the reason T1 names. What became of each:
+
+| Finding | Severity | What was done |
+| --- | --- | --- |
+| T1: read-1a's check "pilot tests" builds the pilot's task at stage T too (read-1b and read-1c the same); its test file is marked `evidence`, so the rerun's unit suite did not hold it | should fix | both lines of "The gate" say so and what holds the text; the check passes on the tree of `6ebfb98` (section "The tests": 4 passed) |
+| T2: read-1e and exam-1 did not run on the commits the sentence named | note | the sentence names who ran what, and `e868083` for those two |
+| T3: exam-1's checks do not reach exam/job.py, sealgate.py or workflow.py | note | exam-1 taken out of the section "The merge of main 730c041" |
+| T4: three waits rest on a clean-clone log that later runs wrote again | note | a sentence in "The gate" on where the times come from |
+| T5: std.md's list for catalog-4d had no line on a generated kit's labels | note | the line added (the generator keeps no field metadata; whether it should goes with the remake) |
 
 The held texts of catalog-4d (the reader's rules and their tests) are in
 the session's scratchpad; a copy to the shared notes folder of the
@@ -874,6 +895,12 @@ PASS  ASCII                0.1 s
 GATE read-2b: PASS
 ```
 
+The times and waits in the comments come from the session's chain log
+and the clean-clone script's output (build/gates/<wp>/clean-clone.log,
+not committed and written again by each run of the gate: for the first
+three runs on `ace9ca7` the reruns on `6ebfb98` wrote it again); the
+verdicts and the times of the checks are in the committed logs.
+
 | Gate | Commit | Log | Unit tests | Verdict |
 | --- | --- | --- | --- | --- |
 | catalog-4c | `ace9ca7` | docs/reports/catalog-4c.catalog-4c.ace9ca7.gate.log | 3715 passed, 109 deselected in 2930.42s (0:48:50) | PASS |
@@ -922,15 +949,24 @@ Not run again, one line each:
   ambiguous reading" (it differs only for gold `asked` that cites a study
   document, which no kit of the repository holds, the pilot's three gold
   asks citing none, and no generator writes), the stage-T paragraph
-  (rendered only at stage T, which read-2a and read-2b render) and
-  tests; their unit tests ran in catalog-4c's rerun (3835 passed).
+  and tests; their unit tests ran in catalog-4c's rerun (3835 passed).
+  The stage-T paragraph is rendered by read-2a and read-2b, and by the
+  check "pilot tests" of read-1a, read-1b and read-1c
+  (tests/score/test_score_pilot.py, marked `evidence`, so not in the
+  unit suite), which builds the pilot's task at stage T and holds the
+  folder's files to the allow list, not TASK.md's words; the text is
+  held by test_task_flags.py and test_harness_pilot.py, which ran in the
+  rerun, and the check itself passes on the tree of `6ebfb98` (4
+  passed, section "The tests").
 - Main's gates read-3a, read-2c, read-1d, read-1e, exam-1 and exam-2: the
   part's code reaches none of their checks: the new report line needs
   gold `asked` that cites a study document, which no generated kit has;
-  the stage-T paragraph only at stage T, which read-2a and read-2b
-  render; no generated kit has a record `design`. Their own parts ran
-  them on main's code (read-3a's reruns on `aa5c4f0`, exam-testonly's
-  exam-2 on `c911b6f`).
+  the stage-T paragraph only at stage T, which none of their checks
+  renders; no generated kit has a record `design`. read-3a's reruns ran
+  read-3a, read-2c, read-1d and exam-2 on `aa5c4f0` (main's src/ and
+  tests/ of `27580f6`), and exam-testonly ran exam-2 on `c911b6f`
+  (those of `730c041`); read-1e and exam-1 last ran on clean clones of
+  `e868083`, 36 commits before `730c041`.
 - The gates that check the pilot's kit (issue-43, issue-39, real-1 to
   real-6, std-2a, read-1b, read-1c): kit.yaml's new key `design` is read
   only by `kitdesign.parse`, which runs wherever the kit loads, so in
@@ -938,6 +974,7 @@ Not run again, one line each:
   gen.separate and edit.rebuild), which those gates call only through
   std-2b, std-3 and std-2d; the pilot's task folder copies the features
   alone, and nothing binds the pilot's kit.yaml by its bytes (section
-  "The pilot's record").
+  "The pilot's record"). read-1b and read-1c render the stage-T
+  paragraph in "pilot tests", as read-1a does (the first line).
 
 docs/state/std.md's line "Gates on clean clones" names these ten.

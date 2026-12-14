@@ -573,6 +573,12 @@ base session's word: no move of main by documents alone now).
     passes `csr.compare` the kit's arm map from `Kit.design.arms`, with
     the gates that check the pilot run again (as proposed in catalog-4c's
     report);
+  - a generated kit's gold ADaM keeps no column labels
+    (`canonical.write_parquet` writes no field metadata), so at stage T
+    the plan's definition decides which flag is a set (the stage-T clause
+    "where the data has one"); whether the generator keeps the labels, a
+    change of every generated kit's bytes, goes with the remake (review
+    S2 and T5);
   - #38, item 4 (a repeat at another data cut): no rule for the reader in
     catalog-4c or 4d; BACKLOG `i38.cut-repeat-rule` waits for the table
     variants (the base session's answer of 2026-12-12, option A).

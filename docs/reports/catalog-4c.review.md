@@ -792,3 +792,291 @@ Conditions:
    - std.md's line "Gates on clean clones: ..." matching what passed.
 
 S4 to S7 are notes; fix them where it is cheap.
+
+## Third pass: the gate
+
+- Commits reviewed, first parent on track/catalog4 after the second
+  pass: `5f3ae12` (the fixes of S1 to S3, the second pass's text),
+  `6ebfb98` (merges main `730c041`, exam-testonly), `595e093` (six gate
+  logs, the section on the merge of `730c041`) and `e3ec52e` (the
+  section "The gate", std-2d's log). Diffs read: `git diff 51e676b
+  5f3ae12 --stat` (11 files, 1659 insertions, 23 deletions; the code is
+  harness/task.py, score/report.py and three test files, read in full);
+  `git diff 730c041 6ebfb98 --stat` against `git diff 27580f6 5f3ae12
+  --stat` (the same 24 files and counts, 3710 insertions, 42 deletions);
+  `git diff 5f3ae12 e3ec52e -- docs/reports/catalog-4c.md
+  docs/state/std.md`; the ten logs
+  docs/reports/catalog-4c.<gate>.<commit>.gate.log.
+- Reviewer: a fresh context, a new one (neither the first pass's nor the
+  second's)
+- Date: 2026-12-14
+
+### What I checked and how
+
+- The worktree is at `e3ec52e`, `git status --short` empty; origin/main
+  is `730c041`. Git read with Windows git only. No Python, no test and
+  no gate ran; no file of the worktree but this one was written.
+- Condition 2, the logs (question 1):
+
+  ```
+  $ head -1 and tail -1 of each log
+  gate <wp> at commit ace9ca7e8e806ec2eb39e8bb16c3bc3ebabc34d4 (clean)   (catalog-4c, read-2a, read-2b, read-1a, std-2b, std-3, std-2d)
+  gate <wp> at commit 6ebfb987edf50906b0522391cbc39ae780a231e4 (clean)   (catalog-4c, read-2a, read-2b)
+  GATE <wp>: PASS                                                       (all ten)
+  $ git rev-parse ace9ca7 6ebfb98
+  ace9ca7e8e806ec2eb39e8bb16c3bc3ebabc34d4
+  6ebfb987edf50906b0522391cbc39ae780a231e4
+  $ diff (each block of the report after its command) (the log's first line, its lines ^PASS and its last line)
+  (no output, all ten)
+  ```
+
+  In each log the number of checks ([1/N]), of "-- PASS" lines and of
+  summary lines agree (catalog-4c 20, read-2a 19, read-2b 15, read-1a
+  14, std-2b 9, std-3 10, std-2d 11), with no FAIL or SKIP. Each row of
+  the table carries its log's unit-test line (`grep -E '^[0-9]+
+  passed'`, line 107 or 109 of the log), the ten to the hundredth of a
+  second, and each log's lint (line 51) reads "All checks passed!".
+- The slots and times of the comments (question 1). Each log's doctor
+  lines name the slot "held by the caller": 0 for catalog-4c, read-2a
+  and read-2b on `ace9ca7`, 3 for read-1a, 2 for std-2b, 1 for std-3 and
+  std-2d, 1 for catalog-4c on `6ebfb98`, 3 for read-2a and read-2b on
+  `6ebfb98`: those of the comments. The waits are the clean-clone
+  script's own line ("heavy lock ...: taken after N min (slot k,
+  ...)"), in the worktree's build/gates/<wp>/clean-clone.log, which is
+  not committed and is written again by every run of the gate: where it
+  survives it reads 12 min, 25 min and 11 min (`6ebfb98`), 6 min, 63
+  min, 28 min and "taken" (`ace9ca7`), as the comments; the other three
+  waits cannot be read any more (T4). Those seven logs were last
+  written at 02:25:09, 04:05:22, 05:04:01, 23:38:05, 01:55:44, 03:44:23
+  and 06:49:58 UTC, the ends of the comments within 2 s. In each chain
+  an end is the next start; the first runs start after their commits
+  (`ace9ca7` 18:07:32, run 18:08:05; `6ebfb98` 00:58:13, run 01:07:59);
+  `595e093` (05:07:29) comes after read-2b's end on `6ebfb98`
+  (05:04:01), `e3ec52e` (06:50:47) after std-2d's (06:49:59). The holder
+  notes of this checkout's jobs in the other logs fall inside their
+  windows: std-2b since 00:44:33 (catalog-4c's log of `6ebfb98`), std-3
+  since 02:25:11, the end of catalog-4c on `6ebfb98`, which held slot 1
+  (read-2a's log of `6ebfb98`), read-2a since 02:51:41 (std-2d's log),
+  std-2d since 03:44:25 (read-2b's log of `6ebfb98`). Each window is the
+  wait, the sum of the check times and 5 to 17 minutes of clone, install
+  and fetch.
+- The unit count on the merge (question 2):
+
+  ```
+  $ git diff --stat c911b6f 730c041 -- src tests
+  (no output)
+  $ head -1, grep passed: docs/reports/exam-testonly.exam-2.c911b6f.gate.log
+  gate exam-2 at commit c911b6fbacb4273191a35d2043bc9ffe10a50131 (clean)
+  3779 passed, 109 deselected in 3292.99s (0:54:52)
+  $ git diff --stat aa5c4f0 27580f6 -- src tests
+  (no output)
+  $ grep passed docs/reports/read-3a.slot8.gate.log
+  3775 passed, 109 deselected in 3248.20s (0:54:08)
+  $ git diff --stat 27580f6 730c041 -- tests
+  tests/unit/test_exam_job.py | 85, tests/unit/test_exam_workflow.py | 42
+  $ git diff 27580f6 730c041 -- tests | grep -E '^[-+].*(def test_|parametrize)'
+  +def test_a_sealed_seed_is_refused_while_its_kits_would_be_test_only(tmp_path, monkeypatch):
+  +def test_a_kit_whose_manifest_says_test_only_is_refused_and_the_kits_removed(
+  +def test_the_marks_of_a_kit_and_those_a_sealed_kit_has_now(tmp_path, monkeypatch):
+  +def test_neither_exam_kits_nor_a_script_of_the_job_reaches_allow_test_only():
+  ```
+
+  No line of main's removes a test or touches a parametrize (its new
+  loops are inside tests); `c911b6f` and `730c041` differ in four
+  documents, and no test takes its cases from docs/. The part's items
+  at `5f3ae12`: test_kit_design.py 24 functions, one of them
+  parametrized with 20 cases, so 43; test_reading_asks.py 9;
+  test_task_flags.py 3; test_gates.py one added; test_kit.py changed
+  inside an existing test: 56. `git diff 51e676b 5f3ae12 -- tests` adds
+  one function (S1's); S2 and S3 change RULE and extend a test. 3775 + 4
+  = 3779 and 3779 + 56 = 3835. The plants of the second pass's fixes
+  print "clean: 55 passed" for the three files (43 + 9 + 3). The
+  report's account holds.
+- read-2a on the merge (question 3): its log of `6ebfb98`, check
+  [16/19], "built again now: task-6cf99148646a, the same on every bound
+  part (ADR-017)", both asks right, "... canary scan clean ...: yes",
+  "-- PASS arm R, kept dry run (11.4 s)". read-2b's "kept dry run"
+  passes too.
+- What was not run again (question 4):
+  - The part's code since `ace9ca7`: `git diff 51e676b 5f3ae12 -- src`
+    is harness/task.py (the clause "where the data has one") and
+    score/report.py (`item.ambiguous and item.scored`); `cd1cde2`,
+    `595e093` and `e3ec52e` touch docs/ only, and the merges add the
+    lesson only. `git diff --stat ace9ca7 6ebfb98 -- . ':!docs' ':!src'
+    ':!tests'` prints CHANGELOG.md, standard/BACKLOG.yaml and
+    standard/schemas/round.schema.json, all main's: kits/ is unchanged.
+  - The report line: it changes only for an item that is `ambiguous`
+    (gold `asked` citing a document not in `NOT_STUDY`, house and
+    answers) and not scored. `grep -c '"status": *"asked"'` in kits/:
+    cdiscpilot01 1 (efficacy) and 2 (safety), mrna-1273-p201-d57 0,
+    pharmaverse-generic 0. Of the pilot's three, `custom:eff-baseline-rows`
+    has no `citations`, `trt.date.imputation` and `ae.related.values`
+    have `"citations": []`. HAND01's gold (score/hand.py `gold_records`)
+    is stated or default. The generator gives an asked record no
+    citations (gen/documents.py, `"study_input"` only; citations go to
+    stated records), and its tier check refuses "an asked decision that
+    cites" a document. True.
+  - The stage-T paragraph: main's gate modules (harness/apigate.py,
+    gate3a.py, score/roundgate.py, layergate.py, exam/gate1.py,
+    sealgate.py) build tasks and runs at the default stage C
+    (`tasks.build(..., stage="C")`, `runs.run(..., stage="C")`), and none
+    passes "T": true for main's gates. Not true of read-1a: T1.
+  - Main's exam code: outside src/specfirst/exam/ the imports are cli.py
+    (exam/command.py, which imports job, seeds and workflow) and gates.py
+    `_exam2` (sealgate.py, which imports job and workflow); `_exam1`
+    imports exam/gate1.py, which imports none of the three (T3);
+    gen/command.py imports exam.seeds only. Main's change of exam/ adds
+    no task at stage T and no report line.
+  - The record `design`: no generated kit.yaml has it (gen/kits.py, the
+    keys of `manifest`); the readers of `kit.Kit.design` are
+    `kitdesign.run` (the check "stated design"), rebuild.py:1216
+    (`rebuild.study`) and separate.py:513 and 542 (`pilot_matrix`,
+    `own_matrix`); `score.kit.Kit.design` is another class's field, the
+    generated design. True.
+  - The runs stopped: the doctor lines of std-2b's log (about 00:45) and
+    of catalog-4c's of `6ebfb98` (about 01:20) show no job of this
+    checkout on `5f3ae12` holding a slot: consistent with "still waiting
+    for a slot". The rest of those lines cannot be checked from files.
+- The merge `6ebfb98` (question 5):
+
+  ```
+  $ diff <(git show 730c041:docs/lessons.md) <(git show 6ebfb98:docs/lessons.md)
+  230a231
+  > | 225 | catalog-4c | The plan of catalog-4c put the reader's new rules ...
+  $ diff (row 224 of 51e676b) (row 225 of 6ebfb98), the number cut off
+  (no output)
+  $ diff <(git diff 27580f6 5f3ae12) <(git diff 730c041 6ebfb98), index lines left out
+  the lessons hunk only: its header (-227 against -228) and the row's number (224 against 225)
+  $ git show --remerge-diff --stat 6ebfb98
+  docs/lessons.md | 5 +----
+  $ git merge-base 5f3ae12 730c041
+  27580f654eda296e8c5f7a84599da69f691ada01
+  ```
+
+  docs/lessons.md does not change after the merge (`6ebfb98` to
+  `e3ec52e`). The light checks of "The tests" agree with the tree:
+  ASCII 2006 is the second pass's 2003 and the three files main added
+  (`git diff --diff-filter=A --name-only cd1cde2 6ebfb98`: exam-testonly's
+  report, review and log); BACKLOG 193 is 191 and main's two open i57
+  records (72 open = 70 + 2); lessons 225.
+- std.md (question 6): line 532, "Gates on clean clones: the seven on
+  `ace9ca7`, and catalog-4c, read-2a and read-2b again on the merge
+  `6ebfb98`": the ten that passed.
+- The second pass's condition 1: S1 (its test, the plant
+  start-after-any-end), S2 (the text and RULE, the plant
+  flag-label-always-there) and S3 (its test, the plant
+  report-counts-unscored) are fixed in `5f3ae12`; catalog-4c and read-2a
+  ran on `6ebfb98`, which holds it, and the report says why not on
+  `5f3ae12`. It holds.
+- The ten logs, the report and std.md: no non-ASCII byte, no home folder
+  path, no e-mail address.
+
+### Findings
+
+#### T1 (should fix; a reason not true as written): read-1a's check "pilot tests" renders the stage-T paragraph
+
+Where: the report, section "The gate", "Not run again": the first item
+("the stage-T paragraph (rendered only at stage T, which read-2a and
+read-2b render) and tests; their unit tests ran in catalog-4c's
+rerun") and the third (the gates that check the pilot's kit).
+
+What: read-1a's check [11/14] "pilot tests" is `SPECFIRST_STRICT=1
+pytest tests/score -s -q` (gates.py `_score_pilot_tests`); its log of
+`ace9ca7` prints "4 passed", the four cases of
+tests/score/test_score_pilot.py. The case P3-pilot-folder writes the
+pilot's task folder (`harness.pilot.write`) and builds its task at
+stage T, `tasks.build(root, folder, Path(scratch) / "tasks", "T")`,
+whose TASK.md is `render_real`, that is `render` at stage T with the
+paragraph S2 changed. The file carries `pytestmark =
+pytest.mark.evidence`, so `pytest -m "not evidence"` deselects it:
+catalog-4c's rerun did not run it, and it last ran on `ace9ca7`, before
+S2's clause. read-1b and read-1c have the same check. So read-1a (and
+read-1b and read-1c) render the paragraph too, and the unit suite of the
+rerun does not hold that case.
+
+The decision not to run them again still holds: P3 asserts
+`tasks.problems(made.folder, folder) == []`, which holds the folder's
+files to the allow list, not TASK.md's words; and the stage-T text of a
+real study with the clause is rendered by tests that ran in catalog-4c's
+rerun on `6ebfb98` (3835 passed, none skipped): test_task_flags.py
+`test_the_real_study_s_task_says_so_too` (`render_real` raises when a
+text it swaps changed) and test_harness_pilot.py's builds at stage T and
+stub run on a folder of the shape `pilot.write` makes (not `evidence`).
+
+Fix: say so in the two lines (read-1a, read-1b and read-1c build the
+pilot's task at stage T in "pilot tests", which holds the folder, not
+the text; the text is held by the unit tests above, which ran in the
+rerun); or run `SPECFIRST_STRICT=1 pytest tests/score -q` on `6ebfb98`
+(four tests, about 20 s, with the cache) and show it in "The tests".
+
+#### T2 (note): read-1e and exam-1 did not run on the commits the sentence names
+
+"Main's gates read-3a, read-2c, read-1d, read-1e, exam-1 and exam-2:
+... Their own parts ran them on main's code (read-3a's reruns on
+`aa5c4f0`, exam-testonly's exam-2 on `c911b6f`)." read-3a's six reruns
+on `aa5c4f0` are read-3a, read-2a, read-2c, read-2b, read-1d and exam-2
+(docs/reports/read-3a.md, its table; the read-3a.slot8.* logs), and
+exam-testonly ran exam-2 alone. read-1e and exam-1 last ran on clean
+clones of `e868083` (docs/reports/exam-1.gate.log,
+exam-1.read-1e.e868083.gate.log), an ancestor of main 36 commits before
+`730c041`. The reason that counts (the part's code reaches none of
+their checks) stands. Fix: name `e868083` for those two, or leave the
+sentence out.
+
+#### T3 (note): exam-1 does not reach exam/job.py, sealgate.py or workflow.py
+
+Section "The merge of main 730c041": "outside src/specfirst/exam/ only
+the command `specfirst exam` and the checks of the gates exam-1 and
+exam-2 reach them". exam-1's checks (`_exam1`, exam/gate1.py) import
+none of the three; `specfirst exam` and exam-2's checks do, and so do
+the unit tests test_exam_job.py and test_exam_workflow.py, which the
+next sentence names. An upper bound, so harmless; drop exam-1 if the
+text is touched anyway.
+
+#### T4 (note; R8): three of the waits rest on a log that is gone
+
+The comments' times and waits come from the session's chain script and
+from the clean-clone script's output (build/gates/<wp>/clean-clone.log,
+not committed, written again by every run of the gate). For catalog-4c,
+read-2a and read-2b on `ace9ca7` the reruns on `6ebfb98` wrote it again,
+so "after 4 min", "after 63 min" and "after 5 s" cannot be checked any
+more; all else in the comments agrees with what can be (above). The
+verdicts and the check times are in the committed logs, which is what
+R8 asks. No fix needed; a sentence on where the times come from would
+do.
+
+#### T5 (note; S2's last part): std.md's list for catalog-4d has no line on the labels
+
+S2's fix asked for "a line in std.md's list for catalog-4d either way".
+The report says it in "Population flags by meaning" (a generated kit's
+ADaM keeps no field metadata, so the plan's definition decides), but
+std.md's "For catalog-4d, from catalog-4c" names no decision on keeping
+the labels in a generated kit's gold ADaM. Condition 1 is met by the
+fix itself. Add the line if catalog-4d is to decide it, or say that
+none is needed.
+
+### Signature
+
+Signed on conditions, by a fresh context (third pass), for `5f3ae12`,
+`6ebfb98`, `595e093` and `e3ec52e`.
+
+The second pass's conditions: 1 holds (S1 to S3 fixed with tests and
+plants; catalog-4c and read-2a ran again on `6ebfb98`, which holds
+`5f3ae12`, and the report says why not on `5f3ae12`). 2 holds but for
+one reason: the ten runs each have their command, their committed log
+(first line clean at the full SHA, last line PASS) and their row in the
+table with the log's unit-test line; the report's blocks are the logs'
+summaries line for line; the slots and times agree with all that can
+still be checked; 3835 is main's 3779 and the part's 56; read-2a's kept
+dry run passes on the merge; the merge is main and the part, with the
+lesson renumbered 225 and nothing else; std.md's line names the ten.
+The one reason that is not true as written is T1.
+
+Condition:
+
+1. T1: the line on read-1a (and the one on the pilot's gates) says that
+   "pilot tests" builds the pilot's task at stage T and what holds its
+   text, or tests/score runs on `6ebfb98` and is shown. A change of the
+   report's text; no gate needs to run again.
+
+T2 to T5 are notes; fix them where it is cheap.
