@@ -178,7 +178,8 @@ def test_a_twin_without_the_probes_of_a_family_fails_the_check_of_gen_1b(root, m
     the twin of the planted kit the other data separate every pair of the organ class and
     term table without its probes (the clean-clone gate gen-2c, lesson 229), so the writer
     holds the twin to the check of the probes of gen-1b too: the honest twin passes it, and
-    the twin of each family's plant fails it and is named (planted, rule R5)."""
+    the twin of each family's plant fails it, and the decisions it names are of that family
+    and of the modules alone (planted, rule R5)."""
     from specfirst.compile import house as houses
     from specfirst.gen import (
         decisions,
@@ -212,7 +213,9 @@ def test_a_twin_without_the_probes_of_a_family_fails_the_check_of_gen_1b(root, m
             if hasattr(module, name):
                 monkeypatch.setattr(module, name, dict(getattr(module, name)))
         kits.plant_without(family)
-        missing, families = twin()
-        assert missing and family in families, (family, missing[:3], families)
+        missing, named = twin()
+        tables = {name.split("@")[1] for name in named if scopes.is_family(name.split("@")[1])}
+        assert missing and tables == {family}, (family, missing[:3], named)
+        assert {name.split("@")[1] for name in named} <= set(units), named
         assert any("the twin does not carry it" in problem for problem in missing), family
         monkeypatch.undo()

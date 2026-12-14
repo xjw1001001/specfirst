@@ -698,24 +698,32 @@ def twin_coverage(catalog: catalogs.Catalog, design: dict, log: list[dict], tabl
     """The check of the probes of gen-1b on the twin of a kit (ADR-048, decision 9): the twin
     carries every probe that the applicable decisions of the units list, and a probe of the
     log separates every pair of their alternatives (`present.coverage`). Returns the
-    problems and the table families they concern, so that a refusal names them."""
+    problems and the decisions they concern, `<entry>@<unit>` as P4 names them: a pair names
+    its decision, and the family its line names where several tables read the entry; a
+    probe the twin lacks names the decisions that list it (the family of a part only) when
+    no pair already names one of them."""
     _, _, problems = present.coverage(catalog, design, log, tables, "twin", units=units)
     entries = probes.slice_entries(catalog, design, units)
+    by_id = {entry.id: entry for entry in entries}
     named: set[str] = set()
+    lacking: list[tuple[str, str]] = []
     for problem in problems:
         head = problem.split(":", 1)[0]
-        probe, _, part = head.removeprefix("probe ").partition("@")
-        if head.startswith("probe ") and part:
-            hits = []
-            named.add(part)
-        elif head.startswith("probe "):
-            hits = [entry for entry in entries if probe in entry.probes]
-        else:
-            hits = [entry for entry in entries
-                    if head == entry.id or head.startswith(f"{entry.id} (")]
-            named |= {unit for unit in units if f"({unit})" in head}
-        named |= {unit for entry in hits for unit in entry.units if unit in units}
-    return problems, sorted(unit for unit in named if scopes.is_family(unit))
+        if head.startswith("probe "):
+            probe, _, part = head.removeprefix("probe ").partition("@")
+            lacking.append((probe, part))
+            continue
+        entry_id, _, family = head.partition(" (")
+        if family:
+            named.add(f"{entry_id}@{family.removesuffix(')')}")
+        elif entry_id in by_id:
+            named |= {f"{entry_id}@{unit}" for unit in by_id[entry_id].units if unit in units}
+    seen = {name.split("@")[0] for name in named}
+    for probe, part in lacking:
+        named |= {f"{entry.id}@{unit}" for entry in entries
+                  if probe in entry.probes and entry.id not in seen
+                  for unit in entry.units if unit in units and part in ("", unit)}
+    return problems, sorted(named)
 
 
 def _generate_m1(root: Path, seed: str, out: Path, split: str, with_r: bool, say: Out,
@@ -749,12 +757,11 @@ def _generate_m1(root: Path, seed: str, out: Path, split: str, with_r: bool, say
     units = scopes.units_of(catalog, scopes.M1)
     # ADR-048, decision 9: a twin without the probes the decisions list is not written, even
     # where its other data separate every pair (gen-2c's plant of a family's probes).
-    missing, families = twin_coverage(catalog, design, log, study.read_tables(out, "twin"),
-                                      units)
+    missing, named = twin_coverage(catalog, design, log, study.read_tables(out, "twin"), units)
     if missing:
         raise KitError(f"study {designs.study_id(design)}: the twin lacks the probes that the "
-                       f"decisions of the design list (families: {', '.join(families) or 'none'})"
-                       f": {len(missing)} problems: " + "; ".join(missing[:6]))
+                       f"decisions of the design list: {len(missing)} problems: "
+                       + "; ".join(missing[:6]) + f" (decisions: {', '.join(named)})")
     shutil.rmtree(out / "work", ignore_errors=True)
     import pyarrow
 

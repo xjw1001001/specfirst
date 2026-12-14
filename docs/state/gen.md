@@ -999,6 +999,10 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   the probe check of gen-1b (`kits.twin_coverage`, after P4), which
   refuses it; the ten kits of the gate seed pass it, and no gate but
   gen-2c writes an m1 kit (no kit's bytes change; GENERATOR_M1 stays).
+  Review pass 4 (9fe8a60): the refusal named every table of a shared
+  entry (D8); it now names the decisions, `<entry>@<unit>`, and the test
+  holds each plant to its own family. D9: the writer's new rule needs a
+  sentence in ADR-048, base's to approve.
   Main `730c041` (exam-testonly) merged as `00d7809` (lessons now 225 to
   229); it adds no rerun. The ten reruns of read-3a and gen-2c run on
   the final commit instead of `dc43a5d`; the other ten keep their result

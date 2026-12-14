@@ -2761,13 +2761,13 @@ The writer of an m1 kit now also holds the twin to the probe check of
 gen-1b (`present.coverage` over every M1 unit, as `gen check` and the
 gate gen-1b run it): after P4, `kits.twin_coverage` lists the probes the
 applicable decisions name that the twin does not carry, and the pairs no
-probe of the log separates, with the families they concern; any problem
-refuses the kit and names them. P4 still refuses the other two plants
-first.
+probe of the log separates, with the decisions they concern (D8,
+below); any problem refuses the kit and names them. P4 still refuses the
+other two plants first.
 
 The new unit test builds the twin of kit 1 in memory: the honest twin
 passes the check, and the twin of each family's plant fails it and is
-named (scratch `g8/ut.sh`):
+named (scratch `g8/ut.sh`, on `9fe8a60`):
 
 ```text
 All checks passed!
@@ -2836,6 +2836,44 @@ src/specfirst/gen/kits.py:696:def twin_coverage(catalog: catalogs.Catalog, desig
 src/specfirst/gen/kits.py:721:def _generate_m1(root: Path, seed: str, out: Path, split: str, with_r: bool, say: Out,
 src/specfirst/gen/kits.py:752:    missing, families = twin_coverage(catalog, design, log, study.read_tables(out, "twin"),
 ```
+
+### Review pass 4: the decisions a refusal names (D8)
+
+The reviewer's pass 4 (docs/reports/gen-2c.review.md) found that the
+refusal of `9fe8a60` named the wrong tables: a line of a pair of an
+entry that several tables read names one family, `tfl.rounding.rule
+(tfl-ae-soc-pt)`, and `kits.twin_coverage` took every family of the
+entry, so each of the three plants named all four tables, the slice's
+adverse event summary too; the unit test only asked for the family in
+the list. `kits.twin_coverage` now returns the decisions, `<entry>@<unit>`
+as P4's refusal names them: a pair names its decision and the family its
+line names; a probe the twin lacks names the decisions that list it (the
+family of a part only) when no pair already names one of them. The
+refusal ends with them, `(decisions: ...)`. The unit test holds each
+plant to its own family and the modules: the tables of the decisions it
+names are exactly the family's. It passes, and fails on the fault of
+`9fe8a60` (`all`: a pair of a shared entry names every unit of the
+entry) and on a probe that names every decision listing it although a
+pair names one (`probe`; scratch `g8/plant8.sh`, the assertions cut):
+
+```text
+All checks passed!
+ruff-ok
+== checkout
+8 passed in 21.22s
+planted all
+== plant all
+E           AssertionError: ('tfl-demographics', ['probe age_at_cut_points: the twin does not carry it', 'probe race_value_the_map_regroups: the t...mo.race.pooling@mod-demographics', 'tfl.decimals.rule@tfl-demographics', 'tfl.decimals.rule
+E             Extra items in the left set:
+planted probe
+== plant probe
+E           AssertionError: ('tfl-vitals-by-visit', ['probe last_visit_after_treatment_end: the twin does not carry it', 'probe last_visit_early: ...', 'bds.unscheduled.use@mod-bds-visits', 'bds.window.table@mod-bds-visits', 'bds.window.tie
+E             Extra items in the left set:
+== done
+```
+
+The change is in the text of a refusal and in the test; it reaches what
+`9fe8a60` reached (m1 kits, which only the gate gen-2c writes).
 
 ### The merge of main `730c041` (exam-testonly, 00d7809)
 
