@@ -96,6 +96,25 @@ section 13.5), first for the slice "adverse event summary first" (ADR-005).
   Review: docs/reports/gen-3b.review.md (signed in pass 3). See "gen-3b:
   what it holds". H8 of the gen-2b review is still open (see "Open"):
   gen-3b's bump did not change those two texts.
+- gen-1b and gen-2c (2026-12-14), gates passed, review signed; merged into
+  `main` after base's check. Every M1 table family of `catalog@3` /
+  `open-default@3` (demographics, the summary of adverse events, adverse
+  events by organ class and term, vital signs by visit) in a kit of the
+  scope `m1` (ADR-048 and its amendments of gen-1b and of gen-2c, the
+  latter: the twin of an m1 kit carries the probes its decisions list,
+  `kits.twin_coverage`). GENERATOR stays "gen-1b.1", GENERATOR_M1 is
+  "gen-2c.1"; no slice kit changes. Gates on clean clones:
+  - gen-1a and gen-1b on `9c34807`, 8 of 8 each;
+  - gen-2c, gen-3a, gen-3b, read-1a, read-1e, read-2a, read-2b, read-2c,
+    read-3a, exam-1, exam-2, issue-29, issue-32, repo-1, std-2b, std-2c1
+    and std-3 on `8d21650`, the merge of `main` `57442fe`;
+  - gen-2a and gen-2b on `ce837e9`, A5's idiom for main's `67cfc6c`
+    (lesson 231).
+
+  Report: docs/reports/gen-1b.md and docs/reports/gen-2c.md (the gates
+  table, the logs beside it). Reviews: docs/reports/gen-1b.review.md
+  (signed in pass 4) and docs/reports/gen-2c.review.md (signed in pass 7,
+  at `91aea51`). H8 of the gen-2b review is still open.
 
 ## A kit: what the folder holds
 

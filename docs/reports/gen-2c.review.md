@@ -2106,3 +2106,150 @@ Reviewer: a fresh-context agent (Claude, Opus 5.5) that did not write
 gen-2c
 
 Result: waiting for the gates
+
+## Pass 7 and sign-off (2026-12-14, commit 91aea51)
+
+Commit: `91aea51eea67e91c94aff84d1849d72c8393620b`, HEAD of track/gen and
+of origin/track/gen, one parent `ce837e9`. It changes docs only: 22 gate
+logs, docs/lessons.md (row 231), docs/reports/gen-2c.md, this file
+(passes 4 to 6, as I left them: `git diff HEAD` of it was empty before
+this pass) and docs/state/gen.md. Nothing under src/, tests/, r/,
+standard/, env/ or scripts/ changes, so the gates of `ce837e9` and
+`8d21650` stand for it. My script and output:
+/root/gen-rest/review-2c6 (pass7.sh, pass7.out). No gate, build or CORE
+run, no model called.
+
+### What I read
+
+- `git show --stat 91aea51`; `git diff ce837e9 91aea51` of
+  docs/lessons.md, docs/state/gen.md and docs/reports/gen-2c.md (the
+  section "gen-2a on `8d21650`" and "## Gates").
+- The first line, the line `GATE`, the check lines and the unit suite's
+  count of each of the 22 committed logs.
+- The raw chain outputs: `<scratch>/g11/F1.out`, `F2.out`, `F3.out`,
+  `<scratch>/g12/G.out`, `<scratch>/g12/cancel.out` and the waiter
+  `<scratch>/g12/cancelF1b.sh`.
+
+### What I ran
+
+Windows git and the logs, read only:
+
+```text
+$ for f in docs/reports/gen-2c.*.gate.log; do [first line | GATE line]
+gen-2c.8d21650             8d216503ca05...  GATE gen-2c: PASS
+gen-2c.<16 gates>.8d21650  8d216503ca05...  GATE <gate>: PASS
+  (exam-1, exam-2, gen-3a, gen-3b, issue-29, issue-32, read-1a,
+  read-1e, read-2a, read-2b, read-2c, read-3a, repo-1, std-2b,
+  std-2c1, std-3)
+gen-2c.gen-2a.8d21650      8d216503ca05...  GATE gen-2a: FAIL
+gen-2c.gen-2a.ce837e9      ce837e926b77...  GATE gen-2a: PASS
+gen-2c.gen-2b.ce837e9      ce837e926b77...  GATE gen-2b: PASS
+gen-2c.gen-1a.9c34807      9c348077badc...  GATE gen-1a: PASS
+gen-2c.gen-1b.9c34807      9c348077badc...  GATE gen-1b: PASS
+$ [checks of each log: N of "== [1/N]" against the lines "-- PASS"]
+every PASS log: N of N (gen-2c 12, the others 9 to 20 as in the
+  report's table); gen-2a on 8d21650: 12 of 13
+$ grep -aE '^[0-9]+ passed, [0-9]+ deselected' [each log]
+4194 passed, 109 deselected   (the 20 logs of 8d21650 and ce837e9)
+4018 passed, 109 deselected   (gen-1a and gen-1b on 9c34807)
+$ grep -a 'compared .* files of ours' gen-2c.gen-2{a,b}.ce837e9.gate.log
+compared 369 Python files of ours with 673 of p7, yamaa, p6, ars; the
+  most lines a file that is not recorded shares: 2 (allowed: 2)
+compared 7 R files of ours with 1189 of 16 cached sources; the most
+  lines a file that is not recorded shares: 2 (allowed: 2)
+  (the same in both; "6 passed", "-- PASS pilot tests")
+$ cmp <scratch>/g11/logs/gen-2a.gate.log
+    docs/reports/gen-2c.gen-2a.8d21650.gate.log
+(no output: the same file)
+$ cat <scratch>/g12/cancel.out
+F1's gen-2b started: $ bash scripts/clean_clone_gate.sh gen-2b ""
+  8d216503ca05a8bf2cc21b74e8026d90f407d5b4   start 12-14 10:45:36
+SIGTERM sent to pid 1109876: clean-clone gen-2b, holding slot 1
+  (/run/lock/specfirst-heavy.1.lock), in specfirst-gen; and to every
+  process under it
+cancelled   12-14 10:45:40
+$ grep -h 'gen-2b' <scratch>/g11/F1.out <scratch>/g12/G.out
+... gen-2b "" 8d216503... start 12-14 10:45:36
+gen-2b exit 143   end 12-14 10:45:40
+... gen-2b "" ce837e92... start 12-14 11:26:24
+gen-2b exit 0   end 12-14 12:33:46
+GATE gen-2b: PASS
+```
+
+(Wrapped and shortened here; the words are as printed.) The start and
+end of every gate in the report's table are those of F1 to F3 and G.
+
+WSL, pass7.sh:
+
+```text
+$ python -m specfirst.lessons --against origin/main
+lessons: 231 rows, numbered 1 to 231, and none of the new ones is on
+  origin/main
+$ python -m specfirst.asciicheck
+ASCII check: 2080 files checked, 0 with non-ASCII bytes
+$ specfirst pushcheck commits origin/main..91aea51
+pushcheck: origin/main..91aea51: 103 commits, 372 files, 36582 lines
+  scanned; 0 findings
+```
+
+### Answers (the four conditions of pass 6)
+
+- gen-2a and gen-2b pass on clean clones of `ce837e9`, 13 checks of 13
+  each. Each log's first line names
+  ce837e926b77073a6c4333415ce46b6cac564f24, and A5 compares 369 Python
+  files of ours with at most 2 shared lines.
+- The other 17 pass on clean clones of `8d21650`, every check of each:
+  gen-2c, read-2c, exam-1, issue-32, std-2c1, read-3a, read-1a, exam-2,
+  repo-1, gen-3b, read-2a, read-2b, gen-3a, issue-29, read-1e, std-2b and
+  std-3. These are the 19 of launch.sh, less gen-2a and gen-2b. The
+  failed gen-2a on `8d21650` is committed, the same file as the one I
+  read in pass 6.
+- gen-1a and gen-1b keep their PASS on `9c34807`, 8 checks of 8 each.
+- The cancel is recorded with its command and output in place of
+  @@CANCEL@@. The waiter ran `python3 -m specfirst.resources cancel
+  "clean-clone gen-2b" --holder` (cancelF1b.sh, with PYTHONPATH=src),
+  and chain F1's gen-2b on `8d21650` ended with exit 143 at 10:45:40,
+  four seconds after it started, with no log. The gen-2b of `ce837e9`
+  started at 11:26:24, after chain G's gen-2a and after F1's line
+  "gen-2b exit". The two never ran at once. After the last gate no
+  clone was left and every slot was free (the report's
+  `specfirst.resources report`).
+
+### D11, D12 and the nits
+
+- D11 is settled. Lesson 231's rule now reads "Any change of a Python
+  file under src/ or tests/, or of an R file under r/ (A5 compares it
+  with the R files of every cached source), can reach every gate that
+  runs tests/pilot".
+- D12 is settled. The report shows the two `git diff --quiet` lines with
+  their output (api.py of `57442fe` is that of `ce837e9`; test_pilot.py
+  of `57442fe` is that of `8d21650`). The block of the four lines of
+  api.py now shows its commands (`git show 9c34807:...`, `python
+  a5lines_probe.py ...`). The message of `ce837e9` stays as committed,
+  as agreed.
+- The two nits are done: the section lists the twelve checks that
+  passed, and the state note names real-1, real-2, real-3a, real-3,
+  real-5a and real-5b.
+
+### Findings
+
+None new. D1 to D12 are settled.
+
+### Sign-off
+
+I have read gen-2c from `4bf5ba5` to `91aea51` over seven passes. This
+sign-off covers `9fe8a60`, `80ca5e9`, `06f7cdb`, `8d21650`, `ce837e9`
+and `91aea51`, on top of passes 1 to 3. Every finding is settled, D1 to
+D12. The gates ran on clean clones and passed: 17 on `8d21650`, gen-2a
+and gen-2b on `ce837e9` (whose only change is the A5 idiom of the test,
+reviewed in pass 6), and gen-1a and gen-1b on `9c34807`. Passes 4 and
+5 found that what those two run does not reach the code the later
+commits change. `91aea51` adds docs only. Domain points stay pending
+SME review as the report marks them.
+
+Reviewer: a fresh-context agent (Claude, Opus 5.5) that did not write
+gen-2c
+
+Result: SIGNED, for gen-2c at `91aea51` (passes 4 to 7 cover `9fe8a60`,
+`80ca5e9`, `06f7cdb`, `8d21650`, `ce837e9` and `91aea51`). D1 to D12
+are settled.
