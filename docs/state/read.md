@@ -1048,11 +1048,32 @@ word; report: docs/reports/read-3a.md, the section of the merge queue).
 Lesson 232 (a push piped into `tail` hides the hook's failure) is on
 track/read and goes to main with a later docs merge.
 
+read-3b (2026-12-14, on track/read, not merged): the first live round,
+the real SAP report and the ask demo of PLAN.md 13.6 (report
+docs/reports/read-3b.md). The owner approved it in the base session's
+question dialog: "CLI, subscription (Recommended)" and "USD 30". 30 runs
+of arm R (CLI 2.1.327, Opus 5.5, the owner's subscription, no key) on dev
+kits 16, 17, 25, 26 and 27 x `notes`, `catalog` x 3 repeats: all passed,
+all fresh and scored, canary scans clean; USD 22.6702 as the CLI's
+estimate, plus USD 0.7111 for the pilot run: USD 23.3813 of the cap of USD
+30. Round 1 of the four units of the slice, split dev, in
+docs/rounds/<unit>/round-001.json (`480d95f`); the ledger of kit sets
+lies beside the dev seed, outside every checkout (rounds.ledger.jsonl).
+The round records merge into main only on the base session's go (main's
+progress page reads docs/rounds/).
+
 What is left of read-3:
 
-- The first live round, below: its amount and its path are the owner's.
-  The code it needed (K17, K18, K28, K29, K30) is on main.
-- Then the real SAP report and the ask demo of PLAN.md 13.6.
+- The review of read-3b (rule R7), the gates the round records touch
+  (read-1d, read-1e, site-1, site-2, exam-2) on a clean clone, and the
+  base session's go for the merge. Then N3, the owner's node.
+- Found by read-3b, open for the base session: the adapter allows
+  `bin/ask` and `bin/check` by their relative path only, and 9 calls by
+  the absolute path of the task folder, in 6 runs, were denied, 3 of them
+  asks (lesson 233); the CLI's own scratch folder under the Windows temp
+  folder is not among the roots the code protects (SPECFIRST_DENY named it
+  on this machine); whether kits 16, 17, 25, 26 and 27 count as seen
+  (read only through aggregate lines and masked counts).
 - Open records under i40 from read-3a's review, none blocking under rule
   2 of the base session ("only a leak main finds and this misses, or a
   correct answer that hits, blocks"): `i40.canary-escapes` (a YAML or
@@ -1068,20 +1089,11 @@ whose only problem is a key as `invalid_output`, refuses a folder with
 started.json and no run.json given alone, and passes over one inside a
 folder of runs.
 
-A live round needed K17, K18, K28, K29 and K30 on main; all are there
-since `27580f6`.
-
-Left for read-3 itself: the first live round. Its amount is the owner's
-(ADR-038, "The cost of the first live round": the next five dev kits of
-the split plan, not yet seen, x 2 conditions x 3 repeats = 30 runs, USD
-23.40 at the kept dry run's USD 0.78, a cap of USD 25 recommended, USD 30
-with room), and so is the path (the CLI reader on the subscription,
-recommended, no key; or the API with a key). Then the real SAP report and the ask demo
-of PLAN.md 13.6. The kit sets of read-3's dev and test rounds follow
-the rule decided for the owner (N5 of the read-1d review, given by the
-base session on 2026-12-09): for each line of a unit and split, the kit
-sets of any two rounds are equal or share no kit; `specfirst round
-check` holds it once read-1e (#52) is on main.
+The kit sets of read-3's dev and test rounds follow the rule decided for
+the owner (N5 of the read-1d review, given by the base session on
+2026-12-09): for each line of a unit and split, the kit sets of any two
+rounds are equal or share no kit; `specfirst round check --ledger` holds
+it against the ledger beside the dev seed.
 
 ## rounds: the round record (track rounds, issues #47 and #52)
 
