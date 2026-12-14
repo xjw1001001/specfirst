@@ -96,8 +96,8 @@ difference and its proof, every cell traced. Worktree
   errors, all of tests/unit/test_units.py from one copy to /tmp that ran
   out of memory while four clean-clone gates ran beside it; the module
   alone passes (14 passed). Pushed with 2b and the proof `as_printed`. The
-  base session does not count it as a pass: the full suite runs again on
-  the commit of piece 1 before real-4 reports "ready".
+  base session does not count it as a pass: the full suite ran again on
+  `a049401`, which holds it and piece 1, and passed (3923 passed).
 - Methods (issue #32) merged to main as `8ee14f0`; main merged here as
   `1c50d36` (2026-12-09). Shared piece 4 of the report, the three registry
   entries of ADR-044 decision 7, is built (report, "Shared piece 4"):
@@ -157,9 +157,13 @@ difference and its proof, every cell traced. Worktree
   the grid unchanged. Open in piece 1: `csr.compare` reads a format 2
   grid's columns and lines but not yet its spanners (the layout kinds
   compose a column's label with its spanner's); a wrapped row label is a
-  line without cells, as printed. Before "ready": a full `make test` on
-  the commit of piece 1 (the base session). Then the layout kinds (piece
-  3) in the order the parts need them. At a merge of main:
+  line without cells, as printed. Main `27580f6` (read-3a) is merged as
+  `a049401` (lessons.md: piece 1's row renumbered 224); the full `make
+  test` on it passes, 3923 passed (report, "The merge of main 27580f6 and
+  the full make test"). Main is now `730c041`, with a lesson 224 of its
+  own: at the next merge of main piece 1's lesson becomes 225 (the base
+  session: merge it then, not before). Then the layout kinds (piece 3)
+  in the order the parts need them. At a merge of main:
   env/engines.json is written again (`specfirst engines manifest
   --write`), never merged by hand; lessons added here follow main's last;
   a docs-only merge's light set includes tests/unit/test_reviewlist.py.

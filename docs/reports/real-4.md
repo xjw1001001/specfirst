@@ -23,8 +23,10 @@ classes of the differences and the review follow in later sections.
 - Piece 1, the wide reader, is built (section "Piece 1: the wide reader";
   ADR-044's amendment of 2026-12-13 (2)): all 86 pages of the 13 tables
   refcheck's parse does not read are read whole; the five efficacy records
-  are re-pinned with their grids unchanged. Piece 3 (the layout kinds)
-  is next.
+  are re-pinned with their grids unchanged. Main `27580f6` is merged as
+  `a049401`, and the full `make test` on it passes (3923 passed; section
+  "The merge of main 27580f6 and the full make test"). Piece 3 (the
+  layout kinds) is next.
 - No table is built, compared or classified yet. No difference has a class.
 
 ## What was read, and how
@@ -1216,5 +1218,51 @@ $ make ascii
 ASCII check: 2000 files checked, 0 with non-ASCII bytes
 ```
 
-The full `make test` on the commit of piece 1 follows (below, when it has
-run); real-4 does not report "ready" before it passes.
+The full `make test` on the commit of piece 1 is in the next section: it
+ran on the merge of main that followed piece 1, which holds it.
+
+## The merge of main 27580f6 and the full make test (2026-12-13)
+
+Main `27580f6` (track/read: read-3a's canary scan, K28 to K61 and
+i40.canary-forms, ADR-038) was merged into `track/real4` as `a049401`,
+after piece 1 (`d7409a3`). One conflict, in docs/lessons.md: main adds
+rows 221 to 223 and piece 1 had added a row 221; main's rows are kept
+first and piece 1's row is renumbered 224. src/specfirst/gates.py merged
+by itself (main changes only the description of read-3a's gate). The
+merge brings code (src/specfirst/harness/, gates.py, their tests), no
+lock in env/ and no change of the method registry, so it needs the full
+`make test`.
+
+The full `make test` on `a049401`, which holds the merge of main
+65f7022 (`c53d633`), piece 1 and this merge, through the code's heavy
+lock. Four clean-clone gates of other checkouts held the four slots when
+it started; slot 0 came free after 36 minutes:
+
+```
+$ python -m specfirst.resources hold real4-maketest4 -- make test
+heavy lock /run/lock/specfirst-heavy.lock: taken after 36 min (slot 0, processors 0-3)
+. scripts/env.sh && python -m pytest -m "not evidence" -q
+3923 passed, 109 deselected in 12365.32s (3:26:05)
+make test exit 0 at 2026-12-14T02:58:48Z
+```
+
+No failure and no error. This is the full run the base session asked for
+before "ready" (section "The merge of main 65f7022"), in place of the run
+on `c53d633`, whose 14 errors were not counted.
+
+Main has since moved to `730c041` (track/gen3: exam-testonly, ADR-041's
+amendment of 2026-12-13), which adds a lesson 224 of its own. The base
+session asked that this run not be started again for it: `730c041` comes
+in with the next merge of main, and piece 1's lesson is renumbered 225
+then. Against the main merged here and against today's main:
+
+```
+$ specfirst engines manifest --check
+engines: env/engines.json is the manifest of the checkout
+$ python -m specfirst.lessons --against 27580f6
+lessons: 224 rows, numbered 1 to 224, and none of the new ones is on 27580f6
+$ python -m specfirst.lessons --against origin/main      (origin/main is 730c041)
+lessons: lesson 224 is on origin/main already (found in exam-testonly); renumber to 225
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+```
