@@ -32,3 +32,245 @@ in git.
 
 Not read: the folder reference/ of the parent folder of the checkouts. No
 listing or search went above this checkout.
+
+## The three tables
+
+| Table | Pages | Output | Reads | Rows of the CSR | Body rows of the grid |
+| --- | --- | --- | --- | --- | --- |
+| 14-5.01 | 63 to 78 | Out14-5-01 | ADAE, ADSL | 295 lines, 41 of them the rest of a wrapped label | 254 |
+| 14-5.02 | 79 | Out14-5-02 | ADAE, ADSL | 5 lines, 1 the rest of a wrapped label | 4 |
+| 14-7.04 | 149, 150 | Out14-7-04 | ADCM (ours), ADSL | 45 lines | 45 |
+
+The wide reader reads 14-5.01 and 14-5.02 with the reading
+`{words: [2, 2, 2, 2, 2]}` and 14-7.04 without one, as
+tests/unit/test_csr_wide_pages.py holds. A cell of an arm in 14-5.01 and
+14-5.02 is "n (pct%) [events]" in one column, so the second part of K6 is not
+needed.
+
+## ADCM, a dataset of our own
+
+gold/adam/project.yaml and gold/adam/adcm.yaml (build.own_project, ADR-044
+decision 5): every record of SDTM CM, keyed by STUDYID, USUBJID and CMSEQ, with
+ADSL's TRT01A, TRT01AN and SAFFL as TRTA, TRTAN and SAFFL. It keeps every
+record: the safety set is the analysis set of the event, not a filter of the
+dataset (custom:cm-concomitant-records). Facts measured in scratch on the
+kit's CM and the reference ADSL: 7510 records, CMSEQ unique within a subject,
+no subject of CM outside ADSL, TRTA missing on none. All 254 subjects of ADSL
+have SAFFL = ITTFL = Y.
+
+The full build (below) runs it after the pinned project:
+
+    built ADCM        7510 rows x   9 columns from ADSL, CM
+
+## The reporting event
+
+gold/events/csr-real-4b.json, our own (MIT), 22 analyses: the safety set
+(ADSL.SAFFL = Y); the treatment-emergent events (TRTEMFL = Y) and those that
+are serious (and AESER = Y), each also restricted to placebo and one active arm
+for the comparisons; the defined column grouping on ADSL.TRT01A and the
+data-driven groupings AEBODSYS, AEDECOD, CMCLAS and CMDECOD; four methods
+(count.subjects; subjects, percent and events; subjects and percent;
+test.fisher.exact). The percent's denominator is the count of the safety set
+by arm (An_SAF_N). A comparison has no result for a term no subject of its two
+arms has, so its p-value cell is empty, as the CSR prints it. The footnotes of
+14-5.01 and 14-5.02 quote SAP template 13's notes.
+
+Both engines, from the full build:
+
+    results csr-real-4b: Python engine, 22 analyses, 3015 rows in 0.6 s (reading the files: 0.9 s)
+    results csr-real-4b: R engine 4.6.2, 3015 rows in 3.96 s; it read the same values of 11 columns
+
+and rule R11 on the two ARDs of a scratch run of the same event
+(`results.agreement`):
+
+    engines: 3015 results in both, 0 disagree; largest relative difference 2.4e-13 (allowed 1e-09)
+
+The ARS schema, the index and the binding report no problem.
+
+## The decisions
+
+What a decision governs follows the documents (decision 17 of PLAN.md section
+4.8): the SAP decides, then the reference ADaM, then the house default. What
+no decision governs follows the CSR page: the column labels, the composition of
+a cell and the label of the first row. The base session approved the five
+domain points (a) to (e) on 2026-12-14 as recommended, each "(Recommended,
+pending SME review)", and declined the fallback of taking the CSR's orders
+and p-value form into gold to get around S2 and S3.
+
+| Record | Value | Status, source, scoring | The CSR |
+| --- | --- | --- | --- |
+| custom:r4b-ae-records | TEAE (TRTEMFL), serious (AESER), safety set, TRT01A | stated, document_rule, scored | the same |
+| custom:r4b-ae-cells | subjects, percent of the arm's safety set, events | stated, document_rule, scored | the same |
+| custom:r4b-ae-fisher | Fisher's exact test, each active arm against placebo | stated, document_rule, scored | the same |
+| custom:r4b-ae-percent (b) | "xx (xx%)", 0 decimals, a 0 with its percent | stated, document_rule, scored | 1 decimal, a 0 alone: rule_choice |
+| custom:r4b-pvalue-display (c) | "0.xxx", zeros kept, rounded once, no bound, no flag | stated, document_rule, scored | E25's display: rule_choice |
+| custom:r4b-ae-sort (a) | A to Z (house default; the SAP is silent) | default, house_default, scored | terms by the high dose's count: rule_choice |
+| custom:r4b-label-truncation (d) | organ classes 40, terms 38 characters | asked, none, rule_choice (a gold quirk: no source, no house default) | the same |
+| custom:cm-concomitant-records | every CM record of a subject of the safety set | stated, document_rule, scored | the same |
+| custom:r4b-cm-sort (a) | descending total incidence, A to Z on a tie (SAP 11.6) | stated, document_rule, scored | classes A to Z, ingredients by placebo: rule_choice |
+| custom:r4b-cm-percent (b) | "xx (xx%)", 0 decimals, a 0 with its percent (template 24) | stated, document_rule, scored | a 0 alone: rule_choice |
+| custom:r4b-cm-population (e) | the safety set | conflict, none, scored | the same (template 24 names all subjects) |
+
+The records are custom. The kit's catalog records are keyed by ID and unit,
+and gold/decisions/safety.jsonl already holds the tfl-ae-soc-pt records of
+CDISC's example (Out14-3-2-1), so a second output of that family cannot have
+catalog records of its own (lesson L1 below).
+
+The kit's decision check on the full build:
+
+    decisions: 85 records, 85 IDs; 99 options of analyses held against the decisions that set them; the last visit held on the model records of 3 analyses; 134 quotes held against their documents; 0 problems
+    decisions: by class: 43 document_rule, 3 gold_quirk, 13 house_default, 23 no class (conflict), 3 study_input; by status: 4 asked, 23 conflict, 13 default, 45 stated
+    decisions: pass
+
+## The layouts
+
+gold/layout/Out14-5-01.yaml, Out14-5-02.yaml and Out14-7-04.yaml, layout spec
+v0 with real-4's key `truncate`: a header row (N), a statistics row (any
+event; any medication), and a terms block of two levels with the p-values of
+the two comparisons in extra columns under one spanner (14-5.01, 14-5.02).
+The cell is "{n} ({pct}%) [{e}]" (AE) and "{n} ({pct}%)" (CM), the percent
+with no decimal, the p-value "X.XXX". The column labels are the CSR's.
+
+## The tests
+
+tests/unit/test_real4_real-4b.py: the kit's event and layouts on invented data
+(nine subjects, one outside the safety set), the grids worked out by hand,
+and the decision records and ADCM; every check also runs on a planted defect.
+
+    $ python -m pytest -p no:cacheprovider tests/unit/test_real4_real-4b.py -v
+    test_the_event_and_the_layouts_give_the_tables[Out14-5-01] PASSED
+    test_the_event_and_the_layouts_give_the_tables[Out14-5-02] PASSED
+    test_the_event_and_the_layouts_give_the_tables[Out14-7-04] PASSED
+    test_a_planted_defect_of_the_event_changes_a_table[serious events not only-Out14-5-02] PASSED
+    test_a_planted_defect_of_the_event_changes_a_table[every event, not only the treatment-emergent-Out14-5-01] PASSED
+    test_a_planted_defect_of_the_event_changes_a_table[every subject, not only the safety set-Out14-5-01] PASSED
+    test_a_planted_defect_of_the_event_changes_a_table[every subject, not only the safety set-Out14-7-04] PASSED
+    test_a_planted_defect_of_the_event_changes_a_table[a comparison over the three arms-Out14-5-01] PASSED
+    test_a_planted_defect_of_a_layout_changes_a_table[one decimal-Out14-5-01] PASSED
+    test_a_planted_defect_of_a_layout_changes_a_table[labels whole-Out14-5-01] PASSED
+    test_a_planted_defect_of_a_layout_changes_a_table[p-values with four decimals-Out14-5-01] PASSED
+    test_a_planted_defect_of_a_layout_changes_a_table[one decimal-Out14-5-02] PASSED
+    test_a_planted_defect_of_a_layout_changes_a_table[A to Z-Out14-7-04] PASSED
+    test_a_planted_defect_of_a_layout_changes_a_table[the CSR's order-Out14-7-04] PASSED
+    test_the_decision_records_fit_their_schema_and_bind_the_event PASSED
+    test_a_planted_defect_of_a_record_is_found[an element the event does not have] PASSED
+    test_a_planted_defect_of_a_record_is_found[a record twice] PASSED
+    test_a_planted_defect_of_a_record_is_found[stated without a citation] PASSED
+    test_adcm_keeps_every_record_with_the_actual_treatment PASSED
+    test_adcm_with_a_planted_defect PASSED
+    test_the_kit_builds_the_three_tables_from_their_pages PASSED
+
+Failing first (R5): the first run had 3 failures. The kit test failed until
+kit.yaml had the entry (`StopIteration`). The records test failed because it
+held the records to schema version 0; it now passes the kit's catalog and
+house, as the build does. The plant "labels whole" on 14-5.02 changed nothing,
+because the invented serious events have no long label; it became "one
+decimal". A check of the path each plant takes found that the plant "every
+subject" was refused by the engine ("an occurrence test needs an analysis
+set") instead of changing a table. It now drops the set from the summaries
+only, and the plant test catches no refusal: every plant builds and changes
+its table.
+
+## The build and the comparison with the CSR
+
+    $ specfirst build cdiscpilot01
+    built ADCM        7510 rows x   9 columns from ADSL, CM
+    results csr-real-4b: Python engine, 22 analyses, 3015 rows in 0.6 s (reading the files: 0.9 s)
+    results csr-real-4b: R engine 4.6.2, 3015 rows in 3.96 s; it read the same values of 11 columns
+    display Out14-5-01: 255 rows x 5 columns, 1275 cells; its mock shell; a page for each
+    display Out14-5-02: 5 rows x 5 columns, 25 cells; its mock shell; a page for each
+    display Out14-7-04: 46 rows x 3 columns, 138 cells; its mock shell; a page for each
+    build cdiscpilot01: 11 datasets, 14671 nodes, 23529 edges, 89 files in .../build/kits/cdiscpilot01
+
+The comparison (`build.csr_against`, in scratch, no entries yet) pairs the
+lines in order and stops at the first row whose order differs:
+
+    grid Out14-5-01 against CSR Table 14-5.01: 25 cells, 23 of them printed in the CSR; 9 equal the CSR, 16 differ, 0 of them with one class and a proof that holds
+    grid Out14-5-02 against CSR Table 14-5.02: 15 cells, 13 of them printed in the CSR; 8 equal the CSR, 7 differ, 0 of them with one class and a proof that holds
+    grid Out14-7-04 against CSR Table 14-7.04: 12 cells, 12 of them printed in the CSR; 8 equal the CSR, 4 differ, 0 of them with one class and a proof that holds
+
+The titles and the column labels are identical, 14-5.02's "XanomelineHigh"
+too (blanks do not count). 14-7.04's population line is accepted. Footnotes 2
+and 3 of 14-5.01 and 14-5.02 are identical; 1, 4 and 5 differ (S4).
+
+### What real-4's shared pieces would leave (simulated)
+
+In scratch, each grid built in the CSR's order and each CSR line without
+cells joined to the label of the line before it (S1 and S2 as proposed):
+
+    Out14-5-01: lines grid 254, CSR joined 254; 1275 cells, 288 equal, 987 differ
+    Out14-5-02: lines grid 4, CSR joined 4; 15 cells, 8 equal, 7 differ
+    Out14-7-04: lines grid 45, CSR joined 45; 138 cells, 93 equal, 45 differ
+
+and with one entry per differing cell, by the proofs the check has today
+(other_pattern with the percent "XX.X"; other_build with the template "{n}"
+for a count printed alone; as_printed for "((N=86)"):
+
+    Out14-5-01: 987 differ, 762 classed with a proof that holds; open {'p-value (S3)': 225}
+    Out14-5-02: 7 differ, 7 classed with a proof that holds
+    Out14-7-04: 45 differ, 45 classed with a proof that holds
+
+Under E25's display (display.pvalue with `above: ">0.99"`, a flag "*" below
+0.15, trailing zeros dropped, rounded twice) 224 of the 225 p-values are the
+CSR's. The one left: PRURITUS, high dose against placebo, p = 0.00048074,
+shown "0.001*" where the CSR prints "0.000*". Statement 4 of display.pvalue
+rounds every number twice, E25's spike (evidence/csr_ae_spike.py, `pfmt`)
+only numbers of 0.001 or more. Reported to real-4, which owns the registry.
+
+## Open: real-4's shared pieces
+
+Sent to real-4 on 2026-12-14; the base session sets the order if real-4
+cannot schedule them. The part is "ready" only when every cell is classed
+with a proof.
+
+- S1, wrapped labels: the CSR prints the first part of a label longer than 27
+  characters on the line of its cells and the rest on the next line, without
+  cells (41 lines in 14-5.01, 1 in 14-5.02).
+- S2, rows in another order: a rule_choice proof for the CSR's order against
+  gold's (custom:r4b-ae-sort, custom:r4b-cm-sort). 14-5.02's CSR breaks a tie
+  of the high dose's count against A to Z (SYNCOPE before PARTIAL SEIZURES),
+  so a proof by the same rows paired by label fits, a sort rule does not.
+- S3, other_build with display.pvalue, and statement 4 for numbers below
+  0.001 (above).
+- S4, footnotes 1, 4 and 5 of 14-5.01 and 14-5.02: reworded against SAP
+  template 13's notes, with no fact for footnote_reworded to hold.
+- Output identity: 14-5.01 would have the variant ID of CDISC's example
+  Out14-3-2-1 (tfl-ae-soc-pt), which kit.py refuses. Proposed: the family
+  custom:csr-ae-soc-pt for 14-5.01 and 14-5.02 ([subset=serious]), and
+  custom:cm-class-ingredient for 14-7.04, as kit.yaml has them now, pending
+  real-4's answer.
+- kit.yaml's `build`: the decision file and `own_project` lines, written as
+  proposed, pending real-4's answer.
+
+## Lessons (unnumbered; real-4 numbers them)
+
+- L1. The kit's catalog records are keyed by ID and unit: a second output of a
+  table family the kit already has (CDISC's example) cannot take catalog
+  records of its own, and its records are custom.
+- L2. A plant must change the result, not make the build refuse. Two plants
+  of the safety set were refused by the engine (an occurrence test needs an
+  analysis set) and passed a test that also took a refusal as a find; check
+  the path each plant takes.
+- L3. The CSR wraps a label after 27 characters with its first part on the
+  line of the cells: a line without cells after a row is the rest of a label,
+  not a section heading.
+
+## SME candidates (unnumbered; real-4 numbers them)
+
+- The order of the AE terms (A to Z, the house default) against the CSR's
+  order by the high dose's count; the order of the concomitant medications by
+  total incidence (SAP 11.6) against the CSR's.
+- The percents without decimals and a zero with its percent (SAP templates 13
+  and 24) against the CSR's one decimal and zero alone.
+- The p-values with 3 decimals, rounded once, against E25's display.
+- The truncation of the labels at 40 and 38 characters, copied from the CSR
+  with no source and no house default.
+- The population of 14-7.04: the safety set, where template 24 names all
+  subjects (the same 254 subjects in the pilot).
+
+## Process notes
+
+- `make install` ran once in this worktree, not under `specfirst.resources
+  hold`; it ended with "doctor: ok", every slot free. Every later heavy job
+  ran under the lock: `specfirst build` takes its slot, the scratch runs ran
+  under `python -m specfirst.resources hold real4b-...`.

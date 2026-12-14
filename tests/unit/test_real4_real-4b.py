@@ -105,8 +105,9 @@ TABLE_7_04 = [
     ("UNCODED", ["1 (33%)", "0 (0%)", "1 (50%)"]),
     ("UNCODED", ["1 (33%)", "0 (0%)", "1 (50%)"]),
 ]
-EXPECTED = {"Out14-5-01": TABLE_5_01, "Out14-5-02": TABLE_5_02, "Out14-7-04": TABLE_7_04}
-HEADER = ["(N=3)", "(N=3)", "(N=2)"]
+HEADER = [("N", ["(N=3)", "(N=3)", "(N=2)"])]
+EXPECTED = {"Out14-5-01": HEADER + TABLE_5_01, "Out14-5-02": HEADER + TABLE_5_02,
+            "Out14-7-04": HEADER + TABLE_7_04}
 
 
 def tables() -> dict[str, ard.Table]:
@@ -126,7 +127,8 @@ def layout_data(root) -> dict[str, dict]:
 
 
 def built(root, data: dict, layout: dict) -> list[tuple[str, list[str]]]:
-    """The body rows of a layout's grid, the Python engine run on the invented data."""
+    """The rows of a layout's grid, the Python engine run on the invented data: the line of
+    counts under the column labels, labelled "N", then the body rows."""
     event = ars.index(data)
     assert event.problems == [], event.problems
     known = registries.load(root)
@@ -136,9 +138,9 @@ def built(root, data: dict, layout: dict) -> list[tuple[str, list[str]]]:
     assert layouts.problems(parsed, event) == []
     made = grid.build(event, parsed, rows)
     head = [row for row in made["rows"] if row.get("section") == layouts.HEADER_SECTION]
-    assert [cell["text"] for cell in head[0]["cells"]][:3] == HEADER
-    return [(row["label"], [cell["text"] for cell in row["cells"]]) for row in made["rows"]
-            if row.get("section") != layouts.HEADER_SECTION]
+    return [("N", [cell["text"] for cell in head[0]["cells"]][:3])] + [
+        (row["label"], [cell["text"] for cell in row["cells"]]) for row in made["rows"]
+        if row.get("section") != layouts.HEADER_SECTION]
 
 
 @pytest.mark.parametrize("output", OUTPUTS)
@@ -169,8 +171,10 @@ def plant_event(data: dict, plant: str) -> dict:
     elif plant == "every event, not only the treatment-emergent":
         _subset(changed, "DS_TEAE")["condition"].update(comparator="IN", value=["Y", "N"])
     elif plant == "every subject, not only the safety set":
+        # The tests keep theirs: an occurrence test needs an analysis set.
         for analysis in changed["analyses"]:
-            analysis.pop("analysisSetId", None)
+            if not analysis["id"].endswith(("PboLow", "PboHigh")):
+                analysis.pop("analysisSetId")
     elif plant == "a comparison over the three arms":
         _drop_condition(_subset(changed, "DS_TEAE_PboLow"), "TRT01A")
     else:
@@ -187,11 +191,7 @@ def plant_event(data: dict, plant: str) -> dict:
 ])
 def test_a_planted_defect_of_the_event_changes_a_table(root, event_data, layout_data, plant,
                                                        output):
-    try:
-        planted = built(root, plant_event(event_data, plant), layout_data[output])
-    except (AssertionError, ars.ArsError, ard.EngineError, layouts.LayoutError):
-        return  # refused before a table is built: the plant is seen as well
-    assert planted != EXPECTED[output]
+    assert built(root, plant_event(event_data, plant), layout_data[output]) != EXPECTED[output]
 
 
 def plant_layout(layout: dict, plant: str) -> dict:
