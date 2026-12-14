@@ -520,8 +520,8 @@ the plants of the pilot's record were editing the sources under it, so
 it was stopped at 31%, with no failure by then (`python -m
 specfirst.resources cancel catalog4c-test --holder`).
 
-On the merge `51e676b` (section "The merge of main 27580f6"), before the
-gates' reruns:
+On the merge `51e676b` (section "The merge of main 27580f6"); the gates
+ran again on the later merge `6ebfb98` (section "The gate"):
 
     $ make lint
     All checks passed!
@@ -605,8 +605,8 @@ read-3a, and in standard/BACKLOG.yaml it added its own records (191 now,
 0 problems). Main's code is in src/specfirst/harness/ (the canary scan,
 the keep, the runs, the API), src/specfirst/score/rounds.py and
 roundcheck.py, src/specfirst/exam/job.py and the schema of a round
-record; none of it is a file of catalog-4c. Which gates were run again
-on the merge is in section "The gate".
+record; none of it is a file of catalog-4c. Which gates were run again,
+on the later merge `6ebfb98`, is in section "The gate".
 
 ## The merge of main 730c041
 
@@ -667,4 +667,277 @@ said so to the owner and the base session.
 
 ## The gate
 
-GATE_PLACEHOLDER
+Ten runs on clean clones: the part's seven gates on `ace9ca7` (the fixes
+of the review's first pass), and catalog-4c, read-2a and read-2b again
+on the merge `6ebfb98`, which holds the fixes of the second pass
+(`5f3ae12`) and both merges of main (`27580f6`, `730c041`). A script of
+the session runs `scripts/clean_clone_gate.sh` for each, in two chains;
+the script takes a free slot itself, and the waits were for slots that
+other jobs held (of other checkouts, and of the other chain). Each of
+the ten runs the full unit suite (`pytest -m "not evidence"`) and lint
+(`ruff check .`), which stand in for `make test` and `make lint` on its
+commit. Each log is committed as
+docs/reports/catalog-4c.<wp>.<commit>.gate.log; its first line is the
+line after the command below, and its last the verdict:
+
+```
+$ bash scripts/clean_clone_gate.sh catalog-4c <shared repository> ace9ca7   # 2026-12-13 18:08:05 to 19:07:35 UTC; slot taken after 4 min (slot 0, processors 0-3)
+gate catalog-4c at commit ace9ca7e8e806ec2eb39e8bb16c3bc3ebabc34d4 (clean)
+PASS  environment          0.9 s
+PASS  pins                 1.7 s
+PASS  lint                 0.1 s
+PASS  unit tests        2932.6 s
+PASS  frozen               0.3 s
+PASS  catalog              1.4 s
+PASS  public sources       0.0 s
+PASS  round trip           0.6 s
+PASS  yamaa check         24.0 s
+PASS  yamaa run           21.2 s
+PASS  ARS schema           2.0 s
+PASS  house standard       1.5 s
+PASS  migration            0.7 s
+PASS  backlog              0.3 s
+PASS  defaults             0.0 s
+PASS  templates            0.4 s
+PASS  review list          0.1 s
+PASS  stated design        0.5 s
+PASS  cache untouched      0.9 s
+PASS  ASCII                0.1 s
+GATE catalog-4c: PASS
+
+$ bash scripts/clean_clone_gate.sh read-2a <shared repository> ace9ca7   # 2026-12-13 19:07:35 to 21:06:34 UTC; slot taken after 63 min (slot 0, processors 0-3)
+gate read-2a at commit ace9ca7e8e806ec2eb39e8bb16c3bc3ebabc34d4 (clean)
+PASS  environment          0.8 s
+PASS  pins                 1.5 s
+PASS  lint                 0.2 s
+PASS  unit tests        2703.4 s
+PASS  kit                 28.1 s
+PASS  skills               5.2 s
+PASS  task                 0.4 s
+PASS  oracle               0.2 s
+PASS  adapter              0.0 s
+PASS  budget               0.0 s
+PASS  output files         2.1 s
+PASS  canary scan         11.0 s
+PASS  arm S               61.5 s
+PASS  arm C                5.0 s
+PASS  arm R, stub reader     63.6 s
+PASS  arm R, kept dry run      6.2 s
+PASS  scratch removed      0.1 s
+PASS  cache untouched      0.8 s
+PASS  ASCII                0.1 s
+GATE read-2a: PASS
+
+$ bash scripts/clean_clone_gate.sh read-2b <shared repository> ace9ca7   # 2026-12-13 21:06:34 to 21:56:38 UTC; slot taken after 5 s (slot 0, processors 0-3)
+gate read-2b at commit ace9ca7e8e806ec2eb39e8bb16c3bc3ebabc34d4 (clean)
+PASS  environment          0.8 s
+PASS  pins                 1.8 s
+PASS  lint                 0.2 s
+PASS  unit tests        2624.5 s
+PASS  unit hashes          1.4 s
+PASS  person inputs       32.2 s
+PASS  input sets           0.5 s
+PASS  allow list           0.0 s
+PASS  scrambled gold       9.0 s
+PASS  trace                2.9 s
+PASS  run record           6.7 s
+PASS  kept dry run         0.3 s
+PASS  scratch removed      0.2 s
+PASS  cache untouched      0.7 s
+PASS  ASCII                0.1 s
+GATE read-2b: PASS
+
+$ bash scripts/clean_clone_gate.sh read-1a <shared repository> ace9ca7   # 2026-12-13 21:56:38 to 23:38:06 UTC; slot taken after 6 min (slot 3, processors 12-15)
+gate read-1a at commit ace9ca7e8e806ec2eb39e8bb16c3bc3ebabc34d4 (clean)
+PASS  environment          0.8 s
+PASS  pins                 2.1 s
+PASS  lint                 0.1 s
+PASS  unit tests        3039.6 s
+PASS  hand-made study      4.6 s
+PASS  separation         109.7 s
+PASS  parser control       5.7 s
+PASS  standard alone       8.6 s
+PASS  planted defects     27.4 s
+PASS  pilot                2.5 s
+PASS  pilot tests         18.9 s
+PASS  kits of gen-2a    2029.3 s
+PASS  cache untouched      1.0 s
+PASS  ASCII                0.5 s
+GATE read-1a: PASS
+
+$ bash scripts/clean_clone_gate.sh std-2b <shared repository> ace9ca7   # 2026-12-13 23:38:06 to 2026-12-14 01:55:44 UTC; slot taken after 63 min (slot 2, processors 8-11)
+gate std-2b at commit ace9ca7e8e806ec2eb39e8bb16c3bc3ebabc34d4 (clean)
+PASS  environment          0.9 s
+PASS  pins                 1.5 s
+PASS  lint                 0.2 s
+PASS  unit tests        3096.6 s
+PASS  rebuild            333.8 s
+PASS  P1 of the diff     332.3 s
+PASS  planted defects     69.0 s
+PASS  cache untouched      0.8 s
+PASS  ASCII                0.1 s
+GATE std-2b: PASS
+
+$ bash scripts/clean_clone_gate.sh std-3 <shared repository> ace9ca7   # 2026-12-14 01:55:44 to 03:44:24 UTC; slot taken after 28 min (slot 1, processors 4-7)
+gate std-3 at commit ace9ca7e8e806ec2eb39e8bb16c3bc3ebabc34d4 (clean)
+PASS  environment          0.8 s
+PASS  pins                 1.5 s
+PASS  lint                 0.1 s
+PASS  unit tests        2752.0 s
+PASS  three edits        341.4 s
+PASS  P1 of the loop     324.9 s
+PASS  random edits       533.9 s
+PASS  planted defects    310.5 s
+PASS  cache untouched      2.1 s
+PASS  ASCII                0.5 s
+GATE std-3: PASS
+
+$ bash scripts/clean_clone_gate.sh std-2d <shared repository> ace9ca7   # 2026-12-14 03:44:24 to 06:49:59 UTC; slot taken (slot 1, processors 4-7)
+gate std-2d at commit ace9ca7e8e806ec2eb39e8bb16c3bc3ebabc34d4 (clean)
+PASS  environment          1.4 s
+PASS  pins                 3.0 s
+PASS  lint                 0.2 s
+PASS  unit tests        2604.8 s
+PASS  kit                  0.5 s
+PASS  by result         2692.4 s
+PASS  matrix            1109.7 s
+PASS  reproducible      3492.4 s
+PASS  planted defects    221.0 s
+PASS  cache untouched      0.5 s
+PASS  ASCII                0.4 s
+GATE std-2d: PASS
+
+$ bash scripts/clean_clone_gate.sh catalog-4c <shared repository> 6ebfb98   # 2026-12-14 01:07:59 to 02:25:11 UTC; slot taken after 12 min (slot 1, processors 4-7)
+gate catalog-4c at commit 6ebfb987edf50906b0522391cbc39ae780a231e4 (clean)
+PASS  environment          0.9 s
+PASS  pins                 1.2 s
+PASS  lint                 0.2 s
+PASS  unit tests        3422.6 s
+PASS  frozen               0.3 s
+PASS  catalog              1.6 s
+PASS  public sources       0.0 s
+PASS  round trip           0.6 s
+PASS  yamaa check         26.4 s
+PASS  yamaa run           17.2 s
+PASS  ARS schema           1.3 s
+PASS  house standard       1.0 s
+PASS  migration            0.5 s
+PASS  backlog              0.2 s
+PASS  defaults             0.0 s
+PASS  templates            0.2 s
+PASS  review list          0.1 s
+PASS  stated design        0.3 s
+PASS  cache untouched      0.6 s
+PASS  ASCII                0.1 s
+GATE catalog-4c: PASS
+
+$ bash scripts/clean_clone_gate.sh read-2a <shared repository> 6ebfb98   # 2026-12-14 02:25:11 to 04:05:24 UTC; slot taken after 25 min (slot 3, processors 12-15)
+gate read-2a at commit 6ebfb987edf50906b0522391cbc39ae780a231e4 (clean)
+PASS  environment          0.6 s
+PASS  pins                 1.5 s
+PASS  lint                 0.1 s
+PASS  unit tests        3641.3 s
+PASS  kit                 39.7 s
+PASS  skills               6.1 s
+PASS  task                 0.5 s
+PASS  oracle               0.3 s
+PASS  adapter              0.0 s
+PASS  budget               0.0 s
+PASS  output files         2.0 s
+PASS  canary scan         37.4 s
+PASS  arm S               75.3 s
+PASS  arm C                9.1 s
+PASS  arm R, stub reader    152.0 s
+PASS  arm R, kept dry run     11.4 s
+PASS  scratch removed      0.2 s
+PASS  cache untouched      1.4 s
+PASS  ASCII                0.4 s
+GATE read-2a: PASS
+
+$ bash scripts/clean_clone_gate.sh read-2b <shared repository> 6ebfb98   # 2026-12-14 04:05:24 to 05:04:01 UTC; slot taken after 11 min (slot 3, processors 12-15)
+gate read-2b at commit 6ebfb987edf50906b0522391cbc39ae780a231e4 (clean)
+PASS  environment          0.6 s
+PASS  pins                 1.1 s
+PASS  lint                 0.1 s
+PASS  unit tests        2376.1 s
+PASS  unit hashes          1.0 s
+PASS  person inputs       21.5 s
+PASS  input sets           0.4 s
+PASS  allow list           0.0 s
+PASS  scrambled gold      11.7 s
+PASS  trace                5.7 s
+PASS  run record          14.1 s
+PASS  kept dry run         0.3 s
+PASS  scratch removed      0.1 s
+PASS  cache untouched      0.6 s
+PASS  ASCII                0.1 s
+GATE read-2b: PASS
+```
+
+| Gate | Commit | Log | Unit tests | Verdict |
+| --- | --- | --- | --- | --- |
+| catalog-4c | `ace9ca7` | docs/reports/catalog-4c.catalog-4c.ace9ca7.gate.log | 3715 passed, 109 deselected in 2930.42s (0:48:50) | PASS |
+| read-2a | `ace9ca7` | docs/reports/catalog-4c.read-2a.ace9ca7.gate.log | 3715 passed, 109 deselected in 2701.45s (0:45:01) | PASS |
+| read-2b | `ace9ca7` | docs/reports/catalog-4c.read-2b.ace9ca7.gate.log | 3715 passed, 109 deselected in 2622.39s (0:43:42) | PASS |
+| read-1a | `ace9ca7` | docs/reports/catalog-4c.read-1a.ace9ca7.gate.log | 3715 passed, 109 deselected in 3036.87s (0:50:36) | PASS |
+| std-2b | `ace9ca7` | docs/reports/catalog-4c.std-2b.ace9ca7.gate.log | 3715 passed, 109 deselected in 3093.04s (0:51:33) | PASS |
+| std-3 | `ace9ca7` | docs/reports/catalog-4c.std-3.ace9ca7.gate.log | 3715 passed, 109 deselected in 2748.64s (0:45:48) | PASS |
+| std-2d | `ace9ca7` | docs/reports/catalog-4c.std-2d.ace9ca7.gate.log | 3715 passed, 109 deselected in 2602.68s (0:43:22) | PASS |
+| catalog-4c | `6ebfb98` | docs/reports/catalog-4c.catalog-4c.6ebfb98.gate.log | 3835 passed, 109 deselected in 3420.39s (0:57:00) | PASS |
+| read-2a | `6ebfb98` | docs/reports/catalog-4c.read-2a.6ebfb98.gate.log | 3835 passed, 109 deselected in 3638.62s (1:00:38) | PASS |
+| read-2b | `6ebfb98` | docs/reports/catalog-4c.read-2b.6ebfb98.gate.log | 3835 passed, 109 deselected in 2374.45s (0:39:34) | PASS |
+
+On the merge, catalog-4c's lint reads "All checks passed!" and its unit
+tests "3835 passed, 109 deselected": main's 3779 at `730c041`
+(exam-testonly's gate exam-2 on `c911b6f`, whose src/ and tests/ are
+those of `730c041`; docs/reports/exam-testonly.md) and the part's 56 (the
+55 the review counted: test_kit_design 42, test_reading_asks 9,
+test_task_flags 3, test_gates 1; and S1's test in test_kit_design). The
+review expected 3830 on `51e676b`; the reruns moved to `6ebfb98` (below),
+which adds S1's test and main's four of `730c041` (test_exam_job.py 3,
+test_exam_workflow.py 1). read-2a's "arm R, kept dry run" passes on the
+merge (main changed harness/binding.py in `27580f6`). The check "stated
+design" gives on the merge the one warning it gave on `ace9ca7`: the 72
+subjects of Xan_Hi with two dose levels (54, 81).
+
+Runs stopped before they started, so no log:
+
+- catalog-4c, read-2a and read-2b on `51e676b`: queued after the merge of
+  main `27580f6`; once the second pass's fixes were to change code, the
+  chain was stopped by its process ID, checked first (its command, its
+  folder, its parents, no lock held); the gate catalog-4c was still
+  waiting for a slot, and `python -m specfirst.resources cancel
+  "clean-clone catalog-4c"` found it had ended.
+- The same three on `5f3ae12`: still waiting for a slot when main moved to
+  `730c041`; stopped the same way and run on `6ebfb98` instead, which
+  holds `5f3ae12`.
+
+No gate failed.
+
+Not run again, one line each:
+
+- read-1a, std-2b, std-3 and std-2d, on `6ebfb98`: main's files of
+  `27580f6` and `730c041` reach none of their checks, and since `ace9ca7`
+  the part changed only the total of the report line "guessed an
+  ambiguous reading" (it differs only for gold `asked` that cites a study
+  document, which no kit of the repository holds, the pilot's three gold
+  asks citing none, and no generator writes), the stage-T paragraph
+  (rendered only at stage T, which read-2a and read-2b render) and
+  tests; their unit tests ran in catalog-4c's rerun (3835 passed).
+- Main's gates read-3a, read-2c, read-1d, read-1e, exam-1 and exam-2: the
+  part's code reaches none of their checks: the new report line needs
+  gold `asked` that cites a study document, which no generated kit has;
+  the stage-T paragraph only at stage T, which read-2a and read-2b
+  render; no generated kit has a record `design`. Their own parts ran
+  them on main's code (read-3a's reruns on `aa5c4f0`, exam-testonly's
+  exam-2 on `c911b6f`).
+- The gates that check the pilot's kit (issue-43, issue-39, real-1 to
+  real-6, std-2a, read-1b, read-1c): kit.yaml's new key `design` is read
+  only by `kitdesign.parse`, which runs wherever the kit loads, so in
+  each of the seven, and by the readers of `Kit.design` (`pilot_arms` in
+  gen.separate and edit.rebuild), which those gates call only through
+  std-2b, std-3 and std-2d; the pilot's task folder copies the features
+  alone, and nothing binds the pilot's kit.yaml by its bytes (section
+  "The pilot's record").
+
+docs/state/std.md's line "Gates on clean clones" names these ten.
