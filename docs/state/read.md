@@ -1045,7 +1045,7 @@ text the task gives with JSON at its edge (101) or an answer form of the
 catalog (66). gen-3b's pre-check on the trial merge passed before it
 landed. Merged into main as `27580f6` (2026-12-13, on the base session's
 word; report: docs/reports/read-3a.md, the section of the merge queue).
-Lesson 224 (a push piped into `tail` hides the hook's failure) is on
+Lesson 232 (a push piped into `tail` hides the hook's failure) is on
 track/read and goes to main with a later docs merge.
 
 What is left of read-3:

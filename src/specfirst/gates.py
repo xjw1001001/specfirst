@@ -329,7 +329,7 @@ def _catalog3() -> tuple[Check, ...]:
     )
 
 
-def _catalog4(review: bool = False) -> tuple[Check, ...]:
+def _catalog4(review: bool = False, design: bool = False) -> tuple[Check, ...]:
     """The checks of the gate catalog-4a (ADR-029, ADR-030): those of the standard on the
     draft pair of version 4 and the migration from version 3. The unit tests hold the new
     fields to planted defects: the review of a record, a provisional default, a known
@@ -337,7 +337,8 @@ def _catalog4(review: bool = False) -> tuple[Check, ...]:
     together. The slice stays on version 3 until version 4 is frozen (part catalog-4d), so
     the check "layout v0" of std-2c1 is not one of these. With `review` (catalog-4b), the
     check "review list" of ADR-030, decision 3: every point the data name is a heading of
-    docs/state/sme-review.md that names the same decision."""
+    docs/state/sme-review.md that names the same decision. With `design` (catalog-4c),
+    the check "stated design" of ADR-030, decision 5 on the pilot (`kitdesign.run`)."""
     pair = "--catalog catalog@4 --house open-default@4"
     fourth = std1.FOURTH
     return (
@@ -367,9 +368,17 @@ def _catalog4(review: bool = False) -> tuple[Check, ...]:
         Check("templates", "specfirst.compile.gate.templates_check: catalog@4, open-default@4",
               lambda ctx: std1.templates_check(ctx.root, ctx.out, fourth)),
         *((Check("review list", "specfirst status --review", _review_list),) if review else ()),
+        *((Check("stated design", f"specfirst.kitdesign.run: {PILOT}", _stated_design),)
+          if design else ()),
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     )
+
+
+def _stated_design(ctx: Context) -> bool:
+    from specfirst import kitdesign
+
+    return kitdesign.run(ctx.root, PILOT, ctx.out)
 
 
 def _review_list(ctx: Context) -> bool:
@@ -1606,6 +1615,37 @@ def _gen2_checks() -> tuple[Check, ...]:
     )
 
 
+def _gen2c(name: str) -> Callable[[Context], bool]:
+    """A check of the kits of the scope m1 (specfirst.gen.gate2c), by its function name."""
+    def run(ctx: Context) -> bool:
+        from specfirst.gen import gate2c
+
+        return getattr(gate2c, name)(ctx.root, ctx.out)
+    return run
+
+
+def _gen2c_checks() -> tuple[Check, ...]:
+    """The checks of the gate gen-2c: those of gen-2a, on kits of the scope m1."""
+    return (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("registry", "specfirst methods", _registry),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("method vectors", "SPECFIRST_STRICT=1 pytest tests/methods -s -q", _method_vectors),
+        Check("kits", "specfirst.gen.gate2c.kits_pass: 10 kits of the scope m1, each written "
+              "twice; P1 to P4", _gen2c("kits_pass")),
+        Check("separation", "specfirst.gen.gate2c.separation: every applicable decision, and "
+              "the matrix of the 10 kits", _gen2c("separation")),
+        Check("engines", "specfirst.gen.gate2c.engines: the Python and the R engine on every "
+              "result", _gen2c("engines")),
+        Check("splits", "specfirst.gen.gate2c.splits: the splits of section 6.7",
+              _gen2c("splits")),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    )
+
+
 GATES: dict[str, tuple[Check, ...]] = {
     "base-0": (
         Check("environment", "specfirst doctor", _environment),
@@ -2032,6 +2072,11 @@ GATES: dict[str, tuple[Check, ...]] = {
     # list held to docs/state/sme-review.md. The refusal, the stamp, the two scores and the
     # review lines of a log are held to planted defects by the unit tests.
     "catalog-4b": _catalog4(review=True),
+    # catalog-4c (ADR-030, decisions 4 to 6; issues #34 and #42): the scoring of asks, the
+    # stage-T paragraph on population flags, the stated design of a kit; the checks of
+    # catalog-4b and the pilot's design record held to its SAP and its data. The asks, the
+    # paragraph and the record are held to planted defects by the unit tests.
+    "catalog-4c": _catalog4(review=True, design=True),
     # PLAN.md section 13.4: the round trip is exact for every alternative;
     # compiled fragments pass yamaa check and the ARS schema; every entry has
     # at least one public source.
@@ -2080,6 +2125,23 @@ GATES: dict[str, tuple[Check, ...]] = {
               _gen("probe_coverage")),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),
+    # ADR-048, part gen-1b: the gate of gen-1 for every M1 decision (PLAN.md section
+    # 13.5): the checks of gen-1a on the 10 studies of the scope m1 of the seeds
+    # gen-1b-1 to gen-1b-10, each given the vector of scenario n of m1.
+    "gen-1b": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("identical hashes", "specfirst.gen.gate.determinism_m1: 10 seeds of the scope "
+              "m1, generated twice", _gen("determinism_m1")),
+        Check("CDISC CORE", "specfirst.gen.gate.core_m1: visible and twin of the 10 seeds",
+              _gen("core_m1")),
+        Check("controlled terms", "specfirst.gen.gate.controlled_terms_m1: values against "
+              "the CT package of CORE", _gen("controlled_terms_m1")),
+        Check("probes", "specfirst.gen.gate.probe_coverage_m1: every pair of alternatives "
+              "of every M1 decision", _gen("probe_coverage_m1")),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
     # PLAN.md section 13.5 and ADR-005: the gate of gen-2 for the one output of the
     # slice: 10 kits pass P1 to P4, every applicable decision is separated on the twin,
     # the engines agree. gen-2a added a rounding rule to the method registry and two
@@ -2091,6 +2153,12 @@ GATES: dict[str, tuple[Check, ...]] = {
     # same checks.
     "gen-2a": _gen2_checks(),
     "gen-2b": _gen2_checks(),
+    # ADR-048, part gen-2c: the gate of gen-2 for every table family of M1 (PLAN.md
+    # section 13.5): 10 kits of the scope m1 of the seed gen-2c pass P1 to P4 (P2 of every
+    # output with a hand calculation, P3 with no unused ADaM column, P4 over every output
+    # on the twin), every applicable decision is separated, the matrix of the ten kits has
+    # no hole, the engines agree, the splits hold (specfirst.gen.gate2c).
+    "gen-2c": _gen2c_checks(),
     # ADR-005, part read-1a (PLAN.md section 13.6, read-1 for the slice): the planted
     # defects of section 9.5 that apply to the slice are each detected and attributed
     # to the right layer; the parser control scores 100%. First on a hand-made study

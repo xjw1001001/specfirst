@@ -509,9 +509,10 @@ def paragraphs(text: str) -> dict[str, str]:
 
 MAX_LINES, MAX_WIDTH = 60, 100
 # A kit that states the decisions of more than one table family has about 63 records, and
-# a row names the unit of an entry the kit holds in several: its page may hold 80 lines of
-# 110 characters (ADR-049, decision 9, amending ADR-009's 60 of 100).
-MAX_LINES_FAMILIES, MAX_WIDTH_FAMILIES = 80, 110
+# a row names the unit of an entry the kit holds in several: its page may hold 100 lines of
+# 110 characters (ADR-049, decision 9 and its amendment of 2026-12-12, amending ADR-009's
+# 60 of 100; the ten kits of gen-2c measured 86 to 91 lines, the probes line wrapped).
+MAX_LINES_FAMILIES, MAX_WIDTH_FAMILIES = 100, 110
 _TWIN = {"separated": "yes", "unseparated": "no"}
 
 

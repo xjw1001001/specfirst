@@ -397,9 +397,12 @@ records:
   - {id: i34.per-comparison, issue: 34, layer: catalog, target: tfl.ae.socpt.threshold,
      kind: add an alternative, status: waits, for: "a table family with one part per comparison (#23, item 3)", adr: ADR-029,
      reason: "in a table whose rows all arms share, the reading per comparison shows the rows of min_percent_any_arm on any data, so no probe separates the two"}
+  - {id: i34.conflict-tier, issue: 34, layer: code, target: "specfirst.gen (a tier of two documents that disagree) and specfirst.score.reading",
+     kind: add a tier, status: waits, for: "a part of the generator after catalog-4d", adr: ADR-030,
+     reason: "ADR-030, decision 4: generated kits plant no conflict yet; the tier plants two documents that disagree, with gold's form of the decision (status conflict, both citations) and its score (an ask about it a right ask; a value without the ask a value error); until then a gold conflict is not scored"}
   - {id: i34.reader-asks, issue: 34, layer: docs, target: skills/core-reader/SKILL.md,
-     kind: change the reader's rules, status: waits, for: catalog-4c (ADR-030), adr: ADR-030,
-     reason: "ask on a known ambiguous wording and on a conflict; the gold status asked; guessing an ambiguous reading counted apart"}
+     kind: change the reader's rules, status: waits, for: "catalog-4d, with read-2a's kept dry run made again (it binds the skill and TASK.md by bytes)", adr: ADR-030,
+     reason: "ask on a known ambiguous wording and on a conflict; the gold status asked citing the sentence and the guessed ambiguous reading counted apart are in specfirst.score.reading from catalog-4c"}
   # #42 design features and planned arms from the stated design (ADR-029, ADR-030; catalog-4)
   - {id: i42.design-stated, issue: 42, layer: catalog, target: catalog.yaml (design_rule),
      kind: state a rule, status: accepted, version: catalog@4, adr: ADR-029,
@@ -412,12 +415,16 @@ records:
      kind: fix a definition, status: accepted, version: catalog@4, adr: ADR-029,
      reason: "the columns are the planned arms of the stated design, headed by the protocol's names; an arm nobody entered is a column with a count of 0; per recommendation, pending SME review"}
   - {id: i42.kit-design, issue: 42, layer: code, target: kit.yaml (design) and specfirst.score.pilot,
-     kind: add a record, status: waits, for: catalog-4c (ADR-030), adr: ADR-030,
-     reason: "the stated design of a kit with its citations; the pilot's features leave the code; a consistency check that warns and never triggers"}
+     kind: add a record, status: done, version: catalog@4, adr: ADR-030,
+     reason: "the stated design of a kit with its citations (specfirst.kitdesign, catalog-4c; the pilot's record); the pilot's features left the code in read-1b; a consistency check that warns and never triggers; generated kits state it from catalog-4d"}
   # #38 item 4: the reading rule of a repeat at another data cut (ADR-033)
   - {id: i38.cut-repeat-rule, issue: 38, layer: catalog, target: "knowledge/ (the reading notes) with the table variants",
      kind: add a reading rule, status: waits, for: the next catalog version (i23.table-variants), adr: ADR-033,
      reason: "issue #38, item 4: plan a repeat of an output at another data cut only when the documents name it; ADR-033 scores the plan and writes no rule for the reader (What it does not do)"}
+  # #45 the edit loop (ADR-028) on the kits of the scope m1 (ADR-048, gen-2c)
+  - {id: i45.per-output-events, issue: 45, layer: code, target: "specfirst.edit.rebuild (Rebuilder._tables) and specfirst.score.candidate (Machine._tables)",
+     kind: fix the build of a grid, status: open, adr: ADR-048,
+     reason: "the outputs of a kit of m1 share one treatment grouping and each layout may order its columns by its own rule (tfl.columns.arms by unit); both build every grid from one event, whose groups take the order of the last layout resolved, so a table can take another table's column order. The fix builds each grid and its cell paths from gold.ordered_for(event, layout, arms), as gold.show does since 116dd74; the two change together, since a rebuild is held to the full build of score.candidate. Until then rebuild and edit refuse a kit of m1 (rebuild.m1_refusal), and the scorer reads kits of the slice only. Check with the fix what it moves on a study whose outputs share the grouping (the pilot): the plants S9-sort and S9-sort-build and edits of tfl.columns.arms of one output"}
   # ADR-042 (real-6): what the catalog lacks, found with the reproduction kit
   # pharmaverse-generic. pharmaverseadam 1.4.0 (commit c7d3881) holds datasets of
   # therapeutic groups no entry of catalog@3 reaches; each record names the
@@ -497,6 +504,17 @@ records:
   - {id: pv.bds-percent-change, layer: catalog, target: "the percent change from baseline",
      kind: add an entry, status: open, adr: ADR-042,
      reason: "admiral 1.5.0 inst/templates/ad_advs.R L226-L229: PCHG of the post-baseline records"}
+  # ADR-048, the amendment of gen-2c (base, 2026-12-12): the designs a kit of m1
+  # passes over for the bounds of Fisher's exact test. No issue.
+  - {id: pv.fisher-large-tables, layer: code, target: "test.fisher.exact on a table above its bounds (specfirst.gen.exact, the engines, kits.m1_design)",
+     kind: add an alternative, status: open, adr: ADR-048,
+     reason: "kits of m1 do not cover designs whose demographics table, with the tests of anova_fisher, holds a table above a bound of the exact sum: a walk above exact.MAX_TABLES (2,000,000) for the hand calculation, more than 10,000,000 tables for the engines (test.fisher.exact, statement 6); kits.m1_design draws such a design again (kit.yaml designs_redrawn, reason fisher_walk), and a design where every other value of a decision the demographics table claims gives such a table (reason fisher_walk_variant, the amendment of gen-2c). On the 70 m1 designs of gen-1b's robustness run (the first design of each, under its own vector; docs/reports/gen-2c.md): fisher_walk 11 (the hand calculation's walk 7, the engines' bound 4; the old count, 6, was the hand calculation's walk on the twin alone, on 3e4ec01), fisher_walk_variant 1, kept 58. A value only the hand calculation refuses (a walk above exact.MAX_TABLES with at most 10,000,000 tables) is computed by the engines and P2 cannot check its grid, so the kit is not written: it fails closed (the base session, 2026-12-12; C3 of the first review of gen-2c). A test for large tables is for later: a Monte Carlo p-value, as R's fisher.test offers (simulate.p.value, https://stat.ethz.ch/R-manual/R-devel/library/stats/html/fisher.test.html), or another test"}
+  # H8 of the gen-2b review (not blocking): two texts in the bytes of every slice kit. gen-1b's
+  # m1 rows have them right; the slice keeps its bytes (ADR-048, decision 8 as amended) and
+  # read-2a's kept dry run with them (the base session, 2026-12-12).
+  - {id: pv.h8-safety-rule-texts, layer: code, target: "probes.REACHES (the note of pop.safety.rule) and verify.NO_PROBE, the slice's GENERATOR",
+     kind: correct a text, status: open, adr: ADR-048,
+     reason: "the note says only a table on the safety set reads the rule, and an efficacy-evaluable table (a part of the safety set) reads it too; NO_PROBE says on any data of this design that follow SDTMIG v3.4, without the premise its row names (a randomization recorded for every subject with an arm). Both stand in gold/probes.jsonl and gold/identifiability.json of every slice kit, so correcting them bumps the slice's GENERATOR and makes read-2a's kept dry run again; reaches.REACHES_M1 and verify.NO_PROBE_M1 already say both rightly for m1 kits. Take H8 at the next GENERATOR bump of the slice, with that bump's remake of read-2a's kept dry run (the base session, 2026-12-12: a remake for two texts alone is not worth it). Source: docs/reports/gen-2b.review.md L743"}
   # ADR-047 (phmpt-1): what the catalog lacks, found with the reproduction kit
   # mrna-1273-p201-d57 (the PHMPT release of mRNA-1273-P201, Day 57). First the twelve
   # analysis datasets of the release the kit does not build (ADR-043, decision 5), each
@@ -650,3 +668,11 @@ records:
   - {id: i40.person-inputs-cause, issue: 40, layer: code, target: "specfirst.harness.gate2b (person inputs)",
      kind: extend a check, status: open, adr: ADR-031,
      reason: "the generator is a condition of the check's result and of nothing it prints: on e79aa35 the log shows the kit's generator, 'the check of the generator on the kit: no problem' and eight plants found, then FAIL person inputs with no line that names the cause; print one, such as 'kit 4 is of generator X, the checkout writes Y'. read owns the fix (d2c2b15 kept the silent condition)"}
+  # #57 (exam-testonly): the round's own guard against a test-only kit (ADR-041, amendment of 2026-12-13; review T2; the base session, 2026-12-13)
+  - {id: i57.round-test-only, issue: 57, layer: code, target: "specfirst.score.rounds (rounds.make refuses a sealed round with a kit whose manifest names a test-only family; planted first)",
+     kind: add a check, status: open, adr: ADR-041,
+     reason: "ADR-049 decision 4 marks a kit of the stand-in h0-test test-only, so that no exam can count it. The exam's job refuses such kits twice (ADR-041, the amendment of 2026-12-13: a sealed seed before any kit is written, a marked kit after it is written); nothing under specfirst.score or specfirst.harness reads documents.test_only. Today that rests on the job alone and holds: only sealed kits carry the mark, and only the exam job writes a sealed round (round record refuses --freeze; rounds.make refuses a sealed round from any other caller). A second guard in rounds.make keeps it so if either changes. docs/state/read.md leaves it to the read track (approved for the owner 2026-12-09)"}
+  # #57 (exam-testonly): the guard of allow_test_only over the whole package (review T3; the base session, 2026-12-13)
+  - {id: i57.test-only-guard-ast, issue: 57, layer: code, target: "specfirst.exam.workflow (test_only_problems: every call of write_kits and refusals in the package)",
+     kind: extend a check, status: open, adr: ADR-041,
+     reason: "test_only_problems holds the text of src/specfirst/exam/command.py and of the scripts of exam.yml, and the value the gate's driver gives allow_test_only; it misses write_kits called under another name or through functools.partial (in command.py or elsewhere), a helper of job.py that passes the keyword itself, and a driver that chooses between two constant calls as an input says (reviews T3 and T11 of exam-testonly). Hold by AST that the driver has one call of write_kits and every other call of write_kits and refusals in the package passes no allow_test_only and no **, but write_kits' own call of refusals, which hands its keyword on, and the gate's in-process refusals check"}

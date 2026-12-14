@@ -71,11 +71,39 @@ standard:
 # adverse events and vital signs collected, an efficacy-evaluable set, visits on target
 # days and unscheduled visits. These are the values the scorer held in code until
 # read-1b (`PILOT_FEATURES`), moved here unchanged; citing each from the study's
-# documents, and the other keys of the record, are issue #42's. A default of the house
-# may depend on them (pop.safety.rule), and a task cut from the kit takes them along:
-# they are facts of the kit, not of the code that scores it (issue #38, ADR-033).
-# Every feature of the catalog is stated, true or false.
+# documents is issue #42's, at catalog-4d. A default of the house may depend on them
+# (pop.safety.rule), and a task cut from the kit takes them along: they are facts of
+# the kit, not of the code that scores it (issue #38, ADR-033). Every feature of the
+# catalog is stated, true or false.
+#
+# The other keys (ADR-030, decision 5; `specfirst.kitdesign`; catalog-4c): `model`;
+# `cites`, where the documents state the design, each quote word for word as
+# poppler's pdftotext reads the SAP (the gate check "stated design" finds it there);
+# `arms`, the planned arms in the protocol's order (that of the SAP's doses and of
+# the CSR's columns), each with DM's ARMCD and ARM and its planned daily dose: the
+# high dose is titrated (54 mg, then 81 mg; the SAP's figure of section 4), and the
+# check of the data lists its subjects with two dose levels, which changes nothing;
+# `periods`, empty: a parallel design plans none. The arm map of the accepted text
+# differences reads `arms` (code and name; BACKLOG i43.arm-map).
 design:
+  model: parallel
+  cites:
+    - doc: sap
+      anchor: "4"
+      quote: >-
+        Patients with probable mild to moderate AD will be studied in a randomized,
+        double-blind, parallel (3 arm), placebo-controlled trial of 26 weeks duration.
+    - doc: sap
+      anchor: "1.2"
+      quote: >-
+        The total doses being compared are therefore 0 (both patches placebo), 54mg
+        (large patch active drug, small patch placebo), and 81mg (both patches active
+        drug).
+  arms:
+    - {code: Pbo, name: Placebo, dose: 0, unit: mg}
+    - {code: Xan_Lo, name: Xanomeline Low Dose, dose: 54, unit: mg}
+    - {code: Xan_Hi, name: Xanomeline High Dose, dose: 81, unit: mg}
+  periods: []
   features:
     design.always: true
     design.randomized: true

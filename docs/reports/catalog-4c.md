@@ -1,0 +1,980 @@
+# catalog-4c: the scoring of asks, population flags by meaning, the stated design (ADR-030)
+
+Work package catalog-4 (track catalog4; issues #35, #36, #34 and #42),
+its third part: ADR-030, decisions 4 to 6, and the parts of decision 8
+that go with them. ADR-029 and ADR-030 were approved on 2026-12-07 by the
+owner's standing answer, through the base session. The part starts from
+main `e28212b` (catalog-4b merged), as the base session asked on
+2026-12-12 ("4c next, as planned").
+
+Commits on track/catalog4, first parent (`git log --oneline
+--first-parent e28212b..HEAD`): `7d45ffa` (catalog-4b's record of its
+merge into main, track only), `15f6761` (the scoring of asks, the
+stage-T paragraph), `d083d6c` (the stated design, PLAN.md 8 and 9.1,
+BACKLOG), `f2d0f99` (the gate catalog-4c, the callers of `pilot_arms`,
+the state, lesson 221, the draft report), `63b5eb5` (the merge of main
+`f4086c6`, refcheck), `7ffe0bc` (the pilot's record), `f3ea112` (the
+facts of the kept dry run), `a9755e8` (the review's first pass),
+`ace9ca7` (its fixes and the report's last sections, section "The
+review"), `51e676b` (the merge of main `27580f6`, read-3a; the lesson is
+224 from it), `cd1cde2` (the first gates' logs, documents), `5f3ae12`
+(the fixes of the review's second pass), `6ebfb98` (the merge of main
+`730c041`, exam-testonly; the lesson is 225 from it), then the gates'
+records. What the part adds over main:
+`git diff --stat 730c041 HEAD`.
+
+## Acceptance
+
+Each point of ADR-030 that this part takes, where it holds, and the test
+that failed on its planted defect first (section "Planted defects"):
+
+| Point | Where | Held by |
+| --- | --- | --- |
+| Decision 4: gold `asked` citing a study document is an ambiguous statement | `score.reading.asks_about_a_statement` | test_reading_asks.py; plants silence-as-ambiguous, asks-any-citation |
+| Decision 4: a value without the ask is a value error, also when it equals gold, counted apart | `score.reading.score`, `Reading.guessed`, `score.report.reading_lines` | test_reading_asks.py; plants guessed-never-set, ask-ignored, default-counts, report-line-dropped, guessed-without-value, guessed-unscored |
+| Decision 4: the reader's rules (core-reader 4 and 5, TASK.md) | moved to catalog-4d with the kept dry run's remake | written, five planted tests held outside the checkout |
+| Decision 4: a conflict tier of the generator is a BACKLOG record | `i34.conflict-tier` | `specfirst status` backlog check, 0 problems |
+| Decision 5: the record `design` (model, features, cites, arms, periods; arms need model and cites) | `specfirst.kitdesign.parse`, `kit.parse_kit` | test_kit_design.py; plants arms-without-cites (first, as the base session asked) and 14 more |
+| Decision 5: the check of the data warns and changes nothing | `kitdesign.check`, `kitdesign.lines` | test_kit_design.py; plants two-arms-off to more-not-said, dates-as-text |
+| Decision 5: the pilot's record, cited from its SAP | kits/cdiscpilot01/kit.yaml | test_kit_design.py; the gate check "stated design"; plants pilot-* |
+| Decision 5: pilot_arms reads the record | `separate.pilot_arms` and its three callers | test_kit_design.py; plants arms-from-data, *-without-record |
+| Decision 6: population flags by meaning at stage T | `harness.task.render` | test_task_flags.py (failed first) |
+| Decision 8: PLAN.md 8 and 9.1 | PLAN.md | the texts the owner approved through the base session |
+| The gate | `gates.GATES["catalog-4c"]` | test_gates.py; section "The gate" |
+
+## What the part makes
+
+### The scoring of asks (#34, item 7; ADR-030, decision 4)
+
+A decision that a document states in a wording the catalog entry lists
+under `ambiguous`, with nothing else in the documents to settle the
+reading, is one to ask about. Its gold is `asked`, the oracle's answer as
+its value, and it cites the sentence. Gold `asked` for silence cites
+nothing (the generator's tier check refuses an asked decision that cites
+a document, `gen.documents`), so the citation tells the two cases apart:
+`specfirst.score.reading.asks_about_a_statement` is true for a gold record
+that is `asked` and cites a document of the study (any document but the
+house standard and `answers`). It is counted only where gold's value is
+scored: a rule choice or a reference error of gold is not (review F9).
+
+- A value the candidate gives for such a decision without the ask is a
+  value error, also when it equals gold: the rule of `study_input` that
+  held already ("the gold value, but not asked: a guess").
+- The reading score counts it apart: `DecisionScore.guessed`, listed by
+  `Reading.guessed()`, with the note "a wording with more than one known
+  reading, read without the ask: a guessed ambiguous reading". A house
+  default that stands in for a record the candidate left out is no
+  reading, so it guesses nothing (its value still fails, as before).
+- So `guessed` counts one kind of decision only: gold `asked` that cites
+  a document of the study (a wording with more than one known reading),
+  scored on its value, which the candidate gave without the ask. An ask
+  about silence, and a value read without the ask where a document states
+  the decision plainly, are not counted there (review, second pass, S5).
+- `specfirst.score.report.reading_lines` prints one line after the asks,
+  only when gold holds such a decision scored on its value; the line's
+  total is of those, as `guessed` is (review, second pass, S3):
+
+      guessed an ambiguous reading: 1 of 1 decisions stated in a wording with more than one known reading (a value without the ask): a.threshold (mod-x)
+
+  No gold of version 3 or earlier holds one, and no kit plants one before
+  part catalog-4d, so no score of today changes. The round record
+  (`standard/schemas/round.schema.json`) does not take the count: a
+  schema changes only through an ADR the owner approves.
+
+The oracle answers these asks as it answers silence: from gold, which is
+`asked` for both. Its text of no answer stays main's ("answers only about
+a decision that has no house default and that the documents do not
+state"): the part first wrote one that names the three cases, but PLAN.md
+section 11.3 and the rule of every generated `gold/oracle.yaml` still say
+silence only, and no kit plants an ambiguous ask before catalog-4d. The
+three change together there (review F4; docs/state/std.md, a point for
+the base session).
+
+### Population flags by meaning (#42, item 6; ADR-030, decision 6)
+
+At stage T, where the reader works on delivered ADaM (ADR-016), TASK.md
+now says, after "Only the table decisions are asked here.":
+
+    A table's analysis set is a population flag of ADSL. Match an analysis
+    set to its flag by the flag's label first, where the data has one (the
+    column's label in the Parquet file's field metadata), then by the
+    plan's definition of the set, never by the variable's name alone.
+
+(The clause on where the label stands came with the review, F10: on the
+pilot's ADSL it is the field metadata `yamaa:label`, "Safety Population
+Flag" for SAFFL. "where the data has one" came with the second pass, S2:
+a generated kit's ADaM is written by `canonical.write_parquet`, which
+keeps no field metadata, so its flags have no label to read and the plan's
+definition decides.)
+
+A task of a real study (`render_real`, the pilot) takes the same lines; a
+task of stage C, which builds its own ADaM, has none. No score changes.
+read-2a's kept dry run is a task of stage C, so its bytes do not change.
+
+### The reader's rules wait for catalog-4d
+
+ADR-030, decision 4 also changes core-reader, sections 4 and 5: a
+sentence in a listed ambiguous wording is not silence; two documents that
+disagree are a conflict the reader does not settle, with one question
+that quotes both; the reader asks about an ambiguous wording nothing else
+settles. TASK.md's sentence on when to ask must say the same.
+
+read-2a's kept dry run binds both files by bytes: its binding (ADR-017,
+`harness.binding.task_problems`) holds every file of the task but
+`standard/methods/registry.json`, and `knowledge/core-reader/SKILL.md` and
+`TASK.md` are files of the task. An edit of either fails the check "arm R"
+of every gate that holds the kept run, until the dry run is made again;
+ADR-030, decision 7 makes it again in part catalog-4d. So the rules move
+to catalog-4d, with that remake: one remake instead of two, and no time
+in which main fails the check (the base session's answer of 2026-12-12).
+The text and its planted tests are written (all failed on the skill of
+today) and wait outside the checkout for that part; five remain, the
+sixth went with the rule of the data cut (below). The record
+`i34.reader-asks` of standard/BACKLOG.yaml and docs/state/std.md's list
+for catalog-4d say so.
+
+The plan of the part (item 1a) also held the reading rule of issue #38,
+item 4 (a repeat of an output at another data cut); it no longer does:
+BACKLOG `i38.cut-repeat-rule` keeps it for the reading notes with the
+table variants, because ADR-033 scores the plan and writes no rule for
+the reader, and no output has a data-cut variant to plant or score it on
+(the base session's answer of 2026-12-12, option A).
+
+Nothing the kept dry run binds by bytes changed. The run is
+`R-task-6cf99148646a` since gen-3b made it again for its generator
+(`a65aa76`, on main with refcheck's merge `f4086c6`). Its TASK.md,
+rendered from this checkout as `tasks.build` lists the knowledge (the
+core reader, then the units in the task's order), has the SHA-256 the
+run recorded, and so has every skill its task ships (`kept_taskmd.py` in
+the session's scratchpad; the sorted order is shown to say which order
+counts):
+
+    $ python kept_taskmd.py
+    TASK.md rendered (knowledge order core, then the units): d328664335ad, recorded d328664335ad: same
+    TASK.md rendered (knowledge order sorted): 0be162a757f1, recorded d328664335ad: DIFFERENT
+    knowledge/core-reader/SKILL.md: same
+    knowledge/mod-ae-emergence/SKILL.md: same
+    knowledge/mod-populations/SKILL.md: same
+    knowledge/mod-treatment/SKILL.md: same
+    knowledge/tfl-ae-summary/SKILL.md: same
+
+The unit hashes of its record:
+
+    $ specfirst unit current src/specfirst/harness/kept/R-task-6cf99148646a/run.json
+    run R-task-6cf99148646a: mod-ae-emergence: current
+    run R-task-6cf99148646a: mod-populations: current
+    run R-task-6cf99148646a: mod-treatment: current
+    run R-task-6cf99148646a: tfl-ae-summary: current
+    run R-task-6cf99148646a: core: current
+    run R-task-6cf99148646a: machine: not current (older code)
+
+`machine` is the hash of src/specfirst/compile/ and src/specfirst/machine/
+(`harness.units`), which this part does not touch; since `a65aa76`,
+catalog-4b and track real (issue #43) changed 21 files there. As ADR-031
+says, "not current" is reported, not failed. The oracle's text is
+main's (above); `binding.ask_texts` would rebuild it only for an ask that
+had no answer, and both asks of the kept run were answered (asks.jsonl).
+
+### The stated design (#42, items 1, 3 and 5; ADR-030, decision 5)
+
+`specfirst.kitdesign` reads the record `design` of kit.yaml, in the
+fields the base session approved on 2026-12-12 (ADR-030, decision 5's
+record, read-1b's `features` unchanged):
+
+- `model` (parallel, crossover, single_group, sequential_cohorts),
+  `cites` (each `{doc, anchor, quote}`, `doc` a document of the kit),
+  `arms` (each `{code, name, dose, unit}`, in the protocol's order, no
+  code or name twice, a dose of 0 or more), `periods` (reserved for the
+  periods of a crossover: empty until a kit states them). Every key is
+  optional; a kit that states its arms states its model and its cites.
+  Where the record states the features design.crossover and
+  design.multiple_arms, the model and the number of arms must agree with
+  them, and a single group plans one arm (review F7). `specfirst.kit`
+  refuses a record that breaks any of these, and keeps the rest as
+  `Kit.design` (its features stay `Kit.features`).
+- `kitdesign.check` holds a kit's SDTM to the record and warns: for a
+  person it lists the subjects of a treatment of two arms (a treatment
+  most of another arm's subjects take and few of their own), of exposure
+  after the planned period of treatment (the elements of SE, their epoch
+  from TA, compared in any case; dates at the precision both have, so an
+  end known to the month holds that month, review F8), of several dose
+  levels in one subject, of an arm the design does not plan, a planned
+  arm without subjects in DM, and a dose or a unit that is not the
+  record's. It changes nothing: the feature stays what the design states.
+  (The columns of a build still come from the arms found in the data;
+  that a planned arm nobody entered is a column with a count of 0,
+  catalog@4's `tfl.columns.arms`, comes with the slice's move: review F2,
+  docs/state/std.md.) The checks
+  of two arms and of the period are not run for a design that states
+  design.crossover.
+- `separate.pilot_arms` takes the planned arms from a stated design when
+  given one: the protocol's order, the record's dose, a planned arm
+  without subjects kept in its list; the texts that name an arm are the
+  record's name, the ARM of its subjects and the treatment names no other
+  arm's exposure has. The pilot's separation (`pilot_matrix`, `own_matrix`) and
+  its study of `rebuild` pass the pilot's record; without arms in it they
+  take the arms from the data as before.
+- The gate catalog-4c adds the check "stated design" (`kitdesign.run` on
+  the pilot): the record states planned arms, each citation's quote
+  stands in its document as a script reads it (`machine.decisions.Quotes`,
+  poppler's pdftotext for the SAP), and the findings of the check are
+  printed; they warn and never fail it.
+- Generated kits carry no record `design` until part catalog-4d: the
+  generator writes it from its design file then, when the kits of every
+  gate seed and read-2a's kept dry run are made again once (the base
+  session's answer of 2026-12-12). `specfirst.gen.kits.read_manifest`
+  reads no `design` key in this part.
+
+#### The pilot's record
+
+Written after refcheck (#39, ADR-032) landed on main as `f4086c6`, which
+changed kits/cdiscpilot01/kit.yaml, and after its merge into the track
+(`63b5eb5`; one conflict, docs/lessons.md, catalog-4c's lesson
+renumbered 221). The features stay read-1b's; the other keys:
+
+    design:
+      model: parallel
+      cites:
+        - doc: sap
+          anchor: "4"
+          quote: >-
+            Patients with probable mild to moderate AD will be studied in a randomized,
+            double-blind, parallel (3 arm), placebo-controlled trial of 26 weeks duration.
+        - doc: sap
+          anchor: "1.2"
+          quote: >-
+            The total doses being compared are therefore 0 (both patches placebo), 54mg
+            (large patch active drug, small patch placebo), and 81mg (both patches active
+            drug).
+      arms:
+        - {code: Pbo, name: Placebo, dose: 0, unit: mg}
+        - {code: Xan_Lo, name: Xanomeline Low Dose, dose: 54, unit: mg}
+        - {code: Xan_Hi, name: Xanomeline High Dose, dose: 81, unit: mg}
+      periods: []
+
+The quotes are the public SAP's (CDISCPILOT01), section 4 "Study design"
+and section 1.2, word for word. The arms follow the order of section
+1.2's doses, which is that of the CSR's columns; each is named as DM's
+ARM names it. The high dose is titrated (the SAP's figure of section 4:
+75 cm2 after 50 cm2), and the record states its planned dose, 81 mg.
+
+The check "stated design" on the pilot, with the arms of its separation
+taken once from the record and once from the data (the path before
+catalog-4c), on the pilot's own SAP and SDTM (`pilot_design_check.py`,
+the session's scratchpad):
+
+    $ python -m specfirst.resources hold catalog4c-design -- python pilot_design_check.py
+    heavy lock /run/lock/specfirst-heavy.3.lock: taken (slot 3, processors 12-15)
+    design cdiscpilot01: design check (warns, changes nothing): arm Xan_Hi: several dose levels within one subject's exposure (54, 81): 72 subjects: 01-701-1028, 01-701-1034, 01-701-1133, 01-701-1146, 01-701-1148, 01-701-1180, 01-701-1239, 01-701-1275, 01-701-1287, 01-701-1302 and 62 more
+    design cdiscpilot01: model parallel, 3 planned arms (Pbo, Xan_Lo, Xan_Hi), 2 of 2 citations found in their documents; 1 findings of the data (they warn)
+    stated design: PASS
+    from the record: {'code': 'Pbo', 'dose': 0.0, 'names': ['PLACEBO', 'Placebo']}
+    from the record: {'code': 'Xan_Lo', 'dose': 54.0, 'names': ['Xanomeline Low Dose']}
+    from the record: {'code': 'Xan_Hi', 'dose': 81.0, 'names': ['Xanomeline High Dose']}
+    arms from the record equal those from the data: True
+
+So the pilot's separation, its identifiability matrix and its study of
+`rebuild` see the same arms as before. The one finding is the titration;
+no subject takes a treatment of two arms or is exposed after the planned
+period, and no arm is empty.
+
+Nothing binds the pilot's kit.yaml by its bytes: the hashes of a kit.yaml
+that runs and bindings hold are those of generated kits and of the
+pilot's task folders, whose manifest copies `design.features` alone
+(`harness.pilot`). Version 3 stays the pilot's pair; no feature changed.
+
+#### The arm map of the accepted text differences (BACKLOG i43.arm-map)
+
+The entry `arm_code_vs_name` of accepted@1 reads an arm map of code and
+name (`machine.accepted.Arm`); the pilot's `arms` give it as
+`[accepted.Arm(arm.code, arm.name) for arm in kit.design.arms]`, which a
+test holds (`test_the_pilot_record_gives_the_arm_map_of_the_accepted_texts`:
+"Xan_Hi (N=84)" reads "Xanomeline High Dose (N=84)"). No check passes the
+map yet: `machine.build.csr_against` calls `csr.compare` without `arms`.
+
+Proposed: `i43.arm-map` follows in catalog-4d, not 4c. Passing the map is
+a few lines in src/specfirst/machine/build.py, but it changes how the
+pilot's texts are compared (a footnote's arm facts read the map too,
+review of issue #43, F16), so the gates that compare the pilot's outputs
+with its CSR (issue-43, issue-39, and the gates of track real that run
+`specfirst check cdiscpilot01`) would run again on clean clones in this
+part, outside ADR-030. The pilot's column labels already pass without it: its only
+entry of `texts` is a footnote of Out14-3-13. In catalog-4d those gates
+run again anyway, with the move to version 4. The base session decides;
+docs/state/std.md lists it for catalog-4d on that condition.
+
+PLAN.md, in the two texts the owner approved through the base session on
+2026-12-12: section 8, the line of kit.yaml ends "identifiability
+summary, and the stated design (model, features, planned arms, where the
+documents state it; ADR-030)", and section 9.1, the row "questions", asks
+for exactly the decisions to ask (no default and no statement, a wording
+with more than one known reading, two documents that disagree), measured
+by the precision and recall of asks, with a value given for such a
+decision without the ask a value error counted apart. Sections 7.6 and
+9.3 of decision 8 came with catalog-4b.
+
+### Which pilot outputs read RANDFL (sent to the base session for SME-61)
+
+The randomized flag of open-default@3 (a fixed rule of the house:
+RANDOMIZED in DS, else an arm code that is neither SCRNFAIL nor NOTASSGN)
+compares SCRNFAIL in capitals only, so the pilot's 52 screen failures
+(ARMCD `Scrnfail`) count as randomized; catalog@4 reads the codes in any
+case (BACKLOG `i36.randfl-case`). Pilot 7's own build has no RANDFL
+(gold/sockets.yaml brings it), so the outputs that read it are those of
+the scorer's chain: the pilot's records compiled over open-default@3
+(`rebuild.study("cdiscpilot01")`). `randfl_report.py` (the session's
+scratchpad) builds that chain twice under one heavy slot, once as it is
+and once with DM.ARMCD `Scrnfail` written `SCRNFAIL`, which is all
+catalog@4 changes for this flag; nothing is written:
+
+    $ python -m specfirst.resources hold catalog4c-randfl -- python randfl_report.py
+    heavy lock /run/lock/specfirst-heavy.2.lock: taken (slot 2, processors 8-11)
+    pair: specfirst-m1@3; build ok: True; outputs: Out_AESOCPT, Out_AESUM, Out_DM
+    cells that read ADSL.RANDFL by the graph (static_cells), by output:
+      Out_AESOCPT: 765 of 765 cells
+      Out_AESUM: 27 of 27 cells
+      Out_DM: 69 of 84 cells
+    ADaM columns that derive from it: adam:ADAE.ITTFL, adam:ADAE.SAFFL, adam:ADSL.EFFFL, adam:ADSL.ITTFL, adam:ADSL.RANDFL, adam:ADSL.SAFFL, adam:ADVS.ITTFL, adam:ADVS.SAFFL
+    DM ARMCD: {'Pbo': 86, 'Scrnfail': 52, 'Xan_Hi': 84, 'Xan_Lo': 84}
+    second build ok: True
+    ADSL rows and Y flags, open-default@3 as it is: (306, {'RANDFL': 306, 'ITTFL': 306, 'SAFFL': 254, 'EFFFL': 234})
+    ADSL rows and Y flags, Scrnfail read as SCRNFAIL: (306, {'RANDFL': 254, 'ITTFL': 254, 'SAFFL': 254, 'EFFFL': 234})
+    ADaM columns that change (rows): {'adam:ADSL.ARMCD': 52, 'adam:ADSL.ITTFL': 52, 'adam:ADSL.RANDFL': 52}
+    printed cells that change: 0; other parts: {}
+
+So at catalog-4d the 52 screen failures leave RANDFL and ITTFL, SAFFL and
+EFFFL keep their subjects (no screen failure is dosed), and no printed
+cell of the three outputs moves: none prints an ITT count, and the
+screen failures stand in no arm column. The graph reaches more cells
+than move, as its reach is static (PLAN.md section 9.3). ARMCD changes
+only because the second build was given it. Not covered: which subjects
+ADSL holds (`pop.adsl.subjects`, SME-60) may take the 52 rows out at
+catalog-4d; its provisional default `all_dm` keeps 306.
+
+## Planted defects (R5)
+
+`tests/unit/test_reading_asks.py` (six tests) against five plants, each
+one line of the change undone, the file put back after each
+(`plant_4c_asks.py` in the session's scratchpad):
+
+    $ python plant_4c_asks.py
+    plant guessed-never-set: caught: 3 failed, 3 passed in 3.84s
+    plant silence-as-ambiguous: caught: 2 failed, 4 passed in 3.71s
+    plant ask-ignored: caught: 2 failed, 4 passed in 4.30s
+    plant default-counts: caught: 1 failed, 5 passed in 4.04s
+    plant report-line-dropped: caught: 1 failed, 5 passed in 4.00s
+    clean: 6 passed in 3.00s
+    == plants caught 5 of 5
+
+`tests/unit/test_task_flags.py` (three tests), run before the paragraph
+was written:
+
+    $ pytest tests/unit/test_task_flags.py -q
+    FAILED tests/unit/test_task_flags.py::test_a_task_of_stage_t_matches_a_population_flag_by_its_meaning
+    FAILED tests/unit/test_task_flags.py::test_the_real_study_s_task_says_so_too
+    2 failed, 1 passed in 5.88s
+
+The third, stage C has no such paragraph, passes on both texts: it
+guards against the paragraph spreading to stage C.
+
+`tests/unit/test_kit_design.py` (29 tests) against fifteen plants, the
+first the one the base session asked for (`plant_4c_design.py`). The
+first run let the plant `epoch-case` through: the late subject of the
+test stood in the arm whose epoch was written in capitals; the test now
+puts it in the arm written `Treatment`, as the pilot's TA is.
+
+    $ python plant_4c_design.py
+    plant arms-without-cites: caught: 1 failed, 28 passed in 5.07s
+    plant arms-without-model: caught: 1 failed, 28 passed in 4.95s
+    plant unknown-key: caught: 1 failed, 28 passed in 5.21s
+    plant cite-of-no-document: caught: 1 failed, 28 passed in 4.45s
+    plant arm-dose-unchecked: caught: 3 failed, 26 passed in 4.49s
+    plant periods-taken: caught: 2 failed, 27 passed in 4.37s
+    plant crossover-unchecked: caught: 1 failed, 28 passed in 4.19s
+    plant two-arms-off: caught: 1 failed, 28 passed in 4.02s
+    plant crossover-ignored: caught: 1 failed, 28 passed in 4.03s
+    plant epoch-case: caught: 1 failed, 28 passed in 4.01s
+    plant dose-levels-off: caught: 1 failed, 28 passed in 5.20s
+    plant empty-arm-unnoted: caught: 1 failed, 28 passed in 4.98s
+    plant dose-unchecked: caught: 1 failed, 28 passed in 4.98s
+    plant more-not-said: caught: 1 failed, 28 passed in 4.77s
+    plant arms-from-data: caught: 1 failed, 28 passed in 4.67s
+    clean: 29 passed in 4.42s
+    == plants caught 15 of 15
+
+The gate check "stated design" (`kitdesign.run`) and the pilot's record,
+seven plants (`plant_4c_record.py`). The tests of the record failed
+first, before kit.yaml stated it (3 failed, 29 passed); the gate check's
+four tests fake the kit's folder (a text document, two Parquet files)
+and need no cache. The last plant rewords the pilot's quote and runs the
+check on the pilot's own SAP and SDTM, under a heavy slot:
+
+    $ python plant_4c_record.py
+    plant run-quote-unchecked: caught: 1 failed, 35 passed in 6.52s
+    plant run-arms-not-required: caught: 1 failed, 35 passed in 5.98s
+    plant run-findings-fail: caught: 1 failed, 35 passed in 6.29s
+    plant pilot-arms-reordered: caught: 2 failed, 34 passed in 6.44s
+    plant pilot-name-not-arm: caught: 3 failed, 33 passed in 5.90s
+    plant pilot-dose-planned: caught: 2 failed, 34 passed in 5.52s
+    plant pilot-quote-reworded: caught: design cdiscpilot01: the quote of sap#4 is not in the document: 'Patients with probable mild to moderate AD will be studied in a randomized, double-blind, parallel (3 arm), placebo-controlled trial of
+    clean: 36 passed in 10.09s
+    == plants caught 7 of 7
+
+The fixes of the review's first pass. The tests of the new rules failed
+first (the message of an empty arm, the one arm of a single group, an
+end known to the month, an asked quirk, the clause on the label: 7
+failed, 47 passed); the tests the review asked for of conditions that
+already held (F5) passed at once, so each is held to a plant
+(`plant_4c_review.py`):
+
+    $ python plant_4c_review.py
+    plant asks-any-citation: caught: 1 failed, 50 passed in 9.14s
+    plant guessed-without-value: caught: 1 failed, 50 passed in 8.92s
+    plant guessed-unscored: caught: 1 failed, 50 passed in 8.97s
+    plant pilot-matrix-without-record: caught: 1 failed, 50 passed in 7.99s
+    plant own-matrix-without-record: caught: 1 failed, 50 passed in 7.50s
+    plant rebuild-study-without-record: caught: 1 failed, 50 passed in 7.58s
+    plant crossover-one-way: caught: 1 failed, 50 passed in 7.77s
+    plant multiple-arms-one-way: caught: 1 failed, 50 passed in 7.78s
+    plant single-group-unchecked: caught: 1 failed, 50 passed in 7.59s
+    plant dates-as-text: caught: 1 failed, 50 passed in 8.10s
+    clean: 51 passed in 6.91s
+    == plants caught 10 of 10
+
+The three callers' tests replace `pilot_arms` by one that keeps the
+design it is given and stops, so they read neither the pilot's data nor
+a build; on the pilot's data the arms are the same either way (section
+"The pilot's record"), which is why only such a test can see a caller
+that drops the record.
+
+The fixes of the review's second pass: the tests of the report's total
+(S3) and of the clause on the label (S2) failed first (3 failed, 52
+passed); the test of an exposure within a later element of treatment
+(S1) passed at once, the rule being right already, so it is held to a
+plant, and so are the other two (`plant_4c_pass2.py`):
+
+    $ python plant_4c_pass2.py
+    plant start-after-any-end: caught: 1 failed, 54 passed in 14.58s
+        FAILED tests/unit/test_kit_design.py::test_an_exposure_within_a_later_element_of_treatment_is_not_listed
+    plant report-counts-unscored: caught: 1 failed, 54 passed in 14.24s
+        FAILED tests/unit/test_reading_asks.py::test_an_ambiguous_quirk_whose_value_is_not_scored_is_no_guessed_reading
+    plant flag-label-always-there: caught: 2 failed, 53 passed in 14.24s
+        FAILED tests/unit/test_task_flags.py::test_a_task_of_stage_t_matches_a_population_flag_by_its_meaning
+        FAILED tests/unit/test_task_flags.py::test_the_real_study_s_task_says_so_too
+    clean: 55 passed in 12.73s
+    == plants caught 3 of 3
+
+## The tests
+
+Each run on the worktree with the tree it names, just before that commit
+was made (so a count is of the test files then; test_kit_design.py grew
+after each):
+
+On the tree of `15f6761` (the scoring of asks, the stage-T paragraph):
+
+    $ ruff check (changed files)
+    All checks passed!
+    $ pytest tests/unit/test_task_flags.py tests/unit/test_reading_asks.py tests/unit/test_score_reading.py tests/unit/test_answers.py tests/unit/test_records_v1_slice.py -q
+    100 passed in 18.64s
+
+On the tree of `d083d6c` (the stated design), then of `f2d0f99` (the
+gate):
+
+    $ pytest tests/unit/test_kit_design.py tests/unit/test_kit.py tests/unit/test_separation.py -q
+    107 passed in 197.30s (0:03:17)
+    $ ruff check (changed files)
+    All checks passed!
+    $ pytest tests/unit/test_gates.py tests/unit/test_kit_design.py -q
+    60 passed in 6.72s
+
+The fixes of the review's first pass, on the tree of `ace9ca7`:
+
+    $ ruff check (changed files)
+    All checks passed!
+    $ pytest tests/unit/test_kit_design.py tests/unit/test_reading_asks.py tests/unit/test_task_flags.py tests/unit/test_score_reading.py tests/unit/test_answers.py -q
+    127 passed in 15.00s
+    $ python -c "specfirst.compile.gate.backlog_check(root, print)"
+    standard/BACKLOG.yaml: 185 records for 37 issues; 64 open, 19 accepted, 75 done, 27 waits
+    backlog: 0 problems
+
+The fixes of the review's second pass (section "The review"), on the
+tree of their commit:
+
+    $ ruff check src/specfirst/score/report.py src/specfirst/harness/task.py tests/unit/test_kit_design.py tests/unit/test_reading_asks.py tests/unit/test_task_flags.py
+    All checks passed!
+    $ pytest tests/unit/test_kit_design.py tests/unit/test_reading_asks.py tests/unit/test_task_flags.py tests/unit/test_score_reading.py tests/unit/test_answers.py -q
+    128 passed in 19.03s
+
+The whole unit suite and lint ran on a clean clone of `ace9ca7` (the
+fixes) as the checks "lint" and "unit tests" of the gate catalog-4c,
+standing in for `make test` and `make lint` as in catalog-4b (log
+docs/reports/catalog-4c.catalog-4c.ace9ca7.gate.log):
+
+    $ ruff check .
+    All checks passed!
+    $ pytest -m "not evidence" -q
+    3715 passed, 109 deselected in 2930.42s (0:48:50)
+
+A run of `make test` on the worktree at `7ffe0bc` counts for nothing:
+the plants of the pilot's record were editing the sources under it, so
+it was stopped at 31%, with no failure by then (`python -m
+specfirst.resources cancel catalog4c-test --holder`).
+
+On the merge `51e676b` (section "The merge of main 27580f6"); the gates
+ran again on the later merge `6ebfb98` (section "The gate"):
+
+    $ make lint
+    All checks passed!
+    $ make ascii
+    ASCII check: 2000 files checked, 0 with non-ASCII bytes
+    $ python -m specfirst.lessons --against origin/main
+    lessons: 224 rows, numbered 1 to 224, and none of the new ones is on origin/main
+    $ python -m specfirst.release check
+    release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+    $ python -c "specfirst.compile.gate.backlog_check(root, print)"
+    standard/BACKLOG.yaml: 191 records for 37 issues; 70 open, 19 accepted, 75 done, 27 waits
+    backlog: 0 problems
+
+On the merge `6ebfb98` (section "The merge of main 730c041"), before the
+gates' reruns, the same checks and the light set of tests with main's
+two changed test files:
+
+    $ make lint
+    All checks passed!
+    $ make ascii
+    ASCII check: 2006 files checked, 0 with non-ASCII bytes
+    $ python -m specfirst.lessons --against origin/main
+    lessons: 225 rows, numbered 1 to 225, and none of the new ones is on origin/main
+    $ python -m specfirst.release check
+    release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+    $ python -c "specfirst.compile.gate.backlog_check(root, print)"
+    standard/BACKLOG.yaml: 193 records for 38 issues; 72 open, 19 accepted, 75 done, 27 waits
+    backlog: 0 problems
+    $ pytest tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_progress.py tests/unit/test_gates.py tests/unit/test_reviewlist.py tests/unit/test_exam_job.py tests/unit/test_exam_workflow.py -q
+    243 passed in 427.98s (0:07:07)
+
+After the gates, read-1a's check "pilot tests" on the worktree at
+`e3ec52e`, whose src/, tests/, kits/ and standard/ are those of
+`6ebfb98` (review, third pass, T1):
+
+    $ SPECFIRST_STRICT=1 pytest tests/score -s -q
+    4 passed in 41.66s
+
+## What it does not do
+
+- The reader's rules of decision 4 (core-reader sections 4 and 5,
+  TASK.md's sentence on asking): catalog-4d, with read-2a's kept dry run
+  made again.
+- The oracle's text, the rule of every generated `gold/oracle.yaml` and
+  PLAN.md section 11.3 for the ambiguous ask: catalog-4d, with the tier
+  `ask` that plants it (review F4; a point for the base session, as 11.3
+  is not among decision 8's sections).
+- A conflict: no tier of the generator plants one and a gold `conflict` is
+  not scored (BACKLOG `i34.conflict-tier`, review F3).
+- Generated kits carry no record `design` until catalog-4d.
+- The columns of a build from the planned arms (an arm nobody entered as
+  a column with a count of 0): with the slice's move (review F2).
+- The model `sequential_cohorts` against design.ascending_dose_cohorts,
+  and the pilot's features design.crossover and
+  design.ascending_dose_cohorts: catalog-4d, when catalog@4 is the
+  slice's catalog (review F7).
+- The arm map of accepted@1 (BACKLOG `i43.arm-map`): proposed for
+  catalog-4d (section "The arm map of the accepted text differences").
+- No script holds a design citation's anchor to the section it names;
+  the quote is held to the document (review F11). Both of the pilot's
+  anchors were read by hand: section 4 "Study design", section 1.2
+  "Description of Clinical Study".
+- Issue #38, item 4 (a repeat at another data cut): BACKLOG
+  `i38.cut-repeat-rule`, option A.
+- docs/state/sme-review.md, SME-61: its "Current state" line, as the base
+  session approved it, comes with the merge into main.
+
+## The merge of main f4086c6
+
+`63b5eb5` merges main `f4086c6` (refcheck: issues #43 and #39, ADR-032,
+75 commits). One conflict, docs/lessons.md: main's rows 201 to 220 kept,
+catalog-4c's lesson renumbered 221. Git merged the rest without a
+conflict; in src/specfirst/kit.py, `Kit(...)` takes refcheck's
+`accepted`, `references`, `signoffs` and `reference_log` and catalog-4c's
+`design`, and the pilot's kit.yaml got its record after the merge
+(section "The pilot's record"). The kept dry run main brought
+(`a65aa76`, gen-3b) is the one section "The reader's rules wait for
+catalog-4d" checks.
+
+## The merge of main 27580f6
+
+`51e676b` merges main `27580f6` (read-3a's canary scan, K28 to K61 and
+`i40.canary-forms`, ADR-038; exam-1 and exam-2's last commits). One
+conflict, docs/lessons.md: main's rows 221 to 223 (read-3a) kept,
+catalog-4c's lesson renumbered 224. Git merged the rest without a
+conflict: in src/specfirst/gates.py main changed only the entry of
+read-3a, and in standard/BACKLOG.yaml it added its own records (191 now,
+0 problems). Main's code is in src/specfirst/harness/ (the canary scan,
+the keep, the runs, the API), src/specfirst/score/rounds.py and
+roundcheck.py, src/specfirst/exam/job.py and the schema of a round
+record; none of it is a file of catalog-4c. Which gates were run again,
+on the later merge `6ebfb98`, is in section "The gate".
+
+## The merge of main 730c041
+
+`6ebfb98` merges main `730c041` (exam-testonly: no exam counts a
+test-only phrasing family, ADR-041's amendment of 2026-12-13). One
+conflict, docs/lessons.md: main's row 224 (exam-testonly) kept,
+catalog-4c's lesson renumbered 225. Git merged the rest without a
+conflict (standard/BACKLOG.yaml: 193 records now, 0 problems). Main's
+code is src/specfirst/exam/job.py, sealgate.py and workflow.py with
+their tests (test_exam_job.py, test_exam_workflow.py); outside
+src/specfirst/exam/ only the command `specfirst exam` and the checks of
+the gate exam-2 reach them, and none is a file of catalog-4c.
+The gate catalog-4c's unit tests run main's changed tests on the merged
+tree (section "The gate").
+
+## The review
+
+A fresh-context reviewer (a subagent of this session, R7) read the part
+on `f3ea112` and signed it on conditions (docs/reports/catalog-4c.review.md,
+first pass): no finding that must be fixed; F1 to F6 fixed or deferred by
+name, and the report's missing sections filled. What became of each:
+
+| Finding | Severity | What was done |
+| --- | --- | --- |
+| F1: the report said "four asks" of the kept dry run; it has two | should fix | fixed (section "The scoring of asks") |
+| F2: "a planned arm without subjects is a column with N = 0" is not true of a build | should fix | the claim taken out of `kitdesign` (message, docstring), `pilot_arms` and the report; the columns from the planned arms deferred to catalog-4d (docs/state/std.md) |
+| F3: the conflict half of decision 4 has no BACKLOG record; a gold conflict is not scored | should fix | BACKLOG `i34.conflict-tier` (waits, after catalog-4d); deferred by name |
+| F4: the oracle's new text describes version 4 while PLAN.md 11.3 and oracle.yaml say silence only | should fix | the text taken back to main's; the three change together in catalog-4d; a point for the base session |
+| F5: conditions no test could fail | should fix | five tests (house and answers filter, a record without a value, the three callers, the other direction of both consistency rules) and ten plants, all caught |
+| F6: BACKLOG `i42.kit-design` still waited for catalog-4c | should fix | done for catalog@4, its reason says what came and what waits |
+| F7: a single group with two arms was accepted | note | refused (`kitdesign.parse`), with a test and a plant; the cohort model deferred |
+| F8: the period check compared dates as text | note | dates compared at the precision both have, with a test and a plant |
+| F9: an asked quirk citing a document was counted as guessed | note | counted only where gold's value is scored, with a test and a plant |
+| F10: the stage-T paragraph did not say where a flag's label stands | note | the clause added (TASK.md at stage T; no kept run is bound by it) |
+| F11: no script holds a citation's anchor | note | listed under "What it does not do" and in docs/state/std.md |
+| F12: the report was a draft | note | the commits, acceptance, "What it does not do", the merge, this section and "The gate" |
+
+A second fresh-context reviewer (another subagent, a new context) read
+the fixes, the merge `51e676b` and the documents of `cd1cde2`, and signed
+on conditions (the same file, section "Second pass"): S1 to S3 fixed with
+tests or deferred by name, and this report's section "The gate" complete.
+What became of each:
+
+| Finding | Severity | What was done |
+| --- | --- | --- |
+| S1: no test held "the start after every end" of the period check | should fix | a test with two elements of treatment (an exposure between their ends is not listed), held to the plant `any` for `all` |
+| S2: the clause on the label is true of the pilot only; a generated kit's ADaM keeps no field metadata | should fix | "where the data has one" added to the clause, with its test and a plant |
+| S3: the report line's total counted an unscored ambiguous decision | should fix | the total is of the decisions scored on their value, with a test and a plant |
+| S4: BACKLOG `i43.arm-map` still says it waits for the record | note | left as it is: the record is refcheck's and its part (4d, as proposed) is the base session's call; the report of "ready" says the record now stands |
+| S5: the report did not say in one sentence which decisions `guessed` counts | note | the sentence added (section "The scoring of asks") |
+| S6: the older test blocks named no commit; `std1.backlog_check`; `7d45ffa` missing | note | each block names the tree it ran on; the function's module named; `7d45ffa` in the list of commits |
+| S7: the held texts of catalog-4d are only in the session's scratchpad | note | as below; said again to the base session in the report of "ready" |
+
+A third fresh-context reviewer (another subagent, a new context) read
+`5f3ae12`, the merge `6ebfb98`, `595e093` and `e3ec52e`, the ten logs
+and this section "The gate", and signed on one condition, T1 (the same
+file, section "Third pass: the gate"); it found the second pass's
+conditions held but for the reason T1 names. What became of each:
+
+| Finding | Severity | What was done |
+| --- | --- | --- |
+| T1: read-1a's check "pilot tests" builds the pilot's task at stage T too (read-1b and read-1c the same); its test file is marked `evidence`, so the rerun's unit suite did not hold it | should fix | both lines of "The gate" say so and what holds the text; the check passes on the tree of `6ebfb98` (section "The tests": 4 passed) |
+| T2: read-1e and exam-1 did not run on the commits the sentence named | note | the sentence names who ran what, and `e868083` for those two |
+| T3: exam-1's checks do not reach exam/job.py, sealgate.py or workflow.py | note | exam-1 taken out of the section "The merge of main 730c041" |
+| T4: three waits rest on a clean-clone log that later runs wrote again | note | a sentence in "The gate" on where the times come from |
+| T5: std.md's list for catalog-4d had no line on a generated kit's labels | note | the line added (the generator keeps no field metadata; whether it should goes with the remake) |
+
+The held texts of catalog-4d (the reader's rules and their tests) are in
+the session's scratchpad; a copy to the shared notes folder of the
+sessions was refused by the session's permission check, so the session
+said so to the owner and the base session.
+
+## The gate
+
+Ten runs on clean clones: the part's seven gates on `ace9ca7` (the fixes
+of the review's first pass), and catalog-4c, read-2a and read-2b again
+on the merge `6ebfb98`, which holds the fixes of the second pass
+(`5f3ae12`) and both merges of main (`27580f6`, `730c041`). A script of
+the session runs `scripts/clean_clone_gate.sh` for each, in two chains;
+the script takes a free slot itself, and the waits were for slots that
+other jobs held (of other checkouts, and of the other chain). Each of
+the ten runs the full unit suite (`pytest -m "not evidence"`) and lint
+(`ruff check .`), which stand in for `make test` and `make lint` on its
+commit. Each log is committed as
+docs/reports/catalog-4c.<wp>.<commit>.gate.log; its first line is the
+line after the command below, and its last the verdict:
+
+```
+$ bash scripts/clean_clone_gate.sh catalog-4c <shared repository> ace9ca7   # 2026-12-13 18:08:05 to 19:07:35 UTC; slot taken after 4 min (slot 0, processors 0-3)
+gate catalog-4c at commit ace9ca7e8e806ec2eb39e8bb16c3bc3ebabc34d4 (clean)
+PASS  environment          0.9 s
+PASS  pins                 1.7 s
+PASS  lint                 0.1 s
+PASS  unit tests        2932.6 s
+PASS  frozen               0.3 s
+PASS  catalog              1.4 s
+PASS  public sources       0.0 s
+PASS  round trip           0.6 s
+PASS  yamaa check         24.0 s
+PASS  yamaa run           21.2 s
+PASS  ARS schema           2.0 s
+PASS  house standard       1.5 s
+PASS  migration            0.7 s
+PASS  backlog              0.3 s
+PASS  defaults             0.0 s
+PASS  templates            0.4 s
+PASS  review list          0.1 s
+PASS  stated design        0.5 s
+PASS  cache untouched      0.9 s
+PASS  ASCII                0.1 s
+GATE catalog-4c: PASS
+
+$ bash scripts/clean_clone_gate.sh read-2a <shared repository> ace9ca7   # 2026-12-13 19:07:35 to 21:06:34 UTC; slot taken after 63 min (slot 0, processors 0-3)
+gate read-2a at commit ace9ca7e8e806ec2eb39e8bb16c3bc3ebabc34d4 (clean)
+PASS  environment          0.8 s
+PASS  pins                 1.5 s
+PASS  lint                 0.2 s
+PASS  unit tests        2703.4 s
+PASS  kit                 28.1 s
+PASS  skills               5.2 s
+PASS  task                 0.4 s
+PASS  oracle               0.2 s
+PASS  adapter              0.0 s
+PASS  budget               0.0 s
+PASS  output files         2.1 s
+PASS  canary scan         11.0 s
+PASS  arm S               61.5 s
+PASS  arm C                5.0 s
+PASS  arm R, stub reader     63.6 s
+PASS  arm R, kept dry run      6.2 s
+PASS  scratch removed      0.1 s
+PASS  cache untouched      0.8 s
+PASS  ASCII                0.1 s
+GATE read-2a: PASS
+
+$ bash scripts/clean_clone_gate.sh read-2b <shared repository> ace9ca7   # 2026-12-13 21:06:34 to 21:56:38 UTC; slot taken after 5 s (slot 0, processors 0-3)
+gate read-2b at commit ace9ca7e8e806ec2eb39e8bb16c3bc3ebabc34d4 (clean)
+PASS  environment          0.8 s
+PASS  pins                 1.8 s
+PASS  lint                 0.2 s
+PASS  unit tests        2624.5 s
+PASS  unit hashes          1.4 s
+PASS  person inputs       32.2 s
+PASS  input sets           0.5 s
+PASS  allow list           0.0 s
+PASS  scrambled gold       9.0 s
+PASS  trace                2.9 s
+PASS  run record           6.7 s
+PASS  kept dry run         0.3 s
+PASS  scratch removed      0.2 s
+PASS  cache untouched      0.7 s
+PASS  ASCII                0.1 s
+GATE read-2b: PASS
+
+$ bash scripts/clean_clone_gate.sh read-1a <shared repository> ace9ca7   # 2026-12-13 21:56:38 to 23:38:06 UTC; slot taken after 6 min (slot 3, processors 12-15)
+gate read-1a at commit ace9ca7e8e806ec2eb39e8bb16c3bc3ebabc34d4 (clean)
+PASS  environment          0.8 s
+PASS  pins                 2.1 s
+PASS  lint                 0.1 s
+PASS  unit tests        3039.6 s
+PASS  hand-made study      4.6 s
+PASS  separation         109.7 s
+PASS  parser control       5.7 s
+PASS  standard alone       8.6 s
+PASS  planted defects     27.4 s
+PASS  pilot                2.5 s
+PASS  pilot tests         18.9 s
+PASS  kits of gen-2a    2029.3 s
+PASS  cache untouched      1.0 s
+PASS  ASCII                0.5 s
+GATE read-1a: PASS
+
+$ bash scripts/clean_clone_gate.sh std-2b <shared repository> ace9ca7   # 2026-12-13 23:38:06 to 2026-12-14 01:55:44 UTC; slot taken after 63 min (slot 2, processors 8-11)
+gate std-2b at commit ace9ca7e8e806ec2eb39e8bb16c3bc3ebabc34d4 (clean)
+PASS  environment          0.9 s
+PASS  pins                 1.5 s
+PASS  lint                 0.2 s
+PASS  unit tests        3096.6 s
+PASS  rebuild            333.8 s
+PASS  P1 of the diff     332.3 s
+PASS  planted defects     69.0 s
+PASS  cache untouched      0.8 s
+PASS  ASCII                0.1 s
+GATE std-2b: PASS
+
+$ bash scripts/clean_clone_gate.sh std-3 <shared repository> ace9ca7   # 2026-12-14 01:55:44 to 03:44:24 UTC; slot taken after 28 min (slot 1, processors 4-7)
+gate std-3 at commit ace9ca7e8e806ec2eb39e8bb16c3bc3ebabc34d4 (clean)
+PASS  environment          0.8 s
+PASS  pins                 1.5 s
+PASS  lint                 0.1 s
+PASS  unit tests        2752.0 s
+PASS  three edits        341.4 s
+PASS  P1 of the loop     324.9 s
+PASS  random edits       533.9 s
+PASS  planted defects    310.5 s
+PASS  cache untouched      2.1 s
+PASS  ASCII                0.5 s
+GATE std-3: PASS
+
+$ bash scripts/clean_clone_gate.sh std-2d <shared repository> ace9ca7   # 2026-12-14 03:44:24 to 06:49:59 UTC; slot taken (slot 1, processors 4-7)
+gate std-2d at commit ace9ca7e8e806ec2eb39e8bb16c3bc3ebabc34d4 (clean)
+PASS  environment          1.4 s
+PASS  pins                 3.0 s
+PASS  lint                 0.2 s
+PASS  unit tests        2604.8 s
+PASS  kit                  0.5 s
+PASS  by result         2692.4 s
+PASS  matrix            1109.7 s
+PASS  reproducible      3492.4 s
+PASS  planted defects    221.0 s
+PASS  cache untouched      0.5 s
+PASS  ASCII                0.4 s
+GATE std-2d: PASS
+
+$ bash scripts/clean_clone_gate.sh catalog-4c <shared repository> 6ebfb98   # 2026-12-14 01:07:59 to 02:25:11 UTC; slot taken after 12 min (slot 1, processors 4-7)
+gate catalog-4c at commit 6ebfb987edf50906b0522391cbc39ae780a231e4 (clean)
+PASS  environment          0.9 s
+PASS  pins                 1.2 s
+PASS  lint                 0.2 s
+PASS  unit tests        3422.6 s
+PASS  frozen               0.3 s
+PASS  catalog              1.6 s
+PASS  public sources       0.0 s
+PASS  round trip           0.6 s
+PASS  yamaa check         26.4 s
+PASS  yamaa run           17.2 s
+PASS  ARS schema           1.3 s
+PASS  house standard       1.0 s
+PASS  migration            0.5 s
+PASS  backlog              0.2 s
+PASS  defaults             0.0 s
+PASS  templates            0.2 s
+PASS  review list          0.1 s
+PASS  stated design        0.3 s
+PASS  cache untouched      0.6 s
+PASS  ASCII                0.1 s
+GATE catalog-4c: PASS
+
+$ bash scripts/clean_clone_gate.sh read-2a <shared repository> 6ebfb98   # 2026-12-14 02:25:11 to 04:05:24 UTC; slot taken after 25 min (slot 3, processors 12-15)
+gate read-2a at commit 6ebfb987edf50906b0522391cbc39ae780a231e4 (clean)
+PASS  environment          0.6 s
+PASS  pins                 1.5 s
+PASS  lint                 0.1 s
+PASS  unit tests        3641.3 s
+PASS  kit                 39.7 s
+PASS  skills               6.1 s
+PASS  task                 0.5 s
+PASS  oracle               0.3 s
+PASS  adapter              0.0 s
+PASS  budget               0.0 s
+PASS  output files         2.0 s
+PASS  canary scan         37.4 s
+PASS  arm S               75.3 s
+PASS  arm C                9.1 s
+PASS  arm R, stub reader    152.0 s
+PASS  arm R, kept dry run     11.4 s
+PASS  scratch removed      0.2 s
+PASS  cache untouched      1.4 s
+PASS  ASCII                0.4 s
+GATE read-2a: PASS
+
+$ bash scripts/clean_clone_gate.sh read-2b <shared repository> 6ebfb98   # 2026-12-14 04:05:24 to 05:04:01 UTC; slot taken after 11 min (slot 3, processors 12-15)
+gate read-2b at commit 6ebfb987edf50906b0522391cbc39ae780a231e4 (clean)
+PASS  environment          0.6 s
+PASS  pins                 1.1 s
+PASS  lint                 0.1 s
+PASS  unit tests        2376.1 s
+PASS  unit hashes          1.0 s
+PASS  person inputs       21.5 s
+PASS  input sets           0.4 s
+PASS  allow list           0.0 s
+PASS  scrambled gold      11.7 s
+PASS  trace                5.7 s
+PASS  run record          14.1 s
+PASS  kept dry run         0.3 s
+PASS  scratch removed      0.1 s
+PASS  cache untouched      0.6 s
+PASS  ASCII                0.1 s
+GATE read-2b: PASS
+```
+
+The times and waits in the comments come from the session's chain log
+and the clean-clone script's output (build/gates/<wp>/clean-clone.log,
+not committed and written again by each run of the gate: for the first
+three runs on `ace9ca7` the reruns on `6ebfb98` wrote it again); the
+verdicts and the times of the checks are in the committed logs.
+
+| Gate | Commit | Log | Unit tests | Verdict |
+| --- | --- | --- | --- | --- |
+| catalog-4c | `ace9ca7` | docs/reports/catalog-4c.catalog-4c.ace9ca7.gate.log | 3715 passed, 109 deselected in 2930.42s (0:48:50) | PASS |
+| read-2a | `ace9ca7` | docs/reports/catalog-4c.read-2a.ace9ca7.gate.log | 3715 passed, 109 deselected in 2701.45s (0:45:01) | PASS |
+| read-2b | `ace9ca7` | docs/reports/catalog-4c.read-2b.ace9ca7.gate.log | 3715 passed, 109 deselected in 2622.39s (0:43:42) | PASS |
+| read-1a | `ace9ca7` | docs/reports/catalog-4c.read-1a.ace9ca7.gate.log | 3715 passed, 109 deselected in 3036.87s (0:50:36) | PASS |
+| std-2b | `ace9ca7` | docs/reports/catalog-4c.std-2b.ace9ca7.gate.log | 3715 passed, 109 deselected in 3093.04s (0:51:33) | PASS |
+| std-3 | `ace9ca7` | docs/reports/catalog-4c.std-3.ace9ca7.gate.log | 3715 passed, 109 deselected in 2748.64s (0:45:48) | PASS |
+| std-2d | `ace9ca7` | docs/reports/catalog-4c.std-2d.ace9ca7.gate.log | 3715 passed, 109 deselected in 2602.68s (0:43:22) | PASS |
+| catalog-4c | `6ebfb98` | docs/reports/catalog-4c.catalog-4c.6ebfb98.gate.log | 3835 passed, 109 deselected in 3420.39s (0:57:00) | PASS |
+| read-2a | `6ebfb98` | docs/reports/catalog-4c.read-2a.6ebfb98.gate.log | 3835 passed, 109 deselected in 3638.62s (1:00:38) | PASS |
+| read-2b | `6ebfb98` | docs/reports/catalog-4c.read-2b.6ebfb98.gate.log | 3835 passed, 109 deselected in 2374.45s (0:39:34) | PASS |
+
+On the merge, catalog-4c's lint reads "All checks passed!" and its unit
+tests "3835 passed, 109 deselected": main's 3779 at `730c041`
+(exam-testonly's gate exam-2 on `c911b6f`, whose src/ and tests/ are
+those of `730c041`; docs/reports/exam-testonly.md) and the part's 56 (the
+55 the review counted: test_kit_design 42, test_reading_asks 9,
+test_task_flags 3, test_gates 1; and S1's test in test_kit_design). The
+review expected 3830 on `51e676b`; the reruns moved to `6ebfb98` (below),
+which adds S1's test and main's four of `730c041` (test_exam_job.py 3,
+test_exam_workflow.py 1). read-2a's "arm R, kept dry run" passes on the
+merge (main changed harness/binding.py in `27580f6`). The check "stated
+design" gives on the merge the one warning it gave on `ace9ca7`: the 72
+subjects of Xan_Hi with two dose levels (54, 81).
+
+Runs stopped before they started, so no log:
+
+- catalog-4c, read-2a and read-2b on `51e676b`: queued after the merge of
+  main `27580f6`; once the second pass's fixes were to change code, the
+  chain was stopped by its process ID, checked first (its command, its
+  folder, its parents, no lock held); the gate catalog-4c was still
+  waiting for a slot, and `python -m specfirst.resources cancel
+  "clean-clone catalog-4c"` found it had ended.
+- The same three on `5f3ae12`: still waiting for a slot when main moved to
+  `730c041`; stopped the same way and run on `6ebfb98` instead, which
+  holds `5f3ae12`.
+
+No gate failed.
+
+Not run again, one line each:
+
+- read-1a, std-2b, std-3 and std-2d, on `6ebfb98`: main's files of
+  `27580f6` and `730c041` reach none of their checks, and since `ace9ca7`
+  the part changed only the total of the report line "guessed an
+  ambiguous reading" (it differs only for gold `asked` that cites a study
+  document, which no kit of the repository holds, the pilot's three gold
+  asks citing none, and no generator writes), the stage-T paragraph
+  and tests; their unit tests ran in catalog-4c's rerun (3835 passed).
+  The stage-T paragraph is rendered by read-2a and read-2b, and by the
+  check "pilot tests" of read-1a, read-1b and read-1c
+  (tests/score/test_score_pilot.py, marked `evidence`, so not in the
+  unit suite), which builds the pilot's task at stage T and holds the
+  folder's files to the allow list, not TASK.md's words; the text is
+  held by test_task_flags.py and test_harness_pilot.py, which ran in the
+  rerun, and the check itself passes on the tree of `6ebfb98` (4
+  passed, section "The tests").
+- Main's gates read-3a, read-2c, read-1d, read-1e, exam-1 and exam-2: the
+  part's code reaches none of their checks: the new report line needs
+  gold `asked` that cites a study document, which no generated kit has;
+  the stage-T paragraph only at stage T, which none of their checks
+  renders; no generated kit has a record `design`. read-3a's reruns ran
+  read-3a, read-2c, read-1d and exam-2 on `aa5c4f0` (main's src/ and
+  tests/ of `27580f6`), and exam-testonly ran exam-2 on `c911b6f`
+  (those of `730c041`); read-1e and exam-1 last ran on clean clones of
+  `e868083`, 36 commits before `730c041`.
+- The gates that check the pilot's kit (issue-43, issue-39, real-1 to
+  real-6, std-2a, read-1b, read-1c): kit.yaml's new key `design` is read
+  only by `kitdesign.parse`, which runs wherever the kit loads, so in
+  each of the seven, and by the readers of `Kit.design` (`pilot_arms` in
+  gen.separate and edit.rebuild), which those gates call only through
+  std-2b, std-3 and std-2d; the pilot's task folder copies the features
+  alone, and nothing binds the pilot's kit.yaml by its bytes (section
+  "The pilot's record"). read-1b and read-1c render the stage-T
+  paragraph in "pilot tests", as read-1a does (the first line).
+
+docs/state/std.md's line "Gates on clean clones" names these ten.
