@@ -33,7 +33,14 @@ Refused before any kit is written:
   as a second guard, a unit of the catalog the kits are written with, the core reader
   or the machine whose hash (ADR-031) is not the tag's (`specfirst.exam.freeze`);
 - a seed of the index that is also the seed of another name, when one of them is
-  sealed (a kit's seed does not depend on the split).
+  sealed (a kit's seed does not depend on the split);
+- a sealed seed while its kits would be written in a test-only phrasing family (until
+  gen-3c every sealed seed: the held-out family is the stand-in h0-test; ADR-041, the
+  amendment of 2026-12-13), unless the keyword `allow_test_only`, which only the gate
+  exam-2 passes: its driver as a constant, its check "refusals" in its own process.
+
+Refused once a kit is written, the kits written removed: a kit of any split whose
+manifest names a test-only family (`documents.test_only`; the same amendment).
 
 `record` writes no record, and the job uploads none, for a sealed round whose record
 of a unit scores no line, or whose checkout's code or record's hashes are not its
@@ -115,6 +122,8 @@ LINE_FORMS = tuple(_form(form) for form in (
     r"exam: sealed for the freeze <TAG>",
     r"exam: refused: kit <N> of the set is a (train|dev|test) kit, not a (dev|test) kit",
     r"exam: refused: kit <N> of the set is on the seen list",
+    r"exam: refused: the sealed kits would be written in the test-only family <LABEL>",
+    r"exam: refused: kit <N> of the set is of the test-only family <LABEL>",
     r"exam: refused: a sealed round of the freeze <TAG> exists \(<N> records?\)",
     r"exam: refused: a sealed seed needs a freeze tag",
     r"exam: refused: a freeze tag is for a sealed seed only",
@@ -256,14 +265,32 @@ def kit_split(seed_split: str, number: int) -> str:
     return "sealed" if seed_split == "sealed" else genkits.split_of(number)
 
 
+def test_only_family(split: str) -> str | None:
+    """The test-only phrasing family the kits of a seed of `split` would be written in, or
+    None (ADR-049, decision 4: a sealed kit draws every paragraph from the held-out family,
+    any other kit never; until gen-3c the held-out family is the stand-in h0-test)."""
+    from specfirst.gen import decisions
+    from specfirst.gen import natural_families as families
+
+    family = decisions.HELD_OUT["phrasing"]
+    return family if split == "sealed" and family in families.TEST_ONLY else None
+
+
 def refusals(root: Path, name: str, split: str, seed: str, numbers: list[int],
-             freeze: str | None, serves: str | None = None) -> list[str]:
+             freeze: str | None, serves: str | None = None, *,
+             allow_test_only: bool = False) -> list[str]:
     """Every refusal of a set of exam kits, in a form of LINE_FORMS. `serves` is the
-    freeze the index names for a sealed seed."""
+    freeze the index names for a sealed seed. A seed whose kits would be written in a
+    test-only family is refused unless `allow_test_only`, which only the gate exam-2
+    passes, for its throwaway seed (ADR-041, the amendment of 2026-12-13)."""
     from specfirst.gen import kits as genkits
     from specfirst.gen import splits
 
     found = []
+    family = None if allow_test_only else test_only_family(split)
+    if family:
+        found.append(f"exam: refused: the sealed kits would be written in the test-only "
+                     f"family {family}")
     sha = seeds.digest(seed)
     for other, entry in sorted((seeds.load(root).get("seeds") or {}).items()):
         if other != name and isinstance(entry, dict) and entry.get("sha256") == sha and (
@@ -318,17 +345,43 @@ def _empty_outside(root: Path, out: Path, what: str) -> Path:
     return out
 
 
+def test_only_marks(folder: Path) -> list:
+    """The test-only families the manifest of the kit in `folder` names
+    (`documents.test_only`, ADR-049 decision 4); empty for a kit of no such family."""
+    from specfirst.gen import kits as genkits
+
+    marked = (genkits.read_manifest(folder).get("documents") or {}).get("test_only")
+    return list(marked) if isinstance(marked, list) else [marked] if marked else []
+
+
+def _remove_kits(out: Path, given: bool) -> None:
+    """The kits written into `out`, removed; `out` too when the job made it. A removal
+    that fails raises, and the job fails as "exam: FAILED (<the OSError's class>)"."""
+    import shutil
+
+    if not given:
+        shutil.rmtree(out)
+        return
+    for path in out.iterdir():
+        if path.is_dir() and not path.is_symlink():
+            shutil.rmtree(path)
+        else:
+            path.unlink()
+
+
 def write_kits(root: Path, name: str, out: Path, freeze: str | None, say: Out,
                environ: Mapping[str, str] | None = None, round_text: str = "1",
                state: Path | None = None, mask: Out | None = None,
-               repo: Path | None = None) -> int:
+               repo: Path | None = None, *, allow_test_only: bool = False) -> int:
     """`exam kits`: decrypt, refuse, write the seed's kits into `out`. Returns an exit code.
     `state` holds kits/seeds/, kits/seen.yaml and docs/rounds/ (default: the checkout,
     whose standard writes the kits; the gate gives a scratch folder), and `repo` the
     repository that holds the tag of a sealed seed's freeze (default: the checkout;
     review P12-N4). Under Actions the mask commands
     of the seed's lines go to `mask` (in the workflow a descriptor past the log file), or
-    else to `say`, where the log check refuses them."""
+    else to `say`, where the log check refuses them. `allow_test_only` (keyword only)
+    lets kits of a test-only family be written: the gate exam-2's throwaway seed only;
+    the command line has no option for it (ADR-041, the amendment of 2026-12-13)."""
     import os
 
     from specfirst.gen import kits as genkits
@@ -370,7 +423,7 @@ def write_kits(root: Path, name: str, out: Path, freeze: str | None, say: Out,
         refused = ([f"exam: refused: round {number} is recorded already ({len(done)} unit"
                     f"{'' if len(done) == 1 else 's'})"] if done else [])
         refused += refusals(state, name, entry["split"], seed, numbers, freeze,
-                            entry.get("freeze"))
+                            entry.get("freeze"), allow_test_only=allow_test_only)
         frozen = entry["split"] == "sealed" and bool(freeze)
         if frozen:
             refused += freezes.kits_problems(root, root if repo is None else repo, freeze)
@@ -380,6 +433,7 @@ def write_kits(root: Path, name: str, out: Path, freeze: str | None, say: Out,
             raise Refused("exam: FAILED")
         if frozen:
             printer(f"exam: the code is that of the freeze {freeze}")
+        given = out.exists()
         for kit_number in numbers:
             kit_seed = genkits.kit_seed(seed, kit_number)
             secrets.append(kit_seed)
@@ -389,6 +443,13 @@ def write_kits(root: Path, name: str, out: Path, freeze: str | None, say: Out,
                                         number=kit_number)
             secrets += [manifest["id"], manifest["study"]["id"], manifest["seed_sha256"],
                         hashlib.sha256((folder / genkits.MANIFEST).read_bytes()).hexdigest()]
+            # A kit of any split written in a test-only family: no exam counts it, and no
+            # round reads the kits written (ADR-041, the amendment of 2026-12-13).
+            marked = test_only_marks(folder)
+            if marked and not allow_test_only:
+                _remove_kits(out, given)
+                raise Refused(f"exam: refused: kit {kit_number} of the set is of the "
+                              f"test-only family {marked[0]}")
         printer(f"exam: {len(numbers)} kits written ({entry['split']})")
     except Refused as stop:
         printer(str(stop))
