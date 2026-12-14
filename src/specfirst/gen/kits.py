@@ -86,6 +86,7 @@ from specfirst.gen import (
     gold,
     person,
     pgfix,
+    present,
     probes,
     reference,
     reference_demog,
@@ -692,6 +693,31 @@ def kept_reach(kept: dict, outputs: dict[str, str], records: list[dict],
         f"{record['id']}@{record['unit']}", {}) for record in records}
 
 
+def twin_coverage(catalog: catalogs.Catalog, design: dict, log: list[dict], tables: dict,
+                  units: tuple[str, ...]) -> tuple[list[str], list[str]]:
+    """The check of the probes of gen-1b on the twin of a kit (ADR-048, decision 9): the twin
+    carries every probe that the applicable decisions of the units list, and a probe of the
+    log separates every pair of their alternatives (`present.coverage`). Returns the
+    problems and the table families they concern, so that a refusal names them."""
+    _, _, problems = present.coverage(catalog, design, log, tables, "twin", units=units)
+    entries = probes.slice_entries(catalog, design, units)
+    named: set[str] = set()
+    for problem in problems:
+        head = problem.split(":", 1)[0]
+        probe, _, part = head.removeprefix("probe ").partition("@")
+        if head.startswith("probe ") and part:
+            hits = []
+            named.add(part)
+        elif head.startswith("probe "):
+            hits = [entry for entry in entries if probe in entry.probes]
+        else:
+            hits = [entry for entry in entries
+                    if head == entry.id or head.startswith(f"{entry.id} (")]
+            named |= {unit for unit in units if f"({unit})" in head}
+        named |= {unit for entry in hits for unit in entry.units if unit in units}
+    return problems, sorted(unit for unit in named if scopes.is_family(unit))
+
+
 def _generate_m1(root: Path, seed: str, out: Path, split: str, with_r: bool, say: Out,
                  number: int | None, tier: str) -> dict:
     catalog = catalogs.load(catalogs.default_dir(root))
@@ -720,11 +746,19 @@ def _generate_m1(root: Path, seed: str, out: Path, split: str, with_r: bool, say
                        f"{len(unfit)} pairs of alternatives that an output reads and that "
                        "no other decision makes equal: " + "; ".join(unfit[:6])
                        + f" (decisions: {', '.join(named)})")
+    units = scopes.units_of(catalog, scopes.M1)
+    # ADR-048, decision 9: a twin without the probes the decisions list is not written, even
+    # where its other data separate every pair (gen-2c's plant of a family's probes).
+    missing, families = twin_coverage(catalog, design, log, study.read_tables(out, "twin"),
+                                      units)
+    if missing:
+        raise KitError(f"study {designs.study_id(design)}: the twin lacks the probes that the "
+                       f"decisions of the design list (families: {', '.join(families) or 'none'})"
+                       f": {len(missing)} problems: " + "; ".join(missing[:6]))
     shutil.rmtree(out / "work", ignore_errors=True)
     import pyarrow
 
     written = properties.pop("documents")
-    units = scopes.units_of(catalog, scopes.M1)
     manifest = {
         "kit": FORMAT,
         "id": designs.study_id(design).lower(),
@@ -1166,6 +1200,27 @@ def _planted_clock(people: list) -> str:
     return f"2001-01-01T{number // 3600:02d}:{number // 60 % 60:02d}:{number % 60:02d}"
 
 
+def _plants_nothing(planter: object) -> None:
+    """A recipe that plants nothing (the planted build `without:<family>`)."""
+    return None
+
+
+def plant_without(family: str) -> None:
+    """Planted defect of gen-2c (ADR-048 decision 9): a twin without the probes of one table
+    family of M1. Every recipe of the family's module, its late parts too, plants nothing.
+    The names stay: `probes.chosen` wants a recipe for each probe a decision lists, so an
+    emptied table stops the build at its first probe (KeyError), before any check of the
+    kit can refuse it."""
+    from specfirst.gen import plant_demog, plant_socpt, plant_vitals
+
+    module = {"tfl-ae-soc-pt": plant_socpt, "tfl-demographics": plant_demog,
+              "tfl-vitals-by-visit": plant_vitals}[family]
+    for name in ("RECIPES", "LATE"):
+        table = getattr(module, name, None)
+        if table:
+            setattr(module, name, {probe: _plants_nothing for probe in table})
+
+
 def main() -> int:
     """The build that `generate_apart` starts: the job is JSON on standard input."""
     job = json.loads(sys.stdin.read())
@@ -1185,12 +1240,7 @@ def main() -> int:
     elif str(job.get("planted")).startswith("without:"):
         # A twin without the probes of one table family of M1 (gen-2c, ADR-048 decision 9):
         # the generator must refuse to write the kit.
-        from specfirst.gen import plant_demog, plant_socpt, plant_vitals
-
-        family = job["planted"].split(":", 1)[1]
-        module = {"tfl-ae-soc-pt": plant_socpt, "tfl-demographics": plant_demog,
-                  "tfl-vitals-by-visit": plant_vitals}[family]
-        module.RECIPES = {}
+        plant_without(job["planted"].split(":", 1)[1])
     elif job.get("planted") == "folder":
         # A manifest that names the folder it was built in.
         original = yaml.safe_dump

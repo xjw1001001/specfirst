@@ -129,3 +129,90 @@ def test_the_plant_of_an_unused_adam_column_copies_what_p3_of_a_whole_kit_opens(
     said.clear()
     assert not gate2c.planted_p3(tmp_path, said.append, kit_dir, None)
     assert said and "did not see an ADaM column that nothing uses" in said[0]
+
+
+def test_the_build_without_a_family_keeps_each_probe_chosen_and_plants_none_of_it(
+        root, monkeypatch):
+    """The planted build `without:<family>` (kits.plant_without): each recipe of the
+    family's module, its late parts too, keeps its name and plants nothing. probes.chosen
+    still picks every probe of the design, as on the generator's own build: an emptied table
+    raised KeyError there, at the first probe of the family, so the plant never reached the
+    check that must refuse the kit (the clean-clone gate gen-2c on 9c34807)."""
+    from specfirst.gen import (
+        decisions,
+        plant_demog,
+        plant_socpt,
+        plant_vitals,
+        probes,
+        scopes,
+        study,
+    )
+    from specfirst.gen.rng import Stream
+
+    catalog = catalogs.load(catalogs.default_dir(root))
+    seed = kits.kit_seed(gate2c.SEED, gate2c.PLANTED)
+    design, _ = kits.sample_design(seed, study.catalog_label(catalog),
+                                   kits.split_of(gate2c.PLANTED),
+                                   decisions.m1_scenario(gate2c.PLANTED - 1), scopes.M1)
+    units = scopes.units_of(catalog, scopes.M1)
+    picked = probes.chosen(catalog, design, Stream(seed, "probes"), 1.0, units)
+    modules = {"tfl-demographics": plant_demog, "tfl-ae-soc-pt": plant_socpt,
+               "tfl-vitals-by-visit": plant_vitals}
+    assert sorted(modules) == sorted(gate2c.NEW_FAMILIES)
+    for family, module in modules.items():
+        for name in ("RECIPES", "LATE"):
+            if hasattr(module, name):
+                monkeypatch.setattr(module, name, getattr(module, name))
+        own = [*module.RECIPES, *getattr(module, "LATE", {})]
+        assert {probe.split("@")[0] for probe in own} & set(picked), family
+        kits.plant_without(family)
+        recipes = probes.all_recipes()
+        assert [probe for probe in own if recipes.get(probe) is not kits._plants_nothing] == []
+        assert [probe for probe in recipes if probe.endswith(f"@{family}")
+                and recipes[probe] is not kits._plants_nothing] == []
+        assert probes.chosen(catalog, design, Stream(seed, "probes"), 1.0, units) == picked
+
+
+def test_a_twin_without_the_probes_of_a_family_fails_the_check_of_gen_1b(root, monkeypatch):
+    """ADR-048 decision 9: a twin that lacks the probes of a new family is not written. On
+    the twin of the planted kit the other data separate every pair of the organ class and
+    term table without its probes (the clean-clone gate gen-2c, lesson 229), so the writer
+    holds the twin to the check of the probes of gen-1b too: the honest twin passes it, and
+    the twin of each family's plant fails it and is named (planted, rule R5)."""
+    from specfirst.compile import house as houses
+    from specfirst.gen import (
+        decisions,
+        plant_demog,
+        plant_socpt,
+        plant_vitals,
+        scopes,
+        sdtm,
+        study,
+    )
+
+    catalog = catalogs.load(catalogs.default_dir(root))
+    house = houses.load(houses.default_dir(root))
+    seed = kits.kit_seed(gate2c.SEED, gate2c.PLANTED)
+    split = kits.split_of(gate2c.PLANTED)
+    scenario = decisions.m1_scenario(gate2c.PLANTED - 1)
+    design, _ = kits.sample_design(seed, study.catalog_label(catalog), split, scenario,
+                                   scopes.M1)
+    vector = kits.draw_vector(catalog, house, design, seed, split, scenario["values"])
+    units = scopes.units_of(catalog, scopes.M1)
+
+    def twin():
+        people, log = study.simulate(design, catalog, seed, "twin", vector=vector)
+        return kits.twin_coverage(catalog, design, log, sdtm.build(design, people), units)
+
+    assert twin() == ([], [])
+    modules = {"tfl-demographics": plant_demog, "tfl-ae-soc-pt": plant_socpt,
+               "tfl-vitals-by-visit": plant_vitals}
+    for family, module in modules.items():
+        for name in ("RECIPES", "LATE"):
+            if hasattr(module, name):
+                monkeypatch.setattr(module, name, dict(getattr(module, name)))
+        kits.plant_without(family)
+        missing, families = twin()
+        assert missing and family in families, (family, missing[:3], families)
+        assert any("the twin does not carry it" in problem for problem in missing), family
+        monkeypatch.undo()

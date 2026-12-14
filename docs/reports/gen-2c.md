@@ -2648,6 +2648,225 @@ which every gate above runs on the merge):
 - std-3: `specfirst.edit.loop`; no harness.
 - gen-1a: gen/gate.py, the slice studies, CDISC CORE; no harness.
 
+## The gates on `9c34807`: the plant of a twin without a family's probes, and the merge of main `730c041`
+
+gen-2c failed again on `9c34807` (21:31 to 23:23 UTC, 2026-12-13), in
+its check "kits" alone; every other check passed, the unit suite too
+(4018 passed). The plant of P3 now passes; the next plant failed:
+
+```text
+planted defect: an ADaM column that nothing uses: adam:ADSL.XORPHAN: an output column with no node or no coverage entry
+the build without the probes of tfl-demographics failed for another reason: a build in a process of its own failed: ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/specfirst-clean-JH1yod/specfirst/src/specfirst/gen/study.py", line 222, in generate
+    people, planted = simulate(design, catalog, seed, which, visible_share, values, vector)
+-- FAIL kits (2049.7 s)
+```
+
+The log is docs/reports/gen-2c.9c34807.gate.log.
+
+### The plant of a twin without a family's probes
+
+`gate2c.planted_without` builds kit 1 of the gate seed once per table
+family beyond the slice, in a process of its own whose twin lacks that
+family's probes; the generator must refuse to write the kit, naming a
+decision of the family (ADR-048 decision 9). The gate keeps 400
+characters of the error; the same build in this process (scratch
+`g7/without.py`, all three families) gives the whole of it:
+
+```text
+  File "/mnt/d/trial_work/specfirst-gen/src/specfirst/gen/probes.py", line 1241, in chosen
+    raise KeyError(f"no recipe for the probe '{probe}'")
+KeyError: "no recipe for the probe 'age_at_cut_points'"
+CRASH tfl-demographics
+KeyError: "no recipe for the probe 'term_frequency_order_not_alphabetical'"
+CRASH tfl-ae-soc-pt
+KeyError: "no recipe for the probe 'last_visit_after_treatment_end'"
+CRASH tfl-vitals-by-visit
+```
+
+The plant emptied the family's table of recipes (`module.RECIPES = {}`
+in `kits.main`), and `probes.chosen` raises KeyError for a probe a
+decision lists that has no recipe. That guard is older than the plant,
+so the plant never worked; it had never run, since on `0715a89` the
+check stopped at the plant before it, and no unit test ran it (lesson
+229). The plant is now `kits.plant_without`: every recipe of the
+family's module, its late parts (`LATE`) too, keeps its name and plants
+nothing. The probes stay chosen and none of them is in the twin.
+
+The new unit test passes, and fails on the old plant and on a plant that
+keeps the late parts (scratch `g7/plant.sh`):
+
+```text
+== checkout
+7 passed in 17.59s
+planted empty
+== plant empty
+E             Left contains 12 more items, first extra item: 'age_at_cut_points'
+1 failed, 6 deselected in 1.25s
+planted nolate
+== plant nolate
+E             Left contains one more item: 'statistic_at_rounding_half@tfl-demographics'
+1 failed, 6 deselected in 1.33s
+```
+
+The change reaches only that plant: `without:` is passed by
+`gate2c.planted_without` alone, and no other build enters the branch of
+`kits.main` (no kit's bytes change; GENERATOR and GENERATOR_M1 stay):
+
+```text
+$ grep -rn 'without:' src/specfirst --include=*.py
+src/specfirst/gen/gate2c.py:184:                                planted=f"without:{family}", hash_seed="3", scope=scopes.M1)
+src/specfirst/gen/kits.py:1170:    """A recipe that plants nothing (the planted build `without:<family>`)."""
+src/specfirst/gen/kits.py:1206:    elif str(job.get("planted")).startswith("without:"):
+src/specfirst/machine/grid.py:833:            if without:
+```
+
+### The organ class and term table without its probes
+
+With the plant fixed, the generator still wrote one of the three kits.
+P4 refused the twins without the probes of the demographics and of the
+vital signs (each names a decision of the family it lacks), but kit 1
+without the probes of the organ class and term table was written
+(scratch `g7/realwo.py`: `gate2c.planted_without` on this checkout,
+under `python -m specfirst.resources hold`):
+
+```text
+planted defect: kit 1 without the probes of tfl-demographics: not written: ...ves that an output reads and that no other decision makes equal: tfl.denominator@tfl-demographics: analysis_set_per_column and subjects_with_data can differ in tfl-demographics under these decisions; the two builds on the twin give the same outputs there (decisions: tfl.denominator@tfl-demographics)
+the generator wrote kit 1 without the probes of tfl-ae-soc-pt
+planted_without: False
+```
+
+The written kit carries no probe of that family: its probes.jsonl names
+only probes of the slice whose lines mention the family. Its matrix of
+P4 separates every decision of the table all the same (scratch
+`g7/lookwo.py`, one line per decision, pairs cut):
+
+```text
+tfl.output.include True separated [('included', 'not_included', True, [...])]
+tfl.population True separated [('safety', 'randomized', True, ...), ('safety', 'efficacy', True, ...), ('randomized', 'efficacy', True, ...)]
+tfl.columns.arms True separated [('protocol_order', 'ascending_dose_placebo_first', True, [...])]
+tfl.columns.total True separated [('none', 'all_arms', True, ...), ('none', 'active_arms', True, ...), ('all_arms', 'active_arms', True, ...)]
+tfl.percent.format True separated [('one_decimal_always', 'one_decimal_zero_blank', True, [...])]
+tfl.rounding.rule True separated [('half_away_from_zero', 'half_even', True, [...])]
+tfl.ae.socpt.sort True separated [('alphabetical', 'descending_frequency_total', True, ...), ...]
+tfl.ae.socpt.threshold True separated [('min_percent_any_arm', 'none', True, [...])]
+tfl.ae.socpt.counts True separated [('subjects', 'subjects_and_events', True, [...])]
+```
+
+The adverse events the twin draws for every subject, and the probes of
+the other tables, tell every pair of the table apart on this kit, so a
+refusal by P4 alone cannot make the plan's plant hold ("a kit whose twin
+lacks a probe of each new family is not written", ADR-048 decision 9).
+The writer of an m1 kit now also holds the twin to the probe check of
+gen-1b (`present.coverage` over every M1 unit, as `gen check` and the
+gate gen-1b run it): after P4, `kits.twin_coverage` lists the probes the
+applicable decisions name that the twin does not carry, and the pairs no
+probe of the log separates, with the families they concern; any problem
+refuses the kit and names them. P4 still refuses the other two plants
+first.
+
+The new unit test builds the twin of kit 1 in memory: the honest twin
+passes the check, and the twin of each family's plant fails it and is
+named (scratch `g8/ut.sh`):
+
+```text
+All checks passed!
+........                                                                 [100%]
+8 passed in 21.28s
+```
+
+The ten kits of the gate seed, as the check "kits" wrote them on this
+checkout (scratch `g7/kc2.py`, below), pass the probe check, so the
+refusal changes no kit of the gate (scratch `g8/wo3.py`):
+
+```text
+kit 1 (kit-001): 0 problems, families []: []
+kit 2 (kit-002): 0 problems, families []: []
+kit 3 (kit-003): 0 problems, families []: []
+kit 4 (kit-004): 0 problems, families []: []
+kit 5 (kit-005): 0 problems, families []: []
+kit 6 (kit-006): 0 problems, families []: []
+kit 7 (kit-007): 0 problems, families []: []
+kit 8 (kit-008): 0 problems, families []: []
+kit 9 (kit-009): 0 problems, families []: []
+kit 10 (kit-010): 0 problems, families []: []
+```
+
+and the plant now holds for the three families:
+
+```text
+planted defect: kit 1 without the probes of tfl-demographics: not written: ...ves that an output reads and that no other decision makes equal: tfl.denominator@tfl-demographics: analysis_set_per_column and subjects_with_data can differ in tfl-demographics under these decisions; the two builds on the twin give the same outputs there (decisions: tfl.denominator@tfl-demographics)
+planted defect: kit 1 without the probes of tfl-ae-soc-pt: not written: ...c_frequency_order_not_alphabetical: the twin does not carry it; probe terms_with_equal_frequency: the twin does not carry it; probe term_at_display_threshold: the twin does not carry it; tfl.percent.format (tfl-ae-soc-pt): no probe in the twin separates one_decimal_zero_blank from one_decimal_always
+planted defect: kit 1 without the probes of tfl-vitals-by-visit: not written: ...se decisions; the two builds on the twin give the same outputs there (decisions: bds.baseline.rule@mod-bds-visits, bds.timepoint.handling@mod-bds-visits, bds.unscheduled.use@mod-bds-visits, bds.window.tiebreak@mod-bds-visits, date.studyday.origin@mod-treatment, tfl.rounding.rule@tfl-vitals-by-visit)
+planted_without: True
+```
+
+The rest of the check "kits", which no gate had reached since the plant
+of P3 (scratch `g7/kc2.py`: `gate2c.kits_check` on this checkout, its
+plant of a family's probes tried on the vital signs alone and not
+stopping it), passes on the ten kits:
+
+```text
+planted defect: kit 1 without the probes of tfl-vitals-by-visit: not written: ...se decisions; the two builds on the twin give the same outputs there (decisions: bds.baseline.rule@mod-bds-visits, bds.timepoint.handling@mod-bds-visits, bds.unscheduled.use@mod-bds-visits, bds.window.tiebreak@mod-bds-visits, date.studyday.origin@mod-treatment, tfl.rounding.rule@tfl-vitals-by-visit)
+planted defect: a matrix of P4 no decision: checked no decision; the kit has 63 with a value, 60 of them read by an output
+planted defect: a matrix of P4 without trt.planned.source@mod-treatment: checked 62 of the kit's 63 decisions with a value; not checked: trt.planned.source@mod-treatment; checked 59 of the 60 decisions an output reads as read; not: trt.planned.source@mod-treatment
+kit 1: study SFEF69JK, 3 arms, split train, scenario 1, outputs Out_DM, Out_AESUM, Out_AESOCPT, Out_VS
+  P1: 177 files of two builds by two processes, the manifest included: 0 differ
+  twin: P4 155 builds of 63 decisions (of the kit's 63 with a value; 60 read by an output) over 4 outputs: 58 separated (0 only by a refusal), 58 applicable, 0 applicable and unseparated, 0 pairs refused, 2 pairs not computed
+...
+kit 7: study SFTUQZ4N, 4 arms, split dev, scenario 7, outputs Out_DM, Out_AESUM, Out_AESOCPT
+  twin: P4 149 builds of 62 decisions (of the kit's 62 with a value; 43 read by an output) over 3 outputs: 43 separated (1 only by a refusal), 42 applicable, 0 applicable and unseparated, 1 pairs refused, 2 pairs not computed
+...
+10 kits of the set 'gen-2c', scope m1: P1 to P4 hold for every kit
+kits_check: True
+```
+
+The refusal reaches only m1 kits, and only the gate gen-2c writes them
+(`gen kit` and every other gate write slice kits; no unit test writes a
+whole m1 kit): no kit's bytes change, and GENERATOR and GENERATOR_M1
+stay:
+
+```text
+$ grep -rn "twin_coverage\|scope=scopes.M1\|_generate_m1" src/specfirst --include=*.py
+src/specfirst/gen/gate2c.py:184:                                planted=f"without:{family}", hash_seed="3", scope=scopes.M1)
+src/specfirst/gen/gate2c.py:286:    failed = gate2.write_all(root, folder, numbers, seed, scope=scopes.M1)
+src/specfirst/gen/gate2c.py:292:    if not (gate2.planted_p1(root, out, folder, seed, scope=scopes.M1)
+src/specfirst/gen/kits.py:296:    make = _generate_m1 if scope == scopes.M1 else _generate
+src/specfirst/gen/kits.py:696:def twin_coverage(catalog: catalogs.Catalog, design: dict, log: list[dict], tables: dict,
+src/specfirst/gen/kits.py:721:def _generate_m1(root: Path, seed: str, out: Path, split: str, with_r: bool, say: Out,
+src/specfirst/gen/kits.py:752:    missing, families = twin_coverage(catalog, design, log, study.read_tables(out, "twin"),
+```
+
+### The merge of main `730c041` (exam-testonly, 00d7809)
+
+Main moved by the merge of track/gen3's exam-testonly (ADR-041, the
+amendment of 2026-12-13): src/specfirst/exam/job.py, sealgate.py and
+workflow.py with their tests, docs/lessons.md, CHANGELOG.md, ADR-041 and
+standard/BACKLOG.yaml; no file of src/specfirst/gen. One conflict,
+docs/lessons.md: main's rows run to 224, so track/gen's 224 to 227 are
+now 225 to 228 (lesson 229 is the plant above):
+
+```text
+lessons: 228 rows, numbered 1 to 228, and none of the new ones is on origin/main
+ASCII check: 2041 files checked, 0 with non-ASCII bytes
+```
+
+It adds no gate to the reruns of read-3a's merge: the gates that read a
+file it changed are exam-2 (`exam/sealgate.py` and the job it runs),
+repo-1 (CHANGELOG.md, docs/lessons.md, ADR-041), issue-32
+(docs/lessons.md) and std-2c1 (standard/BACKLOG.yaml), all four already
+on that list; exam-1 imports none of the three exam modules
+(`exam/gate1.py`: versions, gen, harness.provenance, score).
+
+### What runs on the final commit
+
+The ten reruns of read-3a's merge (above) run on the final commit, not
+on `dc43a5d`, and so does gen-2c, for the plant: eleven clean-clone
+gates. The other ten keep their result on `9c34807`: none reads a file
+main `27580f6` or `730c041` changed, the plant's branch is entered by
+gen-2c's check "kits" only, and the probe check of the writer runs only
+on m1 kits, which no other gate writes.
+
 ## What the change reaches (base's impact list)
 
 Base asked for a list of every artifact that names `registry_sha256` or
