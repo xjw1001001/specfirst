@@ -8,7 +8,7 @@ work package real-4 (ADR-044; docs/reports/real-4.md, "Plan: the fan-out").
 
 - Built: ADCM, a dataset of our own (gold/adam/adcm.yaml); the reporting
   event gold/events/csr-real-4b.json (22 analyses); the layouts
-  gold/layout/Out14-5-01.yaml, Out14-5-02.yaml, Out14-7-04.yaml; 11
+  gold/layout/Out14-5-01.yaml, Out14-5-02.yaml, Out14-7-04.yaml; 12
   decision records (gold/decisions/csr-real-4b.jsonl); the entry
   `csr-real-4b` of kit.yaml, with the decision file and the project of our
   own under `build`; tests/unit/test_real4_real-4b.py (21 tests, each check
@@ -105,6 +105,7 @@ and p-value form into gold to get around S2 and S3.
 | custom:r4b-ae-percent (b) | "xx (xx%)", 0 decimals, a 0 with its percent | stated, document_rule, scored | 1 decimal, a 0 alone: rule_choice |
 | custom:r4b-pvalue-display (c) | "0.xxx", zeros kept, rounded once, no bound, no flag | stated, document_rule, scored | E25's display: rule_choice |
 | custom:r4b-ae-sort (a) | A to Z (house default; the SAP is silent) | default, house_default, scored | terms by the high dose's count: rule_choice |
+| custom:r4b-footnotes | the notes of SAP templates 13 and 14, word for word | stated, document_rule, scored | footnotes 1, 4, 5 worded otherwise: rule_choice |
 | custom:r4b-label-truncation (d) | organ classes 40, terms 38 characters | asked, none, rule_choice (a gold quirk: no source, no house default) | the same |
 | custom:cm-concomitant-records | every CM record of a subject of the safety set | stated, document_rule, scored | the same |
 | custom:r4b-cm-sort (a) | descending total incidence, A to Z on a tie (SAP 11.6) | stated, document_rule, scored | classes A to Z, ingredients by placebo: rule_choice |
@@ -116,7 +117,9 @@ and gold/decisions/safety.jsonl already holds the tfl-ae-soc-pt records of
 CDISC's example (Out14-3-2-1), so a second output of that family cannot have
 catalog records of its own (lesson L1 below).
 
-The kit's decision check on the full build:
+The kit's decision check on the full build (before custom:r4b-footnotes,
+added after S4's approval; the record tests pass with it and its two quotes
+stand in the SAP's text; the check runs again on the next build):
 
     decisions: 85 records, 85 IDs; 99 options of analyses held against the decisions that set them; the last visit held on the model records of 3 analyses; 134 quotes held against their documents; 0 problems
     decisions: by class: 43 document_rule, 3 gold_quirk, 13 house_default, 23 no class (conflict), 3 study_input; by status: 4 asked, 23 conflict, 13 default, 45 stated
@@ -252,9 +255,21 @@ a proof.
   gold's cell IDs by label path. Before the merge (labels joined by hand, no
   p-values): 814 entries, 0 problems (14-5.01 762, 14-5.02 7, 14-7.04 45);
   left: the 225 p-values (S3) and 14-5.02's tie (S2).
-- S4, footnotes 1, 4 and 5 of 14-5.01 and 14-5.02, which hold no fact:
-  waits for base's ruling (real-4 recommends a texts proof `quoted`: our
-  footnote found in a page of a pinned document, no fact in either note).
+- S4, footnotes without a fact: approved by base on 2026-12-14, a texts
+  proof `quoted` (our footnote, without marker and blanks, in a page of a
+  pinned PDF; the footnotes differ in words alone; neither holds a set,
+  method, arm, dose, N or number). It classes footnote 1 of 14-5.01 and
+  14-5.02 (SAP pages 32 and 33, decision custom:r4b-footnotes). It does not
+  class two others, measured with accepted.facts and sent to real-4 with a
+  recommendation each:
+  - footnote 5: ours (the SAP's words) holds "within", read as a relation
+    word (`mark`), though neither footnote holds a number; recommended: in
+    `quoted`, no relation word counts when neither footnote holds a number;
+  - footnote 4: the CSR's is ours plus one sentence on the asterisk below
+    0.15, the flag of its p-value display (custom:r4b-pvalue-display);
+    recommended: a texts proof that the added sentence states the flag the
+    cell entries' `pvalue` proof uses, and nothing else.
+  Both are ADR-032 matters for base; open until then.
 - Output identity: settled, as proposed (SME-104, shared with real-4a's
   14-2.01): custom:csr-ae-soc-pt for 14-5.01 and 14-5.02
   ([subset=serious]), custom:cm-class-ingredient for 14-7.04.
