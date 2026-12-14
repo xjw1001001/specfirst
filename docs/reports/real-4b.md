@@ -231,19 +231,27 @@ a proof.
   label's text, not its wrap, and stays. To check on our build after the
   merge.
 - S2, rows in another order: a `rows` proof `other_order` (an ADR-032
-  amendment, base to approve), each level stated as `alphabetical` or
-  `descending` in a named column, ties in any order and counted apart; rows
-  then pair by label. Ours, from the layout spec's `descending_in_column`
-  (first level A to Z, the nested one by a column's count): 14-5.01 and
-  14-5.02 `[alphabetical, descending in "Xanomeline High n(%) [AEs]"]`
-  (14-5.02's SYNCOPE / PARTIAL SEIZURES passes as a tie), 14-7.04
-  `[alphabetical, descending in "Placebo"]`; decisions custom:r4b-ae-sort and
-  custom:r4b-cm-sort. After K3 and S3.
-- S3, p-values: `display: display.pvalue` in other_build and other_pattern;
-  the statement-4 finding taken as a new statement 7 (rounding twice only for
-  a number of at least one unit of the pattern's last decimal), vector
-  0.00048074 under "X.XXX" giving "0.000". Moves the registry's hash. After
-  K3 (about 04:00Z), before S2.
+  amendment, base to approve): one entry per output, `{class: rule_choice,
+  decision, proof: {kind: other_order, sort: descending_in_column, by: n,
+  column}}`, the CSR following the other alternative of the sort decision;
+  ties stand in the CSR's order, counted apart; rows then pair by label.
+  14-5.01 and 14-5.02: custom:r4b-ae-sort (a house_default record; real-4:
+  a rule_choice may cite one), column "Xanomeline High n(%) [AEs]" (14-5.02's
+  SYNCOPE / PARTIAL SEIZURES passes as a tie); 14-7.04: custom:r4b-cm-sort,
+  column "Placebo". Lands with K3 and S3.
+- S3, p-values: other_build takes `pvalue`, a part of the cell mapped to
+  display.pvalue's keys (below, above, flag, trailing_zeros,
+  rounding_steps), half away from zero; ours `{p: {above: ">0.99", flag:
+  {below: 0.15, text: "*"}, trailing_zeros: dropped, rounding_steps:
+  twice}}`. The statement-4 finding taken as a new statement 7 (below one
+  unit of the pattern's last decimal a number is rounded once, also with
+  twice), vector 0.00048074 under "X.XXX" giving "0.000". Moves the
+  registry's hash. Lands with K3, after 76e0883.
+- The entries: written by a scratch script from the comparison of a grid
+  built in the CSR's order, checked there with build.csr_against and moved to
+  gold's cell IDs by label path. Before the merge (labels joined by hand, no
+  p-values): 814 entries, 0 problems (14-5.01 762, 14-5.02 7, 14-7.04 45);
+  left: the 225 p-values (S3) and 14-5.02's tie (S2).
 - S4, footnotes 1, 4 and 5 of 14-5.01 and 14-5.02, which hold no fact:
   waits for base's ruling (real-4 recommends a texts proof `quoted`: our
   footnote found in a page of a pinned document, no fact in either note).
