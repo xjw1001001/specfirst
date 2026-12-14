@@ -194,6 +194,9 @@ docs/reports/spike-csr.md. Review: docs/reports/spike-csr.review.md.
 - Later: the spike can move to real-4's wide reader once it is on `main`
   (it read this page with `{stub: 0}`: 36 cells and both p-values right,
   the column labels shifted by one).
+- Done on `c7c1ebe`: the clean-clone gate base-0 passed (unit tests 4266
+  passed, evidence 8 passed; docs/reports/spike-csr.base-0.clean-clone.gate.log);
+  the review signed on its third pass. Merge into `main` after base's go.
 
 ## Open
 
