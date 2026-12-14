@@ -97,7 +97,11 @@ section 13.5), first for the slice "adverse event summary first" (ADR-005).
   what it holds". H8 of the gen-2b review is still open (see "Open"):
   gen-3b's bump did not change those two texts.
 - gen-1b and gen-2c (2026-12-14), gates passed, review signed; merged into
-  `main` after base's check. Every M1 table family of `catalog@3` /
+  `main` in `27b8869` (2026-12-14 UTC) after base's check, by `git
+  commit-tree` from the tree of the tip `e013056`, right after `git
+  merge-base --is-ancestor origin/main` held (lesson 72); 0 lines of diff
+  against the tip. Runs on `27b8869`, all success: ci (49354649282), reader
+  (49354649805), pages (49354649507). Every M1 table family of `catalog@3` /
   `open-default@3` (demographics, the summary of adverse events, adverse
   events by organ class and term, vital signs by visit) in a kit of the
   scope `m1` (ADR-048 and its amendments of gen-1b and of gen-2c, the
@@ -566,9 +570,14 @@ For the real track:
 
 ## Next
 
-The rest of gen-1 and gen-2 (PLAN.md section 13.5) beyond the slice of
-ADR-005: the parts gen-1b and gen-2c, choices in ADR-048 (to be written with
-the first code commit; plan of 2026-12-09, sent to base before any code).
+gen-1b and gen-2c, the rest of gen-1 and gen-2 (PLAN.md section 13.5)
+beyond the slice of ADR-005, are on `main` (`27b8869`, see "Passed").
+Left of this track: exam's scope item (`scope=entry.get("scope")` in the
+`genkits.generate` call of exam/job.py `write_kits`, with the scope in
+the seed's entry of kits/seeds/seeds.yaml, `exam encrypt --scope`,
+checked by `exam check`; agreed with gen-docs, see "Where gen-1b and
+gen-2c stand"), and H8 of the gen-2b review (see "Open"). The sections
+below are the record of the work.
 The rest of gen-3 (the natural documents of the other families, more
 rewrites per statement, the held-out phrasing family) is gen-3b, in the
 sister session gen-docs, which owns src/specfirst/gen/natural*,
