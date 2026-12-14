@@ -2390,8 +2390,9 @@ recommendation"; the SME may want to confirm them.
   each remake sets its own cap to USD 5 (`135163d`).)
 - Publishing: the draft issue for CDISC's ARS repository
   (docs/upstream/ars-issue-common-safety-displays.md); the whole grid of
-  Out14-3-1-1 quoted in the report of real-3a; the typed-in CSR values of
-  evidence/csr_hylaw_spike.py (docs/state/base.md, "Open").
+  Out14-3-1-1 quoted in the report of real-3a. (The typed-in CSR values of
+  evidence/csr_hylaw_spike.py: decided on 2026-12-14, replaced by a parse
+  of the page from the fetch cache; docs/reports/spike-csr.md.)
 - Scope and order of work: what comes next on the track real (real-5, real-4;
   real-3 is in main since `78deab1`); the proposals for catalog@2 in
   docs/reports/real-5a.md and real-5b.md (ADR-015, item 5); ADR-005, items 2 to
