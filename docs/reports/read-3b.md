@@ -497,19 +497,21 @@ records: the build exports docs/rounds/ at HEAD of the checkout
 ## Gates
 
 read-3b changes src/specfirst/progressgate.py and its test in
-tests/unit/test_progress.py, and adds the first files of docs/rounds/. The
-gates that read them: read-1d and read-1e (the round records), site-1 and
+tests/unit/test_progress.py, and adds the first files of docs/rounds/ and a
+row of kits/seen.yaml. The gates that read them: read-1d and read-1e (the round records), site-1 and
 site-2 (the progress page, whose checks make their repositories with
 `repository_with_rounds`), exam-1 and exam-2 (the seen list and the exam
 job's round records). Each ran with `scripts/clean_clone_gate.sh` on a fresh
-clone of the commit its log names (docs/reports/read-3b.<gate>.gate.log;
-output below):
+clone of the commit its log names (docs/reports/read-3b.<gate>.gate.log,
+and docs/reports/read-3b.db9f391.read-1d.gate.log for read-1d on
+`db9f391`; output below):
 
 | Gate | Commit | Verdict | Checks |
 |---|---|---|---|
 | read-1e | `db9f391` | PASS | 12 of 12 |
 | site-1 | `db9f391` | PASS | 8 of 8 |
 | site-2 | `db9f391` | PASS | 11 of 11 |
+| read-1d | `db9f391` | PASS | 10 of 10 |
 | read-1d | `490f749` | PASS | 10 of 10 |
 | exam-1 | `490f749` | FAIL | 10 of 11; "seen list" fails |
 | exam-2 | `490f749` | (running) | |
@@ -525,16 +527,23 @@ from two comments; git merged it on its own). Main's side also changes
 src/specfirst/gen/, src/specfirst/compile/, src/specfirst/gates.py and
 standard/ (catalog@4 and open-default@4). Under the base session's rule for
 merges of main (2026-12-15), the gates that passed on `db9f391` stand
-unless they read a file both sides changed. The base session dropped the
-reruns of read-1e, site-1 and site-2 on the merge, so their passes on
-`db9f391` stand. make test on `490f749` runs test_progress.py as merged.
-read-1d also passed on `db9f391`; its log here is the one on the merge.
+unless they read a file both sides changed. The check "unit tests" of
+read-1e, site-1 and site-2 ran test_progress.py on `db9f391`, a file both
+sides changed; the base session dropped their reruns on the merge, and
+their passes on `db9f391` stand on that word. The merged test_progress.py
+passed on `490f749` in make test and in the check "unit tests" of read-1d
+and of exam-1 (4316 passed in each). A file that main alone changed and
+that a gate of track/read reads is not a file both sides changed: main
+changed standard/versions.yaml (catalog@4 and open-default@4 frozen), which
+the progress page reads, and no site gate ran on `490f749`.
 
 exam-1 fails one check, "seen list". Its plant "a row with a kit ID, a
 train split and no date" is NOT REFUSED. The check fails on main for the
-dead plant of c6bd75b and is fixed by fix-2: the gate plants its bad row by
-replacing the text `seen: []` in kits/seen.yaml, and since c6bd75b
-(2026-12-14) the list has rows, so the plant changes nothing. The other
+dead plant of c6bd75b, fixed on track/fix2 by fix-2 (`0386295`), not yet
+on main nor in `490f749`: the gate plants its bad row by replacing the text
+`seen: []` in a scratch copy of kits/seen.yaml, and since c6bd75b
+(2026-12-14) the list has rows, so the plant changes nothing. exam-1 fails
+on track/read until fix-2 is on main and main is merged again. The other
 plants of the check are refused, and the other 10 checks pass.
 
 ## Limits
@@ -1334,7 +1343,8 @@ run again (the second block).
     $ scripts/clean_clone_gate.sh <gate>     (one per gate; logs: docs/reports/read-3b.<gate>.gate.log)
     $ python -m specfirst.resources hold <job> -- make test
 
-On `db9f391`, before merging main:
+On `db9f391`, before merging main (read-1d's log:
+docs/reports/read-3b.db9f391.read-1d.gate.log):
 
     gate read-1e at commit db9f3916f87875282224abd5703e35a0d65f2d2c (clean)
     PASS  environment          0.9 s
@@ -1376,13 +1386,26 @@ On `db9f391`, before merging main:
     PASS  ASCII                0.1 s
     GATE site-2: PASS
 
+    gate read-1d at commit db9f3916f87875282224abd5703e35a0d65f2d2c (clean)
+    PASS  environment          1.0 s
+    PASS  pins                 2.1 s
+    PASS  lint                 0.2 s
+    PASS  unit tests        3883.4 s
+    PASS  content check      447.5 s
+    PASS  round record      1139.1 s
+    PASS  rounds frozen        1.5 s
+    PASS  scratch removed      0.1 s
+    PASS  cache untouched      0.5 s
+    PASS  ASCII                0.1 s
+    GATE read-1d: PASS
+
 make test on `c5180ff` (`db9f391` and the report):
 
     4267 passed, 109 deselected in 10724.81s (2:58:44)
 
-On the merge `490f749`:
+On the merge `490f749`, make test (the commit from the queue's own log,
+outside the repository), then read-1d and exam-1:
 
-    make test at 490f749
     4316 passed, 109 deselected in 11136.99s (3:05:36)
 
     gate read-1d at commit 490f749b43f2ccee9de8b611e6bb3d91ae2b47f3 (clean)

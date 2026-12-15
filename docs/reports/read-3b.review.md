@@ -962,3 +962,373 @@ read-1e, site-1 and site-2 passed on `db9f391`, and the base session
 dropped their reruns on the merge; read-1d passed on `db9f391` and on
 `490f749`; exam-1 on `490f749` fails only "seen list" (the dead plant of
 c6bd75b, fixed by fix-2); make test passed on `c5180ff` and on `490f749`.
+
+## Pass 5
+
+Commit reviewed: `4474735` (track/read), one commit on `490f749`, which
+pass 4 signed. It changes docs and logs only (`git show --stat 4474735`:
+9 files, 1488 insertions, 6 deletions): lesson 237 in docs/lessons.md,
+the read-3b part of docs/state/read.md, the section "Gates" (497-538) and
+the output "The gates and make test (2026-12-15)" (1332-1426) in
+docs/reports/read-3b.md, the author's note in this file (955-964), and
+five logs docs/reports/read-3b.<gate>.gate.log (read-1e, site-1, site-2,
+read-1d, exam-1). exam-2 on `490f749` is still running; its row
+"(running)" is not counted here. No pytest and no gate in this pass.
+
+### What I read
+
+- `git diff 490f749 4474735` of docs/lessons.md, docs/state/read.md and
+  docs/reports/read-3b.md.
+- The five logs: first lines, check lines, closing tables, unit-test
+  lines, environment checks, and the checks of exam-1 ("provenance
+  plants", "seen list", "seen column"), of read-1e and read-1d ("layers
+  on kits", "content check", "round record", "rounds frozen") and of
+  site-1 ("same bytes, no network", "round files", "page").
+- src/specfirst/exam/gate1.py: `_holds` (83-88), `_seen_root` (322-332),
+  `seen_list` (368-413, the replace at 373); src/specfirst/gen/splits.py,
+  `lines` (244-257); src/specfirst/progress.py, `_newest` (160-163) and
+  the versions written into progress.json (618-621, 635); the Makefile's
+  `test` (34-35).
+- `git log -- kits/seen.yaml`, `git show --stat c6bd75b`; origin/track/fix2
+  at `0386295`: its change of gate1.py and its lesson row.
+- The two make-test outputs, their first and last lines only:
+  C:/Users/<user>/AppData/Local/Temp/claude/.../scratchpad/mt210.out and
+  .../scratchpad/gates-db9f391/make-test-c5180ff.out.
+- In this checkout: build/gates/<gate>/clone/gate.log (the copies the
+  clean-clone script leaves) and the first and last lines of
+  build/gates/read-1d/clean-clone.log.
+
+### What I ran (R8)
+
+The logs, one line each (first line | checks | last line):
+
+    $ for g in read-1e site-1 site-2 read-1d exam-1; do f=docs/reports/read-3b.$g.gate.log; \
+        echo "$(head -1 $f) | checks $(grep -cE '^-- (PASS|FAIL) ' $f), PASS $(grep -cE '^-- PASS ' $f), FAIL: ... | $(tail -1 $f)"; done
+    gate read-1e at commit db9f3916f87875282224abd5703e35a0d65f2d2c (clean) | checks 12, PASS 12, FAIL: | GATE read-1e: PASS
+    gate site-1 at commit db9f3916f87875282224abd5703e35a0d65f2d2c (clean) | checks 8, PASS 8, FAIL: | GATE site-1: PASS
+    gate site-2 at commit db9f3916f87875282224abd5703e35a0d65f2d2c (clean) | checks 11, PASS 11, FAIL: | GATE site-2: PASS
+    gate read-1d at commit 490f749b43f2ccee9de8b611e6bb3d91ae2b47f3 (clean) | checks 10, PASS 10, FAIL: | GATE read-1d: PASS
+    gate exam-1 at commit 490f749b43f2ccee9de8b611e6bb3d91ae2b47f3 (clean) | checks 11, PASS 10, FAIL: seen list | GATE exam-1: FAIL
+    $ git rev-parse db9f391 490f749
+    db9f3916f87875282224abd5703e35a0d65f2d2c
+    490f749b43f2ccee9de8b611e6bb3d91ae2b47f3
+
+Each block of the output section against its log: the block from "gate
+<g> at commit" to "GATE <g>:", its indent removed, by `cmp` against the
+log's first line and its last n+1 lines (n its checks); and each line
+"-- PASS|FAIL <name> (<time> s)" of a log against the block's lines (name,
+verdict, time; 52 lines, `diff` empty for all five):
+
+    read-1e: report block = log line 1 + its last 13 lines (14 lines)
+    site-1: report block = log line 1 + its last 9 lines (10 lines)
+    site-2: report block = log line 1 + its last 12 lines (13 lines)
+    read-1d: report block = log line 1 + its last 11 lines (12 lines)
+    exam-1: report block = log line 1 + its last 12 lines (13 lines)
+
+The excerpt of "seen list" (1415-1426) against the log's lines 161-174:
+the same lines, with the dev counts by unit, the "marked seen" line and
+the line after it, and the ends of two refusals, cut as "..." and "(...)"
+(the log's "NOT REFUSED: " has a trailing space the report drops).
+
+The committed logs against the clean-clone copies:
+
+    $ cmp -s build/gates/$g/clone/gate.log docs/reports/read-3b.$g.gate.log   (each gate)
+    read-1d: same bytes
+    read-1e: same bytes
+    site-1: same bytes
+    site-2: same bytes
+    exam-1: same bytes
+    $ head -1 build/gates/read-1d/clean-clone.log; tail -1 build/gates/read-1d/clean-clone.log
+    clean clone gate read-1d
+    clone deleted: /tmp/specfirst-clean-GGsoia
+
+The unit tests in the logs (their check "unit tests" runs `pytest -m "not
+evidence" -q`, the command of make test, Makefile 35):
+
+    $ grep -n "passed.*deselected" docs/reports/read-3b.*.gate.log
+    docs/reports/read-3b.exam-1.gate.log:115:4316 passed, 109 deselected in 3750.07s (1:02:30)
+    docs/reports/read-3b.read-1d.gate.log:115:4316 passed, 109 deselected in 3815.56s (1:03:35)
+    docs/reports/read-3b.read-1e.gate.log:115:4267 passed, 109 deselected in 4730.14s (1:18:50)
+    docs/reports/read-3b.site-1.gate.log:90:4267 passed, 109 deselected in 4946.59s (1:22:26)
+    docs/reports/read-3b.site-2.gate.log:90:4267 passed, 109 deselected in 3626.92s (1:00:26)
+
+The make-test outputs, `head -1` and `tail -1` (each first line cut by me
+after its first lock):
+
+    mt210.out (64 lines)
+    heavy lock /run/lock/specfirst-heavy.lock: held by pid 36760: clean-clone catalog-4c in specfirst-catalog4, since 2026-12-15T17:15:55Z; ... waiting up to 360 min
+    4316 passed, 109 deselected in 11136.99s (3:05:36)
+    make-test-c5180ff.out (64 lines)
+    heavy lock /run/lock/specfirst-heavy.lock: held by pid 443: clean-clone gen-2c in specfirst-gen, since 2026-12-15T11:29:51Z; ... waiting up to 360 min
+    4267 passed, 109 deselected in 10724.81s (2:58:44)
+
+Neither first line names a commit. The environment checks of the logs
+show a job "read-mt210 in specfirst-read, since 2026-12-15T19:06:03Z"
+(read-1d, exam-1; the name of the first output) and a job "read-mt206 in
+specfirst-read, since 2026-12-15T14:01:18Z" (site-2; after the second
+output began to wait, 11:29:51Z). `c5180ff` is dated
+2026-12-15T03:50:20Z, `490f749` 17:50:43Z and `4474735` 22:46:31Z;
+14:01:18Z plus 2:58:44 ends before `490f749`, and 19:06:03Z plus 3:05:36
+before `4474735`. So by the times, each ran while this checkout's HEAD
+was the commit the report names.
+
+The merge:
+
+    $ git merge-base 490f749^1 490f749^2
+    cbe417c85ae3519ca9ec816a774ec2a233257586
+    $ git diff --name-only cbe417c 490f749^1 | sort > p1; git diff --name-only cbe417c 490f749^2 | sort > p2; comm -12 p1 p2
+    docs/lessons.md
+    tests/unit/test_progress.py
+    $ git diff --name-only cbe417c 490f749^2   (main's side, counted by folder)
+    CLAUDE.md 1; docs 21; src/specfirst/compile 2; src/specfirst/gates.py 1;
+    src/specfirst/gen 5; standard 12; tests 12
+    $ git merge-tree cbe417c c5180ff 5c7bef6   (the old, read-only form; conflict blocks in the files changed in both)
+    docs/lessons.md: conflict blocks 1
+    tests/unit/test_progress.py: conflict blocks 0
+    $ git diff cbe417c 5c7bef6 -- tests/unit/test_progress.py   (its changed lines)
+    -    # The newest house is the draft open-default@4 of ADR-029, which marks its defaults
+    +    # The newest house is open-default@4 of ADR-029, which marks its defaults
+    -    # The page reads the newest catalog: the draft catalog@4 from catalog-4a (ADR-029).
+    +    # The page reads the newest catalog: catalog@4 from catalog-4a (ADR-029).
+
+Main's 12 files under standard/ are 7 of catalog@4, 3 of
+houses/open-default@4, BACKLOG.yaml and versions.yaml (both versions from
+`status: draft` to `status: frozen`); its change of gates.py is two
+comments.
+
+exam-1:
+
+    $ grep -n 'seen: \[\]' src/specfirst/exam/gate1.py
+    373:    bad.write_text(good.replace("seen: []", "seen:\n- {kit: ...   (cut by me before the planted ID)
+    $ git log --format='%h %ad %s' --date=iso -- kits/seen.yaml
+    bbb5cb3 2026-12-14 19:12:26 -0500 read-3b: kit 17 marked seen for tfl-ae-summary; the report's fixes of review pass 1 (R3B-1 to R3B-13)
+    c6bd75b 2026-12-14 18:12:06 -0500 #37: the four dev kits of ADR-016 marked seen (ADR-041, For the owner, C)
+    d71c64e 2026-12-08 15:29:47 -0500 exam-1: where each reading rule was learned, the seen list, seen counts (issue #37, ADR-041)
+    $ git show c6bd75b^:kits/seen.yaml | grep -n seen   (its last line)
+    8:seen: []
+    $ git show c6bd75b:kits/seen.yaml | grep -c "^- "
+    16
+    $ git merge-base --is-ancestor c6bd75b 5c7bef6 && echo "c6bd75b on main 5c7bef6"
+    c6bd75b on main 5c7bef6
+    $ git log --oneline -1 origin/main; git merge-base --is-ancestor 0386295 origin/main || echo "fix-2 not on origin/main"
+    5c7bef6 Merge track/gen: gen-f8b, limits of the plants raise PlantLimit; a split arm's demographics column
+    fix-2 not on origin/main
+    $ git log --oneline -3 origin/track/fix2   (first line)
+    0386295 fix-2: exam-1's seen-list plant adds its row to any list (lesson 236)
+
+R3B-21:
+
+    $ git grep -l "progressgate" 4474735 -- tests
+    4474735:tests/unit/test_progress.py
+    (read-3b.md 1297-1298, the light checks on bbb5cb3)
+    FAILED tests/unit/test_progress.py::test_the_tiles_are_counted_from_progress_json
+    4 failed, 409 passed in 3825.13s (1:03:45)
+
+(tests/unit/test_gate_progress.py is about a gate's resume points,
+build/gates/<wp>/progress.jsonl, and does not import progressgate.)
+
+The added text and logs:
+
+    $ (each of the 9 files at 4474735: git show | python -I) CR, bytes over 127, last byte
+    all 9: CR 0, non-ASCII 0, ends with LF
+    $ git diff 490f749 4474735 | grep '^+' | grep -v '^+++'   (1488 lines), then grep for:
+    e-mail addresses: 0
+    C:/Users, /c/Users, /mnt/c/Users, /home/, /root/, AppData: 0
+    ghp_, gho_, github_pat_, sk-ant, xoxb-/xoxp-, AKIA, AGE-SECRET, age1: 0
+    64 hexadecimal digits: 3 values, the pinned SHA-256 of the ARS example
+      "Common Safety Displays.json" and of the pilot's CSR and SAP (check
+      "pins"; each in third_party/sources.yaml on main)
+    12 hexadecimal digits and "...": 2 values, the seed_sha256 prefix of
+      kit 6 of the gate seed and of kit 6 of the throwaway seed; both in
+      docs/reports/exam-1.gate.log on main
+    kit IDs: 8 values, kits 1 to 5 of the seed 'gen-2a', kit 1 of the seed
+      'read-1d', kit 6 of the gate seed and the throwaway kit's fixed ID;
+      each in logs on main (`git grep -l <id> 5c7bef6 -- docs/reports`:
+      2 to 188 files)
+    $ grep -n -E "kits? (16|17|25|26|27)\b|ledger" docs/reports/read-3b.*.gate.log
+    (two lines: the plant "a dev or test round names how its kit sets are
+    held" of read-1d and of read-1e)
+
+### Pass 4's finding
+
+| Finding | Now | Where |
+| --- | --- | --- |
+| R3B-21 | Closed: lesson 237 and the state say "4 tests failed (one named in the output, in test_progress.py, the only test file that uses progressgate)"; the lesson marks the cause "by the code". Both rest on the output (one FAILED line, "4 failed, 409 passed") and the code (the grep above). | docs/lessons.md:243; docs/state/read.md:1067-1071 |
+
+### R3B-22: read-1d on `db9f391` is claimed, not shown
+
+- Where: docs/reports/read-3b.md:531 ("read-1d also passed on `db9f391`");
+  docs/state/read.md:1077-1078 ("read-1d passed on `db9f391` and on
+  `490f749`") with "Logs: docs/reports/read-3b.<gate>.gate.log"
+  (1080-1081); this file, 962-963.
+- What: no output of that run is in the commit. The one read-1d log names
+  `490f749` in its first line, the output section shows read-1d only on
+  the merge, and build/gates/read-1d/clone/gate.log here is the run on
+  `490f749` (same bytes as the committed log), so the clone copy of a
+  run on `db9f391` was written over. Nothing else rests on it: the pass
+  on `490f749` is shown.
+- Blocking: no.
+- Fix: show its first line and its GATE line from wherever its log was
+  kept, or say that its log was not kept, or drop the claim.
+
+### R3B-23: the three gates stand on the base session's drop, not on the rule as quoted
+
+- Where: docs/reports/read-3b.md:526-530; docs/state/read.md:1075-1077
+  ("their reruns on the merge were dropped on the base session's rule for
+  merges of main").
+- What: the rule as the report quotes it lets a gate stand "unless they
+  read a file both sides changed". Each of read-1e, site-1 and site-2 has
+  the check "unit tests" (`pytest -m "not evidence" -q`, 4267 passed in
+  each log), which ran tests/unit/test_progress.py on `db9f391`, and both
+  sides changed that file. So by the rule as quoted they would not stand;
+  they stand because the base session dropped their reruns. The report
+  says that (528-530); the state says the rule dropped them. The merged
+  test_progress.py ran on `490f749` in make test (4316) and in the check
+  "unit tests" of read-1d and of exam-1 (4316 each, in their logs); the
+  report names make test only. A known miss of the rule, by its shape: a
+  file one side changed that a gate of the other side reads is not a file
+  "both sides changed". Here main changed standard/versions.yaml (catalog@4
+  and open-default@4 frozen), which the progress page reads (progress.py
+  618-621 and 635 put each version's status and date into progress.json),
+  and no site gate ran on `490f749`. I did not check whether any site check
+  turns on that.
+- Blocking: no (the base session decided the drop; the merged unit tests
+  passed).
+- Fix: in the state, "dropped by the base session" for "dropped on the
+  base session's rule"; in the report, one clause: their check "unit
+  tests" ran test_progress.py before the merge, and the merged file
+  passed in make test and in the unit tests of read-1d and exam-1 on
+  `490f749`.
+
+### R3B-24: "fixed by fix-2" does not say where fix-2 is, and "What is left" does not carry exam-1's FAIL
+
+- Where: docs/reports/read-3b.md:534-536; docs/state/read.md:1078-1079
+  and 1085-1086.
+- What: fix-2 is `0386295` on origin/track/fix2; it is not on origin/main
+  (`5c7bef6`, output above) and not in `490f749`. So on main and on
+  track/read the plant is still the text replace, and exam-1 on
+  track/read fails until fix-2 is on main and main is merged again; "is
+  fixed by fix-2" reads as done. The gate replaces the text in a scratch
+  copy of the list (`_seen_root`, gate1.py 322-332, copies kits/seen.yaml),
+  not in kits/seen.yaml as the report says (536). "What is left of
+  read-3" names exam-2, CI and the base session's go, not exam-1's FAIL:
+  nothing says whether the go is to come with exam-1 failing, or after
+  fix-2 lands and exam-1 runs again.
+- Blocking: no (the cause is right by the code and the log; the go is
+  the base session's).
+- Fix: "fixed on track/fix2 by fix-2 (`0386295`), not yet on main"; "in a
+  scratch copy of kits/seen.yaml"; and in "What is left": exam-1 fails on
+  `490f749` until fix-2 is on main, with what the base session decides
+  for it.
+
+### R3B-25: the section "Gates" leaves kits/seen.yaml out of what read-3b changes
+
+- Where: docs/reports/read-3b.md:499-504.
+- What: "read-3b changes src/specfirst/progressgate.py and its test ...,
+  and adds the first files of docs/rounds/. The gates that read them:
+  ... exam-1 and exam-2 (the seen list ...)". read-3b also adds a row to
+  kits/seen.yaml (`bbb5cb3`; `git diff --stat cbe417c c5180ff`:
+  kits/seen.yaml, 6 lines added), and that list is what exam-1's checks
+  "seen list" and "seen column" read; as written, "them" does not hold
+  the seen list.
+- Blocking: no.
+- Fix: "... adds the first files of docs/rounds/ and a row of
+  kits/seen.yaml" (without the kit's number, given R3B-17).
+
+### R3B-26: a label stands as the first line of make test's output
+
+- Where: docs/reports/read-3b.md:1385 ("make test at 490f749").
+- What: in the block "On the merge `490f749`" the line stands as output,
+  but the output's first line is the wait for a slot (above) and its last
+  line the count. I read only those two lines, so it is either the
+  author's label or a line from inside the file, and it is marked as
+  neither; the block of `c5180ff` (1381) has no such line.
+- Blocking: no.
+- Fix: put the label in the prose before the block, as for `c5180ff`, or
+  mark the lines left out with "...".
+
+### Checked and found right (pass 5)
+
+- The table "Gates" (508-515): each row's commit is its log's first line,
+  its verdict the log's GATE line, its count the log's check lines; the
+  output section's five blocks are the logs' first lines and closing
+  tables byte for byte; the committed logs are the clean-clone copies
+  byte for byte, each from a fresh clone (/tmp/specfirst-clean-* in the
+  environment check, "clean clone gate read-1d" and "clone deleted" in
+  read-1d's clean-clone log).
+- make test: "4267 passed, 109 deselected" on `c5180ff` and "4316 passed,
+  109 deselected" on `490f749` (517-518, 1381, 1386) are the last lines
+  of the two outputs; the times (2:58:44, 3:05:36) too.
+- The merge paragraph (520-531): the base is `cbe417c`; both sides changed
+  exactly docs/lessons.md and tests/unit/test_progress.py; the one
+  conflict is in docs/lessons.md; main's change of test_progress.py is
+  the two comments without "the draft", merged without a conflict; main's
+  code folders are src/specfirst/gen/, src/specfirst/compile/ and
+  src/specfirst/gates.py, as named, and its standard/ files are of
+  catalog@4 and open-default@4 (BACKLOG.yaml and versions.yaml with them).
+- exam-1 (533-538): "seen list" is its only FAIL; the plant NOT REFUSED is
+  "a row with a kit ID, a train split and no date", the first plant of
+  `seen_list`, written by `replace("seen: []", ...)` at gate1.py 373;
+  `_holds` prints "NOT REFUSED: " and the problems found, here none, so
+  the planted list was the copy unchanged. `c6bd75b` (2026-12-14) took the
+  list from `seen: []` to 16 rows and is on main; `bbb5cb3` added the
+  17th. fix-2 replaces the text replace by load, add and write
+  (`plant_seen_row`). The other four plants are refused and the other 10
+  checks pass. Two results of `seen_list` print nothing (the throwaway's
+  entry beside its seed file, and the scratch list's problems after the
+  add); the report claims nothing of them, and by the code the plant
+  alone explains the FAIL. The wording is the base session's.
+- R3B-21: the new wording of lesson 237 and of the state says only what
+  the output shows (one name, four failures) and what the code shows (the
+  one test file that uses progressgate; the cause, marked "by the code"
+  in the lesson).
+- The added logs and text: ASCII, LF, no e-mail address, user folder or
+  token; the only seeds are the named gate seeds ('gen-2a', 'read-1d',
+  the gate seed of exam-1) and the throwaway seed, whose kit IDs and hash
+  prefixes are already in logs on main; the dev seed's kits show only as
+  counts (the seen list by unit, 4 round files); no kit of the round is
+  named in a log. The text names kits by number only.
+- The base session's rule 1 for words: the new prose says what the logs
+  and the code show, names what ran where (gate, commit, check), and
+  names exam-1's miss by its shape (a plant by text that a list with rows
+  does not hold), except as R3B-22 to R3B-24 say.
+- For the base session, no finding: fix-2's lesson row on track/fix2 is
+  numbered 236, as is track/read's renumbered row of read-3b; whichever
+  lands on main second renumbers its rows (CLAUDE.md, `python -m
+  specfirst.lessons --against origin/main`), and the state's citations of
+  lessons 236 and 237 move with them.
+
+## Verdict (pass 5)
+
+Signed, on `4474735`: the table "Gates" and the output section match the
+five logs line for line and byte for byte, the logs are the clean-clone
+copies, the make-test counts are the last lines of the two outputs, the
+merge paragraph's files, conflict and folders hold, and exam-1's one
+failing check is the dead plant of `c6bd75b` by the log and the code.
+R3B-21 is closed. R3B-22 to R3B-26 are not blocking: a pass claimed
+without output, the state crediting the rule with the base session's
+drop, where fix-2 is and what is left for exam-1, the seen list left out
+of what read-3b changes, and a label inside an output block. R3B-17 stays
+with the base session. This signature does not decide whether the merge
+may go with exam-1 failing (the base session's go), and it does not cover
+exam-2, which is still running. No pytest and no gate ran in this pass.
+
+## The author, after pass 5
+
+R3B-22 to R3B-26 are folded in:
+- R3B-22: the log of read-1d on `db9f391` was kept outside the checkout
+  before the run on the merge wrote over the clone copy; it is now
+  docs/reports/read-3b.db9f391.read-1d.gate.log, with a row of its own in
+  the table and its block in the output section.
+- R3B-23: the state says "the base session dropped their reruns"; the
+  report says their unit tests ran test_progress.py before the merge,
+  that the merged file passed in make test and in the unit tests of
+  read-1d and exam-1 on `490f749`, and names the rule's miss by its shape
+  (standard/versions.yaml, changed by main alone, read by the progress
+  page; no site gate on `490f749`).
+- R3B-24: "fixed on track/fix2 by fix-2 (`0386295`), not yet on main nor in
+  `490f749`", "a scratch copy of kits/seen.yaml", and in the state's "What
+  is left": the base session's go also decides on exam-1.
+- R3B-25: "and a row of kits/seen.yaml".
+- R3B-26: the label is in the prose before the block, which names where
+  the commit comes from.
