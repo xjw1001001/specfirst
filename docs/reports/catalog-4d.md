@@ -164,9 +164,17 @@ arm of `score.kit`'s case to the keys code, dose and names, and
 end on the part (its first run stopped at the failure of lesson 235, its
 second was stopped with every heavy job by a restart of the app), and the
 reviews and the fix's checks ran the test files the part touched. Fixed in
-the test: an arm has the four keys, and its label is one of its names. No
-gate runs that file (`grep -n unit/ src/specfirst/gates.py`), so the gates
-on `5b03d21` stand. Lesson 236.
+the test: an arm has the four keys, and its label is one of its names
+(`7f46098`). The commit's message says no gate runs that file; that is
+wrong: the check "unit tests" of nearly every gate runs the whole suite
+(`pytest -m "not evidence" -q`, `gates._unit_tests`), and a search for
+`unit/` in src/specfirst/gates.py does not find it. The gate catalog-4c on
+`5b03d21` failed that check on the same test, `1 failed, 4361 passed, 109
+deselected in 3924.03s` (docs/reports/catalog-4d.catalog-4c.5b03d21.gate.log;
+its other 19 checks passed). The other nine gates on `5b03d21` were stopped
+before their clones started (both waited for a slot), and all ten were run
+again on `7f46098`, which holds the fix and the merge of main `5c7bef6`
+(gen-f8b). Lesson 236.
 
 ### Tests first (R5)
 
