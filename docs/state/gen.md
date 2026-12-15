@@ -119,6 +119,22 @@ section 13.5), first for the slice "adverse event summary first" (ADR-005).
   table, the logs beside it). Reviews: docs/reports/gen-1b.review.md
   (signed in pass 4) and docs/reports/gen-2c.review.md (signed in pass 7,
   at `91aea51`). H8 of the gen-2b review is still open.
+- gen-f8 (2026-12-15), base's finding F8, gates passed, review signed; on
+  `track/gen`, to be merged into `main` after base's check. A kit of m1
+  whose table of organ classes and terms is on the safety set by actual
+  treatment from the first exposure record stopped with a KeyError on the
+  arm of the highest dose when the subject of first_exposure_other_treatment
+  was drawn from that arm (it stands in the placebo column, so the arm's own
+  subjects stand in two). Fix on the plant side (974bab8, tests 4e0c4ee):
+  `probes.spared_column(..., named=)` and `plant_socpt.counts_of` give that
+  arm the column `decisions.column_label` names. On 199 studies (the 30 of
+  the gates, `kit_seed("gen-1b", 1..8)`, `kit_seed("f8-sweep", 1..160)`,
+  base's seed) none written before changes a byte; GENERATOR and
+  GENERATOR_M1 are unchanged. Gates on clean clones of `4e0c4ee`: gen-2c 12
+  of 12, gen-1b 8 of 8, gen-1a 8 of 8. Report: docs/reports/gen-f8.md (the
+  sweep table: the KeyError in 5 of 160 seeds before, 0 after; three older
+  limits of the plants in 16 of 160 after). Review:
+  docs/reports/gen-f8.review.md (signed in pass 2).
 
 ## A kit: what the folder holds
 
@@ -576,8 +592,17 @@ Left of this track: exam's scope item (`scope=entry.get("scope")` in the
 `genkits.generate` call of exam/job.py `write_kits`, with the scope in
 the seed's entry of kits/seeds/seeds.yaml, `exam encrypt --scope`,
 checked by `exam check`; agreed with gen-docs, see "Where gen-1b and
-gen-2c stand"), and H8 of the gen-2b review (see "Open"). The sections
-below are the record of the work.
+gen-2c stand"), H8 of the gen-2b review (see "Open"), and base's three
+follow-ups of gen-f8, a second set of commits after gen-f8 is on `main`:
+(1) the three limits of the plants (no mean age at a rounding half,
+plant_demog.py:1655; no body mass index in the interval, plant_demog.py:549;
+no term with a column of zero, plant_socpt.py:624) raise KitError with
+their reason instead of RuntimeError, tests first; (2) `plant_demog.table`'s
+map of an arm to the column of its first own subject (plant_demog.py:161-162)
+refuses loudly (KitError naming the arm and its columns) where it would
+guess, test first; (3) the limits themselves go into standard/BACKLOG.yaml
+with the rate of gen-f8's sweep, not fixed. The plan goes to base first.
+The sections below are the record of the work.
 The rest of gen-3 (the natural documents of the other families, more
 rewrites per statement, the held-out phrasing family) is gen-3b, in the
 sister session gen-docs, which owns src/specfirst/gen/natural*,
