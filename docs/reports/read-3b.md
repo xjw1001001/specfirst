@@ -43,7 +43,7 @@ seed hash is in the repository.
   decisions. 2 of 113 decisions change between fresh runs in each
   condition.
 - The ask demo (kits 17 and 27, each with one decision whose gold status is
-  `asked`): every one of the 12 runs ran `bin/ask` once. 9 calls, by
+  `asked`): every one of the 12 runs called `bin/ask` once. 9 calls, by
   the relative path, reached the oracle, each about the decision gold
   marks `asked` (precision 1.00, recall 9 of 12; the score does not read
   the question of a call the oracle never saw). The other 3 called the tool by the absolute path of the
@@ -188,8 +188,10 @@ What these numbers rest on, read from the aggregate lines only:
 - The scores are near the ceiling: every difference the code shows is one
   to three decisions of 113. Under `notes` one decision of mod-populations
   (class house_default) is wrong in every repeat (22 of 23, range 22 to
-  22); under `catalog` it is right in every repeat. Which kit and which
-  decision is not read here (it would read the kits beyond their scores).
+  22); under `catalog` it is right in every repeat. Which decision it is
+  was not read. The per-run scores' last lines ("The ask demo", below) show
+  that under `notes` only kit 17's three runs are below 100%: a score, not
+  a reading of a decision.
 - The class study_input is the asked decision of the two ask kits. Its
   value counts only when the reader asked (section 9's rule); the runs whose
   `bin/ask` was denied (below) score it wrong. The `catalog` range 0 to 2
@@ -425,8 +427,11 @@ decision value, makes that kit seen for that unit.
 - Kits 16, 25, 26 and 27, and kit 17 for the other three units: not seen:
   scores, masked counts and tool-call paths only.
 
-That error result was printed at 23:12Z, after the 30 runs and before the
-round records were written (23:24Z). The records are not changed (ADR-039:
+That error result was printed after the 30 runs and before the round
+records were written (from 23:24:44Z): the script that printed it is dated
+23:12Z, and the draft of this report committed at 23:24:33Z (`81cc211`,
+the commit the records name) already gives that script's counts ("31
+calls ... One allowed call exited 1"). The records are not changed (ADR-039:
 no committed round file changes): their `seen` counts the list as it stood
 when they were written, and every run they score ran before the
 transcript was read. A later round of tfl-ae-summary on these kits counts
@@ -974,8 +979,15 @@ scripts; no hash printed; KITS and SEEDS as above):
     tfl-ae-summary seen_count over the round's five kits: (1, 5)
 
 When the error result was printed: the scratch script that printed it
-(`tools179.py`) was written at 23:12:32Z and run right after; the round
-records were written from 23:24:44Z:
+(`tools179.py`) is dated 23:12:32Z (its run's time is not recorded); the
+draft of this report that gives its counts was committed before the round
+records were written:
+
+    $ git log -1 --format='%h %cI' 81cc211
+    81cc211 2026-12-14T18:24:33-05:00
+    $ git show 81cc211:docs/reports/read-3b.md | grep -n "exited 1\|31 calls"
+    226:- `bin/check`: 31 calls; 6 by the absolute path, all denied; the others,
+    228:  call exited 1 (a problem it found in out/).
 
     $ ls -l --time-style=+%FT%T%z SCRATCH/tools179.py
     -rw-r--r-- 1 <user> 197609 2998 2026-12-14T18:12:32-0500 SCRATCH/tools179.py
