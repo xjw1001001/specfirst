@@ -501,3 +501,221 @@ To be signed:
    list for 4d2 (F3 may be a line on what is held by reading only).
 
 F7 and F9 to F12 are notes; fix them where it is cheap.
+
+## Pass 2
+
+- Commits reviewed: `d6f194c` ("catalog-4d1: fix review pass 1 (pilot
+  build, arm labels, wiring tests)", parent `c3e4406`) and the merge
+  `5b03d21` of origin/main `3096574` (gen-f8). `git diff --stat c3e4406
+  d6f194c`: 16 files changed, 802 insertions(+), 103 deletions(-), 503 of
+  them pass 1 of this file, committed as I left it (503 lines, its
+  signature last). `git show --remerge-diff 5b03d21`: docs/lessons.md
+  only (main's row 233, gen-f8, kept; ours renumbered 234). `git diff
+  d6f194c 5b03d21 --stat`: the 10 files of gen-f8 (plant_socpt.py,
+  probes.py, test_gen_plant_socpt.py, its reports and logs, state/gen.md,
+  lessons). `git diff 3096574 5b03d21 --stat`: 32 files changed, 1639
+  insertions(+), 93 deletions(-), the part as main takes it.
+- Reviewer: a fresh context (the one of pass 1)
+- Date: 2026-12-15
+
+### What I checked and how
+
+- Read `git diff c3e4406 d6f194c` whole (src, tests, the report, std.md)
+  and checked each claim of the fix against the code at `5b03d21`, not
+  against the author's words: `planned_arm_warnings`, `strict_failure`
+  and its caller (build.py:174), `build_results` (365-367),
+  `csr_comparison` (678), `Workbench.show`, `pilot_arms`,
+  `kitdesign.parse`, the docstrings and comments of F4 and F5, the
+  constructors of test_defects' `Efficacy` (1006, 1327; 1502 copies
+  `__dict__`) and its two calls of `csr_against` (1048, 2000), and
+  catalog@4's definition of design.ascending_dose_cohorts
+  (catalog.yaml:121, SME-71). The worktree was at `5b03d21`, `git status
+  --short` empty before; while I worked the author filled the report's
+  section "Tests first (R5)" in the worktree, uncommitted (R5_OUTPUT at
+  catalog-4d.md:159 of `5b03d21`), so at the end docs/reports/catalog-4d.md
+  shows as modified beside this file, the only one I wrote. N1 and N3
+  read that worktree text. Git read with Windows git only.
+  Python ran as in pass 1 (WSL, `. scripts/env.sh`, `nice -n 19`,
+  `PYTHONDONTWRITEBYTECODE=1`, `-p no:cacheprovider`), from scripts in
+  <user>/.../scratchpad/review4d1. No gate, build, hold, make test or
+  full suite; D15 not run (it is marked evidence and builds the pilot).
+
+```
+$ pytest tests/unit/test_planned_arm_warning.py tests/unit/test_arm_map.py \
+    tests/unit/test_kit_design.py tests/unit/test_unconfirmed.py \
+    tests/unit/test_score_parts.py tests/unit/test_records_v2_readers.py \
+    tests/unit/test_gen_with_dose.py \
+    "tests/unit/test_separation.py::test_the_arms_of_a_study_come_from_dm_and_ex_in_the_order_of_the_dose"
+131 passed in 133.43s (0:02:13)
+$ pytest tests/unit/test_gen_gold.py tests/unit/test_gen_plant_socpt.py
+33 passed in 303.51s (0:05:03)
+```
+
+test_gen_plant_socpt.py is main's test of gen-f8; it calls
+`present.find` and `reference.people`, which this part changed, so it is
+the test of the merge.
+
+The fixed warning on the pilot's last build (build/kits/cdiscpilot01 of
+2026-12-12, the one of pass 1's F1), and the cohorts rule (probe5.py):
+
+```
+== 1. planned_arm_warnings at HEAD on build/kits/cdiscpilot01
+common-safety-displays sets: ['AnalysisSet_01_ITT', 'AnalysisSet_02_SAF'] used: ['AnalysisSet_02_SAF'] -> []
+efficacy-adas sets: ['AnalysisSet_EFF'] used: ['AnalysisSet_EFF'] -> []
+efficacy-cibic sets: ['AnalysisSet_EFF'] used: ['AnalysisSet_EFF'] -> []
+== 2. kitdesign: the cohorts rule at HEAD
+parallel {'design.ascending_dose_cohorts': True} -> ['design: the model parallel and the feature design.ascending_dose_cohorts true disagree']
+single_group {'design.ascending_dose_cohorts': True} -> ['design: the model single_group and the feature design.ascending_dose_cohorts true disagree']
+parallel {'design.ascending_dose_cohorts': False} -> []
+sequential_cohorts {'design.ascending_dose_cohorts': False} -> []
+sequential_cohorts {'design.ascending_dose_cohorts': True} -> []
+crossover {'design.crossover': True, 'design.ascending_dose_cohorts': True} -> []
+None {'design.ascending_dose_cohorts': True} -> []
+```
+
+R5 of the fix's tests, my own plants (plant2.py, a pytest plugin that
+redefines one function in memory from its source with one text
+replaced, or for f1_old with the function as `c3e4406` wrote it; the
+files are not touched; one plant a run):
+
+```
+=== f1_old       (planned_arm_warnings reads every set of the event, as in c3e4406)
+FAILED tests/unit/test_planned_arm_warning.py::test_a_set_no_analysis_uses_is_not_read
+FAILED tests/unit/test_planned_arm_warning.py::test_an_arm_with_subjects_and_none_in_the_set_is_listed
+FAILED tests/unit/test_planned_arm_warning.py::test_by_armcd_where_adsl_has_it
+FAILED tests/unit/test_planned_arm_warning.py::test_an_arm_nobody_entered_and_a_kit_without_planned_arms_give_none
+4 failed, 5 passed in 4.95s
+=== f3_strict    (strict_failure returns False)
+FAILED tests/unit/test_planned_arm_warning.py::test_strict_fails_the_build_on_a_warning_of_the_manifest[warnings2-True-True]
+1 failed, 8 passed in 4.66s
+=== f3_record    (build_results lists no warning in the record)
+FAILED tests/unit/test_planned_arm_warning.py::test_the_results_record_each_warning_in_the_manifest
+1 failed, 8 passed in 4.50s
+=== f2_nolabel   (pilot_arms gives the arms read from the data no label)
+FAILED tests/unit/test_kit_design.py::test_the_pilot_record_gives_the_arms_its_data_gave
+FAILED tests/unit/test_separation.py::test_the_arms_of_a_study_come_from_dm_and_ex_in_the_order_of_the_dose
+2 failed, 1 passed, 81 deselected in 4.98s
+=== f9_both      (the cohorts rule both ways, as in c3e4406)
+FAILED tests/unit/test_kit_design.py::test_a_model_and_the_features_that_agree_are_read[sequential_cohorts-features2]
+FAILED tests/unit/test_kit_design.py::test_a_model_and_the_features_that_agree_are_read[crossover-features3]
+2 failed, 25 passed, 21 deselected in 4.61s
+=== f3_armmap    (csr_comparison passes no arm map)
+FAILED tests/unit/test_arm_map.py::test_the_kit_check_passes_the_comparison_its_arm_map
+1 failed, 4 passed in 2.91s
+=== f3_bench     (Workbench.show builds the found arms unless told)
+FAILED tests/unit/test_gen_gold.py::test_the_workbench_takes_the_planned_columns_of_its_catalog[4-True]
+1 failed, 1 passed, 13 deselected in 3.03s
+```
+
+Lint, lessons, backlog, bytes:
+
+```
+$ ruff check (the 26 .py files of eb99e42..d6f194c)
+All checks passed!
+$ python -m specfirst.lessons
+lessons: 234 rows, numbered 1 to 234
+$ backlog check
+standard/BACKLOG.yaml: 198 records for 40 issues; 76 open, 97 done, 25 waits
+backlog: 0 problems
+$ for f in $(git diff --name-only c3e4406 5b03d21); do (non-ASCII and CR bytes); done
+files scanned: 26, none with a non-ASCII or CR byte
+```
+
+### The findings of pass 1, one by one
+
+- F1, fixed. `planned_arm_warnings` takes the sets whose ID an analysis
+  of the event names (`analysisSetId`) and loads ADSL's subject key and
+  arm column and the columns of those sets' conditions
+  (`ars.conditions`), nothing else. On the pilot's last build all three
+  result sets give [] where `c3e4406` raised "dataset ADSL has no column
+  ITTFL". The new test uses the real toy event with a set no analysis
+  uses on a column the toy ADSL lacks, and fails on `c3e4406`'s function
+  (f1_old).
+- F2, fixed. The data path of `pilot_arms` gives `label` (DM.ARM), so
+  the stated design and the data give the same arms again; plant
+  f2_nolabel fails the test of the pilot's record and the arm test of
+  test_separation. The first arm test of test_kit_design only names the
+  label in its expected value (its design path gave it already).
+- F3, fixed in part, as the report says. Four tests now hold the wiring
+  (the manifest's `warnings` from `build_results`, `strict_failure`, the
+  arm map of `csr_comparison`, the Workbench's default), each failing on
+  its plant. Held by reading only, and so stated: `gen.gold.build`,
+  `score.candidate` and `edit.rebuild` passing `planned_columns`, and
+  the candidate's warnings. Two more lines are held by reading only and
+  the report does not name them (N2).
+- F4 and F5, deferred by name. `planned_values`' docstring says what it
+  reads and what it does not (the grouping's own variable over the union
+  of the sets; an untreated arm counts as one nobody entered; an arm
+  missing from one of two sets gives no warning), as my pass-1 probes
+  found; `Shown.warnings`, `Build.warnings` and the rebuild's comment say
+  nothing reads them before 4d2; report item 3 and std.md's list name
+  part 4d2.
+- F6 and F7, deferred by name: report item 2 and std.md's list
+  (`reference.columns`, the empty set, ADR-030 decision 5's headers).
+- F8, fixed in the text and in D15; the verdicts stay open. Report item
+  7 says the map enters `accepted.facts` of every column label and
+  footnote, with the 16 labels of pass 1's probe2. test_defects'
+  `Efficacy` carries `arms = build.arm_map(kit)` in both constructors,
+  and `efficacy_problems` and `_compared` pass it; I read this and did
+  not run D15. Whether a verdict moved is condition 2 below.
+- F9, fixed one way: `ascending_dose_cohorts` true is refused under
+  `parallel` or `single_group` only (probe above); sequential cohorts
+  without the feature and a crossover with it are design records.
+  This follows catalog@4's definition ("Several dose arms that are
+  randomized together are not cohorts"); per recommendation, pending SME
+  review, as the code, report and std.md say.
+- F10, fixed: each item of std.md's list that 4d1 reached says what 4d1
+  did and what is left for 4d2.
+- F11, fixed: reference.py's docstring names `specfirst.compile.versions`;
+  report item 5 names `plant_vitals.treatment_ends` and says the other
+  seeds rest on the argument, not on a test.
+- F12: for the base session, as before.
+
+### New findings of pass 2
+
+N1 (note; the report, its R5 section as filled in the worktree after
+`5b03d21`): catalog-4d.md:261 says that on `c3e4406` "the
+first arm test of test_kit_design" fails on the missing `label` of the
+data path; the block above it shows
+`test_the_pilot_record_gives_the_arms_its_data_gave` failing, and the
+first arm test,
+`test_the_arms_of_a_build_come_from_the_record_and_keep_an_arm_without_subjects`,
+passing there. Name the test that fails.
+
+N2 (note; F3): the list of wiring held by reading only
+(catalog-4d.md:149) leaves out
+cli.py:559 (`strict=args.strict`, which pass 1 named) and build.py:174
+(`build` calling `strict_failure`): one line each, or one line for both.
+
+N3 (note; condition 2): the section "The checks of part 4d1" is still
+the placeholder CHECKS_OUTPUT (catalog-4d.md:163 of `5b03d21`, 278 in
+the worktree), and item 3 ("shown
+below") and item 7 ("below") point at it, so the pilot's clean build
+and the unmoved verdicts are claims until it is filled.
+
+### Signature of pass 2
+
+Signed with conditions, by a fresh context, for
+`d6f194c` and the merge `5b03d21` (with `c3e4406`) against main
+`3096574`.
+
+F1 and F2 are fixed, each with a test that fails first (on `c3e4406`'s
+function and on my plant); the pilot's last build gives no warning and
+no error; the targeted tests pass on the merge (131, and 33 with
+test_gen_gold and gen-f8's test). F3 is fixed in part and stated so,
+F4 to F7 and F11 are deferred to 4d2 by name, F9 holds one way as
+catalog@4 defines the feature, F10 is done. The merge changes nothing
+of the part but the number of its lesson.
+
+The conditions:
+
+1. Pass 1's condition 2: the part's gates on the fix (on `5b03d21`),
+   their logs in the report in place of CHECKS_OUTPUT; for issue-43 and
+   real-5b, the CSR text verdicts per output of the pilot equal to
+   those of their last logs on main, or each change explained (F8); the
+   pilot's build manifest without `warnings`.
+2. F12: the base session confirms the text of its answers when it
+   merges.
+
+N1 to N3 are notes; N1 and N2 are a line each and best fixed with the
+report's gate section.

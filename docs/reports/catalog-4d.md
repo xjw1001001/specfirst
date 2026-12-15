@@ -148,7 +148,9 @@ again, and the tests name the label); F3 (tests now hold the manifest's
 `csr_comparison` passing the arm map and the Workbench's default of
 `planned_columns`; held by reading only: `gen.gold.build` passing
 `planned_columns(catalog)`, `score.candidate` and `edit.rebuild` passing it
-and the candidate's warnings, each one line beside the Workbench's); F9 (the
+and the candidate's warnings, each one line beside the Workbench's, and
+`specfirst build` passing `strict=args.strict` (cli.py) to `build`, which
+calls `strict_failure` on its record); F9 (the
 rule of item 4 one way). Named for part 4d2 in docs/state/std.md, list "For
 catalog-4d, from catalog-4c": F4 and F5 (item 3), F6 and F7 (item 2), F11
 (item 5). F8: item 7. F10: that list now says per item what 4d1 did.
@@ -156,7 +158,123 @@ F12: the base session confirms the text of its answers when it merges.
 
 ### Tests first (R5)
 
-R5_OUTPUT
+Each new test on main `eb99e42` (a `git archive` of the commit into the
+session's scratch folder, the part's test files copied in, `SPECFIRST_ROOT`
+set to it), then on the worktree, at the first commit `c3e4406`
+(scratchpad r5_4d1.sh):
+
+```
+$ pytest tests/unit/test_records_v2_readers.py   # on main eb99e42
+FAILED tests/unit/test_records_v2_readers.py::test_a_reader_record_of_version_2_without_the_machines_fields_is_valid
+FAILED tests/unit/test_records_v2_readers.py::test_a_reader_does_not_fill_the_machines_fields_or_a_review[...]
+FAILED tests/unit/test_records_v2_readers.py::test_an_answer_of_version_2_cites_an_answered_ask
+FAILED tests/unit/test_records_v2_readers.py::test_the_oracle_names_the_ask_to_cite_under_version_2
+FAILED tests/unit/test_records_v2_readers.py::test_a_task_of_version_2_describes_source_and_scoring
+FAILED tests/unit/test_records_v2_readers.py::test_arm_c_records_the_oracles_answer_as_stated_under_version_2
+FAILED tests/unit/test_records_v2_readers.py::test_the_edit_loop_writes_records_of_version_2
+9 failed, 1 passed in 16.51s
+$ pytest tests/unit/test_kit_design.py -k ascending_dose_cohorts or agree   # on main eb99e42
+FAILED tests/unit/test_kit_design.py::test_a_record_that_is_not_a_design_record_is_refused[...]
+2 failed, 1 passed, 43 deselected in 4.34s
+$ pytest tests/unit/test_gen_with_dose.py   # on main eb99e42
+ERROR tests/unit/test_gen_with_dose.py
+1 error in 5.19s
+$ pytest tests/unit/test_unconfirmed.py -k one_rule   # on main eb99e42
+FAILED tests/unit/test_unconfirmed.py::test_one_rule_of_the_stamp_for_the_build_and_the_scorer[...]
+6 failed, 15 deselected in 2.83s
+$ pytest tests/unit/test_arm_map.py   # on main eb99e42
+FAILED tests/unit/test_arm_map.py::test_the_arm_map_of_a_kit_is_its_planned_arms_by_code_and_name
+FAILED tests/unit/test_arm_map.py::test_a_kit_without_planned_arms_has_no_arm_map
+FAILED tests/unit/test_arm_map.py::test_the_comparison_with_a_csr_is_given_the_arm_map
+3 failed, 1 passed in 4.05s
+$ pytest tests/unit/test_gen_gold.py -k planned or nobody or set_is_a_warning   # on main eb99e42
+FAILED tests/unit/test_gen_gold.py::test_only_catalog_4_takes_the_planned_arms_as_columns
+FAILED tests/unit/test_gen_gold.py::test_a_planned_arm_nobody_entered_is_a_column_with_a_count_of_0
+FAILED tests/unit/test_gen_gold.py::test_a_planned_arm_with_subjects_and_none_in_the_set_is_a_warning
+FAILED tests/unit/test_gen_gold.py::test_planned_values_keep_a_grouping_that_names_no_arm
+4 failed, 9 deselected in 6.11s
+$ pytest tests/unit/test_planned_arm_warning.py   # on main eb99e42
+FAILED tests/unit/test_planned_arm_warning.py::test_an_arm_with_subjects_and_none_in_the_set_is_listed
+FAILED tests/unit/test_planned_arm_warning.py::test_an_arm_nobody_entered_and_arms_in_the_set_are_not
+FAILED tests/unit/test_planned_arm_warning.py::test_without_armcd_the_arm_is_read_by_its_name
+FAILED tests/unit/test_planned_arm_warning.py::test_a_kit_without_planned_arms_gives_no_warning
+FAILED tests/unit/test_planned_arm_warning.py::test_the_build_command_takes_strict
+5 failed in 4.75s
+$ pytest tests/unit/test_records_v2_readers.py   # on the worktree
+10 passed in 14.25s
+$ pytest tests/unit/test_kit_design.py -k ascending_dose_cohorts or agree   # on the worktree
+3 passed, 43 deselected in 3.54s
+$ pytest tests/unit/test_gen_with_dose.py   # on the worktree
+10 passed in 16.73s
+$ pytest tests/unit/test_unconfirmed.py -k one_rule   # on the worktree
+6 passed, 15 deselected in 3.00s
+$ pytest tests/unit/test_arm_map.py   # on the worktree
+4 passed in 3.63s
+$ pytest tests/unit/test_gen_gold.py -k planned or nobody or set_is_a_warning   # on the worktree
+4 passed, 9 deselected in 11.27s
+$ pytest tests/unit/test_planned_arm_warning.py   # on the worktree
+5 passed in 4.68s
+```
+
+The tests that pass on main hold what was true before as well: in
+test_records_v2_readers the reader's record of version 1, in test_arm_map
+the reading of the entry arm_code_vs_name itself, in test_kit_design a
+parallel model without the feature. The test file of the warning was
+written again after review F1 (below); its first form is the one above.
+
+The tests of the fix of review pass 1 on `c3e4406` (the same way), then on
+the merge `5b03d21` (scratchpad r5_fix.sh):
+
+```
+$ pytest tests/unit/test_planned_arm_warning.py   # on c3e4406
+FAILED tests/unit/test_planned_arm_warning.py::test_a_set_no_analysis_uses_is_not_read
+FAILED tests/unit/test_planned_arm_warning.py::test_an_arm_with_subjects_and_none_in_the_set_is_listed
+FAILED tests/unit/test_planned_arm_warning.py::test_by_armcd_where_adsl_has_it
+FAILED tests/unit/test_planned_arm_warning.py::test_an_arm_nobody_entered_and_a_kit_without_planned_arms_give_none
+FAILED tests/unit/test_planned_arm_warning.py::test_strict_fails_the_build_on_a_warning_of_the_manifest[warnings0-True-False]
+FAILED tests/unit/test_planned_arm_warning.py::test_strict_fails_the_build_on_a_warning_of_the_manifest[warnings1-False-False]
+FAILED tests/unit/test_planned_arm_warning.py::test_strict_fails_the_build_on_a_warning_of_the_manifest[warnings2-True-True]
+7 failed, 2 passed in 6.09s
+$ pytest tests/unit/test_arm_map.py -k kit_check   # on c3e4406
+1 passed, 4 deselected in 3.47s
+$ pytest tests/unit/test_gen_gold.py -k workbench_takes   # on c3e4406
+2 passed, 13 deselected in 4.20s
+$ pytest tests/unit/test_kit_design.py -k agree or refused or keep_an_arm or gave   # on c3e4406
+FAILED tests/unit/test_kit_design.py::test_a_model_and_the_features_that_agree_are_read[sequential_cohorts-features2]
+FAILED tests/unit/test_kit_design.py::test_a_model_and_the_features_that_agree_are_read[crossover-features3]
+FAILED tests/unit/test_kit_design.py::test_the_pilot_record_gives_the_arms_its_data_gave
+3 failed, 26 passed, 19 deselected in 6.57s
+$ pytest tests/unit/test_separation.py -k order_of_the_dose   # on c3e4406
+FAILED tests/unit/test_separation.py::test_the_arms_of_a_study_come_from_dm_and_ex_in_the_order_of_the_dose
+1 failed, 35 deselected in 5.72s
+$ pytest tests/unit/test_planned_arm_warning.py   # on the merge 5b03d21
+9 passed in 4.58s
+$ pytest tests/unit/test_arm_map.py -k kit_check   # on the merge 5b03d21
+1 passed, 4 deselected in 3.82s
+$ pytest tests/unit/test_gen_gold.py -k workbench_takes   # on the merge 5b03d21
+2 passed, 13 deselected in 4.12s
+$ pytest tests/unit/test_kit_design.py -k agree or refused or keep_an_arm or gave   # on the merge 5b03d21
+29 passed, 19 deselected in 4.88s
+$ pytest tests/unit/test_separation.py -k order_of_the_dose   # on the merge 5b03d21
+1 passed, 35 deselected in 4.57s
+```
+
+On `c3e4406` the warning's tests fail on the unused ITT set (F1) or on the
+missing `build.strict_failure`; test_the_pilot_record_gives_the_arms_its_data_gave
+of test_kit_design and the arm test of test_separation on the missing
+`label` of the data path (F2; the first arm test of test_kit_design reads
+the stated design, which had its label at `c3e4406` already); the two designs the rule now accepts (F9). Three tests of wiring that
+`c3e4406` already had pass there (the arm map of `csr_comparison`, the
+Workbench's default, the manifest's warnings); each fails on its plant in
+a copy of `5b03d21` (scratchpad plant_fix.py, one plant at a time, the file
+restored after each):
+
+```
+plant: csr_comparison gives csr_against no arm map: tests/unit/test_arm_map.py -k kit_check -> 1 failed, 4 deselected in 4.38s
+plant: the Workbench builds the found arms by default: tests/unit/test_gen_gold.py -k workbench_takes -> 1 failed, 1 passed, 13 deselected in 4.90s
+plant: build_results keeps no warning in the manifest: tests/unit/test_planned_arm_warning.py -k record_each_warning -> 1 failed, 8 deselected in 4.37s
+plant: strict does not fail the build: tests/unit/test_planned_arm_warning.py -k strict_fails -> 1 failed, 2 passed, 6 deselected in 4.43s
+```
 
 ### The checks of part 4d1
 
