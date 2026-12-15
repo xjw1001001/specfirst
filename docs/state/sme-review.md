@@ -14,7 +14,7 @@ with the owner is listed at the end. Added since: SME-32 (2026-11-23),
 SME-33 and SME-34 (2026-11-27), SME-35 to SME-42 (2026-12-04), SME-43 to
 SME-53 (2026-12-06), SME-54 to SME-74 (2026-12-07), SME-75 to SME-78
 (2026-12-08), SME-79 to SME-85, SME-91 and SME-92 (2026-12-09,
--0500), SME-86 to SME-90 (2026-12-11, -0500), SME-120 (2026-12-12);
+-0500), SME-86 to SME-90 (2026-12-11, -0500), SME-120 (2026-12-12), SME-130 (2026-12-14);
 SME-26's recommendation (the owner's answer of 2026-11-23) was recorded
 here on 2026-11-27 and is still pending SME review. Checked against
 `main` at `8cdb852` (gen-2b and real-3 merged) on 2026-12-04, and again
@@ -35,16 +35,19 @@ base session adds it here. A fresh-context review checked every point
 against its sources (docs/reports/sme-review.review.md). Each point names
 its source: check the source before acting on a point.
 
-93 points: track real 38 (SME-01 to SME-26, SME-33, SME-57 to SME-59,
+94 points: track real 38 (SME-01 to SME-26, SME-33, SME-57 to SME-59,
 SME-76 to SME-78, SME-86 to SME-90), read 5 (SME-27, SME-54 to SME-56,
 SME-75), gen 7 (SME-28, SME-29, SME-32, SME-34, SME-91, SME-92 and
-SME-120), std 36 (SME-30, SME-31, SME-35 to SME-53 and SME-60 to SME-74),
+SME-120), std 37 (SME-30, SME-31, SME-35 to SME-53, SME-60 to SME-74 and SME-130),
 methods 6 (SME-79 to SME-84), rounds 1 (SME-85). SME-93 to SME-99 are
 held for gen-rest, and real4's start at SME-100; they come into the list
 once each track sends its points to the base session. SME-120 to SME-129
 are gen-rest's second block (the base session, 2026-12-12): SME-120 is
 in the list (track/gen, written in docs/reports/gen-2c.md at `ea2ce4d`);
-SME-121 to SME-129 are not used. SME-54 to SME-92 come
+SME-121 to SME-129 are not used. SME-130 to SME-139 are the block of
+track catalog4 (the base session, 2026-12-14): SME-130 is in the list
+(track/catalog4, written before the freeze of version 4); SME-131 to
+SME-139 are not used. SME-54 to SME-92 come
 from branches not yet on `main` (track/real, track/rounds, track/gen3),
 except SME-54 to SME-56 (track/score, on `main` since `377713d`),
 SME-57 to SME-59 (track/real, on `main` with the merge of track/real after
@@ -2147,6 +2150,55 @@ to it (part catalog-4d).
   (`point: SME-74`).
 - Numbers: none changes; a build on catalog@4 lists these decisions as
   unconfirmed (ADR-030).
+
+#### SME-130 `trt.start.source` and `trt.end.source`: which exposure records have a dose
+
+Written on track/catalog4 on 2026-12-14, before the freeze of version 4
+(docs/reports/catalog-4c.md, section "The fix of the zero-dose control");
+not on `main` until that part is merged.
+
+- Question: An exposure record has a dose when EXDOSE is above zero; when
+  EXDOSE is zero and EXTRT names placebo, written PLACEBO, Placebo or
+  placebo; or when EXDOSE is zero and no exposure record of the subject
+  has a dose above zero (a zero-dose control under any name: placebo,
+  vehicle, saline, a coded name). Is that the right rule for the treatment
+  start and end dates "of the records with a dose"?
+- Where: ADR-029 (the owner's answer of 2026-12-14, "Fix in v4, then
+  freeze (Recommended)", through the base session); catalog@4,
+  `trt.start.source/first_ex_with_dose` (its definition) and the notes of
+  `trt.end.source` (last_ex_end_date, last_ex_start_date,
+  ds_date_when_ex_missing); migration lines; standard/BACKLOG.yaml,
+  `i24.placebo-any-name` (issue #24, issue #60).
+- Options: A, as stated (this fix). B, a zero-dose record has a dose when
+  the subject is in the design's control arm (needs the arms of the
+  design in the compile: part catalog-4d or later). C, a zero-dose record
+  has a dose only when EXTRT contains the upper-case text PLACEBO, as in
+  catalog@3.
+- Recommended: A, per recommendation, pending SME review (catalog-4).
+  Two known gaps, held by named tests (tests/unit/test_catalog4_zero_dose.py)
+  and not refused: a zero-dose control that EXTRT does not name placebo,
+  in a subject who also has a record with a dose above zero (a crossover
+  or a double-dummy design), takes no part; and a subject of an active
+  arm whose every exposure record has EXDOSE 0 counts as dosed, which is
+  right for a placebo arm and wrong in a study that writes a dose not
+  given as EXDOSE 0 in EX rather than leaving it out (SDTMIG v3.4 puts
+  such a dose in EC with ECOCCUR = N; not every study does). Sources, as
+  the entry cites them: admiral's ADSL vignette (TRTSDTM from the EX
+  records with EXDOSE above zero or a placebo record, matched there on
+  the upper-case text PLACEBO, as in catalog@3); SDTMIG v3.4, EX and EC
+  (cited). yamaa has no UPPER or LOWER in an expression, hence three
+  spellings.
+- Current state: catalog@4 (draft until its freeze, which follows this
+  fix); catalog@3 (frozen) keeps option C, and its users are warned in
+  the BACKLOG record.
+- Numbers: none on the CDISC pilot: its EX has 226 records PLACEBO with
+  EXDOSE 0 and 365 XANOMELINE above zero, no subject with both; TRTSDT,
+  TRTSDTM, TRTEDT and SAFFL are the same for all 306 subjects of ADSL
+  under the old and the new rule, for each end alternative with a dose
+  and both rules of `trt.date.imputation` (the report holds the command
+  and its output). On a study whose control is not written PLACEBO, the
+  control arm keeps its treatment dates and its safety flag under A and
+  loses them under C.
 
 ## Track methods
 

@@ -52,13 +52,13 @@ Source: the sources of the entry, CDISC ADaM Implementation Guide, 1.3: ADSL tre
 
 [trt.start.source] The treatment start date is the earliest start date of an exposure record with a dose.
 
-Meaning: An exposure record has a dose when EXDOSE is above zero, or when EXDOSE is zero and EXTRT contains PLACEBO. Which partial dates take part is decision trt.date.imputation.
+Meaning: An exposure record has a dose when EXDOSE is above zero; when EXDOSE is zero and EXTRT names placebo, written PLACEBO, Placebo or placebo; or when EXDOSE is zero and no exposure record of the subject has a dose above zero, a zero-dose control under any name (placebo, vehicle, saline or a coded name; issue #24, issue #60). Two known gaps, pending SME review (SME-130): a zero-dose control that EXTRT does not name placebo, in a subject who also has a record with a dose above zero (a crossover or a double-dummy design), takes no part; and a subject of an active arm whose every exposure record has EXDOSE zero counts as dosed, which is wrong in a study that writes a dose not given as EXDOSE 0 in EX (SDTMIG puts it in EC with ECOCCUR N). Which partial dates take part is decision trt.date.imputation.
 
 Source: the sources of the entry, CDISC ADaM Implementation Guide, 1.3: ADSL treatment timing variables, TRTSDT; admiral (pharmaverse), function reference and source, main branch: ADSL vignette, TRTSDTM from EX records with EXDOSE > 0 or a placebo record; CDISC SDTM Implementation Guide, 3.4: DM domain, RFXSTDTC; R Consortium Submissions Pilot 7, yamaa specs and reviews of CDISCPILOT01: TRTSDT of the pilot program template
 
 [trt.end.source] The treatment end date is the latest end date of an exposure record with a dose.
 
-Meaning: An exposure record has a dose when EXDOSE is above zero, or when EXDOSE is zero and EXTRT contains PLACEBO. Which partial dates take part is decision trt.date.imputation.
+Meaning: An exposure record has a dose as trt.start.source/first_ex_with_dose defines it: when EXDOSE is above zero; when EXDOSE is zero and EXTRT names placebo (PLACEBO, Placebo or placebo); or when EXDOSE is zero and no exposure record of the subject has a dose above zero; with its two known gaps (SME-130; issue #24, issue #60). Which partial dates take part is decision trt.date.imputation.
 
 Source: the sources of the entry, CDISC ADaM Implementation Guide, 1.3: ADSL treatment timing variables, TRTEDT; admiral (pharmaverse), function reference and source, main branch: ADSL vignette, TRTEDTM from the last EX record with EXDOSE > 0 or a placebo record; R Consortium Submissions Pilot 7, yamaa specs and reviews of CDISCPILOT01: TRTEDT of the pilot ADSL: disposition date when the date of final dose is missing
 

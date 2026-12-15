@@ -584,20 +584,42 @@ base session's word: no move of main by documents alone now).
     S2 and T5);
   - #38, item 4 (a repeat at another data cut): no rule for the reader in
     catalog-4c or 4d; BACKLOG `i38.cut-repeat-rule` waits for the table
-    variants (the base session's answer of 2026-12-12, option A).
+    variants (the base session's answer of 2026-12-12, option A);
+  - a planned arm of the stated design with subjects in ADSL and none in
+    an analysis set: a warning of the build, a problem under `--strict`
+    (machine.build and gen.gold reading `Kit.design.arms`; approved by
+    the base session for the owner on 2026-12-14, with the fix of the
+    zero-dose control);
+  - `with_dose` in gen.reference and gen.present states the rule of
+    catalog@3 (EXDOSE above zero, or zero with PLACEBO in EXTRT); it
+    agrees with catalog@4 on every generated study (the generator writes
+    PLACEBO and gives an active subject EXDOSE 0 only beside a dose):
+    name catalog@4's rule there, or say why not (catalog-4c's report,
+    "Where else the rule is written").
 - After catalog-4d, from catalog-4c: the conflict of two documents
   (ADR-030, decision 4) has no tier of the generator and no score: BACKLOG
   `i34.conflict-tier` (gold's form of a conflict, an ask about it a right
   ask, a value without it a value error); until then a gold `conflict` is
   not scored (review F3). No script holds a design citation's anchor to
   the section it names, only its quote to the document (review F11).
-- Next: the owner's freeze of version 4, then catalog-4d (the slice on
-  version 4).
+- The fix of the zero-dose control (2026-12-14, before the freeze; the
+  owner's answer "Fix in v4, then freeze (Recommended)", through the base
+  session): in catalog@4 an exposure record with EXDOSE 0 has a dose when
+  EXTRT names placebo (PLACEBO, Placebo or placebo) or when no record of
+  the subject has a dose above zero; first_ex_with_dose and the three end
+  alternatives with a dose, six migration lines, BACKLOG
+  `i24.placebo-any-name` (with a note for users of catalog@3, which keeps
+  the upper-case PLACEBO), SME-130 with its two known gaps held by named
+  tests (tests/unit/test_catalog4_zero_dose.py); the CDISC pilot's
+  treatment dates are the same under both rules (catalog-4c's report,
+  "The fix of the zero-dose control").
+- Next: the freeze of version 4 (its commit follows the fix in the same
+  slot of the merge queue), then catalog-4d (the slice on version 4).
 - The provisional defaults and the provisional rule of open-default@4
   name their points of docs/state/sme-review.md (`SME-64` for
   pop.adsl.subjects; `SME-74` for pop.safety.rule, tfl.ae.summary.rows and
   adae.population-flags); the domain points of catalog-4 are SME-60 to
-  SME-74, per recommendation, pending SME review.
+  SME-74 and SME-130, per recommendation, pending SME review.
 - For other tracks: a record of `catalog@4` without `review` counts as
   proposed. catalog-4b adds `compile.unconfirmed.is_stamp` and
   `without_stamp`; score/parts.py (read-1c) tests its last footnote with

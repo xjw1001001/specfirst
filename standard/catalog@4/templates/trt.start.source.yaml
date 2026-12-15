@@ -10,23 +10,67 @@ entry: trt.start.source
 # set, the order of the texts is the order of the completed dates.
 alternatives:
   first_ex_with_dose:
+    # A record has a dose when EXDOSE is above zero; when EXDOSE is zero and EXTRT names
+    # placebo, written PLACEBO, Placebo or placebo (a yamaa text compare keeps the case);
+    # or when EXDOSE is zero and no record of the subject has a dose above zero, a zero-dose
+    # control under any name (i24.placebo-any-name, SME-130). _TRTSDOSE is the subject's
+    # largest dose; each candidate comes from the records with a dose above zero or named
+    # placebo (suffix D), or, when that largest dose is zero, from the records with EXDOSE
+    # zero (suffix Z).
     adam:
       ADSL:
         columns:
+          - name: _TRTSDOSE
+            type: float
+            label: "Working value: largest dose of an exposure record"
+            derivation:
+              aggregate:
+                filter: "EX.EXDOSE IS NOT NULL"
+                expr: "MAX(EX.EXDOSE)"
+          - name: _TRTSDTCD
+            type: str
+            label: "Working value: earliest complete date text of a record with a dose above zero or named placebo"
+            derivation:
+              aggregate:
+                filter: "(EX.EXDOSE > 0 OR (EX.EXDOSE = 0 AND (EX.EXTRT LIKE '%PLACEBO%' OR EX.EXTRT LIKE '%Placebo%' OR EX.EXTRT LIKE '%placebo%'))) AND EX.EXSTDTC LIKE '____-__-__%' AND EX.EXSTDTC NOT LIKE '%--%'"
+                expr: "MIN(EX.EXSTDTC)"
+          - name: _TRTSDTCZ
+            type: str
+            label: "Working value: earliest complete date text of a record with EXDOSE zero"
+            derivation:
+              aggregate:
+                filter: "EX.EXDOSE = 0 AND EX.EXSTDTC LIKE '____-__-__%' AND EX.EXSTDTC NOT LIKE '%--%'"
+                expr: "MIN(EX.EXSTDTC)"
           - name: _TRTSDTC
             type: str
             label: "Working value: earliest complete exposure start date text"
             derivation:
+              case:
+                - when: "_TRTSDOSE = 0"
+                  then: _TRTSDTCZ
+                - otherwise: _TRTSDTCD
+          - name: _TRTSDTCMD
+            type: str
+            label: "Working value: earliest date text with a known month of a record with a dose above zero or named placebo"
+            derivation:
               aggregate:
-                filter: "(EX.EXDOSE > 0 OR (EX.EXDOSE = 0 AND EX.EXTRT LIKE '%PLACEBO%')) AND EX.EXSTDTC LIKE '____-__-__%' AND EX.EXSTDTC NOT LIKE '%--%'"
+                filter: "(EX.EXDOSE > 0 OR (EX.EXDOSE = 0 AND (EX.EXTRT LIKE '%PLACEBO%' OR EX.EXTRT LIKE '%Placebo%' OR EX.EXTRT LIKE '%placebo%'))) AND EX.EXSTDTC LIKE '____-__%' AND EX.EXSTDTC NOT LIKE '%--%'"
+                expr: "MIN(EX.EXSTDTC)"
+          - name: _TRTSDTCMZ
+            type: str
+            label: "Working value: earliest date text with a known month of a record with EXDOSE zero"
+            derivation:
+              aggregate:
+                filter: "EX.EXDOSE = 0 AND EX.EXSTDTC LIKE '____-__%' AND EX.EXSTDTC NOT LIKE '%--%'"
                 expr: "MIN(EX.EXSTDTC)"
           - name: _TRTSDTCM
             type: str
             label: "Working value: earliest exposure start date text with a known month"
             derivation:
-              aggregate:
-                filter: "(EX.EXDOSE > 0 OR (EX.EXDOSE = 0 AND EX.EXTRT LIKE '%PLACEBO%')) AND EX.EXSTDTC LIKE '____-__%' AND EX.EXSTDTC NOT LIKE '%--%'"
-                expr: "MIN(EX.EXSTDTC)"
+              case:
+                - when: "_TRTSDOSE = 0"
+                  then: _TRTSDTCMZ
+                - otherwise: _TRTSDTCMD
   first_ex_record:
     adam:
       ADSL:
