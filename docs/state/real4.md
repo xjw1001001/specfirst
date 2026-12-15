@@ -192,7 +192,8 @@ difference and its proof, every cell traced. Worktree
   cell placed `at` a level, `only`; in the comparison the columns printed
   in the stub, `stacked` and `continued`) are built (report, "Piece 3:
   K6's second half, K5 for 14-5.0x, K1 and K4's third part"; points 9 to
-  11): the kinds of real-4c are in. Next: K3 (14-4.01: column sets by
+  11), and the full `make test` on `76e0883` passes, 4473 passed: the
+  kinds of real-4c are in. Next: K3 (14-4.01: column sets by
   analysis set, and a rule of the wide reader for the labels under a set's
   rule, which changes csrparse.py and so re-pins the five records), K2, K7
   and K9. At a merge of main:

@@ -43,7 +43,8 @@ classes of the differences and the review follow in later sections.
 - Piece 3 goes on: the second half of K6 (no key), K5 for 14-5.0x, K1 and
   the third part of K4 are built (section "Piece 3: K6's second half, K5
   for 14-5.0x, K1 and K4's third part"; ADR-003, the amendment of real-4,
-  points 9 to 11). With them the kinds of real-4c are in.
+  points 9 to 11), and the full `make test` on `76e0883` passes (4473
+  passed). With them the kinds of real-4c are in.
 - No table is built, compared or classified yet. No difference has a class.
 
 ## What was read, and how
@@ -1913,3 +1914,27 @@ All checks passed!
 $ make ascii
 ASCII check: 2102 files checked, 0 with non-ASCII bytes
 ```
+
+The full `make test` on `76e0883`, through the heavy lock, and the docs
+checks after it:
+
+```
+$ python -m specfirst.resources hold real4-maketest9 -- make test
+heavy lock /run/lock/specfirst-heavy.lock: taken (slot 0, processors 0-3)
+. scripts/env.sh && python -m pytest -m "not evidence" -q
+4473 passed, 109 deselected in 10735.83s (2:58:55)
+make test exit 0 at 2026-12-15T00:52:45Z
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 2102 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: 232 rows, numbered 1 to 232, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ specfirst engines manifest --check
+engines: env/engines.json is the manifest of the checkout
+```
+
+4473 is the 4411 of the merge of main `27b8869` and the 62 tests added to
+tests/unit/test_layout_kinds.py.
