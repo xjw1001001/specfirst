@@ -539,12 +539,17 @@ the progress page reads, and no site gate ran on `490f749`.
 
 exam-1 fails one check, "seen list". Its plant "a row with a kit ID, a
 train split and no date" is NOT REFUSED. The check fails on main for the
-dead plant of c6bd75b, fixed on track/fix2 by fix-2 (`0386295`), not yet
-on main nor in `490f749`: the gate plants its bad row by replacing the text
-`seen: []` in a scratch copy of kits/seen.yaml, and since c6bd75b
-(2026-12-14) the list has rows, so the plant changes nothing. exam-1 fails
-on track/read until fix-2 is on main and main is merged again. The other
-plants of the check are refused, and the other 10 checks pass.
+dead plant of c6bd75b, fixed by fix-2 (`0386295`), which was not in
+`490f749`: the gate plants its bad row by replacing the text `seen: []` in
+a scratch copy of kits/seen.yaml, and since c6bd75b (2026-12-14) the list
+has rows, so the plant changes nothing. The other plants of the check are
+refused, and the other 10 checks pass.
+
+fix-2 reached main as `67fdb33`, merged into track/read as `44b302b`. That
+merge's one conflict was in docs/lessons.md (track/read's rows now 237 to
+239); no file under src/ or tests/ changed on both sides, and the base
+session's rule lets the gates above stand. exam-1 was not run again on
+`44b302b`.
 
 ## Limits
 

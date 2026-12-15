@@ -1070,22 +1070,23 @@ repositories of the progress page's checks took HEAD's round records along
 with the planted ones; `progressgate.repository_with_rounds` now leaves
 HEAD's records out (lesson 239).
 Review: docs/reports/read-3b.review.md, signed in pass 2, pass 3 (on
-`db9f391`) and pass 4 (on `490f749`, the merge of main `5c7bef6`);
+`db9f391`), pass 4 (on `490f749`, the merge of main `5c7bef6`) and pass 5
+(on `4474735`);
 R3B-17 (the report names kit 17 beside the only 2026-12-14 row of
 tfl-ae-summary) is left to the base session. On clean clones: read-1e,
 site-1 and site-2 passed on `db9f391`, and the base session dropped
 their reruns on the merge; read-1d passed on `db9f391` and on `490f749`;
 exam-1 on `490f749` fails only its check "seen list", whose plant is dead
-on main since c6bd75b (fixed on track/fix2 by fix-2, not yet on main);
+on main since c6bd75b (fixed by fix-2, which was not in `490f749`);
 make test passed on `c5180ff` (4267) and on `490f749` (4316). Logs:
-docs/reports/read-3b.<gate>.gate.log.
+docs/reports/read-3b.<gate>.gate.log. Main `67fdb33` (fix-2) is merged
+into track/read as `44b302b` (conflict in docs/lessons.md only); exam-1
+was not run again after it.
 
 What is left of read-3:
 
 - exam-2 on `490f749`, CI on the pushed tip, and the base session's go
-  for the merge, which also decides on exam-1: it fails on track/read
-  until fix-2 is on main and main is merged again. Then N3, the owner's
-  node.
+  for the merge. Then N3, the owner's node.
 - read-3c, the next work package, on the base session's word of
   2026-12-14 (after read-3b lands; its plan and gate list go to the base
   session before any code): `bin/ask` and `bin/check` allowed by the

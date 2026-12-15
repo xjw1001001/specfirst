@@ -1332,3 +1332,15 @@ R3B-22 to R3B-26 are folded in:
 - R3B-25: "and a row of kits/seen.yaml".
 - R3B-26: the label is in the prose before the block, which names where
   the commit comes from.
+
+## The author, after merging main `67fdb33`
+
+Main `67fdb33` (fix-2) is merged into track/read as `44b302b`; the one
+conflict was docs/lessons.md. Main's rows 235 and 236 (fix-2) stand, and
+track/read's rows 235, 236 and 237 are now 237, 238 and 239 in
+docs/lessons.md and docs/state/read.md. The review's own text above keeps
+the numbers it had: lesson 237 in passes 4 and 5 is now 239, and the
+note after merging `5c7bef6` maps 233 and 234 to 236 and 237, now 238
+and 239. The report's
+paragraph on exam-1 now says that fix-2 reached main and track/read after
+the run on `490f749`, and that exam-1 was not run again.
