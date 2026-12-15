@@ -156,6 +156,18 @@ catalog-4d, from catalog-4c": F4 and F5 (item 3), F6 and F7 (item 2), F11
 (item 5). F8: item 7. F10: that list now says per item what 4d1 did.
 F12: the base session confirms the text of its answers when it merges.
 
+After review pass 2, CI's unit tests on the push of `284d4e0` (run
+49542922364) failed one test,
+tests/unit/test_score_kit.py::test_a_kit_is_read_as_a_case: it held each
+arm of `score.kit`'s case to the keys code, dose and names, and
+`gen.gold.arms_of` now gives `label` too. The unit suite had not run to its
+end on the part (its first run stopped at the failure of lesson 235, its
+second was stopped with every heavy job by a restart of the app), and the
+reviews and the fix's checks ran the test files the part touched. Fixed in
+the test: an arm has the four keys, and its label is one of its names. No
+gate runs that file (`grep -n unit/ src/specfirst/gates.py`), so the gates
+on `5b03d21` stand. Lesson 236.
+
 ### Tests first (R5)
 
 Each new test on main `eb99e42` (a `git archive` of the commit into the
