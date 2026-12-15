@@ -321,6 +321,18 @@ references:
     source: {"file":"gold/reference/csr/CSR.pdf","page":61,"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-3.13"}
     parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"4a5efd76a27311b186ff25ba4836d4d62d6752000fcf5733d28d4f5b49ff0bbf"}
     grid: 3417b204c4ce11e45645b674ab7faf28d51589b8f87128368ea735082a0e7b84
+  - output: Out14-5-01
+    source: {"file":"gold/reference/csr/CSR.pdf","pages":[63,78],"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-5.01"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"4a5efd76a27311b186ff25ba4836d4d62d6752000fcf5733d28d4f5b49ff0bbf"}
+    grid: 1b145d8d14cf57f6b324c22e4a4c1dc28a38d6dd458b1e37f1636c9a6768d4b8
+  - output: Out14-5-02
+    source: {"file":"gold/reference/csr/CSR.pdf","page":79,"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-5.02"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"4a5efd76a27311b186ff25ba4836d4d62d6752000fcf5733d28d4f5b49ff0bbf"}
+    grid: 585a7f18edd808362bff8f7e0b2ade3fc4fafa3bc6f8c6d733e60d03c6f9fed9
+  - output: Out14-7-04
+    source: {"file":"gold/reference/csr/CSR.pdf","pages":[149,150],"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-7.04"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"4a5efd76a27311b186ff25ba4836d4d62d6752000fcf5733d28d4f5b49ff0bbf"}
+    grid: 0b2cf374c8c4117ee65b3efd81b77c174007ff7a81932b220cd137ec946f7e57
 
 files:
   - path: gold/claims/adae-claims.json

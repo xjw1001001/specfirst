@@ -1,5 +1,6 @@
-"""real-4b without R and without the cache: CSR Tables 14-5.01, 14-5.02 and 14-7.04 of the
-pilot, from the kit's own files (ADR-044).
+"""real-4b without R: CSR Tables 14-5.01, 14-5.02 and 14-7.04 of the pilot, from the kit's
+own files (ADR-044); the last section also reads the pilot's data and the CSR from the fetch
+cache, and is skipped without it.
 
 The files are those of kits/cdiscpilot01: the reporting event gold/events/csr-real-4b.json,
 the layouts gold/layout/Out14-5-01.yaml, Out14-5-02.yaml and Out14-7-04.yaml, the decision
@@ -20,6 +21,7 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 import shutil
 
 import pyarrow as pa
@@ -30,9 +32,21 @@ import yaml
 from specfirst import gates
 from specfirst import kit as kits
 from specfirst.compile import house as houses
-from specfirst.machine import ard, ars, decisions, grid, runner
+from specfirst.machine import (
+    accepted,
+    ard,
+    ars,
+    build,
+    csrparse,
+    decisions,
+    grid,
+    kitexceptions,
+    references,
+    runner,
+)
 from specfirst.machine import layout as layouts
 from specfirst.machine import registry as registries
+from specfirst.paths import cache_dir
 
 KIT = "kits/cdiscpilot01"
 EVENT = f"{KIT}/gold/events/csr-real-4b.json"
@@ -266,6 +280,110 @@ def test_a_planted_defect_of_a_record_is_found(root, event_data, records, plant)
     assert record_problems(root, event_data, changed) != []
 
 
+# ---- the exceptions file --------------------------------------------------------------
+
+EXCEPTIONS = "gold/exceptions/csr-real-4b.yaml"
+# The order the CSR prints the rows in, which the rows entries state (S2's proof
+# other_order; custom:r4b-ae-sort, custom:r4b-cm-sort): the organ classes (classes) A to
+# Z and under each the terms (ingredients) by their count in one column, largest first.
+# On the invented data: myocardial infarction (2 in the high dose) before atrial
+# fibrillation (0); the alimentary tract before the nervous system, and acetylsalicylic
+# acid (1 in placebo) before paracetamol (0).
+CSR_ORDER = {
+    "Out14-5-01": ["ANY BODY SYSTEM", "CARDIAC DISORDERS", "MYOCARDIAL INFARCTION",
+                   "ATRIAL FIBRILLATION", GENERAL[:40], SITE[:38], "NERVOUS SYSTEM DISORDERS",
+                   "SYNCOPE"],
+    "Out14-5-02": [label for label, _ in TABLE_5_02],
+    "Out14-7-04": ["Patients receiving at least one concomitant medication",
+                   "ALIMENTARY TRACT AND METABOLISM", "OMEPRAZOLE", "NERVOUS SYSTEM",
+                   "ACETYLSALICYLIC ACID", "PARACETAMOL", "UNCODED", "UNCODED"],
+}
+SORTS = {"Out14-5-01": "custom:r4b-ae-sort", "Out14-5-02": "custom:r4b-ae-sort",
+         "Out14-7-04": "custom:r4b-cm-sort"}
+# The SAP's page of each template whose footnotes the AE tables print (13 and 14).
+QUOTED_PAGES = {"Out14-5-01": 32, "Out14-5-02": 33}
+
+
+def footnote_entries(page: int) -> list[tuple]:
+    """The texts entries of an AE table: footnotes 1 and 5 are the SAP's notes, worded
+    otherwise in the CSR (quoted); the CSR's footnote 4 adds the sentence of its p-value
+    flag (display_flag, citing the decision of the p-value cells)."""
+    quoted = {"kind": "quoted", "doc": "sap", "page": page}
+    return [("footnote 1", "custom:r4b-footnotes", quoted),
+            ("footnote 4", "custom:r4b-pvalue-display", {"kind": "display_flag"}),
+            ("footnote 5", "custom:r4b-footnotes", quoted)]
+
+
+@pytest.fixture(scope="module")
+def exceptions(root) -> dict:
+    return yaml.safe_load((root / KIT / EXCEPTIONS).read_text(encoding="ascii"))
+
+
+def in_other_order(root, data: dict, layout: dict, proof: dict) -> list[str]:
+    """The labels of the body rows of a layout's grid with every terms block sorted by the
+    keys of an other_order proof (layouts.resorted, as the build's comparison sorts them)."""
+    event = ars.index(data)
+    known = registries.load(root)
+    rows = {row["id"]: row for row in ard.run(event, known, ars.bind(event, known, {}),
+                                              tables())}
+    other, problems = layouts.resorted(layouts.parse(layout), proof)
+    assert problems == [], problems
+    made = grid.build(event, other, rows)
+    return [row["label"] for row in made["rows"]
+            if row.get("section") != layouts.HEADER_SECTION]
+
+
+@pytest.mark.parametrize("output", OUTPUTS)
+def test_the_rows_entries_give_the_csr_order(root, event_data, layout_data, exceptions,
+                                             output):
+    entry = exceptions["rows"][output]
+    assert (entry["class"], entry["decision"]) == ("rule_choice", SORTS[output])
+    assert entry["proof"]["kind"] == "other_order"
+    assert in_other_order(root, event_data, layout_data[output],
+                          entry["proof"]) == CSR_ORDER[output]
+
+
+@pytest.mark.parametrize("plant, output", [
+    ("another column", "Out14-5-01"), ("by the count over all arms", "Out14-7-04")])
+def test_a_planted_defect_of_a_rows_entry_gives_another_order(root, event_data, layout_data,
+                                                              exceptions, plant, output):
+    proof = copy.deepcopy(exceptions["rows"][output]["proof"])
+    if plant == "another column":
+        proof["column"] = "Xanomeline Low n(%) [AEs]"
+    else:
+        proof["sort"] = "descending"
+        proof.pop("column")
+    assert in_other_order(root, event_data, layout_data[output], proof) != CSR_ORDER[output]
+
+
+def uncited(exceptions: dict, records: list[dict]) -> list[str]:
+    """The decisions the entries of the file name that are no record of the part."""
+    known = {record["id"] for record in records}
+    named = [entry["decision"] for entries in (exceptions.get("cells") or {}).values()
+             for entry in entries]
+    named += [entry["decision"] for entry in (exceptions.get("rows") or {}).values()]
+    named += [entry["decision"] for entries in (exceptions.get("texts") or {}).values()
+              for entry in entries]
+    return sorted(set(named) - known)
+
+
+def test_the_entries_cite_the_records_of_the_part(root, exceptions, records):
+    folder, files = root / KIT, [EXCEPTIONS]
+    assert sorted(kitexceptions.cells(folder, files)) == list(OUTPUTS)
+    assert sorted(kitexceptions.rows(folder, files)) == list(OUTPUTS)
+    texts = kitexceptions.texts(folder, files)
+    assert {output: [(entry["part"], entry["decision"], entry["proof"])
+                     for entry in entries] for output, entries in texts.items()} == {
+        output: footnote_entries(page) for output, page in QUOTED_PAGES.items()}
+    assert uncited(exceptions, records) == []
+
+
+def test_an_entry_citing_no_record_is_found(exceptions, records):
+    planted = copy.deepcopy(exceptions)
+    planted["cells"]["Out14-7-04"][0]["decision"] = "custom:r4b-nowhere"
+    assert uncited(planted, records) == ["custom:r4b-nowhere"]
+
+
 # ---- ADCM, our own specification ------------------------------------------------------
 
 CM = {
@@ -339,3 +457,131 @@ def test_the_kit_builds_the_three_tables_from_their_pages(root):
                      "Out14-7-04": ("14-7.04", 149, 150)}
     assert "gold/decisions/csr-real-4b.jsonl" in kit.decisions
     assert kit.own_project is not None and "gold/adam/adcm.yaml" in kit.own_project.specs
+
+
+# ---- the tables on the pilot's data, against the CSR ----------------------------------
+# The pilot's data from the fetch cache: the reference ADSL and ADAE (the build's own,
+# equal to them: P2), ADCM built by our project from SDTM CM; the CSR's pages and the
+# SAP's. Without the cache or poppler's pdftotext the tests are skipped; under
+# SPECFIRST_STRICT=1 (a gate) they fail. Each grid goes through the two comparisons of
+# `specfirst check`: the event's list of contents against the order the grid shows the
+# analyses in (`grid.compare_reference`), and the CSR with the entries of the exceptions
+# file (`build.csr_against`; the kit's cell entries handed over, as the check does).
+
+PILOT_FILES = {"ADSL": "gold/reference/adam/adsl.parquet",
+               "ADAE": "gold/reference/adam/adae.parquet",
+               "CM": "inputs/data/sdtm/cm.parquet", "CSR": "gold/reference/csr/CSR.pdf",
+               "SAP": "inputs/docs/sap.pdf"}
+# Per output: cells, cells that differ, rows moved by the other order, runs of equal rank
+# in the CSR's order, lines of the CSR that go on with a label.
+COMPARED = {"Out14-5-01": (1275, 987, 200, 0, 41), "Out14-5-02": (25, 13, 2, 1, 1),
+            "Out14-7-04": (138, 45, 42, 0, 0)}
+
+
+def _missing(why: str) -> None:
+    if os.environ.get("SPECFIRST_STRICT") == "1":
+        pytest.fail(why)
+    pytest.skip(why)
+
+
+@pytest.fixture(scope="module")
+def pilot(root, tmp_path_factory) -> dict:
+    kit = kits.load_kit(root, gates.PILOT)
+    if shutil.which("pdftotext") is None:
+        _missing("pdftotext (poppler) is not installed")
+    pinned = {entry.path: entry for entry in kit.files}
+    found = {}
+    for name, path in PILOT_FILES.items():
+        entry = pinned[path]
+        found[name] = cache_dir(root) / entry.source / entry.origin
+        if not found[name].is_file():
+            _missing(f"not in the fetch cache: {entry.source}:{entry.origin}")
+    folder = tmp_path_factory.mktemp("pilot")
+    (folder / "gold" / "adam").mkdir(parents=True)
+    (folder / "inputs" / "data" / "sdtm").mkdir(parents=True)
+    for name in ("project.yaml", "adcm.yaml"):
+        shutil.copy(root / KIT / "gold" / "adam" / name, folder / "gold" / "adam" / name)
+    shutil.copy(found["CM"], folder / "inputs" / "data" / "sdtm" / "cm.parquet")
+    adsl = runner.SpecPlan("ADSL", "adsl", {}, {}, {}, (), pq.read_table(found["ADSL"]))
+    adam = folder / "adam"
+    adam.mkdir()
+    shutil.copy(found["ADSL"], adam / "adsl.parquet")
+    shutil.copy(found["ADAE"], adam / "adae.parquet")
+    (made,) = runner.run_project(folder, "gold/adam/project.yaml", "inputs/data/sdtm",
+                                 upstream=[adsl])
+    pq.write_table(made.table, adam / "adcm.parquet")
+    spec = next(spec for spec in kit.results if spec.id == "csr-real-4b")
+    event = ars.index(json.loads((root / EVENT).read_text(encoding="utf-8")))
+    known = registries.load(root)
+    data = ard.load_tables(adam, ars.columns(event, spec.subject_key))
+    rows = {row["id"]: row for row in ard.run(event, known, ars.bind(event, known, spec.binding),
+                                              data)}
+    records = {}
+    for name in kit.decisions:
+        records.update({record["id"]: record for record in decisions.load(root / KIT / name)})
+    files = [EXCEPTIONS]
+    return {"kit": kit, "spec": spec, "event": event, "rows": rows, "records": records,
+            "catalogue": accepted.load(root, kit.accepted or accepted.DEFAULT),
+            "tables": {display.output: references.read(found["CSR"], display.reference)
+                       for display in spec.displays},
+            "cells": kitexceptions.cells(root / KIT, files),
+            "orders": kitexceptions.rows(root / KIT, files),
+            "texts": kitexceptions.texts(root / KIT, files),
+            "pages": lambda doc, number: csrparse.page_text(found[doc.upper()], number)}
+
+
+def compared(pilot: dict, layout: dict, output: str, event: ars.Event | None = None,
+             cells: dict | None = None, order: object = "kit") -> tuple:
+    """The two comparisons of `specfirst check` on one grid: the problems of the event's
+    list of contents against the grid's order, and the comparison with the CSR."""
+    event = event or pilot["event"]
+    cells = pilot["cells"] if cells is None else cells
+    parsed = layouts.parse(layout)
+    made = grid.build(event, parsed, pilot["rows"])
+    listed = grid.compare_reference(event, parsed, made, pilot["rows"], {}).problems
+    against = build.csr_against(
+        made, pilot["tables"][output], event, parsed, pilot["rows"], cells.get(output, []),
+        pilot["records"], pilot["texts"].get(output, []), pilot["catalogue"], set(),
+        pilot["orders"][output] if order == "kit" else order, pilot["pages"], kit_cells=cells)
+    return listed, against
+
+
+@pytest.mark.parametrize("output", OUTPUTS)
+def test_the_grids_of_the_pilot_hold_against_the_csr(pilot, layout_data, output):
+    listed, against = compared(pilot, layout_data[output], output)
+    assert listed == []
+    assert against.problems == []
+    assert (against.cells, len(against.differing), against.reordered, against.ties,
+            against.continued) == COMPARED[output]
+    assert set(against.classified) == set(against.differing)
+    differing = [text.part for text in against.texts if text.verdict.status == "differs"]
+    assert sorted(against.texts_classified) == sorted(differing)
+
+
+def test_a_list_of_contents_in_the_columns_order_is_found(pilot, event_data, layout_data):
+    planted = copy.deepcopy(event_data)
+    entry = next(item for item in planted["mainListOfContents"]["contentsList"]["listItems"]
+                 if item.get("outputId") == "Out14-5-02")
+    items = entry["sublist"]["listItems"]
+    names = [item["analysisId"] for item in items]
+    at = names.index("An_TESAE_SocPt_PboHigh")
+    items[at], items[at + 1] = items[at + 1], items[at]
+    listed, _ = compared(pilot, layout_data["Out14-5-02"], "Out14-5-02", ars.index(planted))
+    assert listed != []
+
+
+@pytest.mark.parametrize("plant, output", [
+    ("a cell entry dropped", "Out14-7-04"), ("no rows entry", "Out14-5-01"),
+    ("p-values without the flag", "Out14-5-01")])
+def test_a_planted_defect_of_the_exceptions_is_found(pilot, layout_data, plant, output):
+    cells = copy.deepcopy(pilot["cells"])
+    order = "kit"
+    if plant == "a cell entry dropped":
+        cells[output].pop()
+    elif plant == "no rows entry":
+        order = None
+    else:
+        for entry in cells[output]:
+            entry["proof"].get("pvalue", {}).get("p", {}).pop("flag", None)
+    _, against = compared(pilot, layout_data[output], output, cells=cells, order=order)
+    assert against.problems != []

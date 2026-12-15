@@ -133,16 +133,16 @@
                 "analysisId": "An_TESAE_SocPt_Summ"
               },
               {
-                "name": "Subjects with treatment-emergent serious adverse events by system organ class and preferred term: Fisher's exact test, placebo vs. low dose",
-                "level": 2,
-                "order": 9,
-                "analysisId": "An_TESAE_SocPt_PboLow"
-              },
-              {
                 "name": "Subjects with treatment-emergent serious adverse events by system organ class and preferred term: Fisher's exact test, placebo vs. high dose",
                 "level": 2,
-                "order": 10,
+                "order": 9,
                 "analysisId": "An_TESAE_SocPt_PboHigh"
+              },
+              {
+                "name": "Subjects with treatment-emergent serious adverse events by system organ class and preferred term: Fisher's exact test, placebo vs. low dose",
+                "level": 2,
+                "order": 10,
+                "analysisId": "An_TESAE_SocPt_PboLow"
               }
             ]
           }
