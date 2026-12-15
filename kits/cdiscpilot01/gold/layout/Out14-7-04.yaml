@@ -1,0 +1,58 @@
+# Layout of CSR Table 14-7.04 of the pilot: Summary of Concomitant Medications (Number of
+# Subjects) (real-4b, ADR-044). The reporting event is our own file,
+# gold/events/csr-real-4b.json, on our own ADCM (gold/adam/adcm.yaml); the reference is
+# the table on pages 149 and 150 of the CSR, parsed on every check, never kept in git.
+#
+# Layout spec v0 (specfirst.machine.layout, ADR-003 and its amendments). This file is our
+# own (MIT). What a decision governs follows the documents (decision 17 of ADR-044): the
+# records of gold/decisions/csr-real-4b.jsonl. What no decision governs follows the CSR
+# page: the column labels and the label of the first row.
+#
+# - Every concomitant medication record of a subject of the safety set counts
+#   (custom:cm-concomitant-records, SAP section 11).
+# - Therapeutic classes and ingredients in descending order of total incidence across
+#   the treatment groups, A to Z on a tie (custom:r4b-cm-sort, SAP section 11, whose tie
+#   rule is for ingredients; the CSR prints the classes A to Z and the ingredients by
+#   their count under placebo).
+# - The percent has no decimal and a count of zero is shown with its percent: SAP
+#   template 24, "xx (xx%)" (custom:r4b-cm-percent; the CSR prints a zero alone).
+# - No footnote, and the CSR's stub label (the event's row label header): the check holds
+#   a grid's footnotes and stub to the CSR's, and SAP template 24's note and stub differ
+#   (custom:r4b-cm-texts).
+#
+# Per recommendation, pending SME review.
+layout: 0
+output: Out14-7-04
+columns:
+  grouping: AnlsGrouping_TRT01A
+  labels:
+    Grp_Pbo: Placebo
+    Grp_Low: Xanomeline Low Dose
+    Grp_High: Xanomeline High Dose
+rounding: half_away_from_zero
+rows:
+  - kind: header
+    cell: "{N}"
+    parts:
+      N: {analysis: An_SAF_N, operation: Mth_Count_1_n, pattern: "(N=XX)"}
+  - kind: statistics
+    analysis: An_CM_Any_Summ
+    rows:
+      - label: Patients receiving at least one concomitant medication
+        cell: "{n} ({pct}%)"
+        parts:
+          n: {operation: Mth_CmSumm_1_n, pattern: "XX"}
+          pct: {operation: Mth_CmSumm_2_pct, pattern: "XX"}
+  - kind: terms
+    analysis: An_CM_Cls_Summ
+    grouping: AnlsGrouping_CMCLAS
+    sort: descending
+    by: n
+    cell: "{n} ({pct}%)"
+    parts:
+      n: {operation: Mth_CmSumm_1_n, pattern: "XX"}
+      pct: {operation: Mth_CmSumm_2_pct, pattern: "XX"}
+    nested:
+      analysis: An_CM_ClsMed_Summ
+      grouping: AnlsGrouping_CMDECOD
+      indent: 1

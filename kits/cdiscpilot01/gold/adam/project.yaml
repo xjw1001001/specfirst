@@ -1,0 +1,12 @@
+# A yamaa project of our own for the pilot kit (ADR-044, decision 5): the
+# datasets the reference ADaM of Pilot 7 lacks (E28). `specfirst build` runs it
+# after Pilot 7's project; an input that none of these specifications produces
+# is the kit's SDTM file of that name, or a dataset Pilot 7's project built,
+# named by its file name. Each dataset here has no reference ADaM: its only
+# reference is the CSR table that reads it. This file is our own (MIT).
+yamaa: "1.0"
+type: project
+adam:
+  specs:
+    # real-4b: concomitant medications, for CSR Table 14-7.04.
+    - adcm.yaml
