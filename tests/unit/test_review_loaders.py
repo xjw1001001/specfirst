@@ -105,7 +105,7 @@ def test_a_stated_value_has_no_review_even_where_it_is_the_houses(sep01_v4):
 
 
 def test_the_pilots_vector_keeps_the_kit_records_review_and_the_houses(tmp_path):
-    """`pilot_vector` over the draft pair: a record of the kit keeps its own review, a
+    """`pilot_vector` over version 4: a record of the kit keeps its own review, a
     house default takes the house's; over version 3 no record has one."""
     root = repo_root()
     source = root / "kits" / rebuild.PILOT / "gold" / "decisions" / "safety.jsonl"
@@ -139,7 +139,7 @@ def with_states(study: rebuild.Study, rejected: str | None = None) -> rebuild.St
 
 def test_rebuild_and_edit_screen_the_loaders_vector_and_each_edit(sep01_v4, monkeypatch,
                                                                   tmp_path):
-    """Through the real loader of SEP01 over the draft pair: its stated decisions carry no
+    """Through the real loader of SEP01 over version 4: its stated decisions carry no
     review, so the old vector is refused without the flag; a rejected record is refused
     with it; and an edit of a vector all confirmed sets a decision nobody confirmed."""
     from specfirst.compile import compiler

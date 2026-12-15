@@ -1080,3 +1080,504 @@ Condition:
    report's text; no gate needs to run again.
 
 T2 to T5 are notes; fix them where it is cheap.
+
+## Fourth pass: the fix of the zero-dose control and the freeze of version 4
+
+- Commits reviewed, first parent on track/catalog4: `2062292` (a merge
+  of main, checked to add nothing of its own),
+  `d058f442b2c2d7204d3757b97aa576dd1dc6bdd3` (the fix of the zero-dose
+  control) and `4237f9addfbb21b2929b83c2d49738ee3f65761e` (the freeze of
+  `catalog@4` and `open-default@4`). Diffs read: `git show --stat` and
+  `git show` of both; `git show 809d4f6 --stat` and its diff of the
+  marks (the freeze of version 3, the precedent); `git diff e28212b
+  2062292 -- standard/catalog@4 standard/houses/open-default@4`; `git diff
+  e28212b d058f44 --stat -- <the two folders>`; `git diff d058f44 4237f9a
+  --stat -- <the two folders>`; `git diff 27b8869 2062292 --stat` and
+  `git diff 9c0066e 2062292 --stat`.
+- Reviewer: a fresh context, a new one (none of the first three passes)
+- Date: 2026-12-14
+
+### What I checked and how
+
+- The worktree is at `4237f9a`, `git status --short` empty before and
+  after (only this file written). Git read with Windows git only. Under
+  WSL, after `. scripts/env.sh` and under `nice -n 19`: two unit test
+  files and two scripts of my own (in a scratch folder outside every
+  checkout; they build ADSL on the tiny study under /tmp and write
+  nothing else). No gate, no other test.
+
+- F1, the rule in the templates. Read both templates whole at `4237f9a`
+  (they are `d058f44`'s). Each of the four alternatives
+  (first_ex_with_dose, last_ex_end_date, last_ex_start_date,
+  ds_date_when_ex_missing) has `_TRT?DOSE` = MAX(EXDOSE) over the records
+  with EXDOSE not null; per candidate (complete `____-__-__%`, known month
+  `____-__%`, both `NOT LIKE '%--%'`) a D column whose filter is `EXDOSE >
+  0 OR (EXDOSE = 0 AND EXTRT LIKE one of '%PLACEBO%', '%Placebo%',
+  '%placebo%')` and a Z column whose filter is `EXDOSE = 0`, with the same
+  date clause and the same MIN or MAX as D; the case takes Z when the
+  largest dose is 0, else D. So a record with EXDOSE 0 takes part exactly
+  when EXTRT names placebo in one of the three spellings or no record of
+  the subject has a dose above zero, for both candidates. A null in the
+  case's `when` happens only when no record has a dose (no EX record, or
+  EXDOSE missing on every record); then D and Z are both empty, so the
+  result is missing whichever branch yamaa takes. EXDOSE missing on some
+  records: MAX ignores them and neither filter keeps them, as before.
+  Working names: start `_TRTSDOSE`, `_TRTSDTC[M][D|Z]`; end `_TRTEDOSE`,
+  `_TRTEDTC[M][D|Z]`, and in ds_date_when_ex_missing `_EXENDMAX[M][D|Z]`
+  before its own `_TRTEDTC` and `_TRTEDTCM`; a build takes one
+  alternative per entry, so no column is written twice. Grep of the new
+  names over standard/, src/ and kits/: only the two templates. The diff
+  of the templates touches only the four alternatives (their columns and
+  a comment each); first_ex_record, dm_rfxstdtc, last_ex_record_end and
+  last_ex_record_end_else_disposition are context only. Working columns
+  start with an underscore and are not written to the dataset
+  (open-default@4/README.md).
+  Old (`git archive 2062292 standard`) against new on the tiny study,
+  house vector with the rules named (my script, excerpt):
+
+  ```
+  S2 only record EXDOSE 0 named Placebo: old TRTSDT=None TRTEDT=None SAFFL=N | new 2024-03-12 2024-04-30 Y
+  S2 only record EXDOSE 0 named CTRL-0:  old None None N | new 2024-03-12 2024-04-30 Y
+  S2 Vehicle, partial dates only, first_day_of_month, end last_ex_start_date: old None None N | new 2024-03-01 2024-03-01 Y
+  S2 Vehicle, partial dates only, first_day_of_month, end ds_date_when_ex_missing: old None None N | new 2024-03-01 2024-05-01 Y
+  S2 EXDOSE missing on its only record:  old None None N | new None None N
+  S2 Vehicle EXDOSE 0 beside a record with EXDOSE missing: old None None N | new 2024-03-12 2024-04-30 Y
+  S3 no EX record:                       old None None N | new None None N
+  S3 one Low Dose record EXDOSE 0 (gap 2): old None None N | new 2024-03-15 2024-03-20 Y
+  S1 Vehicle EXDOSE 0 before the first dose (gap 1): old 2024-03-10 2024-04-20 Y | new the same
+  ```
+
+  And every D candidate's spellings (my second script: S1 gets a record
+  `<spelling> patch` with EXDOSE 0 before its first dose and one after
+  its last; each end rule, each imputation rule):
+
+  ```
+  PLACEBO|Placebo|placebo x last_ex_end_date|last_ex_start_date|ds_date_when_ex_missing x not_completed|first_day_of_month:
+    TRTSDT=2024-02-20, TRTEDT=2024-05-12 (2024-05-10 under last_ex_start_date), 18 of 18 as expected
+  Vehicle patch: TRTSDT 2024-03-10 (2024-03-01 by month), TRTEDT as without it (gap 1)
+  ```
+
+- F2, tests first. `nice -n 19 pytest tests/unit/test_catalog4_zero_dose.py
+  tests/unit/test_versions.py -q`: `36 passed in 111.03s` (17 and 19).
+  Read against the filters of `2062292`: the five that pass there are the
+  house's rules, S2 named PLACEBO, S1's zero-dose Low Dose records, the
+  `PLACEBO patch` case and gap 1; the twelve that fail are the five other
+  names, the three end rules with Vehicle, the month test, the `Placebo`
+  and `placebo` patches and gap 2. That is the report's list (12 failed,
+  5 passed); my old-against-new runs above give the same outcomes for
+  each kind. I did not run pytest itself on the old templates. The gaps
+  are asserted values (`(dt.date(2024, 3, 15), "Y")` and the start left
+  at 2024-03-10), no xfail or raises: behaviour held, not refused. What
+  the tests do not reach: U1.
+- F3. The definition of first_ex_with_dose and the notes of
+  trt.end.source state the three conditions, the three spellings and both
+  gaps, with SME-130 and "issue #24, issue #60". House document:
+  `standards_document(catalog, house) == STANDARD.md`: `True` at
+  `4237f9a` (my script). The fix changes its two "Meaning" lines only.
+- F4. migration.yaml: six new lines, `backlog: i24.placebo-any-name`; 17
+  lines in all (5 added, 1 unit, 1 term, 10 changed). `meanings` hashes
+  question, applies_when, the entry's `notes` and `fixed_rules`, the
+  alternative's statement, definition, slots and fragment: a change of
+  trt.end.source's notes changes all five of its alternatives, and the
+  fragments of last_ex_record_end and last_ex_record_end_else_disposition
+  are unchanged (diff above). trt.start.source's notes are unchanged, so
+  only first_ex_with_dose. backlog.accepted_for takes accepted and done,
+  so the lines hold after the freeze too.
+- F5. BACKLOG `i24.placebo-any-name`: issue 24 (#24 and #60 in the comment
+  and the reason), layer catalog, kind `fix a rule`, accepted for
+  catalog@4 in `d058f44`, done in `4237f9a`, adr ADR-029; the reason names
+  both gaps, SME-130, the owner's answer and a note for catalog@3 (U3).
+  SME-130: options A, B, C, recommendation A, pending SME review; header
+  94 = 38 + 5 + 7 + 37 + 6 + 1, std 37 = 2 + 19 + 15 + 1. The entry cites
+  admiral's ADSL vignette (`ref: admiral`, "TRTSDTM from EX records with
+  EXDOSE > 0 or a placebo record") and SDTMIG only for "DM domain,
+  RFXSTDTC" (U4). Closing keywords: `git log -1 --format=%B <c> | grep -iE
+  "(close[sd]?|fix(e[sd])?|resolve[sd]?)[[:space:]:]*(issue[[:space:]]*)?#[0-9]+"`
+  finds nothing in any of the three messages; the fix's message says
+  "issue #60, which the base session closes once ...".
+- F6. The report shows the script, the command and its output; the
+  script loads both pairs from their own roots, builds with
+  first_ex_with_dose, each of the three end rules with a dose and both
+  imputation rules, and compares TRTSDT, TRTSDTM, TRTEDT and SAFFL for the
+  union of the subjects. The pilot's own build: `git grep -l
+  "catalog@4\|open-default@4" 4237f9a -- kits src/specfirst/harness`:
+  nothing; kits/cdiscpilot01/kit.yaml names `catalog: catalog@3`;
+  `versions.DEFAULT_CATALOG, DEFAULT_HOUSE`: `catalog@3 open-default@3`.
+- F7. gen/reference.py and gen/present.py `with_dose`: EXDOSE above zero,
+  or zero with PLACEBO in EXTRT (catalog@3's rule); `sdtm.treatment_name`
+  returns "PLACEBO" for the placebo role; sep01 writes `actual.upper()`;
+  `subjects.py` returns a never-dosed subject before any dose; the probes
+  that give an active subject EXDOSE 0 do it beside its records with a
+  dose (U8). `grep -rn "LIKE '%[A-Z]"` over catalog@4/templates and
+  open-default@4: the EXTRT filters and `VISIT NOT LIKE '%UNSCHED%'` in
+  adam/advs.yaml (behind `_VISITDY IS NOT NULL`) and
+  advs-without-visitdy.yaml, the same in open-default@3 (U6). Lesson 232
+  is the last row, after 231; its facts hold (admiral's vignette matches
+  "PLACEBO" with case; the pilot, the tiny study, the generator and sep01
+  write PLACEBO).
+
+- Question 1. `git diff e28212b 2062292 -- <the two folders>`: empty;
+  `git diff e28212b d058f44 --stat -- <the two folders>`: the two
+  entries, the two templates, migration.yaml, STANDARD.md (6 files, 218
+  insertions, 22 deletions); `git diff d058f44 4237f9a --stat`: the two
+  READMEs, catalog.yaml (comment), STANDARD.md, house.yaml (5 files).
+  Every line of the freeze inside them is a mark (frozen, the date,
+  "a change is a new version") but the two README lines: the schema
+  (catalog.yaml says `entry_schema: catalog-entry.v2`, the README named
+  v1: wrong before) and the gate (catalog-4a, which still runs, to
+  catalog-4c, which has its checks and two more: stale before).
+  STANDARD.md: the status line and the change log's date only, and it is
+  the renderer's text (above).
+- Question 2. `git rev-parse 4237f9a:standard/catalog@4
+  4237f9a:standard/houses/open-default@4`: `9cd2f657...aaae2`,
+  `3391e89a...0f7b`; versions.yaml and `versions.PINNED` hold the same;
+  `versions.tree_hash` of the folders on disk: the same; `frozen_problems`:
+  `[]`. test_versions.py holds the trees, the pins
+  (`test_the_pinned_trees_are_those_of_the_tag`) and the marks
+  (`test_version_4_says_it_is_frozen`); it passed (above).
+- Question 3. versions.yaml: status, date, by, tree, with `record` and
+  `catalog` kept, as the lines of version 3 in `809d4f6`. `git grep -i -E`
+  for draft wording about version 4 in src/ and tests/: gates.py lines
+  334 and 2065 and test_gates.py line 423, each about the gate catalog-4a
+  as it was built; no code reads version 4 as a draft (U7). CLAUDE.md
+  still calls it one (U5). The default pair stays catalog@3,
+  open-default@3.
+- Question 4. `grep -c "status: accepted"` in BACKLOG.yaml: 20 at
+  `d058f44`, 0 at `4237f9a`; the diff is the 20 status changes, the
+  comment and the two reasons of i17.eot-visit-number and i17.visit-subset.
+  Spot checks: i34.layout-pooled (`pooled` in machine/layout.py,
+  catalog-4a), i36.armnrs-layer (adsl-without-armnrs.yaml, catalog-4a),
+  i35.build-refusal (compile/unconfirmed.py, catalog-4b),
+  i35.review-list-gate (the check "review list", catalog-4b),
+  i42.planned-arms (the definition of tfl.columns.arms, catalog-4a; U15).
+- Question 5. Both new sections of ADR-029 give "Freeze now
+  (Recommended)" and then "Fix in v4, then freeze (Recommended)", both
+  2026-12-14 through the base session. decision-record.v2.schema.json has
+  the status `conflict` and requires two citations (or one and the
+  reference's evidence): i34.conflict-tier needs no new version. The named
+  records exist and are not done (i34.per-comparison and
+  i38.cut-repeat-rule are `waits`, the others `open`). U12 for one claim
+  I cannot check.
+- Question 7. `git log -1 --format=%P 2062292`: `85b90c0 9c0066e`; `git
+  diff 9c0066e 2062292 --stat`: ADR-030.md, catalog-4c.md,
+  catalog-4d.held.md, std.md, which is `git diff --stat 951d4ab 85b90c0`:
+  the merge adds nothing of its own. But it merged `9c0066e`, not
+  `27b8869` (U2). origin/main is now `cbe417c` (U14).
+
+### Findings
+
+#### U1 (should fix; R5): most of the D candidates' spellings and two month candidates are held by no test
+
+The tests reach the Z candidates of the start (both), of last_ex_end_date
+(both) and of last_ex_start_date and ds_date_when_ex_missing (complete
+only), and the spellings `Placebo` and `placebo` of the D filter only in
+the start's complete candidate
+(`test_a_placebo_record_of_a_dosed_subject_counts_in_each_spelling`
+asserts TRTSDT under not_completed). So the Z
+month candidates of last_ex_start_date and ds_date_when_ex_missing
+(`_TRTEDTCMZ`, `_EXENDMAXMZ`) and the spelling clauses of seven of the
+eight D columns could be wrong, a spelling dropped or EXENDTC read for
+EXSTDTC, and no test would fail; the pilot check cannot tell either (its
+placebo records are PLACEBO and take the Z path). The templates are right
+on every one of these paths (my two runs above), so nothing in the frozen
+folders needs to change. Fix: parametrize the month test over the three
+end rules with a zero-dose control that has partial dates only, and the
+spelling test over the four alternatives and both imputation rules with
+a placebo record before the first dose and one after the last (both
+scripts above are the cases); show them failing on a plant (for example
+one spelling taken out of one end template) and passing, and run A5. Tests
+are outside the two folders: the trees do not change.
+
+#### U2 (should fix; the report and std.md): the merge `2062292` merged main at `9c0066e`, not `27b8869`
+
+Its second parent is `9c0066e`, main after `27b8869` and `c6bd75b` ("#37:
+the four dev kits of ADR-016 marked seen", kits/seen.yaml, 97 lines
+added). The merge message, the report ("The freeze of version 4", item 1:
+"`2062292` merges main `27b8869`") and std.md ("the merge of main
+`27b8869`") name the earlier commit and leave out #37. Nothing of it
+touches version 4 and the merge adds nothing of its own. Fix: the report
+and std.md name `9c0066e` (gen-1b and gen-2c at `27b8869`, and #37's
+kits/seen.yaml); the merge message stays as it is.
+
+#### U3 (should fix; BACKLOG `i24.placebo-any-name`): the note for users of catalog@3 is not quite right
+
+"a study whose zero-dose control is not written PLACEBO in EXTRT gets no
+treatment start for that arm under first_ex_with_dose and the end
+alternatives with a dose; first_ex_record with last_ex_record_end (every
+record, whatever its dose), dm_rfxstdtc or a custom record avoid the
+drop there." In catalog@3 the end alternatives with a dose take no part
+in the start: they give that arm no treatment end. dm_rfxstdtc avoids
+the start's drop only: with last_ex_end_date or last_ex_start_date the
+arm still has no TRTEDT, and with ds_date_when_ex_missing it gets the
+disposition date as TRTEDT, without a word.
+last_ex_record_end_else_disposition also reads every record (EX_LAST,
+whatever its dose) and is
+not named. Fix the sentence, for example: "gets no treatment start under
+first_ex_with_dose and no treatment end under last_ex_end_date,
+last_ex_start_date and ds_date_when_ex_missing; first_ex_record or
+dm_rfxstdtc for the start, with last_ex_record_end or
+last_ex_record_end_else_disposition for the end (every record, whatever
+its dose), or a custom record, avoid it". BACKLOG.yaml is outside the
+folders.
+
+#### U4 (should fix; SME-130): "Sources, as the entry cites them" names a source the entry does not cite
+
+SME-130 says "Sources, as the entry cites them: admiral's ADSL vignette
+(...); SDTMIG v3.4, EX and EC (cited)." trt.start.source cites SDTMIG for
+"DM domain, RFXSTDTC" only, and trt.end.source not at all; EX and EC
+(ECOCCUR) are named in the definition's text, not among the sources. The
+point is right that admiral's vignette matches the upper-case PLACEBO,
+which backs option C; no cited source states option A's "no record with
+a dose above zero". Fix: say that the entries cite admiral and SDTMIG's
+DM only, that SDTMIG's EX and EC are named in the definition without a
+source line, and that option A goes beyond its sources (the SME should
+know). A text of docs/state/sme-review.md, outside the folders.
+
+#### U5 (should fix; stale after the freeze): CLAUDE.md still says version 4 is a draft
+
+At `4237f9a` CLAUDE.md says "`specfirst gate catalog-4a`: the draft
+version 4 (ADR-029)" and "`catalog@4` and `open-default@4` are a draft
+(ADR-029): ...", next to "No kit, task, run or score names a draft
+version". Every session reads it first; catalog-4d's would read that
+version 4 may not be named. The track wrote CLAUDE.md before (`c26b0ac`).
+Fix: "frozen on 2026-12-14 (ADR-029, decision 9)" in both places, or ask
+the base session to do it with the merge.
+
+#### U6 (note; the report and lesson 232): the grep shown finds no "other matches"
+
+The report: "The other matches compare values of CDISC controlled
+terminology (DSCAT, DSDECOD, ARMNRS), written in capitals." `grep -rn
+"LIKE '%[A-Z]"` over the two folders finds only the EXTRT filters and the
+two VISIT lines; DSCAT, DSDECOD and ARMNRS are compared with `=`. A
+broader grep (`(LIKE|=|<>|IN) \(?'...'` over catalog@4/templates and
+open-default@4/adam) finds DS.DSCAT, DS.DSDECOD, DM.ARMNRS, ARMCD with
+its three spellings (i36) and EOSSTT, all as the report concludes. The
+same holds for lesson 232's check, which names only the catalog's
+templates and only `LIKE '%X`: the house's parent specs and equality
+matches are where the VISIT case and the arm codes stand. Say so, or
+widen the grep in the lesson.
+
+#### U7 (note): "five docstrings and comments"; three draft wordings left
+
+The freeze changes seven places in four test files (test_kit_review 1,
+test_progress 2, test_review_loaders 2, test_two_scores 2), not five.
+gates.py (`_catalog4`'s docstring, "draft pair of version 4"; the comment
+of "catalog-4a", "version 4 as a draft") and test_gates.py line 423 ("the
+gate of the draft version 4") are about the gate catalog-4a as it was
+built, so they may stay; "version 4, built as a draft and frozen on
+2026-12-14", as the comment of std-2c1 says for version 3, would match.
+
+#### U8 (note): one more probe gives EXDOSE 0 beside a dose
+
+"Where else the rule is written" names zero_dose_record_before_first_dose
+and undosed_record_after_last_dose; first_exposure_other_treatment
+(`_first_other`) also sets a first record to the placebo, EXDOSE 0,
+beside records with a dose, with EXTRT PLACEBO. The claim holds (both
+rules give it a dose); the list is short of one.
+
+#### U9 (note; precedent): the frozen texts say "and tagged" before the tag
+
+The catalog's README and catalog.yaml and the house's README say "frozen
+on the owner's answer of 2026-12-14, ... and tagged"; the tags are the
+owner's act after the merge. `809d4f6` wrote the same for version 3. If
+the owner declines the tags, a frozen text says something untrue; the
+base session puts them to the owner, as the report says.
+
+#### U10 (note; BACKLOG): i17.visit-subset still ends "or a version 4 takes them"
+
+Its reason now opens "a candidate for a version after catalog@4" and still
+ends "whether a sockets amendment (ADR-025) or a version 4 takes them is
+not settled". "a later version" would match.
+
+#### U11 (note; for the base session): SME-60 to SME-74 and SME-130 still say draft
+
+SME-130's "Current state" says "catalog@4 (draft until its freeze, which
+follows this fix)"; SME-74's says "open-default@4 (draft)". The base
+session keeps the list; update with the merge.
+
+#### U12 (note): one approval I cannot check
+
+ADR-029's first new section and std.md record that the base session
+approved, for catalog-4d, "a planned arm of the stated design with
+subjects in ADSL and none in an analysis set is a warning of the build,
+and a problem under `--strict`". The repository has no other trace of it
+and my brief does not name it; the base session should confirm the text.
+
+#### U13 (note; R8): two lines in "The checks of the fix" are not commands
+
+"$ (specfirst.compile.gate: frozen_check, migration_check catalog@3 to
+catalog@4, backlog_check, defaults_check, templates_check)" and "$
+frozen, migration, backlog, defaults and templates checks" describe calls
+that cannot be run as written; the gate on the freeze runs them as
+checks, which is enough once it is shown.
+
+#### U14 (note; for the base session): main moved
+
+origin/main is `cbe417c` (spike-csr: Python under tests/ and evidence/,
+and three lines of docs/state/sme-review.md far from SME-130). The merge of
+the freeze into main changes Python files on both sides, so lesson 231's
+A5 test belongs on that merge too.
+
+#### U15 (note; BACKLOG): i42.planned-arms is done, its build waits
+
+The record (layer catalog, "fix a definition") is done with catalog@4's
+definition of tfl.columns.arms; the column with a count of 0 is built in
+catalog-4d (std.md's list, kitdesign.py's docstring), and std.md points
+there to `i42.planned-arms`. A code record waiting for catalog-4d, or a
+clause in the reason, would keep the backlog true.
+
+### Signature
+
+Signed on conditions, by a fresh context (fourth pass), for `2062292`
+(it adds nothing of its own), `d058f442b2c2d7204d3757b97aa576dd1dc6bdd3`
+and `4237f9addfbb21b2929b83c2d49738ee3f65761e`. No must fix: the rule of
+the fix is what the base session approved for the owner, on every path
+I ran, including those no test reaches; the freeze changes only the marks
+and the two README lines, and the trees are those of the folders.
+
+They may be merged when:
+
+1. The gate (question 6: waits for the gate). The report shows the
+   command and the committed log
+   docs/reports/catalog-4c.freeze.4237f9a.gate.log, first line "gate
+   catalog-4c at commit 4237f9addfbb21b2929b83c2d49738ee3f65761e (clean)",
+   last line "GATE catalog-4c: PASS", with the check "frozen" listing
+   catalog@4 and open-default@4 as frozen with the trees above; and the
+   A5 test of tests/pilot on the freeze commit (lesson 231), with its
+   command and output.
+2. U1 to U5 are fixed in a commit after the freeze that touches neither
+   folder (the gate's check "frozen" and test_versions.py hold that): the
+   tests of U1, shown failing on a plant and passing, with A5 run on that
+   commit; the texts of U2 (report, std.md), U3 (BACKLOG.yaml), U4
+   (sme-review.md) and U5 (CLAUDE.md, or the base session's word that it
+   does it with the merge). No gate needs to run again for them.
+
+U6 to U15 are notes; fix them where it is cheap.
+
+### Question 6 and the conditions (after `1b18016` and `ab76686`)
+
+- Commits checked, first parent after `4237f9a`: `1b18016` (the fixes of
+  U1 to U15 and this pass) and `ab76686` (the gate log, the section "The
+  gate on the freeze", BACKLOG `i60.visit-unsched-case`). Diffs read:
+  `git show --stat` and `git show` of both (all but this file in full).
+- Reviewer: the same fresh context as the fourth pass above
+- Date: 2026-12-14
+
+#### What I checked and how
+
+- The worktree is at `ab76686`, `git status --short` empty before this
+  append. Git read with Windows git only; under WSL, `nice -n 19`: one
+  test file and one script of mine (copies of standard/ under /tmp,
+  removed after). No gate.
+- The frozen folders: `git diff --stat 4237f9a ab76686 --
+  standard/catalog@4 standard/houses/open-default@4 standard/versions.yaml
+  src/specfirst/compile/versions.py`: empty; `git rev-parse
+  ab76686:standard/catalog@4 ab76686:standard/houses/open-default@4`:
+  `9cd2f657...aaae2`, `3391e89a...0f7b`. In `1b18016` this file has my
+  373 lines and no other change.
+- Question 6, the log docs/reports/catalog-4c.freeze.4237f9a.gate.log:
+  first line `gate catalog-4c at commit
+  4237f9addfbb21b2929b83c2d49738ee3f65761e (clean)`, last line `GATE
+  catalog-4c: PASS`; `grep -c "^-- PASS"`: 20, `"^-- FAIL"`: 0; unit tests
+  `4212 passed, 109 deselected in 4820.44s`; the check "frozen" lists
+  `catalog@4: frozen 2026-12-14, tree 9cd2f65796657b5cb0be438b3494faf0002aaae2
+  (frozen as 9cd2f657...)` and `open-default@4: frozen 2026-12-14, tree
+  3391e89a46dc9e0c3174c4784a57de520e730f7b (frozen as 3391e89a...)`,
+  `frozen versions: 0 problems`; "migration": 10 changed in meaning, 17
+  lines; "backlog": 197 records, 0 problems. Each of the 27 lines of the
+  report's block after its command is a line of the log (`grep -qxF`
+  for each: none missing). The command is shown (`bash
+  scripts/clean_clone_gate.sh catalog-4c <repository> 4237f9a...`).
+- A5 (lesson 231): the report shows `SPECFIRST_STRICT=1 pytest tests/pilot
+  -k A5-adapted -s -q` and its output on the tree of the freeze commit
+  (before it was committed) and on `1b18016`: 370 Python files, at most 2
+  lines shared, `1 passed, 5 deselected`. `ab76686` changes no Python
+  file. I did not run A5.
+- U1: `test_the_dates_with_a_known_month_count_it_too` now runs for each
+  end rule with a dose; the new
+  `test_each_candidate_with_a_dose_takes_a_placebo_record_in_each_spelling`
+  (3 spellings x 3 end rules x 2 imputation rules) puts two `<spelling>
+  patch` records beside S1's doses, complete dates under not_completed and
+  dates with a known month only under first_day_of_month, so each D
+  candidate decides one asserted date (read against S1's records: the
+  dates in SPELLING_DATES are what the candidates give, and what they
+  would give without the spellings differs in each case).
+  `nice -n 19 pytest tests/unit/test_catalog4_zero_dose.py -q`: `37
+  passed in 44.99s`. Two of the report's twelve plants again, by my own
+  script (copy of standard/, SPECFIRST_ROOT, which `paths.repo_root`
+  reads first):
+
+  ```
+  plant 1: last_ex_start_date/_TRTEDTCD without Placebo and placebo: 2 failed, 35 passed
+      ...in_each_spelling[Placebo-last_ex_start_date-not_completed]
+      ...in_each_spelling[placebo-last_ex_start_date-not_completed]
+  plant 2: last_ex_start_date/_TRTEDTCMZ with EXDOSE = -1: 1 failed, 36 passed
+      test_the_dates_with_a_known_month_count_it_too[last_ex_start_date-end1]
+  ```
+
+  The same tests as the report's plants 5 and 11. The report shows its
+  script inline, the command and the output of all twelve.
+- U2: the freeze section (item 1) and std.md name `9c0066e`, `27b8869`
+  and #37 (`c6bd75b`); the merge message is left, and the report says so.
+- U3: the BACKLOG reason now names first_ex_record or dm_rfxstdtc for the
+  start and last_ex_record_end or last_ex_record_end_else_disposition for
+  the end, and what dm_rfxstdtc gives beside an end rule with a dose.
+- U4: SME-130 says the cited admiral vignette backs option C, that no
+  public source states option A's extension, and that SDTMIG's EX and EC
+  are not among the entry's sources; its current state says frozen.
+- U5: left to the base session, which changes CLAUDE.md in the merge into
+  main (the coordinator's message of the base session's answer), as
+  condition 2 allowed.
+- The notes: U6 (the report's wider search and lesson 232), U7 (gates.py
+  and test_gates.py; "seven"), U8, U10, U12 (the base session's words
+  quoted), U13 (a heredoc that runs), U15 (i42.planned-arms) are fixed;
+  U9, U11 for SME-60 to SME-74 and U14 are left with the reasons the
+  report gives (frozen text as in version 3; the base session's list; A5
+  on the merge into main by the base session).
+- `ab76686`'s BACKLOG record `i60.visit-unsched-case` (issue 60, layer
+  house, open, adr ADR-029, a candidate for open-default@5): the backlog
+  check on the worktree, which the gate on `4237f9a` did not see:
+  `backlog.problems(root)`: `[]`; summary `198 records: 76 open, 95 done,
+  27 waits`.
+- Closing keywords in the messages of `1b18016` and `ab76686` (the grep
+  of the fourth pass): none.
+
+#### Findings
+
+##### V1 (should fix, cheap; not a condition): lesson 232's search finds nothing when copied from the file
+
+The row writes
+`grep -rn -E "LIKE '[^']*[A-Za-z][^']*'\|= '[A-Z][A-Za-z ]+'" ...`:
+`\|` escapes the bar of the table cell, and a renderer shows `|`, but a
+session reads the raw file, and under `grep -E` `\|` is a literal bar.
+On the worktree: with `\|`, 0 lines; with `|`, 30 lines (GNU grep 3.0:
+`echo x | grep -cE 'x\|y'` prints 0). The check a lesson asks for would
+pass in silence, the very failure of lesson 232. Fix: two patterns with
+no bar, which read the same raw and rendered:
+`grep -rn -E -e "LIKE '[^']*[A-Za-z][^']*'" -e "= '[A-Z][A-Za-z ]+'" ...`.
+docs/lessons.md is outside the frozen folders.
+
+##### V2 (note): U3's first clause
+
+The reason still opens "gets no treatment start for that arm under
+first_ex_with_dose and the end alternatives with a dose"; the sentence
+after it says what the end alternatives do. Read as one combination it is
+true; "no treatment start under first_ex_with_dose, and no end under the
+end alternatives with a dose" would be exact.
+
+#### Signature
+
+Question 6: answered. Condition 1 holds: the gate catalog-4c passed on a
+clean clone of `4237f9a` (20 checks, 4212 unit tests), the committed log
+begins and ends as asked, the check "frozen" lists catalog@4 and
+open-default@4 frozen with their trees, and A5 is shown on the freeze and
+on `1b18016`. Condition 2 holds: U1 to U4 are fixed in `1b18016`, which
+touches neither frozen folder (the trees are unchanged at `ab76686`), the
+tests of U1 pass and fail on their plants (twelve in the report, two
+again by me), and U5 is the base session's at the merge.
+
+Signed, by a fresh context (fourth pass), for `2062292`, `d058f44`,
+`4237f9a`, `1b18016` and `ab76686`: they may be merged. For the base
+session at the merge, as agreed: CLAUDE.md (U5), SME-60 to SME-74 (U11),
+A5 on the merge into main (U14), then the tags put to the owner. V1 is
+cheap and best fixed before then; V2 is a note.

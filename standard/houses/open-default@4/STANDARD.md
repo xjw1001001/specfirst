@@ -5,7 +5,7 @@ Catalog: specfirst-m1 4
 
 This is the house standard open-default@4: an open default for analysis data and safety tables, built from public standards only.
 
-Status: draft: it may still change, and no kit, task, run or score names it. Version 4 of the house standard open-default, for the catalog catalog@4 (specfirst-m1 4). Any change of a default, a statement, a definition, a parent spec, a template or this document is a new version of the house (ADR-020; standard/versions.yaml).
+Status: frozen on 2026-12-14. Version 4 of the house standard open-default, for the catalog catalog@4 (specfirst-m1 4). Any change of a default, a statement, a definition, a parent spec, a template or this document is a new version of the house (ADR-020; standard/versions.yaml).
 
 Scope: the analysis data sets ADSL, ADAE and ADVS and four table families (the demographics table, the adverse event summary table, the adverse event table by system organ class and preferred term, and the vital signs table by visit) for a study of the design archetype PG-FIX (PLAN.md section 6.2: randomized, parallel, placebo-controlled, fixed duration) whose SDTM holds DM, EX, DS, SV, VS and AE. It does not cover efficacy analyses, laboratory data, time-to-event analyses or listings.
 
@@ -52,13 +52,13 @@ Source: the sources of the entry, CDISC ADaM Implementation Guide, 1.3: ADSL tre
 
 [trt.start.source] The treatment start date is the earliest start date of an exposure record with a dose.
 
-Meaning: An exposure record has a dose when EXDOSE is above zero, or when EXDOSE is zero and EXTRT contains PLACEBO. Which partial dates take part is decision trt.date.imputation.
+Meaning: An exposure record has a dose when EXDOSE is above zero; when EXDOSE is zero and EXTRT names placebo, written PLACEBO, Placebo or placebo; or when EXDOSE is zero and no exposure record of the subject has a dose above zero, a zero-dose control under any name (placebo, vehicle, saline or a coded name; issue #24, issue #60). Two known gaps, pending SME review (SME-130): a zero-dose control that EXTRT does not name placebo, in a subject who also has a record with a dose above zero (a crossover or a double-dummy design), takes no part; and a subject of an active arm whose every exposure record has EXDOSE zero counts as dosed, which is wrong in a study that writes a dose not given as EXDOSE 0 in EX (SDTMIG puts it in EC with ECOCCUR N). Which partial dates take part is decision trt.date.imputation.
 
 Source: the sources of the entry, CDISC ADaM Implementation Guide, 1.3: ADSL treatment timing variables, TRTSDT; admiral (pharmaverse), function reference and source, main branch: ADSL vignette, TRTSDTM from EX records with EXDOSE > 0 or a placebo record; CDISC SDTM Implementation Guide, 3.4: DM domain, RFXSTDTC; R Consortium Submissions Pilot 7, yamaa specs and reviews of CDISCPILOT01: TRTSDT of the pilot program template
 
 [trt.end.source] The treatment end date is the latest end date of an exposure record with a dose.
 
-Meaning: An exposure record has a dose when EXDOSE is above zero, or when EXDOSE is zero and EXTRT contains PLACEBO. Which partial dates take part is decision trt.date.imputation.
+Meaning: An exposure record has a dose as trt.start.source/first_ex_with_dose defines it: when EXDOSE is above zero; when EXDOSE is zero and EXTRT names placebo (PLACEBO, Placebo or placebo); or when EXDOSE is zero and no exposure record of the subject has a dose above zero; with its two known gaps (SME-130; issue #24, issue #60). Which partial dates take part is decision trt.date.imputation.
 
 Source: the sources of the entry, CDISC ADaM Implementation Guide, 1.3: ADSL treatment timing variables, TRTEDT; admiral (pharmaverse), function reference and source, main branch: ADSL vignette, TRTEDTM from the last EX record with EXDOSE > 0 or a placebo record; R Consortium Submissions Pilot 7, yamaa specs and reviews of CDISCPILOT01: TRTEDT of the pilot ADSL: disposition date when the date of final dose is missing
 
@@ -485,7 +485,7 @@ The parent specs follow these rules and no decision states them. Each is the hou
 
 ## Change log
 
-- open-default@4 (draft): ADR-029: for catalog@4; built by catalog-4; the default of pop.adsl.subjects (every subject of DM) with the row template of ADSL; provisional defaults (pop.adsl.subjects, pop.safety.rule, tfl.ae.summary.rows) and the provisional rule adae.population-flags, with the columns it binds (ADR-030, catalog-4b: a grid that reads one is stamped as unconfirmed); the layout of the table by organ class and term reads the threshold of all arms together; what changed in the catalog is in migration.yaml of catalog@4.
+- open-default@4 (2026-12-14): ADR-029: for catalog@4; built by catalog-4; the default of pop.adsl.subjects (every subject of DM) with the row template of ADSL; provisional defaults (pop.adsl.subjects, pop.safety.rule, tfl.ae.summary.rows) and the provisional rule adae.population-flags, with the columns it binds (ADR-030, catalog-4b: a grid that reads one is stamped as unconfirmed); the layout of the table by organ class and term reads the threshold of all arms together; what changed in the catalog is in migration.yaml of catalog@4.
 - open-default@3 (2026-12-05): ADR-024: for catalog@3; built by std-2c; ADVS keyed by ASEQ, with DTYPE null on a collected record and a layer for an SDTM without VISITDY; the purpose SAFETY of the safety tables and the population in the title of every table; the four layout templates in layout spec v0 (ADR-003, amendment of std-2c); what changed in the catalog is in migration.yaml of catalog@3, and each change of the house is a record of standard/BACKLOG.yaml for open-default@3.
 - open-default@2 (2026-11-21): ADR-020: the defaults moved into defaults.yaml; the new defaults of #1, #2, #3, #6, #7, #8, #11 and #13; anchors by entry ID; sources, terms, conventions and conformance rules stated; for catalog@2.
 - open-default@1 (2026-11-17): Delivered by std-1 (ADR-004) and accepted with catalog@1 at node N1.

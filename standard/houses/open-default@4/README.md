@@ -2,8 +2,9 @@
 
 The conventions that hold for a study where its protocol and SAP are silent
 (PLAN.md sections 5.2 and 13.4), built from public standards only.
-Version 4 of the house, for `catalog@4` (ADR-029), a draft built by
-catalog-4. Version 3 (`open-default@3`, for `catalog@3`) was frozen on
+Version 4 of the house, for `catalog@4` (ADR-029), built by catalog-4 and
+frozen on the owner's answer of 2026-12-14, and tagged; a change is a new
+version, `open-default@5`. Version 3 (`open-default@3`, for `catalog@3`) was frozen on
 2026-12-05 (ADR-024), version 2 (`open-default@2`, for `catalog@2`) on
 2026-11-21 (ADR-020); version 1 was delivered by std-1 and accepted by the
 owner at node N1 with `catalog@1` (2026-11-17; ADR-004).

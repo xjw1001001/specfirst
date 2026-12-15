@@ -524,7 +524,7 @@ def test_a_process_that_opens_a_connection_under_the_cut_fails():
 
 
 def test_confirmed_and_pending_come_from_a_house_that_marks_its_defaults(built, tmp_path, git):
-    # The newest house is the draft open-default@4 of ADR-029, which marks its defaults
+    # The newest house is open-default@4 of ADR-029, which marks its defaults
     # (decision 3); open-default@3 marks none. Until catalog-4a this test marked @3 itself.
     from specfirst.compile import house as houses
     from specfirst.compile import versions as versioning
@@ -574,7 +574,7 @@ def test_a_unit_with_entries_only_on_a_track_branch(built, tmp_path, git):
     git(clone, "checkout", "--quiet", "-b", "side")
     from specfirst.compile import versions as versioning
 
-    # The page reads the newest catalog: the draft catalog@4 from catalog-4a (ADR-029).
+    # The page reads the newest catalog: catalog@4 from catalog-4a (ADR-029).
     folder = versioning.folder(clone, progress._newest(versioning.load(clone), "catalog"))
     entry = (folder / "entries" / "tfl.vs.layout.yaml").read_text(encoding="ascii")
     (folder / "entries" / "tfl.example.rows.yaml").write_text(

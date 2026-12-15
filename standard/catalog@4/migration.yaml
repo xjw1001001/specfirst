@@ -31,3 +31,20 @@ changes:
   - {alternative: pop.randomized.rule/randomized_with_postbaseline, change: changed,
      backlog: i36.randfl-case}
   - {term: randomized subject, change: changed, backlog: i36.randfl-case}
+  # A record with EXDOSE 0 has a dose when EXTRT names placebo in three spellings, or when no
+  # record of the subject has a dose above zero (a zero-dose control under any name). The
+  # definition and the fragment of first_ex_with_dose change, and the fragments of the three
+  # end alternatives with a dose; the notes of trt.end.source change with them, so its two
+  # alternatives of every record (last_ex_record_end, last_ex_record_end_else_disposition)
+  # change in meaning through the notes only: their fragments are as in catalog@3.
+  - {alternative: trt.start.source/first_ex_with_dose, change: changed,
+     backlog: i24.placebo-any-name}
+  - {alternative: trt.end.source/last_ex_end_date, change: changed, backlog: i24.placebo-any-name}
+  - {alternative: trt.end.source/last_ex_start_date, change: changed,
+     backlog: i24.placebo-any-name}
+  - {alternative: trt.end.source/ds_date_when_ex_missing, change: changed,
+     backlog: i24.placebo-any-name}
+  - {alternative: trt.end.source/last_ex_record_end, change: changed,
+     backlog: i24.placebo-any-name}
+  - {alternative: trt.end.source/last_ex_record_end_else_disposition, change: changed,
+     backlog: i24.placebo-any-name}

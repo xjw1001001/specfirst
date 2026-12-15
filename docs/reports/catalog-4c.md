@@ -19,9 +19,14 @@ facts of the kept dry run), `a9755e8` (the review's first pass),
 review"), `51e676b` (the merge of main `27580f6`, read-3a; the lesson is
 224 from it), `cd1cde2` (the first gates' logs, documents), `5f3ae12`
 (the fixes of the review's second pass), `6ebfb98` (the merge of main
-`730c041`, exam-testonly; the lesson is 225 from it), then the gates'
-records. What the part adds over main:
-`git diff --stat 730c041 HEAD`.
+`730c041`, exam-testonly; the lesson is 225 from it), `595e093` and
+`e3ec52e` (the gates' logs, section "The gate"), `3dc2e48` (the
+review's third pass and its fixes), `951d4ab` (docs/state/sme-review.md,
+SME-61's current state, as the base session approved, right before the
+merge). What the part adds over main:
+`git diff --stat 730c041 951d4ab`. Merged into main as `57442fe`
+(parents `730c041` and `951d4ab`), in slot 10 of the base session's
+queue.
 
 ## Acceptance
 
@@ -586,8 +591,6 @@ After the gates, read-1a's check "pilot tests" on the worktree at
   "Description of Clinical Study".
 - Issue #38, item 4 (a repeat at another data cut): BACKLOG
   `i38.cut-repeat-rule`, option A.
-- docs/state/sme-review.md, SME-61: its "Current state" line, as the base
-  session approved it, comes with the merge into main.
 
 ## The merge of main f4086c6
 
@@ -978,3 +981,738 @@ Not run again, one line each:
   paragraph in "pilot tests", as read-1a does (the first line).
 
 docs/state/std.md's line "Gates on clean clones" names these ten.
+
+## The fix of the zero-dose control (before the freeze)
+
+On 2026-12-14, before the freeze of version 4, the base session reported
+a defect: `trt.start.source/first_ex_with_dose` and the three
+alternatives of `trt.end.source` that take the records with a dose
+(last_ex_end_date, last_ex_start_date, ds_date_when_ex_missing) kept a
+record with EXDOSE 0 only when `EX.EXTRT LIKE '%PLACEBO%'`, and yamaa's
+LIKE keeps the case. A placebo arm whose EXTRT reads Placebo, Vehicle or
+a coded name got no TRTSDT, so SAFFL N, and its column left the tables,
+while the build said nothing. catalog@3, frozen, has the same filter.
+The owner's answer, through the base session: "Fix in v4, then freeze
+(Recommended)"; the fix the base session approved for the owner: "The
+three spellings, OR no exposure record with a dose above zero."
+standard/BACKLOG.yaml `i24.placebo-any-name` (issue #24 and issue #60,
+the defect's own issue, posted on the owner's approval of its text; the
+id stays; the base session closes #60 once this fix and catalog-4d's
+warning for a planned arm without subjects in a set are both on main),
+SME-130, per recommendation, pending
+SME review (options A, this fix; B, dosed from the design's control arm,
+in catalog-4d or later; C, the upper-case PLACEBO of catalog@3).
+
+### The rule
+
+An exposure record has a dose when EXDOSE is above zero; when EXDOSE is
+zero and EXTRT names placebo, written PLACEBO, Placebo or placebo; or
+when EXDOSE is zero and no exposure record of the subject has a dose
+above zero. yamaa 0.7.0 has no UPPER, LOWER or ILIKE in an expression
+(its functions: ABS, CEIL, FLOOR, TRUNC, SQRT, POWER, EXP, LN, LOG10,
+NORM_CDF, NORM_INV, MOD, NULLIF, STR_CONTAINS), hence three spellings.
+
+- The templates (standard/catalog@4/templates/trt.start.source.yaml and
+  trt.end.source.yaml): each of the four alternatives takes the
+  subject's largest dose (`_TRTSDOSE`, `_TRTEDOSE`: MAX(EXDOSE) over the
+  records with one); each candidate date (complete, and with a known
+  month, which trt.date.imputation reads) is the earliest or latest of
+  the records with a dose above zero or named placebo (suffix D), or,
+  when the largest dose is zero, of the records with EXDOSE 0 (suffix
+  Z); a case picks. A subject with no EX record, or with EXDOSE missing
+  on every record, has no largest dose and takes the D candidate, which
+  is missing, as before.
+- The entries: the definition of first_ex_with_dose and the notes of
+  trt.end.source state the rule and its two gaps; STANDARD.md of
+  open-default@4 rendered again (its two "Meaning" lines).
+- migration.yaml: six lines `changed`, backlog i24.placebo-any-name:
+  first_ex_with_dose and the five alternatives of trt.end.source, two of
+  them (last_ex_record_end, last_ex_record_end_else_disposition) through
+  the entry's notes only, which the meaning hash covers. The gate check
+  "migration" now counts 10 alternatives changed in meaning and 17 lines.
+- The reading notes (knowledge/trt.start.source.md, trt.end.source.md)
+  are unchanged: their trap "a placebo record with a dose of zero still
+  has a dose" stays right.
+- catalog@3 is unchanged (frozen). The BACKLOG record carries the note
+  for its users: a study whose zero-dose control is not written PLACEBO
+  in EXTRT gets no treatment start for that arm under first_ex_with_dose
+  and the end alternatives with a dose; first_ex_record with
+  last_ex_record_end, dm_rfxstdtc or a custom record avoid the drop.
+
+Two known gaps, held by named tests and not refused:
+
+1. A zero-dose control that EXTRT does not name placebo, in a subject
+   who also has a record with a dose above zero (a crossover or a
+   double-dummy design), takes no part.
+2. A subject of an active arm whose every exposure record has EXDOSE 0
+   counts as dosed. That is right for a placebo arm and wrong in a study
+   that writes a dose not given as EXDOSE 0 in EX rather than leaving it
+   out (SDTMIG v3.4 puts such a dose in EC with ECOCCUR = N; not every
+   study does).
+
+### Tests first (R5)
+
+tests/unit/test_catalog4_zero_dose.py builds the house's ADSL of
+catalog@4 on the tiny study (specfirst.compile.tiny) with EX changed: S2,
+the placebo subject, under six names (PLACEBO, Placebo, placebo,
+Vehicle, SALINE, CTRL-0); each end alternative with a dose; the dates
+with a known month (first_day_of_month); zero-dose records of a dosed
+subject before the first dose and after the last (still no dose); a
+placebo record of a dosed subject in each spelling (a dose); and the two
+gaps, by name (`test_known_gap_a_control_not_named_placebo_beside_a_dose_takes_no_part`,
+`test_known_gap_an_active_subject_with_only_zero_doses_counts_as_dosed`).
+On the templates of `2062292`, before the fix:
+
+```text
+$ pytest tests/unit/test_catalog4_zero_dose.py -q
+FAILED tests/unit/test_catalog4_zero_dose.py::test_a_zero_dose_control_counts_under_any_name[Placebo]
+FAILED tests/unit/test_catalog4_zero_dose.py::test_a_zero_dose_control_counts_under_any_name[placebo]
+FAILED tests/unit/test_catalog4_zero_dose.py::test_a_zero_dose_control_counts_under_any_name[Vehicle]
+FAILED tests/unit/test_catalog4_zero_dose.py::test_a_zero_dose_control_counts_under_any_name[SALINE]
+FAILED tests/unit/test_catalog4_zero_dose.py::test_a_zero_dose_control_counts_under_any_name[CTRL-0]
+FAILED tests/unit/test_catalog4_zero_dose.py::test_each_end_rule_with_a_dose_counts_it[last_ex_end_date-end0]
+FAILED tests/unit/test_catalog4_zero_dose.py::test_each_end_rule_with_a_dose_counts_it[last_ex_start_date-end1]
+FAILED tests/unit/test_catalog4_zero_dose.py::test_each_end_rule_with_a_dose_counts_it[ds_date_when_ex_missing-end2]
+FAILED tests/unit/test_catalog4_zero_dose.py::test_the_dates_with_a_known_month_count_it_too
+FAILED tests/unit/test_catalog4_zero_dose.py::test_a_placebo_record_of_a_dosed_subject_counts_in_each_spelling[Placebo]
+FAILED tests/unit/test_catalog4_zero_dose.py::test_a_placebo_record_of_a_dosed_subject_counts_in_each_spelling[placebo]
+FAILED tests/unit/test_catalog4_zero_dose.py::test_known_gap_an_active_subject_with_only_zero_doses_counts_as_dosed
+12 failed, 5 passed in 15.19s
+```
+
+The five that passed hold what the fix keeps: the house's rules, the
+upper-case PLACEBO, the zero-dose records of a dosed subject, and gap 1.
+S2 under Placebo showed `(None, None, 'N')` for TRTSDT, TRTEDT and SAFFL.
+After the fix:
+
+```text
+$ pytest tests/unit/test_catalog4_zero_dose.py -q
+17 passed in 16.29s
+```
+
+### The pilot check
+
+Old and new filters give the same dates for every subject of the CDISC
+pilot. The script below compiles the house's vector of catalog@4 with
+first_ex_with_dose, each end alternative with a dose and both rules of
+trt.date.imputation, runs ADSL with yamaa on the pilot's SDTM (kit
+cdiscpilot01's source p7, copied from the fetch cache to /tmp; nothing
+is written into the cache), once with the standard of `2062292` (before
+the fix; `git archive 2062292 standard`, extracted to a folder) and once
+with the worktree's, and compares TRTSDT, TRTSDTM, TRTEDT and SAFFL
+subject by subject. It ran as `python zd_pilot.py <checkout> <old
+standard folder>` under `. scripts/env.sh`:
+
+```python
+import os, shutil, sys
+from collections import Counter
+from pathlib import Path
+import pyarrow.parquet as pq
+from specfirst.compile import checks
+from specfirst.compile import house as house_module
+from specfirst.compile.compiler import compile_decisions, relative_reference
+
+new_root, old_root = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
+work = Path("/tmp/zd_pilot")
+shutil.rmtree(work, ignore_errors=True)
+sdtm = work / "sdtm"
+sdtm.mkdir(parents=True)
+cache = Path(os.environ["SPECFIRST_CACHE"]) / "p7" / "cdiscpilot01" / "data" / "sdtm"
+for path in sorted(cache.glob("*.parquet")):
+    shutil.copyfile(path, sdtm / path.name)
+columns = {p.stem: pq.read_schema(p).names for p in sdtm.glob("*.parquet")}
+ex = pq.read_table(sdtm / "ex.parquet").to_pylist()
+by_subject = {}
+for row in ex:
+    by_subject.setdefault(row["USUBJID"], []).append(row)
+print(f"pilot EX: {len(ex)} records of {len(by_subject)} subjects")
+print("EXTRT by dose:", dict(sorted(Counter(
+    (row["EXTRT"], "zero" if row["EXDOSE"] == 0 else "above zero" if (row["EXDOSE"] or 0) > 0
+     else "missing") for row in ex).items())))
+only_zero = [s for s, rows in by_subject.items()
+             if all(r["EXDOSE"] == 0 for r in rows if r["EXDOSE"] is not None)]
+mixed = [s for s, rows in by_subject.items()
+         if any((r["EXDOSE"] or 0) > 0 for r in rows) and any(r["EXDOSE"] == 0 for r in rows)]
+print(f"subjects whose records all have EXDOSE 0: {len(only_zero)}; with EXDOSE 0 beside a "
+      f"dose above zero: {len(mixed)}")
+
+def adsl(root, tag, end, imputation):
+    catalog, house = house_module.load_pair(root, "catalog@4", "open-default@4")
+    values = {"trt.start.source": "first_ex_with_dose", "trt.end.source": end,
+              "trt.date.imputation": imputation}
+    records = [{**r, "value": {"rule": values[r["id"]]}} if r["id"] in values else r
+               for r in checks.base_vector(catalog, house)]
+    folder = work / f"{tag}-{end}-{imputation}"
+    compiled = compile_decisions(
+        catalog, house, records, relative_reference(house.directory, folder / "spec" / "adam"),
+        sdtm_dir=os.path.relpath(sdtm, folder / "spec" / "adam"),
+        adam_dir=os.path.relpath(folder / "adam", folder / "spec" / "adam"),
+        sdtm=columns, allow_proposed=True)
+    compiled.write(folder / "spec")
+    (folder / "adam").mkdir()
+    problems = checks.yamaa_run(folder / "spec" / "adam" / "adsl.yaml")
+    if problems:
+        raise SystemExit(f"{tag} {end} {imputation}: {problems[:3]}")
+    return {r["USUBJID"]: r for r in pq.read_table(folder / "adam" / "adsl.parquet").to_pylist()}
+
+WATCHED = ("TRTSDT", "TRTSDTM", "TRTEDT", "SAFFL")
+failed = 0
+for end in ("last_ex_end_date", "last_ex_start_date", "ds_date_when_ex_missing"):
+    for imputation in ("not_completed", "first_day_of_month"):
+        old, new = adsl(old_root, "old", end, imputation), adsl(new_root, "new", end, imputation)
+        differ = [s for s in sorted(set(old) | set(new))
+                  if s not in old or s not in new
+                  or any(old[s].get(c) != new[s].get(c) for c in WATCHED)]
+        dated = sum(1 for r in new.values() if r.get("TRTSDT") is not None)
+        safe = sum(1 for r in new.values() if r.get("SAFFL") == "Y")
+        print(f"{end}, {imputation}: {len(new)} subjects in ADSL, {dated} with TRTSDT, "
+              f"{safe} with SAFFL Y; subjects whose {', '.join(WATCHED)} differ: {len(differ)}")
+        failed += len(differ)
+print("SAME for every subject" if failed == 0 else f"DIFFERENT: {failed}")
+sys.exit(0 if failed == 0 else 1)
+```
+
+```text
+$ python zd_pilot.py <checkout> <the standard of 2062292>
+pilot EX: 591 records of 254 subjects
+EXTRT by dose: {('PLACEBO', 'zero'): 226, ('XANOMELINE', 'above zero'): 365}
+subjects whose records all have EXDOSE 0: 86; with EXDOSE 0 beside a dose above zero: 0
+last_ex_end_date, not_completed: 306 subjects in ADSL, 254 with TRTSDT, 254 with SAFFL Y; subjects whose TRTSDT, TRTSDTM, TRTEDT, SAFFL differ: 0
+last_ex_end_date, first_day_of_month: 306 subjects in ADSL, 254 with TRTSDT, 254 with SAFFL Y; subjects whose TRTSDT, TRTSDTM, TRTEDT, SAFFL differ: 0
+last_ex_start_date, not_completed: 306 subjects in ADSL, 254 with TRTSDT, 254 with SAFFL Y; subjects whose TRTSDT, TRTSDTM, TRTEDT, SAFFL differ: 0
+last_ex_start_date, first_day_of_month: 306 subjects in ADSL, 254 with TRTSDT, 254 with SAFFL Y; subjects whose TRTSDT, TRTSDTM, TRTEDT, SAFFL differ: 0
+ds_date_when_ex_missing, not_completed: 306 subjects in ADSL, 254 with TRTSDT, 254 with SAFFL Y; subjects whose TRTSDT, TRTSDTM, TRTEDT, SAFFL differ: 0
+ds_date_when_ex_missing, first_day_of_month: 306 subjects in ADSL, 254 with TRTSDT, 254 with SAFFL Y; subjects whose TRTSDT, TRTSDTM, TRTEDT, SAFFL differ: 0
+SAME for every subject
+== exit 0
+```
+
+The pilot's 86 placebo subjects have only records PLACEBO with EXDOSE 0,
+and no subject has EXDOSE 0 beside a dose above zero, so the two rules
+take the same records. The pilot's own build is on catalog@3 and
+open-default@3 (the default pair; no kit names version 4 before
+catalog-4d), so no byte of it changes either.
+
+### Where else the rule is written
+
+The generator's reference and its probe finders state the rule of
+catalog@3 (`with_dose` in src/specfirst/gen/reference.py and
+src/specfirst/gen/present.py: EXDOSE above zero, or zero with an EXTRT
+that contains PLACEBO). On every generated study the two rules agree:
+the generator writes PLACEBO for a placebo (`sdtm.treatment_name`), and
+its probes give EXDOSE 0 to an active subject only beside records with a
+dose (zero_dose_record_before_first_dose,
+undosed_record_after_last_dose) or as a record PLACEBO
+(first_exposure_other_treatment, whose first record is the placebo with
+EXDOSE 0: a dose under both rules), and give a never-dosed subject no EX
+record. When catalog-4d moves the slice to version 4 the two functions
+should name the rule of catalog@4, or say why they need not; that is
+left to catalog-4d and named here. No code changes in this fix.
+
+Lesson 232 asks, before a freeze, for each text match of a template read
+for case. On the tree of the fix, `grep -rn "LIKE '%[A-Z]"
+standard/catalog@4/templates standard/houses/open-default@4` finds,
+besides the fixed EXTRT filters, one match of a value no terminology
+controls: `VISIT NOT LIKE '%UNSCHED%'`, the flag `_SCHED` of the house's
+ADVS (fixed rule unscheduled_visit of bds.unscheduled.use), in
+open-default@3 and open-default@4. In adam/advs.yaml it stands behind
+`_VISITDY IS NOT NULL` (SDTMIG gives an unscheduled visit no planned
+study day), so the text decides only in the layer for an SDTM without
+VISITDY (adam/advs-without-visitdy.yaml), where a visit written
+"Unscheduled" would count as scheduled. Not changed here: the base
+session's answer, known, not changed in version 4, with BACKLOG
+`i60.visit-unsched-case` for open-default@5. A wider search, for every
+text compared in a template,
+`grep -rn -E "LIKE '[^']*[A-Za-z][^']*'|= '[A-Z][A-Za-z ]+'"
+standard/catalog@4/templates standard/houses/open-default@4/adam`
+(leaving out the EXTRT filters and the date shapes `'____...'`), finds
+besides it only comparisons with values of CDISC controlled terminology
+(DSCAT, DSDECOD, ARMNRS: DISPOSITION EVENT, SCREEN FAILURE, RANDOMIZED,
+COMPLETED, DISCONTINUED), written in capitals, and with working values
+the specs themselves write (`_ROWKIND = 'COLLECTED'`, `'EOT'`). Lesson
+232 names the wider search (review pass 4, U6).
+
+### The checks of the fix
+
+On the worktree of the fix, under WSL after `. scripts/env.sh` (the
+heavy gate runs on the freeze commit, which contains the fix: section
+"The gate on the freeze"):
+
+```text
+$ specfirst house --write --house open-default@4
+house standard open-default@4: 59 defaults, 4 decisions without a default, 3 parent specs, 4 table families
+house standard: 0 problems
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 2082 files checked, 0 with non-ASCII bytes
+$ python - <<'PY'   # the checks of specfirst.compile.gate, output cut to version 4's lines
+from pathlib import Path
+from specfirst.compile import gate as g
+r, p = Path("."), ("catalog@4", "open-default@4")
+g.frozen_check(r, print); g.migration_check(r, print, p, "catalog@3"); g.backlog_check(r, print)
+g.defaults_check(r, print, p); g.templates_check(r, print, p)
+PY
+catalog@4: draft, tree bd3587a538e8f2bc2662d5c105f1621ea44beb93
+open-default@4: draft, tree b0188f16a64e68aa9780b572182b993d2c400c7f
+default pair: catalog@3, open-default@3; 7 labels named by the kits of the repository
+frozen versions: 0 problems
+catalog@3 to catalog@4: 105 and 110 alternatives; 5 added, 0 removed, 10 changed in meaning; units 1 added, 0 removed; 17 lines in migration.yaml
+migration: 0 problems
+standard/BACKLOG.yaml: 197 records for 39 issues; 75 open, 20 accepted, 75 done, 27 waits
+backlog: 0 problems
+defaults: 0 problems
+templates: 0 problems
+$ specfirst catalog --catalog catalog@4 --house open-default@4
+structural probes separate for any data: 0 problems
+phrasings and reading notes: 0 problems
+parameters set and read: 0 problems
+$ specfirst catalog --catalog catalog@4 --roundtrip --house open-default@4
+286 statements rendered and parsed back, for 152 alternatives (entry, unit and alternative)
+round trip decisions to statements to decisions: 0 problems
+document round trip on 64 decisions: 0 problems
+$ specfirst catalog --catalog catalog@4 --yamaa --run --house open-default@4
+60 distinct sets of ADaM specs, 180 entry specs checked by yamaa (each with its house parent and one fragment per decision)
+yamaa check: 0 problems
+60 distinct sets of ADaM specs, 180 datasets built by yamaa on the tiny study of specfirst.compile.tiny (4 subjects; this shows that the specs run, not that their values are right)
+yamaa run: 0 problems
+$ specfirst status --review
+review list: items from the data 5 (provisional defaults 4, provisional rules 1, records nobody confirmed 0); with a point of docs/state/sme-review.md: 5
+review list: 0 problems
+$ SPECFIRST_STRICT=1 pytest tests/pilot -k A5-adapted -s -q
+compared 370 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
+compared 7 R files of ours with 1189 of 16 cached sources; the most lines a file that is not recorded shares: 2 (allowed: 2)
+1 passed, 5 deselected in 16.26s
+$ pytest tests/unit/test_catalog4_zero_dose.py tests/unit/test_catalog4.py tests/unit/test_catalog4_on_tiny.py tests/unit/test_alternatives_on_tiny.py tests/unit/test_layout_catalog4.py tests/unit/test_compile.py tests/unit/test_versions.py tests/defects/test_versions_checkers.py tests/unit/test_reviewlist.py tests/unit/test_unconfirmed.py tests/unit/test_pending.py tests/unit/test_kit_design.py tests/unit/test_units.py -q
+FAILED tests/unit/test_catalog4.py::test_the_migration_from_version_3_is_complete
+1 failed, 331 passed in 744.78s (0:12:24)
+```
+
+The one failure was the test that pins the set of alternatives changed
+in meaning from catalog@3: it now names the six of the fix. After that,
+and after "issue #60" was added beside #24 (the definition, the notes of
+trt.end.source, the BACKLOG record), the second run below; its trees are
+those of the fix commit (the first run's are from before "issue #60"):
+
+```text
+$ specfirst house --write --house open-default@4
+house standard open-default@4: 59 defaults, 4 decisions without a default, 3 parent specs, 4 table families
+house standard: 0 problems
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 2082 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: 232 rows, numbered 1 to 232, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ python - <<'PY'   # the checks of specfirst.compile.gate, output cut to version 4's lines
+from pathlib import Path
+from specfirst.compile import gate as g
+r, p = Path("."), ("catalog@4", "open-default@4")
+g.frozen_check(r, print); g.migration_check(r, print, p, "catalog@3"); g.backlog_check(r, print)
+g.defaults_check(r, print, p); g.templates_check(r, print, p)
+PY
+catalog@4: draft, tree 40a51ffa6b3e3cb6749fc9368d014be3e357738f
+open-default@4: draft, tree f937b64e9fa16da38b7f815062e932361dac9f94
+frozen versions: 0 problems
+catalog@3 to catalog@4: 105 and 110 alternatives; 5 added, 0 removed, 10 changed in meaning; units 1 added, 0 removed; 17 lines in migration.yaml
+migration: 0 problems
+backlog: 0 problems
+open-default@4 for catalog@4: 64 questions (entry and unit), 59 defaults, 1 by design, 4 stated as none
+defaults: 0 problems
+catalog@4 and open-default@4: every directive of the compile and house templates read whole; directives $get, $if, $for, $dict, $pick, $concat, $fn
+templates: 0 problems
+$ specfirst house --house open-default@4
+house standard: 0 problems
+$ specfirst catalog --catalog catalog@4 --house open-default@4
+structural probes separate for any data: 0 problems
+phrasings and reading notes: 0 problems
+parameters set and read: 0 problems
+$ SPECFIRST_STRICT=1 pytest tests/pilot -k A5-adapted -s -q
+compared 370 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
+compared 7 R files of ours with 1189 of 16 cached sources; the most lines a file that is not recorded shares: 2 (allowed: 2)
+1 passed, 5 deselected in 10.30s
+$ pytest tests/unit/test_catalog4.py tests/unit/test_catalog4_zero_dose.py tests/unit/test_versions.py tests/defects/test_versions_checkers.py -q
+120 passed in 187.83s (0:03:07)
+```
+
+## The freeze of version 4
+
+ADR-029, decision 9: the parts catalog-4a to catalog-4c end with their
+gates on clean clones and a signed review; then the owner is asked to
+freeze version 4. All three merged into main (`a9f80b1`, `e28212b`,
+`57442fe`). The catalog4 session sent the base session a readiness note
+(what is frozen, the commit and its checks, the known risks, the
+recommendation: freeze now), which the base session put to the owner in
+full. The owner's answers (2026-12-14, in the question dialog, through
+the base session): "Freeze now (Recommended)", then, for the defect of
+the zero-dose control, "Fix in v4, then freeze (Recommended)". ADR-029
+records both ("The fix of the zero-dose control" and "The freeze of
+2026-12-14").
+
+On track/catalog4, in one slot of the merge queue:
+
+1. `2062292` merges main at `9c0066e`: `27b8869` (gen-1b and gen-2c:
+   lessons 226 to 231, the A5 idiom of tests/pilot, gen's m1 writer,
+   `count.records` in the method registry, ADR-048's amendment) and the
+   base session's #37 on top (`c6bd75b`: the four dev kits of ADR-016
+   marked seen in kits/seen.yaml). Its message names `27b8869` only
+   (review pass 4, U2). No file changed on both
+   sides, and none of the two folders: they are as catalog-4b merged
+   them in `e28212b` (`git diff e28212b 2062292 --
+   standard/catalog@4 standard/houses/open-default@4` is empty).
+2. `d058f44`, the fix of the zero-dose control (the section before
+   this one): the only change of the two folders' content since
+   `e28212b` (`git diff e28212b d058f44 --stat -- standard/catalog@4
+   standard/houses/open-default@4`: the two entries, the two templates,
+   migration.yaml, STANDARD.md). Trees before the marks:
+   `40a51ffa6b3e3cb6749fc9368d014be3e357738f` and
+   `f937b64e9fa16da38b7f815062e932361dac9f94`.
+3. The freeze commit.
+
+The freeze commit changes:
+
+- standard/versions.yaml: `catalog@4` and `open-default@4` frozen on
+  2026-12-14, with the owner's answer and their trees
+  (`catalog@4` `9cd2f65796657b5cb0be438b3494faf0002aaae2`, `open-default@4` `3391e89a46dc9e0c3174c4784a57de520e730f7b`); `versions.PINNED`
+  holds the same two; the comment of `FOURTH` in specfirst.compile.gate
+  says frozen.
+- Only the marks of the two folders: the catalog's README and the comment
+  of its catalog.yaml say frozen; so does the house's README; the house's
+  change log in house.yaml takes the date; STANDARD.md is rendered again
+  ("Status: frozen on 2026-12-14.", the change log's date). `specfirst
+  house --write` refuses a frozen version (ADR-020), so the commit
+  renders it with `house.standards_document` once versions.yaml says
+  frozen, which is the text `house --write` writes. Two lines of the
+  catalog's README changed beyond a mark: the schema of the entries is
+  `catalog-entry.v2`, as catalog.yaml says (`entry_schema`), where the
+  README named version 1 (copied from version 3), and the gate of its
+  checks is catalog-4c, in place of catalog-4a. No entry, template,
+  phrasing, reading note, probe, source, default, parent spec or layout
+  changed in this commit.
+- The two trees from both sides: specfirst's `versions.tree_hash` of each
+  folder and git's `git write-tree --prefix=<folder>/` of the staged
+  folders give the same two hashes.
+- standard/BACKLOG.yaml: the 20 records accepted for `catalog@4` and
+  `open-default@4` are done, the 19 of catalog-4a to catalog-4c and
+  `i24.placebo-any-name` of the fix (test_versions.py holds that an
+  accepted record names a draft version); the comment above the
+  candidates of version 3's freeze says that version 4 took none of
+  them, and the two reasons that said "a candidate for catalog@4" say "a
+  candidate for a version after catalog@4".
+- Tests: test_versions.py holds the trees and pins of version 4 and its
+  marks (`test_version_4_says_it_is_frozen`); seven docstrings and
+  comments of the tests that called version 4 a draft say version 4
+  (three more, in gates.py and test_gates.py, after review pass 4, U7).
+- ADR-029 records the answer; this report, the state (docs/state/std.md)
+  record the freeze.
+
+The known risks, as the readiness note gave them, and the fix's: the open
+records that wait for a version after this one (`i17.eot-visit-number`,
+`i17.visit-subset`, `i17.basetype-agegr1n`, `i38.cut-repeat-rule`,
+`i34.per-comparison`, what the catalog lacks by real-6); the two known
+gaps of the zero-dose control and the case of `VISIT NOT LIKE
+'%UNSCHED%'` in the house's ADVS without VISITDY (the section before:
+known, not changed in version 4; BACKLOG `i60.visit-unsched-case`, a
+candidate for open-default@5, under issue #60, the same class of defect);
+version 4's domain points SME-60 to SME-74 and SME-130 stay pending SME
+review. The slice has never built on version 4: catalog-4d does that,
+and a fault of the content it finds is fixed in code, as std-2c2 fixed
+`relative_to_data` for version 3 (`i23.relative-decimals`), or waits for
+a version after this one. None of catalog-4d's planned changes touches
+the two folders (the readiness note; ADR-030, decision 7); the warning
+for a planned arm without subjects in a set, approved with the fix, is
+code of the build. The base session's words, for the owner, in its
+message of 2026-12-14 that approved the fix: "The 0-subject arm warning
+in catalog-4d, as you wrote it: a warning, and a problem under --strict
+when the arm has subjects in ADSL but none in the set. Approved." (review
+pass 4, U12: the repository had no other trace of it than ADR-029 and
+docs/state/std.md). The same message approved `i24.placebo-any-name`
+under #24 and the block SME-130 to SME-139; a later one named issue #60.
+
+No tag is made here: after the merge of the freeze the base session puts
+the tags `catalog@4` and `open-default@4` to the owner.
+
+## After review pass 4 (before the merge)
+
+Review pass 4 (docs/reports/catalog-4c.review.md, "Fourth pass") signed
+the fix `d058f44` and the freeze `4237f9a` on two conditions: the gate
+(its question 6) and its findings U1 to U5 fixed in a later commit that
+touches neither frozen folder. This commit, on top of `4237f9a`, changes
+no file in standard/catalog@4 or standard/houses/open-default@4 (the
+frozen check below holds both trees).
+
+- U1 (tests first): the fix's tests covered the spellings Placebo and
+  placebo in one candidate only. Now
+  `test_each_candidate_with_a_dose_takes_a_placebo_record_in_each_spelling`
+  (18 cases: three spellings, three end rules with a dose, two rules of
+  trt.date.imputation) adds two placebo records beside S1's doses, one
+  before its first dose and one after its last, with complete dates
+  under not_completed and dates with a known month only under
+  first_day_of_month, so each of the eight candidates of suffix D
+  decides one asserted date; and
+  `test_the_dates_with_a_known_month_count_it_too` runs for each end
+  rule with a dose, so each candidate of suffix Z with a known month
+  decides one. R5 below: each of twelve candidates planted wrong, one at
+  a time, fails the tests that read it and no other.
+- U2: the merge `2062292` took main at `9c0066e` (`27b8869` and the base
+  session's #37): the freeze section and docs/state/std.md say so.
+- U3: the BACKLOG note for users of catalog@3 names, for the start,
+  first_ex_record or dm_rfxstdtc and, for the end, last_ex_record_end or
+  last_ex_record_end_else_disposition, and says that dm_rfxstdtc beside
+  an end rule with a dose gives such an arm no TRTEDT, or the disposition
+  date under ds_date_when_ex_missing, without a word (catalog@3's
+  trt.end.source: `when: "_TRTSDTC IS NOT NULL"` then `_EOSDTC`).
+- U4: SME-130's sources: the admiral vignette the entry cites backs
+  option C; no public source states option A's extension, which is the
+  recommendation itself; SDTMIG's EX and EC, named for the second gap,
+  are not among the entry's sources (it cites SDTMIG for DM.RFXSTDTC
+  only), and the frozen entry keeps that.
+- U5: CLAUDE.md (Gotchas) still calls `catalog@4` and `open-default@4` a
+  draft and catalog-4a the gate of "the draft version 4". A track session
+  does not edit CLAUDE.md: sent to the base session with the merge note.
+- The notes: U6, the report shows the wider search behind "the other
+  matches", and lesson 232 names it; U7, three wordings that called
+  version 4 a draft (src/specfirst/gates.py twice, tests/unit/test_gates.py)
+  now say what catalog-4a built, and the freeze section counts seven
+  docstrings and comments, not five; U8, the probe
+  first_exposure_other_treatment is named; U10, i17.visit-subset waits
+  for "a version after catalog@4"; U12, the base session's words that
+  approved catalog-4d's warning are quoted in the freeze section; U13,
+  the checks of specfirst.compile.gate are shown as a command that runs;
+  U15, i42.planned-arms says that its build part waits for catalog-4d.
+  Left as they are: U9 (the frozen texts say "and tagged" before the
+  owner's tag, as version 3's did; frozen); U11 (SME-60 to SME-74 say
+  catalog@4 is a draft: the base session keeps that list; SME-130 now
+  says frozen); U14 (main is at `cbe417c` now, which changes Python
+  files: the A5 test of tests/pilot belongs on the merge into main,
+  lesson 231; for the base session's merge).
+
+### R5 of the tests of U1
+
+The tests on the worktree, then each candidate planted wrong in a copy
+of standard/ under /tmp (the spellings Placebo and placebo taken out of
+a candidate of suffix D; `EX.EXDOSE = 0` made `EX.EXDOSE = -1` in a
+candidate of suffix Z with a known month), the test file run on each
+copy with SPECFIRST_ROOT naming it (the worktree is not changed; script
+`zd_plant.py`, in the session's scratch folder, below):
+
+```text
+$ pytest tests/unit/test_catalog4_zero_dose.py -q
+37 passed in 41.10s
+$ python zd_plant.py <checkout>
+plant  1: first_ex_with_dose/_TRTSDTCD: "OR EX.EXTRT LIKE '%Placebo%' OR EX.EXTRT LIKE '%placebo%'" -> '': 8 failed, 29 passed in 12.00s
+    FAILED test_a_placebo_record_of_a_dosed_subject_counts_in_each_spelling[Placebo]
+    FAILED test_a_placebo_record_of_a_dosed_subject_counts_in_each_spelling[placebo]
+    FAILED test_each_candidate_with_a_dose_takes_a_placebo_record_in_each_spelling[Placebo-ds_date_when_ex_missing-not_completed]
+    FAILED test_each_candidate_with_a_dose_takes_a_placebo_record_in_each_spelling[Placebo-last_ex_end_date-not_completed]
+    FAILED test_each_candidate_with_a_dose_takes_a_placebo_record_in_each_spelling[Placebo-last_ex_start_date-not_completed]
+    FAILED test_each_candidate_with_a_dose_takes_a_placebo_record_in_each_spelling[placebo-ds_date_when_ex_missing-not_completed]
+    FAILED test_each_candidate_with_a_dose_takes_a_placebo_record_in_each_spelling[placebo-last_ex_end_date-not_completed]
+    FAILED test_each_candidate_with_a_dose_takes_a_placebo_record_in_each_spelling[placebo-last_ex_start_date-not_completed]
+plant  2: first_ex_with_dose/_TRTSDTCMD: "OR EX.EXTRT LIKE '%Placebo%' OR EX.EXTRT LIKE '%placebo%'" -> '': 6 failed, 31 passed in 11.84s
+    FAILED test_each_candidate_with_a_dose_takes_a_placebo_record_in_each_spelling[Placebo-ds_date_when_ex_missing-first_day_of_month]
+    FAILED test_each_candidate_with_a_dose_takes_a_placebo_record_in_each_spelling[Placebo-last_ex_end_date-first_day_of_month]
+    FAILED test_each_candidate_with_a_dose_takes_a_placebo_record_in_each_spelling[Placebo-last_ex_start_date-first_day_of_month]
+    FAILED test_each_candidate_with_a_dose_takes_a_placebo_record_in_each_spelling[placebo-ds_date_when_ex_missing-first_day_of_month]
+    FAILED test_each_candidate_with_a_dose_takes_a_placebo_record_in_each_spelling[placebo-last_ex_end_date-first_day_of_month]
+    FAILED test_each_candidate_with_a_dose_takes_a_placebo_record_in_each_spelling[placebo-last_ex_start_date-first_day_of_month]
+plant  3: last_ex_end_date/_TRTEDTCD: "OR EX.EXTRT LIKE '%Placebo%' OR EX.EXTRT LIKE '%placebo%'" -> '': 2 failed, 35 passed in 10.88s
+    FAILED test_each_candidate_with_a_dose_takes_a_placebo_record_in_each_spelling[Placebo-last_ex_end_date-not_completed]
+    FAILED test_each_candidate_with_a_dose_takes_a_placebo_record_in_each_spelling[placebo-last_ex_end_date-not_completed]
+plant  4: last_ex_end_date/_TRTEDTCMD: "OR EX.EXTRT LIKE '%Placebo%' OR EX.EXTRT LIKE '%placebo%'" -> '': 2 failed, 35 passed in 9.47s
+    FAILED test_each_candidate_with_a_dose_takes_a_placebo_record_in_each_spelling[Placebo-last_ex_end_date-first_day_of_month]
+    FAILED test_each_candidate_with_a_dose_takes_a_placebo_record_in_each_spelling[placebo-last_ex_end_date-first_day_of_month]
+plant  5: last_ex_start_date/_TRTEDTCD: "OR EX.EXTRT LIKE '%Placebo%' OR EX.EXTRT LIKE '%placebo%'" -> '': 2 failed, 35 passed in 10.23s
+    FAILED test_each_candidate_with_a_dose_takes_a_placebo_record_in_each_spelling[Placebo-last_ex_start_date-not_completed]
+    FAILED test_each_candidate_with_a_dose_takes_a_placebo_record_in_each_spelling[placebo-last_ex_start_date-not_completed]
+plant  6: last_ex_start_date/_TRTEDTCMD: "OR EX.EXTRT LIKE '%Placebo%' OR EX.EXTRT LIKE '%placebo%'" -> '': 2 failed, 35 passed in 11.12s
+    FAILED test_each_candidate_with_a_dose_takes_a_placebo_record_in_each_spelling[Placebo-last_ex_start_date-first_day_of_month]
+    FAILED test_each_candidate_with_a_dose_takes_a_placebo_record_in_each_spelling[placebo-last_ex_start_date-first_day_of_month]
+plant  7: ds_date_when_ex_missing/_EXENDMAXD: "OR EX.EXTRT LIKE '%Placebo%' OR EX.EXTRT LIKE '%placebo%'" -> '': 2 failed, 35 passed in 11.71s
+    FAILED test_each_candidate_with_a_dose_takes_a_placebo_record_in_each_spelling[Placebo-ds_date_when_ex_missing-not_completed]
+    FAILED test_each_candidate_with_a_dose_takes_a_placebo_record_in_each_spelling[placebo-ds_date_when_ex_missing-not_completed]
+plant  8: ds_date_when_ex_missing/_EXENDMAXMD: "OR EX.EXTRT LIKE '%Placebo%' OR EX.EXTRT LIKE '%placebo%'" -> '': 2 failed, 35 passed in 11.42s
+    FAILED test_each_candidate_with_a_dose_takes_a_placebo_record_in_each_spelling[Placebo-ds_date_when_ex_missing-first_day_of_month]
+    FAILED test_each_candidate_with_a_dose_takes_a_placebo_record_in_each_spelling[placebo-ds_date_when_ex_missing-first_day_of_month]
+plant  9: first_ex_with_dose/_TRTSDTCMZ: 'EX.EXDOSE = 0 AND' -> 'EX.EXDOSE = -1 AND': 3 failed, 34 passed in 10.64s
+    FAILED test_the_dates_with_a_known_month_count_it_too[ds_date_when_ex_missing-end2]
+    FAILED test_the_dates_with_a_known_month_count_it_too[last_ex_end_date-end0]
+    FAILED test_the_dates_with_a_known_month_count_it_too[last_ex_start_date-end1]
+plant 10: last_ex_end_date/_TRTEDTCMZ: 'EX.EXDOSE = 0 AND' -> 'EX.EXDOSE = -1 AND': 1 failed, 36 passed in 9.22s
+    FAILED test_the_dates_with_a_known_month_count_it_too[last_ex_end_date-end0]
+plant 11: last_ex_start_date/_TRTEDTCMZ: 'EX.EXDOSE = 0 AND' -> 'EX.EXDOSE = -1 AND': 1 failed, 36 passed in 8.91s
+    FAILED test_the_dates_with_a_known_month_count_it_too[last_ex_start_date-end1]
+plant 12: ds_date_when_ex_missing/_EXENDMAXMZ: 'EX.EXDOSE = 0 AND' -> 'EX.EXDOSE = -1 AND': 1 failed, 36 passed in 11.87s
+    FAILED test_the_dates_with_a_known_month_count_it_too[ds_date_when_ex_missing-end2]
+```
+
+```python
+"""R5 for the tests of review U1: each candidate of the zero-dose fix planted wrong, one at a
+time, in a copy of the worktree's standard/ under /tmp (SPECFIRST_ROOT points the tests'
+root there); the tests of tests/unit/test_catalog4_zero_dose.py run on each copy, and the
+script prints which tests fail. Nothing in the worktree changes."""
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+checkout = Path(sys.argv[1]).resolve()
+work = Path("/tmp/zd_plant")
+shutil.rmtree(work, ignore_errors=True)
+SPELLINGS = " OR EX.EXTRT LIKE '%Placebo%' OR EX.EXTRT LIKE '%placebo%'"
+START, END = "trt.start.source.yaml", "trt.end.source.yaml"
+PLANTS = [  # (file, alternative, column, text, planted text)
+    (START, "first_ex_with_dose", "_TRTSDTCD", SPELLINGS, ""),
+    (START, "first_ex_with_dose", "_TRTSDTCMD", SPELLINGS, ""),
+    (END, "last_ex_end_date", "_TRTEDTCD", SPELLINGS, ""),
+    (END, "last_ex_end_date", "_TRTEDTCMD", SPELLINGS, ""),
+    (END, "last_ex_start_date", "_TRTEDTCD", SPELLINGS, ""),
+    (END, "last_ex_start_date", "_TRTEDTCMD", SPELLINGS, ""),
+    (END, "ds_date_when_ex_missing", "_EXENDMAXD", SPELLINGS, ""),
+    (END, "ds_date_when_ex_missing", "_EXENDMAXMD", SPELLINGS, ""),
+    (START, "first_ex_with_dose", "_TRTSDTCMZ", "EX.EXDOSE = 0 AND", "EX.EXDOSE = -1 AND"),
+    (END, "last_ex_end_date", "_TRTEDTCMZ", "EX.EXDOSE = 0 AND", "EX.EXDOSE = -1 AND"),
+    (END, "last_ex_start_date", "_TRTEDTCMZ", "EX.EXDOSE = 0 AND", "EX.EXDOSE = -1 AND"),
+    (END, "ds_date_when_ex_missing", "_EXENDMAXMZ", "EX.EXDOSE = 0 AND", "EX.EXDOSE = -1 AND"),
+]
+
+
+def plant(text: str, alternative: str, column: str, old: str, new: str) -> str:
+    start = text.index(f"\n  {alternative}:\n")
+    following = re.search(r"\n  [a-z_]+:\n", text[start + 1:])
+    stop = start + 1 + following.start() if following else len(text)
+    at = text.index(f"- name: {column}\n", start, stop)
+    end = text.find("- name: ", at + 1, stop)
+    end = stop if end < 0 else end
+    block = text[at:end]
+    assert block.count(old) == 1, (alternative, column, block)
+    return text[:at] + block.replace(old, new) + text[end:]
+
+
+for number, (name, alternative, column, old, new) in enumerate(PLANTS, 1):
+    root = work / f"plant{number:02d}"
+    shutil.copytree(checkout / "standard", root / "standard")
+    path = root / "standard" / "catalog@4" / "templates" / name
+    path.write_text(plant(path.read_text(encoding="ascii"), alternative, column, old, new),
+                    encoding="ascii", newline="\n")
+    result = subprocess.run(
+        [sys.executable, "-m", "pytest", "tests/unit/test_catalog4_zero_dose.py", "-q",
+         "-p", "no:cacheprovider", "-rf", "--basetemp", str(work / f"tmp{number:02d}")],
+        cwd=checkout, capture_output=True, text=True,
+        env={**__import__("os").environ, "SPECFIRST_ROOT": str(root)})
+    failed = sorted(line.split("::", 1)[1].split(" ")[0] for line in result.stdout.splitlines()
+                    if line.startswith("FAILED "))
+    summary = [line for line in result.stdout.splitlines() if " passed" in line or
+               " failed" in line][-1:]
+    print(f"plant {number:2d}: {alternative}/{column}: {old.strip()!r} -> {new.strip()!r}: "
+          f"{summary[0] if summary else result.stdout[-300:]}")
+    for test in failed:
+        print(f"    FAILED {test}")
+shutil.rmtree(work, ignore_errors=True)
+```
+
+### The checks of this commit
+
+```text
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 2082 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: 232 rows, numbered 1 to 232, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ python -c 'from pathlib import Path; from specfirst.compile import gate as g; g.frozen_check(Path("."), print); g.backlog_check(Path("."), print)'
+catalog@4: frozen 2026-12-14, tree 9cd2f65796657b5cb0be438b3494faf0002aaae2 (frozen as 9cd2f65796657b5cb0be438b3494faf0002aaae2)
+open-default@4: frozen 2026-12-14, tree 3391e89a46dc9e0c3174c4784a57de520e730f7b (frozen as 3391e89a46dc9e0c3174c4784a57de520e730f7b)
+frozen versions: 0 problems
+standard/BACKLOG.yaml: 197 records for 39 issues; 75 open, 95 done, 27 waits
+backlog: 0 problems
+$ SPECFIRST_STRICT=1 pytest tests/pilot -k A5-adapted -s -q
+compared 370 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
+compared 7 R files of ours with 1189 of 16 cached sources; the most lines a file that is not recorded shares: 2 (allowed: 2)
+1 passed, 5 deselected in 23.15s
+$ pytest tests/unit/test_catalog4_zero_dose.py tests/unit/test_catalog4.py tests/unit/test_gates.py tests/unit/test_versions.py tests/defects/test_versions_checkers.py -q
+174 passed in 234.88s (0:03:54)
+```
+
+## The gate on the freeze
+
+The gate catalog-4c on a clean clone of the freeze commit `4237f9a`
+(which contains the fix `d058f44`): a fresh clone, install and fetch,
+the gate, the clone's build/gates/catalog-4c/ copied back and the clone
+deleted (scripts/clean_clone_gate.sh, which takes its slot of the heavy
+lock itself). Its log is docs/reports/catalog-4c.freeze.4237f9a.gate.log.
+
+```text
+$ bash scripts/clean_clone_gate.sh catalog-4c <repository> 4237f9addfbb21b2929b83c2d49738ee3f65761e
+gate catalog-4c at commit 4237f9addfbb21b2929b83c2d49738ee3f65761e (clean)
+-- PASS environment (0.8 s)
+-- PASS pins (1.9 s)
+-- PASS lint (0.2 s)
+-- PASS unit tests (4822.6 s)
+-- PASS frozen (0.3 s)
+-- PASS catalog (1.8 s)
+-- PASS public sources (0.1 s)
+-- PASS round trip (0.7 s)
+-- PASS yamaa check (28.1 s)
+-- PASS yamaa run (16.7 s)
+-- PASS ARS schema (1.5 s)
+-- PASS house standard (1.0 s)
+-- PASS migration (0.5 s)
+-- PASS backlog (0.2 s)
+-- PASS defaults (0.0 s)
+-- PASS templates (0.3 s)
+-- PASS review list (0.1 s)
+-- PASS stated design (0.5 s)
+-- PASS cache untouched (1.0 s)
+-- PASS ASCII (0.1 s)
+4212 passed, 109 deselected in 4820.44s (1:20:20)
+catalog@4: frozen 2026-12-14, tree 9cd2f65796657b5cb0be438b3494faf0002aaae2 (frozen as 9cd2f65796657b5cb0be438b3494faf0002aaae2)
+open-default@4: frozen 2026-12-14, tree 3391e89a46dc9e0c3174c4784a57de520e730f7b (frozen as 3391e89a46dc9e0c3174c4784a57de520e730f7b)
+frozen versions: 0 problems
+catalog@3 to catalog@4: 105 and 110 alternatives; 5 added, 0 removed, 10 changed in meaning; units 1 added, 0 removed; 17 lines in migration.yaml
+GATE catalog-4c: PASS
+```
+
+The check "frozen" lists `catalog@4` and `open-default@4` as frozen on
+2026-12-14 with the trees of standard/versions.yaml and
+`versions.PINNED`; the check "migration" counts the 10 alternatives
+changed in meaning and the 17 lines of the fix. The gate's unit tests
+are those of the freeze commit (4212 passed); the tests of review pass 4
+came after it, in `1b18016`, which changes neither frozen folder, and ran
+there (section "After review pass 4": 174 passed, the planted copies).
+
+The A5 test of tests/pilot (lesson 231: both commits change Python files
+under tests/, the freeze also under src/), on the tree of the freeze
+commit before it was committed, and again on `1b18016`:
+
+```text
+$ SPECFIRST_STRICT=1 pytest tests/pilot -k A5-adapted -s -q
+compared 370 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
+compared 7 R files of ours with 1189 of 16 cached sources; the most lines a file that is not recorded shares: 2 (allowed: 2)
+1 passed, 5 deselected in 12.83s
+$ SPECFIRST_STRICT=1 pytest tests/pilot -k A5-adapted -s -q   # on 1b18016
+compared 370 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
+compared 7 R files of ours with 1189 of 16 cached sources; the most lines a file that is not recorded shares: 2 (allowed: 2)
+1 passed, 5 deselected in 23.15s
+```
+
+The same commit adds BACKLOG `i60.visit-unsched-case` (open, a
+candidate for open-default@5, under issue #60) on the base session's
+answer: the case of `VISIT NOT LIKE '%UNSCHED%'` is known, not changed
+in version 4.
+
+Review pass 4 signed the five commits after question 6 (its section
+"Question 6 and the conditions"). Its new finding V1: lesson 232's search
+found nothing when copied from the table, since the cell escaped its bar
+(`\|`, a literal bar under `grep -E`). The lesson now gives two patterns
+with `-e` and no bar; run on version 4 it finds 30 lines:
+
+```text
+$ grep -rn -E -e "LIKE '[^']*[A-Za-z][^']*'" -e "= '[A-Z][A-Za-z ]+'" standard/catalog@4/templates standard/houses/open-default@4/adam | wc -l
+30
+```
