@@ -24,8 +24,9 @@ work package real-4 (ADR-044; docs/reports/real-4.md, "Plan: the fan-out").
 - Reviewed (docs/reports/real-4b.review.md, pass 1): the three grids signed
   off against the page images (gold/signoffs.jsonl); the exceptions and the
   report signed subject to S7 and to F1 to F4; pass 2: F1 to F9 answered,
-  signed subject to S7, the next build's check and `make test` (below, "The
-  review").
+  signed subject to S7, the next build's check and `make test`; pass 3:
+  signed without conditions, `make test` with S7 left to real-4's
+  package-end gate as base decided (below, "The review").
 - The second check (fe20407, before S7): one problem left, footnote 4 of
   14-5.02; the references pass, all 8 signed off; the decision check passes
   on the 13 records (below, "The check again").
@@ -37,7 +38,7 @@ work package real-4 (ADR-044; docs/reports/real-4.md, "Plan: the fan-out").
   check passes, 102 records (below, "The check with S7"). The tests: this
   part's file and tests/unit/test_kit.py 81 passed; the 28 files of the CSR,
   the build and the kit 738 passed.
-- Open: the reviewer's last look, the push.
+- Open: the push; real-4 merges after base's go.
 
 ## What was read
 
@@ -589,6 +590,17 @@ tie rule; the stale line on the sign-offs under the check is put right.
 
 The decision check reads the build's copy of the records; on the build of
 fe20407 it passes on the 13 records ("The check again").
+
+Pass 3 (same reviewer, on 610a9f0): the three conditions met. S7 classes
+footnote 4 of 14-5.02; the check with S7 passes and the decision check, run
+again by the reviewer, passes on 102 records with this part's 13; `make
+test` as base decided on 2026-12-15: no full run again before the push,
+since this branch merges into track/real4, whose package-end gate runs the
+whole unit suite on a clean clone before anything reaches main (the reviewer
+also ran the 11 other test files that import csr or build: 308 passed).
+Signed without conditions; the grids stay signed off. Two notes, not
+blocking: SME-114 to SME-116 stand only in this report until real-4's merge,
+and pass 2's "lines 6 to 8" of signoffs.jsonl are now lines 11 to 13.
 
 ## Lessons (unnumbered; real-4 numbers them at the merge of this part into track/real4, after main)
 

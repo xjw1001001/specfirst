@@ -513,3 +513,137 @@ the next build's `specfirst check` passing, its decision check on the 13
 records included, with `make test`. F10 and F11 are notes and do not block;
 the residuals under F1, F2 and F8 can go with the next change of those
 files.
+
+## Pass 3
+
+Reviewer: the same fresh-context agent, 2026-12-15. Subject: the conditions of
+pass 2, on `track/real4b` at `610a9f0` (not pushed): the merge of S7
+(`ba1c41e`, origin/track/real4 `c8cc58e`), the build and check on it, the
+decision check, the tests, `make test` before S7 (`57d6905`), and the report
+(`git diff 5d04178..610a9f0 -- docs/reports/real-4b.md`). Also the answers
+to F10, F11 and the pass-2 leftovers (`e7ec5e8`). No build, check or
+`make test` run by me; the heavy runs are read from their logs in scratch
+(maketest4b.log, build4b-3.log, check4b-3.log, tests_s7.log).
+
+### Method
+
+    $ git diff --stat ba1c41e 610a9f0
+     docs/reports/real-4b.md | 97 ++++++++++++++++++++++++++++++++++++++++++-------
+    $ git diff --stat 57d6905 ba1c41e      (what S7 brings after the make test run)
+     docs/decisions/ADR-032.md, docs/reports/real-4.md, docs/reports/real-4b.md,
+     docs/state/real4.md, src/specfirst/machine/build.py, src/specfirst/machine/csr.py,
+     tests/unit/test_csr_texts_flag_unmarked.py      (7 files)
+
+The build's copies against HEAD: build/kits/cdiscpilot01/kit.yaml and
+gold/decisions/, gold/exceptions/, gold/events/csr-real-4b.* are byte for
+byte those of `610a9f0` (so of `ba1c41e`, since only the report changed
+after it).
+
+The check log (check4b-3.log), this part's grids and the verdicts:
+
+    grid Out14-5-01: 14 texts ...: 10 identical, 1 accepted (same_analysis_set 1), 3 differ, 3 of them with one class and a proof that holds
+    grid Out14-5-02: 14 texts ...: 10 identical, 1 accepted (same_analysis_set 1), 3 differ, 3 of them with one class and a proof that holds
+      footnote 4: differs (number) (rule_choice)
+    grid Out14-5-02: the R engine's rows give the same grid; the mock shell and the two pages hold; 0 problems
+    grid Out14-7-04: ... 0 problems
+    grids: 18 outputs, pass
+    references: 13 records for 13 outputs with a reference; 13 of them signed off at their present grid (grid sign-offs by role: reviewer 13; ...); pass
+    no line with FAIL; P2 10 of 10, trace complete, results pass
+
+The 19 check lines of the report's "The check with S7" are all lines of
+that log (its 20th, 738 passed, is tests_s7.log's), and its build lines are those of build4b-3.log (16194 nodes,
+25475 edges, 112 files). The list-of-contents problem of the first check
+and footnote 4's problem are gone.
+
+The decision check, run again by me on that build (light, 17 s):
+
+    $ python <scratch>/deccheck.py /mnt/d/trial_work/specfirst-real4b
+    decisions: 102 records, 102 IDs; 99 options of analyses held against the decisions that set them; the last visit held on the model records of 3 analyses; 173 quotes held against their documents; 0 problems
+    decisions: pass
+    (the build's decision files: csr-real-4a 15, csr-real-4b 13, efficacy 18, safety 56)
+
+`make test` before S7 (maketest4b.log; run from about 11:01 to 14:05 local
+time, between `57d6905` at 10:22 and the report on it, `6501173`, at 14:07):
+
+    8 failed, 4789 passed, 109 deselected in 11038.01s (3:03:58)
+    the 8: tests/unit/test_real4_real-4b.py, the pilot's grids (3), the list of
+      contents, four plants of the exceptions; 8 times
+      TypeError: csr_against() got an unexpected keyword argument 'kit_cells'
+
+S7's code change is additive: `csr_comparison` and `csr_against` take an
+optional `kit_cells=None`, `judge_texts` new keywords; no other caller
+changes. The tests at HEAD (code of `ba1c41e`):
+
+    $ SPECFIRST_STRICT=1 python -m pytest -q tests/unit/test_real4_real-4b.py tests/unit/test_csr_texts_flag_unmarked.py
+    59 passed      (38 + 21)
+    $ python -m pytest -q tests/unit/test_kit.py tests/unit/test_references.py
+    94 passed
+    tests_s7.log (the 28 files the report names): 738 passed in 300.78s
+
+Every other test file that imports specfirst.machine.csr or .build, not in
+those 28 (11 files), run by me, each set under 5 minutes:
+
+    $ python -m pytest -q -m "not evidence" tests/unit/test_grid.py tests/unit/test_count_records_house.py tests/unit/test_pending.py tests/unit/test_soc_pt_pairs.py tests/unit/test_two_scores.py tests/unit/test_viewer.py
+    174 passed in 87.65s
+    $ python -m pytest -q -m "not evidence" tests/unit/test_efficacy.py tests/unit/test_efficacy_5b.py tests/unit/test_gates.py tests/unit/test_gates_real4.py tests/unit/test_sdtm_gaps.py
+    134 passed in 54.57s
+
+(real-4's own run with S7's modules, in docs/reports/real-4.md at
+`c8cc58e`, adds test_layout_lab.py and test_layout_kinds.py: 401 passed in
+11 files.)
+
+The F10, F11 and leftover answers: custom:r4b-cm-texts now gives the
+check as the reason for both the footnote and the stub, and calls SAP 13.1.3
+true of every template; `RECORDS` in the test file holds the 13 IDs, with
+the plant "the record of 14-7.04's texts dropped" (my pass-2 probe: the old
+function gave 0 problems for that drop, so it failed first);
+custom:r4b-ae-records carries the mark and points to custom:r4b-footnotes;
+layout/Out14-7-04.yaml's comment cites custom:r4b-cm-texts and the tie rule;
+report line on the sign-offs put right.
+
+    $ python <scratch>/quotes.py kits/cdiscpilot01/gold/decisions/csr-real-4b.jsonl <scratch>/sappages
+    19 of 19 SAP quotes in the SAP's text; the mark on 11 records (not on
+    custom:r4b-ae-cells and custom:r4b-ae-fisher, document rules without a choice)
+    my three sign-off lines: unchanged, now lines 11 to 13 of signoffs.jsonl
+      (real-4a's five came before them in the merge 7610cc5; references pass)
+    $ specfirst pushcheck commits d7a94e7..610a9f0
+    pushcheck: d7a94e7..610a9f0: 33 commits, 84 files, 11509 lines scanned; 0 findings
+    the part's six changed files: 0 bytes outside ASCII, 0 CR; in the report,
+      records, exceptions, layout and tests, every run of 5 words they add
+      that a CSR footnote has also stands in the SAP
+
+### The conditions of pass 2
+
+- S7 classing footnote 4 of 14-5.02: met. The check with S7 classes it
+  (rule_choice, 3 of 3 differing texts with a proof that holds), 0 problems.
+- The next build's `specfirst check`, its decision check on the 13 records
+  included: met. Grids 18 outputs pass, references 13 of 13 signed off, pass;
+  the decision check passes on 102 records with this part's 13, 0 problems
+  (run again by me).
+- `make test`: met as base decided. The full suite ran once, before S7, and
+  failed only the 8 tests that S7's argument fixes; those 8 now pass. Base
+  ruled that no full rerun comes before the push, because this branch merges
+  into track/real4, whose package-end gate runs the whole unit suite on a
+  clean clone before anything reaches main. I accept that. S7 changed only
+  build.py and csr.py, and only by adding an optional argument. After S7,
+  every test file that imports either module has passed on this code: the
+  28 files (738), S7's own file (21), and the other 11 (308, my run). What
+  is left is for real-4: its full run on the tip with S7, which real-4's
+  report already promises, and the package-end gate.
+
+### Notes (not blocking)
+
+- SME-114 to SME-116 stand only in this part's report so far. Neither
+  docs/state/sme-review.md nor real-4's report at `c8cc58e` has them, nor
+  SME-116's candidate (a way for the check to class a note or stub the CSR
+  lacks). They come in with real-4's numbering at the merge, as the report
+  says.
+- Pass 2's verdict names the sign-off lines "6 to 8"; after the merge of
+  real-4a they are lines 11 to 13, unchanged.
+
+### Verdict (pass 3)
+
+Signed. The grids of 14-5.01, 14-5.02 and 14-7.04 stay signed off. The
+exceptions (cells, rows and texts) and the report are signed without
+conditions. F1 to F11 are answered. The full `make test` with S7 is left
+to real-4's package-end gate, as base decided.
