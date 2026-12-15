@@ -45,7 +45,8 @@ def _drafted(root: Path, tmp_path: Path, version: int = 2) -> Path:
 def test_the_frozen_folders_have_their_trees(root):
     known = versions.load(root)
     for label in ("catalog@1", "open-default@1", "catalog@2", "open-default@2",
-                  "catalog@3", "open-default@3", "accepted@1"):
+                  "catalog@3", "open-default@3", "accepted@1", "catalog@4",
+                  "open-default@4"):
         assert known[label].status == "frozen"
         assert versions.tree_hash(versions.folder(root, label)) == known[label].tree
     assert versions.frozen_problems(root) == []
@@ -106,6 +107,23 @@ def test_version_3_says_it_is_frozen(root):
     assert "- open-default@3 (2026-12-05): ADR-024" in text
     readme = (versions.folder(root, "catalog@3") / "README.md").read_text(encoding="ascii")
     assert "This version is frozen" in readme and "draft" not in readme
+
+
+def test_version_4_says_it_is_frozen(root):
+    """The marks of the freeze of 2026-12-14 (ADR-029, decision 9, the owner's answer
+    through the base session): the house's STANDARD.md, change log and README, the
+    catalog's README and the comment of its catalog.yaml."""
+    house = versions.folder(root, "open-default@4")
+    text = (house / "STANDARD.md").read_text(encoding="ascii")
+    assert "Status: frozen on 2026-12-14." in text
+    assert "- open-default@4 (2026-12-14): ADR-029" in text
+    assert "draft" not in (house / "README.md").read_text(encoding="ascii")
+    catalog = versions.folder(root, "catalog@4")
+    readme = (catalog / "README.md").read_text(encoding="ascii")
+    assert "This version is frozen" in readme and "draft" not in readme
+    assert "catalog-entry.v2.schema.json" in readme  # the schema catalog.yaml names
+    head = (catalog / "catalog.yaml").read_text(encoding="ascii").split("\ncatalog:")[0]
+    assert "frozen on the owner's answer of" in head and "draft" not in head
 
 
 def test_labels_name_folders():
@@ -237,7 +255,9 @@ def test_the_pinned_trees_are_those_of_the_tag():
     catalog@2:standard/houses/open-default@2); those of catalog@3 and open-default@3 at
     the tag catalog@3 (catalog@3:standard/catalog@3 and
     catalog@3:standard/houses/open-default@3); that of accepted@1 as issue #43 merged it
-    (ADR-032; no tag of its own)."""
+    (ADR-032; no tag of its own); those of catalog@4 and open-default@4 as frozen on
+    2026-12-14 (ADR-029, decision 9), to be tagged catalog@4 and open-default@4 on the
+    merge of the freeze."""
     assert versions.PINNED == {
         "catalog@1": "a25d42c08d37352131b9320a62c7fa2ce266cb9b",
         "open-default@1": "7ac0f4fc4d76333817b6e3edf21e156afec38ef4",
@@ -245,7 +265,9 @@ def test_the_pinned_trees_are_those_of_the_tag():
         "open-default@2": "550cb664b4d64a304f9d14bbd995379d16602601",
         "catalog@3": "4e3a7bd1e61b2d0646d93b49d08093b985891832",
         "open-default@3": "c2f4f54558cf046792a3297e5f281f36360153bf",
-        "accepted@1": "fc348fae4a18f16cc3e683d103235fe13dd532cd"}
+        "accepted@1": "fc348fae4a18f16cc3e683d103235fe13dd532cd",
+        "catalog@4": "9cd2f65796657b5cb0be438b3494faf0002aaae2",
+        "open-default@4": "3391e89a46dc9e0c3174c4784a57de520e730f7b"}
 
 
 def test_scores_are_comparable_only_over_kept_decisions(house2):

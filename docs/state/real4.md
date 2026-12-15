@@ -210,7 +210,13 @@ difference and its proof, every cell traced. Worktree
   3: S4, footnotes worded as the documents word them"). Main `cbe417c`
   (spike-csr and #37) is merged as `e352939` without a conflict, and the
   full `make test` on it passes, 4630 passed (report, "The merge of main
-  cbe417c"). Then K2, K7 and K9. At a merge of main:
+  cbe417c"). S5 and S6: quoted also holds when the only marks that differ
+  are relation words one footnote lacks, with no number, and reads the
+  page folded as typeset; the proof display_flag holds a footnote that is
+  ours and a last sentence on the flag of a cell entry's other_build; the
+  judge refuses a proof kind it does not know (report, "Piece 3: S5 and
+  S6, two more proofs of a footnote"). Then K2, K7 and K9. At a merge of
+  main:
   env/engines.json is written again (`specfirst engines manifest
   --write`), never merged by hand; lessons added here follow main's last;
   a docs-only merge's light set includes tests/unit/test_reviewlist.py.
