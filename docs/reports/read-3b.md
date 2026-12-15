@@ -440,27 +440,38 @@ tfl-ae-summary and 0 of 5 for the other units (output below).
 
 ## The first committed round records and the progress page's checks
 
-With the four records committed, 4 tests of tests/unit/test_progress.py
-failed (the light checks on `bbb5cb3`, among them
-`test_the_tiles_are_counted_from_progress_json`). The cause:
+With the four records committed, the light checks on `bbb5cb3` (from
+00:12:37Z) gave "4 failed, 409 passed" on a set of test files that holds
+tests/unit/test_progress.py. They printed the last two lines of pytest
+only, so one failed test is named there,
+`test_the_tiles_are_counted_from_progress_json`, and the other three are
+not (output below). The cause, read in the code:
 `progressgate.repository_with_rounds`, which makes the repositories of the
 page's tests and of the gates site-1 and site-2, exported HEAD's
 docs/rounds/ with the rest and then added the records a check plants. Until
 now HEAD held no record. Now HEAD's four add rows to every such repository,
 and two of them (tfl-ae-summary and mod-ae-emergence, round 1) are written
 over by planted records of the same unit and round, so the counts the tests
-hold differ.
+hold differ. With the fix, the 71 tests of test_progress.py pass (output
+below).
 
 The fix (src/specfirst/progressgate.py): the round records of HEAD are left
 out of the export (`_drop_round_records`; the notes beside them stay), so a
 repository made for a check holds the records it is given and no others.
 The test first (rule R5): the new test
 `test_a_repository_with_rounds_holds_the_records_given_and_no_others`
-plants a commit with a record of its own and holds the repository made
-from it to no record; with `_drop_round_records` planted away it fails
-(output below). The page of the checkout itself
-(`progress.build` on the checkout, the gate's "the checkout's page") still
-reads the committed records.
+makes a repository from the checkout with one planted record and holds it
+to that one record; then it makes a repository from that one with no
+record and holds it to none. With `_drop_round_records` planted away it
+fails at its first assertion (`assert held(first) == [planted]`: the
+repository made from the checkout's HEAD also holds HEAD's records); the
+second assertion is then not reached (output below). The second is the one
+that holds on a HEAD without records of its own.
+
+By the code, the page of the checkout itself still reads the committed
+records: the build exports docs/rounds/ at HEAD of the checkout
+(`progress.collect`), and `_drop_round_records` is called only in
+`repository_with_rounds`. No output here shows it.
 
 ## Checks
 
@@ -1223,6 +1234,26 @@ ledger, on `5ad0a84`) against the records written, 2026-12-15 00:02Z:
     ---
     >         "commit": "81cc2114312b76a95ce3f572adf570ef9ba493b5",
     diff exit 1
+
+
+### The light checks on `bbb5cb3` (2026-12-15, from 00:12:37Z)
+
+The scratch script `light193` (ruff, the lessons, the release check, ASCII,
+the backlog, the seen list, then pytest on 11 test files with `tail -2`),
+its lines up to pytest:
+
+    == start 00:12:37Z at bbb5cb3
+    All checks passed!
+    lessons: 233 rows, numbered 1 to 233, and none of the new ones is on origin/main
+    release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+    ASCII check: 2090 files checked, 0 with non-ASCII bytes
+    backlog problems: []
+    seen list kits/seen.yaml: 17 rows, 5 kits
+    ...
+    seen list: ok
+    FAILED tests/unit/test_progress.py::test_the_tiles_are_counted_from_progress_json
+    4 failed, 409 passed in 3825.13s (1:03:45)
+    == pytest exit 1
 
 ### The progress page's checks with the fix (2026-12-15, 01:37:07Z to 03:09:50Z)
 

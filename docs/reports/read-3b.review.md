@@ -555,3 +555,226 @@ R3B-14, R3B-15 and R3B-16 are folded into the final commit as proposed
 script's counts, as the evidence of the order). R3B-17 is put to the base
 session with the "ready" message; the repository keeps "kit 17" until it
 answers.
+
+## Pass 3
+
+Commit reviewed: `db9f391` (track/read). Its parent `8ba40de` is not the
+commit I signed in pass 2: I signed `bbb5cb3`. `git log --oneline
+bbb5cb3..db9f391` gives two commits:
+
+    db9f391 read-3b: a repository made for the progress page's checks holds the records given only
+    8ba40de read-3b: the review (R7, signed in pass 2) and the report's wording of R3B-14 to R3B-16
+
+`8ba40de` changes two files: docs/reports/read-3b.review.md (my pass-2
+text, byte for byte, plus a section "The author, after pass 2" at its end,
+lines 550-557) and docs/reports/read-3b.md (+19 -7: the wording of R3B-14,
+R3B-15 and R3B-16). I read both, so pass 3 covers `bbb5cb3..db9f391`.
+
+### What I read
+
+- `git diff bbb5cb3 8ba40de -- docs/reports/read-3b.md`; `git show
+  db9f391` (docs/lessons.md, docs/reports/read-3b.md, docs/state/read.md,
+  src/specfirst/progressgate.py, tests/unit/test_progress.py).
+- src/specfirst/progressgate.py: `repository_with_rounds` (380-412),
+  `_drop_round_records` (414-425), its callers `unreadable_check` (327),
+  `rounds_check` (457, 467), `scored_repository` (1534, 1553), the
+  template plant of `page_check` (1828), `_two_pages` (1572-1586) and the
+  other builds of `root` (283-287, 1616, 1811).
+- src/specfirst/progress.py: `EXPORTED` (57-58) and `collect` (455-477);
+  src/specfirst/roundfiles.py: `FOLDER`, `FILE` (43-45).
+- tests/unit/test_progress.py: every call of `repository_with_rounds`
+  (291, 362, 364, 368, 409, 426, 437, 445, 461, 475, 494, 664), the fixture
+  `built` and the test that holds its counts (286-310), the clones of a
+  made repository (563-565, 585-587).
+- Other code that reads or copies docs/rounds/: src/specfirst/exam/job.py
+  (`recorded`, `write_kits` 370-430, `record_round`),
+  src/specfirst/exam/sealgate.py (`_state`, `_freeze_repo`, `job_check`),
+  src/specfirst/score/roundgate.py (`frozen`), tests/unit/test_rounds.py
+  (1174), tests/unit/test_exam_freeze.py (`UNHELD`, 28),
+  tests/unit/test_exam_job.py (`_record`, 105-109); src/specfirst/gates.py
+  (2555-2602: the checks of site-1 and site-2).
+
+### What I ran (R8)
+
+    $ git log -1 --format='%h %cI' 81cc211
+    81cc211 2026-12-14T18:24:33-05:00
+    $ git show 81cc211:docs/reports/read-3b.md | grep -n "exited 1\|31 calls"
+    226:- `bin/check`: 31 calls; 6 by the absolute path, all denied; the others,
+    228:  call exited 1 (a problem it found in out/).
+
+    $ git ls-tree -r --name-only db9f391 docs/rounds
+    docs/rounds/README.md
+    docs/rounds/mod-ae-emergence/round-001.json
+    docs/rounds/mod-populations/round-001.json
+    docs/rounds/mod-treatment/round-001.json
+    docs/rounds/tfl-ae-summary/round-001.json
+
+    $ grep -rn "repository_with_rounds\|\.export(\|EXPORTED\|_drop_round_records" src/ tests/ scripts/
+    (progress.py 57, 468, 477, 489; progressgate.py 327, 380, 392, 393, 414,
+    457, 467, 1534, 1553, 1828; test_progress.py the twelve lines above;
+    gates.py 1087 and recompute/run.py 249 are `generate.export`, and
+    test_reproduce.py 786 `rda.export`: other functions)
+
+    $ git merge-base --is-ancestor <c> origin/track/read   (bbb5cb3, 8ba40de, db9f391)
+    not on origin/track/read (each; origin/track/read is 5ad0a84)
+
+The added lines of `db9f391` (97), scanned with a scratch Python script:
+non-ASCII 0, CR 0; no `sf` plus six characters, no R-task ID, no user path,
+no e-mail address, no 64-character hex run.
+
+My own run of the test file got no slot of the heavy lock:
+
+    $ python -m specfirst.resources hold read3-rev3 -- python -m pytest -q \
+        -p no:cacheprovider tests/unit/test_progress.py
+    heavy lock /run/lock/specfirst-heavy.lock: held by ... (all four slots
+    held by other checkouts' jobs)
+    $ python -m specfirst.resources cancel read3-rev3     (after 31 minutes)
+    SIGTERM sent to pid ...: read3-rev3, waiting for a slot, in specfirst-read; and to every process under it
+
+So this pass has no test result of its own: the code is reviewed by
+reading, and the run of the file rests on the author's output (report,
+1227-1256) and on the gates that run on `db9f391`.
+
+### Pass 2's findings
+
+| Finding | Now | Where |
+| --- | --- | --- |
+| R3B-14 | Closed: "Which decision it is was not read"; the kit is given from the last lines of the scores, "a score, not a reading of a decision". | read-3b.md:189-194 |
+| R3B-15 | Closed: "called `bin/ask` once". | read-3b.md:46 |
+| R3B-16 | Closed: the script's date is given as its date ("its run's time is not recorded"), and the order rests on the draft commit `81cc211` (23:24:33Z), whose report already gives the script's counts, before the records (from 23:24:44Z); output above. | read-3b.md:430-434, 1005-1019 |
+| R3B-17 | Open, with the base session (the author's note in this file, 550-557); not blocking. | - |
+
+### The coordinator's questions on db9f391
+
+- Does a caller of `repository_with_rounds` need HEAD's own records? No.
+  Each caller plants its records or none and holds the page to those:
+  `rounds_check` wants `rounds == 1` for its one planted record (466);
+  `built` and `test_a_committed_round_record_is_scored_on_its_row` want
+  `rounds == 1` and every other row "not scored" (308-310);
+  `scored_repository` plants seven records on four rows and reads its
+  hashes from a made repository with none (`current_hashes`; no unit, core
+  or machine hash names docs/rounds/, and docs/rounds/ is not a held path
+  of a freeze, test_exam_freeze.py `UNHELD`); `unreadable_check`, the
+  template plant of `page_check` and the remaining tests plant no record
+  and hold no record count. With HEAD's four records, `rounds_check` alone
+  would have read 4 records for 1 (tfl-ae-summary round 1 is the one the
+  example writes over), so site-1's and site-2's check "round files" would
+  have failed as well, not only the unit tests.
+- Another path that copies HEAD's docs/rounds/ into a test repository?
+  None found. `progress.EXPORTED` has two users: `progress.collect`, the
+  build itself, which exports into its own temporary folder (the real
+  read), and `repository_with_rounds`. The clones in test_progress.py
+  (563, 585) clone the repository of `built`, made by
+  `repository_with_rounds`. The exam gate's state is a scratch folder
+  without docs/rounds/ (`sealgate._state`); `job.recorded` reads that
+  state, and `exam record` writes into an empty folder outside every
+  checkout; `_freeze_repo` copies the held paths only. `roundgate.frozen`
+  and test_rounds.py:1174 read the checkout's records on purpose (no
+  committed record changed; `round check` passes). One effect outside the
+  tests, by design: on the checkout, `exam kits --round 1` is now refused
+  ("round 1 is recorded already", job.py:422-424, rule at job.py:18).
+- Does the page of the checkout still read the committed records? By the
+  code, yes: `collect` exports `EXPORTED`, which holds
+  `roundfiles.FOLDER`, at the head into its own folder and reads the
+  records from there; `_drop_round_records` is called only in
+  `repository_with_rounds`, and the gates build `root` itself (the two
+  builds of `twice_check`, "the checkout's page" of `_two_pages`, the
+  builds of the contrast and page checks). No output of this pass or of the
+  report shows a build of the checkout (R3B-20).
+- `_drop_round_records` removes, in each unit folder of docs/rounds/, the
+  files `roundfiles.FILE` matches (`^round-([0-9]{3})\.json$`), then the
+  folder if it is empty; README.md at the top and any other file stay. A
+  record outside `<unit>/` stays, but `round check` refuses such a file
+  in a commit. The planted records are written after it, so a planted
+  record of the same unit and round is no longer written over HEAD's.
+
+### R3B-18: the plant is caught by the first assertion, not by the planted commit's
+
+- Where: docs/reports/read-3b.md:457-461 and 1245, 1255; the commit
+  message of `db9f391`.
+- What: "the new test ... plants a commit with a record of its own and
+  holds the repository made from it to no record; with
+  `_drop_round_records` planted away it fails". The test has two
+  assertions: line 363 holds the repository made from the checkout's HEAD
+  (which holds the four committed records) to the one planted record;
+  line 364 holds the repository made from the planted commit to none. The
+  plant's output shows the failure at line 363, so the assertion on the
+  planted commit was not reached. By the code it fails too (the second
+  repository would export the first's records), and while the checkout
+  holds records (ADR-039: they never go) line 363 catches the plant on its
+  own; but what the output shows is the first assertion.
+- Blocking: no.
+- Fix: "it fails at its first assertion (line 363: the repository made
+  from the checkout, whose four records are not dropped)"; or plant the
+  drop away for the second assertion alone.
+
+### R3B-19: "4 tests ... failed" without its output
+
+- Where: docs/reports/read-3b.md:443-445; lesson 234; docs/state/read.md:1067.
+- What: the count of failed tests and the name
+  `test_the_tiles_are_counted_from_progress_json` come from the light
+  checks on `bbb5cb3`; the report shows no line of that run (R8). The
+  cause is shown by the code and by the plant; the count is not.
+- Blocking: no (it is the reason for the fix, which has its own output).
+- Fix: show the short summary of that run (the `FAILED ...` lines of
+  pytest), or say the count is from the light checks' log, not shown.
+
+### R3B-20: "still reads the committed records" is by the code only
+
+- Where: docs/reports/read-3b.md:461-463.
+- What: true by the code (above), but no output shows it: no unit test
+  builds the checkout itself (every build in test_progress.py is of a made
+  repository or its clone), and the report shows no build of the
+  checkout after the fix.
+- Blocking: no.
+- Fix: "by the code: `progress.collect` exports docs/rounds/ at the head,
+  and `repository_with_rounds` is not on that path", or show one build of
+  the checkout with its `rounds` count (4).
+
+### Checked and found right (pass 3)
+
+- Lesson 234: four cells, numbered after 233; its check names the new test
+  and a rule for a first file of a kind that a fixture copies from HEAD.
+  "the light checks found it before a push": none of `bbb5cb3`, `8ba40de`,
+  `db9f391` is on origin/track/read (output above).
+- The report's cause (443-452): the four committed records are
+  mod-ae-emergence, mod-populations, mod-treatment and tfl-ae-summary,
+  round 1 each; the scored repository plants tfl-ae-summary round 1 and
+  mod-ae-emergence round 1, so those two would be written over, as said;
+  "add rows" reads as rows with a score (the Overall block counts
+  `rows` with a score, progress.py 839-848).
+- The output section (1227-1256): `ruff`, the plant and the full file
+  (71 passed) at 01:37:07Z to 03:09:06Z, the plant again at 03:09:36Z to
+  03:09:50Z; `db9f391` is dated 03:10:15Z; the plant's line 363 is the
+  first assertion of the new test at `db9f391`. The paraphrase in the
+  first block (1245-1246) is said to be one (1231-1235).
+- The state paragraph (docs/state/read.md:1067-1070) says what the report
+  says.
+
+## Verdict (pass 3)
+
+Signed: on `db9f391` (with `8ba40de`) the fix is right by the code:
+`repository_with_rounds` leaves HEAD's round records out, no caller needed
+them, no other path copies them into a test repository, and the
+checkout's own page still exports and reads docs/rounds/; R3B-14 to R3B-16
+are closed; R3B-18 to R3B-20 are not blocking (the report says a little
+more than its output shows: which assertion caught the plant, the count of
+failed tests, the checkout's page); R3B-17 stays with the base session; the
+added lines hold no leak under base rule 2. My own run of
+test_progress.py got no slot and was cancelled.
+
+## The author, after pass 3
+
+R3B-18 to R3B-20 are folded into the report's section "The first committed
+round records and the progress page's checks", in docs/reports/read-3b.md
+only:
+- R3B-18: the plant fails at the test's first assertion (the repository
+  made from the checkout's HEAD); the second is not reached, and the
+  report says the second is the one that holds on a HEAD without records
+  of its own.
+- R3B-19: the count rests on the light checks' output, now in the report
+  ("### The light checks on `bbb5cb3`"): "4 failed, 409 passed" and one
+  name; the report says the other three names were not printed.
+- R3B-20: "still reads the committed records" is now worded as by the
+  code (`progress.collect` exports docs/rounds/ at HEAD; the drop is
+  called only in `repository_with_rounds`), with "No output here shows it."
