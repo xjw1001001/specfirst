@@ -106,13 +106,15 @@ N, an analysis set, a method, a number). The population of a grid is the name
 of the analysis set of the analyses its cells show (`population_of`): grid
 schema version 0 has no population line. A text that differs is a difference
 of section 4.8 like a cell: one entry in the `texts` section of the
-exceptions file (`load_text_exceptions`), checked by `judge_texts`. One proof
-kind, `cells_reproduced` (class `reference_error`): a footnote of the CSR
+exceptions file (`load_text_exceptions`), checked by `judge_texts`. Two proof
+kinds: `cells_reproduced` (class `reference_error`), a footnote of the CSR
 names another method than the decision record the entry names, and every
 cell of the analyses that record binds equals the CSR's or differs from it
-by its display only. The layouts state the methods in words of their own and
-the CSR's footnotes are not copied into git: an entry names the CSR's text by
-its SHA-256, and a report names a part ("footnote 1") and never its CSR text.
+by its display only; `quoted` (class `rule_choice`), a footnote without a
+fact that gold words as a document of the kit does (real-4, S4). The
+layouts state the methods in words of their own and the CSR's footnotes are
+not copied into git: an entry names the CSR's text by its SHA-256, and a
+report names a part ("footnote 1") and never its CSR text.
 The stamp of unconfirmed decisions, the last footnote a build over a catalog
 of record version 2 may add, is not compared (ADR-030, decision 1).
 The header of the row labels, the row labels and the section headings stay
@@ -123,6 +125,7 @@ holds that the parsed grid is all the page prints.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -186,6 +189,11 @@ class Comparison:
     # lines that go on with a label of the stub (real-4, K4).
     stacked: int = 0
     continued: int = 0
+    # The rows that stand elsewhere than in the build's grid, compared in the order of an
+    # other_order proof that holds, and of them the runs of equal rank in the CSR's order
+    # (real-4, S2).
+    reordered: int = 0
+    ties: int = 0
 
     def by_status(self) -> dict[str, int]:
         found = dict.fromkeys(accepted.STATUSES, 0)
@@ -217,6 +225,9 @@ class Comparison:
             said.append(f"  {self.stacked} headings and heading rows stand on the line of a "
                         f"row below them in the CSR, and {self.continued} lines of the CSR go "
                         "on with a label of its stub")
+        if self.reordered:
+            said.append(f"  rows in another order: {self.reordered}, by {OTHER_ORDER}; ties in "
+                        f"the CSR's order: {self.ties}")
         printed = sum(1 for kind in self.proofs.values() if kind == AS_PRINTED)
         if printed:
             said.append(f"  counted apart: {printed} cells of the line of counts as the CSR "
@@ -249,6 +260,11 @@ CLASSES = ("rule_choice", "reference_error", "data_difference", "method_not_in_r
 # that the CSR prints with a typing error, read as `_as_printed` says.
 AS_PRINTED = "as_printed"
 PROOFS = ("other_pattern", "other_build", "printed_counts", AS_PRINTED)
+# The proof of an entry of the `rows` section (ADR-032, amendment of 2026-12-14 by real-4,
+# S2): the rows stand in the order of another sort of the layout's terms blocks, whose
+# keys it gives.
+OTHER_ORDER = "other_order"
+ORDER_KEYS = ("sort", "by", "column")
 # The class of issue #39, item 4 (ADR-032, decision 8): the reference is made by a
 # method, or a release of one, that the registry has no option for. Counted apart: not
 # a miss of the reader, not a difference of data.
@@ -260,7 +276,9 @@ TABLE_TESTS = {"test.chisq": {"correction": ("none",)},
                "test.fisher.exact": {"alternative": ("two_sided",)}}
 _COUNT = re.compile(r"\s*([0-9]+)(?![0-9.])")
 # The keys of an other_build proof besides its kind; at least one is given.
-BUILD_KEYS = ("analyses", "patterns", "template", "display")
+BUILD_KEYS = ("analyses", "patterns", "template", "display", "pvalue")
+# The keys of display.pvalue a part of an other_build may be shown with (`pvalue`, real-4).
+PVALUE_KEYS = ("below", "above", "flag", "trailing_zeros", "rounding_steps")
 # The display rules an other_build may show a cell by: the registry entry and what
 # methods.pattern_text needs for it.
 DISPLAYS = {"display.pattern": {}, "display.pattern.signed": {"zero_sign": "kept"}}
@@ -714,6 +732,8 @@ def _other_build(entry: dict, proof: dict, template: str, shown: tuple,
     if display not in DISPLAYS:
         reasons.append(f"'display' must be a display rule of the registry: "
                        f"{', '.join(sorted(DISPLAYS))}")
+    shown_by, problems = _pvalue_parts(proof.get("pvalue", {}), names)
+    reasons += problems
     if "template" in proof:
         other_template = proof["template"]
         # A cell template of the layout: parts as {name}, no format spec and no conversion,
@@ -764,9 +784,14 @@ def _other_build(entry: dict, proof: dict, template: str, shown: tuple,
             ard = "ard:" + str(analyses[item.analysis]) + "/" + ard[len(head):]
             if ard not in ours:
                 return [f"no result {ard} of the other analysis"]
+        pattern = patterns.get(item.name, item.pattern)
         try:
-            texts[item.name] = methods.pattern_text(
-                ours.get(ard), patterns.get(item.name, item.pattern), **DISPLAYS[display]) or ""
+            if item.name in shown_by:  # display.pvalue with the keys given (real-4, S3)
+                texts[item.name] = methods.pvalue_text(ours.get(ard), pattern,
+                                                       **shown_by[item.name]) or ""
+            else:
+                texts[item.name] = methods.pattern_text(ours.get(ard), pattern,
+                                                        **DISPLAYS[display]) or ""
         except (methods.MethodError, TypeError) as error:
             return [f"the other build cannot be shown: {error}"]
     try:
@@ -778,6 +803,25 @@ def _other_build(entry: dict, proof: dict, template: str, shown: tuple,
     if squeeze(other) == squeeze(text):
         reasons.append("the other build changes nothing")
     return reasons
+
+
+def _pvalue_parts(given: object, names: set[str]) -> tuple[dict[str, dict], list[str]]:
+    """The parts an other_build shows by display.pvalue (`pvalue`: a part's name to the keys
+    of display.pvalue, as a part of a layout gives them and checked as the layout checks
+    them), and why the keys are not those."""
+    if not isinstance(given, dict) or set(given) - names or not all(
+            isinstance(keys, dict) and set(keys) <= set(PVALUE_KEYS) for keys in given.values()):
+        return {}, [f"'pvalue' must give parts of the cell ({', '.join(sorted(names))}) the "
+                    f"keys of display.pvalue ({', '.join(PVALUE_KEYS)})"]
+    shown, problems = {}, []
+    for name, keys in sorted(given.items()):
+        where = f"pvalue, {name}"
+        problems += [f"{where}: '{key}' is a text" for key in ("below", "above")
+                     if key in keys and not isinstance(keys[key], str)]
+        shown[name] = layouts.pvalue_keys(keys, where, problems)
+        if isinstance(keys.get("below"), str):
+            shown[name]["below"] = keys["below"]
+    return shown, problems
 
 
 def _body(grid: dict) -> list[tuple[str, object]]:
@@ -1094,11 +1138,19 @@ def compare(grid: dict, reference: dict, catalogue: accepted.Catalogue | None = 
 
 # ---- the classified differences of texts (ADR-032, decision 3) -------------------------
 
-# One proof kind. cells_reproduced (class reference_error): a footnote of the CSR names
+# Two proof kinds. cells_reproduced (class reference_error): a footnote of the CSR names
 # another method than the decision record the entry names, and every cell of the analyses
 # that record binds equals the CSR's, or differs from it by its display only. The CSR's
 # own numbers then are those of gold's method, and its footnote says otherwise.
-TEXT_PROOFS = ("cells_reproduced",)
+# quoted (class rule_choice, a custom decision of the kit; real-4, S4, ruled by the base
+# session on 2026-12-14): neither footnote holds a fact (QUOTED_FACTS) and they differ in
+# their words alone, and ours, without its marker and its blanks, stands on the page of a
+# document of the kit the proof names (`doc`, `page`), read by poppler from the build's
+# file at the kit's pin. A footnote with a fact keeps the catalogue's rules.
+TEXT_PROOFS = ("cells_reproduced", "quoted")
+# The facts of a footnote (`accepted.facts`) a quoted proof finds in neither: the marker,
+# the marks and the negations are no facts, and the verdict holds them equal.
+QUOTED_FACTS = ("analysis_set", "method", "arm", "dose", "n", "number")
 
 
 def text_sha256(text: str) -> str:
@@ -1109,6 +1161,44 @@ def text_sha256(text: str) -> str:
     return sha256_bytes(squeeze(text).encode("utf-8"))
 
 
+def load_row_exceptions(path: Path) -> dict[str, dict]:
+    """The `rows` section of a kit's exceptions file: output -> its one entry (ADR-032,
+    amendment of 2026-12-14 by real-4, S2).
+
+    An entry: `class` (rule_choice), `decision` (the record whose other alternative the
+    CSR's order follows, or a list of them) and `proof`, of the kind other_order with the
+    keys of a terms block's sort (`sort`, `by`, `column`). Every problem of the shape is
+    reported.
+    """
+    import yaml
+
+    with open(path, encoding="ascii") as handle:
+        data = yaml.safe_load(handle)
+    sets = (data or {}).get("rows") or {}
+    if not isinstance(sets, dict):
+        raise CsrError(f"{path.name}: 'rows' must map an output to its entry")
+    problems = []
+    for output, entry in sets.items():
+        where = f"rows of {output}"
+        if not isinstance(entry, dict) or set(entry) != {"class", "decision", "proof"}:
+            problems.append(f"{where}: an entry has exactly class, decision and proof")
+            continue
+        named = entry["decision"]
+        if not (isinstance(named, str) or (isinstance(named, list) and named and all(
+                isinstance(item, str) for item in named))):
+            problems.append(f"{where}: 'decision' is a record's ID or a list of them")
+        if entry["class"] != "rule_choice":
+            problems.append(f"{where}: {OTHER_ORDER} proves a rule_choice")
+        proof = entry["proof"]
+        if (not isinstance(proof, dict) or proof.get("kind") != OTHER_ORDER
+                or not set(proof) - {"kind"} or set(proof) - {"kind", *ORDER_KEYS}):
+            problems.append(f"{where}: 'proof' is of the kind {OTHER_ORDER} with the keys of a "
+                            f"terms block's sort ({', '.join(ORDER_KEYS)})")
+    if problems:
+        raise CsrError(f"{path.name}: " + "; ".join(problems))
+    return {str(output): dict(entry) for output, entry in sets.items()}
+
+
 def load_text_exceptions(path: Path) -> dict[str, list[dict]]:
     """The `texts` section of a kit's exceptions file: output -> entries.
 
@@ -1116,7 +1206,9 @@ def load_text_exceptions(path: Path) -> dict[str, list[dict]]:
     3", "population"), `csr_sha256` and `ours_sha256` (the SHA-256 of the CSR's
     text of the part and of ours, without blanks: the entry is for that pair of
     texts and no other; review of issue #43, F1), `class`, `decision` and
-    `proof`. Every problem of the shape is reported.
+    `proof`: a `kind` of TEXT_PROOFS, and for `quoted` the `doc` (the ID of a document
+    of the kit) and the `page` (its number, from 1). Every problem of the shape is
+    reported.
     """
     import yaml
 
@@ -1154,7 +1246,14 @@ def load_text_exceptions(path: Path) -> dict[str, list[dict]]:
             if entry["class"] not in CLASSES:
                 problems.append(f"{where}: 'class' must be one of {', '.join(CLASSES)}")
             proof = entry["proof"]
-            if not isinstance(proof, dict) or proof != {"kind": proof.get("kind")} or \
+            if isinstance(proof, dict) and proof.get("kind") == "quoted":
+                if set(proof) != {"kind", "doc", "page"} or not isinstance(
+                        proof["doc"], str) or not proof["doc"] or isinstance(
+                        proof["page"], bool) or not isinstance(proof["page"], int) or \
+                        proof["page"] < 1:
+                    problems.append(f"{where}: a 'quoted' proof is kind, doc and page: the ID "
+                                    "of a document of the kit and the number of a page of it")
+            elif not isinstance(proof, dict) or proof != {"kind": proof.get("kind")} or \
                     proof["kind"] not in TEXT_PROOFS:
                 problems.append(f"{where}: 'proof' is a 'kind' out of {', '.join(TEXT_PROOFS)}")
     if problems:
@@ -1172,15 +1271,60 @@ def _display_only(entry: dict | None) -> bool:
         proof["kind"] == "other_build" and not proof.get("analyses"))
 
 
+def _quoted(entry: dict, text: Text, catalogue: accepted.Catalogue | None,
+            pages: Callable[[str, int], str] | None) -> list[str]:
+    """Why a quoted proof does not hold for a text that differs ([] when it holds): the
+    entry is a rule_choice of a custom decision; the text is a footnote; the two differ in
+    their words alone and neither holds a fact; ours, without its marker and its blanks,
+    stands on the page the proof names. The reasons name the part, never its words."""
+    proof, reasons = entry["proof"], []
+    if entry["class"] != "rule_choice":
+        reasons.append("quoted proves a rule_choice")
+    if not entry["decision"].startswith("custom:"):
+        reasons.append("quoted cites a custom decision of the kit, that gold's footnotes "
+                       "follow its documents")
+    if text.kind != "footnote":
+        return reasons + ["quoted is the proof for a footnote"]
+    if text.verdict.facts:
+        return reasons + [f"the footnotes differ in {', '.join(text.verdict.facts)}, which "
+                          "keeps the catalogue's rules: quoted is the proof for footnotes "
+                          "that differ in their words alone"]
+    catalogue = catalogue or accepted.load()
+    held = [key for key in QUOTED_FACTS if any(
+        accepted.facts(catalogue, "footnote", words)[key] for words in (text.theirs, text.ours))]
+    if held:
+        return reasons + ["a footnote that holds a fact keeps the catalogue's rules ("
+                          + ", ".join(held) + ")"]
+    if pages is None:
+        return reasons + ["the proof reads a page of a document of the kit, which the check "
+                          "was not given"]
+    try:
+        page = pages(proof["doc"], proof["page"])
+    except CsrError as error:
+        return reasons + [str(error)]
+    words = squeeze(accepted.footnote_body(text.ours))
+    if not words:
+        reasons.append("our footnote holds no words besides its marker")
+    elif words not in squeeze(page):
+        reasons.append(f"our footnote does not stand on page {proof['page']} of "
+                       f"{proof['doc']}")
+    return reasons
+
+
 def judge_texts(found: Comparison, entries: list[dict], planned: dict[str, tuple[str, tuple]],
                 cell_entries: list[dict], decisions: set[str] | dict[str, dict],
-                analyses: dict[str, dict] | None = None) -> None:
+                analyses: dict[str, dict] | None = None,
+                catalogue: accepted.Catalogue | None = None,
+                pages: Callable[[str, int], str] | None = None) -> None:
     """Hold every text of a comparison that differs against its one entry; record the classes.
 
     Call it after `judge`: a proof reads which cells are classified. `planned`,
     `decisions` and `analyses` as for `judge`; `cell_entries`: the entries of the
-    output's cells. A differing text without an entry, an entry whose proof does
-    not hold, and an entry for a text that does not differ are problems.
+    output's cells; `catalogue` as for `compare`; `pages`: the text of a page of a
+    document of the kit by its ID and number, which a quoted proof reads (it raises a
+    CsrError for a document or a page it cannot give; `build.document_pages`). A
+    differing text without an entry, an entry whose proof does not hold, and an entry
+    for a text that does not differ are problems.
     """
     by_part = {entry["part"]: entry for entry in entries}
     by_cell = {entry["cell"]: entry for entry in cell_entries}
@@ -1233,6 +1377,8 @@ def judge_texts(found: Comparison, entries: list[dict], planned: dict[str, tuple
                             for cell_id in cells if cell_id in found.differing and not (
                                 cell_id in found.classified and _display_only(
                                     by_cell.get(cell_id)))]
+        elif entry["proof"]["kind"] == "quoted":
+            reasons += _quoted(entry, text, catalogue, pages)
         if reasons:
             found.problems.append(f"{where}: the proof does not hold: " + "; ".join(reasons))
         else:

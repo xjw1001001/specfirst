@@ -618,8 +618,8 @@ def pvalue_text(value: float | int | None, pattern: str, mock: bool = False,
         text = above
     else:
         shown = value
-        if rounding_steps == "twice" and decimals < 4:  # statement 4
-            shown = float(_rounded(value, 4, rounding))
+        if rounding_steps == "twice" and decimals < 4 and value >= 10.0 ** -decimals:
+            shown = float(_rounded(value, 4, rounding))  # statements 4 and 7
         text = pattern_text(shown, pattern, rounding=rounding)
         number = text[len(before):len(text) - len(after)]
         if trailing_zeros == "dropped" and "." in number and float(number) != 0:  # statement 5

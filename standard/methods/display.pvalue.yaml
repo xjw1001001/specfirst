@@ -3,7 +3,8 @@
 # texts and the bounds are keys of a part of the layout (`below`, which std-2c added,
 # `above` and `flag`), and so are the options (`trailing_zeros`, `rounding_steps`);
 # `rounding` is the layout's, as for display.pattern. Statement 4 with `twice` is the
-# double rounding of evidence E25 (CSR Table 14-5.01); statement 5 with `dropped` is
+# double rounding of evidence E25 (CSR Table 14-5.01), which statement 7 bounds (real-4b,
+# 2026-12-14: a number below the smallest shown is rounded once); statement 5 with `dropped` is
 # what Tables 14-5.01 and 14-5.02 print, `kept` what 14-2.01 and 14-6.03 print.
 id: display.pvalue
 kind: display
@@ -16,7 +17,7 @@ operations:
 semantics:
   - >-
     The text is that of display.pattern under the part's pattern, with its
-    option rounding, unless statements 2 to 6 say otherwise. A missing
+    option rounding, unless statements 2 to 7 say otherwise. A missing
     number and a mock shell are as there (its statements 6 and 7).
   - >-
     With a text `below`: a number less than one unit of the last decimal of
@@ -41,6 +42,11 @@ semantics:
     With a `flag`, a number and a text: when the number is less than the
     flag's number, the flag's text is appended to the text of statements 1
     to 5. An asterisk below 0.15: "0.123*".
+  - >-
+    Statement 4's first step is taken for a number of at least one unit of
+    the last decimal of the pattern only: a smaller number is rounded once,
+    to the decimals of the pattern, also with twice. 0.00048 under "X.XXX"
+    is "0.000", as CSR Table 14-5.01 prints it (E25), not "0.001".
 options:
   rounding: {values: [half_away_from_zero, half_even], default: half_away_from_zero}
   trailing_zeros: {values: [kept, dropped], default: kept}

@@ -193,10 +193,24 @@ difference and its proof, every cell traced. Worktree
   in the stub, `stacked` and `continued`) are built (report, "Piece 3:
   K6's second half, K5 for 14-5.0x, K1 and K4's third part"; points 9 to
   11), and the full `make test` on `76e0883` passes, 4473 passed: the
-  kinds of real-4c are in. Next: K3 (14-4.01: column sets by
-  analysis set, and a rule of the wide reader for the labels under a set's
-  rule, which changes csrparse.py and so re-pins the five records), K2, K7
-  and K9. At a merge of main:
+  kinds of real-4c are in. Then K3 (14-4.01: `columns.sets`, each set's
+  columns showing the twins of the analyses by the set's suffix; the wide
+  reader reads the labels under a set's rule or on a header without rules,
+  the reading `{"stub": 0}` for 14-4.01, and a heading that ends in a
+  colon and a footnote broken at a hyphen too (14-1.01, 14-1.02, 14-2.01);
+  the five records re-pinned with their grids unchanged; report, "Piece 3:
+  K3, column sets, and three rules of the reader"; point 12). S3: an
+  other_build shows parts by display.pvalue (`pvalue`), and statement 7
+  rounds a number below the smallest shown once (report, "Piece 3: S3,
+  display.pvalue in an other_build proof, and statement 7"). S2: a `rows`
+  section, proof other_order, compares the rows in the order of another
+  sort of the terms blocks (report, "Piece 3: S2, rows in another order").
+  S4: the texts proof `quoted` holds a footnote without a fact that stands
+  on a page of a document of the kit, read from the build (report, "Piece
+  3: S4, footnotes worded as the documents word them"). Main `cbe417c`
+  (spike-csr and #37) is merged as `e352939` without a conflict, and the
+  full `make test` on it passes, 4630 passed (report, "The merge of main
+  cbe417c"). Then K2, K7 and K9. At a merge of main:
   env/engines.json is written again (`specfirst engines manifest
   --write`), never merged by hand; lessons added here follow main's last;
   a docs-only merge's light set includes tests/unit/test_reviewlist.py.
