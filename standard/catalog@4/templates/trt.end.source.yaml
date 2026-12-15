@@ -10,23 +10,66 @@ entry: trt.end.source
 # set, the order of the texts is the order of the completed dates.
 alternatives:
   last_ex_end_date:
+    # A record has a dose as in trt.start.source/first_ex_with_dose: EXDOSE above zero;
+    # EXDOSE zero and EXTRT naming placebo (PLACEBO, Placebo or placebo); or EXDOSE zero
+    # when no record of the subject has a dose above zero (i24.placebo-any-name, SME-130).
+    # _TRTEDOSE is the subject's largest dose; suffix D: the records with a dose above zero
+    # or named placebo; suffix Z, taken when that largest dose is zero: those with EXDOSE
+    # zero.
     adam:
       ADSL:
         columns:
+          - name: _TRTEDOSE
+            type: float
+            label: "Working value: largest dose of an exposure record"
+            derivation:
+              aggregate:
+                filter: "EX.EXDOSE IS NOT NULL"
+                expr: "MAX(EX.EXDOSE)"
+          - name: _TRTEDTCD
+            type: str
+            label: "Working value: latest complete end date text of a record with a dose above zero or named placebo"
+            derivation:
+              aggregate:
+                filter: "(EX.EXDOSE > 0 OR (EX.EXDOSE = 0 AND (EX.EXTRT LIKE '%PLACEBO%' OR EX.EXTRT LIKE '%Placebo%' OR EX.EXTRT LIKE '%placebo%'))) AND EX.EXENDTC LIKE '____-__-__%' AND EX.EXENDTC NOT LIKE '%--%'"
+                expr: "MAX(EX.EXENDTC)"
+          - name: _TRTEDTCZ
+            type: str
+            label: "Working value: latest complete end date text of a record with EXDOSE zero"
+            derivation:
+              aggregate:
+                filter: "EX.EXDOSE = 0 AND EX.EXENDTC LIKE '____-__-__%' AND EX.EXENDTC NOT LIKE '%--%'"
+                expr: "MAX(EX.EXENDTC)"
           - name: _TRTEDTC
             type: str
             label: "Working value: latest complete exposure date text"
             derivation:
+              case:
+                - when: "_TRTEDOSE = 0"
+                  then: _TRTEDTCZ
+                - otherwise: _TRTEDTCD
+          - name: _TRTEDTCMD
+            type: str
+            label: "Working value: latest end date text with a known month of a record with a dose above zero or named placebo"
+            derivation:
               aggregate:
-                filter: "(EX.EXDOSE > 0 OR (EX.EXDOSE = 0 AND EX.EXTRT LIKE '%PLACEBO%')) AND EX.EXENDTC LIKE '____-__-__%' AND EX.EXENDTC NOT LIKE '%--%'"
+                filter: "(EX.EXDOSE > 0 OR (EX.EXDOSE = 0 AND (EX.EXTRT LIKE '%PLACEBO%' OR EX.EXTRT LIKE '%Placebo%' OR EX.EXTRT LIKE '%placebo%'))) AND EX.EXENDTC LIKE '____-__%' AND EX.EXENDTC NOT LIKE '%--%'"
+                expr: "MAX(EX.EXENDTC)"
+          - name: _TRTEDTCMZ
+            type: str
+            label: "Working value: latest end date text with a known month of a record with EXDOSE zero"
+            derivation:
+              aggregate:
+                filter: "EX.EXDOSE = 0 AND EX.EXENDTC LIKE '____-__%' AND EX.EXENDTC NOT LIKE '%--%'"
                 expr: "MAX(EX.EXENDTC)"
           - name: _TRTEDTCM
             type: str
             label: "Working value: latest exposure date text with a known month"
             derivation:
-              aggregate:
-                filter: "(EX.EXDOSE > 0 OR (EX.EXDOSE = 0 AND EX.EXTRT LIKE '%PLACEBO%')) AND EX.EXENDTC LIKE '____-__%' AND EX.EXENDTC NOT LIKE '%--%'"
-                expr: "MAX(EX.EXENDTC)"
+              case:
+                - when: "_TRTEDOSE = 0"
+                  then: _TRTEDTCMZ
+                - otherwise: _TRTEDTCMD
   last_ex_record_end:
     adam:
       ADSL:
@@ -46,41 +89,119 @@ alternatives:
                 filter: "EX.EXENDTC LIKE '____-__%' AND EX.EXENDTC NOT LIKE '%--%'"
                 expr: "MAX(EX.EXENDTC)"
   last_ex_start_date:
+    # The records with a dose as in last_ex_end_date (i24.placebo-any-name, SME-130), by
+    # their start dates.
     adam:
       ADSL:
         columns:
+          - name: _TRTEDOSE
+            type: float
+            label: "Working value: largest dose of an exposure record"
+            derivation:
+              aggregate:
+                filter: "EX.EXDOSE IS NOT NULL"
+                expr: "MAX(EX.EXDOSE)"
+          - name: _TRTEDTCD
+            type: str
+            label: "Working value: latest complete start date text of a record with a dose above zero or named placebo"
+            derivation:
+              aggregate:
+                filter: "(EX.EXDOSE > 0 OR (EX.EXDOSE = 0 AND (EX.EXTRT LIKE '%PLACEBO%' OR EX.EXTRT LIKE '%Placebo%' OR EX.EXTRT LIKE '%placebo%'))) AND EX.EXSTDTC LIKE '____-__-__%' AND EX.EXSTDTC NOT LIKE '%--%'"
+                expr: "MAX(EX.EXSTDTC)"
+          - name: _TRTEDTCZ
+            type: str
+            label: "Working value: latest complete start date text of a record with EXDOSE zero"
+            derivation:
+              aggregate:
+                filter: "EX.EXDOSE = 0 AND EX.EXSTDTC LIKE '____-__-__%' AND EX.EXSTDTC NOT LIKE '%--%'"
+                expr: "MAX(EX.EXSTDTC)"
           - name: _TRTEDTC
             type: str
             label: "Working value: latest complete exposure date text"
             derivation:
+              case:
+                - when: "_TRTEDOSE = 0"
+                  then: _TRTEDTCZ
+                - otherwise: _TRTEDTCD
+          - name: _TRTEDTCMD
+            type: str
+            label: "Working value: latest start date text with a known month of a record with a dose above zero or named placebo"
+            derivation:
               aggregate:
-                filter: "(EX.EXDOSE > 0 OR (EX.EXDOSE = 0 AND EX.EXTRT LIKE '%PLACEBO%')) AND EX.EXSTDTC LIKE '____-__-__%' AND EX.EXSTDTC NOT LIKE '%--%'"
+                filter: "(EX.EXDOSE > 0 OR (EX.EXDOSE = 0 AND (EX.EXTRT LIKE '%PLACEBO%' OR EX.EXTRT LIKE '%Placebo%' OR EX.EXTRT LIKE '%placebo%'))) AND EX.EXSTDTC LIKE '____-__%' AND EX.EXSTDTC NOT LIKE '%--%'"
+                expr: "MAX(EX.EXSTDTC)"
+          - name: _TRTEDTCMZ
+            type: str
+            label: "Working value: latest start date text with a known month of a record with EXDOSE zero"
+            derivation:
+              aggregate:
+                filter: "EX.EXDOSE = 0 AND EX.EXSTDTC LIKE '____-__%' AND EX.EXSTDTC NOT LIKE '%--%'"
                 expr: "MAX(EX.EXSTDTC)"
           - name: _TRTEDTCM
             type: str
             label: "Working value: latest exposure date text with a known month"
             derivation:
-              aggregate:
-                filter: "(EX.EXDOSE > 0 OR (EX.EXDOSE = 0 AND EX.EXTRT LIKE '%PLACEBO%')) AND EX.EXSTDTC LIKE '____-__%' AND EX.EXSTDTC NOT LIKE '%--%'"
-                expr: "MAX(EX.EXSTDTC)"
+              case:
+                - when: "_TRTEDOSE = 0"
+                  then: _TRTEDTCMZ
+                - otherwise: _TRTEDTCMD
   ds_date_when_ex_missing:
+    # The latest end date of the records with a dose as in last_ex_end_date
+    # (i24.placebo-any-name, SME-130), else the disposition date.
     adam:
       ADSL:
         columns:
+          - name: _TRTEDOSE
+            type: float
+            label: "Working value: largest dose of an exposure record"
+            derivation:
+              aggregate:
+                filter: "EX.EXDOSE IS NOT NULL"
+                expr: "MAX(EX.EXDOSE)"
+          - name: _EXENDMAXD
+            type: str
+            label: "Working value: latest complete end date text of a record with a dose above zero or named placebo"
+            derivation:
+              aggregate:
+                filter: "(EX.EXDOSE > 0 OR (EX.EXDOSE = 0 AND (EX.EXTRT LIKE '%PLACEBO%' OR EX.EXTRT LIKE '%Placebo%' OR EX.EXTRT LIKE '%placebo%'))) AND EX.EXENDTC LIKE '____-__-__%' AND EX.EXENDTC NOT LIKE '%--%'"
+                expr: "MAX(EX.EXENDTC)"
+          - name: _EXENDMAXZ
+            type: str
+            label: "Working value: latest complete end date text of a record with EXDOSE zero"
+            derivation:
+              aggregate:
+                filter: "EX.EXDOSE = 0 AND EX.EXENDTC LIKE '____-__-__%' AND EX.EXENDTC NOT LIKE '%--%'"
+                expr: "MAX(EX.EXENDTC)"
           - name: _EXENDMAX
             type: str
             label: "Working value: latest complete exposure date text"
             derivation:
+              case:
+                - when: "_TRTEDOSE = 0"
+                  then: _EXENDMAXZ
+                - otherwise: _EXENDMAXD
+          - name: _EXENDMAXMD
+            type: str
+            label: "Working value: latest end date text with a known month of a record with a dose above zero or named placebo"
+            derivation:
               aggregate:
-                filter: "(EX.EXDOSE > 0 OR (EX.EXDOSE = 0 AND EX.EXTRT LIKE '%PLACEBO%')) AND EX.EXENDTC LIKE '____-__-__%' AND EX.EXENDTC NOT LIKE '%--%'"
+                filter: "(EX.EXDOSE > 0 OR (EX.EXDOSE = 0 AND (EX.EXTRT LIKE '%PLACEBO%' OR EX.EXTRT LIKE '%Placebo%' OR EX.EXTRT LIKE '%placebo%'))) AND EX.EXENDTC LIKE '____-__%' AND EX.EXENDTC NOT LIKE '%--%'"
+                expr: "MAX(EX.EXENDTC)"
+          - name: _EXENDMAXMZ
+            type: str
+            label: "Working value: latest end date text with a known month of a record with EXDOSE zero"
+            derivation:
+              aggregate:
+                filter: "EX.EXDOSE = 0 AND EX.EXENDTC LIKE '____-__%' AND EX.EXENDTC NOT LIKE '%--%'"
                 expr: "MAX(EX.EXENDTC)"
           - name: _EXENDMAXM
             type: str
             label: "Working value: latest exposure date text with a known month"
             derivation:
-              aggregate:
-                filter: "(EX.EXDOSE > 0 OR (EX.EXDOSE = 0 AND EX.EXTRT LIKE '%PLACEBO%')) AND EX.EXENDTC LIKE '____-__%' AND EX.EXENDTC NOT LIKE '%--%'"
-                expr: "MAX(EX.EXENDTC)"
+              case:
+                - when: "_TRTEDOSE = 0"
+                  then: _EXENDMAXMZ
+                - otherwise: _EXENDMAXMD
           - name: _TRTEDTC
             type: str
             label: "Working value: treatment end date text"
