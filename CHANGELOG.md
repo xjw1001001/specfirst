@@ -137,6 +137,22 @@ first commit.
   let through, by a keyword no command line or workflow script reaches
   (ADR-041, the amendment of 2026-12-13).
 
+### Fixed
+
+- A variable the SDTM lacks that SDTMIG v3.4 marks Expected or
+  Permissible (AESER, AEREL, AEACN, AESDTH) no longer takes the whole
+  adverse event summary away: only the rows that read it go, and a
+  footnote names the variable (issue #64, the amendment of ADR-014 of
+  fix-2). `specfirst compile --sdtm-columns DIR` reads the columns of an
+  SDTM folder, as the scorer does.
+- The reading notes of the five other units of an M1 kit, so that
+  `specfirst run task --condition notes` and `run arm --arm S` work on an
+  M1 kit; the notes of the four units of the slice did not change
+  (issue #68).
+- The gate exam-1 again plants its bad row in the seen list when the list
+  has rows; since the four dev kits were marked seen, the plant had
+  changed nothing and the gate failed (lesson 236).
+
 ### Decision records
 
 - ADR-000: Bootstrap choices of base-0

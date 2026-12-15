@@ -1045,7 +1045,7 @@ text the task gives with JSON at its edge (101) or an answer form of the
 catalog (66). gen-3b's pre-check on the trial merge passed before it
 landed. Merged into main as `27580f6` (2026-12-13, on the base session's
 word; report: docs/reports/read-3a.md, the section of the merge queue).
-Lesson 235 (a push piped into `tail` hides the hook's failure) is on
+Lesson 237 (a push piped into `tail` hides the hook's failure) is on
 track/read and goes to main with a later docs merge.
 
 read-3b (2026-12-14, on track/read, not merged): the first live round,
@@ -1068,7 +1068,7 @@ The first committed records broke 4 tests (one named in the output, in
 test_progress.py, the only test file that uses progressgate): the
 repositories of the progress page's checks took HEAD's round records along
 with the planted ones; `progressgate.repository_with_rounds` now leaves
-HEAD's records out (lesson 237).
+HEAD's records out (lesson 239).
 Review: docs/reports/read-3b.review.md, signed in pass 2, pass 3 (on
 `db9f391`) and pass 4 (on `490f749`, the merge of main `5c7bef6`);
 R3B-17 (the report names kit 17 beside the only 2026-12-14 row of
@@ -1091,7 +1091,7 @@ What is left of read-3:
   session before any code): `bin/ask` and `bin/check` allowed by the
   absolute path of the run's own task folder too, and nothing wider (9
   calls by that path, in 6 runs, were denied in read-3b, 3 of them asks;
-  lesson 236); the CLI's scratch folder among the default protected roots;
+  lesson 238); the CLI's scratch folder among the default protected roots;
   issue #70, one line in TASK.md and the core skill naming the commands
   that run; the kept dry run made again (pre-approved, USD 5 cap).
 - Open records under i40 from read-3a's review, none blocking under rule
