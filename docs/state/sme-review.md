@@ -14,7 +14,7 @@ with the owner is listed at the end. Added since: SME-32 (2026-11-23),
 SME-33 and SME-34 (2026-11-27), SME-35 to SME-42 (2026-12-04), SME-43 to
 SME-53 (2026-12-06), SME-54 to SME-74 (2026-12-07), SME-75 to SME-78
 (2026-12-08), SME-79 to SME-85, SME-91 and SME-92 (2026-12-09,
--0500), SME-86 to SME-90 (2026-12-11, -0500), SME-120 (2026-12-12),
+-0500), SME-86 to SME-90 (2026-12-11, -0500), SME-120 (2026-12-12), SME-130 (2026-12-14),
 SME-140 (2026-12-14);
 SME-26's recommendation (the owner's answer of 2026-11-23) was recorded
 here on 2026-11-27 and is still pending SME review. Checked against
@@ -36,10 +36,10 @@ base session adds it here. A fresh-context review checked every point
 against its sources (docs/reports/sme-review.review.md). Each point names
 its source: check the source before acting on a point.
 
-94 points: track real 38 (SME-01 to SME-26, SME-33, SME-57 to SME-59,
+95 points: track real 38 (SME-01 to SME-26, SME-33, SME-57 to SME-59,
 SME-76 to SME-78, SME-86 to SME-90), read 5 (SME-27, SME-54 to SME-56,
 SME-75), gen 7 (SME-28, SME-29, SME-32, SME-34, SME-91, SME-92 and
-SME-120), std 36 (SME-30, SME-31, SME-35 to SME-53 and SME-60 to SME-74),
+SME-120), std 37 (SME-30, SME-31, SME-35 to SME-53, SME-60 to SME-74 and SME-130),
 methods 6 (SME-79 to SME-84), rounds 1 (SME-85), fix 1 (SME-140).
 SME-140 to SME-144 are fix-2's block (the base session, 2026-12-14):
 SME-140 is in the list (track/fix2, not yet on `main`); SME-141 to SME-144
@@ -48,7 +48,10 @@ held for gen-rest, and real4's start at SME-100; they come into the list
 once each track sends its points to the base session. SME-120 to SME-129
 are gen-rest's second block (the base session, 2026-12-12): SME-120 is
 in the list (track/gen, written in docs/reports/gen-2c.md at `ea2ce4d`);
-SME-121 to SME-129 are not used. SME-54 to SME-92 come
+SME-121 to SME-129 are not used. SME-130 to SME-139 are the block of
+track catalog4 (the base session, 2026-12-14): SME-130 is in the list
+(track/catalog4, written before the freeze of version 4); SME-131 to
+SME-139 are not used. SME-54 to SME-92 come
 from branches not yet on `main` (track/real, track/rounds, track/gen3),
 except SME-54 to SME-56 (track/score, on `main` since `377713d`),
 SME-57 to SME-59 (track/real, on `main` with the merge of track/real after
@@ -1886,7 +1889,7 @@ of this list found them missing.
 SME-60 to SME-74 are choices of the part catalog-4, per recommendation,
 pending SME review, checked on track/catalog4 at `e26bf70`, and again on
 `main` at `a9f80b1` (2026-12-11; the changes of `b2bff06` and
-`abc6ec3`), where catalog@4 and open-default@4 are still drafts
+`abc6ec3`), where catalog@4 and open-default@4 were drafts (frozen on 2026-12-14, ADR-029)
 (standard/versions.yaml). "Read" means a public file opened, as
 catalog@4's sources.yaml records it; "cited" means named from the
 published document, not fetched. The pilot's numbers are from its SDTM:
@@ -1903,7 +1906,7 @@ to it (part catalog-4d).
 - Question: Are these the rules a statistician meets for the subjects of
   ADSL, and is one missing ("all who signed informed consent", "all
   enrolled")?
-- Where: ADR-029; catalog@4 entry `pop.adsl.subjects` (draft).
+- Where: ADR-029; catalog@4 entry `pop.adsl.subjects` (frozen on 2026-12-14).
 - Options: all_dm (admiral, inst/templates/ad_adsl.R, read);
   exclude_screen_failures (CDISC Pilot 7, adsl_v1.yaml,
   `DM.ACTARM <> 'Screen Failure'`, read); disposition_or_dosed (ICH E3,
@@ -1912,7 +1915,7 @@ to it (part catalog-4d).
   sponsor's choice (cited).
 - Recommended: the four as listed; no fifth until a source states one,
   per recommendation, pending SME review (catalog-4).
-- Current state: the entry in catalog@4 (draft).
+- Current state: the entry in catalog@4 (frozen on 2026-12-14).
 - Numbers: the pilot's ADSL holds 306 / 254 / 306 / 254 subjects under
   the four rules of catalog@4, in the order above (with catalog@4's
   randomized rule; SME-61).
@@ -1957,7 +1960,7 @@ to it (part catalog-4d).
   INFORMED CONSENT).
 - Recommended: A, per recommendation, pending SME review (catalog-4).
   Source: SDTMIG, DS, DSCAT (cited; named by this list, not by ADR-029).
-- Current state: follows A in catalog@4 (draft).
+- Current state: follows A in catalog@4 (frozen on 2026-12-14).
 - Numbers: none on the pilot (all 306 have an event). The options differ
   only for a subject randomized, not yet dosed and without an event.
 
@@ -1974,7 +1977,7 @@ to it (part catalog-4d).
   with no treatment start date.
 - Recommended: A, per recommendation, pending SME review (catalog-4). No
   public source is named.
-- Current state: follows A in catalog@4 (draft).
+- Current state: follows A in catalog@4 (frozen on 2026-12-14).
 - Numbers: 254 subjects of the pilot have an EX record.
 
 #### SME-64 `pop.adsl.subjects`: the house default all_dm, provisional
@@ -1986,7 +1989,7 @@ to it (part catalog-4d).
   7, read).
 - Recommended: all_dm, provisional, per recommendation, pending SME
   review (catalog-4): it is today's ADSL, and the public sources split.
-- Current state: open-default@4 defaults.yaml (draft), which names this
+- Current state: open-default@4 defaults.yaml (frozen on 2026-12-14), which names this
   point (`point: SME-64`).
 - Numbers: none (the rule of versions 1 to 3).
 
@@ -2002,7 +2005,7 @@ to it (part catalog-4d).
 - Recommended: A, per recommendation, pending SME review (catalog-4).
   Source: ADaMIG 1.3: ADSL gives the subject-level variables of every
   analysis dataset (cited).
-- Current state: follows A in open-default@4 (draft).
+- Current state: follows A in open-default@4 (frozen on 2026-12-14).
 - Numbers: none under all_dm. On the pilot, 0 of 1191 AE records and 0
   of 29643 VS records belong to a screen failure.
 
@@ -2022,7 +2025,7 @@ to it (part catalog-4d).
 - Recommended: a known ambiguous wording: the study is asked and the
   reader does not choose, per recommendation, pending SME review
   (catalog-4).
-- Current state: the entry in catalog@4 (draft).
+- Current state: the entry in catalog@4 (frozen on 2026-12-14).
 - Numbers: none now.
 
 #### SME-67 `tfl.ae.socpt.threshold`: the alternative min_percent_overall
@@ -2035,7 +2038,7 @@ to it (part catalog-4d).
 - Options: A, as stated. B, another pooling an SME states.
 - Recommended: A, per recommendation, pending SME review (catalog-4).
   Source: cardinal, fda-table_15.R (read).
-- Current state: a new alternative in catalog@4 (draft).
+- Current state: a new alternative in catalog@4 (frozen on 2026-12-14).
 - Numbers: none now.
 
 #### SME-68 `tfl.ae.socpt.threshold`: what settles the wording without a person
@@ -2047,7 +2050,7 @@ to it (part catalog-4d).
 - Options: A, those three. B, fewer or others.
 - Recommended: A, per recommendation, pending SME review (catalog-4). No
   public source is named.
-- Current state: the entry in catalog@4 (draft).
+- Current state: the entry in catalog@4 (frozen on 2026-12-14).
 - Numbers: none now.
 
 #### SME-69 Design features come from the protocol, never from the records
@@ -2062,7 +2065,7 @@ to it (part catalog-4d).
 - Recommended: A, per recommendation, pending SME review (catalog-4).
   Source: ICH E3, section 9.1 (cited; named by this list, not by ADR-029
   or catalog@4).
-- Current state: catalog@4 (draft).
+- Current state: catalog@4 (frozen on 2026-12-14).
 - Numbers: none.
 
 #### SME-70 `design.crossover`: its definition
@@ -2079,7 +2082,7 @@ to it (part catalog-4d).
   of catalog@4 cites it from `b2bff06` on (track/catalog4). Until then
   this list named section 2.2.2, which is Primary and Secondary
   Variables.
-- Current state: catalog@4 (draft); no entry names it yet; catalog.yaml
+- Current state: catalog@4 (frozen on 2026-12-14); no entry names it yet; catalog.yaml
   names this point (its comment on `applies_when`).
 - Numbers: none.
 
@@ -2095,7 +2098,7 @@ to it (part catalog-4d).
   `b2bff06` on (track/catalog4). ICH E4, which this list named before,
   describes parallel, crossover and titration designs of dose response,
   not cohorts enrolled one after another.
-- Current state: catalog@4 (draft); no entry names it yet; catalog.yaml
+- Current state: catalog@4 (frozen on 2026-12-14); no entry names it yet; catalog.yaml
   names this point (its comment on `applies_when`).
 - Numbers: none.
 
@@ -2110,7 +2113,7 @@ to it (part catalog-4d).
 - Recommended: A, per recommendation, pending SME review (catalog-4). No
   public source is named for an arm with N = 0; the entry's sources back
   the order of the arms (the ARS grouping, the CSR's column order).
-- Current state: catalog@4 (draft); knowledge/tfl.columns.arms.md names
+- Current state: catalog@4 (frozen on 2026-12-14); knowledge/tfl.columns.arms.md names
   this point.
 - Numbers: none on the pilot (every planned arm has subjects).
 
@@ -2123,7 +2126,7 @@ to it (part catalog-4d).
 - Options: A, as listed. B, more roles an SME states.
 - Recommended: A, per recommendation, pending SME review (catalog-4). No
   public source is named.
-- Current state: catalog@4 (draft); open-default@4 defaults.yaml names
+- Current state: catalog@4 (frozen on 2026-12-14); open-default@4 defaults.yaml names
   this point, with SME-74, in its header.
 - Numbers: none.
 
@@ -2146,11 +2149,64 @@ to it (part catalog-4d).
   Pilot 7's ADSL spec (SAFFL: randomized and dosed), FDA Standard Safety
   Tables and Figures, section 2.1.1 (one reading of an ambiguous
   sentence), and ICH E9, section 6.3; none for the other two.
-- Current state: open-default@4 (draft): defaults.yaml (three records)
+- Current state: open-default@4 (frozen on 2026-12-14): defaults.yaml (three records)
   and house.yaml (the rule `adae.population-flags`) name this point
   (`point: SME-74`).
 - Numbers: none changes; a build on catalog@4 lists these decisions as
   unconfirmed (ADR-030).
+
+#### SME-130 `trt.start.source` and `trt.end.source`: which exposure records have a dose
+
+Written on track/catalog4 on 2026-12-14, before the freeze of version 4
+(docs/reports/catalog-4c.md, section "The fix of the zero-dose control");
+not on `main` until that part is merged.
+
+- Question: An exposure record has a dose when EXDOSE is above zero; when
+  EXDOSE is zero and EXTRT names placebo, written PLACEBO, Placebo or
+  placebo; or when EXDOSE is zero and no exposure record of the subject
+  has a dose above zero (a zero-dose control under any name: placebo,
+  vehicle, saline, a coded name). Is that the right rule for the treatment
+  start and end dates "of the records with a dose"?
+- Where: ADR-029 (the owner's answer of 2026-12-14, "Fix in v4, then
+  freeze (Recommended)", through the base session); catalog@4,
+  `trt.start.source/first_ex_with_dose` (its definition) and the notes of
+  `trt.end.source` (last_ex_end_date, last_ex_start_date,
+  ds_date_when_ex_missing); migration lines; standard/BACKLOG.yaml,
+  `i24.placebo-any-name` (issue #24, issue #60).
+- Options: A, as stated (this fix). B, a zero-dose record has a dose when
+  the subject is in the design's control arm (needs the arms of the
+  design in the compile: part catalog-4d or later). C, a zero-dose record
+  has a dose only when EXTRT contains the upper-case text PLACEBO, as in
+  catalog@3.
+- Recommended: A, per recommendation, pending SME review (catalog-4).
+  Two known gaps, held by named tests (tests/unit/test_catalog4_zero_dose.py)
+  and not refused: a zero-dose control that EXTRT does not name placebo,
+  in a subject who also has a record with a dose above zero (a crossover
+  or a double-dummy design), takes no part; and a subject of an active
+  arm whose every exposure record has EXDOSE 0 counts as dosed, which is
+  right for a placebo arm and wrong in a study that writes a dose not
+  given as EXDOSE 0 in EX rather than leaving it out (SDTMIG v3.4 puts
+  such a dose in EC with ECOCCUR = N; not every study does). Sources:
+  the entry cites admiral's ADSL vignette (TRTSDTM from the EX records
+  with EXDOSE above zero or a placebo record, matched there on the
+  upper-case text PLACEBO), which backs option C, not A; no public source
+  states A's extension (a zero-dose record counts when no record of the
+  subject has a dose above zero, and the three spellings): it is the
+  recommendation itself. SDTMIG v3.4's EX and EC domains (ECOCCUR), named
+  for the second gap, are not among the sources the entry cites (it cites
+  SDTMIG for DM.RFXSTDTC only); the frozen entry keeps that. yamaa has no
+  UPPER or LOWER in an expression, hence three spellings.
+- Current state: catalog@4, frozen on 2026-12-14 with this fix (`d058f44`,
+  then the freeze `4237f9a`); catalog@3 (frozen) keeps option C, and its
+  users are warned in the BACKLOG record.
+- Numbers: none on the CDISC pilot: its EX has 226 records PLACEBO with
+  EXDOSE 0 and 365 XANOMELINE above zero, no subject with both; TRTSDT,
+  TRTSDTM, TRTEDT and SAFFL are the same for all 306 subjects of ADSL
+  under the old and the new rule, for each end alternative with a dose
+  and both rules of `trt.date.imputation` (the report holds the command
+  and its output). On a study whose control is not written PLACEBO, the
+  control arm keeps its treatment dates and its safety flag under A and
+  loses them under C.
 
 ## Track methods
 

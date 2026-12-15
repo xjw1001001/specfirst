@@ -35,8 +35,12 @@ alternatives:
         where: "TRTEDT of Pilot 7's ADSL specification: the end date of LAST_EX (the last EX record by EXSEQ), else the start date of DS_DISP (the first disposition event by DSSEQ); the pilot's Define-XML falls back only for a subject who discontinued after visit 3 (SME-35)"
         evidence: cited
 notes: >-
-  An exposure record has a dose when EXDOSE is above zero, or when EXDOSE is
-  zero and EXTRT contains PLACEBO. Which partial dates take part is decision
+  An exposure record has a dose as trt.start.source/first_ex_with_dose
+  defines it: when EXDOSE is above zero; when EXDOSE is zero and EXTRT names
+  placebo (PLACEBO, Placebo or placebo); or when EXDOSE is zero and no
+  exposure record of the subject has a dose above zero; with its two known
+  gaps (SME-130; issue #24, issue #60). Which partial dates take part is
+  decision
   trt.date.imputation.
 compile: templates/trt.end.source.yaml
 phrasings: phrasings/trt.end.source.yaml

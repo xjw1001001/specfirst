@@ -420,8 +420,8 @@ def test_std1_gate_has_the_checks_of_the_plan():
 
 
 def test_catalog4a_gate_has_the_checks_of_the_standard_on_version_4():
-    """ADR-029: the gate of the draft version 4 runs the checks of std-2c1 on its pair,
-    but for the grids of the slice, which stays on version 3 until the freeze."""
+    """ADR-029: the gate of version 4 runs the checks of std-2c1 on its pair, but for the
+    grids of the slice, which stays on version 3 until part catalog-4d moves it."""
     names = [check.name for check in gates.GATES["catalog-4a"]]
     before = [check.name for check in gates.GATES["std-2c1"]]
     assert names == [name for name in before if name != "layout v0"]

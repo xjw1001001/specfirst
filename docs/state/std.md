@@ -531,7 +531,10 @@ base session's word: no move of main by documents alone now).
   the merge of main `6ebfb98` (730c041, exam-testonly; the lesson is
   225). Gates on clean clones: the seven on `ace9ca7`, and catalog-4c,
   read-2a and read-2b again on the merge `6ebfb98` (report, section
-  "The gate").
+  "The gate"); review, third pass: signed on T1, fixed (`3dc2e48`);
+  SME-61's current state (`951d4ab`). Merged into main as `57442fe`
+  (parents `730c041` and `951d4ab`), pushed after pushcheck, in slot 10
+  of the base session's queue.
 - For catalog-4d, from catalog-4c:
   - the reader's rules (core-reader sections 4 and 5; TASK.md's sentence
     on when to ask, `harness.task`, to the same three cases), with read-2a's
@@ -581,20 +584,62 @@ base session's word: no move of main by documents alone now).
     S2 and T5);
   - #38, item 4 (a repeat at another data cut): no rule for the reader in
     catalog-4c or 4d; BACKLOG `i38.cut-repeat-rule` waits for the table
-    variants (the base session's answer of 2026-12-12, option A).
+    variants (the base session's answer of 2026-12-12, option A);
+  - a planned arm of the stated design with subjects in ADSL and none in
+    an analysis set: a warning of the build, a problem under `--strict`
+    (machine.build and gen.gold reading `Kit.design.arms`; approved by
+    the base session for the owner on 2026-12-14, with the fix of the
+    zero-dose control);
+  - `with_dose` in gen.reference and gen.present states the rule of
+    catalog@3 (EXDOSE above zero, or zero with PLACEBO in EXTRT); it
+    agrees with catalog@4 on every generated study (the generator writes
+    PLACEBO and gives an active subject EXDOSE 0 only beside a dose):
+    name catalog@4's rule there, or say why not (catalog-4c's report,
+    "Where else the rule is written").
 - After catalog-4d, from catalog-4c: the conflict of two documents
   (ADR-030, decision 4) has no tier of the generator and no score: BACKLOG
   `i34.conflict-tier` (gold's form of a conflict, an ask about it a right
   ask, a value without it a value error); until then a gold `conflict` is
   not scored (review F3). No script holds a design citation's anchor to
   the section it names, only its quote to the document (review F11).
-- Next: the rest of catalog-4c, the owner's freeze, catalog-4d (the slice
-  on version 4).
+- The fix of the zero-dose control (2026-12-14, before the freeze; the
+  owner's answer "Fix in v4, then freeze (Recommended)", through the base
+  session): in catalog@4 an exposure record with EXDOSE 0 has a dose when
+  EXTRT names placebo (PLACEBO, Placebo or placebo) or when no record of
+  the subject has a dose above zero; first_ex_with_dose and the three end
+  alternatives with a dose, six migration lines, BACKLOG
+  `i24.placebo-any-name` (with a note for users of catalog@3, which keeps
+  the upper-case PLACEBO), SME-130 with its two known gaps held by named
+  tests (tests/unit/test_catalog4_zero_dose.py); the CDISC pilot's
+  treatment dates are the same under both rules (catalog-4c's report,
+  "The fix of the zero-dose control").
+- The freeze of version 4 (2026-12-14): the owner froze version 4
+  through the base session ("Freeze now (Recommended)", on the catalog4
+  session's readiness note), then answered "Fix in v4, then freeze
+  (Recommended)" for the defect of the zero-dose control (ADR-029, "The
+  fix of the zero-dose control" and "The freeze of 2026-12-14"). On
+  track/catalog4: `2062292` (the merge of main at `9c0066e`: `27b8869`,
+  gen-1b and gen-2c, and the base session's #37), `d058f44` (the fix),
+  then the freeze commit `4237f9a`: `catalog@4`
+  and `open-default@4` frozen as catalog-4b merged them in `e28212b`
+  with the fix, only their marks changed (and two lines of the catalog's
+  README: the entry schema `catalog-entry.v2`, the gate catalog-4c),
+  trees `9cd2f65796657b5cb0be438b3494faf0002aaae2` and
+  `3391e89a46dc9e0c3174c4784a57de520e730f7b` in standard/versions.yaml and
+  `versions.PINNED`; the 20 BACKLOG records accepted for version 4 done.
+  Report: docs/reports/catalog-4c.md, "The fix of the zero-dose control"
+  and "The freeze of version 4". The gate catalog-4c on a clean clone of
+  the freeze commit, the A5 test of tests/pilot (lesson 231) and the
+  review's fourth pass sign both commits; then the merge through the base
+  session's queue. No tag here: the base session puts `catalog@4` and
+  `open-default@4` to the owner after the merge.
+- Next: the freeze's merge into main, then catalog-4d (the slice on
+  version 4), whose code starts once the freeze is on main.
 - The provisional defaults and the provisional rule of open-default@4
   name their points of docs/state/sme-review.md (`SME-64` for
   pop.adsl.subjects; `SME-74` for pop.safety.rule, tfl.ae.summary.rows and
   adae.population-flags); the domain points of catalog-4 are SME-60 to
-  SME-74, per recommendation, pending SME review.
+  SME-74 and SME-130, per recommendation, pending SME review.
 - For other tracks: a record of `catalog@4` without `review` counts as
   proposed. catalog-4b adds `compile.unconfirmed.is_stamp` and
   `without_stamp`; score/parts.py (read-1c) tests its last footnote with
@@ -616,7 +661,7 @@ base session's word: no move of main by documents alone now).
   compiles as `specfirst rebuild` does, so catalog-4b's refusal of an
   unconfirmed vector reaches it.
 - For other tracks: the progress page (site-1, site-2) reads the newest
-  catalog and house of standard/versions.yaml, now the draft version 4,
+  catalog and house of standard/versions.yaml, now version 4 (frozen),
   so its review counts come from the provisional defaults of
   open-default@4 (ADR-029, decision 3); open-default@3 marks none. A
   test about the newest version takes it from versions.yaml
