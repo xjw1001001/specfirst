@@ -267,9 +267,12 @@ records:
      kind: add an alternative, status: done, version: catalog@3, adr: ADR-024,
      reason: "Pilot 7: the end date of the last exposure record by sequence, else, when that record has none, the first disposition event, even when an earlier record has an end date; ds_date_when_ex_missing falls back only when no record has one, and the check by result changes TRTEDT for the 4 subjects whose last record has no end date and an earlier one has (std-2a: custom:trt-end-last-record); for version 3 (ADR-024)"}
   # #25 a variable the SDTM lacks (ADR-014)
-  - {id: i25.sdtm-columns, issue: 25, layer: code, target: specfirst compile and specfirst.gen.gold,
-     kind: add an option, status: open, adr: ADR-014,
-     reason: "given the columns of the SDTM (compile_decisions(sdtm=...), ADR-014, decision 1), the compile leaves out what derives from a variable the SDTM lacks and SDTMIG v3.4 does not require; the scorer passes them, but `specfirst compile` has no option that reads the columns of an SDTM folder, and the generator's compile does not pass them"}
+  - {id: i25.sdtm-columns, issue: 25, layer: code, target: specfirst compile,
+     kind: add an option, status: done, version: catalog@3, adr: ADR-014,
+     reason: "done by fix-2 (issue #64): `specfirst compile --sdtm-columns DIR` reads the columns of the Parquet files of an SDTM folder and passes them (compile_decisions(sdtm=...), ADR-014, decision 1), so the compile leaves out what derives from a variable the SDTM lacks and SDTMIG v3.4 does not require, as the scorer does; the generator's part is i25.gen-sdtm-columns"}
+  - {id: i25.gen-sdtm-columns, issue: 25, layer: code, target: specfirst.gen.gold,
+     kind: pass the columns, status: open, adr: ADR-014,
+     reason: "split from i25.sdtm-columns by fix-2: the generator's compile does not pass the columns of the kit's SDTM; it plants no missing column today, so no kit changes until a probe does"}
   # #28 the catalog and the houses apart, versioned, with this backlog
   - {id: i28.defaults-move, issue: 28, layer: schema, target: house-defaults.schema.json,
      kind: move the defaults, status: done, version: catalog@2, adr: ADR-020,
