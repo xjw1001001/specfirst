@@ -9,19 +9,23 @@ work package real-4 (ADR-044; docs/reports/real-4.md, "Plan: the fan-out").
 
 - Built: ADCM, a dataset of our own (gold/adam/adcm.yaml); the reporting
   event gold/events/csr-real-4b.json (22 analyses); the layouts
-  gold/layout/Out14-5-01.yaml, Out14-5-02.yaml, Out14-7-04.yaml; 12
+  gold/layout/Out14-5-01.yaml, Out14-5-02.yaml, Out14-7-04.yaml; 13
   decision records (gold/decisions/csr-real-4b.jsonl); the entry
   `csr-real-4b` of kit.yaml, with the decision file and the project of our
   own under `build`; the exceptions gold/exceptions/csr-real-4b.yaml (1045
   cells, the rows of the three tables, 6 footnotes); the reference records of
   the three pages in kit.yaml (`specfirst kit lock --references`);
-  tests/unit/test_real4_real-4b.py (35 tests, each check with plants; the 7
+  tests/unit/test_real4_real-4b.py (37 tests, each check with plants; the 8
   on the pilot's data wait for S7).
 - Every cell of the three grids equals the CSR or is classed with a proof
   that holds, the rows compared in the CSR's order (real-4's S1 to S3); 5 of
   the 6 footnotes that differ are classed (S4 to S6).
-- Open: footnote 4 of 14-5.02 (below; asked of real-4); the review and the
-  grid sign-offs.
+- Reviewed (docs/reports/real-4b.review.md, pass 1): the three grids signed
+  off against the page images (gold/signoffs.jsonl); the exceptions and the
+  report signed subject to S7 and to F1 to F4, which this version answers
+  (below, "The review").
+- Open: footnote 4 of 14-5.02, until S7 is on this branch; then the kit built
+  and checked again, the reviewer's second look, `make test`, the push.
 
 ## What was read
 
@@ -85,12 +89,15 @@ each output's analyses in the order its grid first shows them (real-3a's check,
 `grid.compare_reference`): for 14-5.02 the high dose's comparison by term comes
 before the low dose's, because the first term, PARTIAL SEIZURES, has no subject
 in placebo or the low dose and so no p-value against the low dose. The first
-`specfirst check` found it; the event was changed and the kit built again.
+`specfirst check` found it and the event was changed; the kit is built and
+checked again once S7 is on this branch. Until then the evidence is the tests
+of the pilot's data: their list of contents assertion holds on 14-5.02, and the
+plant with the old order is found (below, "The tests").
 
-Both engines, from the full build:
+Both engines, from the build of `691c237` (below, "The build"):
 
-    results csr-real-4b: Python engine, 22 analyses, 3015 rows in 0.6 s (reading the files: 0.9 s)
-    results csr-real-4b: R engine 4.6.2, 3015 rows in 3.96 s; it read the same values of 11 columns
+    results csr-real-4b: Python engine, 22 analyses, 3015 rows in 0.4 s (reading the files: 0.7 s)
+    results csr-real-4b: R engine 4.6.2, 3015 rows in 4.67 s; it read the same values of 11 columns
 
 and rule R11 on the two ARDs of a scratch run of the same event
 (`results.agreement`):
@@ -117,10 +124,11 @@ and p-value form into gold to get around S2 and S3.
 | custom:r4b-ae-percent (b) | "xx (xx%)", 0 decimals, a 0 with its percent | stated, document_rule, scored | 1 decimal, a 0 alone: rule_choice |
 | custom:r4b-pvalue-display (c) | "0.xxx", zeros kept, rounded once, no bound, no flag | stated, document_rule, scored | E25's display, its flag stated in footnote 4: rule_choice |
 | custom:r4b-ae-sort (a) | A to Z (house default; the SAP is silent) | default, house_default, scored | terms by the high dose's count: rule_choice |
-| custom:r4b-footnotes | the notes of SAP templates 13 and 14, word for word | stated, document_rule, scored | footnotes 1 and 5 worded otherwise: rule_choice |
+| custom:r4b-footnotes (F1) | the notes of SAP templates 13 and 14, word for word; footnote 1's definition against ADAE.TRTEMFL's | stated, document_rule, scored | footnotes 1 and 5 worded otherwise: rule_choice |
 | custom:r4b-label-truncation (d) | organ classes 40, terms 38 characters | asked, none, rule_choice (a gold quirk: no source, no house default) | the same |
-| custom:cm-concomitant-records | every CM record of a subject of the safety set | stated, document_rule, scored | the same |
-| custom:r4b-cm-sort (a) | descending total incidence, A to Z on a tie (SAP 11.6) | stated, document_rule, scored | classes A to Z, ingredients by placebo: rule_choice |
+| custom:cm-concomitant-records (F4) | every CM record of a subject of the safety set, whatever its dates | stated, document_rule, scored | the same |
+| custom:r4b-cm-sort (a) | descending total incidence (SAP 11.6); A to Z on a tie (SAP 11.6 for ingredients; for classes the SAP is silent) | stated, document_rule, scored | classes A to Z, ingredients by placebo: rule_choice |
+| custom:r4b-cm-texts (F2) | no footnote and the CSR's stub (template 24, an example only, has a note and another stub) | asked, none, rule_choice | the same |
 | custom:r4b-cm-percent (b) | "xx (xx%)", 0 decimals, a 0 with its percent (template 24) | stated, document_rule, scored | a 0 alone: rule_choice |
 | custom:r4b-cm-population (e) | the safety set | conflict, none, scored | the same (template 24 names all subjects) |
 
@@ -151,7 +159,7 @@ tests/unit/test_real4_real-4b.py: the kit's event and layouts on invented data
 (nine subjects, one outside the safety set), the grids worked out by hand,
 and the decision records and ADCM; every check also runs on a planted defect.
 
-    $ python -m pytest -p no:cacheprovider tests/unit/test_real4_real-4b.py -v
+    $ python -m pytest -p no:cacheprovider tests/unit/test_real4_real-4b.py -v -k "not pilot and not list_of_contents and not exceptions_is_found"
     test_the_event_and_the_layouts_give_the_tables[Out14-5-01] PASSED
     test_the_event_and_the_layouts_give_the_tables[Out14-5-02] PASSED
     test_the_event_and_the_layouts_give_the_tables[Out14-7-04] PASSED
@@ -170,6 +178,7 @@ and the decision records and ADCM; every check also runs on a planted defect.
     test_a_planted_defect_of_a_record_is_found[an element the event does not have] PASSED
     test_a_planted_defect_of_a_record_is_found[a record twice] PASSED
     test_a_planted_defect_of_a_record_is_found[stated without a citation] PASSED
+    test_a_planted_defect_of_a_record_is_found[the comparisons' record dropped] PASSED
     test_the_rows_entries_give_the_csr_order[Out14-5-01] PASSED
     test_the_rows_entries_give_the_csr_order[Out14-5-02] PASSED
     test_the_rows_entries_give_the_csr_order[Out14-7-04] PASSED
@@ -180,13 +189,18 @@ and the decision records and ADCM; every check also runs on a planted defect.
     test_adcm_keeps_every_record_with_the_actual_treatment PASSED
     test_adcm_with_a_planted_defect PASSED
     test_the_kit_builds_the_three_tables_from_their_pages PASSED
-    28 passed
+    29 passed, 8 deselected
 
-and the seven of the pilot's data, which wait for S7 (below):
-test_the_grids_of_the_pilot_hold_against_the_csr[Out14-5-01, Out14-5-02, Out14-7-04],
-test_a_list_of_contents_in_the_columns_order_is_found,
-test_a_planted_defect_of_the_exceptions_is_found[a cell entry dropped-Out14-7-04, no
-rows entry-Out14-5-01, p-values without the flag-Out14-5-01].
+and the eight of the pilot's data, which wait for S7 (`kit_cells`; below):
+test_the_grids_of_the_pilot_hold_against_the_csr[Out14-5-01, Out14-5-02,
+Out14-7-04], test_a_list_of_contents_in_the_columns_order_is_found,
+test_a_planted_defect_of_the_exceptions_is_found[a cell entry dropped-Out14-7-04,
+no rows entry-Out14-5-01, no rows entry-Out14-5-02, p-values without the
+flag-Out14-5-01]. A copy of the file without `kit_cells`, on this branch:
+
+    $ python -m pytest -q tests/unit/test_zz_real4b_scratch.py   (the file, `kit_cells` left out; deleted after)
+    FAILED test_the_grids_of_the_pilot_hold_against_the_csr[Out14-5-02]   footnote 4: ... the proof does not hold ...
+    1 failed, 36 passed
 
 Failing first (R5): the first run had 3 failures. The kit test failed until
 kit.yaml had the entry (`StopIteration`). The records test failed because it
@@ -206,6 +220,13 @@ the generator wrote them, and failed on the draft with footnote 1 alone. The
 plants: the rows proof on another column of 14-5.01 (the low dose: atrial
 fibrillation before myocardial infarction), 14-7.04 by the count over all arms
 (the nervous system first), and an entry citing a decision the part has not.
+
+After the review (F7): the record test now also holds that every element of
+the event is bound by a record of the part; the plant "the comparisons'
+record dropped" (custom:r4b-ae-fisher, the one record of Fisher's test and
+the twelve comparisons) failed first, then passed. 14-5.02's rows entry is held
+on the pilot's data (plant "no rows entry"), since the invented data give it
+one term; the plant "p-values without the flag" must find a p-value cell.
 
 ## The build and the comparison with the CSR
 
@@ -312,14 +333,8 @@ a time).
 
 The tests of the pilot's data (the last section of the test file) call both
 comparisons of the check on grids built from the fetch cache, with the kit's
-cell entries handed over (S7's `kit_cells`). Without `kit_cells`, on this
-branch:
-
-    $ python -m pytest -q tests/unit/test_real4_real-4b.py -k "pilot or list_of_contents or exceptions_is_found"   (kit_cells left out)
-    FAILED test_the_grids_of_the_pilot_hold_against_the_csr[Out14-5-02]  footnote 4: ... the proof does not hold ...
-    1 failed, 6 passed
-
-With it, the seven fail until S7 is merged (`csr_against` has no `kit_cells`).
+cell entries handed over (S7's `kit_cells`); "The tests" above has their
+run.
 
 ## Open: footnote 4 of 14-5.02
 
@@ -335,10 +350,15 @@ Sent to real-4 on 2026-12-15 with a recommendation; real-4 put it to base
 as S7, with one check more: `display_flag` also holds when the decision binds
 the output, a cell entry of the same decision in another output gives the
 flag, and every p-value of this output the decision binds is at or above the
-flag's `below`, so the flag marks none of them; the rest of S6 unchanged. It
-adds no key to the entry, which stays in the file as written. Until S7 is
-approved and on this branch, `specfirst check` fails on this one footnote,
-and the part is not "ready".
+flag's `below`, so the flag marks none of them; the rest of S6 unchanged.
+Base approved it on 2026-12-15 with two points more: the comparison reads the
+number itself (display.pvalue's statement 6), and every p-value cell of the
+output the decision binds equals ours with no cell entry over it, no cell the
+CSR prints carrying the flag's text. It adds no key to the entry, which stays
+in the file as written; `specfirst check` hands the kit's cell entries over
+(`kit_cells`). It lands on `track/real4` after real-4's next push; until it is
+on this branch the check fails on this one footnote, and the part is not
+"ready".
 
 ## real-4's shared pieces, as landed
 
@@ -351,6 +371,36 @@ and the part is not "ready".
   typographic quotes folded; the texts proof `display_flag`.
 - Output identity (SME-104) and kit.yaml's `build` lines settled as written.
 
+## The review
+
+A fresh-context reviewer (docs/reports/real-4b.review.md, pass 1) read the
+part's files, compared the three parsed grids with images of their pages and
+signed them off (three lines in gold/signoffs.jsonl; `references.checks` then
+holds all 8 records signed off at their present grid), and signed the
+exceptions and the report subject to S7 and to F1 to F4. This version answers:
+
+- F1, F4 (should fix): custom:r4b-footnotes names the conflict of footnote 1
+  with ADAE.TRTEMFL, custom:cm-concomitant-records the records before the
+  first dose and without a full start date; both marked pending SME review
+  (C1, C2 above); the exceptions' comment on the texts no longer says
+  "neither holds a fact" without saying which facts.
+- F2 (should fix): the record custom:r4b-cm-texts (C3).
+- F3 (should fix, R8): the test block shows the command it ran (`-k`), with
+  its real last line, and the run of the eight apart.
+- F5, F6 (notes): the truncation record counts 6 organ classes longer than 40
+  (a seventh has 40); custom:r4b-cm-population quotes template 24's
+  population line, custom:r4b-footnotes a note of template 14, and
+  custom:r4b-cm-sort says that the SAP's tie rule is for ingredients. All 19
+  quotes of the records stand in the SAP's text (scratch, squeezed and
+  typeset-folded as the quote check reads them).
+- F7 (note): the tests above ("After the review").
+- F8 (notes): the build numbers named; the evidence for the event's order
+  until the next check; S7's status; the state of sme-review.md.
+- F9 (note): lesson L3.
+
+The decision check reads the build's copy of the records; it runs on the
+13 records at the next build.
+
 ## Lessons (unnumbered; real-4 numbers them)
 
 - L1. The kit's catalog records are keyed by ID and unit: a second output of a
@@ -360,9 +410,10 @@ and the part is not "ready".
   of the safety set were refused by the engine (an occurrence test needs an
   analysis set) and passed a test that also took a refusal as a find; check
   the path each plant takes.
-- L3. The CSR wraps a label after 27 characters with its first part on the
-  line of the cells: a line without cells after a row is the rest of a label,
-  not a section heading.
+- L3. The CSR wraps a label longer than 27 characters, a term's indent of two
+  blanks counted (a term of 26 characters wraps, an organ class of 27 does
+  not), with its first part on the line of the cells: a line without cells
+  after a row is the rest of a label, not a section heading.
 - L4. A footnote that states a display rule (the flag of the p-values) is a
   note of the template and prints on every page of it, also where no value
   is flagged: a proof that reads the flag from the output's own differing
@@ -370,7 +421,8 @@ and the part is not "ready".
 
 ## SME points (numbered by real-4)
 
-All approved by base as recommended, pending SME review.
+All approved by base as recommended, pending SME review. They are not yet in
+docs/state/sme-review.md on this branch (real-4's file).
 
 - SME-104: the output identity of a CSR print whose variant ID equals an
   output of the ARS example (custom:csr-<family>; shared with real-4a).
@@ -384,6 +436,27 @@ All approved by base as recommended, pending SME review.
   the CSR with no source and no house default.
 - SME-109: the population of 14-7.04: the safety set, where template 24 names
   all subjects (the same 254 subjects in the pilot).
+
+Candidates from the review (unnumbered; real-4 numbers them), each recorded
+"(Recommended, pending SME review)":
+
+- C1 (F1): footnote 1 of 14-5.01 and 14-5.02 keeps the SAP's definition of a
+  treatment-emergent event (starts, worsens or recurs on or after the start of
+  treatment), while the counts read ADAE.TRTEMFL, derived from the start date
+  alone (define-adam.xml), which is what the CSR's footnote 1 says
+  (custom:r4b-footnotes).
+- C2 (F4): 14-7.04 counts every CM record of a subject, whatever its dates:
+  784 records start before the first dose and 5475 have no full start date;
+  SAP 11.6 says nothing of dates; the CSR's counts are the same
+  (custom:cm-concomitant-records).
+- C3 (F2): 14-7.04 prints no footnote and the CSR's stub, where SAP template
+  24, an example only (SAP 13.1.3), has one note and the stub "ATC Level 1"
+  over "Ingredient" (custom:r4b-cm-texts, a gold quirk: the check also holds
+  a grid's footnotes to the CSR's number, with no entry for a footnote the
+  CSR lacks).
+- Under SME-105: classes of the same total A to Z, where SAP 11.6 gives the
+  tie rule for ingredients only; two classes of the pilot tie
+  (custom:r4b-cm-sort).
 
 ## Process notes
 

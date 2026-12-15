@@ -242,17 +242,27 @@ def test_a_planted_defect_of_a_layout_changes_a_table(root, event_data, layout_d
 # ---- the decision records -------------------------------------------------------------
 
 
+ELEMENTS = ("analysisSets", "dataSubsets", "analysisGroupings", "methods", "analyses",
+            "outputs")
+
+
 def record_problems(root, event_data: dict, records: list[dict]) -> list[str]:
     """The problems of the records against the event, but those of the efficacy records
-    (PARAMETERS), which stand in another file of the kit."""
+    (PARAMETERS), which stand in another file of the kit; and every element of the event
+    (analysis set, data subset, grouping, method, analysis, output) that no record of the
+    part binds."""
     event = ars.index(event_data)
     known = registries.load(root)
     # The catalog and house of kit.yaml's `standard`, whose record schema the records follow.
     standard = houses.load_pair(root, "catalog@3", "open-default@3")
     _, found = decisions.problems(root, records, [(event, ars.bind(event, known, {}))], known,
                                   standard=standard)
+    bound = {element for record in records for element in record.get("binds", [])}
+    unbound = sorted(f"ars:{item['id']}" for key in ELEMENTS for item in event_data[key]
+                     if f"ars:{item['id']}" not in bound)
     return [problem for problem in found if "no record, and the reporting event needs it"
-            not in problem]
+            not in problem] + [f"{element}: no record of the part binds it"
+                               for element in unbound]
 
 
 @pytest.fixture(scope="module")
@@ -268,15 +278,18 @@ def test_the_decision_records_fit_their_schema_and_bind_the_event(root, event_da
 
 
 @pytest.mark.parametrize("plant", ["an element the event does not have", "a record twice",
-                                   "stated without a citation"])
+                                   "stated without a citation", "the comparisons' record dropped"])
 def test_a_planted_defect_of_a_record_is_found(root, event_data, records, plant):
     changed = copy.deepcopy(records)
     if plant == "an element the event does not have":
         changed[0]["binds"].append("ars:An_Nowhere")
     elif plant == "a record twice":
         changed.append(copy.deepcopy(changed[0]))
-    else:
+    elif plant == "stated without a citation":
         changed[0].pop("citations")
+    else:  # the one record that binds Fisher's test and the twelve comparisons
+        changed = [record for record in changed if record["id"] != "custom:r4b-ae-fisher"]
+        assert len(changed) == len(records) - 1
     assert record_problems(root, event_data, changed) != []
 
 
@@ -572,8 +585,10 @@ def test_a_list_of_contents_in_the_columns_order_is_found(pilot, event_data, lay
 
 @pytest.mark.parametrize("plant, output", [
     ("a cell entry dropped", "Out14-7-04"), ("no rows entry", "Out14-5-01"),
-    ("p-values without the flag", "Out14-5-01")])
+    ("no rows entry", "Out14-5-02"), ("p-values without the flag", "Out14-5-01")])
 def test_a_planted_defect_of_the_exceptions_is_found(pilot, layout_data, plant, output):
+    """14-5.02's rows entry is held here, on the pilot's data: the invented data give it
+    one term, whose order no entry can change."""
     cells = copy.deepcopy(pilot["cells"])
     order = "kit"
     if plant == "a cell entry dropped":
@@ -585,3 +600,7 @@ def test_a_planted_defect_of_the_exceptions_is_found(pilot, layout_data, plant, 
             entry["proof"].get("pvalue", {}).get("p", {}).pop("flag", None)
     _, against = compared(pilot, layout_data[output], output, cells=cells, order=order)
     assert against.problems != []
+    if plant == "p-values without the flag":  # a p-value cell, of the columns c4 and c5
+        assert any(problem.startswith(f"cell:{output}/r") and
+                   problem.split(":", 2)[1].rsplit("/", 1)[1] in ("c4", "c5")
+                   for problem in against.problems)

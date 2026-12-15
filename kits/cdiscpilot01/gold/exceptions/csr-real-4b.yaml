@@ -5279,10 +5279,13 @@ rows:
 
 # texts (issue #43, ADR-032 and its amendments of 2026-12-14). Footnotes 1 and
 # 5 of 14-5.01 and 14-5.02 are the notes of SAP template 13 (14) word for word,
-# the CSR words them otherwise, and neither holds a fact (custom:r4b-footnotes;
-# proof `quoted`, S4 and S5). The CSR's footnote 4 is ours and one sentence on
-# the flag of its p-values, below 0.15 (custom:r4b-pvalue-display; proof
-# `display_flag`, S6).
+# the CSR words them otherwise, and neither holds a fact the catalogue reads (a
+# set, method, arm, dose, N or number): custom:r4b-footnotes, proof `quoted`
+# (S4, S5). Footnote 1's definition of a treatment-emergent event is the SAP's;
+# the CSR's is that of ADAE.TRTEMFL, by the start date alone (pending SME
+# review). The CSR's footnote 4 is ours and one sentence on the flag of its
+# p-values, below 0.15 (custom:r4b-pvalue-display; proof `display_flag`, S6;
+# for 14-5.02, whose p-values the flag marks none of, S7).
 texts:
   Out14-5-01:
     - part: footnote 1
