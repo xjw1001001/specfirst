@@ -162,3 +162,103 @@ def test_a_study_of_the_slice_plants_none_of_them(catalog):
 
     design = pgfix.sample("plant-socpt-slice", study.catalog_label(catalog))
     assert not set(probes.needed(catalog, design)) & set(plant_socpt.RECIPES)
+
+
+# ---- F8: the arm of the highest dose in two columns ----------------------------------------
+# Base's finding F8 (2026-12-14): the seed "verify-f8-seed", kit number 1, draws a design whose
+# table of organ classes and terms groups the safety set by actual treatment, taken from the
+# first exposure record; in its visible dataset the subject of first_exposure_other_treatment
+# is in the arm of the highest dose. By the placebo of its first exposure that subject stands
+# in the placebo column, so the subjects of the arm stand in two columns, and every recipe of
+# this module, which reads the column of the highest dose, stopped with a KeyError.
+F8 = ("verify-f8-seed", 1)
+
+
+@pytest.fixture(scope="module")
+def f8(root, catalog):
+    house = houses.load(houses.default_dir(root))
+    seed, number = F8
+    scenario = decisions.m1_scenario(kits.scenario_of(seed, number))
+    design, _, vector, _ = kits.m1_design(catalog, house, seed, study.catalog_label(catalog),
+                                          kits.split_of(number), scenario)
+    return seed, design, vector
+
+
+@pytest.fixture(scope="module")
+def f8_planted(f8, catalog):
+    seed, design, vector = f8
+    return {which: study.simulate(design, catalog, seed, which, vector=vector)
+            for which in study.PLACES}
+
+
+def _moved(people):
+    return [person for person in people if "first_exposure_other_treatment" in person.probes]
+
+
+def test_f8_is_a_table_by_first_exposure(f8):
+    from specfirst.gen import scopes
+
+    _, _, vector = f8
+    view = scopes.view(vector, plant_socpt.FAMILY)
+    assert view["tfl.population"]["rule"] == "safety"
+    assert view["pop.safety.grouping"]["rule"] == "actual"
+    assert view["trt.actual.source"]["rule"] == "first_ex_treatment"
+
+
+def test_f8_both_datasets_are_planted_and_every_record_is_found(f8, f8_planted):
+    from specfirst.gen import design as designs
+
+    _, design, _ = f8
+    high = designs.dose_order(design)[-1]
+    assert [person.planned_arm for person in _moved(f8_planted["visible"][0])] == [high]
+    for which, (people, log) in f8_planted.items():
+        tables = sdtm.build(design, people)
+        records = _records(log)
+        assert records, which
+        if which == "twin":
+            assert sorted(_name(record) for record in records) == sorted(plant_socpt.RECIPES)
+        for record in records:
+            assert present.find(record, tables, design) == [], (which, record["probe"])
+
+
+def test_f8_the_column_of_the_highest_dose_is_the_one_the_table_names_it_by(f8, f8_planted):
+    from specfirst.gen import design as designs
+    from specfirst.gen import scopes
+
+    _, design, vector = f8
+    view = scopes.view(vector, plant_socpt.FAMILY)
+    high = designs.dose_order(design)[-1]
+    people, _ = f8_planted["visible"]
+    tables = sdtm.build(design, people)
+    with pytest.raises(RuntimeError, match="stand in 2 columns"):
+        probes.spared_column(tables, view, high)
+    counts = plant_socpt.counts_of(tables, view, design)
+    label = decisions.column_label(design, view, high)
+    assert counts.of_arm[high] == label
+    moved = {person.usubjid for person in _moved(people)}
+    assert moved and not moved & set(counts.columns[label])
+    assert moved <= set(counts.columns[counts.of_arm[designs.dose_order(design)[0]]])
+    # Found without column_label: by the first exposure the other active arms, which the
+    # probe left in one column, stand in the same column as the highest dose.
+    active = [arm for arm in designs.dose_order(design)[1:-1] if arm in counts.of_arm]
+    assert active and {counts.of_arm[arm] for arm in active} == {counts.of_arm[high]}
+
+
+def test_f8_a_named_column_is_taken_only_where_the_arm_stands_in_it(f8, f8_planted):
+    from specfirst.gen import design as designs
+    from specfirst.gen import scopes
+
+    _, design, vector = f8
+    view = scopes.view(vector, plant_socpt.FAMILY)
+    high = designs.dose_order(design)[-1]
+    visible = sdtm.build(design, f8_planted["visible"][0])
+    placebo = probes.spared_column(visible, view, designs.dose_order(design)[0]).label
+    assert probes.spared_column(visible, view, high, named=placebo).label == placebo
+    with pytest.raises(RuntimeError, match="stand in 2 columns"):
+        probes.spared_column(visible, view, high, named="no such column")
+    # Where the arm stands in one column (the twin: the probe drew another arm), `named`
+    # changes nothing.
+    twin = sdtm.build(design, f8_planted["twin"][0])
+    alone = probes.spared_column(twin, view, high)
+    for named in (placebo, "no such column"):
+        assert probes.spared_column(twin, view, high, named=named) == alone
