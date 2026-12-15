@@ -303,22 +303,32 @@ forked child can then hang.
 
 ## Gates
 
-The commit of record is c1e09c4. Each gate ran on a clean clone of it with
-a fresh install and fetch (`scripts/clean_clone_gate.sh <wp> <repository>
-c1e09c4`), each through a slot of the heavy lock, two at a time at most;
-every log's first line is `gate <wp> at commit c1e09c41... (clean)`. The
-logs are docs/reports/fix-1.<wp>.gate.log.
+Each gate ran on a clean clone with a fresh install and fetch
+(`scripts/clean_clone_gate.sh <wp> <repository> <commit>`), each through a
+slot of the heavy lock, two at a time at most; every log's first line names
+its commit and `(clean)`. The logs are docs/reports/fix-1.<wp>.gate.log.
 
-| Gate | Result | Log |
-| --- | --- | --- |
-| read-2a | PASS, 19 checks | fix-1.read-2a.gate.log |
-| read-2b | PASS, 15 checks | fix-1.read-2b.gate.log |
-| read-3a | PASS, 18 checks | fix-1.read-3a.gate.log |
-| exam-2 | PASS, 12 checks | fix-1.exam-2.gate.log |
-| read-2c | waiting for a slot | |
-| read-1d | waiting for a slot | |
-| read-1e | after read-2c | |
-| catalog-4c | after read-1d | |
+The first four ran on c1e09c4, the code of the fix and the answers to the
+review's pass 1. While the other four still waited for a slot, main moved
+to 3096574 with the freeze of catalog@4 (a4bf421), gen-f8, gen-1b and
+gen-2c. The base session asked for catalog-4c on the merged tree in that
+case, so those four were stopped before they started (`python -m
+specfirst.resources cancel "clean-clone <wp>"`, both waiting for a slot),
+main was merged (ee403cc, no conflict; the only file both sides changed is
+src/specfirst/compile/gate.py, in different lines), and the four ran on
+ee403cc instead. After the merge the harness and runs code is the same as
+at c1e09c4: main changed nothing in src/specfirst/harness/.
+
+| Gate | Commit | Result | Log |
+| --- | --- | --- | --- |
+| read-2a | c1e09c4 | PASS, 19 checks | fix-1.read-2a.gate.log |
+| read-2b | c1e09c4 | PASS, 15 checks | fix-1.read-2b.gate.log |
+| read-3a | c1e09c4 | PASS, 18 checks | fix-1.read-3a.gate.log |
+| exam-2 | c1e09c4 | PASS, 12 checks | fix-1.exam-2.gate.log |
+| catalog-4c | ee403cc | waiting for a slot | |
+| read-2c | ee403cc | waiting for a slot | |
+| read-1d | ee403cc | after catalog-4c | |
+| read-1e | ee403cc | after read-2c | |
 
 A task's bytes and ID did not change with #59. read-2a's check "task"
 builds the slice's task as `task task-806d044b5d5a: 96 files ... built
@@ -347,6 +357,30 @@ recorded as adapted: src/specfirst/machine/runner.py shares 3 lines with cached 
 compared 372 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
 compared 7 R files of ours with 1189 of 16 cached sources; the most lines a file that is not recorded shares: 2 (allowed: 2)
 1 passed, 5 deselected in 9.92s
+```
+
+After the merge, on ee403cc: A5 on a fresh clone, the light set and
+fix-1's own tests on the worktree:
+
+```text
+$ SPECFIRST_STRICT=1 pytest tests/pilot -k A5-adapted -s -q   (in a fresh clone of ee403cc)
+compared 373 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
+compared 7 R files of ours with 1189 of 16 cached sources; the most lines a file that is not recorded shares: 2 (allowed: 2)
+1 passed, 5 deselected in 11.28s
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 2101 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: 233 rows, numbered 1 to 233, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ pytest -q -p no:cacheprovider --tb=short tests/unit/test_harness.py -k "meets_another or in_processes_at_once or file_the_kit_lacks_only or not_its_task_before_the_reader or scan_reads_after_the_reader or loses_a_file_while"
+6 passed, 56 deselected in 158.78s (0:02:38)
+$ pytest -q -rs -p no:cacheprovider tests/unit/test_compile.py tests/unit/test_r_guard.py tests/unit/test_gen_gate.py -k "relative_reference_counts or yamaa_check_finds or r_guard or core_step_holds_the_core_lock"
+6 passed, 48 deselected in 34.85s
+$ specfirst pushcheck commits origin/main..HEAD
+pushcheck: origin/main..HEAD: 4 commits, 34 files, 3077 lines scanned; 0 findings
 ```
 
 ## Review, pass 1, answered

@@ -5,8 +5,10 @@ branch `track/fix` from main, one report each (docs/reports/fix-<n>.md).
 
 ## fix-1 (issues #59, #61, #62, #63), 2026-12-14
 
-- Branch `track/fix` from main `cbe417c`; the fix is b8dd96e. Report
-  docs/reports/fix-1.md, review docs/reports/fix-1.review.md.
+- Branch `track/fix` from main `cbe417c`; the fix is b8dd96e, the answers
+  to the review's pass 1 c1e09c4, main 3096574 merged as ee403cc (no
+  conflict). Report docs/reports/fix-1.md, review
+  docs/reports/fix-1.review.md.
 - What changed, in one line each:
   - #59: `tasks.build` copies into a folder of its own (`mkdtemp` in the
     tasks folder) and puts the task in place under `build_lock`
@@ -23,9 +25,11 @@ branch `track/fix` from main, one report each (docs/reports/fix-<n>.md).
     where the pinned library does not load, and fails them under
     SPECFIRST_STRICT=1. Production `rengine.available()` is unchanged.
 - Gates (the base session's list, 2026-12-14): read-2a, read-2b, read-3a,
-  read-2c, exam-2, read-1d, read-1e, catalog-4c on clean clones of the
-  commit of record, and A5 of tests/pilot. Results: the report's section
-  "Gates".
+  read-2c, exam-2, read-1d, read-1e, catalog-4c on clean clones, and A5
+  of tests/pilot. read-2a, read-2b, read-3a and exam-2 pass on c1e09c4;
+  catalog-4c, read-2c, read-1d and read-1e run on ee403cc (catalog@4 was
+  frozen on main before they started); A5 passes on c1e09c4 and ee403cc.
+  Results: the report's section "Gates".
 
 ## Open (for the base session)
 
