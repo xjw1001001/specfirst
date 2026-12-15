@@ -89,10 +89,10 @@ def test_every_part_is_planted_in_the_twin_and_found(studies):
 
 
 def test_the_mean_age_of_a_column_lies_at_a_half_and_prints_apart(studies):
-    for seed, (_, _, log, tables) in studies.items():
+    for seed, (design, _, log, tables) in studies.items():
         detail = _line(log, "statistic_at_rounding_half@tfl-demographics")["detail"]
         view = detail["decisions"]
-        found = plant_demog.table(tables, view)
+        found = plant_demog.table(tables, view, design)
         ages = [r["AGE"] for r in found.column(detail["column"]) if r["AGE"] is not None]
         assert len(ages) == detail["n"] and len(ages) % 2 ** (detail["decimals"] + 1) == 0
         assert probes.at_half(Fraction(sum(ages), len(ages)), detail["decimals"]), seed
@@ -176,10 +176,10 @@ def test_a_cell_that_prints_alike_is_missed(studies):
 
 
 def test_the_zero_count_is_in_one_treatment_column_only(studies):
-    for seed, (_, _, log, tables) in studies.items():
+    for seed, (design, _, log, tables) in studies.items():
         detail = _line(log, "category_with_zero_count@tfl-demographics")["detail"]
         view = detail["decisions"]
-        found = plant_demog.table(tables, view)
+        found = plant_demog.table(tables, view, design)
         counts = {label: sum(1 for r in records
                              if plant_demog.value(r, detail["row"], view) == "UNKNOWN")
                   for label, records in found.groups()}
@@ -197,7 +197,7 @@ def test_the_baseline_weight_has_one_decimal_more_than_its_test(studies):
         collected = plant_demog._decimals(design)[detail["test"]]
         assert detail["decimals"] == collected + 1, seed
         view = detail["decisions"]
-        found = plant_demog.table(tables, view)
+        found = plant_demog.table(tables, view, design)
         assert plant_demog.data_decimals(found, detail["row"], view) == detail["decimals"]
 
 
@@ -255,7 +255,7 @@ def _someone_else_older(tables, record, design):
     """A subject of the column whom the line does not name, a year older (younger at the
     oldest planned age): the mean moves by 1/n off the half."""
     view = record["detail"]["decisions"]
-    found = plant_demog.table(tables, view)
+    found = plant_demog.table(tables, view, design)
     other = next(r for r in found.column(record["detail"]["column"])
                  if r["USUBJID"] not in record["subjects"] and r["AGE"] is not None)
     oldest = design["studyDesign"]["population"]["plannedAge"]["maxValue"]

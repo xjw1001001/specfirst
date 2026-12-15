@@ -96,6 +96,7 @@ from specfirst.gen import (
     verify,
 )
 from specfirst.gen import design as designs
+from specfirst.gen.errors import KitError
 from specfirst.gen.rng import Stream, seed_sha256
 from specfirst.machine import methods as machine_methods
 from specfirst.machine import registry as registries
@@ -112,10 +113,6 @@ MAX_DESIGNS = 50
 SPLIT_PLAN = ("train", "train", "train", "train", "dev", "dev", "dev", "test", "test", "test")
 IDENTIFIABILITY = "gold/identifiability.json"
 REFERENCE = "reference"
-
-
-class KitError(RuntimeError):
-    """The kit cannot be written: it fails a property, or its inputs are unusable."""
 
 
 def kit_seed(seed: str, number: int) -> str:
