@@ -25,8 +25,11 @@ work package real-4 (ADR-044; docs/reports/real-4.md, "Plan: the fan-out").
   report signed subject to S7 and to F1 to F4; pass 2: F1 to F9 answered,
   signed subject to S7, the next build's check and `make test` (below, "The
   review").
+- The second check (fe20407, before S7): one problem left, footnote 4 of
+  14-5.02; the references pass, all 8 signed off; the decision check passes
+  on the 13 records (below, "The check again").
 - Open: footnote 4 of 14-5.02, until S7 is on this branch; then the kit built
-  and checked again, the reviewer's second look, `make test`, the push.
+  and checked again, `make test`, the reviewer's last look, the push.
 
 ## What was read
 
@@ -90,10 +93,10 @@ each output's analyses in the order its grid first shows them (real-3a's check,
 `grid.compare_reference`): for 14-5.02 the high dose's comparison by term comes
 before the low dose's, because the first term, PARTIAL SEIZURES, has no subject
 in placebo or the low dose and so no p-value against the low dose. The first
-`specfirst check` found it and the event was changed; the kit is built and
-checked again once S7 is on this branch. Until then the evidence is the tests
-of the pilot's data: their list of contents assertion holds on 14-5.02, and the
-plant with the old order is found (below, "The tests").
+`specfirst check` found it and the event was changed; the second check finds
+it no more (below, "The check again"), and the tests of the pilot's data hold
+it: their list of contents assertion holds on 14-5.02, and the plant with the
+old order is found (below, "The tests").
 
 Both engines, from the build of `691c237` (below, "The build"):
 
@@ -144,6 +147,10 @@ in scratch; 12 records of this part, custom:r4b-footnotes with them):
     decisions: 86 records, 86 IDs; 99 options of analyses held against the decisions that set them; the last visit held on the model records of 3 analyses; 136 quotes held against their documents; 0 problems
     decisions: by class: 44 document_rule, 3 gold_quirk, 13 house_default, 23 no class (conflict), 3 study_input; by status: 4 asked, 23 conflict, 13 default, 46 stated
     decisions: pass
+
+On the build of fe20407, with the 13 records of the review (custom:r4b-cm-texts
+the thirteenth; below, "The check again"): 87 records, 138 quotes, 0
+problems, pass.
 
 ## The layouts
 
@@ -334,9 +341,49 @@ Three failures, all of this part:
 - the sign-offs of the three new reference grids: signed by the reviewer since
   ("The review").
 
-The kit is built and checked again once S7 is on this branch (base's rule of
-2026-12-15: at most two heavy jobs of real-4 and its parts held or queued at
-a time).
+### The check again, before S7
+
+On `track/real4b` with `origin/track/real4` `ef95a5c` merged (fe20407; K2,
+K7 and K9 of real-4, which change csr.py's reading of a rule under a heading),
+built and checked as one heavy job when real-4 left a slot (base's rule of
+2026-12-15: at most two heavy jobs of real-4 and its parts held or queued at a
+time). The build waited 76 min for a slot, the check 110 min:
+
+    $ specfirst build cdiscpilot01
+    built ADCM        7510 rows x   9 columns from ADSL, CM
+    results csr-real-4b: Python engine, 22 analyses, 3015 rows in 0.4 s (reading the files: 0.7 s)
+    results csr-real-4b: R engine 4.6.2, 3015 rows in 2.82 s; it read the same values of 11 columns
+    display Out14-5-01: 255 rows x 5 columns, 1275 cells; its mock shell; a page for each
+    display Out14-5-02: 5 rows x 5 columns, 25 cells; its mock shell; a page for each
+    display Out14-7-04: 46 rows x 3 columns, 138 cells; its mock shell; a page for each
+    build cdiscpilot01: 11 datasets, 14671 nodes, 23529 edges, 89 files in .../build/kits/cdiscpilot01
+
+    $ python -m specfirst.resources hold real4b-check -- specfirst check cdiscpilot01
+    P2 reproduction: 10 of 10 datasets equal their reference (numeric tolerance 1e-10)
+    trace: complete
+    results csr-real-4b, engines: 3015 results in both, 0 disagree; largest relative difference 2.4e-13 (allowed 1e-09)
+    results: pass
+    grid Out14-5-01 against CSR Table 14-5.01: 1275 cells, 1178 of them printed in the CSR; 288 equal the CSR, 987 differ, 987 of them with one class and a proof that holds
+    grid Out14-5-01: 14 texts (titles, column labels, population line, footnotes): 10 identical, 1 accepted (same_analysis_set 1), 3 differ, 3 of them with one class and a proof that holds
+    grid Out14-5-01: the R engine's rows give the same grid; the mock shell and the two pages hold; 0 problems
+    grid Out14-5-02 against CSR Table 14-5.02: 25 cells, 22 of them printed in the CSR; 12 equal the CSR, 13 differ, 13 of them with one class and a proof that holds
+    grid Out14-5-02: 14 texts (titles, column labels, population line, footnotes): 10 identical, 1 accepted (same_analysis_set 1), 3 differ, 2 of them with one class and a proof that holds
+    grid Out14-5-02: 1 problems
+      grid Out14-5-02: footnote 4: differs from the CSR (number): the proof does not hold: no cell entry of the output cites custom:r4b-pvalue-display with a flag of display.pvalue in a proof that holds
+    grid Out14-7-04 against CSR Table 14-7.04: 138 cells, 138 of them printed in the CSR; 93 equal the CSR, 45 differ, 45 of them with one class and a proof that holds
+    grid Out14-7-04: 6 texts (titles, column labels, population line, footnotes): 5 identical, 1 accepted (same_analysis_set 1), 0 differ, 0 of them with one class and a proof that holds
+    grid Out14-7-04: the R engine's rows give the same grid; the mock shell and the two pages hold; 0 problems
+    grids: 13 outputs, FAIL
+    references: 8 records for 8 outputs with a reference; 8 of them signed off at their present grid (grid sign-offs by role: reviewer 8; by a person's role: 0); 0 cells signed off by a person's role; pass
+
+The lines of rows moved, ties and continued lines are those of the first
+check. The order of 14-5.02's analyses holds; the one problem is footnote 4,
+for S7. The decision check, which a gate runs and `specfirst check` does not
+(`build.decision_checks` on this build, from a scratch script):
+
+    decisions: 87 records, 87 IDs; 99 options of analyses held against the decisions that set them; the last visit held on the model records of 3 analyses; 138 quotes held against their documents; 0 problems
+    decisions: by class: 44 document_rule, 4 gold_quirk, 13 house_default, 23 no class (conflict), 3 study_input; by status: 5 asked, 23 conflict, 13 default, 46 stated
+    decisions: pass
 
 The tests of the pilot's data (the last section of the test file) call both
 comparisons of the check on grids built from the fetch cache, with the kit's
@@ -420,8 +467,8 @@ is marked pending SME review (the answer could change what is counted); the
 comment of gold/layout/Out14-7-04.yaml names custom:r4b-cm-texts and the
 tie rule; the stale line on the sign-offs under the check is put right.
 
-The decision check reads the build's copy of the records; it runs on the
-13 records at the next build.
+The decision check reads the build's copy of the records; on the build of
+fe20407 it passes on the 13 records ("The check again").
 
 ## Lessons (unnumbered; real-4 numbers them)
 
