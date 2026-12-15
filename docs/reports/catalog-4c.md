@@ -1313,3 +1313,88 @@ compared 7 R files of ours with 1189 of 16 cached sources; the most lines a file
 $ pytest tests/unit/test_catalog4.py tests/unit/test_catalog4_zero_dose.py tests/unit/test_versions.py tests/defects/test_versions_checkers.py -q
 120 passed in 187.83s (0:03:07)
 ```
+
+## The freeze of version 4
+
+ADR-029, decision 9: the parts catalog-4a to catalog-4c end with their
+gates on clean clones and a signed review; then the owner is asked to
+freeze version 4. All three merged into main (`a9f80b1`, `e28212b`,
+`57442fe`). The catalog4 session sent the base session a readiness note
+(what is frozen, the commit and its checks, the known risks, the
+recommendation: freeze now), which the base session put to the owner in
+full. The owner's answers (2026-12-14, in the question dialog, through
+the base session): "Freeze now (Recommended)", then, for the defect of
+the zero-dose control, "Fix in v4, then freeze (Recommended)". ADR-029
+records both ("The fix of the zero-dose control" and "The freeze of
+2026-12-14").
+
+On track/catalog4, in one slot of the merge queue:
+
+1. `2062292` merges main `27b8869` (gen-1b and gen-2c: lessons 226 to
+   231, the A5 idiom of tests/pilot, gen's m1 writer, `count.records` in
+   the method registry, ADR-048's amendment). No file changed on both
+   sides, and none of the two folders: they are as catalog-4b merged
+   them in `e28212b` (`git diff e28212b 2062292 --
+   standard/catalog@4 standard/houses/open-default@4` is empty).
+2. `d058f44`, the fix of the zero-dose control (the section before
+   this one): the only change of the two folders' content since
+   `e28212b` (`git diff e28212b d058f44 --stat -- standard/catalog@4
+   standard/houses/open-default@4`: the two entries, the two templates,
+   migration.yaml, STANDARD.md). Trees before the marks:
+   `40a51ffa6b3e3cb6749fc9368d014be3e357738f` and
+   `f937b64e9fa16da38b7f815062e932361dac9f94`.
+3. The freeze commit.
+
+The freeze commit changes:
+
+- standard/versions.yaml: `catalog@4` and `open-default@4` frozen on
+  2026-12-14, with the owner's answer and their trees
+  (`catalog@4` `9cd2f65796657b5cb0be438b3494faf0002aaae2`, `open-default@4` `3391e89a46dc9e0c3174c4784a57de520e730f7b`); `versions.PINNED`
+  holds the same two; the comment of `FOURTH` in specfirst.compile.gate
+  says frozen.
+- Only the marks of the two folders: the catalog's README and the comment
+  of its catalog.yaml say frozen; so does the house's README; the house's
+  change log in house.yaml takes the date; STANDARD.md is rendered again
+  ("Status: frozen on 2026-12-14.", the change log's date). `specfirst
+  house --write` refuses a frozen version (ADR-020), so the commit
+  renders it with `house.standards_document` once versions.yaml says
+  frozen, which is the text `house --write` writes. Two lines of the
+  catalog's README changed beyond a mark: the schema of the entries is
+  `catalog-entry.v2`, as catalog.yaml says (`entry_schema`), where the
+  README named version 1 (copied from version 3), and the gate of its
+  checks is catalog-4c, in place of catalog-4a. No entry, template,
+  phrasing, reading note, probe, source, default, parent spec or layout
+  changed in this commit.
+- The two trees from both sides: specfirst's `versions.tree_hash` of each
+  folder and git's `git write-tree --prefix=<folder>/` of the staged
+  folders give the same two hashes.
+- standard/BACKLOG.yaml: the 20 records accepted for `catalog@4` and
+  `open-default@4` are done, the 19 of catalog-4a to catalog-4c and
+  `i24.placebo-any-name` of the fix (test_versions.py holds that an
+  accepted record names a draft version); the comment above the
+  candidates of version 3's freeze says that version 4 took none of
+  them, and the two reasons that said "a candidate for catalog@4" say "a
+  candidate for a version after catalog@4".
+- Tests: test_versions.py holds the trees and pins of version 4 and its
+  marks (`test_version_4_says_it_is_frozen`); five docstrings and
+  comments that called version 4 a draft say version 4.
+- ADR-029 records the answer; this report, the state (docs/state/std.md)
+  record the freeze.
+
+The known risks, as the readiness note gave them, and the fix's: the open
+records that wait for a version after this one (`i17.eot-visit-number`,
+`i17.visit-subset`, `i17.basetype-agegr1n`, `i38.cut-repeat-rule`,
+`i34.per-comparison`, what the catalog lacks by real-6); the two known
+gaps of the zero-dose control and the case of `VISIT NOT LIKE
+'%UNSCHED%'` in the house's ADVS without VISITDY (the section before);
+version 4's domain points SME-60 to SME-74 and SME-130 stay pending SME
+review. The slice has never built on version 4: catalog-4d does that,
+and a fault of the content it finds is fixed in code, as std-2c2 fixed
+`relative_to_data` for version 3 (`i23.relative-decimals`), or waits for
+a version after this one. None of catalog-4d's planned changes touches
+the two folders (the readiness note; ADR-030, decision 7); the warning
+for a planned arm without subjects in a set, approved with the fix, is
+code of the build.
+
+No tag is made here: after the merge of the freeze the base session puts
+the tags `catalog@4` and `open-default@4` to the owner.

@@ -613,8 +613,27 @@ base session's word: no move of main by documents alone now).
   tests (tests/unit/test_catalog4_zero_dose.py); the CDISC pilot's
   treatment dates are the same under both rules (catalog-4c's report,
   "The fix of the zero-dose control").
-- Next: the freeze of version 4 (its commit follows the fix in the same
-  slot of the merge queue), then catalog-4d (the slice on version 4).
+- The freeze of version 4 (2026-12-14): the owner froze version 4
+  through the base session ("Freeze now (Recommended)", on the catalog4
+  session's readiness note), then answered "Fix in v4, then freeze
+  (Recommended)" for the defect of the zero-dose control (ADR-029, "The
+  fix of the zero-dose control" and "The freeze of 2026-12-14"). On
+  track/catalog4: `2062292` (the merge of main `27b8869`, gen-1b and
+  gen-2c), `d058f44` (the fix), then the freeze commit: `catalog@4`
+  and `open-default@4` frozen as catalog-4b merged them in `e28212b`
+  with the fix, only their marks changed (and two lines of the catalog's
+  README: the entry schema `catalog-entry.v2`, the gate catalog-4c),
+  trees `9cd2f65796657b5cb0be438b3494faf0002aaae2` and
+  `3391e89a46dc9e0c3174c4784a57de520e730f7b` in standard/versions.yaml and
+  `versions.PINNED`; the 20 BACKLOG records accepted for version 4 done.
+  Report: docs/reports/catalog-4c.md, "The fix of the zero-dose control"
+  and "The freeze of version 4". The gate catalog-4c on a clean clone of
+  the freeze commit, the A5 test of tests/pilot (lesson 231) and the
+  review's fourth pass sign both commits; then the merge through the base
+  session's queue. No tag here: the base session puts `catalog@4` and
+  `open-default@4` to the owner after the merge.
+- Next: the freeze's merge into main, then catalog-4d (the slice on
+  version 4), whose code starts once the freeze is on main.
 - The provisional defaults and the provisional rule of open-default@4
   name their points of docs/state/sme-review.md (`SME-64` for
   pop.adsl.subjects; `SME-74` for pop.safety.rule, tfl.ae.summary.rows and
@@ -641,7 +660,7 @@ base session's word: no move of main by documents alone now).
   compiles as `specfirst rebuild` does, so catalog-4b's refusal of an
   unconfirmed vector reaches it.
 - For other tracks: the progress page (site-1, site-2) reads the newest
-  catalog and house of standard/versions.yaml, now the draft version 4,
+  catalog and house of standard/versions.yaml, now version 4 (frozen),
   so its review counts come from the provisional defaults of
   open-default@4 (ADR-029, decision 3); open-default@3 marks none. A
   test about the newest version takes it from versions.yaml
