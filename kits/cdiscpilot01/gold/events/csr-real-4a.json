@@ -1,6 +1,6 @@
 {
   "id": "RE_CDISCPILOT01_CSR_REAL4A",
-  "name": "CDISCPILOT01: the ADSL tables of the CSR (populations, end of study, subjects by site, demographics)",
+  "name": "CDISCPILOT01: the ADSL tables of the CSR (populations, end of study, subjects by site, demographics, planned exposure)",
   "description": "Written by specfirst (real-4a, ADR-044) from the SAP (sections 6, 9.1, 9.2 and templates 1 to 4), the analysis results metadata of the Define-XML of the ADaM data and the shells of the CSR. MIT license.",
   "version": 1,
   "mainListOfContents": {
@@ -496,6 +496,52 @@
               }
             ]
           }
+        },
+        {
+          "name": "Table 14-4.01: Summary of Planned Exposure to Study Drug, as of End of Study",
+          "level": 1,
+          "order": 5,
+          "outputId": "Out14-4-01",
+          "sublist": {
+            "listItems": [
+              {
+                "name": "Number of subjects, completers at Week 24, by planned treatment",
+                "level": 2,
+                "order": 1,
+                "analysisId": "An_EXP_N_C24"
+              },
+              {
+                "name": "Number of subjects, safety population, by planned treatment",
+                "level": 2,
+                "order": 2,
+                "analysisId": "An_EXP_N"
+              },
+              {
+                "name": "Average daily dose (mg), completers at Week 24: summary by planned treatment",
+                "level": 2,
+                "order": 3,
+                "analysisId": "An_AVGDD_C24"
+              },
+              {
+                "name": "Average daily dose (mg), safety population: summary by planned treatment",
+                "level": 2,
+                "order": 4,
+                "analysisId": "An_AVGDD"
+              },
+              {
+                "name": "Cumulative dose at end of study, completers at Week 24: summary by planned treatment",
+                "level": 2,
+                "order": 5,
+                "analysisId": "An_CUMDOSE_C24"
+              },
+              {
+                "name": "Cumulative dose at end of study, safety population: summary by planned treatment",
+                "level": 2,
+                "order": 6,
+                "analysisId": "An_CUMDOSE"
+              }
+            ]
+          }
         }
       ]
     }
@@ -523,6 +569,20 @@
       "condition": {
         "dataset": "ADSL",
         "variable": "ITTFL",
+        "comparator": "EQ",
+        "value": [
+          "Y"
+        ]
+      }
+    },
+    {
+      "id": "AnalysisSet_SAF",
+      "name": "Safety",
+      "level": 1,
+      "order": 3,
+      "condition": {
+        "dataset": "ADSL",
+        "variable": "SAFFL",
         "comparator": "EQ",
         "value": [
           "Y"
@@ -4228,6 +4288,141 @@
           "resultsByGroup": false
         }
       ]
+    },
+    {
+      "id": "An_EXP_N_C24",
+      "name": "Number of subjects, completers at Week 24, by planned treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_COM24",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_AVGDD_C24",
+      "name": "Average daily dose (mg), completers at Week 24: summary by planned treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "AVGDD",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_COM24",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_CUMDOSE_C24",
+      "name": "Cumulative dose at end of study, completers at Week 24: summary by planned treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "CUMDOSE",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_COM24",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_EXP_N",
+      "name": "Number of subjects, safety population, by planned treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_AVGDD",
+      "name": "Average daily dose (mg), safety population: summary by planned treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "AVGDD",
+      "analysisSetId": "AnalysisSet_SAF",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_CUMDOSE",
+      "name": "Cumulative dose at end of study, safety population: summary by planned treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "CUMDOSE",
+      "analysisSetId": "AnalysisSet_SAF",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
     }
   ],
   "globalDisplaySections": [
@@ -4257,6 +4452,14 @@
         {
           "id": "Fn_DEM_2",
           "text": "NOTE: Duration of disease is computed as months between date of enrollment and date of onset of the first definite symptoms of Alzheimer's disease."
+        },
+        {
+          "id": "Fn_EXP_1",
+          "text": "[1] Includes completers and early terminations."
+        },
+        {
+          "id": "Fn_EXP_2",
+          "text": "[2] End of Study refers to Week 26/Early Termination."
         }
       ]
     }
@@ -4458,6 +4661,56 @@
                   {
                     "order": 2,
                     "subSectionId": "Fn_DEM_2"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "Out14-4-01",
+      "name": "Table 14-4.01",
+      "version": 1,
+      "displays": [
+        {
+          "order": 1,
+          "display": {
+            "id": "Disp14-4-01",
+            "name": "Table 14-4.01",
+            "version": 1,
+            "displayTitle": "Summary of Planned Exposure to Study Drug, as of End of Study",
+            "displaySections": [
+              {
+                "sectionType": "Title",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSection": {
+                      "id": "Out14-4-01_T1",
+                      "text": "Table 14-4.01"
+                    }
+                  },
+                  {
+                    "order": 2,
+                    "subSection": {
+                      "id": "Out14-4-01_T2",
+                      "text": "Summary of Planned Exposure to Study Drug, as of End of Study"
+                    }
+                  }
+                ]
+              },
+              {
+                "sectionType": "Footnote",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSectionId": "Fn_EXP_1"
+                  },
+                  {
+                    "order": 2,
+                    "subSectionId": "Fn_EXP_2"
                   }
                 ]
               }

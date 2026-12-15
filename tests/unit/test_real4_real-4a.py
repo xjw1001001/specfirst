@@ -54,8 +54,10 @@ TABLES = {
 # build gives, pinned).
 COUNTS = {
     "14-1.01": (24, 24, 24, {}),
+    "14-1.02": (70, 59, 67, {"rule_choice": 3}),
     "14-1.03": (228, 220, 228, {}),
     "14-2.01": (295, 248, 280, {"rule_choice": 15}),
+    "14-4.01": (78, 78, 78, {}),
 }
 
 
@@ -144,12 +146,16 @@ def test_each_layout_fits_the_event(folder, spec, event):
         layout = layouts.read(folder / display.layout)
         assert layout.output == display.output
         assert layouts.problems(layout, event) == [], display.output
-        shown |= {name for block in layout.blocks for name in layouts.block_analyses(block)}
-    # Every analysis is shown, or is the denominator or the total twin of one that is.
+        used = {name for block in layout.blocks for name in layouts.block_analyses(block)}
+        # The twins the layout's total column and column sets (K3) show, by their suffix.
+        suffixes = {suffix for _, _, suffix in layout.sets}
+        if layout.total is not None:
+            suffixes.add(layout.total.suffix)
+        shown |= {name + suffix for name in used for suffix in suffixes | {""}}
+    # Every analysis is shown, or is the denominator of one that is.
     referenced = {item["analysisId"] for analysis in event.analyses.values()
                   for item in analysis.get("referencedAnalysisOperations") or []}
-    idle = sorted(set(event.analyses) - shown - referenced
-                  - {name for name in event.analyses if name.endswith("_Tot")})
+    idle = sorted(set(event.analyses) - shown - referenced)
     assert idle == []
 
 
@@ -352,3 +358,26 @@ def test_a_planted_footnote_is_seen(world, folder, spec, event):
     found = compare(world, folder, spec, event, "14-1.03",
                     layout=_layout(folder, "Out14-1-03", footnote))
     assert any("differs from the CSR" in problem for problem in found.problems)
+
+
+def test_planted_column_sets_are_seen(world, folder, spec, event):
+    """14-4.01 with the suffixes of its two column sets swapped (K3): the completers'
+    columns show the safety population's numbers and the other way round."""
+    def swapped(data):
+        sets = data["columns"]["sets"]
+        sets[0]["suffix"], sets[1]["suffix"] = sets[1]["suffix"], sets[0]["suffix"]
+    found = compare(world, folder, spec, event, "14-4.01",
+                    layout=_layout(folder, "Out14-4-01", swapped))
+    assert any("a difference with no class" in problem for problem in found.problems)
+
+
+def test_a_planted_pvalue_bound_is_seen(world, folder, spec, event):
+    """A p-value of 14-1.02 below 0.0001 proved with the bound "<0.001" (S3): the other
+    build does not give the CSR's "<.0001"."""
+    cells = copy.deepcopy(world["cells"])
+    bounded = [entry for entry in cells["Out14-1-02"] if "pvalue" in entry["proof"]]
+    assert bounded, "14-1.02 has a cell proved with display.pvalue"
+    for part in bounded[0]["proof"]["pvalue"].values():
+        part["below"] = "<0.001"
+    found = compare(world, folder, spec, event, "14-1.02", cells=cells)
+    assert any("the proof does not hold" in problem for problem in found.problems)

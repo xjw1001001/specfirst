@@ -236,12 +236,13 @@ results:
         family: custom:efficacy-categorical
   # real-4a begin
   # real-4a (ADR-044): the ADSL tables of the CSR, populations (14-1.01), end of study
-  # (14-1.02), subjects by site (14-1.03) and demographics (14-2.01). Our own event,
-  # written from the SAP (sections 6, 9.1, 9.2, templates 1 to 4) and the analysis
-  # results metadata of the Define-XML; it embeds no result. Each reference is read by
-  # the wide reader (format 2) with its reading (ADR-044, decision 3, and its amendment
-  # (2)). The families of the populations, the end of study and the subjects by site are
-  # not in the catalog yet (custom). The demographics are the CSR's print of a family
+  # (14-1.02), subjects by site (14-1.03), demographics (14-2.01) and planned exposure
+  # (14-4.01). Our own event, written from the SAP (sections 6, 9.1, 9.2, 11.1,
+  # templates 1 to 4 and 12) and the analysis results metadata of the Define-XML; it
+  # embeds no result. Each reference is read by the wide reader (format 2) with its
+  # reading (ADR-044, decision 3, and its amendments). The families of the populations,
+  # the end of study, the subjects by site and the planned exposure are not in the
+  # catalog yet (custom). The demographics are the CSR's print of a family
   # CDISC's example also has (on the safety population): it takes the family
   # custom:csr-demographics with the same axes, here the intent-to-treat population
   # (SME-104). Per recommendation, pending SME review.
@@ -277,6 +278,11 @@ results:
                     reading: {stub: 0}, produced_by: {engine: SAS, release: not stated}}
         family: custom:csr-demographics
         variant: {population: intent-to-treat}
+      - id: Out14-4-01
+        layout: gold/layout/Out14-4-01.yaml
+        reference: {csr: gold/reference/csr/CSR.pdf, page: 62, table: "14-4.01",
+                    reading: {stub: 0}, produced_by: {engine: SAS, release: not stated}}
+        family: custom:exposure
   # real-4a end
 
 # The documents of the kit. `cited_as` is how Pilot 7's claims name them, and how the
