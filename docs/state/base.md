@@ -196,7 +196,7 @@ docs/reports/spike-csr.md. Review: docs/reports/spike-csr.review.md.
   the column labels shifted by one).
 - Done on `c7c1ebe`: the clean-clone gate base-0 passed (unit tests 4266
   passed, evidence 8 passed; docs/reports/spike-csr.base-0.clean-clone.gate.log);
-  the review signed on its third pass. Merge into `main` after base's go.
+  the review signed on its third pass. Merged into `main` as cbe417c on 2026-12-14.
 
 ## Open
 

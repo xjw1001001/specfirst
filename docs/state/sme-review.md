@@ -1885,7 +1885,7 @@ of this list found them missing.
 SME-60 to SME-74 are choices of the part catalog-4, per recommendation,
 pending SME review, checked on track/catalog4 at `e26bf70`, and again on
 `main` at `a9f80b1` (2026-12-11; the changes of `b2bff06` and
-`abc6ec3`), where catalog@4 and open-default@4 are still drafts
+`abc6ec3`), where catalog@4 and open-default@4 were drafts (frozen on 2026-12-14, ADR-029)
 (standard/versions.yaml). "Read" means a public file opened, as
 catalog@4's sources.yaml records it; "cited" means named from the
 published document, not fetched. The pilot's numbers are from its SDTM:
@@ -1902,7 +1902,7 @@ to it (part catalog-4d).
 - Question: Are these the rules a statistician meets for the subjects of
   ADSL, and is one missing ("all who signed informed consent", "all
   enrolled")?
-- Where: ADR-029; catalog@4 entry `pop.adsl.subjects` (draft).
+- Where: ADR-029; catalog@4 entry `pop.adsl.subjects` (frozen on 2026-12-14).
 - Options: all_dm (admiral, inst/templates/ad_adsl.R, read);
   exclude_screen_failures (CDISC Pilot 7, adsl_v1.yaml,
   `DM.ACTARM <> 'Screen Failure'`, read); disposition_or_dosed (ICH E3,
@@ -1911,7 +1911,7 @@ to it (part catalog-4d).
   sponsor's choice (cited).
 - Recommended: the four as listed; no fifth until a source states one,
   per recommendation, pending SME review (catalog-4).
-- Current state: the entry in catalog@4 (draft).
+- Current state: the entry in catalog@4 (frozen on 2026-12-14).
 - Numbers: the pilot's ADSL holds 306 / 254 / 306 / 254 subjects under
   the four rules of catalog@4, in the order above (with catalog@4's
   randomized rule; SME-61).
@@ -1956,7 +1956,7 @@ to it (part catalog-4d).
   INFORMED CONSENT).
 - Recommended: A, per recommendation, pending SME review (catalog-4).
   Source: SDTMIG, DS, DSCAT (cited; named by this list, not by ADR-029).
-- Current state: follows A in catalog@4 (draft).
+- Current state: follows A in catalog@4 (frozen on 2026-12-14).
 - Numbers: none on the pilot (all 306 have an event). The options differ
   only for a subject randomized, not yet dosed and without an event.
 
@@ -1973,7 +1973,7 @@ to it (part catalog-4d).
   with no treatment start date.
 - Recommended: A, per recommendation, pending SME review (catalog-4). No
   public source is named.
-- Current state: follows A in catalog@4 (draft).
+- Current state: follows A in catalog@4 (frozen on 2026-12-14).
 - Numbers: 254 subjects of the pilot have an EX record.
 
 #### SME-64 `pop.adsl.subjects`: the house default all_dm, provisional
@@ -1985,7 +1985,7 @@ to it (part catalog-4d).
   7, read).
 - Recommended: all_dm, provisional, per recommendation, pending SME
   review (catalog-4): it is today's ADSL, and the public sources split.
-- Current state: open-default@4 defaults.yaml (draft), which names this
+- Current state: open-default@4 defaults.yaml (frozen on 2026-12-14), which names this
   point (`point: SME-64`).
 - Numbers: none (the rule of versions 1 to 3).
 
@@ -2001,7 +2001,7 @@ to it (part catalog-4d).
 - Recommended: A, per recommendation, pending SME review (catalog-4).
   Source: ADaMIG 1.3: ADSL gives the subject-level variables of every
   analysis dataset (cited).
-- Current state: follows A in open-default@4 (draft).
+- Current state: follows A in open-default@4 (frozen on 2026-12-14).
 - Numbers: none under all_dm. On the pilot, 0 of 1191 AE records and 0
   of 29643 VS records belong to a screen failure.
 
@@ -2021,7 +2021,7 @@ to it (part catalog-4d).
 - Recommended: a known ambiguous wording: the study is asked and the
   reader does not choose, per recommendation, pending SME review
   (catalog-4).
-- Current state: the entry in catalog@4 (draft).
+- Current state: the entry in catalog@4 (frozen on 2026-12-14).
 - Numbers: none now.
 
 #### SME-67 `tfl.ae.socpt.threshold`: the alternative min_percent_overall
@@ -2034,7 +2034,7 @@ to it (part catalog-4d).
 - Options: A, as stated. B, another pooling an SME states.
 - Recommended: A, per recommendation, pending SME review (catalog-4).
   Source: cardinal, fda-table_15.R (read).
-- Current state: a new alternative in catalog@4 (draft).
+- Current state: a new alternative in catalog@4 (frozen on 2026-12-14).
 - Numbers: none now.
 
 #### SME-68 `tfl.ae.socpt.threshold`: what settles the wording without a person
@@ -2046,7 +2046,7 @@ to it (part catalog-4d).
 - Options: A, those three. B, fewer or others.
 - Recommended: A, per recommendation, pending SME review (catalog-4). No
   public source is named.
-- Current state: the entry in catalog@4 (draft).
+- Current state: the entry in catalog@4 (frozen on 2026-12-14).
 - Numbers: none now.
 
 #### SME-69 Design features come from the protocol, never from the records
@@ -2061,7 +2061,7 @@ to it (part catalog-4d).
 - Recommended: A, per recommendation, pending SME review (catalog-4).
   Source: ICH E3, section 9.1 (cited; named by this list, not by ADR-029
   or catalog@4).
-- Current state: catalog@4 (draft).
+- Current state: catalog@4 (frozen on 2026-12-14).
 - Numbers: none.
 
 #### SME-70 `design.crossover`: its definition
@@ -2078,7 +2078,7 @@ to it (part catalog-4d).
   of catalog@4 cites it from `b2bff06` on (track/catalog4). Until then
   this list named section 2.2.2, which is Primary and Secondary
   Variables.
-- Current state: catalog@4 (draft); no entry names it yet; catalog.yaml
+- Current state: catalog@4 (frozen on 2026-12-14); no entry names it yet; catalog.yaml
   names this point (its comment on `applies_when`).
 - Numbers: none.
 
@@ -2094,7 +2094,7 @@ to it (part catalog-4d).
   `b2bff06` on (track/catalog4). ICH E4, which this list named before,
   describes parallel, crossover and titration designs of dose response,
   not cohorts enrolled one after another.
-- Current state: catalog@4 (draft); no entry names it yet; catalog.yaml
+- Current state: catalog@4 (frozen on 2026-12-14); no entry names it yet; catalog.yaml
   names this point (its comment on `applies_when`).
 - Numbers: none.
 
@@ -2109,7 +2109,7 @@ to it (part catalog-4d).
 - Recommended: A, per recommendation, pending SME review (catalog-4). No
   public source is named for an arm with N = 0; the entry's sources back
   the order of the arms (the ARS grouping, the CSR's column order).
-- Current state: catalog@4 (draft); knowledge/tfl.columns.arms.md names
+- Current state: catalog@4 (frozen on 2026-12-14); knowledge/tfl.columns.arms.md names
   this point.
 - Numbers: none on the pilot (every planned arm has subjects).
 
@@ -2122,7 +2122,7 @@ to it (part catalog-4d).
 - Options: A, as listed. B, more roles an SME states.
 - Recommended: A, per recommendation, pending SME review (catalog-4). No
   public source is named.
-- Current state: catalog@4 (draft); open-default@4 defaults.yaml names
+- Current state: catalog@4 (frozen on 2026-12-14); open-default@4 defaults.yaml names
   this point, with SME-74, in its header.
 - Numbers: none.
 
@@ -2145,7 +2145,7 @@ to it (part catalog-4d).
   Pilot 7's ADSL spec (SAFFL: randomized and dosed), FDA Standard Safety
   Tables and Figures, section 2.1.1 (one reading of an ambiguous
   sentence), and ICH E9, section 6.3; none for the other two.
-- Current state: open-default@4 (draft): defaults.yaml (three records)
+- Current state: open-default@4 (frozen on 2026-12-14): defaults.yaml (three records)
   and house.yaml (the rule `adae.population-flags`) name this point
   (`point: SME-74`).
 - Numbers: none changes; a build on catalog@4 lists these decisions as
