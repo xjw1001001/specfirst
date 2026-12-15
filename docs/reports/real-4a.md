@@ -152,7 +152,7 @@ and actual treatment give the same columns.
 
 The base session approved the plan and these points as recommended on
 2026-12-14, each marked "(Recommended, pending SME review)" where a
-person must still decide it. The 14 records of
+person must still decide it. The 15 records of
 `gold/decisions/csr-real-4a.jsonl` (decision record schema v1; every
 quote held against its document by the test
 `test_every_quote_stands_in_its_document`):
@@ -160,7 +160,7 @@ quote held against its document by the test
 | Record | Unit | Status | What |
 | --- | --- | --- | --- |
 | `custom:real4a-populations` | tfl-populations | stated | 14-1.01: every ADSL subject, by TRT01PN; ITTFL, SAFFL, EFFFL, COMP24FL, DISCONFL not Y; percent of N (SAP template 1, section 6; Table_14-1.01) |
-| `custom:real4a-sites` | tfl-subjects-by-site | stated | 14-1.03: site under pooled site, ITT, efficacy, completed Week 24, a total row (SAP section 6, template 4) |
+| `custom:real4a-sites` | tfl-subjects-by-site | stated | 14-1.03: site under pooled site, ITT, efficacy, completed Week 24, a total row (SAP section 7.1, template 4) |
 | `custom:real4a-eos-status` | tfl-disposition | stated | 14-1.02: completion status at Week 24 over ITT; the reasons of those who discontinued before Week 24 (COMP24FL not Y, VISNUMEN below 12; Table_14-1.02) |
 | `custom:real4a-reason-terms` | tfl-disposition | asked | the values of DCREASCD as the rows of SAP template 2: no document maps them |
 | `custom:real4a-eos-tests` | tfl-disposition | stated | Fisher's exact test of the completion status, and of each of the two reasons against all other ITT subjects (SAP section 9.1); the analysis results metadata's code reads otherwise |

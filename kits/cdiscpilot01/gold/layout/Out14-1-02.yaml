@@ -11,7 +11,7 @@
 # subjects on the rows of an adverse event and of lack of efficacy (SAP section 9.1,
 # custom:real4a-eos-tests). Every percent is of N of the column headers. The patterns are
 # those of the ARS operations: "xx (xx%)" and "0.xxx" of SAP template 2, a p-value below
-# 0.001 shown as <0.001 (custom:real4a-display). The row labels and the headings are the
+# 0.001 shown as <0.001 (custom:real4a-eos-display). The row labels and the headings are the
 # CSR's; the reference of the grid is the CSR page (kit.yaml).
 layout: 0
 output: Out14-1-02

@@ -1,7 +1,7 @@
 {
   "id": "RE_CDISCPILOT01_CSR_REAL4A",
   "name": "CDISCPILOT01: the ADSL tables of the CSR (populations, end of study, subjects by site, demographics, planned exposure)",
-  "description": "Written by specfirst (real-4a, ADR-044) from the SAP (sections 6, 9.1, 9.2 and templates 1 to 4), the analysis results metadata of the Define-XML of the ADaM data and the shells of the CSR. MIT license.",
+  "description": "Written by specfirst (real-4a, ADR-044) from the SAP (sections 6, 7.1, 9.1, 9.2 and 11.1, templates 1 to 4 and 12), the analysis results metadata of the Define-XML of the ADaM data and the shells of the CSR. MIT license.",
   "version": 1,
   "mainListOfContents": {
     "name": "ADSL tables of real-4a",
