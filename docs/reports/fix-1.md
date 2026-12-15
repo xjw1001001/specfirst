@@ -10,7 +10,7 @@ reader: arm S, arm C and stub readers only).
 | #59 builds into one tasks folder | A build copies the task into a folder of its own (`tempfile.mkdtemp` in the tasks folder) and puts it in place under a lock on the tasks folder; a folder of the same ID that is the same task, file for file, stays. A run holds its task folder to its manifest, its tools and its out/ right before the reader starts. A failed copy says "the kit lists X and does not hold it" only when the kit lacks X. |
 | #61 a kit the scan after the reader cannot read | Before anything is written or spent a run holds the kit to the hashes of its kit.yaml and reads what the canary scan after the reader reads of it; either failing refuses the run. |
 | #62 a temporary folder behind a link | compile/gate.py resolves its work folder, and `compiler.relative_reference` resolves both sides. |
-| #63 tests on other systems | The core-lock test skips where there is no /proc; the tests of the R engine skip with the reason where the pinned R library does not load, and fail under a gate (SPECFIRST_STRICT=1). |
+| #63 tests on other systems | The core-lock test skips where there is no /proc; the tests of the R engine skip with the reason where the pinned R library does not load, and fail where SPECFIRST_STRICT=1 is set (a gate sets it for the folders it runs strictly; `specfirst doctor`, every gate's first check, fails such a machine first). Production `rengine.available()` is unchanged. |
 
 ## What changed
 
@@ -49,10 +49,12 @@ reader: arm S, arm C and stub readers only).
     answer forms of the catalog the kit names, and for arm C the two
     standard-form documents. `kit_canaries` now takes these from
     `kit_reads`, in the same order as before.
-  - `kit_problems(root, kit, arm, manifest)`: the kit's files against the
-    hashes of its kit.yaml (`genkits.hash_differences`, as the scorer's
-    `score.kit.load` holds them), then `kit_reads`; any error is a
-    refusal. `_made` calls it after the seed check (for arm R under
+  - `kit_problems(root, kit, arm, manifest)`: the kit's files
+    (`genkits.all_files`) against the hashes of its kit.yaml, each file
+    that differs named as "listed, not in the kit", "in the kit, not
+    listed" or "not the bytes kit.yaml lists" (the comparison the scorer's
+    `score.kit.load` makes with `genkits.hash_differences`, done here to
+    name each file), then `kit_reads`; any error is a refusal. `_made` calls it after the seed check (for arm R under
     `--cap`, under the cap lock), before the trace and before anything is
     written: `RunError("refused: the kit K is not the kit its kit.yaml
     lists (files that differ: N), for example ...")` or `RunError("refused: the canary scan after the reader
@@ -445,3 +447,12 @@ ASCII check: 2089 files checked, 0 with non-ASCII bytes
 $ pytest -q -p no:cacheprovider --tb=short tests/unit/test_harness.py -k "scan_reads_after_the_reader or meets_another or file_the_kit_lacks_only" tests/unit/test_r_guard.py
 6 passed, 59 deselected in 104.81s (0:01:44)
 ```
+
+## Review, pass 2, answered
+
+Pass 2 (docs/reports/fix-1.review.md) read the seven gate logs, the two
+merges of main and CI, found nothing blocking and signed pending read-1e's
+log. Its one finding, F7, was words: the summary table's row for #63 now
+says where SPECFIRST_STRICT=1 is set, and "What changed" says that
+`kit_problems` makes the scorer's comparison itself, to name each file.
+No code changed, so no gate runs again for it.

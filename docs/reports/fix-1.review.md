@@ -369,3 +369,274 @@ finding is blocking. The four fixes do what their issues ask, and their
 tests fail on main for the reasons they name.
 
 Not signed yet: pass 2 reads the gate logs.
+
+## Pass 2
+
+The same reviewer, 2026-12-15. Branch `track/fix` at `2eefc4b` (local;
+origin/track/fix is `42fe6ff`). The commits after pass 1:
+
+- `c1e09c4`: the answers to pass 1 (runs.py, task.py, tests/r_engine.py,
+  tests/unit/test_r_guard.py, the report, the state file, pass 1 of this
+  review);
+- `3645016`: the logs of read-2a, read-2b, read-3a and exam-2 on
+  `c1e09c4`;
+- `ee403cc`: main `3096574` merged (the freeze of catalog@4, gen-f8,
+  gen-1b, gen-2c);
+- `2c97bda`: the report and the state file;
+- `d2098b9`: main `5c7bef6` merged (gen-f8b);
+- `42fe6ff`, `30d558f`, `2eefc4b`: the logs of catalog-4c, read-1d and
+  read-2c on `ee403cc`, the report and the state file.
+
+Read: the diff `b8dd96e..c1e09c4` of src/ and tests/; the seven gate logs
+docs/reports/fix-1.<wp>.gate.log; docs/reports/fix-1.md (sections "Choices",
+"After the fixes", "Gates", "Review, pass 1, answered") and
+docs/state/fix.md at `2eefc4b`; for comparison main's
+docs/reports/gen-2c.read-2a.8d21650.gate.log and
+gen-2c.read-2b.8d21650.gate.log; src/specfirst/harness/units.py (what the
+`machine` hash covers), gate3a.py (`_round`), apigate.py (`round_`),
+api.py (`Planted`), gates.py (the checks of read-2c and `_unit_tests`).
+Git in Git Bash with Windows git; the light checks under WSL, in a shell
+that exports no GIT_DIR or GIT_WORK_TREE. No gate, no test suite.
+
+### The answers to pass 1 (`c1e09c4`)
+
+```text
+$ git diff --stat b8dd96e c1e09c4 -- src tests
+ src/specfirst/harness/runs.py | 10 +++++++---
+ src/specfirst/harness/task.py |  4 ++--
+ tests/r_engine.py             |  9 ++++++---
+ tests/unit/test_r_guard.py    |  3 ++-
+```
+
+- F1: both docstrings now say that STRICT is set for the folders a gate
+  runs strictly, that a gate's unit tests and `make test` run without it,
+  and that every gate checks the library first (`specfirst doctor`). The
+  report says so under "What changed". Answered.
+- F2, F3: the shared folder that a build kept, and the `.building-*`
+  folder a killed build leaves, are named in "Choices" and under "Open"
+  in docs/state/fix.md. Answered.
+- F4: under "Open"; the issues stay open for the base session and the
+  owner. Answered.
+- F5: `make lint` ("All checks passed!"), `make ascii`, the lesson numbers
+  and the release check are in "After the fixes", and the gates' lint
+  checks pass (below). Answered.
+- F6: `OUTPUTS = (` has its space again; `build_lock`'s docstring says a
+  build waits, unlike `runs.cap_lock`; `kit_problems` names each file as
+  "listed, not in the kit", "in the kit, not listed" or "not the bytes
+  kit.yaml lists", with "(files that differ: N)". The test still matches
+  ("not the kit its kit.yaml lists" stands in the new words), and the four
+  gates of `c1e09c4` ran the whole unit suite on this code. Answered, but
+  F7.
+
+### The gate logs
+
+```text
+$ for f in docs/reports/fix-1.*.gate.log; do head -1 $f; tail -1 $f; grep -c FAIL $f; done
+gate catalog-4c at commit ee403cc43f258b48739f232bf94a9db707f19153 (clean)
+GATE catalog-4c: PASS
+0
+gate exam-2 at commit c1e09c4194de957b9c9495d6ee48b02ed2da6379 (clean)
+GATE exam-2: PASS
+0
+gate read-1d at commit ee403cc43f258b48739f232bf94a9db707f19153 (clean)
+GATE read-1d: PASS
+0
+gate read-2a at commit c1e09c4194de957b9c9495d6ee48b02ed2da6379 (clean)
+GATE read-2a: PASS
+0
+gate read-2b at commit c1e09c4194de957b9c9495d6ee48b02ed2da6379 (clean)
+GATE read-2b: PASS
+0
+gate read-2c at commit ee403cc43f258b48739f232bf94a9db707f19153 (clean)
+GATE read-2c: PASS
+0
+gate read-3a at commit c1e09c4194de957b9c9495d6ee48b02ed2da6379 (clean)
+GATE read-3a: PASS
+0
+$ for f in docs/reports/fix-1.*.gate.log; do echo "$f checks=$(grep -cE '^== \[[0-9]+/[0-9]+\]' $f) PASS-lines=$(grep -cE '^PASS  ' $f)"; done
+docs/reports/fix-1.catalog-4c.gate.log checks=20 PASS-lines=20
+docs/reports/fix-1.exam-2.gate.log checks=12 PASS-lines=12
+docs/reports/fix-1.read-1d.gate.log checks=10 PASS-lines=10
+docs/reports/fix-1.read-2a.gate.log checks=19 PASS-lines=19
+docs/reports/fix-1.read-2b.gate.log checks=15 PASS-lines=15
+docs/reports/fix-1.read-2c.gate.log checks=18 PASS-lines=18
+docs/reports/fix-1.read-3a.gate.log checks=18 PASS-lines=18
+$ grep -hE '[0-9]+ passed|[0-9]+ failed|[0-9]+ skipped' docs/reports/fix-1.*.gate.log | sed -E 's/ in [0-9.]+s.*$//' | sort | uniq -c
+      2   | exam: round: 5 runs, 5 scored, 0 failed, 0 not started; USD 0.00 of a cap of USD 10.00
+      4 4277 passed, 109 deselected
+      3 4319 passed, 109 deselected
+      1 kept round: 6.json: 5 of 5 outputs byte-identical, 1 failed runs kept as failures, nothing sent
+```
+
+(The four logs of `c1e09c4` have `4277 passed, 109 deselected` and the
+three of `ee403cc` `4319 passed, 109 deselected`, main's new tests
+included; no unit run has a failed or skipped test, so the R tests of
+tests/unit ran with the library.) Each log names
+its commit and `(clean)`, ends with `GATE <wp>: PASS`, has no FAIL line,
+and has as many PASS lines as checks; the counts are those of the report's
+table. The logs hold no Windows user path, no e-mail address, no byte
+outside ASCII and no CR.
+
+What they show of fix-1:
+
+- read-2a, check "task": `task task-806d044b5d5a: 96 files, 23 decisions
+  of mod-treatment, mod-populations, mod-ae-emergence, tfl-ae-summary;
+  built twice in two folders: the same files`, the line of main's
+  gen-2c.read-2a.8d21650.gate.log (`8d21650` is an ancestor of `cbe417c`,
+  and main changed nothing in src/specfirst/harness, gen, compile or
+  machine between them). Check "arm R, kept dry run": `task
+  task-6cf99148646a, built again now: task-806d044b5d5a, the same on every
+  bound part (ADR-017)`. After the unit tests the two logs differ only in
+  the `machine` hash and the ASCII count:
+
+```text
+$ a=docs/reports/gen-2c.read-2a.8d21650.gate.log; b=docs/reports/fix-1.read-2a.gate.log
+$ blank='s/[0-9]+\.[0-9]+ s\b/N s/g; s/[0-9.]+s \([0-9:]+\)//; s#/tmp/[^ ]*##g'
+$ diff <(sed -n '116,$p' $a | sed -E "$blank") <(sed -n '117,$p' $b | sed -E "$blank")   # from the line after "4194/4277 passed"
+109c109
+<   units: mod-treatment 66ba06a232a6, mod-populations f2d0afb04259, mod-ae-emergence 230d80ceb478, tfl-ae-summary 4a79d4512ced, core 57a75acf07a8, machine d3ff01b7d7a0
+---
+>   units: mod-treatment 66ba06a232a6, mod-populations f2d0afb04259, mod-ae-emergence 230d80ceb478, tfl-ae-summary 4a79d4512ced, core 57a75acf07a8, machine 8ba7b1edf6c9
+(the same at 221c221 and 279c279)
+435c435
+< ASCII check: 2058 files checked, 0 with non-ASCII bytes
+---
+> ASCII check: 2089 files checked, 0 with non-ASCII bytes
+```
+
+  The `machine` hash covers src/specfirst/compile and src/specfirst/machine
+  (`units.SHARED`), and fix-1 changed compile/compiler.py and
+  compile/gate.py (#62), so it must change.
+- read-2b against main's gen-2c.read-2b.8d21650.gate.log, the same way: the
+  `machine` hash, and the trace of the builder with two events more in
+  each of the four cases and the same files of the kit and of gold:
+
+```text
+$ a=docs/reports/gen-2c.read-2b.8d21650.gate.log; b=docs/reports/fix-1.read-2b.gate.log
+$ diff <(sed -n "$(grep -n 'PASS unit tests' $a | cut -d: -f1),\$p" $a | sed -E 's/[0-9]+\.[0-9]+ s\b/N s/g; s#/tmp/[^ ]*##g') <(the same of $b)
+14c14, 29c29, 111c111, 115c115, 119c119: the machine hash d3ff01b7d7a0... against 8ba7b1edf6c9...
+93,96c93,96
+< the builder, stage C, input set docs: 336 events; 43 files of the kit opened (kit.yaml and the 42 taken), of gold []; nothing else of gold, nothing of the twin, nothing beside the kit
+< the builder, stage C, input set person: 344 events; 45 files of the kit opened (kit.yaml and the 44 taken), of gold []; nothing else of gold, nothing of the twin, nothing beside the kit
+< the builder, stage C, input set extra:shells: 351 events; 46 files of the kit opened (kit.yaml and the 45 taken), of gold ['gold/grid/Out_AESUM.shell.json']; nothing else of gold, nothing of the twin, nothing beside the kit
+< the builder, stage T, input set docs: 253 events; 22 files of the kit opened (kit.yaml and the 21 taken), of gold ['gold/data/adam/adae.parquet', 'gold/data/adam/adsl.parquet']; nothing else of gold, nothing of the twin, nothing beside the kit
+---
+> (the same four lines with 338, 346, 353 and 255 events)
+172c172: the ASCII count, 2058 against 2089
+```
+
+  The two events are the build's own folder and lock in the tasks folder,
+  which the trace takes as the run's own (`apart`). The kept run's
+  `machine: not current (older code)` stands in every read-2b log of main
+  since gen-3b too; fix-1 does not change it.
+- read-3a, check "cap": `a run of a model stopped before its record:
+  transcript True, run.json False, started.json {'adapter': 'claude-code',
+  'arm': 'R', 'budget_usd': 1.5, 'run': 'R-task-806d044b5d5a-r1'}; charged
+  1.5, spent (1.5, 1.5, 1)`, then the refusal to write over that folder,
+  `the next run under the cap: R-task-806d044b5d5a-r2 ... started.json
+  removed True` and the refusal of a second run while the first holds the
+  folder. The plant still stops the run after its reader (pass 1,
+  question 3).
+- The "live" rounds spend nothing. read-3a's `round repeats (live): fresh
+  12, ... USD 9.36 of a cap of USD 50.00` comes from `gate3a._round`,
+  which passes `transport=api.Planted(replies)`; read-2c's `round 6
+  (live): fresh 5, ... failed 1 (rate_limited 1) ... USD 3.90 of a cap of
+  USD 10.00` comes from `apigate.round_`, `transport=planted`
+  (`api.Planted`, "a transport that gives the replies planted in it");
+  gates.py names it "(planted answers)" and says that no check of read-2c
+  calls the API. The amounts are the planted prices. exam-2's rounds print
+  `USD 0.00 of a cap of USD 10.00`.
+- catalog-4c on `ee403cc`: `yamaa check: 0 problems`, `yamaa run: 0
+  problems` on catalog@4 and open-default@4, with the work folder
+  resolved (#62 on the production path); lint and the unit suite pass.
+
+### The merges of main
+
+```text
+$ git rev-parse ee403cc^{tree}; git merge-tree --write-tree 3645016 3096574
+70022e518320600cf6903e4a48603c3df2ef0008
+70022e518320600cf6903e4a48603c3df2ef0008
+$ git rev-parse d2098b9^{tree}; git merge-tree --write-tree 2c97bda 5c7bef6
+e100e30bafad959a9d7dd9a34a1de04617aaf91c
+e100e30bafad959a9d7dd9a34a1de04617aaf91c
+$ F=$(git diff --name-only cbe417c c1e09c4)            # the 24 files of fix-1
+$ comm -12 <(echo "$F" | sort) <(git diff --name-only cbe417c 3096574 | sort)
+src/specfirst/compile/gate.py
+$ comm -12 <(echo "$F" | sort) <(git diff --name-only 3096574 5c7bef6 | sort)
+(nothing)
+$ git diff --stat 3645016 ee403cc -- $F
+ src/specfirst/compile/gate.py | 2 +-
+$ git diff --stat 2c97bda d2098b9 -- $F
+(nothing)
+```
+
+Both merges are git's own merge without a conflict, tree for tree. The one
+file both sides changed, src/specfirst/compile/gate.py, holds both
+changes: main's comment at line 196 ("version 4, frozen on the owner's
+answer of 2026-12-14") and fix-1's resolved work folder at line 113 with
+its comment (`git diff 3096574 ee403cc -- src/specfirst/compile/gate.py`
+is fix-1's hunk and nothing else). Main changed nothing in
+src/specfirst/harness/ in either merge. gen-f8b moves `KitError` from
+gen/kits.py to gen/errors.py and imports it back into gen/kits.py, and
+leaves `all_files`, `read_manifest` and `read_decisions` alone, which are
+what fix-1 uses there. `GENERATOR` changes in neither merge. The commits
+after `d2098b9` change docs/ only (`git diff --stat d2098b9 2eefc4b`: the
+three logs, the report, the state file), and so do those after
+`c1e09c4` up to the merge. Under the base session's rule of 2026-12-15,
+the four gates of `c1e09c4` stand after `ee403cc` (only compile/gate.py is
+common, and catalog-4c, which runs it, ran on `ee403cc`), and no gate
+runs again for `d2098b9`.
+
+### CI and the light checks
+
+```text
+$ gh run list --repo xjw1001001/specfirst --branch track/fix --limit 6
+completed success fix-1: catalog-4c passes on ee403cc; main 5c7bef6 merged, no gate again  reader  track/fix push 49609041151 35s
+completed success fix-1: catalog-4c passes on ee403cc; main 5c7bef6 merged, no gate again  ci      track/fix push 49609041641 1h6m51s
+completed success Merge main (3096574) into track/fix after fix-1's gates on c1e09c4       ci      track/fix push 49515004264 44m12s
+completed success Merge main (3096574) into track/fix after fix-1's gates on c1e09c4       reader  track/fix push 49515004024 37s
+completed success fix-1: answer review pass 1; report, state note, review pass 1           ci      track/fix push 49439936002 1h5m14s
+completed success fix-1: answer review pass 1; report, state note, review pass 1           reader  track/fix push 49439936067 36s
+$ gh run view <id> --json headSha,conclusion,jobs     (for the three ci runs)
+ci 42fe6ff success jobs: pushcheck=success, checks=success
+ci ee403cc success jobs: checks=success, pushcheck=success
+ci c1e09c4 success jobs: checks=success, pushcheck=success
+```
+
+CI passes on `42fe6ff`, which holds the merge `d2098b9` (its code; only
+docs after it). Its job `checks` runs the ASCII check, ruff, the unit tests
+and the lesson numbers. Under WSL, on the worktree at `2eefc4b`:
+
+```text
+$ python -m ruff check .
+All checks passed!
+$ python -m specfirst.asciicheck
+ASCII check: 2111 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: 234 rows, numbered 1 to 234, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+```
+
+A5 of tests/pilot on fresh clones of `c1e09c4` and `ee403cc` stands in the
+report as run by the track; I did not run it again (a fresh clone is a
+heavy job). docs/state/fix.md names the commits, the gates and where they
+ran, and the open items, as above.
+
+### Findings of pass 2
+
+F7. Not blocking; words of the report only. Two sentences of
+docs/reports/fix-1.md were not brought along with the answers to pass 1:
+the summary table's row for #63 still says the R tests "fail under a gate
+(SPECFIRST_STRICT=1)" (the body now says where STRICT is set), and "What
+changed" still says that `kit_problems` holds the kit "(`genkits.hash_differences`,
+as the scorer's `score.kit.load` holds them)", where since `c1e09c4` it
+compares the same two maps itself, to word each file. Wanted: "fail
+where a gate runs them strictly", and "the same comparison as the
+scorer's `score.kit.load`". This needs no gate: no code changes.
+
+Pass 2 covers `c1e09c4` (the fix and the answers to pass 1), the merges
+`ee403cc` and `d2098b9`, the seven logs above and CI on `42fe6ff`. Nothing
+is blocking; F1 to F6 are answered, F7 is a matter of words.
+
+Signed, pending read-1e's log.
