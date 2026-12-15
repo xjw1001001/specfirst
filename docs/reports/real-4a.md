@@ -9,7 +9,7 @@ fan-out"). Nothing was spent: no model was called.
 
 ## Status
 
-Done, waiting for the review. Both engines build the five tables from
+Done; `specfirst check cdiscpilot01` passes (exit 0). Both engines build the five tables from
 the reference ADSL and agree on all 749 results (largest relative
 difference 5.0e-13). Of 695 cells, 677 equal their pages of the CSR and
 the other 18 are `rule_choice` differences, each with one class, a record
@@ -181,7 +181,8 @@ example tables, and an ID stands in one record.
 
 ## SME points
 
-real-4 numbered five of them (its answers of 2026-12-14):
+real-4 numbered five of them (its answers of 2026-12-14); real-4 adds them
+to docs/state/sme-review.md at the integration of the parts:
 
 - SME-100, the MMSE test: SAP section 9.2 names a model with treatment
   and site; the analysis results metadata and the page take the one-way
@@ -247,7 +248,7 @@ Candidates still unnumbered, for real-4 to number or fold into the above:
 Under WSL (Ubuntu 24.04), in the checkout, after `. scripts/env.sh`.
 
 At `16e29e0`, `specfirst build cdiscpilot01` (the lines of this part, and
-the last two):
+the last two; the checkout's path in the last line shortened):
 
 ```text
 results csr-real-4a: Python engine, 79 analyses, 749 rows in 0.0 s (reading the files: 0.8 s)
@@ -262,8 +263,10 @@ exit 0
 ```
 
 At `16e29e0`, `specfirst check cdiscpilot01`, before the reference records
-(the lines of this part). The only problem of each grid is its missing
-reference record:
+(the lines of this part only, grouped: the schema and engine lines, the
+lines of the paths to SDTM, then the comparison with the CSR; the line
+that lists the 749 results the reference does not list is left out). The
+only problem of each grid is its missing reference record:
 
 ```text
 ARS schema (gold/spec/ars/ars_ldm.schema.json): gold/events/csr-real-4a.json fits; gold/ars/csr-real-4a.json fits
@@ -351,8 +354,56 @@ kit cdiscpilot01: Out14-4-01: grid none -> a44aae8dfc67
 kit cdiscpilot01: reference records rewritten from a parse of the fetch cache; 5 changed; a changed grid needs a new sign-off
 ```
 
-TODO: the check after the sign-offs.
+After the sign-offs, at `4b2fa92`: `specfirst build cdiscpilot01` (exit 0,
+the same lines as above) and `specfirst check cdiscpilot01`, which passes
+(its summary lines and the lines of this part's grids; the cells and
+texts of each grid are those above):
+
+```text
+P2 reproduction: 10 of 10 datasets equal their reference (numeric tolerance 1e-10)
+ARS schema (gold/spec/ars/ars_ldm.schema.json): gold/events/csr-real-4a.json fits; gold/ars/csr-real-4a.json fits
+results csr-real-4a, engines: 749 results in both, 0 disagree; largest relative difference 5.0e-13 (allowed 1e-09)
+results: pass
+grid Out14-1-01 against CSR Table 14-1.01: 24 cells, 24 of them printed in the CSR; 24 equal the CSR, 0 differ, 0 of them with one class and a proof that holds
+grid Out14-1-01: 8 texts (titles, column labels, population line, footnotes): 7 identical, 1 accepted (footnote_reworded 1), 0 differ, 0 of them with one class and a proof that holds
+grid Out14-1-01: the R engine's rows give the same grid; the mock shell and the two pages hold; 0 problems
+grid Out14-1-02 against CSR Table 14-1.02: 70 cells, 59 of them printed in the CSR; 67 equal the CSR, 3 differ, 3 of them with one class and a proof that holds
+grid Out14-1-02: 10 texts (titles, column labels, population line, footnotes): 9 identical, 1 accepted (footnote_reworded 1), 0 differ, 0 of them with one class and a proof that holds
+grid Out14-1-02: the R engine's rows give the same grid; the mock shell and the two pages hold; 0 problems
+grid Out14-1-03 against CSR Table 14-1.03: 228 cells, 220 of them printed in the CSR; 228 equal the CSR, 0 differ, 0 of them with one class and a proof that holds
+grid Out14-1-03: 20 texts (titles, column labels, population line, footnotes): 19 identical, 1 accepted (footnote_reworded 1), 0 differ, 0 of them with one class and a proof that holds
+grid Out14-1-03: the R engine's rows give the same grid; the mock shell and the two pages hold; 0 problems
+grid Out14-2-01 against CSR Table 14-2.01: 295 cells, 248 of them printed in the CSR; 280 equal the CSR, 15 differ, 15 of them with one class and a proof that holds
+grid Out14-2-01: 10 texts (titles, column labels, population line, footnotes): 9 identical, 1 accepted (footnote_reworded 1), 0 differ, 0 of them with one class and a proof that holds
+grid Out14-2-01: the R engine's rows give the same grid; the mock shell and the two pages hold; 0 problems
+grid Out14-4-01 against CSR Table 14-4.01: 78 cells, 78 of them printed in the CSR; 78 equal the CSR, 0 differ, 0 of them with one class and a proof that holds
+grid Out14-4-01: 13 texts (titles, column labels, population line, footnotes): 11 identical, 2 accepted (footnote_reworded 2), 0 differ, 0 of them with one class and a proof that holds
+grid Out14-4-01: the R engine's rows give the same grid; the mock shell and the two pages hold; 0 problems
+grids: 15 outputs, pass
+references: 10 records for 10 outputs with a reference; 10 of them signed off at their present grid (grid sign-offs by role: reviewer 10; by a person's role: 0); 0 cells signed off by a person's role; pass
+exit 0
+```
 
 ## Review
 
-TODO
+docs/reports/real-4a.review.md (rule R7), by an independent agent with a
+fresh context, at `00ade55`: pass with minor findings.
+
+- Grids against the page images: pass. The five parsed grids hash to
+  their records; the reviewer rendered the seven pages again from the
+  pinned PDF, byte for byte the images it read, and found every field of
+  each grid on its page and nothing more. It signed the five grids in
+  gold/signoffs.jsonl (role reviewer).
+- The 18 exceptions: pass. Each CSR value is the page's; each proof gives
+  the page's text from the raw value of the ARS file.
+- The report and the gold: pass with minor findings, F1 to F5 minor, F6
+  to F11 notes. Fixed in `4b2fa92`: F1 (the count of the records), F2
+  (the pooling of sites is SAP section 7.1), F3 (the MMSE p-value is on
+  page 46), F4 (the house's p-value rule named as the bound of the
+  demographics table; both display records pending SME review), F5 (the
+  record a layout comment names), F6 (the event's description), F7 (this
+  report says how its check excerpt is cut), F9 (real-4 adds the SME
+  numbers to the review list), F11 (how "entered in study" is read). F8
+  is the check after the sign-offs, above. F10 is a note for real-4's
+  review: two footnotes in git are words of the SAP's templates that the
+  CSR also prints; they come from the SAP, a public document of the kit.
