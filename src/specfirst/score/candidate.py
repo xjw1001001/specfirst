@@ -50,10 +50,10 @@ SDTM that lacks a variable (issues #24 and #25). The compiler is given the
 columns of the SDTM: a column that derives from a variable the data lack
 and that SDTMIG does not require is left out with a warning
 (`Build.warnings`); the rows of a table that read it go, and a footnote names
-the variable; a table left with no row is not produced (ADR-014, amendment
-of fix-2, issue #64). When no
-subject has a treatment start date, the build stops at ADaM and says which
-filter removed every exposure record (`no_treatment_start`).
+the variable; a table left with no row or no header count is not produced
+(ADR-014, amendment of fix-2, issue #64). When no subject has a treatment
+start date, the build stops at ADaM and says which filter removed every
+exposure record (`no_treatment_start`).
 
 A build that fails keeps the rule that failed (section 9.2, validity). A
 planted defect is a hook: a function that changes what one step hands to

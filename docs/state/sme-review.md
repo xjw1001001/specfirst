@@ -2376,14 +2376,17 @@ the merge of track/fix2. The numbers are in docs/reports/fix-2.md.
   which rows of a table go, and what does the table say about them?
 - Where: ADR-014, the amendment of fix-2, points 1 and 2;
   src/specfirst/compile/compiler.py (`_without_what_is_gone`,
-  `absent_footnote`).
+  `_rows_taken_out`, `absent_footnote`).
 - Options: A, take out the analyses that read what derives from the
   variable (as their variable, analysis set, data subset or grouping), the
   analyses that refer to them (a percent's numerator or denominator) and
   their rows; the table stays unless its header count or every row goes;
   one footnote per missing variable: "Not shown: <the labels of the rows
   taken out>, because the SDTM <DOMAIN> has no <VARIABLE> (<Expected or
-  Permissible> in SDTMIG v3.4)." (taken). B, leave the table out as a
+  Permissible> in SDTMIG v3.4)."; a row is named as the table shows it (its
+  label, else the section of its block, else its analysis's name), and the
+  parenthesis is left out for a variable SDTMIG v3.4 does not have as
+  `specfirst.gen.sdtm` lists it (taken). B, leave the table out as a
   whole, with a reason that names the variable (ADR-014's point 1 before
   fix-2). C, keep the rows and show their cells empty.
 - Recommended: A, per recommendation, pending SME review (2026-12-14;

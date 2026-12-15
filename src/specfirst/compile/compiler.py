@@ -1089,7 +1089,7 @@ def _without_what_is_gone(unit: str, output: str, elements: dict[str, list[dict]
         for key in set().union(*dropped.values()):
             result.pending.setdefault(key, []).append(f"output:{output}")
         return True
-    labels = _row_labels(layout.get("rows") or [], elements["analyses"])
+    taken = _rows_taken_out(layout.get("rows") or [], out, elements["analyses"])
     layout["rows"] = rows
     elements["analyses"] = [a for a in elements["analyses"] if a["id"] not in out]
     for analysis_id, keys in dropped.items():
@@ -1101,8 +1101,7 @@ def _without_what_is_gone(unit: str, output: str, elements: dict[str, list[dict]
     notes = []
     for variable in sorted(set().union(*absent.values())):
         readers = {analysis_id for analysis_id, found in absent.items() if variable in found}
-        shown = list(dict.fromkeys(label for analysis_id, label in labels
-                                   if analysis_id in readers))
+        shown = list(dict.fromkeys(label for hits, label in taken if hits & readers))
         result.warnings.append(f"{output}: {len(readers)} analyses are left out"
                                + (f", the rows {'; '.join(shown)}" if shown else "")
                                + f": {absent_reason(variable)}")
@@ -1117,33 +1116,49 @@ def _without_what_is_gone(unit: str, output: str, elements: dict[str, list[dict]
 def absent_footnote(labels: list[str], variable: str) -> str:
     """The footnote of an output whose rows `labels` were taken out because the SDTM lacks
     `<DOMAIN>.<VARIABLE>` (ADR-014, amendment of fix-2; the words per recommendation,
-    pending SME review)."""
+    pending SME review). The core designation stands in parentheses when SDTMIG v3.4, as
+    `specfirst.gen.sdtm` lists it, has the variable; otherwise the footnote says no more
+    (QS, for one, is a domain of SDTMIG that the generator does not write)."""
     domain, name = variable.split(".", 1)
     core = _sdtmig_core(domain, name)
-    said = (f"{CORE_NAMES[core]} in {SDTMIG}" if core in CORE_NAMES
-            else f"not a variable of {domain} in {SDTMIG}")
-    return f"Not shown: {'; '.join(labels)}, because the SDTM {domain} has no {name} ({said})."
+    said = f" ({CORE_NAMES[core]} in {SDTMIG})" if core in CORE_NAMES else ""
+    return f"Not shown: {'; '.join(labels)}, because the SDTM {domain} has no {name}{said}."
 
 
-def _row_labels(rows: list, analyses: list[dict]) -> list[tuple[str, str]]:
-    """(analysis ID, row label) of every analysis a layout row shows, in the order of the
-    rows: an item of a block of layout spec v0 that lists analyses, or a row of draft 0
-    (`analysis`, `total_analysis`); the analysis's name when the row has no label."""
+def _rows_taken_out(rows: list, out: set[str],
+                    analyses: list[dict]) -> list[tuple[set[str], str]]:
+    """What `rows_without(rows, out)` takes out, in the order of the rows: per layout row,
+    or per item of a block of layout spec v0 that lists analyses, the analyses of `out`
+    it names (anywhere in it: a p-value part, a nested term) and the label it shows. The
+    label is its `label`, else its `section` (the label of a block of statistics, groups
+    or terms), else the name of its analysis in the ARS (a row of layout draft 0 has a
+    `label`)."""
     names = {str(analysis.get("id")): str(analysis.get("name") or analysis.get("id"))
              for analysis in analyses}
+
+    def label(node: dict, hits: set[str]) -> str:
+        for key in ("label", "section"):
+            if isinstance(node.get(key), str) and node[key]:
+                return node[key]
+        own = next((node[key] for key in ("analysis", "id") if node.get(key) in names),
+                   sorted(hits)[0])
+        return names.get(str(own), str(own))
+
     found = []
     for row in rows:
         if not isinstance(row, dict):
             continue
         if _kind(row) == "analyses" and isinstance(row.get("analyses"), list):
+            rest = {key: value for key, value in row.items() if key != "analyses"}
+            shared = _strings(rest) & out
             for item in row["analyses"]:
-                if isinstance(item, dict) and item.get("id") in names:
-                    found.append((str(item["id"]), str(item.get("label") or
-                                                       names[str(item["id"])])))
+                hits = (_strings(item) & out) | shared
+                if hits and isinstance(item, dict):
+                    found.append((hits, label(item, hits)))
             continue
-        for name in ("analysis", "total_analysis"):
-            if row.get(name) in names:
-                found.append((str(row[name]), str(row.get("label") or names[str(row[name])])))
+        hits = _strings(row) & out
+        if hits:
+            found.append((hits, label(row, hits)))
     return found
 
 

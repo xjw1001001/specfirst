@@ -69,6 +69,7 @@ def test_the_units_of_the_notes_are_those_of_an_m1_kit(root, m1_kit):
     assert sorted(units) == sorted(SLICE + NEW)
     catalog, _ = houses.load_pair(root)
     assert knowledge.UNITS == tuple(unit for unit in catalog.units if unit in units)
+    assert knowledge.SLICE == SLICE  # the units of the kept dry run, named in the module
     for unit in units:
         assert tasks.skill_path(root, unit).is_file(), unit
 

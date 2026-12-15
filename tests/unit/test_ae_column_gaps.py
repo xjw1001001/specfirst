@@ -236,3 +236,90 @@ def test_the_columns_of_an_sdtm_no_row_needs_take_out_no_row(kit, tmp_path):
     assert layouts and layouts == sorted(path.name for path in (given / "layout").glob("*.json"))
     for name in layouts:
         assert (plain / "layout" / name).read_bytes() == (given / "layout" / name).read_bytes()
+
+
+# ---- the rows taken out, on a family made by hand (no kit) -----------------------------
+
+
+def _family(analyses: list[dict], rows: list[dict]) -> tuple[dict, dict, dict]:
+    """The ARS elements of one family, the ARS document around it and its layout."""
+    lists = {"analysisSets": [], "dataSubsets": [], "analysisGroupings": []}
+    elements = {**lists, "analyses": analyses, "outputs": [
+        {"id": "Out_X", "displays": [{"display": {"id": "Out_X_D", "displaySections": []}}]}]}
+    return elements, {name: [] for name in lists}, {"rows": rows, "footnotes": ["Given."]}
+
+
+def _footnotes(elements: dict) -> list[str]:
+    return [sub["subSection"]["text"] for item in elements["outputs"][0]["displays"]
+            for section in item["display"]["displaySections"]
+            if section["sectionType"] == "Footnote" for sub in section["orderedSubSections"]]
+
+
+HEADER = {"kind": "header", "label": "", "cell": "{N}", "parts": {"N": {"analysis": "An_N"}}}
+
+
+def test_an_analysis_that_refers_to_one_the_sdtm_cannot_give_goes_with_its_row():
+    """The percent of the serious row refers to the count that reads AESER: both go, and
+    the row that shows the percent (a row of layout draft 0, by its label). Before: the
+    output was not produced."""
+    analyses = [{"id": "An_N", "name": "N", "dataset": "ADSL", "variable": "USUBJID"},
+                {"id": "An_ANY", "name": "Any", "dataset": "ADAE", "variable": "USUBJID"},
+                {"id": "An_SER", "name": "Serious count", "dataset": "ADAE",
+                 "variable": "AESER"},
+                {"id": "An_SER_PCT", "name": "Serious percent",
+                 "referencedAnalysisOperations": [{"analysisId": "An_SER"},
+                                                  {"analysisId": "An_N"}]}]
+    anything = {"label": "Any adverse event", "analysis": "An_ANY"}
+    serious = {"label": "Serious adverse event", "analysis": "An_SER_PCT"}
+    elements, doc, layout = _family(analyses, [HEADER, anything, serious])
+    result = compiler.Compiled()
+    gone = {"adam:ADAE.AESER": compiler._Gone(absent={"AE.AESER"})}
+    assert compiler._without_what_is_gone("tfl-x", "Out_X", elements, layout, doc, gone,
+                                          result) is False
+    assert [a["id"] for a in elements["analyses"]] == ["An_N", "An_ANY"]
+    assert layout["rows"] == [HEADER, anything]
+    said = ("Not shown: Serious adverse event, because the SDTM AE has no AESER "
+            "(Expected in SDTMIG v3.4).")
+    assert layout["footnotes"] == ["Given.", said]
+    assert _footnotes(elements) == [said]
+    assert {"ars:An_SER", "ars:An_SER_PCT"} <= set(result.left_out)
+    assert result.warnings == [f"Out_X: 2 analyses are left out, the rows Serious adverse "
+                               f"event: {compiler.absent_reason('AE.AESER')}"]
+
+
+def test_a_block_is_named_by_its_section_and_a_variable_sdtmig_lacks_by_no_core():
+    """A block of statistics goes when its p-value reads what the SDTM cannot give; the
+    footnote names the block by its section, as the table shows it. For a variable that
+    SDTMIG v3.4, as specfirst.gen.sdtm lists it, does not have (QS is a domain the
+    generator does not write), the footnote gives no core designation."""
+    analyses = [{"id": "An_N", "name": "N", "dataset": "ADSL", "variable": "USUBJID"},
+                {"id": "An_AGE_Summ", "name": "Summary of Age (years)", "dataset": "ADSL",
+                 "variable": "AGE"},
+                {"id": "An_AGE_Comp", "name": "Comparison of Age (years)", "dataset": "ADSL",
+                 "variable": "QSXX"},
+                {"id": "An_WT_Summ", "name": "Summary of Weight (kg)", "dataset": "ADSL",
+                 "variable": "WEIGHTBL"}]
+
+    def block(code: str, section: str, extra: dict) -> dict:
+        return {"kind": "statistics", "analysis": f"An_{code}_Summ", "section": section,
+                "rows": [{"label": "n", "cell": "{n}", "parts": {"n": {"operation": "n"}},
+                          **extra}]}
+
+    age = block("AGE", "Age (years)", {"extra": {"pvalue": {"cell": "{p}", "parts": {
+        "p": {"analysis": "An_AGE_Comp", "operation": "p"}}}}})
+    weight = block("WT", "Weight (kg)", {})
+    elements, doc, layout = _family(analyses, [HEADER, age, weight])
+    result = compiler.Compiled()
+    gone = {"adam:ADSL.QSXX": compiler._Gone(absent={"QS.QSSEQ"})}
+    assert compiler._without_what_is_gone("tfl-x", "Out_X", elements, layout, doc, gone,
+                                          result) is False
+    assert layout["rows"] == [HEADER, weight]
+    assert _footnotes(elements) == ["Not shown: Age (years), because the SDTM QS has no QSSEQ."]
+
+
+def test_the_columns_of_a_folder_without_sdtm_files_are_refused(tmp_path):
+    (tmp_path / "ae.csv").write_text("STUDYID\n", encoding="ascii")
+    with pytest.raises(compiler.CompileError, match="no SDTM file"):
+        compiler.sdtm_columns(tmp_path)
+    with pytest.raises(compiler.CompileError, match="no SDTM file"):
+        compiler.sdtm_columns(tmp_path / "absent")
