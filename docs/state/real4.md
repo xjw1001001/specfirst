@@ -225,16 +225,16 @@ difference and its proof, every cell traced. Worktree
   ADR-003, the amendment of real-4, point 13). With them the kinds of
   real-4d are in. Main `eb99e42` (catalog-4c's freeze of version 4) is
   merged as `691c237` and main `3096574` (gen-f8) as `70aa1a5`, each with
-  one conflict, docs/lessons.md (this work's row of piece 1 is now 234),
+  one conflict, docs/lessons.md (this work's row of piece 1 is now 235),
   and the full `make test` on `92682e7`, which holds S5, S6, both merges,
   K2, K7, K9 and real-4a, passes 4756 tests and fails 3, the pins of
   tests/unit/test_kit.py that real-4a's entry changed; with the pins of
-  real-4a's entry the file passes (lesson 242; report, "The merges of main
+  real-4a's entry the file passes (lesson 243; report, "The merges of main
   eb99e42 and 3096574"). real-4a is merged as `92682e7` (its review's pass
-  2 "pass"; lessons 235 to 241, SME-111 to SME-113), and the check of the
+  2 "pass"; lessons 236 to 242, SME-111 to SME-113), and the check of the
   kit on the merge gives its five grids' lines unchanged (report, "The
   merge of real-4a"); the pins of tests/unit/test_kit.py now hold its
-  entry (lesson 242). S7: display_flag also holds a footnote whose flag
+  entry (lesson 243). S7: display_flag also holds a footnote whose flag
   marks nothing on its page, from a cell entry of another output of the
   same decision, when no p-value of the page is due the flag and none is
   printed with it (report, "Piece 3: S7, a footnote whose flag marks
