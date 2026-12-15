@@ -1064,6 +1064,10 @@ progress page reads docs/rounds/). Kit 17 is seen for tfl-ae-summary
 (kits/seen.yaml, 2026-12-14, by person, read transcript): a masked error
 result of `bin/check` still showed an alternative's name (report, section
 "Seen"); kits 16, 25, 26 and 27 are not seen, on the base session's rule.
+The first committed records broke 4 tests of test_progress.py: the
+repositories of the progress page's checks took HEAD's round records along
+with the planted ones; `progressgate.repository_with_rounds` now leaves
+HEAD's records out (lesson 234).
 
 What is left of read-3:
 

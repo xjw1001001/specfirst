@@ -349,6 +349,21 @@ def test_the_pages_script_is_the_pinned_one_and_its_label_holds_the_limit(built,
     assert progressgate.label_problems(page, built_at="2026-12-09T06:00:00Z")
 
 
+def test_a_repository_with_rounds_holds_the_records_given_and_no_others(root, tmp_path):
+    """read-3b: the commit's own round records (docs/rounds/ holds round 1 of the slice
+    from read-3b) are left out, so that a repository made for a check holds the records it
+    is given and no others; a commit with a record of its own is planted first."""
+    def held(repo: Path) -> list[str]:
+        return sorted(p.relative_to(repo).as_posix()
+                      for p in (repo / roundfiles.FOLDER).glob("*/round-*.json"))
+
+    record = _example()
+    planted = f"{roundfiles.FOLDER}/{record['unit']}/round-{int(record['round']):03d}.json"
+    first = progressgate.repository_with_rounds(root, tmp_path / "first", [record])
+    assert held(first) == [planted]
+    assert held(progressgate.repository_with_rounds(first, tmp_path / "again", [])) == []
+
+
 def test_a_committed_template_whose_script_changed_is_found(root, tmp_path):
     repo = progressgate.repository_with_rounds(root, tmp_path / "repo", [])
     progressgate.with_template_script_changed(repo)

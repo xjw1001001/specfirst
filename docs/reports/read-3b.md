@@ -438,6 +438,30 @@ transcript was read. A later round of tfl-ae-summary on these kits counts
 kit 17 as seen: over the five kits the list now gives 1 of 5 for
 tfl-ae-summary and 0 of 5 for the other units (output below).
 
+## The first committed round records and the progress page's checks
+
+With the four records committed, 4 tests of tests/unit/test_progress.py
+failed (the light checks on `bbb5cb3`, among them
+`test_the_tiles_are_counted_from_progress_json`). The cause:
+`progressgate.repository_with_rounds`, which makes the repositories of the
+page's tests and of the gates site-1 and site-2, exported HEAD's
+docs/rounds/ with the rest and then added the records a check plants. Until
+now HEAD held no record. Now HEAD's four add rows to every such repository,
+and two of them (tfl-ae-summary and mod-ae-emergence, round 1) are written
+over by planted records of the same unit and round, so the counts the tests
+hold differ.
+
+The fix (src/specfirst/progressgate.py): the round records of HEAD are left
+out of the export (`_drop_round_records`; the notes beside them stay), so a
+repository made for a check holds the records it is given and no others.
+The test first (rule R5): the new test
+`test_a_repository_with_rounds_holds_the_records_given_and_no_others`
+plants a commit with a record of its own and holds the repository made
+from it to no record; with `_drop_round_records` planted away it fails
+(output below). The page of the checkout itself
+(`progress.build` on the checkout, the gate's "the checkout's page") still
+reads the committed records.
+
 ## Checks
 
 - The canary scan of every run is clean: 30 runs on the dev kits (28,023 to
@@ -1199,3 +1223,34 @@ ledger, on `5ad0a84`) against the records written, 2026-12-15 00:02Z:
     ---
     >         "commit": "81cc2114312b76a95ce3f572adf570ef9ba493b5",
     diff exit 1
+
+### The progress page's checks with the fix (2026-12-15, 01:37:07Z to 03:09:50Z)
+
+The fix of `progressgate.repository_with_rounds` on `8ba40de` plus the
+working tree. `R5` is a scratch script: it runs the new test with the fix,
+then again with `_drop_round_records` replaced by a function that does
+nothing. Its first run found the plant, but its own print of the message
+failed (the assertion has no message); the print was fixed and the script
+run again (the second block).
+
+    $ ruff check src/specfirst/progressgate.py tests/unit/test_progress.py
+    $ python -m specfirst.resources hold read3-prog199 -- bash -c "python R5;
+        python -m pytest -q -p no:cacheprovider -rf tests/unit/test_progress.py"
+
+    == start 01:37:07Z at 8ba40de plus the working tree
+    All checks passed!
+    heavy lock ...: held by ... (four slots held by other checkouts' jobs); waiting up to 360 min
+    heavy lock /run/lock/specfirst-heavy.1.lock: taken after 80 min (slot 1, processors 4-7)
+    with the fix: the test passes
+    (the plant: AssertionError at `assert held(first) == [planted]`, then the
+    script's own IndexError in its print)
+    71 passed in 251.35s (0:04:11)
+    == pytest exit 0
+    == end 03:09:06Z
+
+    $ python R5
+
+    == start 03:09:36Z at 8ba40de plus the working tree
+    with the fix: the test passes
+    planted (no drop): found: AssertionError at test_progress.py line 363: assert held(first) == [planted]
+    == exit 0 end 03:09:50Z
