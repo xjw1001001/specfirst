@@ -137,7 +137,7 @@ def test_the_comparison_of_a_stamped_grid_with_its_gold_is_that_of_the_grid(buil
 
 def test_the_score_report_carries_the_line_of_the_two_scores(chain):
     """The scorer passes gold's reach to the build score: gold of the hand study on the
-    draft pair, whose records carry no review, is unconfirmed in every cell it builds."""
+    pair of version 4, whose records carry no review, is unconfirmed in every cell it builds."""
     from specfirst.score import report, scorer
 
     machine = chain[0]
@@ -155,7 +155,7 @@ ALONE = "ae.related.values"
 
 @pytest.fixture(scope="module")
 def reviewed_case(chain):
-    """HAND01 on the draft pair with gold's records reviewed: every one confirmed but
+    """HAND01 on version 4 with gold's records reviewed: every one confirmed but
     `ae.related.values`, which reaches some cells of the table and not all."""
     machine = chain[0]
     case = hand.case(machine.catalog, machine.house)

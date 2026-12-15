@@ -331,11 +331,12 @@ def _catalog3() -> tuple[Check, ...]:
 
 def _catalog4(review: bool = False, design: bool = False) -> tuple[Check, ...]:
     """The checks of the gate catalog-4a (ADR-029, ADR-030): those of the standard on the
-    draft pair of version 4 and the migration from version 3. The unit tests hold the new
-    fields to planted defects: the review of a record, a provisional default, a known
-    ambiguous wording, the subjects of ADSL on the tiny study, a threshold over the columns
-    together. The slice stays on version 3 until version 4 is frozen (part catalog-4d), so
-    the check "layout v0" of std-2c1 is not one of these. With `review` (catalog-4b), the
+    pair of version 4 (a draft then, frozen on 2026-12-14) and the migration from version 3.
+    The unit tests hold the new fields to planted defects: the review of a record, a
+    provisional default, a known ambiguous wording, the subjects of ADSL on the tiny study,
+    a threshold over the columns together. The slice stays on version 3 until part
+    catalog-4d moves it to version 4, so the check "layout v0" of std-2c1 is not one of
+    these. With `review` (catalog-4b), the
     check "review list" of ADR-030, decision 3: every point the data name is a heading of
     docs/state/sme-review.md that names the same decision. With `design` (catalog-4c),
     the check "stated design" of ADR-030, decision 5 on the pilot (`kitdesign.run`)."""
@@ -2157,7 +2158,8 @@ GATES: dict[str, tuple[Check, ...]] = {
     # layout spec v0 equals the grid of layout draft 0 on every kit of the gate gen-2a,
     # cell by cell.
     "std-2c1": _catalog3(),
-    # catalog-4a (ADR-029, ADR-030; issues #34, #35, #36, #42): version 4 as a draft. The
+    # catalog-4a (ADR-029, ADR-030; issues #34, #35, #36, #42): version 4 (frozen on
+    # 2026-12-14; a draft when catalog-4a built it). The
     # review of a decision record, provisional defaults, known ambiguous wording, the
     # subjects of ADSL as a decision and the design by definition: the checks of the
     # standard on the pair (catalog@4, open-default@4) and the migration from version 3.
