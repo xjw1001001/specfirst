@@ -2,8 +2,8 @@
 
 Date: 2026-12-15. Branch: `track/real4b`, cut from `track/real4` `95aebf5`,
 with `origin/track/real4` merged at `e876823` (a fast-forward), `128f6cb`,
-`14a60f3`, `691c237`, `ef95a5c` (K2, K7, K9) and `d94706f` (real-4a's ADSL
-tables). Part real-4b of
+`14a60f3`, `691c237`, `ef95a5c` (K2, K7, K9), `d94706f` (real-4a's ADSL
+tables) and `c8cc58e` (S7). Part real-4b of
 work package real-4 (ADR-044; docs/reports/real-4.md, "Plan: the fan-out").
 
 ## Status
@@ -16,11 +16,11 @@ work package real-4 (ADR-044; docs/reports/real-4.md, "Plan: the fan-out").
   own under `build`; the exceptions gold/exceptions/csr-real-4b.yaml (1045
   cells, the rows of the three tables, 6 footnotes); the reference records of
   the three pages in kit.yaml (`specfirst kit lock --references`);
-  tests/unit/test_real4_real-4b.py (38 tests, each check with plants; the 8
-  on the pilot's data wait for S7).
+  tests/unit/test_real4_real-4b.py (38 tests, each check with plants; all
+  38 pass with S7).
 - Every cell of the three grids equals the CSR or is classed with a proof
-  that holds, the rows compared in the CSR's order (real-4's S1 to S3); 5 of
-  the 6 footnotes that differ are classed (S4 to S6).
+  that holds, the rows compared in the CSR's order (real-4's S1 to S3); the
+  6 footnotes that differ are classed (S4 to S7).
 - Reviewed (docs/reports/real-4b.review.md, pass 1): the three grids signed
   off against the page images (gold/signoffs.jsonl); the exceptions and the
   report signed subject to S7 and to F1 to F4; pass 2: F1 to F9 answered,
@@ -32,8 +32,12 @@ work package real-4 (ADR-044; docs/reports/real-4.md, "Plan: the fan-out").
 - `make test` on 57d6905 (before S7): 4789 passed, 8 failed, the 8 tests of
   this part's file that pass `kit_cells` (S7) (below, "The merge of
   real-4a").
-- Open: footnote 4 of 14-5.02, until S7 is on this branch; then the kit built
-  and checked again, the tests again, the reviewer's last look, the push.
+- The check with S7 (ba1c41e): pass, all 18 grids, footnote 4 of 14-5.02
+  classed; the references pass, 13 records, all signed off; the decision
+  check passes, 102 records (below, "The check with S7"). The tests: this
+  part's file and tests/unit/test_kit.py 81 passed; the 28 files of the CSR,
+  the build and the kit 738 passed.
+- Open: the reviewer's last look, the push.
 
 ## What was read
 
@@ -204,7 +208,7 @@ and the decision records and ADCM; every check also runs on a planted defect.
     test_the_kit_builds_the_three_tables_from_their_pages PASSED
     30 passed, 8 deselected
 
-and the eight of the pilot's data, which wait for S7 (`kit_cells`; below):
+and the eight of the pilot's data, which needed S7 (`kit_cells`; below):
 test_the_grids_of_the_pilot_hold_against_the_csr[Out14-5-01, Out14-5-02,
 Out14-7-04], test_a_list_of_contents_in_the_columns_order_is_found,
 test_a_planted_defect_of_the_exceptions_is_found[a cell entry dropped-Out14-7-04,
@@ -214,6 +218,12 @@ flag-Out14-5-01]. A copy of the file without `kit_cells`, on this branch:
     $ python -m pytest -q tests/unit/test_zz_real4b_scratch.py   (the file, `kit_cells` left out; deleted after)
     FAILED test_the_grids_of_the_pilot_hold_against_the_csr[Out14-5-02]   footnote 4: ... the proof does not hold ...
     1 failed, 37 passed
+
+With S7 on this branch (merge ba1c41e), the whole file, with
+tests/unit/test_kit.py:
+
+    $ python -m pytest -q -p no:cacheprovider tests/unit/test_real4_real-4b.py tests/unit/test_kit.py
+    81 passed in 53.16s
 
 Failing first (R5): the first run had 3 failures. The kit test failed until
 kit.yaml had the entry (`StopIteration`). The records test failed because it
@@ -441,7 +451,64 @@ comparisons of the check on grids built from the fetch cache, with the kit's
 cell entries handed over (S7's `kit_cells`); "The tests" above has their
 run.
 
-## Open: footnote 4 of 14-5.02
+### The check with S7
+
+On `track/real4b` with `origin/track/real4` `c8cc58e` merged (ba1c41e, S7;
+no conflicts), built and checked as one heavy job when real-4 left a slot.
+The build waited 84 min for a slot:
+
+    $ specfirst build cdiscpilot01
+    built ADCM        7510 rows x   9 columns from ADSL, CM
+    results csr-real-4b: Python engine, 22 analyses, 3015 rows in 0.4 s (reading the files: 0.6 s)
+    results csr-real-4b: R engine 4.6.2, 3015 rows in 3.12 s; it read the same values of 11 columns
+    display Out14-5-01: 255 rows x 5 columns, 1275 cells; its mock shell; a page for each
+    display Out14-5-02: 5 rows x 5 columns, 25 cells; its mock shell; a page for each
+    display Out14-7-04: 46 rows x 3 columns, 138 cells; its mock shell; a page for each
+    build cdiscpilot01: 11 datasets, 16194 nodes, 25475 edges, 112 files in .../build/kits/cdiscpilot01
+
+    $ python -m specfirst.resources hold real4b-check -- specfirst check cdiscpilot01
+    P2 reproduction: 10 of 10 datasets equal their reference (numeric tolerance 1e-10)
+    trace: complete
+    results csr-real-4b, engines: 3015 results in both, 0 disagree; largest relative difference 2.4e-13 (allowed 1e-09)
+    results: pass
+    grid Out14-5-01 against CSR Table 14-5.01: 1275 cells, 1178 of them printed in the CSR; 288 equal the CSR, 987 differ, 987 of them with one class and a proof that holds
+    grid Out14-5-01: 14 texts (titles, column labels, population line, footnotes): 10 identical, 1 accepted (same_analysis_set 1), 3 differ, 3 of them with one class and a proof that holds
+    grid Out14-5-01: the R engine's rows give the same grid; the mock shell and the two pages hold; 0 problems
+    grid Out14-5-02 against CSR Table 14-5.02: 25 cells, 22 of them printed in the CSR; 12 equal the CSR, 13 differ, 13 of them with one class and a proof that holds
+    grid Out14-5-02: 14 texts (titles, column labels, population line, footnotes): 10 identical, 1 accepted (same_analysis_set 1), 3 differ, 3 of them with one class and a proof that holds
+      population: accepted, same_analysis_set
+      footnote 1: differs (text) (rule_choice)
+      footnote 4: differs (number) (rule_choice)
+      footnote 5: differs (mark) (rule_choice)
+    grid Out14-5-02: the R engine's rows give the same grid; the mock shell and the two pages hold; 0 problems
+    grid Out14-7-04 against CSR Table 14-7.04: 138 cells, 138 of them printed in the CSR; 93 equal the CSR, 45 differ, 45 of them with one class and a proof that holds
+    grid Out14-7-04: 6 texts (titles, column labels, population line, footnotes): 5 identical, 1 accepted (same_analysis_set 1), 0 differ, 0 of them with one class and a proof that holds
+    grid Out14-7-04: the R engine's rows give the same grid; the mock shell and the two pages hold; 0 problems
+    grids: 18 outputs, pass
+    references: 13 records for 13 outputs with a reference; 13 of them signed off at their present grid (grid sign-offs by role: reviewer 13; by a person's role: 0); 0 cells signed off by a person's role; pass
+
+The other 15 grids (the efficacy, safety and real-4a tables) hold as on
+`track/real4`; their lines, the other results entries and the row and order
+lines of this part's grids are as in the first check. The decision check on
+this build (the scratch script as above):
+
+    decisions: 102 records, 102 IDs; 99 options of analyses held against the decisions that set them; the last visit held on the model records of 3 analyses; 173 quotes held against their documents; 0 problems
+    decisions: by class: 55 document_rule, 4 gold_quirk, 13 house_default, 24 no class (conflict), 6 study_input; by status: 8 asked, 24 conflict, 13 default, 57 stated
+    decisions: pass
+
+(102: real-4a's records came with d94706f.) The tests S7 touches and those
+that read the kit, on the same merge: the 28 files of tests/unit named
+test_csr*, test_build, test_exceptions_parts, test_references, test_kit*,
+test_records*, test_safety_records, test_own_project, test_provenance,
+test_versions, test_community and test_real4_*:
+
+    $ python -m pytest -q -p no:cacheprovider tests/unit/test_csr*.py tests/unit/test_build.py ... tests/unit/test_real4_*.py
+    738 passed in 300.78s (0:05:00)
+
+The whole of `make test` ran before S7 (above, "The merge of real-4a"): its 8
+failures were the TypeError S7 removes, and these 81 tests now pass.
+
+## Footnote 4 of 14-5.02 (S7)
 
 The CSR's footnote 4 is ours and one sentence on the flag of its p-values
 below 0.15, on 14-5.02 as on 14-5.01. S6's `display_flag` takes the flag from
@@ -461,9 +528,8 @@ number itself (display.pvalue's statement 6), and every p-value cell of the
 output the decision binds equals ours with no cell entry over it, no cell the
 CSR prints carrying the flag's text. It adds no key to the entry, which stays
 in the file as written; `specfirst check` hands the kit's cell entries over
-(`kit_cells`). It lands on `track/real4` after real-4's next push; until it is
-on this branch the check fails on this one footnote, and the part is not
-"ready".
+(`kit_cells`). It landed on `track/real4` as `c8cc58e` and on this branch in ba1c41e; the
+check with it classes the footnote ("The check with S7").
 
 ## real-4's shared pieces, as landed
 
@@ -474,6 +540,9 @@ on this branch the check fails on this one footnote, and the part is not
 - S4 (`14a60f3`): the texts proof `quoted`.
 - S5 and S6 (`bdaa9d6`, in `691c237`): `quoted` with relation words apart and
   typographic quotes folded; the texts proof `display_flag`.
+- S7 (`c8cc58e`): `display_flag` for a footnote whose flag marks no number
+  on its page; `build.csr_against` and `build.csr_comparison` take the kit's
+  cell entries (`kit_cells`).
 - Output identity (SME-104) and kit.yaml's `build` lines settled as written.
 
 ## The review
@@ -521,7 +590,7 @@ tie rule; the stale line on the sign-offs under the check is put right.
 The decision check reads the build's copy of the records; on the build of
 fe20407 it passes on the 13 records ("The check again").
 
-## Lessons (unnumbered; real-4 numbers them at the merge, 243 to 246 as main and real-4 stand on 2026-12-15)
+## Lessons (unnumbered; real-4 numbers them at the merge of this part into track/real4, after main)
 
 - L1. The kit's catalog records are keyed by ID and unit: a second output of a
   table family the kit already has (CDISC's example) cannot take catalog
