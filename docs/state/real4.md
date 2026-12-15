@@ -223,7 +223,18 @@ difference and its proof, every cell traced. Worktree
   (`rules`) and a heading row on a line without cells; K9 needs no key
   (report, "Piece 3: K2, K7 and K9, the kinds of the laboratory tables";
   ADR-003, the amendment of real-4, point 13). With them the kinds of
-  real-4d are in. At a merge of main:
+  real-4d are in. Main `eb99e42` (catalog-4c's freeze of version 4) is
+  merged as `691c237` and main `3096574` (gen-f8) as `70aa1a5`, each with
+  one conflict, docs/lessons.md (this work's row of piece 1 is now 234),
+  and the full `make test` on `92682e7`, which holds S5, S6, both merges,
+  K2, K7, K9 and real-4a, passes 4756 tests and fails 3, the pins of
+  tests/unit/test_kit.py that real-4a's entry changed; with the pins of
+  real-4a's entry the file passes (lesson 242; report, "The merges of main
+  eb99e42 and 3096574"). real-4a is merged as `92682e7` (its review's pass
+  2 "pass"; lessons 235 to 241, SME-111 to SME-113), and the check of the
+  kit on the merge gives its five grids' lines unchanged (report, "The
+  merge of real-4a"); the pins of tests/unit/test_kit.py now hold its
+  entry (lesson 242). At a merge of main:
   env/engines.json is written again (`specfirst engines manifest
   --write`), never merged by hand; lessons added here follow main's last;
   a docs-only merge's light set includes tests/unit/test_reviewlist.py.

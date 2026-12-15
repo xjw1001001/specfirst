@@ -64,7 +64,19 @@ classes of the differences and the review follow in later sections.
   conflict; lesson 231's check of A5 passes on the merge, and the full
   `make test` on it, which holds K3, the reader rules, S3, S2 and S4,
   passes (4630 passed; section "The merge of main cbe417c").
-- No table is built, compared or classified yet. No difference has a class.
+- Main `eb99e42` (catalog-4c's freeze of version 4) is merged as
+  `691c237` and main `3096574` (gen-f8) as `70aa1a5`, each with one
+  conflict, docs/lessons.md (this work's row of piece 1 is now 234);
+  lesson 231's check of A5 passes on each, and the full `make test` on
+  `92682e7`, which holds S5, S6, both merges, K2, K7, K9 and real-4a,
+  passes 4756 tests and fails 3, the pins of tests/unit/test_kit.py that
+  real-4a's entry changed; with the pins of real-4a's entry the file
+  passes (lesson 242; section "The merges of main eb99e42 and 3096574").
+- real-4a is merged as `92682e7` (section "The merge of real-4a"): its
+  five tables are built and compared with the CSR, each difference with
+  one class and a proof that holds, and its five grids signed by its
+  reviewer; the check on the merge gives the same lines. The other
+  eleven tables are not built yet.
 
 ## What was read, and how
 
@@ -2881,3 +2893,288 @@ in the tests of a planted analysis of a shift table).
 lead-split-by-fewer, the lead row's groups without one above the last,
 fails. Unplanted and restored: 184 passed.
 
+## The merges of main eb99e42 and 3096574 (2026-12-15)
+
+Main `eb99e42` was merged into `track/real4` as `691c237` (parents
+`bdaa9d6` and `eb99e42`). It brings catalog-4c, the zero-dose fix of
+issue #60 in catalog@4 and the freeze of catalog@4 and open-default@4
+(their trees pinned in src/specfirst/compile/versions.py, `PINNED`, and
+in standard/versions.yaml; the freeze's gate log, report and review),
+catalog-4d's held texts and the amendments of ADR-029 and ADR-030
+(docs), and the base session's merge (CLAUDE.md, docs/state/base.md,
+docs/state/sme-review.md). One file conflicted, docs/lessons.md: both
+sides had added a row 232. Main's (catalog-4) stays; this work's row of
+piece 1 followed it as 233, as the check of the lessons after the last
+make test asked. src/specfirst/gates.py merged by itself: main changed
+docstrings and comments there only.
+
+Main `3096574` was merged as `70aa1a5` (parents `691c237` and
+`3096574`). It brings gen-f8, the fix of the KeyError of `plant_socpt`
+(src/specfirst/gen/plant_socpt.py, src/specfirst/gen/probes.py,
+tests/unit/test_gen_plant_socpt.py), its gate logs, report, review and
+state, and lesson 233. One file conflicted, docs/lessons.md: main's row
+233 (gen-f8) stays, and this work's row of piece 1 follows it as 234.
+
+The checks on each merge, after its commit (the light set and lesson
+231's check):
+
+```
+$ python -m specfirst.lessons --against origin/main
+lessons: 233 rows, numbered 1 to 233, and none of the new ones is on origin/main
+exit 0
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+exit 0
+$ specfirst engines manifest --check
+engines: env/engines.json is the manifest of the checkout
+exit 0
+$ specfirst methods
+test.fisher.exact                  test         8 statements  python+r operations: p_value; options: alternative=two_sided
+test.logrank                       test         5 statements  python+r operations: p_value; options: censor=[], strata=[]
+methods: 22 entries
+exit 0
+$ make lint
+. scripts/env.sh && python -m ruff check .
+All checks passed!
+exit 0
+$ make ascii
+. scripts/env.sh && python -m specfirst.asciicheck
+ASCII check: 2113 files checked, 0 with non-ASCII bytes
+exit 0
+$ SPECFIRST_STRICT=1 pytest tests/pilot -k A5-adapted -s -q
+--- A5-adapted
+recorded as adapted: src/specfirst/machine/lineage.py shares 73 lines with cached sources
+recorded as adapted: src/specfirst/machine/runner.py shares 3 lines with cached sources
+compared 386 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
+compared 7 R files of ours with 1189 of 16 cached sources; the most lines a file that is not recorded shares: 2 (allowed: 2)
+.
+1 passed, 5 deselected in 15.23s
+exit 0
+$ python -m pytest -p no:cacheprovider -q tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_progress.py tests/unit/test_gates.py tests/unit/test_reviewlist.py
+........................................................................ [ 95%]
+.......                                                                  [100%]
+151 passed in 343.33s (0:05:43)
+exit 0
+done 2026-12-15T07:27:32Z
+```
+
+```
+$ python -m specfirst.lessons --against origin/main
+lessons: 234 rows, numbered 1 to 234, and none of the new ones is on origin/main
+exit 0
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+exit 0
+$ specfirst engines manifest --check
+engines: env/engines.json is the manifest of the checkout
+exit 0
+$ specfirst methods
+test.fisher.exact                  test         8 statements  python+r operations: p_value; options: alternative=two_sided
+test.logrank                       test         5 statements  python+r operations: p_value; options: censor=[], strata=[]
+methods: 22 entries
+exit 0
+$ make lint
+. scripts/env.sh && python -m ruff check .
+All checks passed!
+exit 0
+$ make ascii
+. scripts/env.sh && python -m specfirst.asciicheck
+ASCII check: 2118 files checked, 0 with non-ASCII bytes
+exit 0
+$ SPECFIRST_STRICT=1 pytest tests/pilot -k A5-adapted -s -q
+--- A5-adapted
+recorded as adapted: src/specfirst/machine/lineage.py shares 73 lines with cached sources
+recorded as adapted: src/specfirst/machine/runner.py shares 3 lines with cached sources
+compared 386 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
+compared 7 R files of ours with 1189 of 16 cached sources; the most lines a file that is not recorded shares: 2 (allowed: 2)
+.
+1 passed, 5 deselected in 15.24s
+exit 0
+$ python -m pytest -p no:cacheprovider -q tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_progress.py tests/unit/test_gates.py tests/unit/test_reviewlist.py
+........................................................................ [ 95%]
+.......                                                                  [100%]
+151 passed in 374.14s (0:06:14)
+exit 0
+done 2026-12-15T08:03:20Z
+```
+
+One full `make test` for both, on `92682e7`, which holds S5 and S6, both
+merges, K2, K7 and K9 (section "Piece 3: K2, K7 and K9, the kinds of the
+laboratory tables") and the merge of real-4a (the next section), through
+the heavy lock, and the docs checks after it:
+
+```
+$ python -m specfirst.resources hold real4-maketest13 -- make test
+heavy lock /run/lock/specfirst-heavy.1.lock: taken (slot 1, processors 4-7)
+. scripts/env.sh && python -m pytest -m "not evidence" -q
+FAILED tests/unit/test_kit.py::test_the_pilot_kit_is_pinned_like_the_sources
+FAILED tests/unit/test_kit.py::test_the_pilot_kit_says_which_output_each_is_and_states_its_design
+FAILED tests/unit/test_kit.py::test_the_cut_command_prints_the_outputs_or_refuses
+3 failed, 4756 passed, 109 deselected in 11532.71s (3:12:12)
+make test exit 2 at 2026-12-15T14:58:35Z
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 2129 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: 241 rows, numbered 1 to 241, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ specfirst engines manifest --check
+engines: env/engines.json is the manifest of the checkout
+```
+
+The make test fails 3 tests, all of them in tests/unit/test_kit.py. They
+pin the pilot kit as main left it: its results entries, its ten outputs
+and their families, its records, and the cut's count of outputs.
+real-4a's entry of kit.yaml (five outputs, their event and their
+records) changes each of these. real-4a ran its own tests, lint and the
+kit check, not the full `make test`, and its review passed (lesson 242).
+The pins now hold real-4a's entry, its five outputs with their families,
+their pages and tables of the CSR, and its records; no file of src/
+changes. On the merge with the pins and lesson 242:
+
+```
+start 2026-12-15T15:06:34Z at 92682e7 plus the pins of tests/unit/test_kit.py and lesson 242
+$ pytest tests/unit/test_kit.py -q
+43 passed in 34.00s
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 2129 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: 242 rows, numbered 1 to 242, and none of the new ones is on origin/main
+lessons exit 0
+```
+
+The make test's other 4756 tests ran on the same code and the same kit,
+and only tests/unit/test_kit.py changed, so the tip's count is 4759. The
+full `make test` runs again on the tip with S7, which changes
+src/specfirst/machine/csr.py and src/specfirst/build.py.
+
+The base session's merge queue rule: `make test`, lint and the light set
+on the merge, and a gate again on a clean clone only where the merge
+conflicts in src/ or tests/ or where main's code touches a file the gate
+reads. Neither merge conflicts in src/ or tests/. Main's code of
+`eb99e42` touches src/specfirst/compile/versions.py (`PINNED`: the trees
+of catalog@4 and open-default@4), src/specfirst/compile/gate.py and
+src/specfirst/gates.py (comments and docstrings), the folders of
+catalog@4 and open-default@4, standard/versions.yaml,
+standard/BACKLOG.yaml and the tests of catalog-4; that of `3096574`
+touches src/specfirst/gen/plant_socpt.py, src/specfirst/gen/probes.py
+and their test.
+
+- issue-43: not run again. Its check "frozen"
+  (`compile.gate.frozen_check`, over `versions.PINNED`) now also holds
+  catalog@4 and open-default@4 to their pinned trees. The merge has
+  main's versions.py, standard/versions.yaml and folders of version 4
+  unchanged, and
+  `test_versions.py::test_the_frozen_folders_have_their_trees`, which
+  runs `versions.frozen_problems` on the checkout, passes in the make
+  test above. Its other checks read none of main's files.
+- real-4: not run again. The pilot kit stays on catalog@3 and
+  open-default@3 (kit.yaml, `standard`); its check "unit tests" runs
+  main's tests, which the make test above runs. It runs on a clean clone
+  at integration, after the last merge of main.
+- real-1, real-2, real-3a, real-3, real-5a, real-5b (and gen-2a,
+  gen-2b), the gates that run tests/pilot: not run; lesson 231's check
+  runs on each merge in their place (above: 386 and 386 Python files of
+  ours, none that is not recorded sharing more than two lines).
+- catalog-2a, catalog-2b, std-2c1, catalog-4a, catalog-4b and
+  catalog-4c, the other gates that read the frozen pins or version 4:
+  main's, gated there (catalog-4c's gate on the freeze); this work
+  changes none of the files they read.
+- gen-1a, gen-1b, gen-2c and the other gates that read
+  src/specfirst/gen/: main's, gated there (gen-f8's gate logs on
+  `4e0c4ee`); this work changes no file under src/specfirst/gen/.
+
+No other gate is this work package's to hold.
+
+## The merge of real-4a (2026-12-15)
+
+real-4a, the five ADSL tables (14-1.01, 14-1.02, 14-1.03, 14-2.01,
+14-4.01), said it was ready at `97ef986`, after its review's second pass
+gave "pass" (docs/reports/real-4a.review.md, rule R7, the per-part
+review the base session's answer 4 asks for) and the reviewer signed its
+five parsed grids against the page images (gold/signoffs.jsonl). On the
+base session's go of 2026-12-15 it was merged into `track/real4` as
+`92682e7` (parents `ef95a5c` and `97ef986`), without a conflict: it adds
+its report and review, its layouts, reporting event, decisions,
+exceptions, the five reference records (gold/references.log.jsonl,
+written by `specfirst kit lock --references`), its entry of kit.yaml and
+tests/unit/test_real4_real-4a.py, and changes no file of this work.
+
+In the merge commit, as the part asked: its seven lessons are rows 235
+to 241 of docs/lessons.md, after this work's 234, and its three SME
+candidates are SME-111 (the reasons for early termination as the rows of
+SAP template 2), SME-112 (the row of a continuous characteristic's
+p-value) and SME-113 (the display of its counts and p-values), in its
+report; SME-105 to SME-109 are real-4b's, SME-110 this work's.
+
+The quick checks on the merge:
+
+```
+$ python -m specfirst.lessons --against origin/main
+lessons: 241 rows, numbered 1 to 241, and none of the new ones is on origin/main
+exit 0
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 2129 files checked, 0 with non-ASCII bytes
+$ pytest -q tests/unit/test_real4_real-4a.py tests/unit/test_layout_lab.py tests/unit/test_layout_kinds.py
+202 passed in 18.65s
+```
+
+K2 changed src/specfirst/machine/layout.py, grid.py and csr.py after
+real-4a's last check (at `4b2fa92`), so the kit was built and checked
+again on `92682e7`. Its summary lines and the lines of the part's five
+grids:
+
+```
+$ specfirst build cdiscpilot01
+heavy lock /run/lock/specfirst-heavy.2.lock: taken (slot 2, processors 8-11)
+build exit 0 at 2026-12-15T11:31:22Z
+$ python -m specfirst.resources hold real4-check4a -- specfirst check cdiscpilot01
+heavy lock /run/lock/specfirst-heavy.2.lock: taken (slot 2, processors 8-11)
+P2 reproduction: 10 of 10 datasets equal their reference (numeric tolerance 1e-10)
+ARS schema (gold/spec/ars/ars_ldm.schema.json): gold/spec/ars/common-safety-displays.json fits; gold/ars/common-safety-displays.json fits
+ARS schema (gold/spec/ars/ars_ldm.schema.json): gold/events/efficacy-adas.json fits; gold/ars/efficacy-adas.json fits
+ARS schema (gold/spec/ars/ars_ldm.schema.json): gold/events/efficacy-cibic.json fits; gold/ars/efficacy-cibic.json fits
+ARS schema (gold/spec/ars/ars_ldm.schema.json): gold/events/csr-real-4a.json fits; gold/ars/csr-real-4a.json fits
+results csr-real-4a, Python engine: 0 embedded results, 0 reproduced as printed, 0 with another value, 0 without a result of ours
+results csr-real-4a, Python engine: 0 unexplained
+results csr-real-4a, R engine: 0 embedded results, 0 reproduced as printed, 0 with another value, 0 without a result of ours
+results csr-real-4a, R engine: 0 unexplained
+results csr-real-4a, engines: 749 results in both, 0 disagree; largest relative difference 5.0e-13 (allowed 1e-09)
+results: pass
+grid Out14-1-01 against CSR Table 14-1.01: 24 cells, 24 of them printed in the CSR; 24 equal the CSR, 0 differ, 0 of them with one class and a proof that holds
+grid Out14-1-01: 8 texts (titles, column labels, population line, footnotes): 7 identical, 1 accepted (footnote_reworded 1), 0 differ, 0 of them with one class and a proof that holds
+grid Out14-1-01: the R engine's rows give the same grid; the mock shell and the two pages hold; 0 problems
+grid Out14-1-02 against CSR Table 14-1.02: 70 cells, 59 of them printed in the CSR; 67 equal the CSR, 3 differ, 3 of them with one class and a proof that holds
+grid Out14-1-02: 10 texts (titles, column labels, population line, footnotes): 9 identical, 1 accepted (footnote_reworded 1), 0 differ, 0 of them with one class and a proof that holds
+grid Out14-1-02: the R engine's rows give the same grid; the mock shell and the two pages hold; 0 problems
+grid Out14-1-03 against CSR Table 14-1.03: 228 cells, 220 of them printed in the CSR; 228 equal the CSR, 0 differ, 0 of them with one class and a proof that holds
+grid Out14-1-03: 20 texts (titles, column labels, population line, footnotes): 19 identical, 1 accepted (footnote_reworded 1), 0 differ, 0 of them with one class and a proof that holds
+grid Out14-1-03: the R engine's rows give the same grid; the mock shell and the two pages hold; 0 problems
+grid Out14-2-01 against CSR Table 14-2.01: 295 cells, 248 of them printed in the CSR; 280 equal the CSR, 15 differ, 15 of them with one class and a proof that holds
+grid Out14-2-01: 10 texts (titles, column labels, population line, footnotes): 9 identical, 1 accepted (footnote_reworded 1), 0 differ, 0 of them with one class and a proof that holds
+grid Out14-2-01: the R engine's rows give the same grid; the mock shell and the two pages hold; 0 problems
+grid Out14-4-01 against CSR Table 14-4.01: 78 cells, 78 of them printed in the CSR; 78 equal the CSR, 0 differ, 0 of them with one class and a proof that holds
+grid Out14-4-01: 13 texts (titles, column labels, population line, footnotes): 11 identical, 2 accepted (footnote_reworded 2), 0 differ, 0 of them with one class and a proof that holds
+grid Out14-4-01: the R engine's rows give the same grid; the mock shell and the two pages hold; 0 problems
+grids: 15 outputs, pass
+references: 10 records for 10 outputs with a reference; 10 of them signed off at their present grid (grid sign-offs by role: reviewer 10; by a person's role: 0); 0 cells signed off by a person's role; pass
+check exit 0 at 2026-12-15T11:33:54Z
+```
+
+Each of the fifteen lines of the five grids is the line real-4a's report
+shows at `4b2fa92`, byte for byte (held by the script that wrote this
+section): no cell, text or count changed, and every reference is signed
+off at its present grid, so no parsed grid changed and none is signed
+again. The gate real-4 runs on a clean clone at integration, after the
+last part and the last merge of main.
+
+The full `make test` on this merge is in the section "The merges of main
+eb99e42 and 3096574" above. It found that real-4a's entry of kit.yaml
+had left the pins of tests/unit/test_kit.py stale (lesson 242); they now
+hold the entry, and the file passes.
