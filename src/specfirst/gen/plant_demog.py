@@ -53,7 +53,7 @@ from decimal import ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal
 from fractions import Fraction
 
 from specfirst.compile.template import cut_labels
-from specfirst.gen import decisions, exact, present, probes, reference, sdtm, subjects
+from specfirst.gen import decisions, errors, exact, present, probes, reference, sdtm, subjects
 from specfirst.gen import design as designs
 from specfirst.gen.subjects import Subject
 from specfirst.machine import ard, methods
@@ -142,8 +142,14 @@ class Table:
         return self.columns[:self.treatments]
 
 
-def table(tables: dict[str, list[dict]], view: dict[str, dict]) -> Table:
-    """The columns of the demographics table of these SDTM rows under a view."""
+def table(tables: dict[str, list[dict]], view: dict[str, dict], design: dict) -> Table:
+    """The columns of the demographics table of these SDTM rows under a view.
+
+    The column of an arm is that of its own subjects (DM.ARMCD = DM.ACTARMCD = the arm).
+    Where they stand in more than one column (by the treatment of its first exposure record
+    the subject of first_exposure_other_treatment stands in the placebo column), it is the
+    column the table names the arm by (`decisions.column_label`), and an arm that does not
+    stand in that column raises PlantLimit (base's follow-up of gen-f8, item 2)."""
     members, groups, _ = reference.columns(tables, view, [])
     dm = {row["USUBJID"]: row for row in tables["DM"]}
     vitals: dict[str, list[dict]] = {}
@@ -151,7 +157,7 @@ def table(tables: dict[str, list[dict]], view: dict[str, dict]) -> Table:
         if row["VSTESTCD"] in _TESTS:
             vitals.setdefault(row["USUBJID"], []).append(row)
     records: dict[str, dict] = {}
-    arms: dict[str, str] = {}
+    own: dict[str, Counter] = {}
     for person, group in members:
         row = dm[person.usubjid]
         records[person.usubjid] = {
@@ -159,11 +165,27 @@ def table(tables: dict[str, list[dict]], view: dict[str, dict]) -> Table:
             "RACE": row["RACE"] or None, "ETHNIC": row["ETHNIC"] or None,
             "start": person.start, "vitals": vitals.get(person.usubjid, [])}
         if row["ARMCD"] and row["ARMCD"] == row["ACTARMCD"]:
-            arms.setdefault(row["ARMCD"], group)
+            own.setdefault(row["ARMCD"], Counter())[group] += 1
+    arms = {arm: _arm_column(design, view, arm, counts) for arm, counts in own.items()}
     columns = [(label, [records[person.usubjid] for person, group in members if group in pool])
                for label, pool in groups]
     total = view["tfl.columns.total"]["rule"] != "none"
     return Table(columns, len(columns) - (1 if total else 0), arms)
+
+
+def _arm_column(design: dict, view: dict[str, dict], arm: str, counts: Counter) -> str:
+    """The column of an arm whose own subjects stand in the columns `counts` (label ->
+    how many), the first of them being the column of its first subject."""
+    if len(counts) == 1:
+        return next(iter(counts))
+    named = decisions.column_label(design, view, arm)
+    if named in counts:
+        return named
+    raise errors.PlantLimit(
+        f"the subjects of the arm {arm} stand in the columns "
+        + ", ".join(f"{label} ({count})" for label, count in counts.items())
+        + f" of the demographics table, none of them the column the table names it by "
+        f"({named})")
 
 
 def shown_rows(view: dict[str, dict]) -> list[str]:
@@ -414,7 +436,7 @@ def _now(p: probes.Planter) -> tuple[dict[str, list[dict]], Table, dict[str, dic
     subjects.assign_identifiers(p.ctx.design, p.people)
     tables = sdtm.build(p.ctx.design, p.people, probes._REFERENCE_DOMAINS)
     view = p.view(FAMILY)
-    return tables, table(tables, view), view, {s.usubjid: s for s in p.people}
+    return tables, table(tables, view, p.ctx.design), view, {s.usubjid: s for s in p.people}
 
 
 def _note(view: dict[str, dict], *needs: str, row: str | None = None) -> dict:
@@ -546,8 +568,8 @@ def _fit(intervals: list[tuple[float, float]], cap: float, heights: range = rang
                 found = weight / square
                 if low <= found < high and weight <= cap:
                     return weight, height, found
-    raise RuntimeError(f"no weight up to {cap} kg and height give a body mass index in "
-                       f"{intervals[:3]}")
+    raise errors.PlantLimit(f"no weight up to {cap} kg and height give a body mass index "
+                            f"in {intervals[:3]}")
 
 
 # ---- age_at_cut_points ---------------------------------------------------------------------
@@ -695,7 +717,7 @@ def _missing_value(p: probes.Planter) -> probes.Planted:
 
 def _find_missing(record: dict, data: present.Data, design: dict) -> list[str]:
     view = record["detail"]["decisions"]
-    found = table(data.tables, view)
+    found = table(data.tables, view, design)
     members = {r["USUBJID"] for _, records in found.columns for r in records}
 
     def check(subject: str) -> str | None:
@@ -927,7 +949,7 @@ def _dropped_digit(number: float, places: int) -> int:
 def _find_bmi_decimals(record: dict, data: present.Data, design: dict) -> list[str]:
     view = record["detail"]["decisions"]
     places = record["detail"]["decimals"]
-    found = table(data.tables, view)
+    found = table(data.tables, view, design)
     members = {r["USUBJID"]: r for _, records in found.columns for r in records}
     record_rule = view["demo.baseline.record"]
 
@@ -1004,7 +1026,7 @@ def _find_collected(record: dict, data: present.Data, design: dict) -> list[str]
         return None
 
     problems = present._each(record, check)
-    found = table(data.tables, view)
+    found = table(data.tables, view, design)
     collected = {"rule": "as_collected"}
     for other in _bmi_values(view):
         if not [key for key in differences(found, {**view, "demo.bmi.rule": collected},
@@ -1122,7 +1144,7 @@ def _find_sparse(record: dict, data: present.Data, design: dict) -> list[str]:
             f"{wanted['variable']} is {found_value}, not {wanted['value']}"
 
     problems = present._each(record, check)
-    found = table(data.tables, view)
+    found = table(data.tables, view, design)
     try:
         chisq = pvalue(found, detail["row"], view, "anova_chisq")
         fisher = pvalue(found, detail["row"], view, "anova_fisher")
@@ -1314,7 +1336,7 @@ def _find_pvalue(record: dict, data: present.Data, design: dict) -> list[str]:
         return None
 
     problems = present._each(record, check)
-    found = table(data.tables, view)
+    found = table(data.tables, view, design)
     age = pvalue(found, "AGE", view)
     if age is None or age >= 1e-4:
         problems.append(f"the p-value of AGE is {age!r}, not below 0.0001")
@@ -1421,7 +1443,7 @@ def _find_quantiles(record: dict, data: present.Data, design: dict) -> list[str]
         return None if row["AGE"] == wanted else f"AGE is {row['AGE']}, not {wanted}"
 
     problems = present._each(record, check)
-    found = table(data.tables, view)
+    found = table(data.tables, view, design)
     other = "r7" if view["tfl.quantile.definition"]["rule"] == "sas5" else "sas5"
     if not [key for key in differences(found, view, "tfl.quantile.definition", {"rule": other})
             if key[0] == "AGE" and key[1] == "Q1, Q3"]:
@@ -1512,7 +1534,7 @@ def _find_more_decimals(record: dict, data: present.Data, design: dict) -> list[
         rule = view["tfl.decimals.rule"]
         other = {"rule": "relative_to_data"} if rule["rule"] == "stated_decimals" else \
             {"rule": "stated_decimals", **detail["stated"]}
-        found = table(data.tables, view)
+        found = table(data.tables, view, design)
         if not [key for key in differences(found, view, "tfl.decimals.rule", other)
                 if key[0] == detail["row"]]:
             problems.append(f"the row {detail['row']} shows the same under both rules of "
@@ -1570,7 +1592,7 @@ def _find_zero_count(record: dict, data: present.Data, design: dict) -> list[str
             f"{wanted['variable']} is {row[wanted['variable']]}, not {wanted['value']}"
 
     problems = present._each(record, check)
-    found = table(data.tables, view)
+    found = table(data.tables, view, design)
     by_column = [sum(1 for r in records if value(r, detail["row"], view) == detail["category"])
                  for _, records in found.groups()]
     if not any(by_column) or all(by_column):
@@ -1652,9 +1674,9 @@ def _rounding_half(p: probes.Planter) -> probes.Planted:
             f"{(view.get('pop.safety.grouping') or {}).get('rule')}; the summary of adverse "
             f"events: {ae['tfl.population']['rule']} by "
             f"{(ae.get('pop.safety.grouping') or {}).get('rule')}")
-    raise RuntimeError(f"probe {probe}: no column of the demographics table ({sets}) can carry "
-                       "a mean age at a rounding half: "
-                       + "; ".join(f"{label}: {text}" for label, text in why.items()))
+    raise errors.PlantLimit(f"probe {probe}: no column of the demographics table ({sets}) can "
+                            "carry a mean age at a rounding half: "
+                            + "; ".join(f"{label}: {text}" for label, text in why.items()))
 
 
 def _half_in_columns(p: probes.Planter, why: dict[str, str], before: set[str],
@@ -1914,7 +1936,7 @@ def _find_rounding_half(record: dict, data: present.Data, design: dict) -> list[
         return None
 
     problems = present._each(record, check)
-    found = table(data.tables, view)
+    found = table(data.tables, view, design)
     ages = [r["AGE"] for r in found.column(detail["column"]) if r["AGE"] is not None]
     if not ages or not probes.at_half(Fraction(sum(ages), len(ages)), detail["decimals"]):
         problems.append(f"the mean age of {detail['column']} ({sum(ages)} / {len(ages)}) is "
