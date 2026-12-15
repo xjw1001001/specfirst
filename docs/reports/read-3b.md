@@ -494,6 +494,49 @@ records: the build exports docs/rounds/ at HEAD of the checkout
   provenance of the runs it reads (yes: fresh 30); the canary scan clean
   (yes). Then N3: the owner's node.
 
+## Gates
+
+read-3b changes src/specfirst/progressgate.py and its test in
+tests/unit/test_progress.py, and adds the first files of docs/rounds/. The
+gates that read them: read-1d and read-1e (the round records), site-1 and
+site-2 (the progress page, whose checks make their repositories with
+`repository_with_rounds`), exam-1 and exam-2 (the seen list and the exam
+job's round records). Each ran with `scripts/clean_clone_gate.sh` on a fresh
+clone of the commit its log names (docs/reports/read-3b.<gate>.gate.log;
+output below):
+
+| Gate | Commit | Verdict | Checks |
+|---|---|---|---|
+| read-1e | `db9f391` | PASS | 12 of 12 |
+| site-1 | `db9f391` | PASS | 8 of 8 |
+| site-2 | `db9f391` | PASS | 11 of 11 |
+| read-1d | `490f749` | PASS | 10 of 10 |
+| exam-1 | `490f749` | FAIL | 10 of 11; "seen list" fails |
+| exam-2 | `490f749` | (running) | |
+
+make test: 4267 passed, 109 deselected on `c5180ff` (`db9f391` and the
+report); 4316 passed, 109 deselected on `490f749`.
+
+`490f749` merges main `5c7bef6` (catalog-4c, gen-f8, gen-f8b) into
+track/read. Its one conflict was in docs/lessons.md, settled by numbering
+track/read's rows after main's. Both sides changed two files:
+docs/lessons.md and tests/unit/test_progress.py (main dropped "the draft"
+from two comments; git merged it on its own). Main's side also changes
+src/specfirst/gen/, src/specfirst/compile/, src/specfirst/gates.py and
+standard/ (catalog@4 and open-default@4). Under the base session's rule for
+merges of main (2026-12-15), the gates that passed on `db9f391` stand
+unless they read a file both sides changed. The base session dropped the
+reruns of read-1e, site-1 and site-2 on the merge, so their passes on
+`db9f391` stand. make test on `490f749` runs test_progress.py as merged.
+read-1d also passed on `db9f391`; its log here is the one on the merge.
+
+exam-1 fails one check, "seen list". Its plant "a row with a kit ID, a
+train split and no date" is NOT REFUSED. The check fails on main for the
+dead plant of c6bd75b and is fixed by fix-2: the gate plants its bad row by
+replacing the text `seen: []` in kits/seen.yaml, and since c6bd75b
+(2026-12-14) the list has rows, so the plant changes nothing. The other
+plants of the check are refused, and the other 10 checks pass.
+
 ## Limits
 
 - Five kits, three repeats: a range of three draws. A difference of one
@@ -1285,3 +1328,99 @@ run again (the second block).
     with the fix: the test passes
     planted (no drop): found: AssertionError at test_progress.py line 363: assert held(first) == [planted]
     == exit 0 end 03:09:50Z
+
+### The gates and make test (2026-12-15)
+
+    $ scripts/clean_clone_gate.sh <gate>     (one per gate; logs: docs/reports/read-3b.<gate>.gate.log)
+    $ python -m specfirst.resources hold <job> -- make test
+
+On `db9f391`, before merging main:
+
+    gate read-1e at commit db9f3916f87875282224abd5703e35a0d65f2d2c (clean)
+    PASS  environment          0.9 s
+    PASS  pins                 1.9 s
+    PASS  lint                 0.2 s
+    PASS  unit tests        4733.1 s
+    PASS  layers on kits     269.1 s
+    PASS  end-to-end rows    245.6 s
+    PASS  content check      106.4 s
+    PASS  round record      1286.1 s
+    PASS  rounds frozen        1.9 s
+    PASS  scratch removed      0.1 s
+    PASS  cache untouched      0.7 s
+    PASS  ASCII                0.1 s
+    GATE read-1e: PASS
+
+    gate site-1 at commit db9f3916f87875282224abd5703e35a0d65f2d2c (clean)
+    PASS  environment          1.4 s
+    PASS  lint                 0.2 s
+    PASS  unit tests        4949.2 s
+    PASS  workflow             0.1 s
+    PASS  same bytes, no network     29.6 s
+    PASS  round files          6.0 s
+    PASS  page                10.8 s
+    PASS  ASCII                0.1 s
+    GATE site-1: PASS
+
+    gate site-2 at commit db9f3916f87875282224abd5703e35a0d65f2d2c (clean)
+    PASS  environment          0.6 s
+    PASS  lint                 0.1 s
+    PASS  unit tests        3629.1 s
+    PASS  workflow             0.1 s
+    PASS  same bytes, no network     24.4 s
+    PASS  round files          5.9 s
+    PASS  page                 9.4 s
+    PASS  no-JS reading       10.4 s
+    PASS  card layout          9.3 s
+    PASS  contrast             5.9 s
+    PASS  ASCII                0.1 s
+    GATE site-2: PASS
+
+make test on `c5180ff` (`db9f391` and the report):
+
+    4267 passed, 109 deselected in 10724.81s (2:58:44)
+
+On the merge `490f749`:
+
+    make test at 490f749
+    4316 passed, 109 deselected in 11136.99s (3:05:36)
+
+    gate read-1d at commit 490f749b43f2ccee9de8b611e6bb3d91ae2b47f3 (clean)
+    PASS  environment          0.7 s
+    PASS  pins                 2.3 s
+    PASS  lint                 0.1 s
+    PASS  unit tests        3817.5 s
+    PASS  content check      466.7 s
+    PASS  round record      1119.5 s
+    PASS  rounds frozen        1.7 s
+    PASS  scratch removed      0.1 s
+    PASS  cache untouched      0.6 s
+    PASS  ASCII                0.1 s
+    GATE read-1d: PASS
+
+    gate exam-1 at commit 490f749b43f2ccee9de8b611e6bb3d91ae2b47f3 (clean)
+    PASS  environment          0.6 s
+    PASS  pins                 2.3 s
+    PASS  lint                 0.2 s
+    PASS  unit tests        3752.3 s
+    PASS  provenance           1.6 s
+    PASS  provenance plants     36.2 s
+    FAIL  seen list            0.3 s
+    PASS  seen column         29.7 s
+    PASS  scratch removed      0.1 s
+    PASS  cache untouched      0.7 s
+    PASS  ASCII                0.1 s
+    GATE exam-1: FAIL
+
+The check "seen list" of exam-1, from its log:
+
+    seen list kits/seen.yaml: 17 rows, 5 kits
+    ...
+    seen list: ok
+      planted, a row with a kit ID, a train split and no date: NOT REFUSED:
+      planted, a seed file of fewer than 32 characters (the gate seed): refused (...)
+      planted, the wrong seed file: refused (...)
+      planted, a unit no catalog has: refused (tfl-nothing is no unit of the catalog)
+    ...
+      planted, the same kit and unit again: refused (the kit is already seen for tfl-ae-summary)
+    -- FAIL seen list (0.3 s)

@@ -786,3 +786,179 @@ rows 232, 233 and 234 are renumbered 235, 236 and 237 in docs/lessons.md
 and in docs/state/read.md. The review's own text above, the commit messages
 it quotes and the outputs of the report keep the numbers they had: lesson
 233 above is now 236, and lesson 234 above is now 237.
+
+## Pass 4
+
+Commit reviewed: `490f749` (track/read), the merge of origin/main
+`5c7bef6` into `c5180ff`; the merge base is `cbe417c` (`git merge-base
+c5180ff 5c7bef6`). `c5180ff` is not a commit I reviewed: it is `db9f391`
+plus my pass-3 text, byte for byte, the author's note "The author, after
+pass 3" (lines 766-780) and the report's wording of R3B-18 to R3B-20. I
+read that wording too, so pass 4 covers `db9f391..490f749`.
+
+### What I read
+
+- `git diff db9f391 c5180ff -- docs/reports/read-3b.md` (the wording of
+  R3B-18 to R3B-20 and the new output "The light checks on `bbb5cb3`").
+- `git show 490f749` and `git diff c5180ff 490f749 --stat` (56 files);
+  the merge message; `git log --first-parent cbe417c..5c7bef6` (four
+  merges: track/catalog4, track/base, track/gen twice).
+- docs/lessons.md at `c5180ff`, `5c7bef6` and `490f749`;
+  docs/state/read.md and tests/unit/test_progress.py on both sides and
+  merged; the author's note "after merging main `5c7bef6`" (lines 782-788).
+- Main's changes to code: src/specfirst/compile/gate.py,
+  src/specfirst/compile/versions.py, src/specfirst/gates.py,
+  src/specfirst/gen/kits.py, standard/versions.yaml,
+  standard/catalog@4/catalog.yaml, CLAUDE.md.
+
+### What I ran (R8)
+
+The lesson rows, with a scratch Python script over the three files:
+
+    rows track 234 234 main 234 234 merged 237 237
+    dup numbers in merged []
+    head same (track/main/merged) True
+    rows 1-231 differing []
+    main 232 kept | 232 | catalog-4 | ...
+    main 233 kept | 233 | gen-f8 | ...
+    main 234 kept | 234 | gen-f8b | ...
+    track 232 -> 235 same text
+    track 233 -> 236 same text
+    track 234 -> 237 same text
+    non-row lines same True
+    merged order [230, 231, 232, 233, 234, 235, 236, 237]
+    trailing LF True CR False
+
+("same text" compares each row after its number cell.)
+
+Which files the merge leaves unlike both parents, and which files both
+sides changed since `cbe417c`:
+
+    differs from both: docs/lessons.md
+    differs from both: docs/reports/read-3b.review.md
+    differs from both: docs/state/read.md
+    differs from both: tests/unit/test_progress.py
+    --- main changed on track's files since base:
+    docs/lessons.md
+    tests/unit/test_progress.py
+
+(read-3b.review.md and docs/state/read.md are not changed by main: the
+first differs from `c5180ff` by the author's note, the second by the
+three renumbered citations.)
+
+    $ git grep -n -i -E "lesson(s)? 23[2-7]\b|lessons [0-9]+ (to|and) 23[2-7]" 490f749 -- . ':!docs/lessons.md'
+    (main's own reports cite main's 232 and 234: catalog-4c.md,
+    catalog-4c.review.md, gen-f8.review.md, gen-f8b.md, gen-f8b.review.md,
+    and two gate logs of gen-2c ("planted: lesson 232 after lesson 230");
+    track/read: docs/state/read.md 1048 "Lesson 235", 1070 "lesson 237",
+    1083 "lesson 236", and this file's old numbers, 4, 43, 169, 362, 713,
+    736, with the author's note at 788)
+    $ git grep -n -E "\b23[2-7]\b" 490f749 -- docs/state/read.md docs/reports/read-3b.md src/specfirst/progressgate.py tests/unit/test_progress.py
+    docs/reports/read-3b.md:1247:    lessons: 233 rows, numbered 1 to 233, and none of the new ones is on origin/main
+    docs/state/read.md:1048:Lesson 235 (a push piped into `tail` hides the hook's failure) is on
+    docs/state/read.md:1070:HEAD's records out (lesson 237).
+    docs/state/read.md:1083:  lesson 236); the CLI's scratch folder among the default protected roots;
+
+    $ git diff cbe417c 5c7bef6 --stat -- src/specfirst/harness src/specfirst/score src/specfirst/exam \
+        src/specfirst/progress.py src/specfirst/progressgate.py src/specfirst/roundfiles.py \
+        src/specfirst/runs.py src/specfirst/schemas.py standard/schemas
+    (no output)
+    $ git grep -n "^GENERATOR\s*=" 490f749 -- src/specfirst/gen/
+    src/specfirst/gen/__init__.py:42:GENERATOR = "gen-1b.1"
+    $ git grep -l "progressgate\|repository_with_rounds" 490f749 -- tests/
+    tests/unit/test_progress.py
+
+No pytest (the coordinator's rule for this pass).
+
+### Pass 3's findings
+
+| Finding | Now | Where |
+| --- | --- | --- |
+| R3B-18 | Closed: the plant fails at the first assertion, the second is not reached, and the second is named as the one that holds on a HEAD without records. | read-3b.md:463-469 (fails at the first: 466-469) |
+| R3B-19 | Closed in the report: the light checks' output is shown ("4 failed, 409 passed" on 11 test files, one name printed, the other three said not printed). The lesson and the state keep "4 tests of test_progress.py" (R3B-21). | read-3b.md:443-448, 1239-1256 |
+| R3B-20 | Closed: "By the code, ... No output here shows it." | read-3b.md:471-474 |
+
+### The coordinator's questions on 490f749
+
+- Lesson rows: nothing lost or changed but the number. Main's 232
+  (catalog-4), 233 (gen-f8) and 234 (gen-f8b) stand as on `5c7bef6`;
+  track/read's 232, 233 and 234 follow as 235, 236 and 237, each with its
+  text unchanged; rows 1 to 231 and every line outside the rows are the
+  same in all three files; no number twice. None of the three moved rows
+  cites another lesson by number.
+- Citations: docs/state/read.md has the three renumbered (1048, 1070,
+  1083), each pointing at the row it meant. docs/reports/read-3b.md,
+  src/specfirst/progressgate.py and tests/unit/test_progress.py cite no
+  lesson from 232 up; the one "233" in the report is the output of the
+  lessons check on `bbb5cb3` (a row count then, right as output). This
+  file keeps its old numbers, as the author's note says. Main's own
+  reports cite main's 232 and 234, which did not move. Commit messages
+  (`81cc211` "lesson 233", `db9f391` "Lesson 234") cannot change; the note
+  covers them.
+- tests/unit/test_progress.py: main changed two comments (the words
+  "the draft" dropped before open-default@4 and catalog@4, now frozen), at
+  542 and 592 of the merged file; track/read added the new test
+  at 352-364. The merged file is main's plus that test (`git diff 5c7bef6
+  490f749` is the test alone) and track/read's plus the two comments
+  (`git diff c5180ff 490f749` is the comments alone). No line of either
+  side is undone.
+- What main brings: no change to src/specfirst/harness, score, exam,
+  progress.py, progressgate.py, roundfiles.py, runs.py, schemas.py or
+  standard/schemas (the stat above is empty). `GENERATOR` is still
+  "gen-1b.1". The rest is catalog@4 and open-default@4 frozen
+  (versions.yaml, versions.PINNED, comments in compile/gate.py and
+  gates.py; catalog@4/catalog.yaml changes only its header comment, so no
+  unit is added or dropped), the zero-dose templates of catalog@4, and
+  gen's plant fixes (`KitError` moved to gen/errors.py and imported back
+  into gen/kits.py). The slice stays on version 3 until catalog-4d
+  (gates.py). The report names no catalog@4 file, no draft status, no
+  current or not-current unit hash and no generator version, so nothing
+  it claims rests on what main changed.
+
+### R3B-21: the lesson and the state name the test file of all four failures
+
+- Where: docs/lessons.md:243 (lesson 237, "4 tests of test_progress.py
+  failed"); docs/state/read.md:1067 ("broke 4 tests of
+  test_progress.py").
+- What: the output now in the report (1239-1256) gives "4 failed, 409
+  passed" over 11 test files and names one failed test, in
+  test_progress.py; that the other three are in that file too is by the
+  code (of the tests, only test_progress.py uses progressgate, output
+  above) and by the light checks on `db9f391` passing, which the report
+  does not show. The report's own wording (443-448) is careful; the two
+  summaries are not.
+- Blocking: no (the cause and the fix stand either way).
+- Fix: "4 tests failed (one named, in test_progress.py, the only test file
+  that uses progressgate)", or leave it with this note.
+
+### Checked and found right (pass 4)
+
+- `c5180ff`'s new output block (1239-1256) is the start of the light
+  script and its last two pytest lines, as said (1241-1243); the 71 tests
+  (455) are the full run of test_progress.py in the block of 01:37:07Z.
+- The merge message says what the merge did; the author's note in this
+  file (782-788) says which numbers moved and which kept theirs.
+- The added lines of the merge on track/read's side (three citations, the
+  note) hold no kit ID, task ID, seed, hash, user path or e-mail address.
+
+## Verdict (pass 4)
+
+Signed: the merge `490f749` loses nothing: main's lessons 232 to 234
+stand, track/read's three rows follow as 235 to 237 with their text
+unchanged, docs/state/read.md cites the new numbers and no other file of
+track/read cites the old ones outside this review (whose note says so);
+the auto-merge of test_progress.py keeps main's two comments and the new
+test; main changes no code read-3b's report rests on. R3B-18 to R3B-20
+are closed on `c5180ff`; R3B-21 is not blocking; R3B-17 stays with the base
+session. No pytest was run in this pass.
+
+## The author, after pass 4
+
+R3B-21 is folded in as the pass proposed: lesson 237 and
+docs/state/read.md now say "4 tests failed (one named in the output, in
+test_progress.py, the only test file that uses progressgate)". The report
+gains the section "Gates" and the output of the gates and of make test:
+read-1e, site-1 and site-2 passed on `db9f391`, and the base session
+dropped their reruns on the merge; read-1d passed on `db9f391` and on
+`490f749`; exam-1 on `490f749` fails only "seen list" (the dead plant of
+c6bd75b, fixed by fix-2); make test passed on `c5180ff` and on `490f749`.
