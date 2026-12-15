@@ -30,8 +30,10 @@ catalogs:
     tree: 4e3a7bd1e61b2d0646d93b49d08093b985891832
     record: decision-record.v1
   catalog@4:
-    status: draft
-    by: catalog-4 (ADR-029); frozen only on the owner's answer
+    status: frozen
+    date: 2026-12-14
+    by: the owner's answers of 2026-12-14 through the base session, as catalog-4b merged it in e28212b with the fix of the zero-dose control d058f44 (ADR-029, decision 9); tag catalog@4
+    tree: 9cd2f65796657b5cb0be438b3494faf0002aaae2
     record: decision-record.v2
 houses:
   open-default@1:
@@ -53,9 +55,11 @@ houses:
     catalog: catalog@3
     tree: c2f4f54558cf046792a3297e5f281f36360153bf
   open-default@4:
-    status: draft
-    by: catalog-4 (ADR-029), for catalog@4; frozen only on the owner's answer
+    status: frozen
+    date: 2026-12-14
+    by: the owner's answers of 2026-12-14 through the base session, with catalog@4 as catalog-4b merged it in e28212b with the fix of the zero-dose control d058f44 (ADR-029, decision 9); tag open-default@4
     catalog: catalog@4
+    tree: 3391e89a46dc9e0c3174c4784a57de520e730f7b
 # The catalogue of accepted text differences (issue #43, ADR-032, decision 1):
 # standard/accepted@<n>/, frozen by its tree like a catalog.
 accepted:

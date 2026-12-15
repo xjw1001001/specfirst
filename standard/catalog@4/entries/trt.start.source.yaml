@@ -6,8 +6,18 @@ alternatives:
   - id: first_ex_with_dose
     statement: "The treatment start date is the earliest start date of an exposure record with a dose."
     definition: >-
-      An exposure record has a dose when EXDOSE is above zero, or when EXDOSE
-      is zero and EXTRT contains PLACEBO.
+      An exposure record has a dose when EXDOSE is above zero; when EXDOSE is
+      zero and EXTRT names placebo, written PLACEBO, Placebo or placebo; or
+      when EXDOSE is zero and no exposure record of the subject has a dose
+      above zero, a zero-dose control under any name (placebo, vehicle,
+      saline or a coded name; issue #24, issue #60). Two known gaps, pending
+      SME review (SME-130):
+      a zero-dose control that EXTRT does not name placebo, in a subject who
+      also has a record with a dose above zero (a crossover or a double-dummy
+      design), takes no part; and a subject of an active arm whose every
+      exposure record has EXDOSE zero counts as dosed, which is wrong in a
+      study that writes a dose not given as EXDOSE 0 in EX (SDTMIG puts it in
+      EC with ECOCCUR N).
   - id: first_ex_record
     statement: "The treatment start date is the earliest start date of any exposure record."
   - id: dm_rfxstdtc
