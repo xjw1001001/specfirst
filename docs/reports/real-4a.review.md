@@ -356,3 +356,92 @@ data differ. Fix: say so in the statement, or mark it pending SME review.
 - Overall: pass with minor findings. None blocks the merge into
   `track/real4`; F1 to F5 are one-line fixes of a record, a comment or the
   report.
+
+## Pass 2
+
+Reviewer: the same agent, at `531d57e` on `track/real4a` (commits
+`4b2fa92` and `531d57e`, `git diff 00ade55..531d57e`). Date: 2026-12-15.
+
+Files the two commits change, at `531d57e` (`git show 531d57e:<path> |
+sha256sum`):
+
+```text
+73efdee8c5c12cc9979e7b28eaaa8e156595c43dd970e135445f54ded4946539  docs/reports/real-4a.md
+7afe02cc26e935b4e1382400630cba8aea80d7f27e874a4f679d82cf9431c56f  docs/reports/real-4a.review.md
+378d5d19b57b98d81fca9d6583b1a05201a6ed86cbc5e58a9503b135ec7f2ac0  kits/cdiscpilot01/gold/decisions/csr-real-4a.jsonl
+b15776ad139e00e4d8de4ad386430cf41a8bf59508a9eeecae76287df6cb1d79  kits/cdiscpilot01/gold/events/csr-real-4a.json
+32d12666ff62105149670b6e9a2f9576b20f14feb194b31a29bcdb4f8024efec  kits/cdiscpilot01/gold/layout/Out14-1-02.yaml
+3dbf6f0ba256df9a3e80b90e47e496a4d1d57a797e3b6c8d2881dc4b2a3774a7  kits/cdiscpilot01/gold/signoffs.jsonl
+```
+
+The review file and signoffs.jsonl at `531d57e` are byte for byte those
+of pass 1 (the five sign-off lines unchanged). The author's logs at
+`4b2fa92`, outside git:
+
+```text
+0b5813d08e403726e7df3c496df78f8dfc25b249238a2509e2d7979ae21b964e  check4a.log
+9c5bdf82f3392f584d4c93990affac49f0ca61891753ca8bcd5a3d94554a8840  build4a.log
+```
+
+### The findings of pass 1
+
+- F1: fixed. The report counts 15 records (line 155).
+- F2: fixed. `custom:real4a-sites` cites anchor 7.1; the report's table
+  says section 7.1; the event's description names 7.1.
+- F3: fixed. `custom:real4a-mmse-test` names page 46.
+- F4: fixed. `custom:real4a-eos-display` now says the bound is the one the
+  house rule gives the demographics table and that template 2 states
+  none; both display records end "(Recommended, pending SME review.)".
+- F5: fixed. The comment of Out14-1-02.yaml names
+  `custom:real4a-eos-display`.
+- F6: fixed. The event's description names sections 6, 7.1, 9.1, 9.2 and
+  11.1 and templates 1 to 4 and 12.
+- F7: fixed in substance; the note stands for two small points. The report
+  now says how each block is cut. The cut of the first check block names
+  the left-out line of the 749 results but not the two indented lines
+  "reproduced as printed, but not at the precision of the result pattern:
+  0", also left out; and the build at `4b2fa92` is said to give "the same
+  lines as above" while its R engine line takes 1.08 s, not 1.4 s. No
+  number of a result or cell differs.
+- F8: fixed. The check after the sign-offs is shown and passes (below).
+- F9: the note stands as it is: the SME numbers belong to real-4's list,
+  and the report now says real-4 adds them at the integration of the parts.
+- F10: the note stands as it is, for the final review of real-4; the
+  report's section "Review" repeats it.
+- F11: fixed. `custom:real4a-populations` says that the template's
+  subjects entered are read as every subject of ADSL, pending SME review
+  (the quoted phrase is the SAP's, already in its citation).
+
+### The check after the sign-offs
+
+check4a.log ends in `exit 0`: "results: pass", "grids: 15 outputs,
+pass", "references: 10 records for 10 outputs with a reference; 10 of them
+signed off at their present grid (grid sign-offs by role: reviewer 10 ...);
+pass"; no line FAIL. Each of the five grids of this part: 0 problems, the
+same counts as at `16e29e0` (24/24, 67/70, 228/228, 280/295, 78/78; 18
+cells rule_choice, each with a proof that holds; texts 7+1, 9+1, 19+1, 9+1,
+11+2, none that differ).
+
+The report's last check block (lines after "After the sign-offs"): each of
+its 22 lines is a line of check4a.log, byte for byte and in the log's
+order. It leaves out, as it says, the cells and texts of each grid; it also
+leaves out the five lines of the paths to SDTM, the engine lines of the
+result set and the section-heading lines. Every left-out line of this part
+is identical to a line of the report's earlier check block at `16e29e0`,
+whose only lines that the new log lacks are the five missing-record
+problems. build4a.log: exit 0, the five display lines and the Python line
+as in the report's build block (see F7 for the R line's time).
+
+### What came in with the two commits
+
+A scan of the 430 added lines: no drive path, /mnt/ path, user folder,
+e-mail address or token (the only hits are the words of this review that
+say so); 0 non-ASCII bytes and 0 CR in the six files. No new CSR text: the
+added record wording, comments and description are ours or the SAP's, and
+the added check lines are the tool's own text.
+
+### Verdict of pass 2
+
+Pass. F1 to F6, F8 and F11 are fixed; F7 is fixed but for two small
+points of wording in the report; F9 and F10 are notes for real-4. Nothing
+blocks the merge of real-4a into `track/real4`.

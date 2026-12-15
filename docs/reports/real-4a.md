@@ -264,8 +264,11 @@ exit 0
 
 At `16e29e0`, `specfirst check cdiscpilot01`, before the reference records
 (the lines of this part only, grouped: the schema and engine lines, the
-lines of the paths to SDTM, then the comparison with the CSR; the line
-that lists the 749 results the reference does not list is left out). The
+lines of the paths to SDTM, then the comparison with the CSR; left out:
+the line that lists the 749 results the reference does not list, and the
+two indented lines of csr-real-4a that count the results "reproduced as
+printed, but not at the precision of the result pattern", 0 for each
+engine). The
 only problem of each grid is its missing reference record:
 
 ```text
@@ -355,7 +358,7 @@ kit cdiscpilot01: reference records rewritten from a parse of the fetch cache; 5
 ```
 
 After the sign-offs, at `4b2fa92`: `specfirst build cdiscpilot01` (exit 0,
-the same lines as above) and `specfirst check cdiscpilot01`, which passes
+the same lines as above but the R engine's time, 1.08 s) and `specfirst check cdiscpilot01`, which passes
 (its summary lines and the lines of this part's grids; the cells and
 texts of each grid are those above):
 
@@ -407,3 +410,7 @@ fresh context, at `00ade55`: pass with minor findings.
   is the check after the sign-offs, above. F10 is a note for real-4's
   review: two footnotes in git are words of the SAP's templates that the
   CSR also prints; they come from the SAP, a public document of the kit.
+
+Pass 2, at `531d57e`: pass. Its two wording points on F7 (the two lines
+the first check excerpt leaves out; the R engine's time of the second
+build) are fixed in the commit after it; no number changed.
