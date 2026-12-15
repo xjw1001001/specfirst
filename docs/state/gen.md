@@ -120,7 +120,7 @@ section 13.5), first for the slice "adverse event summary first" (ADR-005).
   (signed in pass 4) and docs/reports/gen-2c.review.md (signed in pass 7,
   at `91aea51`). H8 of the gen-2b review is still open.
 - gen-f8 (2026-12-15), base's finding F8, gates passed, review signed; on
-  `track/gen`, to be merged into `main` after base's check. A kit of m1
+  `main` (`3096574`). A kit of m1
   whose table of organ classes and terms is on the safety set by actual
   treatment from the first exposure record stopped with a KeyError on the
   arm of the highest dose when the subject of first_exposure_other_treatment
@@ -138,6 +138,20 @@ section 13.5), first for the slice "adverse event summary first" (ADR-005).
   in pass 3 at `5217324`). The gates ran on `4e0c4ee`, before the merge of
   `main` `eb99e42` (`5217324`; catalog@4 frozen, no file of
   src/specfirst/gen), and were not run again on the merge (review pass 3).
+- gen-f8b (2026-12-15), base's three follow-ups of gen-f8, gates passed,
+  review signed; on `track/gen` from `main` `3096574`, to be merged into
+  `main` after base's check. The change is `7c532b6`: the three limits of
+  the plants of m1 raise `PlantLimit`, a KitError
+  (src/specfirst/gen/errors.py; `kits.KitError` is the same class), with
+  their texts unchanged; `plant_demog.table` gives an arm whose subjects
+  stand in more than one column the column `decisions.column_label` names
+  when the arm stands in it, and raises PlantLimit naming the arm, its
+  columns with counts and the named label otherwise; the limits are in
+  "Known limits of the plants" below. On gen-f8's 199 studies the 183
+  written before have the same bytes and the 16 others fail at the same
+  limit with the same reason. Gates on clean clones of `7c532b6`: gen-2c 12
+  of 12, gen-1b 8 of 8, gen-2a 13 of 13. Report: docs/reports/gen-f8b.md.
+  Review: docs/reports/gen-f8b.review.md (signed in pass 3).
 
 ## A kit: what the folder holds
 
@@ -587,6 +601,44 @@ For the real track:
 - `graph.check_cells` is content with one `reads` edge per analysis
   (lesson 45).
 
+## Known limits of the plants
+
+Base's follow-up of gen-f8, item 3 (2026-12-15): the three limits of the
+plants of m1 that gen-f8's sweep met, recorded here and not fixed; they are
+neither a change of the standard nor a public gap, so standard/BACKLOG.yaml
+does not hold them. Base's word: if a limit later needs a real fix, it gets
+its own issue then, with the text put to the owner. Refusals of the same kind
+elsewhere stay RuntimeError, as base scoped item 1 to these three (for
+example `plant_vitals._rounding_half`, no cell of the vital signs table can
+carry a mean at a rounding half, and `plant_socpt._rounding_half`, no term can
+reach a rounding half).
+
+Each raises `errors.PlantLimit`, a KitError that keeps the plant's reason (and
+still a RuntimeError), so a caller that catches KitError can skip the kit;
+each caller today reports the failure. `kits.generate` leaves no folder
+(tests/unit/test_gen_plant_limits.py). Functions and lines at `7c532b6`:
+
+| limit | where | seeds of `kit_seed("f8-sweep", n)` |
+| --- | --- | --- |
+| no column of the demographics table can carry a mean age at a rounding half (probe `statistic_at_rounding_half`) | `plant_demog._rounding_half`, plant_demog.py:1677 | 3, 10, 20, 85, 90, 113, 130, 159 |
+| no weight up to the cap and height give a body mass index in the interval | `plant_demog._fit`, plant_demog.py:571 | 17, 66, 82, 92, 96, 141, 143 |
+| no term can be shown with a column of zero (probe `category_with_zero_count`) | `plant_socpt._zero_count`, plant_socpt.py:624 | 100 |
+
+Rates, from gen-f8's sweep of `kit_seed("f8-sweep", 1..160)` after the fix
+of F8 (docs/reports/gen-f8.md, "The sweep"): 16 of 160 seeds (10.0%), 8, 7
+and 1; before the fix 15 (9.4%), seed 3's limit then hidden behind the
+KeyError. No seed of a gate meets one (the 30 studies of the gates gen-1a,
+gen-1b and gen-2c and `kit_seed("gen-1b", 1..8)` are all written).
+
+`plant_demog.table` raises PlantLimit too where an arm's own subjects stand
+in more than one column and none of them is the column the table names it by
+(`decisions.column_label`; item 2). Where they stand in more than one, the
+named column is taken; only first_exposure_other_treatment splits an arm,
+under the view safety, by actual treatment, from the first exposure record.
+No study of gen-f8's corpus of 199 meets this refusal: at `7c532b6` the 183
+written are the same bytes and the 16 others fail at the same limit with the
+same reason (docs/reports/gen-f8b.md, "The byte compare").
+
 ## Next
 
 gen-1b and gen-2c, the rest of gen-1 and gen-2 (PLAN.md section 13.5)
@@ -595,16 +647,19 @@ Left of this track: exam's scope item (`scope=entry.get("scope")` in the
 `genkits.generate` call of exam/job.py `write_kits`, with the scope in
 the seed's entry of kits/seeds/seeds.yaml, `exam encrypt --scope`,
 checked by `exam check`; agreed with gen-docs, see "Where gen-1b and
-gen-2c stand"), H8 of the gen-2b review (see "Open"), and base's three
-follow-ups of gen-f8, a second set of commits after gen-f8 is on `main`:
-(1) the three limits of the plants (no mean age at a rounding half,
-plant_demog.py:1655; no body mass index in the interval, plant_demog.py:549;
-no term with a column of zero, plant_socpt.py:624) raise KitError with
-their reason instead of RuntimeError, tests first; (2) `plant_demog.table`'s
-map of an arm to the column of its first own subject (plant_demog.py:161-162)
-refuses loudly (KitError naming the arm and its columns) where it would
-guess, test first; (3) the limits themselves go into standard/BACKLOG.yaml
-with the rate of gen-f8's sweep, not fixed. The plan goes to base first.
+gen-2c stand"), and H8 of the gen-2b review (see "Open"). Base's three
+follow-ups of gen-f8 are gen-f8b (see "Passed"), on `track/gen` until base
+merges it: (1) the three limits of the plants (no mean age at a rounding
+half, `plant_demog._rounding_half`; no body mass index in the interval,
+`plant_demog._fit`; no term with a column of zero, `plant_socpt._zero_count`)
+raise PlantLimit, a KitError, with their reason instead of RuntimeError; (2)
+`plant_demog.table`'s map of an arm to the column of its first own subject
+(plant_demog.py:161-162 at `3096574`) takes the column the table names the
+arm by, or refuses loudly (PlantLimit naming the arm and its columns); (3)
+the limits themselves are recorded, not fixed: in "Known limits of the
+plants" above, not in standard/BACKLOG.yaml (base's word of 2026-12-15). A
+limit that later needs a real fix gets its own issue then, with the text put
+to the owner.
 The sections below are the record of the work.
 The rest of gen-3 (the natural documents of the other families, more
 rewrites per statement, the held-out phrasing family) is gen-3b, in the

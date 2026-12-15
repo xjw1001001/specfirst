@@ -42,7 +42,7 @@ from fractions import Fraction
 from itertools import combinations
 
 from specfirst.gen import design as designs
-from specfirst.gen import probes, subjects
+from specfirst.gen import errors, probes, subjects
 from specfirst.gen.subjects import DAY, Subject
 
 FAMILY = "tfl-ae-soc-pt"
@@ -621,7 +621,7 @@ def _zero_count(p: probes.Planter) -> probes.Planted:
                 key = (others.index(empty[0]), max(0, lacking), organ_class, name)
                 best = min(best, key) if best else key
     if best is None:
-        raise RuntimeError(f"probe {probe}: no term can be shown with a column of zero")
+        raise errors.PlantLimit(f"probe {probe}: no term can be shown with a column of zero")
     zero_at, _, organ_class, name = best
     term = (organ_class, name)
     _reserved(p)["terms"].add(term)
