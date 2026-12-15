@@ -238,3 +238,27 @@ def test_f8_the_column_of_the_highest_dose_is_the_one_the_table_names_it_by(f8, 
     moved = {person.usubjid for person in _moved(people)}
     assert moved and not moved & set(counts.columns[label])
     assert moved <= set(counts.columns[counts.of_arm[designs.dose_order(design)[0]]])
+    # Found without column_label: by the first exposure the other active arms, which the
+    # probe left in one column, stand in the same column as the highest dose.
+    active = [arm for arm in designs.dose_order(design)[1:-1] if arm in counts.of_arm]
+    assert active and {counts.of_arm[arm] for arm in active} == {counts.of_arm[high]}
+
+
+def test_f8_a_named_column_is_taken_only_where_the_arm_stands_in_it(f8, f8_planted):
+    from specfirst.gen import design as designs
+    from specfirst.gen import scopes
+
+    _, design, vector = f8
+    view = scopes.view(vector, plant_socpt.FAMILY)
+    high = designs.dose_order(design)[-1]
+    visible = sdtm.build(design, f8_planted["visible"][0])
+    placebo = probes.spared_column(visible, view, designs.dose_order(design)[0]).label
+    assert probes.spared_column(visible, view, high, named=placebo).label == placebo
+    with pytest.raises(RuntimeError, match="stand in 2 columns"):
+        probes.spared_column(visible, view, high, named="no such column")
+    # Where the arm stands in one column (the twin: the probe drew another arm), `named`
+    # changes nothing.
+    twin = sdtm.build(design, f8_planted["twin"][0])
+    alone = probes.spared_column(twin, view, high)
+    for named in (placebo, "no such column"):
+        assert probes.spared_column(twin, view, high, named=named) == alone
