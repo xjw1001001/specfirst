@@ -2,7 +2,8 @@
 
 Date: 2026-12-15. Branch: `track/real4b`, cut from `track/real4` `95aebf5`,
 with `origin/track/real4` merged at `e876823` (a fast-forward), `128f6cb`,
-`14a60f3` and `691c237`. Part real-4b of
+`14a60f3`, `691c237`, `ef95a5c` (K2, K7, K9) and `d94706f` (real-4a's ADSL
+tables). Part real-4b of
 work package real-4 (ADR-044; docs/reports/real-4.md, "Plan: the fan-out").
 
 ## Status
@@ -341,6 +342,40 @@ Three failures, all of this part:
 - the sign-offs of the three new reference grids: signed by the reviewer since
   ("The review").
 
+### The merge of real-4a
+
+`d94706f` (real-4a's ADSL tables and real-4's pins of tests/unit/test_kit.py
+for them, lesson 242) met this part in kit.yaml (build.decisions, the results
+entries, the references block) and in the two append-only files. Resolved
+with real-4a's lines first, then this part's, each side in its order, so
+every committed version of either file stays in it line for line and in
+order; the references block stays sorted by output, as `kit lock` writes it
+(merge 7610cc5). After it, in scratch:
+
+    references: 13 records for 13 outputs with a reference; 13 of them signed off at their present grid (grid sign-offs by role: reviewer 13; by a person's role: 0); 0 cells signed off by a person's role; pass
+
+The pins of tests/unit/test_kit.py, as real-4 asked: on the merge, before the
+change, they failed as real-4 said they would,
+
+    $ python -m pytest -q tests/unit/test_kit.py
+    E       AssertionError: assert ['common-safe...'csr-real-4b'] == ['common-safe...'csr-real-4a']
+    E       AssertionError: assert 18 == 15
+    E       AssertionError: assert ['kit cdiscpi...ble it takes'] == ['kit cdiscpi...ble it takes']
+    3 failed, 40 passed
+
+and with this part's entry pinned (the fifth results entry, its three outputs
+with their first pages and tables, its record file, the three variant IDs, the
+cut's "2 of 18 outputs"):
+
+    $ python -m pytest -q tests/unit/test_kit.py
+    43 passed
+
+The other unit tests that read the kit (test_kit_design, test_references,
+test_exceptions_parts, test_real4_real-4a, test_records, test_safety_records,
+test_own_project, test_provenance, test_versions, test_community,
+test_csr_wide_pages): 265 passed. This part's file: as above (30 passed with
+`-k`; the copy without `kit_cells` 1 failed, footnote 4, 37 passed).
+
 ### The check again, before S7
 
 On `track/real4b` with `origin/track/real4` `ef95a5c` merged (fe20407; K2,
@@ -470,7 +505,7 @@ tie rule; the stale line on the sign-offs under the check is put right.
 The decision check reads the build's copy of the records; on the build of
 fe20407 it passes on the 13 records ("The check again").
 
-## Lessons (unnumbered; real-4 numbers them)
+## Lessons (unnumbered; real-4 numbers them at the merge, 243 to 246 as main and real-4 stand on 2026-12-15)
 
 - L1. The kit's catalog records are keyed by ID and unit: a second output of a
   table family the kit already has (CDISC's example) cannot take catalog
