@@ -6,8 +6,9 @@ branch `track/fix` from main, one report each (docs/reports/fix-<n>.md).
 ## fix-1 (issues #59, #61, #62, #63), 2026-12-14
 
 - Branch `track/fix` from main `cbe417c`; the fix is b8dd96e, the answers
-  to the review's pass 1 c1e09c4, main 3096574 merged as ee403cc (no
-  conflict). Report docs/reports/fix-1.md, review
+  to the review's pass 1 c1e09c4, main 3096574 merged as ee403cc and
+  main 5c7bef6 as d2098b9 (no conflict either time). Report
+  docs/reports/fix-1.md, review
   docs/reports/fix-1.review.md.
 - What changed, in one line each:
   - #59: `tasks.build` copies into a folder of its own (`mkdtemp` in the

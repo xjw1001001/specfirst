@@ -319,13 +319,37 @@ src/specfirst/compile/gate.py, in different lines), and the four ran on
 ee403cc instead. After the merge the harness and runs code is the same as
 at c1e09c4: main changed nothing in src/specfirst/harness/.
 
+Main then moved to 5c7bef6 (gen-f8b: src/specfirst/gen/errors.py,
+kits.py, plant_demog.py, plant_socpt.py, their tests, lesson 234) and was
+merged as d2098b9, again with no conflict and no file in common with
+fix-1. By the base session's rule of 2026-12-15 (a merge of main with no
+conflict in code keeps the gates that passed before it; main's side was
+gated before it landed; only a gate that reads a file both sides changed
+runs again, then CI on the merged tip), no gate runs again for it. The
+light set on d2098b9:
+
+```text
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 2109 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: 234 rows, numbered 1 to 234, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+```
+
+The restart of the Claude app at about 11:27Z stopped every heavy job of
+the machine, catalog-4c and read-2c of this work among them (no log; the
+clones deleted); both were queued again on ee403cc.
+
 | Gate | Commit | Result | Log |
 | --- | --- | --- | --- |
 | read-2a | c1e09c4 | PASS, 19 checks | fix-1.read-2a.gate.log |
 | read-2b | c1e09c4 | PASS, 15 checks | fix-1.read-2b.gate.log |
 | read-3a | c1e09c4 | PASS, 18 checks | fix-1.read-3a.gate.log |
 | exam-2 | c1e09c4 | PASS, 12 checks | fix-1.exam-2.gate.log |
-| catalog-4c | ee403cc | waiting for a slot | |
+| catalog-4c | ee403cc | PASS, 20 checks | fix-1.catalog-4c.gate.log |
 | read-2c | ee403cc | waiting for a slot | |
 | read-1d | ee403cc | after catalog-4c | |
 | read-1e | ee403cc | after read-2c | |
