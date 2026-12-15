@@ -1,0 +1,58 @@
+"""The comparison with a CSR reads the kit's arm map (BACKLOG i43.arm-map; catalog-4d).
+
+The entry arm_code_vs_name of the accepted text differences (accepted@1, ADR-032) reads
+an arm map of code and name. Until catalog-4d no caller gave it one, so the entry
+accepted nothing in a kit check; the planned arms of the kit's stated design (ADR-030,
+decision 5) give it now. The tests failed on main `eb99e42` (R5).
+"""
+
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+from specfirst import kit as kits
+from specfirst import kitdesign
+from specfirst.machine import accepted, build, csr
+
+
+def test_the_arm_map_of_a_kit_is_its_planned_arms_by_code_and_name(root):
+    pilot = kits.load_kit(root, "cdiscpilot01")
+    assert build.arm_map(pilot) == (accepted.Arm("Pbo", "Placebo"),
+                                    accepted.Arm("Xan_Lo", "Xanomeline Low Dose"),
+                                    accepted.Arm("Xan_Hi", "Xanomeline High Dose"))
+
+
+def test_a_kit_without_planned_arms_has_no_arm_map():
+    assert build.arm_map(SimpleNamespace(design=None)) == ()
+    assert build.arm_map(SimpleNamespace(design=kitdesign.Design())) == ()
+
+
+def test_the_comparison_with_a_csr_is_given_the_arm_map(monkeypatch):
+    given = {}
+
+    def compare(grid, reference, catalogue=None, population=None, arms=()):
+        given["arms"] = arms
+        return csr.Comparison(grid["output_id"], reference["table"])
+
+    monkeypatch.setattr(build.grid, "plan", lambda *_: SimpleNamespace(rows=[]))
+    monkeypatch.setattr(csr, "compare", compare)
+    monkeypatch.setattr(csr, "judge", lambda *_: None)
+    monkeypatch.setattr(csr, "judge_texts", lambda *_: None)
+    arms = (accepted.Arm("Pbo", "Placebo"),)
+    event = SimpleNamespace(sets={}, analyses={}, methods={})
+    build.csr_against({"output_id": "Out"}, {"table": "T", "population": None}, event,
+                      None, {}, [], set(), arms=arms)
+    assert given["arms"] == arms
+
+
+def test_a_code_in_a_column_label_is_accepted_with_the_arm_map():
+    """What the map changes: the CSR's arm by its code against the grid's arm by name."""
+    arms = (accepted.Arm("Pbo", "Placebo"),)
+    shown = {"output_id": "Out", "titles": [], "footnotes": [], "rows": [],
+             "columns": [{"label": "Placebo (N=86)"}]}
+    printed = {"table": "T", "titles": [], "footnotes": [], "lines": [],
+               "columns": [{"label": "Pbo (N=86)", "count": None}]}
+    without = csr.compare(shown, printed).texts[0].verdict
+    with_map = csr.compare(shown, printed, arms=arms).texts[0].verdict
+    assert without.status == "differs"
+    assert with_map.status == "accepted" and "arm_code_vs_name" in with_map.entries

@@ -79,6 +79,17 @@ def test_the_record_is_read_with_its_arms_in_the_order_of_the_protocol():
     assert kit.features == {"design.randomized": True}
 
 
+def test_a_model_and_the_features_that_agree_are_read():
+    """Sequential cohorts with ascending dose cohorts stated, and a parallel model with
+    neither crossover nor cohorts stated, are design records (catalog-4d)."""
+    cohorts = parsed(dict(copy.deepcopy(RECORD), model="sequential_cohorts", features={
+        "design.ascending_dose_cohorts": True, "design.crossover": False}))
+    assert cohorts.design.model == "sequential_cohorts"
+    assert parsed(dict(copy.deepcopy(RECORD), features={
+        "design.ascending_dose_cohorts": False, "design.crossover": False})).design.model \
+        == "parallel"
+
+
 def test_every_key_is_optional():
     assert parsed({"features": {"design.randomized": True}}).design == kitdesign.Design()
     assert parsed({"model": "crossover"}).design == kitdesign.Design(model="crossover")
@@ -119,6 +130,13 @@ def test_every_key_is_optional():
     # A single group plans one arm (review F7).
     ({"model": "single_group"}, r"design: the model single_group plans one arm, and the "
                                 r"record states 3"),
+    # Sequential cohorts are ascending dose cohorts, both ways (catalog@4's feature;
+    # review F7 of catalog-4c, held in catalog-4d).
+    ({"features": {"design.ascending_dose_cohorts": True}},
+     r"design: the model parallel and the feature design.ascending_dose_cohorts true"),
+    ({"model": "sequential_cohorts", "features": {"design.ascending_dose_cohorts": False}},
+     r"design: the model sequential_cohorts and the feature "
+     r"design.ascending_dose_cohorts false"),
 ])
 def test_a_record_that_is_not_a_design_record_is_refused(change, match):
     refused(dict(copy.deepcopy(RECORD), **change), match)

@@ -475,7 +475,7 @@ def pilot_arms(data: Data, design: kitdesign.Design | None = None) -> Arms:
                                  if other != code)} for code in treatments}
         return [{"code": arm.code, "dose": arm.dose, "names": sorted(
                     {arm.name, *(name for code, name in arm_of.values() if code == arm.code),
-                     *own.get(arm.code, ())})} for arm in design.arms]
+                     *own.get(arm.code, ())}), "label": arm.name} for arm in design.arms]
     names = {code: name for code, name in arm_of.values() if code in doses}
     found = []
     for code in sorted(names):

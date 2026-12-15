@@ -492,7 +492,8 @@ class Rebuilder:
             else:
                 tables = _engine_tables(ars.index(self.old.ars), self.old.adam)
                 self._old_listed = _listed(kitgold.resolve_groupings(
-                    self.old.ars, tables, self.old.layouts, self.old_arms))
+                    self.old.ars, tables, self.old.layouts, self.old_arms,
+                    kitgold.planned_columns(self.machine.catalog)))
         return self._old_listed
 
     def _tables(self, built: Build, arms: Arms, prediction: Prediction,
@@ -509,7 +510,8 @@ class Rebuilder:
         if event.problems:
             raise ars.ArsError("; ".join(event.problems[:5]))
         tables = _engine_tables(event, built.adam)
-        listed = kitgold.resolve_groupings(built.ars, tables, built.layouts, arms)
+        listed = kitgold.resolve_groupings(built.ars, tables, built.layouts, arms,
+                                           kitgold.planned_columns(self.machine.catalog))
         new_listed, old_listed = _listed(listed), self.old_listed()
         groupings = {name for name in set(new_listed) | set(old_listed)
                      if new_listed.get(name) != old_listed.get(name)}

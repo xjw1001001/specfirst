@@ -610,7 +610,9 @@ class Machine:
                 raise ard.EngineError(f"dataset {dataset} has no column {', '.join(missing)}")
             tables[dataset] = ard.table_from_arrow(dataset, table.select(names))
         # From here on, as the gold of a generated kit is built (specfirst.gen.gold.show).
-        listed = kitgold.resolve_groupings(built.ars, tables, built.layouts, arms)
+        listed = kitgold.resolve_groupings(built.ars, tables, built.layouts, arms,
+                                           kitgold.planned_columns(self.catalog),
+                                           built.warnings)
         event, _, rows, built.decimals = kitgold.python_results(self.root, listed, tables)
         built.groups = {
             (grouping["id"], group["id"]): {"name": group.get("name"),

@@ -633,8 +633,40 @@ base session's word: no move of main by documents alone now).
   review's fourth pass sign both commits; then the merge through the base
   session's queue. No tag here: the base session puts `catalog@4` and
   `open-default@4` to the owner after the merge.
-- Next: the freeze's merge into main, then catalog-4d (the slice on
-  version 4), whose code starts once the freeze is on main.
+- The freeze is on main: merge `a4bf421` (parents `cbe417c` and
+  `9659c3c`), then `eb99e42` (CLAUDE.md and SME-60 to SME-74 say frozen).
+  The tags `catalog@4` and `open-default@4` are the owner's.
+- catalog-4d (2026-12-14, in progress): the plan, its gates and costs were
+  approved by the base session for the owner (docs/reports/catalog-4d.md,
+  "The plan and the base session's answers"). Two parts:
+  - 4d1, code on the version-3 slice (no kit, task or kept-run bytes): the
+    readers of record version 2; the planned arms as columns of a build
+    over catalog@4 (`gen.gold.planned_columns`) and the warning of an arm
+    with subjects in ADSL and none in a set (`specfirst build --strict`
+    fails on it); `kitdesign` holds sequential_cohorts to
+    design.ascending_dose_cohorts; `gen.reference.dosed` knows catalog@4's
+    rule of a record with a dose and takes the rule of the catalog read (the
+    reference: the default pair's; the probe finders: the design's); one
+    rule of the stamp (`i35.one-stamp-rule`);
+    the arm map of the CSR comparison (`i43.arm-map`). Its gates:
+    catalog-4c, read-1a, read-2a, real-3, std-2a, std-2b, gen-2a, std-3,
+    and issue-43 and real-5b for the arm map (the efficacy outputs).
+  - 4d2, the move (code may be written now; its gates and merge after
+    real-4, fix-1, fix-2, read-3b, gen-rest's KeyError fix and read-3c):
+    the generator (GENERATOR bumped: the probes of ADR-029, the record
+    `design`, the tier `ask` with the three texts of ADR-030's amendment,
+    the stamp of its gold grids, the gold ADaM's column labels), the
+    switch of the default pair, HAND01's cells by hand, the pilot's records
+    proposed with their review lines and its design flags crossover and
+    ascending_dose_cohorts (score.pilot.feature_problems holds the pilot's
+    features to its pair's catalog, so they come with the move), the
+    reader's rules on read-3c's TASK.md and core reader, the planted change
+    `no_dose` of tests/unit/test_gen_probes.py (F9) in another form (under
+    catalog@4 a subject whose every record has dose zero counts as dosed),
+    `score/kit.py` reading a kit's Design object (`kitgold.arms_of`), the natural form
+    (cap USD 3 in all), and the kept dry run made again last. The list of
+    its 34 gates, one line each on the check the move reaches, goes to the
+    base session before the run; at most two slots at a time.
 - The provisional defaults and the provisional rule of open-default@4
   name their points of docs/state/sme-review.md (`SME-64` for
   pop.adsl.subjects; `SME-74` for pop.safety.rule, tfl.ae.summary.rows and
@@ -654,10 +686,11 @@ base session's word: no move of main by documents alone now).
   through an ADR (review F10).
 - Readers of `record_schema` that compare it with version 1 alone
   (score/scorer.py, harness/oracle.py, harness/outputs.py, harness/task.py,
-  harness/gate.py, edit/loop.py's `edited_record` and `custom_record`) take
-  a catalog of record version 2 as version 0: they learn version 2 in
-  catalog-4d, when the slice moves (`records.split` tells both apart). No
-  kit or edited study names version 4 before then. `specfirst edit`
+  harness/gate.py, edit/loop.py's `edited_record` and `custom_record`) took
+  a catalog of record version 2 as version 0: they read `records.split`
+  since catalog-4d's part 4d1, and a reader's record of version 2 may not
+  carry `review` (`outputs.MACHINE_FIELDS_V2`). No kit or edited study
+  names version 4 before part 4d2. `specfirst edit`
   compiles as `specfirst rebuild` does, so catalog-4b's refusal of an
   unconfirmed vector reaches it.
 - For other tracks: the progress page (site-1, site-2) reads the newest
