@@ -55,6 +55,10 @@ classes of the differences and the review follow in later sections.
   another order"; ADR-032, the amendment of 2026-12-14); S4, the texts
   proof quoted (section "Piece 3: S4, footnotes worded as the documents
   word them"; ADR-032, the amendment of 2026-12-14).
+- Main `cbe417c` (spike-csr and #37) is merged as `e352939` without a
+  conflict; lesson 231's check of A5 passes on the merge, and the full
+  `make test` on it, which holds K3, the reader rules, S3, S2 and S4,
+  passes (4630 passed; section "The merge of main cbe417c").
 - No table is built, compared or classified yet. No difference has a class.
 
 ## What was read, and how
@@ -2449,3 +2453,104 @@ tests/unit/test_csr_texts_quoted.py:
 | marker-in-body (accepted) | the body of a footnote keeps its marker | 4 |
 
 All 21 fail. Restored: 18 passed.
+
+## The merge of main cbe417c (2026-12-14)
+
+Main `cbe417c` was merged into `track/real4` as `e352939` (parents
+`43c4c53` and `cbe417c`). It brings spike-csr, the spike E26 parsing its
+CSR page from the fetch cache (evidence/csr_hylaw_spike.py,
+tests/unit/test_csr_hylaw_spike.py, tests/evidence_cases.py, its report,
+review and clean-clone gate log), and #37, the four dev kits of ADR-016
+marked seen in kits/seen.yaml. No file conflicted, and main adds no
+lesson. The spike reads `csrparse.page_text` and `csrparse.CsrError`;
+the landing before the merge changes the wide reader of csrparse.py and
+neither of them.
+
+The checks on the merge, after its commit (the light set with main's
+spike test):
+
+```
+$ python -m specfirst.lessons --against origin/main
+lessons: 232 rows, numbered 1 to 232, and none of the new ones is on origin/main
+exit 0
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+exit 0
+$ specfirst engines manifest --check
+engines: env/engines.json is the manifest of the checkout
+exit 0
+$ specfirst methods
+methods: 22 entries
+exit 0
+$ make lint
+. scripts/env.sh && python -m ruff check .
+All checks passed!
+exit 0
+$ make ascii
+. scripts/env.sh && python -m specfirst.asciicheck
+ASCII check: 2109 files checked, 0 with non-ASCII bytes
+exit 0
+$ SPECFIRST_STRICT=1 pytest tests/pilot -k A5-adapted -s -q
+--- A5-adapted
+recorded as adapted: src/specfirst/machine/lineage.py shares 73 lines with cached sources
+recorded as adapted: src/specfirst/machine/runner.py shares 3 lines with cached sources
+compared 384 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
+compared 7 R files of ours with 1189 of 16 cached sources; the most lines a file that is not recorded shares: 2 (allowed: 2)
+.
+1 passed, 5 deselected in 12.33s
+exit 0
+$ python -m pytest -p no:cacheprovider -q tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_progress.py tests/unit/test_gates.py tests/unit/test_reviewlist.py tests/unit/test_csr_hylaw_spike.py
+.......                                                                  [100%]
+223 passed in 352.48s (0:05:52)
+exit 0
+```
+
+The full `make test` on `e352939`, which holds K3, the three rules of
+the reader, S3, S2 and S4 (the sections above) and main's spike test,
+through the heavy lock, and the docs checks after it:
+
+```
+$ python -m specfirst.resources hold real4-maketest10 -- make test
+heavy lock /run/lock/specfirst-heavy.lock: held by pid 146711: clean-clone read-2b in specfirst-fix, since 2026-12-15T01:45:21Z; heavy lock /run/lock/specfirst-heavy.1.lock: held by pid 116415: clean-clone catalog-4c in specfirst-catalog4, since 2026-12-15T01:18:50Z; heavy lock /run/lock/specfirst-heavy.2.lock: held by pid 141422: clean-clone gen-2c in specfirst-gen, since 2026-12-15T01:23:15Z; heavy lock /run/lock/specfirst-heavy.3.lock: held by pid 143611: clean-clone gen-1b in specfirst-gen, since 2026-12-15T01:39:01Z; waiting up to 360 min
+heavy lock /run/lock/specfirst-heavy.lock: taken after 86 min (slot 0, processors 0-3)
+. scripts/env.sh && python -m pytest -m "not evidence" -q
+4630 passed, 109 deselected in 11706.07s (3:15:06)
+make test exit 0 at 2026-12-15T06:58:07Z
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 2109 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: lesson 232 is on origin/main already (found in catalog-4); renumber to 233
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ specfirst engines manifest --check
+engines: env/engines.json is the manifest of the checkout
+```
+
+The check of the lessons after it fails, and not on this merge: it
+compares with origin/main as fetched when it ran, and main had moved
+after the merge to `eb99e42` (catalog-4c's freeze of version 4 and the
+base session's merge), whose rows take lesson 232 for catalog-4. Against
+the merge's own main, `cbe417c`, it passes (the checks above: 232 rows,
+none of the new ones on main). This work's lesson 232 (piece 1) is
+renumbered 233 at the merge of `eb99e42`.
+
+The base session's merge queue rule: `make test`, lint and the light set
+on the merge, and a gate again on a clean clone only where the merge
+conflicts in src/ or tests/ or where main's code touches a file the gate
+reads. Nothing conflicts. Main's code touches
+evidence/csr_hylaw_spike.py, tests/unit/test_csr_hylaw_spike.py,
+tests/evidence_cases.py and kits/seen.yaml.
+
+- real-4: not run again. Its check "unit tests" runs main's spike test,
+  which the make test above runs; it reads neither evidence/ nor
+  kits/seen.yaml. It runs on a clean clone at integration, after the
+  last merge of main.
+- real-1, real-2, real-3a, real-3, real-5a, real-5b (and gen-2a,
+  gen-2b), the gates that run tests/pilot: not run; lesson 231's check
+  runs on the merge in their place (above: 384 Python files of ours,
+  none that is not recorded sharing more than two lines). Main's new
+  files were gated on main (spike-csr's clean-clone gate).
+
+No other gate is this work package's to hold.

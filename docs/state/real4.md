@@ -207,8 +207,10 @@ difference and its proof, every cell traced. Worktree
   sort of the terms blocks (report, "Piece 3: S2, rows in another order").
   S4: the texts proof `quoted` holds a footnote without a fact that stands
   on a page of a document of the kit, read from the build (report, "Piece
-  3: S4, footnotes worded as the documents word them"). Then K2, K7 and
-  K9. At a merge of main:
+  3: S4, footnotes worded as the documents word them"). Main `cbe417c`
+  (spike-csr and #37) is merged as `e352939` without a conflict, and the
+  full `make test` on it passes, 4630 passed (report, "The merge of main
+  cbe417c"). Then K2, K7 and K9. At a merge of main:
   env/engines.json is written again (`specfirst engines manifest
   --write`), never merged by hand; lessons added here follow main's last;
   a docs-only merge's light set includes tests/unit/test_reviewlist.py.
