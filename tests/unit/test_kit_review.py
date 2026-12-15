@@ -1,8 +1,8 @@
 """`specfirst build` of a kit of record version 2 (ADR-030, decision 1): the refusal, the
 manifest's list and the stamp, on the made-up output of tests/toy_displays.py.
 
-No kit names a draft version (ADR-020), so no real kit is on catalog@4 before the freeze;
-these tests hand the build a kit object of their own.
+No real kit is on catalog@4 before part catalog-4d moves the slice to it (ADR-030,
+decision 7); these tests hand the build a kit object of their own.
 """
 
 from __future__ import annotations

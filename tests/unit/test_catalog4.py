@@ -102,7 +102,15 @@ def test_the_migration_from_version_3_is_complete(root, pair):
     assert found.changed == {"tfl.columns.arms/ascending_dose_placebo_first",
                              "tfl.columns.arms/protocol_order",
                              "pop.randomized.rule/all_randomized",
-                             "pop.randomized.rule/randomized_with_postbaseline"}
+                             "pop.randomized.rule/randomized_with_postbaseline",
+                             # i24.placebo-any-name: a zero-dose control has a dose under any
+                             # name; trt.end.source's notes change its every alternative.
+                             "trt.start.source/first_ex_with_dose",
+                             "trt.end.source/last_ex_end_date",
+                             "trt.end.source/last_ex_start_date",
+                             "trt.end.source/ds_date_when_ex_missing",
+                             "trt.end.source/last_ex_record_end",
+                             "trt.end.source/last_ex_record_end_else_disposition"}
     assert found.terms == {"randomized subject": "changed"}
     assert found.removed == set() and found.units_added == {"pop.adsl.subjects@mod-populations"}
     # Planted: a difference without its line.

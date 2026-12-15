@@ -778,3 +778,11 @@ only:
 - R3B-20: "still reads the committed records" is now worded as by the
   code (`progress.collect` exports docs/rounds/ at HEAD; the drop is
   called only in `repository_with_rounds`), with "No output here shows it."
+
+## The author, after merging main `5c7bef6`
+
+Main's lessons now end at 234 (catalog-4, gen-f8, gen-f8b). track/read's
+rows 232, 233 and 234 are renumbered 235, 236 and 237 in docs/lessons.md
+and in docs/state/read.md. The review's own text above, the commit messages
+it quotes and the outputs of the report keep the numbers they had: lesson
+233 above is now 236, and lesson 234 above is now 237.
