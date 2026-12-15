@@ -1219,8 +1219,10 @@ open-default@3 and open-default@4. In adam/advs.yaml it stands behind
 `_VISITDY IS NOT NULL` (SDTMIG gives an unscheduled visit no planned
 study day), so the text decides only in the layer for an SDTM without
 VISITDY (adam/advs-without-visitdy.yaml), where a visit written
-"Unscheduled" would count as scheduled. Not changed here: sent to the
-base session. A wider search, for every text compared in a template,
+"Unscheduled" would count as scheduled. Not changed here: the base
+session's answer, known, not changed in version 4, with BACKLOG
+`i60.visit-unsched-case` for open-default@5. A wider search, for every
+text compared in a template,
 `grep -rn -E "LIKE '[^']*[A-Za-z][^']*'|= '[A-Z][A-Za-z ]+'"
 standard/catalog@4/templates standard/houses/open-default@4/adam`
 (leaving out the EXTRT filters and the date shapes `'____...'`), finds
@@ -1411,7 +1413,9 @@ records that wait for a version after this one (`i17.eot-visit-number`,
 `i17.visit-subset`, `i17.basetype-agegr1n`, `i38.cut-repeat-rule`,
 `i34.per-comparison`, what the catalog lacks by real-6); the two known
 gaps of the zero-dose control and the case of `VISIT NOT LIKE
-'%UNSCHED%'` in the house's ADVS without VISITDY (the section before);
+'%UNSCHED%'` in the house's ADVS without VISITDY (the section before:
+known, not changed in version 4; BACKLOG `i60.visit-unsched-case`, a
+candidate for open-default@5, under issue #60, the same class of defect);
 version 4's domain points SME-60 to SME-74 and SME-130 stay pending SME
 review. The slice has never built on version 4: catalog-4d does that,
 and a fault of the content it finds is fixed in code, as std-2c2 fixed
@@ -1634,3 +1638,70 @@ compared 7 R files of ours with 1189 of 16 cached sources; the most lines a file
 $ pytest tests/unit/test_catalog4_zero_dose.py tests/unit/test_catalog4.py tests/unit/test_gates.py tests/unit/test_versions.py tests/defects/test_versions_checkers.py -q
 174 passed in 234.88s (0:03:54)
 ```
+
+## The gate on the freeze
+
+The gate catalog-4c on a clean clone of the freeze commit `4237f9a`
+(which contains the fix `d058f44`): a fresh clone, install and fetch,
+the gate, the clone's build/gates/catalog-4c/ copied back and the clone
+deleted (scripts/clean_clone_gate.sh, which takes its slot of the heavy
+lock itself). Its log is docs/reports/catalog-4c.freeze.4237f9a.gate.log.
+
+```text
+$ bash scripts/clean_clone_gate.sh catalog-4c <repository> 4237f9addfbb21b2929b83c2d49738ee3f65761e
+gate catalog-4c at commit 4237f9addfbb21b2929b83c2d49738ee3f65761e (clean)
+-- PASS environment (0.8 s)
+-- PASS pins (1.9 s)
+-- PASS lint (0.2 s)
+-- PASS unit tests (4822.6 s)
+-- PASS frozen (0.3 s)
+-- PASS catalog (1.8 s)
+-- PASS public sources (0.1 s)
+-- PASS round trip (0.7 s)
+-- PASS yamaa check (28.1 s)
+-- PASS yamaa run (16.7 s)
+-- PASS ARS schema (1.5 s)
+-- PASS house standard (1.0 s)
+-- PASS migration (0.5 s)
+-- PASS backlog (0.2 s)
+-- PASS defaults (0.0 s)
+-- PASS templates (0.3 s)
+-- PASS review list (0.1 s)
+-- PASS stated design (0.5 s)
+-- PASS cache untouched (1.0 s)
+-- PASS ASCII (0.1 s)
+4212 passed, 109 deselected in 4820.44s (1:20:20)
+catalog@4: frozen 2026-12-14, tree 9cd2f65796657b5cb0be438b3494faf0002aaae2 (frozen as 9cd2f65796657b5cb0be438b3494faf0002aaae2)
+open-default@4: frozen 2026-12-14, tree 3391e89a46dc9e0c3174c4784a57de520e730f7b (frozen as 3391e89a46dc9e0c3174c4784a57de520e730f7b)
+frozen versions: 0 problems
+catalog@3 to catalog@4: 105 and 110 alternatives; 5 added, 0 removed, 10 changed in meaning; units 1 added, 0 removed; 17 lines in migration.yaml
+GATE catalog-4c: PASS
+```
+
+The check "frozen" lists `catalog@4` and `open-default@4` as frozen on
+2026-12-14 with the trees of standard/versions.yaml and
+`versions.PINNED`; the check "migration" counts the 10 alternatives
+changed in meaning and the 17 lines of the fix. The gate's unit tests
+are those of the freeze commit (4212 passed); the tests of review pass 4
+came after it, in `1b18016`, which changes neither frozen folder, and ran
+there (section "After review pass 4": 174 passed, the planted copies).
+
+The A5 test of tests/pilot (lesson 231: both commits change Python files
+under tests/, the freeze also under src/), on the tree of the freeze
+commit before it was committed, and again on `1b18016`:
+
+```text
+$ SPECFIRST_STRICT=1 pytest tests/pilot -k A5-adapted -s -q
+compared 370 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
+compared 7 R files of ours with 1189 of 16 cached sources; the most lines a file that is not recorded shares: 2 (allowed: 2)
+1 passed, 5 deselected in 12.83s
+$ SPECFIRST_STRICT=1 pytest tests/pilot -k A5-adapted -s -q   # on 1b18016
+compared 370 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
+compared 7 R files of ours with 1189 of 16 cached sources; the most lines a file that is not recorded shares: 2 (allowed: 2)
+1 passed, 5 deselected in 23.15s
+```
+
+The same commit adds BACKLOG `i60.visit-unsched-case` (open, a
+candidate for open-default@5, under issue #60) on the base session's
+answer: the case of `VISIT NOT LIKE '%UNSCHED%'` is known, not changed
+in version 4.

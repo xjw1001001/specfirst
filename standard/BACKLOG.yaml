@@ -433,6 +433,11 @@ records:
   - {id: i45.per-output-events, issue: 45, layer: code, target: "specfirst.edit.rebuild (Rebuilder._tables) and specfirst.score.candidate (Machine._tables)",
      kind: fix the build of a grid, status: open, adr: ADR-048,
      reason: "the outputs of a kit of m1 share one treatment grouping and each layout may order its columns by its own rule (tfl.columns.arms by unit); both build every grid from one event, whose groups take the order of the last layout resolved, so a table can take another table's column order. The fix builds each grid and its cell paths from gold.ordered_for(event, layout, arms), as gold.show does since 116dd74; the two change together, since a rebuild is held to the full build of score.candidate. Until then rebuild and edit refuse a kit of m1 (rebuild.m1_refusal), and the scorer reads kits of the slice only. Check with the fix what it moves on a study whose outputs share the grouping (the pilot): the plants S9-sort and S9-sort-build and edits of tfl.columns.arms of one output"}
+  # #60 case-sensitive text in a filter (the class of i24.placebo-any-name)
+  - {id: i60.visit-unsched-case, issue: 60, layer: house,
+     target: "adam/advs-without-visitdy.yaml (_SCHED; bds.unscheduled.use, fixed rule unscheduled_visit)",
+     kind: fix a rule, status: open, adr: ADR-029,
+     reason: "a candidate for open-default@5: the flag _SCHED of the house's ADVS keeps a visit as scheduled when VISIT NOT LIKE '%UNSCHED%', and yamaa's LIKE keeps the case, so a visit written Unscheduled counts as scheduled. In adam/advs.yaml the match stands behind _VISITDY IS NOT NULL (SDTMIG gives an unscheduled visit no planned study day), so it decides only in the layer for an SDTM without VISITDY, and only for a VISIT not written in capitals. In open-default@3 and open-default@4 (frozen); found by lesson 232's search before the freeze of version 4 and not changed there (the base session's answer of 2026-12-14: known, not changed in version 4; with the planning of version 5 after catalog-4d)"}
   # ADR-042 (real-6): what the catalog lacks, found with the reproduction kit
   # pharmaverse-generic. pharmaverseadam 1.4.0 (commit c7d3881) holds datasets of
   # therapeutic groups no entry of catalog@3 reaches; each record names the
