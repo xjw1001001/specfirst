@@ -350,7 +350,7 @@ clones deleted); both were queued again on ee403cc.
 | read-3a | c1e09c4 | PASS, 18 checks | fix-1.read-3a.gate.log |
 | exam-2 | c1e09c4 | PASS, 12 checks | fix-1.exam-2.gate.log |
 | catalog-4c | ee403cc | PASS, 20 checks | fix-1.catalog-4c.gate.log |
-| read-2c | ee403cc | running | |
+| read-2c | ee403cc | PASS, 18 checks | fix-1.read-2c.gate.log |
 | read-1d | ee403cc | PASS, 10 checks | fix-1.read-1d.gate.log |
 | read-1e | ee403cc | waiting for a slot | |
 
@@ -370,7 +370,10 @@ a run of a model stopped before its record: transcript True, run.json False, sta
 read-3a's check "repeats" prints `round repeats (live) ... USD 9.36 of a
 cap of USD 50.00`: the round runs on a planted transport
 (`api.Planted`, src/specfirst/harness/gate3a.py), so "live" is the mode it
-is given and the amount is the planted price; nothing was spent.
+is given and the amount is the planted price; nothing was spent. The same
+holds for read-2c's `round 6 (live) ... USD 3.90 of a cap of USD 10.00`:
+its check "round" runs on planted answers (src/specfirst/gates.py), and
+its check "no key" passes.
 
 A5 of tests/pilot on a fresh clone of c1e09c4:
 
