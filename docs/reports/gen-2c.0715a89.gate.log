@@ -1,0 +1,367 @@
+gate gen-2c at commit 0715a89334a6bc48c01070607fe1fef85a0e16a3 (clean)
+
+== [1/12] environment: specfirst doctor
+python     3.12.3  (/tmp/specfirst-clean-kbsZhs/env/venv-specfirst-189025083/bin/python)
+python lock: 24 packages pinned, 0 differ
+R          R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
+R lock: 99 packages pinned, 0 differ
+pdftotext  pdftotext version 24.02.0
+git        git version 2.43.0
+CDISC CORE v1.0.0 at f3282a0d870b: 0 differ
+system lock: 32 packages recorded, 3 differ
+note: system package ca-certificates: installed 20261130ubuntu0.24.04.1, lock has 20260816ubuntu0.24.04.2
+note: system package git: installed 1:2.43.0-1ubuntu7.5, lock has 1:2.43.0-1ubuntu7.4
+note: system package libssl-dev: installed 3.0.13-0ubuntu3.18, lock has 3.0.13-0ubuntu3.16
+lock script: env/lock.sh writes 4 lock files, 0 problems
+resources  971.9 GB free on the build path; 971.9 GB free on the temporary folder; 436.0 GB free on the host drive C: of the WSL disk (registry); 15.1 GB of memory available
+resources  heavy lock slot 0 /run/lock/specfirst-heavy.lock (processors 0-3): held by pid 1480: clean-clone issue-43 in specfirst-real, since 2026-12-13T05:03:09Z
+resources  heavy lock slot 1 /run/lock/specfirst-heavy.1.lock (processors 4-7): held by pid 1506: clean-clone issue-39 in specfirst-real, since 2026-12-13T05:03:09Z
+resources  heavy lock slot 2 /run/lock/specfirst-heavy.2.lock (processors 8-11): held by pid 1535: clean-clone phmpt-1 in specfirst-real, since 2026-12-13T05:03:10Z
+resources  heavy lock slot 3 /run/lock/specfirst-heavy.3.lock (processors 12-15): held by the caller
+resources  CORE lock /run/lock/specfirst-core.lock: free
+doctor: ok
+-- PASS environment (0.6 s)
+
+== [2/12] pins: specfirst fetch --verify
+cache: /tmp/specfirst-clean-kbsZhs/env/cache
+ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
+ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
+ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
+ok   p6              present  a4f85c95cfef1f6aa27795362630f8ae43210185  (RConsortium/submissions-pilot6-adams-tlfs)
+ok   atorus          present  fc8d658d7709aac0cccd753d0ca9ae6726090a61  (atorus-research/CDISC_pilot_replication)
+ok   phuse           present  398a6d33ced9359ffb58c46650a6d488811176b1  (phuse-org/phuse-scripts)
+ok   c360i           present  24bd98bdcea3db3046436e6a749bbbc92196fe12  (cdisc-org/360i)
+ok   acdc            present  739344ca31203bb502efeee2b855286e17977be6  (cdisc-org/analysis-concepts)
+ok   siera           present  9208a9b6a00876f13d2b17f01aa318290c066674  (clymbclinical/siera)
+ok   cardinal        present  b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5  (pharmaverse/cardinal)
+ok   pharma-skills   present  e5db96d54ef5a79cbfd06e2339a3351e4583f8da  (RConsortium/pharma-skills)
+ok   pharmaverseraw  present  e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b  (pharmaverse/pharmaverseraw)
+ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjansen/cdisc360i-pocs)
+ok   pharmaversesdtm present  0357d9c44f22d2665db2c746fc7aa13b01be736b  (pharmaverse/pharmaversesdtm)
+ok   pharmaverseadam present  c7d3881173b01504286cf6784622420401ddaa41  (pharmaverse/pharmaverseadam)
+ok   admiral         present  3d82115b59ffc8ed1b1e15a39f0a96021ec85f4a  (pharmaverse/admiral)
+ok   phmpt-p201      present  44 member(s) as pinned  (https://mdata0612.s3.us-east-2.amazonaws.com/mdocs/multiple/)
+ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
+ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
+ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
+fetch: every pin verified
+-- PASS pins (1.0 s)
+
+== [3/12] lint: ruff check .
+All checks passed!
+-- PASS lint (0.2 s)
+
+== [4/12] registry: specfirst methods
+count.records                      descriptive  4 statements  python+r operations: n; options: -
+count.subjects                     descriptive  4 statements  python+r operations: n; options: -
+display.pattern.signed             display      2 statements  python   operations: text; options: rounding=half_away_from_zero
+display.pattern                    display      8 statements  python   operations: text; options: rounding=half_away_from_zero
+display.round.half_away_from_zero  display      5 statements  python   operations: text; options: -
+display.round.half_even            display      6 statements  python   operations: text; options: -
+estimate.km_product_limit          descriptive  9 statements  python+r operations: n_events, n_censored, median, median_lower_cl, median_upper_cl; options: censor=[], ci_transform=log_log, confidence_level=95
+model.ancova.dose_response         model        6 statements  r        operations: p_value, estimate; options: covariates=[], df=residual, dose=grouping_value, factors=[], model=continuous_dose
+model.ancova.lsmeans               model        8 statements  r        operations: lsmean, se, lower_cl, upper_cl; options: confidence_level=95, covariates=[], df=residual, factors=[], weights=equal
+model.ancova.pairwise              model        7 statements  r        operations: estimate, se, lower_cl, upper_cl, p_value; options: confidence_level=95, covariates=[], df=residual, factors=[], reference=None
+model.cox_ph                       model        8 statements  r        operations: estimate, se, hazard_ratio, lower_cl, upper_cl, p_value; options: censor=[], confidence_level=95, covariates=[], factors=[], reference=None, strata=[], ties=breslow
+model.mmrm.lsmeans                 model       11 statements  r        operations: lsmean, se, lower_cl, upper_cl; options: at=last, by_visit=[], confidence_level=95, covariance=unstructured, covariates=[], df=kenward_roger_linear, factors=[], treatment_by_visit=yes, visit=[]
+model.mmrm.pairwise                model        7 statements  r        operations: estimate, se, lower_cl, upper_cl, p_value; options: at=last, by_visit=[], confidence_level=95, covariance=unstructured, covariates=[], df=kenward_roger_linear, factors=[], reference=None, treatment_by_visit=yes, visit=[]
+percent.subjects                   descriptive  6 statements  python+r operations: pct; options: -
+summary.continuous                 descriptive 10 statements  python+r operations: n, mean, sd, median, q1, q3, min, max; options: quantile_definition=sas5, sd_denominator=n_minus_1
+test.anova.oneway                  test         5 statements  python+r operations: p_value; options: -
+test.chisq                         test         6 statements  python+r operations: p_value; options: correction=none
+test.cmh                           test         7 statements  python+r operations: p_value; options: scores=table, statistic=general_association, strata=[]
+test.fisher.exact                  test         8 statements  python+r operations: p_value; options: alternative=two_sided
+test.logrank                       test         5 statements  python+r operations: p_value; options: censor=[], strata=[]
+methods: 20 entries
+-- PASS registry (0.1 s)
+
+== [5/12] unit tests: pytest -m "not evidence" -q
+........................................................................ [  1%]
+........................................................................ [  3%]
+........................................................................ [  5%]
+........................................................................ [  7%]
+........................................................................ [  9%]
+........................................................................ [ 11%]
+........................................................................ [ 13%]
+........................................................................ [ 15%]
+........................................................................ [ 17%]
+........................................................................ [ 19%]
+........................................................................ [ 21%]
+........................................................................ [ 23%]
+........................................................................ [ 25%]
+........................................................................ [ 27%]
+........................................................................ [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 33%]
+........................................................................ [ 35%]
+........................................................................ [ 37%]
+........................................................................ [ 39%]
+........................................................................ [ 41%]
+...........................................................F............ [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
+........................................................................ [ 57%]
+........................................................................ [ 58%]
+........................................................................ [ 60%]
+........................................................................ [ 62%]
+........................................................................ [ 64%]
+........................................................................ [ 66%]
+........................................................................ [ 68%]
+........................................................................ [ 70%]
+........................................................................ [ 72%]
+........................................................................ [ 74%]
+........................................................................ [ 76%]
+........................................................................ [ 78%]
+........................................................................ [ 80%]
+........................................................................ [ 82%]
+........................................................................ [ 84%]
+........................................................................ [ 86%]
+........................................................................ [ 88%]
+........................................................................ [ 90%]
+........................................................................ [ 92%]
+........................................................................ [ 94%]
+........................................................................ [ 96%]
+........................................................................ [ 98%]
+...............................................................          [100%]
+=================================== FAILURES ===================================
+______________ test_a_slice_study_keeps_its_sdtm_design_and_truth ______________
+
+root = PosixPath('/tmp/specfirst-clean-kbsZhs/specfirst')
+catalog = Catalog(directory=PosixPath('/tmp/specfirst-clean-kbsZhs/specfirst/standard/catalog@3'), name='specfirst-m1', version=...nalysis visit; kept for std-2 together with its yamaa row template.'}, 'unsourced_alternatives': {}}, load_problems=())
+house = House(directory=PosixPath('/tmp/specfirst-clean-kbsZhs/specfirst/standard/houses/open-default@3'), id='open-default', ...fl.ae.socpt.counts': {'rule': 'subjects'}, 'tfl.vs.scope': {'rule': None}, 'tfl.vs.layout': {'rule': 'side_by_side'}}})
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-7/test_a_slice_study_keeps_its_s0')
+
+    def test_a_slice_study_keeps_its_sdtm_design_and_truth(root, catalog, house, tmp_path):
+        seed, split = kits.kit_seed("gen-2a", 4), kits.split_of(4)
+        scenario = decisions.SCENARIOS[kits.scenario_of(seed, 4)]
+        design, _ = kits.sample_design(seed, study.catalog_label(catalog), split, scenario)
+        values = kits.draw_values(catalog, house, design, seed, split, scenario["values"])
+        study.generate(root, design, seed, tmp_path, values=values)
+        names = sorted(path.relative_to(tmp_path).as_posix() for path in tmp_path.rglob("*")
+                       if path.is_file() and path.name != "study.json"
+                       and (path.suffix in (".json", ".xml", ".yaml")
+                            or path.name == "subjects.jsonl"))
+        digest = hashlib.sha256()
+        for name in names:
+            digest.update(name.encode("ascii") + b"\0" + (tmp_path / name).read_bytes() + b"\0")
+        assert len(names) == 27
+>       assert digest.hexdigest() == SLICE_STUDY_GEN_2A_4
+E       AssertionError: assert '3adb5b911453...ee0ea2d287041' == '40c956dc7fe9...d546a36379431'
+E         
+E         - 40c956dc7fe92760933167b640f362c99e93532680915b08e71d546a36379431
+E         + 3adb5b91145344ffa92fb7488139a770493c2bf488d93830d5cee0ea2d287041
+
+tests/unit/test_gen_scopes.py:178: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/test_gen_scopes.py::test_a_slice_study_keeps_its_sdtm_design_and_truth
+1 failed, 3662 passed, 106 deselected in 3302.31s (0:55:02)
+-- FAIL unit tests (3304.4 s)
+
+== [6/12] method vectors: SPECFIRST_STRICT=1 pytest tests/methods -s -q
+
+--- python-vectors
+Python implementations: 174 cases of 14 methods, 0 differences
+.
+--- r-vectors
+R implementations: 185 cases of 16 methods, 0 differences
+.
+--- exact-arithmetic
+expected values computed again in exact arithmetic: 185 cases, 0 differences; written by hand: 63 cases (the display rules)
+.
+--- fisher-r
+2 x 3 2 x 3                                                   Python 0.13419913419913376    R 0.13419913419913415    fisher.test 0.13419913419913387
+3 x 3 3 x 3                                                   Python 0.2671753203049479     R 0.26717532030494984    fisher.test 0.26717532030494506
+3 x 3 3 x 3 of the size of a laboratory shift table           Python 0.4464490858573885     R 0.4464490858574556     fisher.test 0.44644908585743115
+3 x 3 3 x 3 with tables of equal probability                  Python 0.999999999999996      R 1                      fisher.test 0.9999999999999984
+3 x 3 rows and columns of zeros are left out                  Python 0.4857142857142849     R 0.4857142857142856     fisher.test 0.4857142857142856
+2 x 4 2 x 4                                                   Python 0.4587455887765525     R 0.45874558877654853    fisher.test 0.4587455887765442
+4 x 2 4 x 2: the same table turned                            Python 0.4587455887765526     R 0.45874558877654853    fisher.test 0.4587455887765442
+4 x 3 4 x 3                                                   Python 0.4410161267304116     R 0.4410161267304153     fisher.test 0.44101612673041296
+2 x 3 2 x 3 with one table a relative 2.7e-07 more probable:  Python 0.06040878692449231    R 0.060408786924501114   fisher.test 0.06533690837383269  (a table 2.666e-07 more probable)
+2 x 3 2 x 3 with one table a relative 3.2e-07 more probable:  Python 0.009798846806875698   R 0.009798846806877703   fisher.test 0.011455024125087577  (a table 3.209e-07 more probable)
+tables larger than 2 x 2: 10; with a table just above the observed probability, where fisher.test is looser: 2
+.
+--- fisher-limit
+R, with a limit of 50 tables: the R vectors run exited 1: Error: test.fisher.exact: more than 50 tables to sum; the method does not approximate
+.
+--- model-vectors
+model-based methods in R: 74 cases of 6 methods, 0 differences
+planted: model.ancova.dose_response always with dose = group_rank: 7 cases differ
+planted: model.ancova.lsmeans always with weights = equal: 1 cases differ
+planted: model.ancova.pairwise always with df = residual: 1 cases differ
+planted: model.cox_ph always with ties = breslow: 7 cases differ
+planted: model.cox_ph always with ties = efron: 5 cases differ
+planted: model.cox_ph always with ties = discrete: 8 cases differ
+planted: model.mmrm.lsmeans always with at = last: 2 cases differ
+planted: model.mmrm.pairwise always with df = kenward_roger_linear: 1 cases differ
+.
+--- survival
+model.cox_ph: 1 data sets with tied event times under all three ties, 1 without ties under two or more
+curve data: 17 cases, the rows of a tied time in another order in R in 10
+planted in the curve data: a censored record counted as an event: 12 times differ
+planted in the curve data: the censored rows moved to another time: 16 times differ
+planted: estimate.km_product_limit, ci_transform always log_log: 3 cases differ
+planted: estimate.km_product_limit, confidence_level always 95: 1 cases differ
+planted: estimate.km_product_limit, a censored record at an event time not at risk at it: 1 cases differ
+planted: estimate.km_product_limit, a censored record at an event time counted as an event: 10 cases differ
+planted: test.logrank, never stratified: 3 cases differ
+planted: test.logrank, a censored record at an event time not at risk at it: 7 cases differ
+..
+8 passed in 34.87s
+-- PASS method vectors (35.2 s)
+
+== [7/12] kits: specfirst.gen.gate2c.kits_pass: 10 kits of the scope m1, each written twice; P1 to P4
+planted defect: a build that stamps its data with a time that depends on its process: 26 files differ, for example twin/data/sdtm/vs.json: the hashes differ
+planted defect: a build whose manifest names the folder it was built in: 1 files differ, for example kit.yaml: the hashes differ
+planted defects of tfl-ae-soc-pt: one changed cell (row 'Any treatment-emergent adverse event', column 'SFX-776 5 mg once daily': the grid '92 ( 53.3)',); two rows swapped; the hand calculation under tfl.population = randomized (13 differences)
+planted defects of tfl-ae-summary: one changed cell (row 'Any adverse event', column 'Placebo': the grid '90 (63)', the reference '20 (63)'); two rows swapped; the hand calculation under tfl.population = randomized (3 differences)
+planted defects of tfl-demographics: one changed cell (row 'n', column 'Placebo': the grid '92', the reference '32'); two rows swapped; the hand calculation under tfl.population = safety (48 differences)
+planted defects of tfl-vitals-by-visit: one changed cell (row 'n', column 'Placebo': the grid '92', the reference '32'); two rows swapped; the hand calculation under tfl.population = safety (1 differences)
+planted defect: a cell that lost a shows edge: 2 problems, for example cell:Out_AESOCPT/r1/c1: its shows edges are not the ARD rows of the cell
+planted defect: an analysis that lost a reads edge: 1 problems, for example ars:An_AESOCPT_Any: its reads edges are not the columns the ARS file names: ['adam:ADAE.TRTEMFL']
+planted defect: a column that lost its derivation from SDTM: 18 problems, for example adam:ADAE.USUBJID: no derives_from path to an SDTM column
+planted defect: a decision without a node: 2 problems, for example edge decides decision:ae.related.values -> adam:ADAE.RELGR1: decision:ae.related.values is not a node
+RunnerError: the project file gold/spec/adam/project.yaml is not in the kit
+-- FAIL kits (1758.1 s)
+
+== [8/12] separation: specfirst.gen.gate2c.separation: every applicable decision, and the matrix of the 10 kits
+planted defect: a kit whose files call trt.actual.source@mod-treatment separated: 3 problems, gold/identifiability.json is not the matrix a new mutation gives; kit.yaml: the identifiability summary is not that of a new mutation; decision trt.actual.source@mod-treatment: 'identifiable' is not what the matrix says
+kit 1: 63 decisions over 4 outputs, 60 read, 58 applicable, 58 separated (0 of them only by a refusal), 0 pairs refused, 2 not computed (tfl.tests.include@tfl-demographics); applicable and unseparated: none
+kit 2: 63 decisions over 4 outputs, 61 read, 59 applicable, 59 separated (0 of them only by a refusal), 0 pairs refused, 0 not computed (no decision); applicable and unseparated: none
+kit 3: 62 decisions over 4 outputs, 59 read, 56 applicable, 56 separated (1 of them only by a refusal: one-time-point-per-parameter-and-visit 1), 1 pairs refused, 2 not computed (tfl.tests.include@tfl-demographics); applicable and unseparated: none
+kit 4: 63 decisions over 4 outputs, 59 read, 56 applicable, 56 separated (0 of them only by a refusal), 0 pairs refused, 2 not computed (tfl.tests.include@tfl-demographics); applicable and unseparated: none
+kit 5: 63 decisions over 4 outputs, 58 read, 53 applicable, 53 separated (1 of them only by a refusal: one-time-point-per-parameter-and-visit 1), 1 pairs refused, 0 not computed (no decision); applicable and unseparated: none
+kit 6: 62 decisions over 4 outputs, 58 read, 56 applicable, 56 separated (1 of them only by a refusal: one-time-point-per-parameter-and-visit 1), 1 pairs refused, 2 not computed (tfl.tests.include@tfl-demographics); applicable and unseparated: none
+kit 7: 62 decisions over 3 outputs, 43 read, 42 applicable, 43 separated (1 of them only by a refusal: one-time-point-per-parameter-and-visit 1), 1 pairs refused, 2 not computed (tfl.tests.include@tfl-demographics); applicable and unseparated: none
+kit 8: 63 decisions over 4 outputs, 62 read, 62 applicable, 62 separated (0 of them only by a refusal), 0 pairs refused, 2 not computed (tfl.tests.include@tfl-demographics); applicable and unseparated: none
+kit 9: 63 decisions over 4 outputs, 59 read, 58 applicable, 58 separated (0 of them only by a refusal), 0 pairs refused, 0 not computed (no decision); applicable and unseparated: none
+kit 10: 63 decisions over 4 outputs, 61 read, 61 applicable, 61 separated (0 of them only by a refusal), 0 pairs refused, 0 not computed (no decision); applicable and unseparated: none
+planted defect: matrices in which no kit separates tfl.ae.socpt.sort@tfl-ae-soc-pt: tfl.ae.socpt.sort@tfl-ae-soc-pt: read in kits [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], separated in no kit
+ae.related.values@mod-ae-emergence           in 10 read  9 sep  8  
+ae.start.imputation@mod-ae-emergence         in 10 read 10 sep 10  first_of_month_not_before_first_dose|first_of_month: 1,2,3,4,5,6,7,8,9,10; first_of_month_not_before_first_dose|not_completed: 1,2,3,4,5,6,7,8,9,10; first_of_month|not_completed: 1,2,3,4,5,6,7,8,9,10
+ae.teae.end@mod-ae-emergence                 in 10 read 10 sep 10  no_end|last_dose_plus_days: 1,2,3,4,5,6,7,8,9,10
+ae.teae.no_start@mod-ae-emergence            in 10 read 10 sep 10  emergent|not_emergent: 1,2,3,4,5,6,7,8,9,10
+ae.teae.start@mod-ae-emergence               in 10 read 10 sep 10  on_or_after_first_dose_date|at_or_after_first_dose_time: 1,2,3,4,5,6,7,8,9,10; on_or_after_first_dose_date|by_time_when_collected: 1,2,3,4,5,6,7,8,9,10; at_or_after_first_dose_time|by_time_when_collected: 1,2,3,4,5,6,7,8,9,10
+bds.baseline.rule@mod-bds-visits             in 10 read  9 sep  9  last_before_first_dose|last_on_or_before_first_dose_date: 1,2,3,4,5,6,8,9,10; last_before_first_dose|scheduled_baseline_visit: 1,2,3,4,5,6,8,9,10; last_on_or_before_first_dose_date|scheduled_baseline_visit: 1,2,3,4,5,6,8,9,10
+bds.eot.record@mod-bds-visits                in 10 read  9 sep  7  last_on_treatment_value|last_analysis_visit: 2,3,4,6,8,9,10; last_on_treatment_value|none: 2,3,4,6,8,9,10; last_analysis_visit|none: 2,3,4,6,8,9,10
+bds.timepoint.handling@mod-bds-visits        in 10 read  9 sep 10  one_per_visit|per_timepoint: 1,2,3,4,5,6,7,8,9,10
+bds.unscheduled.use@mod-bds-visits           in 10 read  9 sep  9  compete|excluded: 1,2,3,4,5,6,8,9,10
+bds.window.table@mod-bds-visits              in 10 read  9 sep  9  protocol_windows|midpoint_windows: 1,2,3,4,5,6,8,9,10; protocol_windows|nominal_visit: 1,2,3,4,5,6,8,9,10; midpoint_windows|nominal_visit: 1,2,3,4,5,6,8,9,10
+bds.window.tiebreak@mod-bds-visits           in 10 read  9 sep  9  closest_then_earlier|closest_then_later: 1,2,3,4,5,6,8,9,10; closest_then_earlier|last_record: 1,2,3,4,5,6,8,9,10; closest_then_later|last_record: 1,2,3,4,5,6,8,9,10
+date.studyday.origin@mod-treatment           in 10 read  6 sep  6  treatment_start|dm_rfstdtc: 1,2,3,5,9,10
+demo.age.groups@mod-demographics             in 10 read 10 sep 10  lt65_65to80_gt80|lt65_ge65: 1,2,3,4,5,6,7,8,9,10; lt65_65to80_gt80|stated_cuts: 1,2,3,4,5,6,7,8,9,10; lt65_ge65|stated_cuts: 1,2,3,4,5,6,7,8,9,10
+demo.baseline.record@mod-demographics        in 10 read 10 sep 10  last_on_or_before_first_dose|at_visit: 1,2,3,4,5,6,7,8,9,10
+demo.bmi.rule@mod-demographics               in 10 read 10 sep 10  derived|as_collected: 1,2,3,4,5,6,7,8,9,10; derived|derived_rounded: 1,2,3,4,5,6,7,8,9,10; as_collected|derived_rounded: 1,2,3,4,5,6,7,8,9,10
+demo.race.pooling@mod-demographics           in 10 read 10 sep 10  not_pooled|fixed_groups: 1,2,3,4,5,6,7,8,9,10
+disp.status.record@mod-populations           in 10 read  2 sep  2  disposition_event|disposition_event_by_subcategory: 7,8
+pop.efficacy.rule@mod-populations            in  7 read  5 sep  5  baseline_and_postbaseline|attended_visit: 2,4,8,9,10
+pop.randomized.rule@mod-populations          in 10 read  7 sep  7  all_randomized|randomized_with_postbaseline: 1,2,6,7,8,9,10
+pop.safety.grouping@mod-populations          in 10 read  8 sep  5  actual|planned: 1,2,6,8,10
+pop.safety.rule@mod-populations              in 10 read  9 sep  2  at_least_one_dose|randomized_and_dosed: 8,10
+tfl.ae.socpt.counts@tfl-ae-soc-pt            in 10 read 10 sep 10  subjects|subjects_and_events: 1,2,3,4,5,6,7,8,9,10
+tfl.ae.socpt.sort@tfl-ae-soc-pt              in 10 read 10 sep 10  alphabetical|descending_frequency_total: 1,2,3,4,5,6,7,8,9,10; alphabetical|soc_alpha_pt_descending_in_column: 1,2,3,4,5,6,7,8,9,10; descending_frequency_total|soc_alpha_pt_descending_in_column: 1,2,3,4,5,6,7,8,9,10
+tfl.ae.socpt.threshold@tfl-ae-soc-pt         in 10 read 10 sep 10  none|min_percent_any_arm: 1,2,3,4,5,6,7,8,9,10
+tfl.ae.summary.rows@tfl-ae-summary           in 10 read 10 sep 10  standard_rows|stated_rows: 1,2,3,4,5,6,7,8,9,10
+tfl.columns.arms@tfl-ae-soc-pt               in 10 read 10 sep 10  ascending_dose_placebo_first|protocol_order: 1,2,3,4,5,6,7,8,9,10
+tfl.columns.arms@tfl-ae-summary              in 10 read 10 sep 10  ascending_dose_placebo_first|protocol_order: 1,2,3,4,5,6,7,8,9,10
+tfl.columns.arms@tfl-demographics            in 10 read 10 sep 10  ascending_dose_placebo_first|protocol_order: 1,2,3,4,5,6,7,8,9,10
+tfl.columns.arms@tfl-vitals-by-visit         in 10 read  9 sep  9  ascending_dose_placebo_first|protocol_order: 1,2,3,4,5,6,8,9,10
+tfl.columns.total@tfl-ae-soc-pt              in 10 read 10 sep 10  all_arms|none: 1,2,3,4,5,6,7,8,9,10; all_arms|active_arms: 1,2,3,4,5,6,7,8,9,10; none|active_arms: 1,2,3,4,5,6,7,8,9,10
+tfl.columns.total@tfl-ae-summary             in 10 read 10 sep 10  all_arms|none: 1,2,3,4,5,6,7,8,9,10; all_arms|active_arms: 1,2,3,4,5,6,7,8,9,10; none|active_arms: 1,2,3,4,5,6,7,8,9,10
+tfl.columns.total@tfl-demographics           in 10 read 10 sep 10  all_arms|none: 1,2,3,4,5,6,7,8,9,10; all_arms|active_arms: 1,2,3,4,5,6,7,8,9,10; none|active_arms: 1,2,3,4,5,6,7,8,9,10
+tfl.columns.total@tfl-vitals-by-visit        in 10 read  9 sep  9  all_arms|none: 1,2,3,4,5,6,8,9,10; all_arms|active_arms: 1,2,3,4,5,6,8,9,10; none|active_arms: 1,2,3,4,5,6,8,9,10
+tfl.decimals.rule@tfl-demographics           in 10 read 10 sep 10  relative_to_data|stated_decimals: 1,2,3,4,5,6,7,8,9,10
+tfl.decimals.rule@tfl-vitals-by-visit        in 10 read  9 sep  9  relative_to_data|stated_decimals: 1,2,3,4,5,6,8,9,10
+tfl.demog.rows@tfl-demographics              in 10 read 10 sep 10  
+tfl.demog.stats@tfl-demographics             in 10 read 10 sep 10  n_mean_sd_median_min_max|with_quartiles: 1,2,3,4,5,6,7,8,9,10
+tfl.denominator@tfl-demographics             in 10 read 10 sep 10  analysis_set_per_column|subjects_with_data: 1,2,3,4,5,6,7,8,9,10
+tfl.output.include@tfl-ae-soc-pt             in 10 read 10 sep 10  included|not_included: 1,2,3,4,5,6,7,8,9,10
+tfl.output.include@tfl-ae-summary            in 10 read 10 sep 10  included|not_included: 1,2,3,4,5,6,7,8,9,10
+tfl.output.include@tfl-demographics          in 10 read 10 sep 10  included|not_included: 1,2,3,4,5,6,7,8,9,10
+tfl.output.include@tfl-vitals-by-visit       in 10 read  9 sep  9  included|not_included: 1,2,3,4,5,6,8,9,10
+tfl.percent.format@tfl-ae-soc-pt             in 10 read 10 sep 10  one_decimal_zero_blank|one_decimal_always: 1,2,3,4,5,6,7,8,9,10
+tfl.percent.format@tfl-ae-summary            in 10 read 10 sep 10  one_decimal_zero_blank|one_decimal_always: 1,2,3,4,5,6,7,8,9,10
+tfl.percent.format@tfl-demographics          in 10 read 10 sep 10  one_decimal_zero_blank|one_decimal_always: 1,2,3,4,5,6,7,8,9,10
+tfl.population@tfl-ae-soc-pt                 in 10 read 10 sep 10  safety|randomized: 1,2,3,4,5,6,7,8,9,10; safety|efficacy: 1,2,4,5,8,9,10; randomized|efficacy: 1,2,4,5,8,9,10
+tfl.population@tfl-ae-summary                in 10 read 10 sep 10  safety|randomized: 1,2,3,4,5,6,7,8,9,10; safety|efficacy: 1,2,4,5,8,9,10; randomized|efficacy: 1,2,4,5,8,9,10
+tfl.population@tfl-demographics              in 10 read 10 sep 10  safety|randomized: 1,2,3,4,5,6,7,8,9,10; safety|efficacy: 1,2,4,5,8,9,10; randomized|efficacy: 1,2,4,5,8,9,10
+tfl.population@tfl-vitals-by-visit           in 10 read  9 sep  9  safety|randomized: 1,2,3,4,5,6,8,9,10; safety|efficacy: 1,2,4,5,8,9,10; randomized|efficacy: 1,2,4,5,8,9,10
+tfl.pvalue.format@tfl-demographics           in 10 read  4 sep  4  three_decimals|four_decimals: 1,2,4,8
+tfl.quantile.definition@tfl-demographics     in 10 read 10 sep  5  sas5|r7: 1,5,8,9,10
+tfl.rounding.rule@tfl-ae-soc-pt              in 10 read 10 sep 10  half_away_from_zero|half_even: 1,2,3,4,5,6,7,8,9,10
+tfl.rounding.rule@tfl-ae-summary             in 10 read 10 sep 10  half_away_from_zero|half_even: 1,2,3,4,5,6,7,8,9,10
+tfl.rounding.rule@tfl-demographics           in 10 read 10 sep 10  half_away_from_zero|half_even: 1,2,3,4,5,6,7,8,9,10
+tfl.rounding.rule@tfl-vitals-by-visit        in 10 read  9 sep  9  half_away_from_zero|half_even: 1,2,3,4,5,6,8,9,10
+tfl.tests.include@tfl-demographics           in 10 read 10 sep 10  none|anova_chisq: 1,2,3,4,5,6,7,8,9,10; none|anova_fisher: 2,5,9,10; anova_chisq|anova_fisher: 2,5,9,10
+tfl.vs.layout@tfl-vitals-by-visit            in 10 read  9 sep  9  side_by_side|stacked: 1,2,3,4,5,6,8,9,10
+tfl.vs.scope@tfl-vitals-by-visit             in 10 read  9 sep  9  
+trt.actual.source@mod-treatment              in 10 read  4 sep  4  dm_actarm|first_ex_treatment: 3,4,8,10; dm_actarm|same_as_planned: 3,4,8,10; first_ex_treatment|same_as_planned: 3,4,8,10
+trt.date.imputation@mod-treatment            in 10 read 10 sep 10  not_completed|first_day_of_month: 1,2,3,4,5,6,7,8,9,10
+trt.end.source@mod-treatment                 in 10 read 10 sep  9  last_ex_end_date|last_ex_start_date: 1,2,3,4,6,7,8,9,10; last_ex_end_date|ds_date_when_ex_missing: 1,2,3,4,6,7,8,9,10; last_ex_end_date|last_ex_record_end: 1,2,3,4,6,7,8,9,10; last_ex_end_date|last_ex_record_end_else_disposition: 1,2,3,4,6,7,8,9,10; last_ex_start_date|ds_date_when_ex_missing: 1,2,3,4,6,7,8,9,10; last_ex_start_date|last_ex_record_end: 1,2,3,4,6,7,8,9,10; last_ex_start_date|last_ex_record_end_else_disposition: 1,2,3,4,6,7,8,9,10; ds_date_when_ex_missing|last_ex_record_end: 1,2,3,4,6,7,8,9,10; ds_date_when_ex_missing|last_ex_record_end_else_disposition: 1,2,3,4,6,7,8,9,10; last_ex_record_end|last_ex_record_end_else_disposition: 1,2,3,4,6,7,8,9,10
+trt.planned.source@mod-treatment             in 10 read 10 sep 10  dm_arm|dm_armcd_map: 1,2,3,4,5,6,7,8,9,10
+trt.start.source@mod-treatment               in 10 read 10 sep 10  first_ex_with_dose|first_ex_record: 1,2,3,4,5,6,7,8,9,10; first_ex_with_dose|dm_rfxstdtc: 1,2,3,4,5,6,7,8,9,10; first_ex_record|dm_rfxstdtc: 1,2,3,4,5,6,7,8,9,10
+read by no output in any kit: none
+separation: 0 holes in the matrix of 10 kits; every applicable decision is separated on the twin of its kit
+-- PASS separation (107.0 s)
+
+== [9/12] engines: specfirst.gen.gate2c.engines: the Python and the R engine on every result
+planted defect: a result of the R engine that differs: ard:An_AESOCPT_Any/Mth_CatSumm_n/Grp_TRT01P_1: Python 20, R 21, relative difference 4.8e-02
+planted defect: a result the R engine lacks: ard:An_AESOCPT_Any/Mth_CatSumm_n/Grp_TRT01P_1: only the Python engine has it
+the Python engine and the R engine agree on 23876 results of 20 builds (10 kits, visible and twin): yes
+-- PASS engines (5.3 s)
+
+== [10/12] splits: specfirst.gen.gate2c.splits: the splits of section 6.7
+planted defect: a document of the kit that holds the seed: kit 1: inputs/docs/sap.md holds the seed
+planted defect: a manifest with the split dev: kit 1: split dev, the plan gives train
+planted defect: a manifest with the hash of another seed: kit 1: seed_sha256 is not the hash of its seed
+planted defect: the vector of kit 1 with {'tfl.columns.total': 'all_arms', 'tfl.columns.arms': 'protocol_order'}: held out, a train kit must not have it
+200 vectors drawn for a train kit: none has the held-out combination; of 200 for a sealed kit: 69 have it
+splits of the 10 kits by their place in the set: train 4, dev 3, test 3, sealed 0; held out for an exam: an allocation ratio other than 1 to 1, and the combination {'tfl.columns.total': 'all_arms', 'tfl.columns.arms': 'protocol_order'}; 0 problems
+-- PASS splits (2.5 s)
+
+== [11/12] cache untouched: specfirst fetch --verify
+cache: /tmp/specfirst-clean-kbsZhs/env/cache
+ok   p7              present  213cb6ab3adc51abe4295cbbc546c0e6d46c3df8  (RConsortium/submissions-pilot7-synthetic-data)
+ok   yamaa           present  93a6757594988fddc9b05d220d5f53deb5085d50  (elong0527/yamaa)
+ok   ars             present  2c9b4b68724386e8f91dc576724855af7fafac65  (cdisc-org/analysis-results-standard)
+ok   p6              present  a4f85c95cfef1f6aa27795362630f8ae43210185  (RConsortium/submissions-pilot6-adams-tlfs)
+ok   atorus          present  fc8d658d7709aac0cccd753d0ca9ae6726090a61  (atorus-research/CDISC_pilot_replication)
+ok   phuse           present  398a6d33ced9359ffb58c46650a6d488811176b1  (phuse-org/phuse-scripts)
+ok   c360i           present  24bd98bdcea3db3046436e6a749bbbc92196fe12  (cdisc-org/360i)
+ok   acdc            present  739344ca31203bb502efeee2b855286e17977be6  (cdisc-org/analysis-concepts)
+ok   siera           present  9208a9b6a00876f13d2b17f01aa318290c066674  (clymbclinical/siera)
+ok   cardinal        present  b1fe03a760a1ca3b4610830ba64be5bd3e6ff4a5  (pharmaverse/cardinal)
+ok   pharma-skills   present  e5db96d54ef5a79cbfd06e2339a3351e4583f8da  (RConsortium/pharma-skills)
+ok   pharmaverseraw  present  e0771afea8bead7e64bc7cf2ff53ef8b638c6c1b  (pharmaverse/pharmaverseraw)
+ok   c360i-pocs      present  9f6de449cbff0c3f16fb10a93e4e79c7cd6ad43e  (lexjansen/cdisc360i-pocs)
+ok   pharmaversesdtm present  0357d9c44f22d2665db2c746fc7aa13b01be736b  (pharmaverse/pharmaversesdtm)
+ok   pharmaverseadam present  c7d3881173b01504286cf6784622420401ddaa41  (pharmaverse/pharmaverseadam)
+ok   admiral         present  3d82115b59ffc8ed1b1e15a39f0a96021ec85f4a  (pharmaverse/admiral)
+ok   phmpt-p201      present  44 member(s) as pinned  (https://mdata0612.s3.us-east-2.amazonaws.com/mdocs/multiple/)
+ok   ars:workfiles/examples/ARS v1/Common Safety Displays.json  sha256 90358dd60d687332f2138aa50435b4050fa91be3f52958169229daa269fe31b3
+ok   p6:documents/CSR.pdf  sha256 0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d
+ok   p6:documents/SAP.pdf  sha256 210b7f1fdb0fd95e1b00b64fe1c7527d0000bd4e66b6ae31fdc08e2741af1bc7
+fetch: every pin verified
+-- PASS cache untouched (0.8 s)
+
+== [12/12] ASCII: python -m specfirst.asciicheck
+ASCII check: 1999 files checked, 0 with non-ASCII bytes
+-- PASS ASCII (0.1 s)
+
+PASS  environment          0.6 s
+PASS  pins                 1.0 s
+PASS  lint                 0.2 s
+PASS  registry             0.1 s
+FAIL  unit tests        3304.4 s
+PASS  method vectors      35.2 s
+FAIL  kits              1758.1 s
+PASS  separation         107.0 s
+PASS  engines              5.3 s
+PASS  splits               2.5 s
+PASS  cache untouched      0.8 s
+PASS  ASCII                0.1 s
+GATE gen-2c: FAIL

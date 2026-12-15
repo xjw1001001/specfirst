@@ -164,10 +164,16 @@ difference and its proof, every cell traced. Worktree
   merged as `9629481` (kit.py: `Kit(...)` passes both sides' keys;
   lessons.md: piece 1's row renumbered 226); the full `make test` on it
   passes, 3983 passed (report, "The merge of main 57442fe"). Main
-  `57442fe` fails the check "pilot tests" (A5-adapted) of the gates that
-  run tests/pilot (read-3a's lines in harness/api.py); gen-rest's fix
-  comes in with a later merge of main, and no other fix is made here (the
-  base session); the gate real-4 runs no tests/pilot. Piece 3, the
+  `57442fe` failed the check "pilot tests" (A5-adapted) of the gates that
+  run tests/pilot (read-3a's lines in harness/api.py); its fix `ce837e9`
+  came with main `27b8869` (gen-1b and gen-2c), merged as `a9710a4`
+  (report, "The merge of main 27b8869"): main's `count.records` taken
+  whole (the same meaning as real-4's), real-4's tests of its use in
+  tests/unit/test_count_records_house.py, the registry and
+  env/engines.json written again, lessons.md: piece 1's row renumbered
+  232; lesson 231's check of A5 passes on the merge, and the full `make
+  test` on it passes, 4411 passed. The gate real-4 runs no
+  tests/pilot. Piece 3, the
   layout kinds, in the order the parts need them: K5 (a groups block's
   `lead` row and `extra_rows`) and the first part of K4 (`csr.compare`
   joins a section heading and its first row on one CSR line) are built
@@ -180,8 +186,17 @@ difference and its proof, every cell traced. Worktree
   second part of K4"; points 6 to 8); the full `make test` on
   `91a8562`, which holds both, passes, 4052 passed. For real-4a: 14-1.03's
   population line against three analysis sets is the part's to settle.
-  Next: the other half of K6 (a terms cell across two sub-columns,
-  real-4b), K1, K3, K2, K7 and K9. At a merge of main:
+  Then the second half of K6 (no key: a part of the same records), K5 for
+  14-5.0x (an analysis's own extra cells), K1 (`columns.statistics`,
+  `group_rows`) and the third part of K4 (one to four row groupings, a
+  cell placed `at` a level, `only`; in the comparison the columns printed
+  in the stub, `stacked` and `continued`) are built (report, "Piece 3:
+  K6's second half, K5 for 14-5.0x, K1 and K4's third part"; points 9 to
+  11), and the full `make test` on `76e0883` passes, 4473 passed: the
+  kinds of real-4c are in. Next: K3 (14-4.01: column sets by
+  analysis set, and a rule of the wide reader for the labels under a set's
+  rule, which changes csrparse.py and so re-pins the five records), K2, K7
+  and K9. At a merge of main:
   env/engines.json is written again (`specfirst engines manifest
   --write`), never merged by hand; lessons added here follow main's last;
   a docs-only merge's light set includes tests/unit/test_reviewlist.py.

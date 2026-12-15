@@ -24,7 +24,10 @@ The comparison (`compare`) holds a built grid against a reference grid:
   each against the grid's spanner over the same columns, as a column label
   is, and a count the CSR prints in a spanner (an arm's "(N=..)" over the
   columns of the arm) as the count of the spanner's first column, where a
-  layout with columns.within puts it (real-4, layout kind K8);
+  layout with columns.within puts it (real-4, layout kind K8); a spanner
+  printed as a rule with words ("---Change from baseline---"), which the
+  reader keeps as its rule and no label, has the rule's words as its label
+  (real-4, layout kind K1);
 - the lines of the body in their order: a section heading of the grid (its
   rows' `section`) against a line without cells, a row against a line with
   cells. Labels are compared without their blanks: pdftotext writes the
@@ -34,7 +37,20 @@ The comparison (`compare`) holds a built grid against a reference grid:
   heading on that row's line, left of its label (real-4, layout kind K4:
   the wide reader reads the text left of the first column as the label,
   heading included); the line's label is then the heading, one blank and
-  the row's label, and the comparison counts such lines (`joined`);
+  the row's label, and the comparison counts such lines (`joined`). Where
+  the CSR prints more levels of its stub on the line of a row (14-7.01: a
+  measure, a position, an arm with its N and a time), the grid's section
+  heading and its heading rows above the row stand against that line, and
+  a label too long for its stub column goes on to lines without cells after
+  it: the line and those lines hold each text in order, each broken over
+  them at any place (a label that wraps), and the comparison counts the
+  grid's lines read so (`stacked`) and the CSR's lines that go on
+  (`continued`). It reads as few such lines as the texts need, so a line
+  without cells after a whole row stands for itself. On a page of the wide
+  reader, a grid with more columns than the CSR whose first columns are
+  named in the CSR's stub header (the N of 14-7.01) prints the cells of
+  those columns in the stub, after the label of their row; such a cell is
+  held to the number printed there (real-4, layout kind K4);
 - every cell: its text without blanks, against the reference cell the same
   way. Blanks carry no number: a pattern pads with them, pdftotext places
   them, and SAP template 5 writes "xx.x(x.xx)" where the CSR prints
@@ -166,6 +182,10 @@ class Comparison:
     # Lines where the CSR prints a section heading on the line of its first row (real-4,
     # K4): the grid's heading and row against that one line.
     joined: int = 0
+    # The grid's headings and heading rows on the line of a row below them, and the CSR's
+    # lines that go on with a label of the stub (real-4, K4).
+    stacked: int = 0
+    continued: int = 0
 
     def by_status(self) -> dict[str, int]:
         found = dict.fromkeys(accepted.STATUSES, 0)
@@ -193,6 +213,10 @@ class Comparison:
         if self.joined:
             said.append(f"  {self.joined} section headings stand on the line of their first "
                         "row in the CSR, each read as the heading and the row")
+        if self.stacked or self.continued:
+            said.append(f"  {self.stacked} headings and heading rows stand on the line of a "
+                        f"row below them in the CSR, and {self.continued} lines of the CSR go "
+                        "on with a label of its stub")
         printed = sum(1 for kind in self.proofs.values() if kind == AS_PRINTED)
         if printed:
             said.append(f"  counted apart: {printed} cells of the line of counts as the CSR "
@@ -771,27 +795,153 @@ def _body(grid: dict) -> list[tuple[str, object]]:
     return found
 
 
-def _paired(ours: list[tuple[str, object]], theirs: list[dict]
-            ) -> list[tuple[tuple[str, object], dict, bool]]:
-    """The lines of a grid's body against the CSR's, in order, up to the shorter: one to
-    one, but a section heading and the first row of its section against one line of the
-    CSR with cells whose label is the heading, one blank and the row's label (real-4, K4);
-    such a pair is the row's, marked joined."""
-    found = []
-    mine = 0
-    for line in theirs:
-        if mine >= len(ours):
+NUMBER = re.compile(r"[-+]?[0-9]+(?:[.,][0-9]+)*%?")  # a count printed in the stub
+
+
+def _woven(lines: list[str], fields: list[str | None]) -> tuple[str, ...] | None:
+    """Whether the lines of the CSR's stub hold the texts of `fields` in their order, each
+    broken over the lines at any place (a label that wraps): every line is the next part
+    of each field in turn. A field None is a cell printed in the stub, a number read whole
+    on one line. The texts the cells read, or None. Blanks are not compared."""
+    texts = [squeeze(line) for line in lines]
+    wanted = [None if text is None else squeeze(text) for text in fields]
+    failed: set[tuple] = set()
+
+    def go(line: int, field: int, at: int, done: tuple) -> tuple[str, ...] | None:
+        key = (line, field, at, done)
+        if key in failed:
+            return None
+        text = texts[line]
+        if field == len(wanted):
+            if at == len(text):
+                if line + 1 < len(texts):
+                    found = go(line + 1, 0, 0, done)
+                    if found is not None:
+                        return found
+                elif all(part is not None if whole is None else part == len(whole)
+                         for whole, part in zip(wanted, done, strict=True)):
+                    return tuple(part for whole, part in zip(wanted, done, strict=True)
+                                 if whole is None)
+            failed.add(key)
+            return None
+        whole, part = wanted[field], done[field]
+        if whole is None:  # a cell: nothing of it here, or all of it
+            options: list[str | None] = [None]
+            if part is None:
+                options += [text[at:end] for end in range(len(text), at, -1)
+                            if NUMBER.fullmatch(text[at:end])]
+            for option in options:
+                found = (go(line, field + 1, at, done) if option is None else
+                         go(line, field + 1, at + len(option),
+                            (*done[:field], option, *done[field + 1:])))
+                if found is not None:
+                    return found
+        else:
+            rest = whole[part:]
+            for size in range(len(rest), -1, -1):
+                if text.startswith(rest[:size], at):
+                    found = go(line, field + 1, at + size,
+                               (*done[:field], part + size, *done[field + 1:]))
+                    if found is not None:
+                        return found
+        failed.add(key)
+        return None
+
+    return go(0, 0, 0, tuple(None if text is None else 0 for text in wanted))
+
+
+def _stacked(ours: list[tuple[str, object]], mine: int, theirs: list[dict], they: int,
+             stub: int) -> tuple[list, list[dict], dict[str, str]] | None:
+    """The grid's lines from `mine` up to the first row with a result outside the stub
+    columns, against the CSR's line `they` and as few lines without cells after it as the
+    texts need (real-4, K4): each heading, each row's label and the texts of its cells in
+    the stub columns, in order. The lines, and the text the CSR prints for each such cell."""
+    if theirs[they]["cells"] is None:
+        return None
+    items = []
+    for kind, item in ours[mine:]:
+        items.append((kind, item))
+        if kind == "row" and any(squeeze(cell["text"]) for cell in item["cells"][stub:]):
             break
+    else:
+        return None
+    fields: list[str] = []
+    cells: list[dict] = []
+    for kind, item in items:
+        fields.append(str(item) if kind == "heading" else item["label"])
+        if kind == "row":
+            for cell in item["cells"][:stub]:
+                if squeeze(cell["text"]):
+                    fields.append(cell)
+                    cells.append(cell)
+    literal = [field if isinstance(field, str) else field["text"] for field in fields]
+    unread = [field if isinstance(field, str) else None for field in fields]
+    end = they + 1
+    while True:
+        texts = [line["label"] for line in theirs[they:end]]
+        if _woven(texts, literal) is not None:
+            return items, theirs[they:end], {cell["id"]: cell["text"] for cell in cells}
+        read = _woven(texts, unread) if cells else None
+        if read is not None:
+            return items, theirs[they:end], {cell["id"]: text
+                                             for cell, text in zip(cells, read, strict=True)}
+        if end >= len(theirs) or theirs[end]["cells"] is not None:
+            return None
+        end += 1
+
+
+def _paired(ours: list[tuple[str, object]], theirs: list[dict], stub: int = 0
+            ) -> list[tuple[str, list, list[dict], dict[str, str]]]:
+    """The lines of a grid's body against the CSR's, in order, up to the shorter: one to
+    one ("one"); but a section heading and the first row of its section against one line of
+    the CSR with cells whose label is the heading, one blank and the row's label (real-4,
+    K4; "joined"); and, where neither fits, the grid's headings and heading rows above a row
+    against the row's line and the lines that go on with its stub (`_stacked`, real-4, K4;
+    "stacked"). Each pair: its kind, the grid's lines, the CSR's lines, and the texts the
+    CSR prints in its stub for the cells of the stub columns."""
+    found: list[tuple[str, list, list[dict], dict[str, str]]] = []
+    mine = they = 0
+    while mine < len(ours) and they < len(theirs):
+        line = theirs[they]
         kind, item = ours[mine]
+        if (kind == "heading" and line["cells"] is None and squeeze(str(item)) == squeeze(
+                line["label"])) or (kind == "row" and squeeze(item["label"]) == squeeze(
+                line["label"])):
+            found.append(("one", [ours[mine]], [line], {}))
+            mine, they = mine + 1, they + 1
+            continue
         if (kind == "heading" and line["cells"] is not None and mine + 1 < len(ours)
                 and ours[mine + 1][0] == "row"
                 and squeeze(f"{item} {ours[mine + 1][1]['label']}") == squeeze(line["label"])):
-            found.append((ours[mine + 1], line, True))
-            mine += 2
+            found.append(("joined", [ours[mine], ours[mine + 1]], [line], {}))
+            mine, they = mine + 2, they + 1
             continue
-        found.append((ours[mine], line, False))
-        mine += 1
+        stacked = _stacked(ours, mine, theirs, they, stub)
+        if stacked is not None:
+            items, lines, read = stacked
+            found.append(("stacked", items, lines, read))
+            mine, they = mine + len(items), they + len(lines)
+            continue
+        found.append(("one", [ours[mine]], [line], {}))
+        mine, they = mine + 1, they + 1
     return found
+
+
+def _stub_columns(grid: dict, reference: dict) -> int:
+    """How many of the grid's first columns the CSR prints in its stub: on a page of the
+    wide reader, the columns the grid has beyond the CSR's, each named in the CSR's stub
+    header (the N of 14-7.01; real-4, K4). 0 otherwise."""
+    extra = len(grid["columns"]) - len(reference["columns"])
+    if "spanners" not in reference or extra <= 0:
+        return 0
+    words = (reference.get("stub") or "").split()
+
+    def named(label: str) -> bool:
+        wanted = label.split()
+        return bool(wanted) and any(words[at:at + len(wanted)] == wanted
+                                    for at in range(len(words)))
+
+    return extra if all(named(column["label"]) for column in grid["columns"][:extra]) else 0
 
 
 def population_of(event_sets: dict[str, dict], analyses: dict[str, dict],
@@ -819,7 +969,8 @@ def compare(grid: dict, reference: dict, catalogue: accepted.Catalogue | None = 
     catalogue = catalogue or accepted.load()
     columns = [column["label"] for column in grid["columns"]]
     theirs_columns = [column["label"] for column in reference["columns"]]
-    if len(columns) != len(theirs_columns):
+    stub = _stub_columns(grid, reference)  # the columns printed in the stub (real-4, K4)
+    if len(columns) - stub != len(theirs_columns):
         found.problems.append(f"the grid has {len(columns)} columns, the CSR "
                               f"{len(theirs_columns)}: {columns} against {theirs_columns}")
         return found
@@ -838,11 +989,12 @@ def compare(grid: dict, reference: dict, catalogue: accepted.Catalogue | None = 
             found.problems.append(f"the grid has {len(mine)} {name}, the CSR {len(yours)}")
         for number, (ours, theirs) in enumerate(zip(mine, yours, strict=False), start=1):
             text(f"{kind} {number}", kind, ours, theirs)
-    for number, (ours, theirs) in enumerate(zip(columns, theirs_columns, strict=True), start=1):
+    for number, (ours, theirs) in enumerate(zip(columns[stub:], theirs_columns, strict=True),
+                                            start=1):
         text(f"column {number}", "column", ours, theirs)
     counted: dict[int, str] = {}  # column index -> the count its spanner prints (real-4, K8)
     if "spanners" in reference:  # a grid of the wide reader (format 2)
-        over_ours = [column.get("spanner") for column in grid["columns"]]
+        over_ours = [column.get("spanner") for column in grid["columns"][stub:]]
         covered: set[int] = set()
         for number, spanner in enumerate(reference["spanners"], start=1):
             first, last = spanner["columns"]
@@ -853,7 +1005,10 @@ def compare(grid: dict, reference: dict, catalogue: accepted.Catalogue | None = 
                     f"spanner {number}: the CSR's spans the columns {first} to {last}, where the "
                     f"grid has the spanners {sorted(str(name) for name in over)}")
             else:
-                text(f"spanner {number}", "column", str(next(iter(over))), spanner["label"])
+                label = spanner["label"]
+                if label is None and spanner.get("rule"):  # its words in its rule (real-4, K1)
+                    label = spanner["rule"].strip("-").strip()
+                text(f"spanner {number}", "column", str(next(iter(over))), label)
             if spanner.get("count") is not None:
                 if reference["columns"][first - 1]["count"] is not None:
                     found.problems.append(
@@ -889,25 +1044,33 @@ def compare(grid: dict, reference: dict, catalogue: accepted.Catalogue | None = 
         if squeeze(header[0].get("label") or "") != squeeze(reference.get("stub") or ""):
             found.problems.append(f"the header of the row labels is {header[0].get('label')!r}, "
                                   f"the CSR's {reference.get('stub')!r}")
-        for index, (ours, column) in enumerate(zip(header[0]["cells"], reference["columns"],
-                                                   strict=True)):
+        for ours in header[0]["cells"][:stub]:  # no count under a column of the stub
+            found.header.add(ours["id"])
+            cell(ours, None)
+        for index, (ours, column) in enumerate(zip(header[0]["cells"][stub:],
+                                                   reference["columns"], strict=True)):
             found.header.add(ours["id"])
             cell(ours, column["count"] if column["count"] is not None else counted.get(index))
     ours_lines = _body(grid)
     theirs_lines = reference["lines"]
-    pairs = _paired(ours_lines, theirs_lines)
-    found.joined = sum(1 for _, _, joined in pairs if joined)
-    if len(ours_lines) - found.joined != len(theirs_lines):
-        found.problems.append(f"the grid has {len(ours_lines) - found.joined} lines under the "
-                              f"header, the CSR {len(theirs_lines)}")
-    for number, ((kind, item), line, joined) in enumerate(pairs, start=1):
+    pairs = _paired(ours_lines, theirs_lines, stub)
+    found.joined = sum(1 for mode, _, _, _ in pairs if mode == "joined")
+    found.stacked = sum(len(items) - 1 for mode, items, _, _ in pairs if mode == "stacked")
+    found.continued = sum(len(lines) - 1 for _, _, lines, _ in pairs)
+    mine = len(ours_lines) - found.joined - found.stacked
+    if mine != len(theirs_lines) - found.continued:
+        found.problems.append(f"the grid has {mine} lines under the header, the CSR "
+                              f"{len(theirs_lines) - found.continued}")
+    for number, (mode, items, lines, read) in enumerate(pairs, start=1):
         where = f"line {number}"
+        kind, item = items[-1]
+        line = lines[0]
         if kind == "heading":
             if line["cells"] is not None or squeeze(str(item)) != squeeze(line["label"]):
                 found.problems.append(f"{where}: the grid has the heading {item!r}, the CSR "
                                       f"{line['label']!r} with cells {line['cells']}")
             continue
-        if not joined and squeeze(item["label"]) != squeeze(line["label"]):
+        if mode == "one" and squeeze(item["label"]) != squeeze(line["label"]):
             found.problems.append(f"{where}: the grid has the row {item['label']!r}, the CSR "
                                   f"{line['label']!r}")
             continue
@@ -915,8 +1078,17 @@ def compare(grid: dict, reference: dict, catalogue: accepted.Catalogue | None = 
             found.problems.append(f"{where}: the CSR's {line['label']!r} is a heading, the "
                                   "grid's a row")
             continue
-        for ours, theirs in zip(item["cells"], line["cells"], strict=True):
-            cell(ours, theirs)
+        for row_kind, row in items:  # a heading row's cells: in the stub or empty (K4)
+            if row_kind != "row":
+                continue
+            for ours in row["cells"][:stub]:
+                cell(ours, read.get(ours["id"]))
+            if row is item:
+                for ours, theirs in zip(row["cells"][stub:], line["cells"], strict=True):
+                    cell(ours, theirs)
+            else:
+                for ours in row["cells"][stub:]:
+                    cell(ours, None)
     return found
 
 

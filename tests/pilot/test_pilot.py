@@ -61,7 +61,9 @@ ENGINE_PIN = "cdiscpilot01/program/adam/python/requirements.txt"
 # lines an unrecorded file of ours may share with them (common idioms).
 COMPARED_SOURCES = ("p7", "yamaa", "p6", "ars")
 SHARED_LINES_ALLOWED = 2
-IDIOMS = (".mkdir(",)  # lines every Python program has; they are not counted
+# Lines every Python program has; they are not counted. The except clause of the two
+# builtins json.loads raises came with read-3a's K28 (harness/api.py, yamaa has it too).
+IDIOMS = (".mkdir(", "except(ValueError,RecursionError)")
 ADAPTED_ROW = re.compile(r"^\| `([^`|]+\.(?:py|R))` \| https://github\.com/", re.MULTILINE)
 
 

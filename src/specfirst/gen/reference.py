@@ -504,11 +504,11 @@ def column_order(labels: list[str], arms: list[Arm], rule: str) -> list[str]:
     return sorted(labels, key=key)
 
 
-def table(tables: Tables, values: Values, arms: list[Arm]) -> Table | None:
-    """The adverse event summary of a study under a decision vector; None when it is
-    not a planned output."""
-    if values["tfl.output.include"]["rule"] == "not_included":
-        return None
+def columns(tables: Tables, values: Values, arms: list[Arm]
+            ) -> tuple[list[tuple[Person, str]], list[tuple[str, set[str]]], list[int]]:
+    """The columns of a table on its analysis set: the members with the label of their
+    treatment group, the columns as (label, the groups it pools) with the total last, and
+    the size of each column."""
     population = values["tfl.population"]["rule"]
     flag = {"safety": "in_safety", "randomized": "in_randomized",
             "efficacy": "in_efficacy"}.get(population)
@@ -542,6 +542,15 @@ def table(tables: Tables, values: Values, arms: list[Arm]) -> Table | None:
     if pooled is not None:
         groups.append((TOTAL_LABEL, pooled))
     sizes = [sum(1 for _, group in members if group in pool) for _, pool in groups]
+    return members, groups, sizes
+
+
+def table(tables: Tables, values: Values, arms: list[Arm]) -> Table | None:
+    """The adverse event summary of a study under a decision vector; None when it is
+    not a planned output."""
+    if values["tfl.output.include"]["rule"] == "not_included":
+        return None
+    members, groups, sizes = columns(tables, values, arms)
     rows, counts = [], {"N": dict(zip([label for label, _ in groups], sizes, strict=True))}
     for code in shown_rows(values):
         texts, numbers = [], {}

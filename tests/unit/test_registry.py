@@ -71,8 +71,8 @@ def test_options_are_resolved_checked_and_hashed(root):
         known.options("summary.continuous", {"quantile_definition": "sas4"})
     with pytest.raises(registry.RegistryError, match="has no option trim"):
         known.options("summary.continuous", {"trim": 1})
-    with pytest.raises(registry.RegistryError, match="no method 'count.distinct'"):
-        known.options("count.distinct")
+    with pytest.raises(registry.RegistryError, match="no method 'count.nothing'"):
+        known.options("count.nothing")
 
 
 def test_operations_are_found_by_the_name_ars_gives_them(root):
