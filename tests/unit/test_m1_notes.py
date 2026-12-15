@@ -38,7 +38,8 @@ NEW = ("mod-demographics", "mod-bds-visits", "tfl-demographics", "tfl-ae-soc-pt"
        "tfl-vitals-by-visit")
 KEPT_TASK = "src/specfirst/harness/kept/R-task-6cf99148646a/task.json"
 # The items of the new units' entries that catalog@1 to @3 learned from Tier C pilot
-# evidence alone: listed to prune, not failed (ADR-041); point D of catalog@4 drops them.
+# evidence alone: listed to prune, not failed (ADR-041). catalog@4, frozen on 2026-12-14,
+# keeps them; a later version drops them (point D).
 TO_PRUNE = {("demo.bmi.rule", "95a2101919fb"), ("tfl.ae.socpt.sort", "6352f0cb5ff7"),
             ("tfl.ae.socpt.sort", "db4dd918cf06"), ("tfl.percent.format", "376d019956f0"),
             ("tfl.percent.format", "906690bb7dd1"), ("tfl.percent.format", "caa8321785e7")}
