@@ -29,6 +29,8 @@ What it takes from elsewhere, and says so:
 - The labels of the rows and of the total column (`ROW_LABELS`,
   `TOTAL_LABEL`): copied from the ARS and layout templates of the house
   standard.
+- The label of the default pair's catalog (`specfirst.compile.versions`),
+  which picks the rule of a record with a dose (`dosed`; catalog-4d).
 
 Readings where the words of an entry leave a choice are marked READING. A
 reading that the machine shares does not show as a difference.

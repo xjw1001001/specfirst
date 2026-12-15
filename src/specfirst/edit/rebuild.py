@@ -857,8 +857,9 @@ def diff(name: str, form: StandardForm, old: Build, new: Build, prediction: Pred
         item["columns"] = {column: prediction.columns[column] for column in reads
                            if column in prediction.columns}
         item["affected"] = sorted(set(item["analyses"]) & analyses)
-    # What waits for a decision without a value, and the compile's warnings: they come
-    # from the compile, which the rebuild does in full; shown, not predicted.
+    # What waits for a decision without a value, and the build's warnings (the compile's,
+    # and over catalog@4 the planned arms with subjects and none in a set): the rebuild
+    # makes them in full; shown, not predicted.
     pending = {element: {"before": list(old.pending.get(element) or ()),
                          "after": list(truth.pending.get(element) or ())}
                for element in sorted(set(old.pending) | set(truth.pending))

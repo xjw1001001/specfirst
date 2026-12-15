@@ -237,9 +237,19 @@ def planned_values(found: list[str], everywhere: list[str], arms: list[dict],
     record of the subject dataset. A grouping none of whose values names an arm (sex,
     an age group) keeps what it found. A planned arm without a value in the sets takes
     the value its subjects have in the dataset, with a warning: the arm has subjects
-    and none in the set, which a person looks at (a problem under --strict; the base
-    session's answer of 2026-12-14). An arm that no subject entered is headed by the
-    protocol's name (`label`; else its first name), with a count of 0 and no warning.
+    and none in the set, which a person looks at (the base session's answer of
+    2026-12-14). An arm that no subject entered is headed by the protocol's name
+    (`label`; else its first name), with a count of 0 and no warning.
+
+    What this reads, and what it does not (review F5 of catalog-4d1): the grouping's own
+    variable, over the union of the sets of the analyses that use the grouping. So an
+    arm whose subjects have no value of it (a grouping by actual treatment, its subjects
+    untreated) counts as an arm nobody entered, and an arm with subjects in one of two
+    sets that share the grouping and none in the other gives no warning;
+    `machine.build.planned_arm_warnings` reads the planned arm of ADSL by set. Nothing
+    reads these warnings before part 4d2, which brings the two readings together and
+    puts them in the kit writer's record; `specfirst build --strict` is the real kit's.
+    Per recommendation, pending SME review.
     """
     if not any(value in arm["names"] for value in everywhere for arm in arms):
         return found, []
@@ -351,7 +361,8 @@ class Shown:
     # output ID -> the event its grid was built from, where it is not `event` (`ordered_for`)
     events: dict[str, ars.Event] = field(default_factory=dict)
     # What a person looks at, which changes no grid: a planned arm with subjects and none
-    # in a set (`planned_values`).
+    # in a set (`planned_values`). Read by nothing before part 4d2 (review F4 of
+    # catalog-4d1), which puts it in the kit writer's record.
     warnings: list[str] = field(default_factory=list)
 
     def event_of(self, output: str) -> ars.Event | None:

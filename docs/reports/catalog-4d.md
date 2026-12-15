@@ -57,8 +57,11 @@ pair, and each change below is reached only by a build or a reader over
    (`gen.gold.planned_values`): an arm without a value in the analysis set
    takes the value its subjects have in ADSL; an arm that no subject entered
    is headed by the protocol's name (`label` of the arm: the design's
-   description in `gen.gold.arms_of`, the stated design's name in
-   `separate.pilot_arms`), with a count of 0. A grouping that names no arm
+   description in `gen.gold.arms_of`, the stated design's name or ARM in
+   `separate.pilot_arms`), with a count of 0. An arm someone entered keeps
+   the grouping's value as its header; ADR-030, decision 5, takes every
+   header from the arms, which is left for part 4d2 with the reference's
+   columns (review F6 and F7). A grouping that names no arm
    (sex, an age group) is as before. The gold of a generated kit
    (`gen.gold.show`), the reader's build (`score.candidate`) and the rebuild
    (`edit.rebuild`) read it; a build over an earlier version takes the arms
@@ -67,15 +70,28 @@ pair, and each change below is reached only by a build or a reader over
    session's answer of 2026-12-14, with the fix of the zero-dose control: "a
    warning, and a problem under --strict when the arm has subjects in ADSL
    but none in the set"). `gen.gold.planned_values` gives it for a compiled
-   build (`Shown.warnings`, the reader's build's `warnings`);
-   `machine.build.planned_arm_warnings` gives it for a kit of real data from
-   `Kit.design.arms` and ADSL (ARMCD, or ARM by the arm's name), one line per
-   arm and analysis set; `specfirst build <kit>` prints it and lists it in
-   the manifest (`warnings`, only when there is one), and `--strict` fails
-   the build. The pilot has none: its three arms have subjects in every set.
-4. **The stated design** (`kitdesign.parse`): the model `sequential_cohorts`
-   and the feature `design.ascending_dose_cohorts` agree, both ways (review F7
-   of catalog-4c). The pilot's kit.yaml states `design.crossover` and
+   build (`Shown.warnings`, the reader's build's `warnings`), where nothing
+   reads it yet and where it reads the grouping's own variable over the
+   union of the sets of the analyses (so an arm whose subjects have no
+   actual treatment counts as an arm nobody entered, and an arm missing
+   from one of two sets that share the grouping gives no warning): part
+   4d2 brings it to ADSL's planned arm by set and into the kit writer's
+   record (review F4 and F5). `machine.build.planned_arm_warnings` gives it
+   for a kit of real data from `Kit.design.arms` and ADSL (ARMCD, or ARM by
+   the arm's name), one line per arm and analysis set an analysis uses;
+   `specfirst build <kit>` prints it and lists it in the manifest
+   (`warnings`, only when there is one), and `--strict` fails the build
+   (`build.strict_failure`). The first commit read every set of the event
+   and so stopped the pilot's build: its safety event defines an ITT set,
+   on ADSL.ITTFL, that no analysis uses and the build does not load
+   (review F1). The pilot has none: its three arms have subjects in every
+   set its analyses use (shown below).
+4. **The stated design** (`kitdesign.parse`): the feature
+   `design.ascending_dose_cohorts` true is refused under the model
+   `parallel` or `single_group` (review F7 of catalog-4c). One way only:
+   sequential cohorts of one dose (by age) and an ascending-dose crossover
+   stay design records (review F9; per recommendation, pending SME
+   review). The pilot's kit.yaml states `design.crossover` and
    `design.ascending_dose_cohorts` in part 4d2, not here:
    `score.pilot.feature_problems` holds the pilot's features to the design
    features of its pair's catalog, which is `catalog@3` until the pilot moves.
@@ -87,8 +103,11 @@ pair, and each change below is reached only by a build or a reader over
    catalog@4 with no further change), the finders that of the catalog the
    study's design names (`present.catalog_version`). The two rules take the
    same records of every subject of the ten studies of the seed gen-2a
-   (visible SDTM and twin), so no kit's truth changes when the pair moves;
-   a study whose placebo is spelt Placebo fails the comparison (its planted
+   (visible SDTM and twin), so no kit of that seed changes its truth when
+   the pair moves; for the kits of other seeds (gen-2c's, the dev and test
+   seeds) the claim rests on the argument that the generator writes PLACEBO
+   and gives an active subject dose zero only beside a dose, not on the
+   test (review F11); a study whose placebo is spelt Placebo fails the comparison (its planted
    test). Taking catalog@4's rule for a study of catalog@3 was tried first
    and broke the planted change `no_dose` of the probe
    no_exposure_end_date (tests/unit/test_gen_probes.py, F9): a subject of
@@ -96,16 +115,44 @@ pair, and each change below is reached only by a build or a reader over
    catalog@3's rule and counts as dosed by catalog@4's (its second known
    gap, SME-130), so the finder no longer saw the change. That plant must
    take another form in part 4d2, when the slice's designs name catalog@4
-   (EXDOSE missing rather than zero, for one).
+   (EXDOSE missing rather than zero, for one), and so must
+   `plant_vitals.treatment_ends` and its check of a last record of dose
+   zero, which read `present.with_dose` record by record.
 6. **One rule of the stamp** (BACKLOG `i35.one-stamp-rule`, ADR-030,
    decision 1): the stamp is the last footnote, in `compile.unconfirmed` and
    in `score.parts`; the same words in another place are a footnote of the
    table. `score.parts.BUILD_STAMP`, which no code read, is gone.
 7. **The arm map** (BACKLOG `i43.arm-map`): `build.csr_against` passes
    `csr.compare` the kit's planned arms by code and name (`build.arm_map`),
-   which the entry `arm_code_vs_name` of accepted@1 reads. The pilot's
-   texts: its one entry is a footnote (Out14-3-13), and its column labels
-   name the arms; the gates that check the pilot hold that no verdict moved.
+   which the entry `arm_code_vs_name` of accepted@1 reads, and with it the
+   facts that may never differ (`accepted.facts`): a column label's `arm`
+   fact is now the arms it names, and a footnote's adds them; before, both
+   were empty in every kit check. All 16 arm column labels of the pilot's
+   efficacy grids gain an arm fact (review F8). A verdict moves only where
+   the CSR's text names an arm otherwise than ours; the gates issue-43 and
+   real-5b compare the pilot's grids with the CSR, and their verdicts per
+   output are held to those of their last logs on main below. The planted
+   defects of D15 (tests/defects/test_defects.py) now give the comparison
+   the kit's arm map, as the gate does.
+
+### The review and what changed after it
+
+The first review of part 4d1 (docs/reports/catalog-4d.review.md, of
+`c3e4406`) did not sign it. Fixed: F1 (the pilot's build stopped on the
+warning: the warning reads the sets the analyses use, and loads the columns
+of their conditions only); F2 (two tests of tests/unit/test_kit_design.py
+compared whole arms: `pilot_arms` now gives the arms read from the data a
+`label` too, ARM, so the stated design and the data give the same arms
+again, and the tests name the label); F3 (tests now hold the manifest's
+`warnings` from `build_results`, `--strict` (`build.strict_failure`),
+`csr_comparison` passing the arm map and the Workbench's default of
+`planned_columns`; held by reading only: `gen.gold.build` passing
+`planned_columns(catalog)`, `score.candidate` and `edit.rebuild` passing it
+and the candidate's warnings, each one line beside the Workbench's); F9 (the
+rule of item 4 one way). Named for part 4d2 in docs/state/std.md, list "For
+catalog-4d, from catalog-4c": F4 and F5 (item 3), F6 and F7 (item 2), F11
+(item 5). F8: item 7. F10: that list now says per item what 4d1 did.
+F12: the base session confirms the text of its answers when it merges.
 
 ### Tests first (R5)
 

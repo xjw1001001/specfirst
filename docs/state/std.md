@@ -565,17 +565,29 @@ base session's word: no move of main by documents alone now).
     planned arm nobody entered is a column with a count of 0 (catalog@4,
     `tfl.columns.arms`, BACKLOG `i42.planned-arms`); today the columns
     come from the arms found in the data (`resolve_groupings`), and
-    `pilot_arms` keeps such an arm only in its list (review F2);
+    `pilot_arms` keeps such an arm only in its list (review F2). Done in
+    4d1 for a build over catalog@4 (`gen.gold.planned_columns`); left for
+    4d2: the generator's reference gives such an arm no column
+    (`reference.columns`) and an empty set raises there while a planned
+    build goes on with columns of 0, so P2 differs after the move; and
+    only an arm nobody entered takes the protocol's name as its header,
+    where ADR-030, decision 5, takes every header from the arms (review F6
+    and F7 of 4d1);
   - the model `sequential_cohorts` held to the feature
     design.ascending_dose_cohorts once catalog@4 is the slice's catalog
     (`kitdesign.parse` holds crossover, multiple arms and a single
-    group's one arm today; review F7);
+    group's one arm today; review F7). Done in 4d1, one way: ascending
+    dose cohorts are no parallel or single group (review F9 of 4d1; per
+    recommendation, pending SME review);
   - the pilot's kit.yaml states design.crossover and
-    design.ascending_dose_cohorts, both false, cited;
+    design.ascending_dose_cohorts, both false, cited: in 4d2, with the move
+    (`score.pilot.feature_problems` holds the pilot's features to its
+    pair's catalog);
   - BACKLOG `i43.arm-map`, if the base session agrees: `build.csr_against`
     passes `csr.compare` the kit's arm map from `Kit.design.arms`, with
     the gates that check the pilot run again (as proposed in catalog-4c's
-    report);
+    report). Done in 4d1 (the base session's answer P3); the map enters the
+    facts of every column label and footnote (review F8 of 4d1);
   - a generated kit's gold ADaM keeps no column labels
     (`canonical.write_parquet` writes no field metadata), so at stage T
     the plan's definition decides which flag is a set (the stage-T clause
@@ -589,13 +601,23 @@ base session's word: no move of main by documents alone now).
     an analysis set: a warning of the build, a problem under `--strict`
     (machine.build and gen.gold reading `Kit.design.arms`; approved by
     the base session for the owner on 2026-12-14, with the fix of the
-    zero-dose control);
+    zero-dose control). Done in 4d1 for a kit of real data
+    (`machine.build.planned_arm_warnings`, `specfirst build --strict`);
+    for a compiled build `gen.gold.planned_values` makes it, nothing reads
+    it, and it reads the grouping's variable over the union of the sets
+    rather than ADSL's planned arm by set: 4d2 brings the two together and
+    puts it in the kit writer's record (review F4 and F5 of 4d1);
   - `with_dose` in gen.reference and gen.present states the rule of
     catalog@3 (EXDOSE above zero, or zero with PLACEBO in EXTRT); it
     agrees with catalog@4 on every generated study (the generator writes
     PLACEBO and gives an active subject EXDOSE 0 only beside a dose):
     name catalog@4's rule there, or say why not (catalog-4c's report,
-    "Where else the rule is written").
+    "Where else the rule is written"). Done in 4d1: `reference.dosed` knows
+    both rules and takes the version read; left for 4d2:
+    `plant_vitals.treatment_ends` and its check of a last record of dose
+    zero keep `present.with_dose` record by record, and the planted change
+    `no_dose` of tests/unit/test_gen_probes.py (F9) needs another form
+    (review F11 of 4d1).
 - After catalog-4d, from catalog-4c: the conflict of two documents
   (ADR-030, decision 4) has no tier of the generator and no score: BACKLOG
   `i34.conflict-tier` (gold's form of a conflict, an ask about it a right
@@ -643,8 +665,8 @@ base session's word: no move of main by documents alone now).
     readers of record version 2; the planned arms as columns of a build
     over catalog@4 (`gen.gold.planned_columns`) and the warning of an arm
     with subjects in ADSL and none in a set (`specfirst build --strict`
-    fails on it); `kitdesign` holds sequential_cohorts to
-    design.ascending_dose_cohorts; `gen.reference.dosed` knows catalog@4's
+    fails on it); `kitdesign` refuses design.ascending_dose_cohorts under a
+    parallel or single group; `gen.reference.dosed` knows catalog@4's
     rule of a record with a dose and takes the rule of the catalog read (the
     reference: the default pair's; the probe finders: the design's); one
     rule of the stamp (`i35.one-stamp-rule`);
@@ -663,7 +685,8 @@ base session's word: no move of main by documents alone now).
     reader's rules on read-3c's TASK.md and core reader, the planted change
     `no_dose` of tests/unit/test_gen_probes.py (F9) in another form (under
     catalog@4 a subject whose every record has dose zero counts as dosed),
-    `score/kit.py` reading a kit's Design object (`kitgold.arms_of`), the natural form
+    `score/kit.py` reading a kit's Design object (`kitgold.arms_of`), what the
+    list "For catalog-4d, from catalog-4c" leaves for 4d2, the natural form
     (cap USD 3 in all), and the kept dry run made again last. The list of
     its 34 gates, one line each on the check the move reaches, goes to the
     base session before the run; at most two slots at a time.

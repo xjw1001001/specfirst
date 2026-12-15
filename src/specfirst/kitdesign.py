@@ -131,11 +131,13 @@ def parse(record: dict, documents: set[str],
             stated["design.crossover"] != (model == "crossover"):
         problems.append(f"design: the model {model} and the feature design.crossover "
                         f"{str(stated['design.crossover']).lower()} disagree")
-    if model is not None and "design.ascending_dose_cohorts" in stated and \
-            stated["design.ascending_dose_cohorts"] != (model == "sequential_cohorts"):
+    # Ascending dose cohorts are not one parallel group or a single group: one way only, so
+    # sequential cohorts of one dose (by age) and an ascending-dose crossover stay design
+    # records (review F9 of catalog-4d1; per recommendation, pending SME review).
+    if model in ("parallel", "single_group") and \
+            stated.get("design.ascending_dose_cohorts") is True:
         problems.append(f"design: the model {model} and the feature "
-                        "design.ascending_dose_cohorts "
-                        f"{str(stated['design.ascending_dose_cohorts']).lower()} disagree")
+                        "design.ascending_dose_cohorts true disagree")
     if arms and "design.multiple_arms" in stated and \
             stated["design.multiple_arms"] != (len(arms) > 1):
         problems.append(f"design: {len(arms)} planned arm{'s' if len(arms) != 1 else ''} "

@@ -171,10 +171,15 @@ def build(root: Path, kit_id: str, into: Path | None = None, out: Out = print,
     write_json(into / MANIFEST, {**record, "files": files})
     out(f"build {kit_id}: {len(plans)} datasets, {len(trace.nodes)} nodes, "
         f"{len(trace.edges)} edges, {len(files)} files in {into}")
-    if strict and record.get("warnings"):
+    if strict_failure(record, strict):
         out(f"build {kit_id}: FAIL under --strict ({len(record['warnings'])} warnings)")
         return 1
     return 0
+
+
+def strict_failure(record: dict, strict: bool) -> bool:
+    """Whether `specfirst build --strict` fails on the build's record: a warning listed."""
+    return bool(strict and record.get("warnings"))
 
 
 def reviewed_records(root: Path, kit: kits.Kit, folder: Path) -> tuple | None:
@@ -402,10 +407,12 @@ def build_results(root: Path, kit: kits.Kit, into: Path, record: dict, out: Out,
 def planned_arm_warnings(kit: kits.Kit, folder: Path, event: ars.Event,
                          subject_key: str) -> list[str]:
     """The planned arms of a kit's stated design that have subjects in ADSL and none in an
-    analysis set of the event (the base session's answer of 2026-12-14, with the fix of
-    the zero-dose control): what a person looks at, which changes no result. A subject's
-    arm is ADSL.ARMCD, or ADSL.ARM by the arm's name where ADSL has no ARMCD. None
-    without planned arms."""
+    analysis set the analyses of the event use (the base session's answer of 2026-12-14,
+    with the fix of the zero-dose control): what a person looks at, which changes no
+    result. A set no analysis uses is not read (the pilot's safety event defines an ITT
+    set on a column its build does not load; review F1 of catalog-4d1). A subject's arm
+    is ADSL.ARMCD, or ADSL.ARM by the arm's name where ADSL has no ARMCD. None without
+    planned arms."""
     arms = kit.design.arms if kit.design is not None else ()
     if not arms:
         return []
@@ -416,14 +423,18 @@ def planned_arm_warnings(kit: kits.Kit, folder: Path, event: ars.Event,
     by_code = "ARMCD" in columns
     if not by_code and "ARM" not in columns:
         return []
-    wanted = {name: list(names) for name, names in ars.columns(event, subject_key).items()}
-    wanted["ADSL"] = sorted({*wanted.get("ADSL", ()), subject_key,
-                             "ARMCD" if by_code else "ARM"})
-    tables = ard.load_tables(folder / ADAM, wanted)
+    used = {analysis.get("analysisSetId") for analysis in event.analyses.values()}
+    sets = {name: clause for name, clause in sorted(event.sets.items()) if name in used}
+    wanted: dict[str, set[str]] = {"ADSL": {subject_key, "ARMCD" if by_code else "ARM"}}
+    for clause in sets.values():
+        for condition in ars.conditions(clause):
+            wanted.setdefault(condition["dataset"], {subject_key}).add(condition["variable"])
+    tables = ard.load_tables(folder / ADAM, {name: sorted(names)
+                                             for name, names in sorted(wanted.items())})
     engine = ard.Engine(event, None, None, tables, subject_key)
     shown = engine.text("ADSL", "ARMCD" if by_code else "ARM").tolist()
     found = []
-    for name, analysis_set in sorted(event.sets.items()):
+    for name, analysis_set in sets.items():
         within = engine.where("ADSL", analysis_set).tolist()
         for arm in arms:
             key = arm.code if by_code else arm.name

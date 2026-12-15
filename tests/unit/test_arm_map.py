@@ -56,3 +56,26 @@ def test_a_code_in_a_column_label_is_accepted_with_the_arm_map():
     with_map = csr.compare(shown, printed, arms=arms).texts[0].verdict
     assert without.status == "differs"
     assert with_map.status == "accepted" and "arm_code_vs_name" in with_map.entries
+
+
+def test_the_kit_check_passes_the_comparison_its_arm_map(tmp_path, monkeypatch):
+    """csr_comparison, the kit check's comparison of a grid with its CSR table, gives
+    csr_against the kit's arm map (review F3 of catalog-4d1: wiring held by a test)."""
+    given = {}
+    monkeypatch.setattr(build.csr, "read_table", lambda path, page, table: {"t": table})
+    monkeypatch.setattr(build, "write_json", lambda path, data: None)
+    monkeypatch.setattr(build, "csr_reference_dir", lambda root, kit_id: tmp_path)
+    monkeypatch.setattr(build.references, "cell_signoffs", lambda root, kit: {})
+    monkeypatch.setattr(build.references, "problems", lambda kit, display, table: [])
+
+    def against(made, table, event, layout, rows, entries, decisions, texts, catalogue,
+                signoffs, arms):
+        given["arms"] = arms
+        return SimpleNamespace(problems=[])
+
+    monkeypatch.setattr(build, "csr_against", against)
+    arms = (kitdesign.Arm("Pbo", "Placebo", 0.0, "mg"), kitdesign.Arm("Hi", "High", 9.0, "mg"))
+    kit = SimpleNamespace(id="K", decisions=[], design=kitdesign.Design(arms=arms))
+    display = SimpleNamespace(reference=SimpleNamespace(file="csr.pdf", page=1, table="T1"))
+    build.csr_comparison(tmp_path, kit, tmp_path, display, None, None, {}, None, [])
+    assert given["arms"] == (accepted.Arm("Pbo", "Placebo"), accepted.Arm("Hi", "High"))

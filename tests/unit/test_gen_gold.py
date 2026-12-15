@@ -457,3 +457,21 @@ def test_a_planned_arm_with_subjects_and_none_in_the_set_is_a_warning(catalog, h
 def test_planned_values_keep_a_grouping_that_names_no_arm():
     assert gold.planned_values(["F", "M"], ["F", "M"], PLANNED, "Grp_SEX", ["Saf"]) == (
         ["F", "M"], [])
+
+
+@pytest.mark.parametrize("version, planned", [("3", False), ("4", True)])
+def test_the_workbench_takes_the_planned_columns_of_its_catalog(monkeypatch, version, planned):
+    """Workbench.show without `planned` builds as its catalog says (review F3 of
+    catalog-4d1: the default held by a test); the engines are not run here."""
+    from types import SimpleNamespace
+
+    given = []
+    bench = object.__new__(gold.Workbench)
+    bench.root, bench.catalog, bench._shown = None, SimpleNamespace(version=version), {}
+    monkeypatch.setattr(bench, "compile", lambda records: SimpleNamespace(files={},
+                                                                          datasets=[]),
+                        raising=False)
+    monkeypatch.setattr(gold, "show", lambda root, compiled, plans, arms, chosen:
+                        given.append(chosen) or "shown")
+    assert bench.show([], ARMS) == "shown" and given == [planned]
+    assert bench.show([], ARMS, planned=not planned) == "shown" and given == [planned, not planned]
