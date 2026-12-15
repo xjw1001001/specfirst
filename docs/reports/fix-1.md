@@ -262,6 +262,22 @@ release: the checkout holds: one version (0.0.0), the changelog and its decision
 The unit tests as a whole (`make test`) run as the check "unit tests" of
 every gate below, on a clean clone of the commit of record.
 
+The test files that run the harness, whole (on b8dd96e's code):
+
+```text
+$ pytest -q -p no:cacheprovider --tb=short tests/unit/test_harness.py tests/unit/test_harness_pilot.py tests/unit/test_rounds.py
+FAILED tests/unit/test_rounds.py::test_every_reason_and_failure_a_run_can_record_is_a_kind_a_round_counts
+1 failed, 116 passed in 4839.94s (1:20:39)
+$ pytest -q -p no:cacheprovider tests/unit/test_rounds.py -k every_reason_and_failure   (on c1e09c4)
+1 passed, 40 deselected in 6.23s
+```
+
+That test reads `runs.score_reasons` from the file with `inspect.getsource`;
+runs.py was edited (the answers to the review's pass 1) while the run of
+80 minutes went on, so the line numbers of the loaded code no longer named
+that function in the file. Alone, on the committed code, it passes; the
+gates' unit tests run it on a clean clone.
+
 The other test files that reach the changed code, whole:
 
 ```text
@@ -279,10 +295,59 @@ recorded as adapted: src/specfirst/machine/runner.py shares 3 lines with cached 
 compared 372 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
 compared 7 R files of ours with 1189 of 16 cached sources; the most lines a file that is not recorded shares: 2 (allowed: 2)
 1 passed, 5 deselected in 7.83s
-``` The test of
-builds in processes then moved from the start method `fork` to `spawn`:
-pytest's process may hold threads, and Python 3.12 warns that a forked
-child can then hang.
+```
+
+The test of builds in processes uses the start method `spawn`, not
+`fork`: pytest's process may hold threads, and Python 3.12 warns that a
+forked child can then hang.
+
+## Gates
+
+The commit of record is c1e09c4. Each gate ran on a clean clone of it with
+a fresh install and fetch (`scripts/clean_clone_gate.sh <wp> <repository>
+c1e09c4`), each through a slot of the heavy lock, two at a time at most;
+every log's first line is `gate <wp> at commit c1e09c41... (clean)`. The
+logs are docs/reports/fix-1.<wp>.gate.log.
+
+| Gate | Result | Log |
+| --- | --- | --- |
+| read-2a | PASS, 19 checks | fix-1.read-2a.gate.log |
+| read-2b | PASS, 15 checks | fix-1.read-2b.gate.log |
+| read-3a | PASS, 18 checks | fix-1.read-3a.gate.log |
+| exam-2 | PASS, 12 checks | fix-1.exam-2.gate.log |
+| read-2c | waiting for a slot | |
+| read-1d | waiting for a slot | |
+| read-1e | after read-2c | |
+| catalog-4c | after read-1d | |
+
+A task's bytes and ID did not change with #59. read-2a's check "task"
+builds the slice's task as `task task-806d044b5d5a: 96 files ... built
+twice in two folders: the same files`, the ID and count of
+docs/reports/gen-2c.read-2a.8d21650.gate.log (main before this work), and
+its check "arm R, kept dry run" finds the kept run's task "the same on
+every bound part (ADR-017)". read-3a's check "cap" keeps its meaning (see
+"Choices"):
+
+```text
+== [13/18] cap: run arm --cap: a run stopped before its record charged at its budget; ...
+a run of a model stopped before its record: transcript True, run.json False, started.json {'adapter': 'claude-code', 'arm': 'R', 'budget_usd': 1.5, 'run': 'R-task-806d044b5d5a-r1'}; charged 1.5, spent (1.5, 1.5, 1)
+```
+
+read-3a's check "repeats" prints `round repeats (live) ... USD 9.36 of a
+cap of USD 50.00`: the round runs on a planted transport
+(`api.Planted`, src/specfirst/harness/gate3a.py), so "live" is the mode it
+is given and the amount is the planted price; nothing was spent.
+
+A5 of tests/pilot on a fresh clone of c1e09c4:
+
+```text
+$ SPECFIRST_STRICT=1 pytest tests/pilot -k A5-adapted -s -q   (in the clone)
+recorded as adapted: src/specfirst/machine/lineage.py shares 73 lines with cached sources
+recorded as adapted: src/specfirst/machine/runner.py shares 3 lines with cached sources
+compared 372 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
+compared 7 R files of ours with 1189 of 16 cached sources; the most lines a file that is not recorded shares: 2 (allowed: 2)
+1 passed, 5 deselected in 9.92s
+```
 
 ## Review, pass 1, answered
 
