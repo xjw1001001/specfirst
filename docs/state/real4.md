@@ -215,8 +215,15 @@ difference and its proof, every cell traced. Worktree
   page folded as typeset; the proof display_flag holds a footnote that is
   ours and a last sentence on the flag of a cell entry's other_build; the
   judge refuses a proof kind it does not know (report, "Piece 3: S5 and
-  S6, two more proofs of a footnote"). Then K2, K7 and K9. At a merge of
-  main:
+  S6, two more proofs of a footnote"). K2, K7 and K9: a group_rows block
+  under columns.within, each item's cell `{analysis, cell, parts}`, a
+  `lead` row above the rows of the last grouping, `zero` on a cell with
+  its own template, `occurring` (a row only where its count is above 0
+  in some column); in the comparison the rule under a section heading
+  (`rules`) and a heading row on a line without cells; K9 needs no key
+  (report, "Piece 3: K2, K7 and K9, the kinds of the laboratory tables";
+  ADR-003, the amendment of real-4, point 13). With them the kinds of
+  real-4d are in. At a merge of main:
   env/engines.json is written again (`specfirst engines manifest
   --write`), never merged by hand; lessons added here follow main's last;
   a docs-only merge's light set includes tests/unit/test_reviewlist.py.

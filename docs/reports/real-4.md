@@ -56,7 +56,10 @@ classes of the differences and the review follow in later sections.
   proof quoted (section "Piece 3: S4, footnotes worded as the documents
   word them"; ADR-032, the amendment of 2026-12-14); S5 and S6, two more
   proofs of a footnote (section "Piece 3: S5 and S6, two more proofs of a
-  footnote"; ADR-032, the amendments of 2026-12-14).
+  footnote"; ADR-032, the amendments of 2026-12-14); K2, K7 and K9, the
+  kinds of real-4d's laboratory tables (section "Piece 3: K2, K7 and K9,
+  the kinds of the laboratory tables"; ADR-003, the amendment of real-4,
+  point 13).
 - Main `cbe417c` (spike-csr and #37) is merged as `e352939` without a
   conflict; lesson 231's check of A5 passes on the merge, and the full
   `make test` on it, which holds K3, the reader rules, S3, S2 and S4,
@@ -2712,3 +2715,169 @@ All 19 fail. Restored: 22 passed. The five plants the base session named
 are below-unchecked, text-unchecked, any-decision, numbers-unchecked and
 rest-unchecked (a flag sentence that is not the last), with the dagger
 named "double dagger" under longer-taken.
+
+## Piece 3: K2, K7 and K9, the kinds of the laboratory tables (2026-12-15)
+
+What real-4d's tables need before they are built: statistics in columns
+within each arm, with rows per parameter and visit (14-6.01), and a shift
+table whose category rows are printed only where the category occurs,
+each parameter and week with a row "n" (14-6.04); two datasets in one
+output (ADLBC and ADLBH, 14-6.01 to 14-6.04); and two lines of the CSR's
+print the comparison did not read: the rule under a section heading
+(14-6.02, 14-6.04) and a parameter's heading on a line of its own
+(14-6.01). ADR-003, the amendment of real-4, point 13. The CSR's pages
+were read in scratch only, through the wide reader, for their shape (the
+lines without cells, the rule lines, the categories that are absent); no
+text of them is in git.
+
+- **K2.** A group_rows block may stand under columns.within: `cells`
+  gives each item its cell, `{analysis, cell, parts}`, the analysis split
+  by the column grouping and the row groupings, every part a result of
+  it; the total column shows its twin; a heading row has no cell. `lead`
+  is a row above the rows of the last grouping under each group of those
+  above it (the "n"), its analyses split by the column grouping and the
+  groupings above the last, of the dataset and analysis set of the rows'
+  analysis of the same item. `zero` is the cell of a count of zero of the
+  rows of the last grouping; a planned cell now carries its own (a cell
+  with its own template did not take its row's). Under columns.within a
+  header block may have a label only.
+- **K7.** `occurring: <part>` shows a row of the last grouping only where
+  that part's result is above 0 in some column. The row groupings are
+  defined, so the engines give every count, 0 included; a result the ARD
+  lacks keeps its row, and the grid builder names it (no silent zero, the
+  review of real-3a, F2). A heading row stands only above a row shown or
+  a lead row. A mock shell shows every row.
+- **The comparison.** A section heading on a line of its own and the line
+  under it of three dashes or more (or underscores), without cells, are
+  one pair (`ruled`), counted in `rules`. A grid row whose cells are all
+  empty stands against a line without cells of its label (before, such a
+  line was "a heading" against "a row").
+- **K9.** No key: each analysis names its dataset, and the grid builder
+  and the trace take it. The test builds an output of two group_rows
+  blocks, one of ADSL and one of ADAE, and traces it: each analysis reads
+  the columns of its own dataset.
+
+Tests: tests/unit/test_layout_lab.py, 40 tests on the toy event of
+tests/toy_results.py (age groups and classes, organ classes as defined
+groups and a subset aged 60 or more added; the expected values worked out
+by hand in the file). tests/unit/test_layout_kinds.py: the K1 test of the
+message for a group_rows block without columns.statistics now names
+columns.within too.
+
+**Tests first.** In the checkout before the code:
+
+```
+the modules are those the drafts start from (HEAD 70aa1a5)
+$ pytest -q tests/unit/test_layout_lab.py      (the modules unchanged)
+ERROR tests/unit/test_layout_lab.py::test_a_shift_table_against_a_page
+ERROR tests/unit/test_layout_lab.py::test_a_page_without_the_rule_is_read_as_before
+ERROR tests/unit/test_layout_lab.py::test_a_planted_rule_or_row_of_a_shift_page_is_seen[<lambda>-line 4: the grid has the row 'A3_Hi', the CSR '----------']
+ERROR tests/unit/test_layout_lab.py::test_a_planted_rule_or_row_of_a_shift_page_is_seen[<lambda>-line 2: the grid has the row 'Sex_F', the CSR '==========']
+ERROR tests/unit/test_layout_lab.py::test_a_planted_rule_or_row_of_a_shift_page_is_seen[<lambda>-line 2: the grid has the row 'Sex_F', the CSR '----------']
+ERROR tests/unit/test_layout_lab.py::test_a_planted_rule_or_row_of_a_shift_page_is_seen[<lambda>-line 5: the grid has the row 'Sex_M', the CSR 'A3_Top']
+FAILED tests/unit/test_layout_lab.py::test_statistics_in_columns_within_each_group
+FAILED tests/unit/test_layout_lab.py::test_a_mock_shell_of_statistics_in_columns_within_each_group
+FAILED tests/unit/test_layout_lab.py::test_the_total_column_shows_the_twin_of_each_item
+FAILED tests/unit/test_layout_lab.py::test_a_header_with_a_count_under_within
+FAILED tests/unit/test_layout_lab.py::test_a_planted_form_of_statistics_in_columns_within_is_refused[<lambda>-rows[1]: under columns.within every item has its cell: old]
+FAILED tests/unit/test_layout_lab.py::test_a_planted_form_of_statistics_in_columns_within_is_refused[<lambda>-rows[1], cell 'other': not an item of columns.within]
+FAILED tests/unit/test_layout_lab.py::test_a_planted_form_of_statistics_in_columns_within_is_refused[<lambda>-message2]
+FAILED tests/unit/test_layout_lab.py::test_a_planted_form_of_statistics_in_columns_within_is_refused[<lambda>-rows[1], cell 'n', part 'n': the part of a cell under columns.within shows the cell's analysis]
+FAILED tests/unit/test_layout_lab.py::test_a_planted_form_of_statistics_in_columns_within_is_refused[<lambda>-rows[1], cell 'n': the template names n, x, the parts are n]
+FAILED tests/unit/test_layout_lab.py::test_the_keys_of_k2_stand_under_columns_within_only
+FAILED tests/unit/test_layout_lab.py::test_a_planted_analysis_of_statistics_in_columns_within_is_refused[keys0-message0]
+FAILED tests/unit/test_layout_lab.py::test_a_planted_analysis_of_statistics_in_columns_within_is_refused[keys1-rows[1], cell 'n': the analysis 'A_NONE' is not in the reporting event]
+FAILED tests/unit/test_layout_lab.py::test_a_planted_analysis_of_statistics_in_columns_within_is_refused[keys2-rows[1], cell 'n', analysis 'A_V', part 'n': 'M_N_n' is not an operation of its method]
+FAILED tests/unit/test_layout_lab.py::test_a_planted_analysis_of_statistics_in_columns_within_is_refused[keys3-rows[1]: skip: 'A_V_S' is not an analysis of the block]
+FAILED tests/unit/test_layout_lab.py::test_each_item_of_a_total_column_needs_its_twin
+FAILED tests/unit/test_layout_lab.py::test_a_shift_table_with_its_n_rows_and_the_categories_that_occur
+FAILED tests/unit/test_layout_lab.py::test_without_occurring_every_category_has_its_row
+FAILED tests/unit/test_layout_lab.py::test_a_heading_row_stands_only_above_a_row_shown
+FAILED tests/unit/test_layout_lab.py::test_a_result_the_ard_lacks_is_named_not_hidden
+FAILED tests/unit/test_layout_lab.py::test_without_zero_a_count_of_zero_shows_the_template
+FAILED tests/unit/test_layout_lab.py::test_a_mock_shell_of_a_shift_table_shows_every_category
+FAILED tests/unit/test_layout_lab.py::test_a_planted_form_of_a_shift_table_is_refused[<lambda>-rows[1], lead: under columns.within every item has its cell: old]
+FAILED tests/unit/test_layout_lab.py::test_a_planted_form_of_a_shift_table_is_refused[<lambda>-rows[1]: 'lead' has a 'label' and, for each item of columns.within, its cell]
+FAILED tests/unit/test_layout_lab.py::test_a_planted_form_of_a_shift_table_is_refused[<lambda>-rows[1]: 'occurring' names a part of every cell of the rows: pct2]
+FAILED tests/unit/test_layout_lab.py::test_a_planted_form_of_a_shift_table_is_refused[<lambda>-rows[1]: 'zero' names a part of every cell of the rows: x]
+FAILED tests/unit/test_layout_lab.py::test_a_planted_form_of_a_shift_table_is_refused[<lambda>-rows[1]: zero: the cell names parts of every cell of the rows, each once: y]
+FAILED tests/unit/test_layout_lab.py::test_a_planted_analysis_of_a_shift_table_is_refused[keys0-message0]
+FAILED tests/unit/test_layout_lab.py::test_a_planted_analysis_of_a_shift_table_is_refused[keys1-rows[1], lead, cell 'saf': the analysis 'A_NS_AE' is not of the dataset and analysis set of 'A_C3']
+FAILED tests/unit/test_layout_lab.py::test_a_planted_analysis_of_a_shift_table_is_refused[keys2-rows[1], lead, cell 'saf': the analysis 'A_NONE' is not in the reporting event]
+FAILED tests/unit/test_layout_lab.py::test_the_analyses_of_the_lead_row_stand_in_one_block
+FAILED tests/unit/test_layout_lab.py::test_a_page_of_statistics_in_columns_within_each_group
+FAILED tests/unit/test_layout_lab.py::test_two_datasets_in_one_output_each_cell_traced_to_its_own
+32 failed, 2 passed, 6 errors in 11.58s
+```
+
+The two that pass on the modules before are planted forms whose messages
+the parser gave already (a header with a template and no parts; a layout
+with both statistics and within columns).
+
+After the code:
+
+```
+$ pytest -q tests/unit/test_layout_lab.py
+40 passed in 6.31s
+$ pytest -q tests/unit/test_layout_kinds.py
+144 passed in 10.19s
+$ pytest -q (36 files)
+1114 passed in 1141.11s (0:19:01)
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 2119 files checked, 0 with non-ASCII bytes
+```
+
+**Planted defects.** Each on a scratch copy of the drafts, the module the
+draft again after it, against tests/unit/test_layout_lab.py and
+tests/unit/test_layout_kinds.py:
+
+| Plant | What it breaks | Tests that fail |
+| --- | --- | --- |
+| items-unread (layout) | an item's cell is not read as one | 35 |
+| part-any-analysis (layout) | a part of another analysis than its cell's is taken | 1 |
+| extra-keys-taken (layout) | a cell of an item with more keys (`at`) is taken | 1 |
+| lead-label-unchecked (layout) | a lead row without a text label is taken | 1 |
+| zero-part-unchecked (layout) | `zero` names a part a cell lacks | 1 |
+| zero-cell-unchecked (layout) | the cell of `zero` names a part a cell lacks | 1 |
+| occurring-unchecked (layout) | `occurring` names a part a cell lacks | 1 |
+| items-uncovered (layout) | an item without its cell is taken | 2 |
+| not-an-item (layout) | a cell of no item is taken | 1 |
+| statistic-under-within (layout) | a cell of a statistic alone is taken under columns.within | 1 |
+| keys-under-statistics (layout) | `lead`, `zero`, `occurring` taken under columns.statistics | 1 |
+| group-rows-refused (layout) | a group_rows block under columns.within is refused | 31 |
+| header-label-refused (layout) | a header with a label only is refused under columns.within | 9 |
+| split-unchecked (layout) | an analysis split otherwise is taken | 2 |
+| lead-records-unchecked (layout) | a lead analysis of other records is taken | 1 |
+| parts-unchecked (layout) | a part's operation of another method is taken | 1 |
+| analyses-unlisted (layout) | the block does not list its items' analyses | 3 |
+| total-unlisted (layout) | the total column does not ask for the items' twins | 2 |
+| lead-unlisted (layout) | the block does not list its lead row's analyses | 2 |
+| cell-zero-ignored (grid) | a cell with its own template ignores `zero` | 3 |
+| no-twin (grid) | the total column shows the analysis, not its twin | 1 |
+| heading-cells (grid) | a heading row has the items' cells | 14 |
+| lead-split-by-all (grid) | the lead row's groups hold the last grouping's too | 0 |
+| lead-split-by-fewer (grid) | the lead row's groups lack one above the last | 9 |
+| lead-once (grid) | one lead row for the block, not one per group above | 3 |
+| occurring-ignored (grid) | every row is shown | 3 |
+| absent-hidden (grid) | a row whose count the ARD lacks is hidden | 1 |
+| heading-alone (grid) | a heading row stands over no row | 1 |
+| skip-ignored (grid) | an item's cell ignores `skip` | 3 |
+| rule-unread (csr) | the rule under a heading is not read | 3 |
+| any-characters (csr) | a line of any three characters reads as a rule | 2 |
+| rule-with-cells (csr) | a line with cells reads as a rule | 1 |
+| rules-uncounted (csr) | the rules are not counted | 1 |
+| heading-row-refused (csr) | a heading row against a line without cells is refused | 1 |
+| any-row-alone (csr) | a row with cells against a line without cells is taken | 1 |
+
+All but one fail (34 of 35). The one that does not, lead-split-by-all,
+gives the lead row's cells the group of the last grouping beside those
+above it: `grid.ard_id` reads only the groupings the analysis is split
+by, so the cells name the same ARD rows and the grid does not change. It
+breaks nothing; what it would break, a lead analysis split by the last
+grouping, the layout check refuses (planted above, split-unchecked, and
+in the tests of a planted analysis of a shift table).
+lead-split-by-fewer, the lead row's groups without one above the last,
+fails. Unplanted and restored: 184 passed.
+
