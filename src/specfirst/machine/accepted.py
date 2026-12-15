@@ -590,6 +590,12 @@ def arms_of(catalogue: Catalogue, text: str, arms: Sequence[Arm]) -> frozenset[s
     return frozenset(term for _, _, term in _phrases(_words(named), names))
 
 
+def footnote_body(text: str) -> str:
+    """A footnote without its marker ("[1]", "a)", "Note:"), which `facts` reads apart."""
+    marker = _MARKER.match(text)
+    return text[marker.end():] if marker else text
+
+
 def facts(catalogue: Catalogue, kind: str, text: str, arms: Sequence[Arm] = ()) -> dict:
     """What a text states that may never differ (module docstring)."""
     if kind == "column":

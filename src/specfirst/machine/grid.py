@@ -25,8 +25,9 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
+from itertools import product
 from pathlib import Path
 from urllib.parse import quote
 
@@ -89,6 +90,9 @@ class PlannedRow:
     section: str | None = None
     indent: int = 0
     zero: layouts.Zero | None = None  # the cell of a count of zero (amendment of std-2c)
+    # A row of a terms block: the key its block's sort ranks it by before A to Z (real-4,
+    # S2: rows of the same rank may stand in the CSR's order). None for other rows.
+    rank: tuple | None = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)
@@ -104,6 +108,7 @@ class Plan:
 
 
 EXTRA = "extra"  # the kind of the group of an extra column: it is no group (real-5b)
+STATISTIC = "statistic"  # the kind of the group of a column of statistics (real-4, K1)
 
 
 def a_to_z(text: str) -> tuple[str, str]:
@@ -165,42 +170,59 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
              for part in block.lead.parts}  # real-4, K5
     used |= {item.analysis for block in layout.blocks if block.total_row is not None
              for item in block.total_row.shown}  # real-4, K6
-    found_columns = _columns(event, layout, rows, used)
-    if not found_columns:
-        raise GridError(f"the column grouping {layout.grouping} has no group")
-    if layout.total is not None:  # one more group, the last (amendment of std-2c)
-        group = event.groupings[layout.total.grouping]["groups"][0]
-        found_columns.append(((layouts.TOTAL, group["id"]), layout.total.label))
     within: dict[str, str] = {}  # column ID -> the item of columns.within it is (real-3)
     first: set[str] = set()  # the first column of each group, with `within`
-    spanners_of_groups: list[tuple[str, str]] = []
-    if layout.within:
-        columns = []
-        for group, label in found_columns:
-            for number, (name, item_label) in enumerate(layout.within):
-                column = f"c{len(columns) + 1}"
-                columns.append((column, group, item_label))
-                within[column] = name
-                spanners_of_groups.append((column, label))
-                if number == 0:
-                    first.add(column)
+    suffix_of: dict[str, str] = {}  # column ID -> the suffix of its column set (real-4, K3)
+    if layout.statistics:  # one column per statistic, no column grouping (real-4, K1)
+        columns = [(f"c{number}", (STATISTIC, name), label)
+                   for number, (name, label) in enumerate(layout.statistics, start=1)]
+        spanned = dict(layout.spanners)
+        spanners = tuple((column, spanned[group[1]]) for column, group, _ in columns
+                         if group[1] in spanned)
     else:
-        found_columns += [((EXTRA, name), label) for name, label in layout.extra]
-        columns = [(f"c{number}", group, label) for number, (group, label)
-                   in enumerate(found_columns, start=1)]
-    spanned = dict(layout.spanners)
-    spanners = tuple(spanners_of_groups) + tuple(
-        (column, spanned[group[1]]) for column, group, _ in columns
-        if group[0] == EXTRA and group[1] in spanned)
+        found_columns = _columns(event, layout, rows, used)
+        if not found_columns:
+            raise GridError(f"the column grouping {layout.grouping} has no group")
+        if layout.total is not None:  # one more group, the last (amendment of std-2c)
+            group = event.groupings[layout.total.grouping]["groups"][0]
+            found_columns.append(((layouts.TOTAL, group["id"]), layout.total.label))
+        spanners_of_groups: list[tuple[str, str]] = []
+        if layout.within:
+            columns = []
+            for group, label in found_columns:
+                for number, (name, item_label) in enumerate(layout.within):
+                    column = f"c{len(columns) + 1}"
+                    columns.append((column, group, item_label))
+                    within[column] = name
+                    spanners_of_groups.append((column, label))
+                    if number == 0:
+                        first.add(column)
+        elif layout.sets:  # set by set, every group, the set's label the spanner (K3)
+            columns = []
+            for _, set_label, suffix in layout.sets:
+                for group, label in found_columns:
+                    column = f"c{len(columns) + 1}"
+                    columns.append((column, group, label))
+                    suffix_of[column] = suffix
+                    spanners_of_groups.append((column, set_label))
+        else:
+            found_columns += [((EXTRA, name), label) for name, label in layout.extra]
+            columns = [(f"c{number}", group, label) for number, (group, label)
+                       in enumerate(found_columns, start=1)]
+        spanned = dict(layout.spanners)
+        spanners = tuple(spanners_of_groups) + tuple(
+            (column, spanned[group[1]]) for column, group, _ in columns
+            if group[0] == EXTRA and group[1] in spanned)
 
-    def placed(analysis_id: str, group: results.Group
+    def placed(analysis_id: str, group: results.Group, column: str = ""
                ) -> tuple[dict, dict[str, results.Group]]:
         """The analysis a column shows for a block's analysis, and the group it is split by:
-        in the total column the twin with the suffix, by the total grouping (std-2c)."""
+        in the total column the twin with the suffix, by the total grouping (std-2c); in a
+        column set the twin with the set's suffix (real-4, K3)."""
         if group[0] == layouts.TOTAL:
             return (event.analyses[analysis_id + layout.total.suffix],
                     {layout.total.grouping: ("id", group[1])})
-        return event.analyses[analysis_id], {layout.grouping: group}
+        return event.analyses[analysis_id + suffix_of.get(column, "")], {layout.grouping: group}
 
     def extra_cell(column: str, cell: layouts.ExtraCell | None,
                    groups: dict[str, results.Group], optional: bool = False) -> PlannedCell:
@@ -217,14 +239,18 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
 
     def cells(block: layouts.Block, analysis_id: str | None) -> tuple[PlannedCell, ...]:
         made = []
+        extra = {cell.column: cell for cell in dict(block.extra_rows).get(analysis_id, ())}
         for column, group, _ in columns:
-            if group[0] == EXTRA or (within and column not in first):
+            if group[0] == EXTRA:  # an analysis's own extra cells (real-4, K5), else empty
+                made.append(extra_cell(column, extra.get(group[1]), {}))
+                continue
+            if within and column not in first:
                 # With columns.within the count of a group stands in its first column.
                 made.append(PlannedCell(column, ()))
                 continue
             shown = []
             for part in block.parts:
-                analysis, groups = placed(part.analysis or analysis_id, group)
+                analysis, groups = placed(part.analysis or analysis_id, group, column)
                 shown.append(_shown(event, part, ard_id(event, analysis, part.operation, groups),
                                     analysis["id"]))
             made.append(PlannedCell(column, tuple(shown)))
@@ -247,7 +273,8 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
                         group[0] == layouts.TOTAL and not split):
                     row_cells.append(PlannedCell(column, ()))
                     continue
-                shows, groups = placed(analysis["id"], group) if split else (analysis, {})
+                shows, groups = placed(analysis["id"], group, column) if split else (
+                    event.analyses[analysis["id"] + suffix_of.get(column, "")], {})
                 row_cells.append(PlannedCell(column, tuple(
                     _shown(event, part, ard_id(event, shows, part.operation, groups), shows["id"])
                     for part in row.parts)))
@@ -378,23 +405,29 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
         value = found.get("raw_value") if found else None
         return float(value) if isinstance(value, int | float) else 0.0
 
-    def ordered(block: layouts.Block, nested: bool, keyed: list[tuple[str, dict]],
-                level: int) -> list[tuple[str, dict]]:
-        """The rows of one level of a terms block in the order of its sort (std-2c)."""
+    def rank(block: layouts.Block, nested: bool, item: tuple[str, dict], level: int) -> tuple:
+        """The key a terms block's sort ranks a row of one level by, before A to Z breaks
+        a tie (std-2c): its count summed over the groups' columns (`descending`), its count
+        in one column (`descending_in_column`, the nested rows), or its label."""
         groups = [group for _, group, _ in columns if group[0] not in (EXTRA, layouts.TOTAL)]
         if block.sort == "descending":
-            return sorted(keyed, key=lambda item: (-sum(
-                result(block, block.sort_by, nested, group, item[1]) for group in groups),
-                a_to_z(item[0])))
+            return (-sum(result(block, block.sort_by, nested, group, item[1])
+                         for group in groups),)
         if block.sort == "descending_in_column" and level == 1:
             chosen = [group for _, group, label in columns if label == block.sort_column]
             if len(chosen) != 1:
                 raise GridError(f"the sort descending_in_column names the column "
                                 f"'{block.sort_column}', which the grid has "
                                 f"{len(chosen)} times")
-            return sorted(keyed, key=lambda item: (
-                -result(block, block.sort_by, nested, chosen[0], item[1]), a_to_z(item[0])))
-        return sorted(keyed, key=lambda item: a_to_z(item[0]))
+            return (-result(block, block.sort_by, nested, chosen[0], item[1]),)
+        return a_to_z(item[0])
+
+    def ordered(block: layouts.Block, nested: bool, keyed: list[tuple[str, dict]],
+                level: int) -> list[tuple[str, dict, tuple]]:
+        """The rows of one level of a terms block in the order of its sort (std-2c), each
+        with its rank."""
+        ranked = [(*item, rank(block, nested, item, level)) for item in keyed]
+        return sorted(ranked, key=lambda item: (item[2], a_to_z(item[0])))
 
     def kept(block: layouts.Block, nested: bool, values: dict[str, results.Group]) -> bool:
         """A row of the last level is shown when it meets the threshold in one column of a
@@ -440,7 +473,7 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
             for (value,) in values_of(block.analysis, [block.grouping])], 0)
         pairs = values_of(nested.analysis, [block.grouping, nested.grouping]) if nested else []
         made = []
-        for value, values in outer:
+        for value, values, ranked in outer:
             inner = ordered(block, True, [
                 (second, {**values, nested.grouping: ("value", second)})
                 for first, second in pairs if first == value], 1) if nested else []
@@ -449,11 +482,13 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
             inner = [item for item in inner if kept(block, True, item[1])]
             if nested is not None and block.threshold is not None and not inner:
                 continue
-            made.append(term_row(block, False, block.extra, values,
-                                 cut(value, block.truncate), block.indent))
-            made += [term_row(block, True, nested.extra, item_values,
-                              cut(second, nested.truncate), nested.indent)
-                     for second, item_values in inner]
+            made.append(replace(term_row(block, False, block.extra, values,
+                                         cut(value, block.truncate), block.indent),
+                                rank=ranked))
+            made += [replace(term_row(block, True, nested.extra, item_values,
+                                      cut(second, nested.truncate), nested.indent),
+                             rank=item_rank)
+                     for second, item_values, item_rank in inner]
         return made
 
     def cut(label: str, characters: int | None) -> str:
@@ -465,6 +500,60 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
         return [group for _, group in sorted(
             enumerate(event.groupings[name]["groups"]),
             key=lambda item: (item[1].get("order", 0), item[0]))]
+
+    def group_rows(block: layouts.Block) -> list[PlannedRow]:
+        """One row per group of the last row grouping under each group of those above it.
+        Without a section of the block's own and with two groupings or more, a group of the
+        first is the section of its rows; every other grouping above the last gives a
+        heading row before the rows under each of its groups (real-4, K4), which holds the
+        cells of the columns placed at it (`at`, the CSR's N in the stub). Each other column
+        shows its statistic of its analysis for the row's groups, and is empty where the
+        analysis skips one of them (real-4, K1)."""
+        labels = dict(block.labels)
+        cell_of = dict(block.cells)
+        placed = dict(block.placed)
+        skipped = {name: set(groups) for name, groups in block.skips}
+        listed = dict(block.only)
+        own = block.section is not None or len(block.by) == 1
+        headed = block.by[:-1] if own else block.by[1:-1]
+
+        def label(group: dict) -> str:
+            return labels.get(group["id"], str(group.get("name") or ""))
+
+        def cell(column: str, name: str, groups: dict, ids: set[str]) -> PlannedCell:
+            part = cell_of[name]
+            if skipped.get(part.analysis or "", set()) & ids:
+                return PlannedCell(column, ())
+            analysis = event.analyses[part.analysis]
+            return PlannedCell(column, (_shown(
+                event, part, ard_id(event, analysis, part.operation, groups),
+                analysis["id"]),), "{" + part.name + "}")
+
+        def row(combination: tuple, level: str | None) -> PlannedRow:
+            """The row of the last grouping (level None), or the heading row of a level."""
+            depth = len(combination) if level is None else block.by.index(level) + 1
+            groups = {name: ("id", group["id"])
+                      for name, group in zip(block.by, combination[:depth], strict=False)}
+            ids = {group["id"] for group in combination[:depth]}
+            cells = tuple(cell(column, group[1], groups, ids)
+                          if placed.get(group[1]) == level else PlannedCell(column, ())
+                          for column, group, _ in columns)
+            section = block.section if own else label(combination[0])
+            indent = block.indent + (headed.index(level) if level is not None else len(headed))
+            return PlannedRow(label(combination[depth - 1]), "", cells, section, indent)
+
+        made: list[PlannedRow] = []
+        previous: tuple = ()
+        for combination in product(*([group for group in ordered_groups(name)
+                                      if name not in listed or group["id"] in listed[name]]
+                                     for name in block.by)):
+            for level in headed:
+                depth = block.by.index(level) + 1
+                if previous[:depth] != combination[:depth]:  # its group starts here
+                    made.append(row(combination, level))
+            made.append(row(combination, None))
+            previous = combination
+        return made
 
     def by_groups(block: layouts.Block) -> list[PlannedRow]:
         """The statistic rows of the block's analyses for every pair of row groups (real-3):
@@ -525,6 +614,9 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
             continue
         if block.kind == "by_groups":
             planned += by_groups(block)
+            continue
+        if block.kind == "group_rows":  # real-4, K1
+            planned += group_rows(block)
             continue
         if block.kind == "groups":
             planned += by_group(block)

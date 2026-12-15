@@ -407,3 +407,119 @@ def test_an_error_of_the_wide_reader_names_the_page(pdf_pages):
         csrparse.read_reference(Path("x.pdf"), "99-1.01", 7, 8)
     with pytest.raises(csrparse.CsrError, match="the last page is before the first"):
         csrparse.read_reference(Path("x.pdf"), "99-1.01", 8, 7)
+
+
+# ---- real-4, K3: the labels under a set's rule (14-4.01) --------------------------------
+
+
+def sets_page(under: str, over: str | None = None) -> list[str]:
+    """Two sets of three columns, each under its rule and its label; under the rule the
+    first word of two columns' labels, one blank apart (14-4.01 prints "Xanomeline" over
+    each dose); then the labels and the counts."""
+    return [
+        at((0, "Study: TOY01"), (60, "Page 1 of 1")), at((0, "Population: Everyone")),
+        at((30, "Table 99-1.01")), at((25, "Summary of Toy Values")), "",
+        over if over is not None else at((20, "Set One"), (46, "Set Two")),
+        at((15, "_" * 21), (41, "_" * 21)),
+        under,
+        at((15, "Arm"), (23, "Low"), (30, "High"), (41, "Arm"), (49, "Low"), (56, "High")),
+        at((15, "(N=4)"), (22, "(N=3)"), (30, "(N=2)"), (41, "(N=9)"), (48, "(N=8)"),
+           (56, "(N=7)")),
+        "",
+        at((2, "Age [1] n"), (17, "4"), (24, "3"), (32, "2"), (43, "9"), (50, "8"), (58, "7")),
+        "",
+        at((0, "[1] A note of ours.")),
+        at((0, "Source: toy.sas")),
+    ]
+
+
+UNDER = at((22, "Xanom Xanom"), (48, "Xanom Xanom"))
+
+
+def test_words_under_a_rule_each_over_a_column_of_their_own_are_its_labels():
+    grid = csrparse.parse_wide(text(sets_page(UNDER)), "99-1.01", {"stub": 0})
+    assert [column["label"] for column in grid["columns"]] == [
+        "Arm", "Xanom Low", "Xanom High", "Arm", "Xanom Low", "Xanom High"]
+    assert [column["count"] for column in grid["columns"]] == [
+        "(N=4)", "(N=3)", "(N=2)", "(N=9)", "(N=8)", "(N=7)"]
+    assert [(spanner["label"], spanner["columns"]) for spanner in grid["spanners"]] == [
+        ("Set One", [1, 3]), ("Set Two", [4, 6])]
+    assert grid["lines"] == [{"label": "Age [1] n",
+                              "cells": ["4", "3", "2", "9", "8", "7"]}]
+
+
+@pytest.mark.parametrize("under", [
+    at((22, "Xanomelinexan"), (48, "Xanomelinexan")),  # one word over two columns
+    at((21, "Xanom of Xanom"), (47, "Xanom of Xanom")),  # three words over two columns
+])
+def test_a_text_under_a_rule_not_a_word_over_each_column_stays_the_spanners(under):
+    grid = csrparse.parse_wide(text(sets_page(under)), "99-1.01", {"stub": 0})
+    words = under.split()
+    assert [spanner["label"] for spanner in grid["spanners"]] == [
+        "Set One " + " ".join(words[:len(words) // 2]),
+        "Set Two " + " ".join(words[len(words) // 2:])]
+    assert [column["label"] for column in grid["columns"]] == ["Arm", "Low", "High"] * 2
+
+
+def test_a_text_over_the_rule_with_a_word_over_each_column_stays_its_spanner():
+    over = at((15, "Setting Ones"), (41, "Setting Twos"))
+    grid = csrparse.parse_wide(text(sets_page(UNDER, over)), "99-1.01", {"stub": 0})
+    assert [spanner["label"] for spanner in grid["spanners"]] == ["Setting Ones",
+                                                                  "Setting Twos"]
+    assert [column["label"] for column in grid["columns"]] == ["Arm", "Xanom Low",
+                                                               "Xanom High"] * 2
+
+
+def test_the_marker_of_a_row_label_is_its_label_with_the_reading_stub_0():
+    page_ = text(sets_page(UNDER))
+    with pytest.raises(csrparse.CsrError, match="more cells than the header has columns"):
+        csrparse.parse_wide(page_, "99-1.01")
+
+
+# ---- real-4a: a header without rules, a heading that ends in a colon, a broken word ---------
+
+
+def test_words_over_a_column_each_are_its_labels_on_a_header_without_rules():
+    """14-1.02 prints the first word of two arms' labels once over each, with no rule."""
+    lines = [at((0, "Study: TOY01"), (60, "Page 1 of 1")), at((0, "Population: Everyone")),
+             at((30, "Table 99-1.01")), at((25, "Summary of Toy Values")), "",
+             at((22, "Xanom Xanom")),
+             at((15, "Arm"), (23, "Low"), (30, "High")),
+             at((15, "(N=4)"), (22, "(N=3)"), (30, "(N=2)")), "",
+             at((2, "Visits n"), (17, "4"), (24, "3"), (32, "2")), "",
+             at((0, "Source: toy.sas"))]
+    grid = csrparse.parse_wide(text(lines), "99-1.01", {"stub": 0})
+    assert [column["label"] for column in grid["columns"]] == ["Arm", "Xanom Low", "Xanom High"]
+    assert grid["spanners"] == []
+
+
+def test_a_line_that_ends_in_a_colon_is_a_heading_without_cells():
+    """14-1.02: a heading runs on into the first column and ends in a number and a colon."""
+    rows = [at((2, "Day 1"), (16, "10 5.1 ( 1.20)"), (38, "12"), (43, "6.3 ( 2.01)")),
+            at((2, "Reasons to stop (before Day 8):")),
+            at((2, "Day 8"), (17, "9 5.4 ( 1.31)"), (38, "11"), (43, "6.0 ( 1.95)"))]
+    grid = csrparse.parse_wide(text(page(rows=rows)), "99-1.01")
+    assert grid["lines"] == [
+        {"label": "Day 1", "cells": ["10", "5.1 ( 1.20)", "12", "6.3 ( 2.01)"]},
+        {"label": "Reasons to stop (before Day 8):", "cells": None},
+        {"label": "Day 8", "cells": ["9", "5.4 ( 1.31)", "11", "6.0 ( 1.95)"]}]
+
+
+@pytest.mark.parametrize(("notes", "joined"), [
+    (["[1] Tests by the chi-", "square test."], "[1] Tests by the chi-square test."),
+    (["[1] Ranges 1 -", "5 days."], "[1] Ranges 1 - 5 days."),
+])
+def test_a_footnote_broken_at_a_hyphen_goes_on_without_a_blank(notes, joined):
+    grid = csrparse.parse_wide(text(page(notes=notes)), "99-1.01")
+    assert grid["footnotes"] == [joined]
+
+
+def test_completeness_counts_a_word_joined_at_its_hyphen_as_its_pieces():
+    page_ = text(page(notes=["[1] A follow-up by the chi-", "square test."]))
+    grid = csrparse.parse_wide(page_, "99-1.01")
+    assert csrparse.completeness(page_, grid) == []
+    assert grid["footnotes"] == ["[1] A follow-up by the chi-square test."]
+    dropped = {**grid, "footnotes": ["[1] A follow-up by the chi- test."]}
+    assert csrparse.completeness(page_, dropped) == [
+        "1 words of the page (0 with a digit) are in no field of the parsed grid: 1 other "
+        "words, not shown"]

@@ -40,6 +40,25 @@ classes of the differences and the review follow in later sections.
   it, and lesson 231's check of A5 passes on the merge; the full `make
   test` on it passes (4411 passed; section "The merge of main
   27b8869").
+- Piece 3 goes on: the second half of K6 (no key), K5 for 14-5.0x, K1 and
+  the third part of K4 are built (section "Piece 3: K6's second half, K5
+  for 14-5.0x, K1 and K4's third part"; ADR-003, the amendment of real-4,
+  points 9 to 11), and the full `make test` on `76e0883` passes (4473
+  passed). With them the kinds of real-4c are in. Then K3, column sets,
+  for 14-4.01, with three rules of the wide reader for real-4a; the five
+  records are re-pinned with their grids unchanged (section "Piece 3: K3,
+  column sets, and three rules of the reader"; point 12; ADR-044, the
+  amendment of 2026-12-14); S3, display.pvalue in an other_build proof and
+  statement 7 (section "Piece 3: S3, display.pvalue in an other_build
+  proof, and statement 7"; ADR-032 and ADR-044, the amendments of
+  2026-12-14); S2, rows in another order (section "Piece 3: S2, rows in
+  another order"; ADR-032, the amendment of 2026-12-14); S4, the texts
+  proof quoted (section "Piece 3: S4, footnotes worded as the documents
+  word them"; ADR-032, the amendment of 2026-12-14).
+- Main `cbe417c` (spike-csr and #37) is merged as `e352939` without a
+  conflict; lesson 231's check of A5 passes on the merge, and the full
+  `make test` on it, which holds K3, the reader rules, S3, S2 and S4,
+  passes (4630 passed; section "The merge of main cbe417c").
 - No table is built, compared or classified yet. No difference has a class.
 
 ## What was read, and how
@@ -719,8 +738,11 @@ pages of 14-2.01 each alone) need no change of it.
   which are pinned at integration: until then the gate fails.
 - The kit READMEs name `gold/exceptions/`. The sentence of CLAUDE.md on
   the kit folder (ADR-044, consequences) is not changed here: the session's
-  permission rules refused an edit of CLAUDE.md, and it is left to the
-  owner.
+  permission rules refused an edit of CLAUDE.md. The owner approved its new
+  text word for word on 2026-12-14 (the list of the kit's own files names
+  the files of gold/exceptions/ and gold/adam/, and a cell that differs takes
+  its entry in gold/exceptions.yaml or in a file of gold/exceptions/); the
+  base session applies it at the merge into main.
 
 Tests first (rule R5):
 
@@ -1712,5 +1734,823 @@ reaches every gate that runs tests/pilot through its case A5-adapted.
   the gates that run tests/pilot: not run; lesson 231's check runs on
   the merge in their place (`SPECFIRST_STRICT=1 pytest tests/pilot -k
   A5-adapted`, above), and the conflicting code is main's.
+
+No other gate is this work package's to hold.
+
+## Piece 3: K6's second half, K5 for 14-5.0x, K1 and K4's third part (2026-12-14)
+
+What Tables 14-5.01 and 14-5.02 (real-4b), 14-3.10 and 14-7.01 to 14-7.03
+(real-4c) need: the subjects and the events of a term in one cell, the
+tests of the row of any event, statistics as columns, and a stub of up to
+four levels with the arm's N in it and labels that wrap. ADR-003, the
+amendment of real-4, points 9 to 11. With these in, the kinds of real-4c
+are in.
+
+- **K6, second part: no key.** The wide reader reads each arm of 14-5.01
+  as one column, its label the arm's with the two sub-labels, and the
+  count and percent of subjects and the number of events in one cell
+  (section "Piece 1: the wide reader"). Layout v0 shows that cell
+  already: a part of a terms block or an analyses block may show an
+  analysis of the same records split the same way (amendment of std-2c),
+  at both levels of the terms (`nested.parts`), and `zero` writes the
+  cell of a count of zero alone. tests/unit/test_layout_std2c.py ("a
+  part of the same records") holds it.
+- **K5 for 14-5.0x.** The row of any event prints the two tests in the
+  extra columns. An analysis of an analyses block may give the extra
+  cells of its row (`extra`, as a row of a statistics block does); each
+  part names an analysis that compares the column grouping alone. A row
+  without them keeps empty extra cells, as before.
+- **K1.** A layout may name `columns.statistics` in place of
+  `columns.grouping`: one column per statistic (an id, a label and
+  optionally a spanner). It then has a header block with a label only
+  (empty cells: the CSR prints no counts under these columns) and
+  `group_rows` blocks: one row per group of the last of its row groupings
+  under each group of the first, which is the section of its rows; `cells`
+  gives each column an operation of an analysis split by the row
+  groupings and nothing else; `skip` names the groups an analysis has no
+  rows for, its cells there empty (the change at baseline). The section
+  stands left of the first row's label on the CSR's line, which the
+  comparison already joins (K4, first part). 14-3.10 prints its spanner
+  as a rule with words, which the wide reader keeps as the spanner's rule
+  and no label; `csr.compare` reads the rule's words as the label.
+- **K4, third part.** A group_rows block names one to four row
+  groupings; every grouping between the section and the last gives a
+  heading row before the rows under each of its groups (with a `section`
+  of the block's own, the first does too). A cell placed `at` such a
+  grouping stands on its heading rows: the arm's N, which the CSR prints
+  in the stub; its analysis is split by that grouping and by none, some
+  or all above it, and its column stands first. `only` names the groups
+  of a grouping a block lists (14-7.03's change from baseline has no
+  baseline row). In the comparison, a grid with more columns than the
+  CSR whose first columns the CSR's stub header names prints them in the
+  stub, after their row's label, and each such cell is held to the number
+  printed there; the grid's heading and heading rows above a row stand
+  against the row's line and as few lines without cells after it as the
+  texts need, each text in order and broken over the lines anywhere.
+- **On the real pages (scratch only).** Grids built by hand in this shape
+  from the parsed 14-7.01 and 14-7.03 (their own cells and labels, the
+  three arms' counts), compared with the drafted csr.py: no problem,
+  every cell equal, 39 and 8 lines of the grid on the line of a row below
+  them, 9 and 1 lines of the CSR that go on with a label. The real grids
+  are real-4c's.
+- **Not changed.** Grid schema version 0, PLAN.md, standard/schemas/,
+  csrparse.py (no re-pin), the registry; every layout that exists.
+
+Code: src/specfirst/machine/layout.py (`extra` of an analysis of an
+analyses block, kept in `extra_rows` by analysis; `columns.statistics`, a
+header block with a label only, the block `group_rows` with `at` and
+`only`, their reading and checks, the analyses of its cells in
+`block_analyses`), grid.py (the extra cells of a row of an analyses
+block; the columns of statistics and the section, heading rows and rows
+of a group_rows block), csr.py (a spanner's words in its rule; the
+columns printed in the stub; the lines of a stub of several levels and
+their continuations, `stacked` and `continued`). Tests:
+tests/unit/test_layout_kinds.py, 62 tests more (131 in all).
+
+**Tests first.** In scratch, each kind's tests ran first against the
+modules before it and failed: K5's but the guard named below, K1's 27,
+K4's 23 new ones (and the two of K1 whose messages it changes). Three
+expectations of K4's tests
+were mine to correct while writing the code (a count of continued lines
+off by one, and two planted pages whose lines realign after the plant so
+that a later message is the first). Two tests were added after the code,
+for rules no test held (a section that is not text; a page of format 1),
+each failing on its planted defect below. The test file against the
+modules of a9710a4, in the checkout before the code (61 of the 62 new
+tests fail; the one that passes is a planted form the reading refused
+before, an analysis with a key it does not know, held by the plant
+item-keys below):
+
+```
+the three modules are those the drafts were made from
+$ pytest -q tests/unit/test_layout_kinds.py      (the modules unchanged)
+52 failed, 70 passed, 9 errors in 11.68s
+```
+
+**Planted defects in the code.** Each rule broken in a copy of the drafted
+modules (a scratch copy of the checkout, never the checkout), the tests of
+the kind run, the draft put back. K5 for 14-5.0x, 13 tests selected:
+
+| Plant | What it breaks | Tests that fail |
+| --- | --- | --- |
+| parse-drop | an analysis's `extra` is read and dropped | 10 |
+| item-keys | an item of an analyses block may carry an unknown key | 1 |
+| no-block | the cells read are not kept in the block | 7 |
+| checks-skip | the extra cells of a row are not checked | 4 |
+| groupings-wrong | they are held to another grouping than the column grouping alone | 3 |
+| block-analyses | their analyses are not counted in their block | 1 |
+| twin-needed | their analyses are held to twins of the total column | 1 |
+| grid-ignore | the grid leaves the extra cells of a row empty | 2 |
+| every-row | the grid puts one row's extra cells in every row | 2 |
+
+K1, 27 tests selected:
+
+| Plant | What it breaks | Tests that fail |
+| --- | --- | --- |
+| both | `grouping` and `statistics` are both taken | 1 |
+| none | an empty list of statistics is taken | 1 |
+| twice | a column id may be listed twice | 1 |
+| no-total | a total, extra or within column is taken beside statistics | 1 |
+| blocks-only | another block kind is taken under statistics | 1 |
+| header-parts | a header block with parts is taken under statistics | 1 |
+| outside | a group_rows block is taken without statistics | 1 |
+| header-plain | a header block with a label only is taken without statistics | 1 |
+| cover | a column without its cell is taken | 1 |
+| unknown-cell | a cell of no column is taken | 1 |
+| by-count | five row groupings are taken | 1 |
+| cell-form | a cell without its operation gets another message | 1 |
+| skip-form | a group named as text, not a list, is taken | 1 |
+| early | a layout of statistics is checked as one of a column grouping | 13 |
+| grouping | a row grouping not in the event is taken | 1 |
+| driven | a data-driven row grouping is taken | 1 |
+| labels | a label of a group of no row grouping is taken | 1 |
+| cell-analysis | a cell of an analysis not in the event is taken | 1 |
+| cell-groupings | a cell's analysis may have any groupings | 1 |
+| cell-parts | a cell's operation and pattern are not checked | 1 |
+| skip-analysis | a skip of an analysis not in the block is taken | 1 |
+| skip-group | a skip of a group of no row grouping is taken | 1 |
+| block-analyses | the analyses of the cells are not counted in their block | 1 |
+| sections (grid) | the first grouping's group is not the section | 4 |
+| skip (grid) | a skipped group's cells are filled | 2 |
+| labels (grid) | the block's labels are not used | 1 |
+| spanners (grid) | the columns of statistics lose their spanners | 3 |
+| order (grid) | the groups stand in reverse order | 3 |
+| rule-label (csr) | a spanner without a label is compared as having none | 1 |
+| rule-strip (csr) | the rule's dashes stay in the label | 1 |
+
+K4's third part, 56 tests selected (the kinds of the stub, K1 and K4's
+first part):
+
+| Plant | What it breaks | Tests that fail |
+| --- | --- | --- |
+| by-four | five row groupings are taken | 1 |
+| section-text | a section that is not text is taken | 1 |
+| headed | a cell may stand `at` the grouping of the section | 1 |
+| at-check | `at` may name any grouping, or no text | 4 |
+| at-dropped | `at` is read and dropped | 7 |
+| only-form | `only` may name a grouping not in `by` | 1 |
+| only-dropped | `only` is read and dropped | 3 |
+| stub-first | a column placed `at` may stand after the others | 1 |
+| above | the analysis of a placed cell may be split by levels below it | 1 |
+| level | the analysis of a placed cell need not be split by its level | 1 |
+| placed-as-row | a placed cell is checked as a cell of the rows | 6 |
+| only-groups | `only` may list a group of another grouping | 1 |
+| no-heading (grid) | no heading rows | 7 |
+| every-heading (grid) | a heading row before every row | 7 |
+| own-section (grid) | the block's section is ignored with two groupings | 1 |
+| indent (grid) | heading rows and rows share one indent | 3 |
+| placed-everywhere (grid) | a placed cell also stands on the rows | 8 |
+| only-ignored (grid) | every group is listed despite `only` | 2 |
+| stub-off (csr) | no column is read as printed in the stub | 7 |
+| stub-named (csr) | the grid's extra columns are taken as the stub's unnamed | 1 |
+| stub-format1 (csr) | a page of format 1 gets stub columns | 1 |
+| stacked-off (csr) | the levels of a stub on one line are not read | 5 |
+| literal-only (csr) | a count in the stub that differs is not read | 1 |
+| no-continuation (csr) | a label that wraps is not read | 1 |
+| one-more (csr) | a line without cells after a whole row is read as its label's | 2 |
+| woven-whole (csr) | a text left unread in the stub passes | 2 |
+| stub-read (csr) | a cell of the stub is held to nothing | 3 |
+| heading-cells (csr) | the empty cells of heading rows are not counted | 1 |
+| stacked-count (csr) | the stacked lines are not counted | 3 |
+| continued-count (csr) | the continued lines are not counted | 1 |
+
+All 69 fail. Restored: 131 passed. One defect of the draft was found
+before planting: the list of columns without a cell took the name of the
+layout's text for a missing result, which then printed "[]" for a mean
+without data; the test of K1's cells caught it.
+
+**In the checkout:**
+
+```
+$ pytest -q tests/unit/test_layout_kinds.py
+131 passed in 8.71s
+$ pytest -q tests/unit/test_layout_kinds.py tests/unit/test_grid.py tests/unit/test_layout_real4.py tests/unit/test_layout_std2c.py tests/unit/test_layout_terms.py tests/unit/test_efficacy.py tests/unit/test_efficacy_5b.py tests/unit/test_pending_v0.py tests/unit/test_count_records.py tests/unit/test_ars.py tests/unit/test_rebuild.py tests/unit/test_gen_gold.py tests/unit/test_byresult.py tests/unit/test_csr_texts.py tests/unit/test_csr_as_printed.py tests/unit/test_csr_method.py tests/unit/test_csrparse.py tests/unit/test_accepted.py tests/unit/test_shells.py tests/unit/test_csr_wide.py tests/unit/test_csr_efficacy_grids.py tests/unit/test_count_records_house.py tests/unit/test_gen_shells.py tests/unit/test_viewer.py
+985 passed in 251.54s (0:04:11)
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 2102 files checked, 0 with non-ASCII bytes
+```
+
+The full `make test` on `76e0883`, through the heavy lock, and the docs
+checks after it:
+
+```
+$ python -m specfirst.resources hold real4-maketest9 -- make test
+heavy lock /run/lock/specfirst-heavy.lock: taken (slot 0, processors 0-3)
+. scripts/env.sh && python -m pytest -m "not evidence" -q
+4473 passed, 109 deselected in 10735.83s (2:58:55)
+make test exit 0 at 2026-12-15T00:52:45Z
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 2102 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: 232 rows, numbered 1 to 232, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ specfirst engines manifest --check
+engines: env/engines.json is the manifest of the checkout
+```
+
+4473 is the 4411 of the merge of main `27b8869` and the 62 tests added to
+tests/unit/test_layout_kinds.py.
+
+## Piece 3: K3, column sets, and three rules of the reader (2026-12-14)
+
+What Table 14-4.01 (real-4a) needs: the arms twice, each time under the
+spanner of another analysis set, every column with its own count
+(ADR-003, the amendment of real-4, point 12); and what real-4a asked of
+the wide reader for 14-1.01, 14-1.02 and 14-2.01 (ADR-044, the amendment
+of 2026-12-14).
+
+- **The reader.** By format 1 the page's spanners run into the column
+  labels; the wide reader read it only with the reading `{"stub": 0}` (a
+  footnote marker in a row label reads as a value otherwise), and then
+  took the first word of two arms' labels, printed once over each arm
+  under the rule, for part of the spanner's label; 14-1.02 prints the
+  same words with no rule. Refcheck's parse reads 14-1.01, 14-1.02 and
+  14-4.01 whole but not as printed (real-4a), so the three are read by the
+  wide reader with `{"stub": 0}`. Three rules: (1) under the last rule of
+  the header, or on a header without rules, a text over two columns or
+  more whose words each lie over one column, a different one each, gives
+  those columns a word each of their labels; (2) a line of the body that
+  ends in a colon is a heading without cells (14-1.02's heading runs into
+  the first column and ends in a number before its colon); (3) a footnote
+  line that ends in a letter and a hyphen goes on without a blank
+  (14-2.01), and the completeness check counts a word joined at its hyphen
+  as its pieces, on the page and in the grid alike. Read again by the wide
+  reader, of the 16 tables only 14-1.02 (two labels of three words; the
+  heading without cells), 14-2.01 (a footnote joined at its hyphen) and
+  14-4.01 (three columns a set, each label of the arm's three words with
+  its count, the two spanners the sets' labels) read otherwise than without
+  the rules; 14-1.01 moves from refcheck's parse to the wide reader as it
+  is.
+- **A known limit (from the base session), and 14-6.04.** On CSR page 138
+  (Table 14-6.06, not one of the 16) each arm's name and N stand over two
+  sub-columns, whose labels take two lines: the wide reader with
+  `{"stub": 0}` puts every cell in its place but sets the column labels
+  one column off, and two spanners overlap (read before and after this
+  piece alike). Table 14-6.04 (real-4d, pages 99 to 131) prints its header
+  the same way, and the wide reader refuses its first page today (a row
+  label in a second stub column). No reader rule is added here: a plant of
+  that shape needs the rule real-4d writes for 14-6.04, and the comparison
+  of the column labels names a shifted label, so the limit cannot pass
+  unseen.
+- **The layout.** A layout may name `columns.sets`: sets in order, each
+  an id, a label and a suffix. The columns are the column grouping's
+  groups set by set, the set's label their spanner; a column of a set
+  shows each analysis's twin, the analysis whose ID has the set's suffix
+  appended (split the same way, on the set's records; "" is the analysis
+  itself), the count in the header row too. Such a layout has header and
+  statistics blocks only and no total, extra, within or statistics
+  columns. A twin missing from the reporting event, or split otherwise,
+  is refused; the compile check counts the twins as shown (P3: nothing
+  unused).
+- **On the real page (scratch only).** A grid built by hand in this shape
+  from 14-4.01 as the drafted reader reads it (its own labels, counts and
+  cells), compared with csr.py: no problem, 78 cells of 78 equal (the six
+  counts and 72 in the body), both section headings on the line of their
+  first row. A count changed in the grid is a cell that differs; a
+  spanner moved over another set's column is a problem. The real grid is
+  real-4a's.
+- **Not changed.** Grid schema version 0, csr.py, PLAN.md,
+  standard/schemas/, the registry; every layout that exists. csrparse.py
+  changes, so the kit's references are locked again (below); no parsed
+  grid of a kit changes, since none reads 14-4.01 yet.
+
+Code: src/specfirst/machine/layout.py (`columns.sets`, its reading and
+checks, `set_twins`), grid.py (the columns of the sets and the twin each
+column shows), csrparse.py (the rule of labels under a rule),
+src/specfirst/compile/checks.py (the twins counted as shown). Tests:
+tests/unit/test_layout_kinds.py, 13 tests more (144 in all), and
+tests/unit/test_csr_wide.py, 10 more (60 in all).
+
+**Tests first.** In scratch, K3's tests ran first against the modules
+before it: the 12 of the layout and the grid failed, the compile check's
+failed on the check before it. Of the reader's ten, the four of its
+rules fail and the four that hold its guards pass on both (a text not a
+word over each column, in two cases; a footnote marker in a row label; a
+hyphen after a blank). The other two were added after the plants, for
+rules no test held (a text over the rule stays the spanner's; a word with
+a hyphen inside is counted alike on both sides): each fails on its
+planted defect below and on the reader before the code. In the checkout
+before the code (6 of the reader's 10 fail):
+
+```
+the modules, the entry and its vectors are those the drafts start from
+$ pytest -q tests/unit/test_layout_kinds.py      (the modules unchanged)
+FAILED tests/unit/test_layout_kinds.py::test_column_sets
+FAILED tests/unit/test_layout_kinds.py::test_a_mock_shell_of_column_sets
+FAILED tests/unit/test_layout_kinds.py::test_column_sets_against_a_page
+FAILED tests/unit/test_layout_kinds.py::test_the_compile_check_names_the_twins_of_column_sets
+FAILED tests/unit/test_layout_kinds.py::test_a_planted_form_of_column_sets_is_refused[<lambda>-columns: a layout with 'sets' has no total, extra, within or statistics columns0]
+FAILED tests/unit/test_layout_kinds.py::test_a_planted_form_of_column_sets_is_refused[<lambda>-columns: a layout with 'sets' has no total, extra, within or statistics columns1]
+FAILED tests/unit/test_layout_kinds.py::test_a_planted_form_of_column_sets_is_refused[<lambda>-columns.sets[2]: a set has an 'id' (a name), a 'label' and a 'suffix' (text)]
+FAILED tests/unit/test_layout_kinds.py::test_a_planted_form_of_column_sets_is_refused[<lambda>-columns.sets: an id is listed twice]
+FAILED tests/unit/test_layout_kinds.py::test_a_planted_form_of_column_sets_is_refused[<lambda>-columns.sets: a suffix is listed twice]
+FAILED tests/unit/test_layout_kinds.py::test_a_planted_form_of_column_sets_is_refused[<lambda>-columns.sets: lists no set]
+FAILED tests/unit/test_layout_kinds.py::test_a_planted_form_of_column_sets_is_refused[<lambda>-rows[2]: a layout with columns.sets has header and statistics blocks only]
+FAILED tests/unit/test_layout_kinds.py::test_a_planted_twin_of_a_set_is_refused[sets0-messages0]
+FAILED tests/unit/test_layout_kinds.py::test_a_planted_twin_of_a_set_is_refused[sets1-messages1]
+13 failed, 131 passed in 12.42s
+$ pytest -q tests/unit/test_csr_wide.py      (the modules unchanged)
+FAILED tests/unit/test_csr_wide.py::test_words_under_a_rule_each_over_a_column_of_their_own_are_its_labels
+FAILED tests/unit/test_csr_wide.py::test_a_text_over_the_rule_with_a_word_over_each_column_stays_its_spanner
+FAILED tests/unit/test_csr_wide.py::test_words_over_a_column_each_are_its_labels_on_a_header_without_rules
+FAILED tests/unit/test_csr_wide.py::test_a_line_that_ends_in_a_colon_is_a_heading_without_cells
+FAILED tests/unit/test_csr_wide.py::test_a_footnote_broken_at_a_hyphen_goes_on_without_a_blank[notes0-[1] Tests by the chi-square test.]
+FAILED tests/unit/test_csr_wide.py::test_completeness_counts_a_word_joined_at_its_hyphen_as_its_pieces
+6 failed, 54 passed in 3.99s
+```
+
+**Planted defects in the code.** As before, in a scratch copy. The layout,
+the grid and the compile check, 13 tests selected:
+
+| Plant | What it breaks | Tests that fail |
+| --- | --- | --- |
+| sets-dropped | `columns.sets` is read and dropped | 6 |
+| set-form | a set without its suffix is taken | 1 |
+| id-twice | a set's id may be listed twice | 1 |
+| suffix-twice | a suffix may be listed twice | 1 |
+| no-set | an empty list of sets is taken | 1 |
+| others | an extra, within or statistics column is taken beside sets | 1 |
+| blocks | another block kind is taken under sets | 1 |
+| twin-missing | a twin not in the reporting event is taken | 1 |
+| twin-split | a twin split otherwise is taken | 1 |
+| set-twins | the twins are not counted as shown | 2 |
+| one-set (grid) | the grid shows the first set only | 3 |
+| suffix-ignored (grid) | every set's columns show the analysis itself | 1 |
+| no-spanner (grid) | the sets' columns lose their spanners | 2 |
+| header-base (grid) | the header row shows the analysis itself in every set | 1 |
+| statistics-base (grid) | the statistics rows show the analysis itself in every set | 1 |
+| set-twins (check) | the compile check does not count the twins | 1 |
+
+The reader, 11 tests selected (the 10 and the footnote reading's):
+
+| Plant | What it breaks | Tests that fail |
+| --- | --- | --- |
+| rule-off (reader) | no labels are read under a rule | 3 |
+| above-too (reader) | a text over the rule is read as labels too | 1 |
+| guards-off (reader) | any text under the rule over two columns is read as labels | 2 |
+| no-rule-off (reader) | no labels are read on a header without rules | 1 |
+| colon-off (reader) | a line that ends in a colon is read as other lines | 1 |
+| colon-cells (reader) | a heading's line is read again for cells | 1 |
+| hyphen-off (reader) | a footnote broken at a hyphen goes on with a blank | 2 |
+| hyphen-any (reader) | a footnote line that ends in a blank and a hyphen goes on without one | 1 |
+| pieces-page (reader) | the page's words are counted whole | 1 |
+| pieces-grid (reader) | the grid's words are counted whole | 2 |
+
+All 26 fail. Restored: 144 passed (the kinds), 204 passed (the kinds and the reader).
+
+**In the checkout:**
+
+```
+$ specfirst methods --write
+test.logrank                       test         5 statements  python+r operations: p_value; options: censor=[], strata=[]
+wrote standard/methods/registry.json
+methods: 22 entries
+$ specfirst engines manifest --write
+engines: 10 entries written to env/engines.json; 1 moved to superseded
+$ specfirst kit lock cdiscpilot01 --references --reason "..."
+kit cdiscpilot01: Out14-3-01: grid bb796f877f7e -> bb796f877f7e (the grid is unchanged)
+kit cdiscpilot01: Out14-3-03: grid eab44485ab6d -> eab44485ab6d (the grid is unchanged)
+kit cdiscpilot01: Out14-3-05: grid 3622626110ec -> 3622626110ec (the grid is unchanged)
+kit cdiscpilot01: Out14-3-11: grid d08558c106ab -> d08558c106ab (the grid is unchanged)
+kit cdiscpilot01: Out14-3-13: grid 3417b204c4ce -> 3417b204c4ce (the grid is unchanged)
+kit cdiscpilot01: reference records rewritten from a parse of the fetch cache; 5 changed; a changed grid needs a new sign-off
+$ pytest -q tests/unit/test_layout_kinds.py
+144 passed in 9.11s
+$ pytest -q tests/unit/test_csr_wide.py
+60 passed in 3.52s
+$ pytest -q tests/unit/test_csr_pvalue_proof.py
+22 passed in 3.76s
+$ pytest -q tests/unit/test_csr_rows_order.py
+22 passed in 5.34s
+$ pytest -q tests/unit/test_csr_texts_quoted.py
+18 passed in 6.25s
+$ pytest -q tests/methods/test_methods.py
+8 passed in 47.04s
+$ pytest -q (36 files)
+1252 passed in 1185.56s (0:19:45)
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 2105 files checked, 0 with non-ASCII bytes
+$ specfirst engines manifest --check
+engines: env/engines.json is the manifest of the checkout
+```
+
+## Piece 3: S3, display.pvalue in an other_build proof, and statement 7 (2026-12-14)
+
+What real-4a (14-1.02, 14-2.01) and real-4b (14-5.01, 14-5.02) asked: a
+cell the CSR shows by keys of display.pvalue that gold does not use had no
+proof, since an `other_build` shows the other build by display.pattern
+only. ADR-032, the amendment of 2026-12-14 (real-4); ADR-044, the
+amendment of 2026-12-14 (2).
+
+- **The key.** `other_build` takes `pvalue`: a part of the cell to the
+  keys of display.pvalue (`below`, `above`, `flag`, `trailing_zeros`,
+  `rounding_steps`), written as a part of a layout writes them. Those
+  parts are shown by `methods.pvalue_text`, the function the grid uses,
+  with the part's pattern (the proof's `patterns`, or the cell's); the
+  other parts by `display`, as before. The keys are checked by the
+  layout's own check (`layout.pvalue_keys`, named without its underscore
+  for it), each refusal naming the part.
+- **Statement 7.** real-4b found that statement 4 with `twice` lifts a
+  number below one unit of the pattern's last decimal to that unit
+  (0.00048 to 0.0005, then 0.001 under "X.XXX"), where the CSR shows zero
+  (E25). Statement 7, added at the end so that no statement cited by
+  number moves: the first step is taken from one unit of the last decimal
+  on only. Two vectors more. No layout of the pilot sets `rounding_steps`,
+  so no grid changes.
+- **SME-110 (Recommended, pending SME review): the double rounding below
+  the smallest shown.** The question: under `rounding_steps: twice`, is a
+  p-value below one unit of the pattern's last decimal rounded in two
+  steps (to four decimals, then to the pattern) or once? The options: two
+  steps, as statement 4 said for every number (0.00048 shows "0.001"); or
+  once for such a number, statement 7. Recommended: statement 7, which is
+  what CSR Table 14-5.01 prints (E25); the rule is read off one cell of
+  that table and holds under `twice` only (the default, `once`, does not
+  change). The state: statement 7 of display.pvalue (registry), approved
+  by the base session on 2026-12-14 (ADR-044, the amendment of 2026-12-14
+  (2)). A number of an output changes between the options: a p-value of
+  14-5.01 below 0.001 under `twice`; with gold's `once`, none of gold's.
+- **What it changes.** standard/methods/registry.json (`specfirst methods
+  --write`) and env/engines.json (`specfirst engines manifest --write`),
+  and so `registry_sha256` in every generated kit.yaml and every reader
+  task folder. read-2a's kept dry run binds display.pattern and
+  display.round.half_even, not display.pvalue, so it is not made again
+  (ADR-017).
+
+Code: src/specfirst/machine/csr.py (`BUILD_KEYS`, `PVALUE_KEYS`,
+`_pvalue_parts`, the parts of an other build), src/specfirst/machine/
+methods.py (statement 7), src/specfirst/machine/layout.py (`pvalue_keys`),
+standard/methods/display.pvalue.yaml, tests/methods/display_pvalue.json.
+Tests: tests/unit/test_csr_pvalue_proof.py, 22 tests.
+
+Tests first (rule R5), in the checkout before the code:
+
+```
+$ pytest -q tests/unit/test_csr_pvalue_proof.py      (the modules unchanged)
+FAILED tests/unit/test_csr_pvalue_proof.py::test_a_bound_of_four_decimals_is_proved_by_display_pvalue
+FAILED tests/unit/test_csr_pvalue_proof.py::test_the_ae_p_values_are_proved_with_every_key
+FAILED tests/unit/test_csr_pvalue_proof.py::test_a_percent_under_one_is_proved_by_a_bound_of_its_part_alone
+FAILED tests/unit/test_csr_pvalue_proof.py::test_an_other_build_by_display_pvalue_that_proves_nothing[proof0-'pvalue' must give parts of the cell (p) the keys of display.pvalue]
+FAILED tests/unit/test_csr_pvalue_proof.py::test_an_other_build_by_display_pvalue_that_proves_nothing[proof1-'pvalue' must give parts of the cell (p) the keys of display.pvalue]
+FAILED tests/unit/test_csr_pvalue_proof.py::test_an_other_build_by_display_pvalue_that_proves_nothing[proof2-'pvalue' must give parts of the cell (p) the keys of display.pvalue]
+FAILED tests/unit/test_csr_pvalue_proof.py::test_an_other_build_by_display_pvalue_that_proves_nothing[proof3-'pvalue' must give parts of the cell (p) the keys of display.pvalue]
+FAILED tests/unit/test_csr_pvalue_proof.py::test_an_other_build_by_display_pvalue_that_proves_nothing[proof4-p: 'below' is a text]
+FAILED tests/unit/test_csr_pvalue_proof.py::test_an_other_build_by_display_pvalue_that_proves_nothing[proof5-p: above: the text '>x']
+FAILED tests/unit/test_csr_pvalue_proof.py::test_an_other_build_by_display_pvalue_that_proves_nothing[proof6-p: 'above' is a text]
+FAILED tests/unit/test_csr_pvalue_proof.py::test_an_other_build_by_display_pvalue_that_proves_nothing[proof7-p: 'flag' gives the number it is 'below' and its 'text']
+FAILED tests/unit/test_csr_pvalue_proof.py::test_an_other_build_by_display_pvalue_that_proves_nothing[proof8-p: 'flag' gives the number it is 'below' and its 'text']
+FAILED tests/unit/test_csr_pvalue_proof.py::test_an_other_build_by_display_pvalue_that_proves_nothing[proof9-p: 'trailing_zeros' must be one of kept, dropped]
+FAILED tests/unit/test_csr_pvalue_proof.py::test_an_other_build_by_display_pvalue_that_proves_nothing[proof10-p: 'rounding_steps' must be one of once, twice]
+FAILED tests/unit/test_csr_pvalue_proof.py::test_an_other_build_by_display_pvalue_that_proves_nothing[proof11-with the other build the cell is '<0.001']
+FAILED tests/unit/test_csr_pvalue_proof.py::test_an_other_build_by_display_pvalue_that_proves_nothing[proof12-with the other build the cell is '<.001']
+FAILED tests/unit/test_csr_pvalue_proof.py::test_display_pvalue_by_the_proof_changes_something
+FAILED tests/unit/test_csr_pvalue_proof.py::test_a_number_below_the_smallest_shown_is_rounded_once[0.00048074-twice-0.000]
+18 failed, 4 passed in 5.50s
+$ pytest -q tests/methods/test_methods.py -k 'python-vectors or r-vectors'      (the two vectors added, the entry unchanged)
+FAILED tests/methods/test_methods.py::test_methods[python-vectors]
+1 failed, 1 passed, 6 deselected in 8.37s
+```
+
+The four that pass on both are those whose text the code before already
+gives: two rounded `once`, one of a unit or more of the last decimal
+(statement 7 does not apply) and one whose two roundings agree. The case
+r-vectors passes on both: display.pvalue is Python only
+(`implementations: [python]`), so R runs none of its vectors.
+
+With the code, in the same run as the section on K3 (whose block shows
+the whole run, with the wider set, ruff and the ASCII check):
+
+```
+$ pytest -q tests/unit/test_csr_pvalue_proof.py
+22 passed in 3.76s
+$ pytest -q tests/methods/test_methods.py
+8 passed in 47.04s
+```
+
+Planted defects (scratch copy, never the checkout), each against
+tests/unit/test_csr_pvalue_proof.py:
+
+| Plant | What it breaks | Tests that fail |
+| --- | --- | --- |
+| once-off (methods) | statement 7 dropped: a number below the smallest shown rounded twice | 2 |
+| pvalue-ignored (csr) | the parts named in `pvalue` are shown by display.pattern | 6 |
+| own-pattern (csr) | a part of `pvalue` is shown under the cell's pattern, not the proof's | 1 |
+| not-a-build-key (csr) | `pvalue` is not a key of other_build | 17 |
+| parts-unchecked (csr) | `pvalue` may name a part the cell has not | 1 |
+| keys-unchecked (csr) | `pvalue` may give a key display.pvalue has not | 1 |
+| empty-taken (csr) | a `pvalue` that is no mapping is read as none | 1 |
+| texts-unchecked (csr) | a `below` or `above` that is no text is taken | 2 |
+| keys-unread (csr) | the keys of a part are not read (the layout's check skipped) | 6 |
+| below-dropped (csr) | a part's `below` is dropped | 5 |
+
+All 10 fail. Restored: 22 passed.
+
+## Piece 3: S2, rows in another order (2026-12-14)
+
+What real-4b asked for 14-5.01, 14-5.02 and 14-7.04: gold sorts the organ
+classes and terms (classes and ingredients) by one alternative of a
+decision, the CSR by another, so every line of the table differed and no
+cell proof reaches an order. ADR-032, the amendment of 2026-12-14
+(real-4): rows in another order.
+
+- **The entry.** A section `rows` of an exceptions file, an output to one
+  entry: `{class: rule_choice, decision: ..., proof: {kind: other_order,
+  sort: ..., by: ..., column: ...}}`, the keys those of a terms block.
+  `csr.load_row_exceptions` reads it, `kitexceptions.rows` from every file
+  of `build.exceptions` (an output named in two files fails).
+- **The proof.** `build.in_other_order`: the layout with every terms block
+  sorted by the proof's keys (`layout.resorted`, which checks them with the
+  terms block's own check, `_sort_problems`, factored out of it), planned
+  again from the same results; each row of the build's grid goes where
+  that plan puts the row of its label under the same rows above it. A run
+  of rows the sort ranks equal stands in the CSR's order where the CSR
+  prints all their labels after their parent's line: the grid's plan now
+  keeps each terms row's rank (`PlannedRow.rank`, the key the block's sort
+  ranks it by before A to Z; the order of every grid is unchanged). The
+  comparison and the judgement of every cell then run as before, on the
+  build's rows and cell IDs; the grid the build writes does not change.
+- **Counted apart.** The output's line says "rows in another order: n, by
+  other_order; ties in the CSR's order: k", k the runs of equal rank whose
+  order is not A to Z.
+
+Code: src/specfirst/machine/build.py (`in_other_order`, `_tree`, `_keys`;
+`csr_against` and `csr_comparison` take the entry; the display checks read
+the section), src/specfirst/machine/csr.py (`OTHER_ORDER`, `ORDER_KEYS`,
+`load_row_exceptions`, the counts), src/specfirst/machine/grid.py (the
+rank), src/specfirst/machine/layout.py (`resorted`, `_sort_problems`),
+src/specfirst/machine/kitexceptions.py (`rows`). Tests:
+tests/unit/test_csr_rows_order.py, 22 tests, on the toy event of the terms
+block (tests/toy_results.py).
+
+Tests first (rule R5), in the checkout before the code:
+
+```
+$ pytest -q tests/unit/test_csr_rows_order.py      (the modules unchanged)
+FAILED tests/unit/test_csr_rows_order.py::test_the_rows_of_a_terms_block_carry_the_rank_of_their_sort
+FAILED tests/unit/test_csr_rows_order.py::test_rows_in_another_order_are_compared_in_it
+FAILED tests/unit/test_csr_rows_order.py::test_rows_of_equal_rank_stand_in_the_csrs_order
+FAILED tests/unit/test_csr_rows_order.py::test_a_cell_keeps_the_id_it_has_in_the_build
+FAILED tests/unit/test_csr_rows_order.py::test_an_other_order_that_proves_nothing[order0-keys0-None-the other order is the build's own: it changes nothing]
+FAILED tests/unit/test_csr_rows_order.py::test_an_other_order_that_proves_nothing[order1-keys1-None-the other order is the build's own: it changes nothing]
+FAILED tests/unit/test_csr_rows_order.py::test_an_other_order_that_proves_nothing[order2-keys2-decisions2-no decision record custom:ae-sort]
+FAILED tests/unit/test_csr_rows_order.py::test_an_other_order_that_proves_nothing[order3-keys3-None-the other order: 'sort' must be one of alphabetical, descending, descending_in_column]
+FAILED tests/unit/test_csr_rows_order.py::test_an_other_order_that_proves_nothing[order4-keys4-None-the sort descending names the part it reads in 'by']
+FAILED tests/unit/test_csr_rows_order.py::test_an_other_order_that_proves_nothing[order5-keys5-None-'by' is for a sort by frequency, 'column' for descending_in_column]
+FAILED tests/unit/test_csr_rows_order.py::test_an_other_order_that_proves_nothing[order6-keys6-None-the other order: the sort descending_in_column names the column 'Arm_X', which the grid has 0 times]
+FAILED tests/unit/test_csr_rows_order.py::test_a_csr_order_that_is_not_the_other_order_is_named[order0]
+FAILED tests/unit/test_csr_rows_order.py::test_a_csr_order_that_is_not_the_other_order_is_named[order1]
+FAILED tests/unit/test_csr_rows_order.py::test_the_layout_takes_an_other_order_only_where_it_fits
+FAILED tests/unit/test_csr_rows_order.py::test_the_rows_section_has_one_entry_an_output
+FAILED tests/unit/test_csr_rows_order.py::test_a_rows_entry_of_another_shape_is_refused[rows: [1]\n-'rows' must map an output to its entry]
+FAILED tests/unit/test_csr_rows_order.py::test_a_rows_entry_of_another_shape_is_refused[rows:\n  Out1: {class: rule_choice, decision: d}\n-rows of Out1: an entry has exactly class, decision and proof]
+FAILED tests/unit/test_csr_rows_order.py::test_a_rows_entry_of_another_shape_is_refused[rows:\n  Out1: {class: rule_choice, decision: [], proof: {kind: other_order, sort: alphabetical}}\n-rows of Out1: 'decision' is a record's ID or a list of them]
+FAILED tests/unit/test_csr_rows_order.py::test_a_rows_entry_of_another_shape_is_refused[rows:\n  Out1: {class: data_difference, decision: d, proof: {kind: other_order, sort: alphabetical}}\n-rows of Out1: other_order proves a rule_choice]
+FAILED tests/unit/test_csr_rows_order.py::test_a_rows_entry_of_another_shape_is_refused[rows:\n  Out1: {class: rule_choice, decision: d, proof: {kind: other_build, sort: alphabetical}}\n-rows of Out1: 'proof' is of the kind other_order]
+FAILED tests/unit/test_csr_rows_order.py::test_a_rows_entry_of_another_shape_is_refused[rows:\n  Out1: {class: rule_choice, decision: d, proof: {kind: other_order}}\n-rows of Out1: 'proof' is of the kind other_order]
+FAILED tests/unit/test_csr_rows_order.py::test_a_rows_entry_of_another_shape_is_refused[text6-rows of Out1: 'proof' is of the kind other_order]
+22 failed in 8.62s
+```
+
+With the code, in the same run as the section on K3 (whose block shows
+the whole run, with the wider set, ruff and the ASCII check):
+
+```
+$ pytest -q tests/unit/test_csr_rows_order.py
+22 passed in 5.34s
+```
+
+Planted defects (scratch copy, never the checkout), each against
+tests/unit/test_csr_rows_order.py:
+
+| Plant | What it breaks | Tests that fail |
+| --- | --- | --- |
+| no-rank (grid) | the organ classes carry no rank | 2 |
+| no-inner-rank (grid) | the terms carry no rank | 2 |
+| rank-unsorted (grid) | the grid sorts by label alone | 4 |
+| not-replaced (layout) | the other order keeps the layout's sort | 6 |
+| no-terms-taken (layout) | a layout without a terms block is taken | 1 |
+| any-sort (layout) | a sort the layout has not is taken | 1 |
+| keys-unchecked (layout) | `by` and `column` are not checked against the sort | 2 |
+| flat-taken (layout) | descending_in_column is taken for a block without nested rows | 1 |
+| any-class (csr) | a rows entry of another class is taken | 1 |
+| any-proof (csr) | a rows entry of another proof kind is taken | 1 |
+| other-keys (csr) | a rows proof may give keys a terms block has not | 1 |
+| not-said (csr) | the rows in another order are not counted on the output's line | 1 |
+| twice-taken (kitexceptions) | an output's rows entry may stand in two files | 1 |
+| any-decision (build) | a decision the kit has no record of is taken | 1 |
+| ties-off (build) | rows of equal rank keep the grid's order | 1 |
+| ties-uncounted (build) | the runs of equal rank in the CSR's order are not counted | 1 |
+| nothing-taken (build) | an other order that is the build's own is taken | 2 |
+| own-order (build) | the comparison runs on the build's order | 4 |
+| unsaid (build) | a rows proof that does not hold is not a problem | 7 |
+| uncounted (build) | the rows that moved are not counted | 2 |
+
+All 20 fail. Restored: 22 passed.
+
+## Piece 3: S4, footnotes worded as the documents word them (2026-12-14)
+
+What real-4a and real-4b asked for: a footnote that holds no fact is
+accepted by no entry of the catalogue (`footnote_reworded` holds the facts
+of two footnotes, and with none it accepts nothing), and gold words such a
+footnote as the kit's SAP does while the CSR words it otherwise. The base
+session ruled for the proof `quoted` on 2026-12-14, with three conditions.
+The alternative it turned down was a new frozen version of the catalogue,
+which would accept any text without a fact and has no source. ADR-032, the
+amendment of 2026-12-14 (real-4): footnotes worded as the documents word
+them.
+
+- **The entry.** An entry of the `texts` section, class `rule_choice`,
+  whose decision is a custom record of the kit (the first condition: that
+  gold's footnotes follow its documents, a record of each kit that uses
+  it), with the proof `{kind: quoted, doc: <document ID>, page: <number>}`.
+  `csr.load_text_exceptions` checks the shape.
+- **The proof.** `csr._quoted`: the text is a footnote; the two differ in
+  their words alone (the verdict names no fact, marker or mark that
+  differs); neither holds a fact as `accepted.facts` reads it (an analysis
+  set or a qualifier of one, a method, an arm, a dose, an N or a number;
+  the third condition: a footnote with a fact keeps the catalogue's rules);
+  and our footnote, without its marker (`accepted.footnote_body`) and its
+  blanks, stands in the text of the named page.
+- **The page.** `build.document_pages`: pdftotext reads the page from the
+  build's file of the document, which `_built` holds to the kit's pin (the
+  second condition); each page is read once a check. The entry holds two
+  hashes, an ID and a number, and a reason names the part, the document and
+  the page, never their words (rule 4).
+
+Code: src/specfirst/machine/csr.py (`TEXT_PROOFS`, `QUOTED_FACTS`,
+`_quoted`; `judge_texts` takes the catalogue and the pages), build.py
+(`document_pages`; `csr_comparison` hands them to `csr_against`, which
+hands them to the judge), accepted.py (`footnote_body`). Tests:
+tests/unit/test_csr_texts_quoted.py, 18 tests, on invented footnotes and an
+invented page, with the toy grid of S2's tests.
+
+Tests first (rule R5), in the checkout before the code: every test fails,
+because the code before has no `pages` and no proof quoted (the test of the
+loader fails on its first entry of the proof):
+
+```
+$ pytest -q tests/unit/test_csr_texts_quoted.py      (the modules unchanged)
+FAILED tests/unit/test_csr_texts_quoted.py::test_a_footnote_without_a_fact_that_stands_on_a_page_of_a_document_of_the_kit
+FAILED tests/unit/test_csr_texts_quoted.py::test_a_quoted_proof_that_does_not_hold_is_a_problem[arguments0-quoted proves a rule_choice]
+FAILED tests/unit/test_csr_texts_quoted.py::test_a_quoted_proof_that_does_not_hold_is_a_problem[arguments1-quoted cites a custom decision of the kit]
+FAILED tests/unit/test_csr_texts_quoted.py::test_a_quoted_proof_that_does_not_hold_is_a_problem[arguments2-no decision record custom:none]
+FAILED tests/unit/test_csr_texts_quoted.py::test_a_quoted_proof_that_does_not_hold_is_a_problem[arguments3-our footnote does not stand on page 5 of sap]
+FAILED tests/unit/test_csr_texts_quoted.py::test_a_quoted_proof_that_does_not_hold_is_a_problem[arguments4-our footnote does not stand on page 4]
+FAILED tests/unit/test_csr_texts_quoted.py::test_a_quoted_proof_that_does_not_hold_is_a_problem[arguments5-the kit has no document dataguide]
+FAILED tests/unit/test_csr_texts_quoted.py::test_a_quoted_proof_that_does_not_hold_is_a_problem[arguments6-the proof reads a page of a document of the kit, which the check was not given]
+FAILED tests/unit/test_csr_texts_quoted.py::test_a_quoted_proof_that_does_not_hold_is_a_problem[arguments7-quoted is the proof for a footnote]
+FAILED tests/unit/test_csr_texts_quoted.py::test_a_quoted_proof_that_does_not_hold_is_a_problem[arguments8-the footnotes differ in mark]
+FAILED tests/unit/test_csr_texts_quoted.py::test_a_quoted_proof_that_does_not_hold_is_a_problem[arguments9-the footnotes differ in marker]
+FAILED tests/unit/test_csr_texts_quoted.py::test_a_quoted_proof_that_does_not_hold_is_a_problem[arguments10-a footnote that holds a fact keeps the catalogue's rules (number)]
+FAILED tests/unit/test_csr_texts_quoted.py::test_a_quoted_proof_that_does_not_hold_is_a_problem[arguments11-our footnote holds no words besides its marker]
+FAILED tests/unit/test_csr_texts_quoted.py::test_a_footnote_with_a_fact_keeps_the_catalogues_rules
+FAILED tests/unit/test_csr_texts_quoted.py::test_a_quoted_entry_of_the_texts_section
+FAILED tests/unit/test_csr_texts_quoted.py::test_the_pages_of_the_documents_of_a_kit_come_from_the_build
+FAILED tests/unit/test_csr_texts_quoted.py::test_the_build_holds_a_quoted_entry_against_the_pages_it_is_given
+FAILED tests/unit/test_csr_texts_quoted.py::test_the_check_of_a_build_reads_the_pages_from_the_build
+18 failed in 8.83s
+```
+
+With the code, in the same run as the section on K3 (whose block shows
+the whole run, with the wider set, ruff and the ASCII check):
+
+```
+$ pytest -q tests/unit/test_csr_texts_quoted.py
+18 passed in 6.25s
+```
+
+Planted defects (scratch copy, never the checkout), each against
+tests/unit/test_csr_texts_quoted.py:
+
+| Plant | What it breaks | Tests that fail |
+| --- | --- | --- |
+| not-a-proof (csr) | quoted is no proof kind of a text | 1 |
+| shape-unchecked (csr) | a quoted proof of any keys is taken | 1 |
+| page-bool (csr) | a page `true` is taken as page 1 | 1 |
+| any-class (csr) | a quoted entry of another class is taken | 1 |
+| any-decision (csr) | a quoted entry may cite a decision that is not custom | 1 |
+| any-kind (csr) | a title or a label may be quoted | 1 |
+| facts-differ-taken (csr) | footnotes that differ in a fact, a marker or a mark may be quoted | 2 |
+| facts-unchecked (csr) | a footnote that holds a fact may be quoted | 1 |
+| number-dropped (csr) | a number is not counted as a fact | 1 |
+| no-pages-taken (csr) | the proof holds when the check has no pages to read | 2 |
+| error-taken (csr) | the proof holds when the page cannot be read | 1 |
+| marker-kept (csr) | our footnote is looked for with its marker | 4 |
+| empty-taken (csr) | a footnote of its marker alone stands on any page | 1 |
+| not-found-taken (csr) | our footnote need not stand on the page | 2 |
+| blanks-kept (csr) | our footnote is looked for with its blanks | 3 |
+| pages-dropped (build) | `csr_against` does not hand the pages to the judge | 2 |
+| comparison-unwired (build) | the check of a build gives the judge no pages | 1 |
+| any-document (build) | a document the kit has not is read by its ID as a path | 1 |
+| any-file (build) | a document that is no PDF is read as one | 1 |
+| read-again (build) | a page is read again at every footnote | 1 |
+| marker-in-body (accepted) | the body of a footnote keeps its marker | 4 |
+
+All 21 fail. Restored: 18 passed.
+
+## The merge of main cbe417c (2026-12-14)
+
+Main `cbe417c` was merged into `track/real4` as `e352939` (parents
+`43c4c53` and `cbe417c`). It brings spike-csr, the spike E26 parsing its
+CSR page from the fetch cache (evidence/csr_hylaw_spike.py,
+tests/unit/test_csr_hylaw_spike.py, tests/evidence_cases.py, its report,
+review and clean-clone gate log), and #37, the four dev kits of ADR-016
+marked seen in kits/seen.yaml. No file conflicted, and main adds no
+lesson. The spike reads `csrparse.page_text` and `csrparse.CsrError`;
+the landing before the merge changes the wide reader of csrparse.py and
+neither of them.
+
+The checks on the merge, after its commit (the light set with main's
+spike test):
+
+```
+$ python -m specfirst.lessons --against origin/main
+lessons: 232 rows, numbered 1 to 232, and none of the new ones is on origin/main
+exit 0
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+exit 0
+$ specfirst engines manifest --check
+engines: env/engines.json is the manifest of the checkout
+exit 0
+$ specfirst methods
+methods: 22 entries
+exit 0
+$ make lint
+. scripts/env.sh && python -m ruff check .
+All checks passed!
+exit 0
+$ make ascii
+. scripts/env.sh && python -m specfirst.asciicheck
+ASCII check: 2109 files checked, 0 with non-ASCII bytes
+exit 0
+$ SPECFIRST_STRICT=1 pytest tests/pilot -k A5-adapted -s -q
+--- A5-adapted
+recorded as adapted: src/specfirst/machine/lineage.py shares 73 lines with cached sources
+recorded as adapted: src/specfirst/machine/runner.py shares 3 lines with cached sources
+compared 384 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
+compared 7 R files of ours with 1189 of 16 cached sources; the most lines a file that is not recorded shares: 2 (allowed: 2)
+.
+1 passed, 5 deselected in 12.33s
+exit 0
+$ python -m pytest -p no:cacheprovider -q tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_progress.py tests/unit/test_gates.py tests/unit/test_reviewlist.py tests/unit/test_csr_hylaw_spike.py
+.......                                                                  [100%]
+223 passed in 352.48s (0:05:52)
+exit 0
+```
+
+The full `make test` on `e352939`, which holds K3, the three rules of
+the reader, S3, S2 and S4 (the sections above) and main's spike test,
+through the heavy lock, and the docs checks after it:
+
+```
+$ python -m specfirst.resources hold real4-maketest10 -- make test
+heavy lock /run/lock/specfirst-heavy.lock: held by pid 146711: clean-clone read-2b in specfirst-fix, since 2026-12-15T01:45:21Z; heavy lock /run/lock/specfirst-heavy.1.lock: held by pid 116415: clean-clone catalog-4c in specfirst-catalog4, since 2026-12-15T01:18:50Z; heavy lock /run/lock/specfirst-heavy.2.lock: held by pid 141422: clean-clone gen-2c in specfirst-gen, since 2026-12-15T01:23:15Z; heavy lock /run/lock/specfirst-heavy.3.lock: held by pid 143611: clean-clone gen-1b in specfirst-gen, since 2026-12-15T01:39:01Z; waiting up to 360 min
+heavy lock /run/lock/specfirst-heavy.lock: taken after 86 min (slot 0, processors 0-3)
+. scripts/env.sh && python -m pytest -m "not evidence" -q
+4630 passed, 109 deselected in 11706.07s (3:15:06)
+make test exit 0 at 2026-12-15T06:58:07Z
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 2109 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: lesson 232 is on origin/main already (found in catalog-4); renumber to 233
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ specfirst engines manifest --check
+engines: env/engines.json is the manifest of the checkout
+```
+
+The check of the lessons after it fails, and not on this merge: it
+compares with origin/main as fetched when it ran, and main had moved
+after the merge to `eb99e42` (catalog-4c's freeze of version 4 and the
+base session's merge), whose rows take lesson 232 for catalog-4. Against
+the merge's own main, `cbe417c`, it passes (the checks above: 232 rows,
+none of the new ones on main). This work's lesson 232 (piece 1) is
+renumbered 233 at the merge of `eb99e42`.
+
+The base session's merge queue rule: `make test`, lint and the light set
+on the merge, and a gate again on a clean clone only where the merge
+conflicts in src/ or tests/ or where main's code touches a file the gate
+reads. Nothing conflicts. Main's code touches
+evidence/csr_hylaw_spike.py, tests/unit/test_csr_hylaw_spike.py,
+tests/evidence_cases.py and kits/seen.yaml.
+
+- real-4: not run again. Its check "unit tests" runs main's spike test,
+  which the make test above runs; it reads neither evidence/ nor
+  kits/seen.yaml. It runs on a clean clone at integration, after the
+  last merge of main.
+- real-1, real-2, real-3a, real-3, real-5a, real-5b (and gen-2a,
+  gen-2b), the gates that run tests/pilot: not run; lesson 231's check
+  runs on the merge in their place (above: 384 Python files of ours,
+  none that is not recorded sharing more than two lines). Main's new
+  files were gated on main (spike-csr's clean-clone gate).
 
 No other gate is this work package's to hold.

@@ -3,7 +3,10 @@
 Each case runs scripts from evidence/ exactly as section 3.1 gives the
 commands, on the fetch cache, and checks what they print. The spikes
 themselves are not changed: they are the evidence. real-2 and real-4 replace
-them with the real engines and parsers.
+them with the real engines and parsers. One exception: on 2026-12-14 the
+owner had E26's typed-in CSR values replaced by a parse of the table's page
+(rule 4; docs/reports/spike-csr.md), so E26 now needs p6 and pdftotext too;
+its command and output are unchanged.
 
 The checks are plain functions from the printed text to a list of problems,
 so tests/unit/test_evidence_checks.py can plant wrong outputs and see them
@@ -117,7 +120,10 @@ def run_e25(rule: str) -> Callable[[Env], str]:
 
 
 def run_e26(env: Env) -> str:
-    env.need("p7")
+    """The spike reads the CSR's page itself, from the fetch cache, with pdftotext."""
+    env.need("p6", "p7")
+    if shutil.which("pdftotext") is None:
+        raise MissingPrerequisite("pdftotext (poppler-utils) is not installed")
     return env.spike("csr_hylaw_spike.py", env.adam)
 
 

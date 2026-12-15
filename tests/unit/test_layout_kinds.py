@@ -5,7 +5,13 @@ then to refuse a planted defect (rule R5).
 K5, the extra cells of a groups block beyond its first row: a lead row above the groups'
 rows (`lead`, the count of the subjects a characteristic counts), which then holds the
 first row's extra cells; and the extra cells of named rows (`extra_rows`, the test of one
-group against the rest).
+group against the rest). For 14-5.0x, the extra cells of the row of one analysis of an
+analyses block (its `extra`, the tests of the row of any event).
+
+K4, the levels of the stub: a section heading on the line of its first row; up to four
+levels (a section, heading rows, the row), a count printed in the stub (`at`), the groups a
+block lists (`only`) and labels that wrap onto lines without cells (14-7.0x). K1,
+statistics as columns (`columns.statistics`, `group_rows`).
 
 K6, a groups block under columns.within: one analysis for each item in the item's column of
 every group (`analyses`), and a total row after the groups' rows (`total_row`). K8, the count
@@ -608,3 +614,789 @@ def test_a_count_in_the_spanner_and_under_its_column_is_refused(within_grid):
     found = csr.compare(within_grid, reference)
     assert any("spanner 1: the CSR prints a count in the spanner and under its first column"
                in problem for problem in found.problems), found.problems
+
+
+# ---- K5, for 14-5.0x: the extra cells of a row of an analyses block ----------------------
+# The toy's subjects with a treatment-emergent event (A_TEAE): arm A 2 of 4, arm B 2 of 3,
+# arm C none; A_TEAE_P compares arms A and B on them (Fisher's exact test, one result).
+
+
+def any_event_data() -> dict:
+    data = event_data()
+    data["analyses"].append(toy.analysis("A_TEAE_P", "M_FISHER", "ADAE", "USUBJID",
+                                         [("ARM", False)], analysisSetId="SAF",
+                                         dataSubsetId="TEAE_AB"))
+    return data
+
+
+@pytest.fixture(scope="module")
+def any_event():
+    return ars.index(any_event_data())
+
+
+@pytest.fixture(scope="module")
+def any_rows(root):
+    return toy.run(root, any_event_data())
+
+
+def fisher_cell(analysis: str = "A_TEAE_P", column: str = "p") -> dict:
+    return {column: {"cell": "{p}", "parts": {"p": {"analysis": analysis,
+                                                     "operation": "M_FISHER_p",
+                                                     "pattern": "X.XXXX"}}}}
+
+
+def analyses_layout(*items) -> dict:
+    """A header and an analyses block listing `items`, with an extra column of p-values."""
+    return {"layout": 0, "output": displays.OUTPUT,
+            "columns": {"grouping": "ARM", "extra": [{"id": "p", "label": "p-value"}]},
+            "rows": [copy.deepcopy(HEADER),
+                     {"kind": "analyses", **copy.deepcopy(CELL), "analyses": list(items)}]}
+
+
+ANY = {"id": "A_TEAE", "label": "Any event", "extra": fisher_cell()}
+
+
+def test_a_row_of_an_analyses_block_has_its_own_extra_cells(any_event, any_rows, root):
+    parsed = layout.parse(analyses_layout(copy.deepcopy(ANY), "A_AE"))
+    assert layout.problems(parsed, any_event) == []
+    built = grid.build(any_event, parsed, any_rows)
+    found = body(built)
+    assert [label for label, _, _ in found] == ["Any event", "With an adverse event"]
+    label, texts, ards = found[0]
+    assert texts == ["2 ( 50.0)", "2 ( 66.7)", "0 ", "1.0000"]
+    assert ards[-1] == [ard_of(any_event, "A_TEAE_P", "M_FISHER_p")]
+    assert ards[0] == [ard_of(any_event, "A_TEAE", "M_CAT_n", ARM=("id", "Arm_A")),
+                       ard_of(any_event, "A_TEAE", "M_CAT_pct", ARM=("id", "Arm_A"))]
+    assert found[1][1][-1] == "" and found[1][2][-1] == []  # a row without extra cells
+    assert grid.grid_problems(built, root) == []
+    shell = grid.shell(any_event, parsed)
+    assert [cell["text"] for cell in shell["rows"][1]["cells"]][-1] == "x.xxxx"
+    assert [cell["text"] for cell in shell["rows"][2]["cells"]][-1] == ""
+
+
+def test_the_extra_cells_of_a_row_stand_in_that_row_only(any_event, any_rows):
+    other = {"id": "A_AE", "extra": fisher_cell()}
+    found = body(grid.build(any_event, layout.parse(analyses_layout("A_TEAE", other)),
+                            any_rows))
+    assert found[0][2][-1] == []
+    assert found[1][2][-1] == [ard_of(any_event, "A_TEAE_P", "M_FISHER_p")]
+
+
+def test_the_analysis_of_an_extra_cell_of_a_row_belongs_to_its_block(any_event):
+    block = layout.parse(analyses_layout(copy.deepcopy(ANY))).blocks[1]
+    assert layout.block_analyses(block) == {"A_TEAE", "A_TEAE_P"}
+    assert layout.in_group_columns(block, any_event) == {"A_TEAE"}  # no twin is needed
+
+
+@pytest.mark.parametrize(("item", "message"), [
+    ({**ANY, "extra": "p"}, "rows[1], analysis 'A_TEAE': 'extra' maps an extra column to its "
+     "cell"),
+    ({**ANY, "extra": {"p": {"cell": "{p}"}}},
+     "rows[1], analysis 'A_TEAE', extra 'p': needs a 'cell' template and its 'parts'"),
+    ({**ANY, "extra": {"p": {"cell": "{p}", "parts": {"p": {"operation": "M_FISHER_p"}}}}},
+     "rows[1], analysis 'A_TEAE', extra 'p', part 'p': a part of a header names its analysis"),
+    ({**ANY, "lead": {}}, "rows[1]: an analysis is its ID, or its 'id' with a 'label'"),
+])
+def test_a_planted_form_of_the_extra_cells_of_a_row_is_refused(item, message):
+    with pytest.raises(layout.LayoutError) as caught:
+        layout.parse(analyses_layout(item))
+    assert message in str(caught.value)
+
+
+@pytest.mark.parametrize(("item", "message"), [
+    ({**ANY, "extra": fisher_cell(column="q")},
+     "rows[1], analysis 'A_TEAE', extra 'q': not an extra column of the layout"),
+    ({**ANY, "extra": fisher_cell("A_NONE")},
+     "rows[1], analysis 'A_TEAE', extra 'p', part 'p': the analysis 'A_NONE' is not in the "
+     "reporting event"),
+    ({**ANY, "extra": fisher_cell("A_SOC_P")},
+     "rows[1], analysis 'A_TEAE', extra 'p', part 'p': the analysis 'A_SOC_P' must have the "
+     "groupings ARM (compared)"),
+    ({**ANY, "extra": {"p": {"cell": "{p}", "parts": {"p": {
+        "analysis": "A_TEAE_P", "operation": "M_CAT_n"}}}}},
+     "rows[1], analysis 'A_TEAE', extra 'p', part 'p': 'M_CAT_n' is not an operation of its "
+     "method"),
+])
+def test_a_planted_extra_cell_of_a_row_is_refused(any_event, item, message):
+    found = layout.problems(layout.parse(analyses_layout(item)), any_event)
+    assert any(message in problem for problem in found), found
+
+
+# ---- K1: statistics as columns -------------------------------------------------------------
+# The toy's ages of the safety set by arm and sex (worked out by hand): arm A F 61, 70 (mean
+# 65.5), M 55 (S4 has no age); arm B F 64, M 72, 80 (mean 76.0); arm C none.
+
+
+def stats_event_data() -> dict:
+    data = event_data()
+    data["analyses"] += [
+        toy.analysis("A_AGE_AS", "M_CONT", "ADSL", "AGE", [("ARM", True), ("SEX", True)],
+                     analysisSetId="SAF"),
+        toy.analysis("A_AGE_AS2", "M_CONT", "ADSL", "AGE", [("SEX", True), ("ARM", True)],
+                     analysisSetId="SAF"),
+        toy.analysis("A_AGE_S", "M_CONT", "ADSL", "AGE", [("SEX", True)], analysisSetId="SAF"),
+    ]
+    return data
+
+
+@pytest.fixture(scope="module")
+def stats_event():
+    return ars.index(stats_event_data())
+
+
+@pytest.fixture(scope="module")
+def stats_rows(root):
+    return toy.run(root, stats_event_data())
+
+
+def stat(analysis: str, operation: str, pattern: str) -> dict:
+    return {"analysis": analysis, "operation": operation, "pattern": pattern}
+
+
+def stats_layout(**keys) -> dict:
+    """Two statistics of one analysis by arm and sex, and two of another under a spanner,
+    which skips the rows of the women; `keys` added to the block."""
+    block = {"kind": "group_rows", "by": ["ARM", "SEX"],
+             "cells": {"n": stat("A_AGE_AS", "M_CONT_n", "XX"),
+                       "mean": stat("A_AGE_AS", "M_CONT_mean", "XX.X"),
+                       "n2": stat("A_AGE_AS2", "M_CONT_n", "XX"),
+                       "mean2": stat("A_AGE_AS2", "M_CONT_mean", "XX.X")},
+             "skip": {"A_AGE_AS2": ["Sex_F"]}}
+    block.update(copy.deepcopy(keys))
+    return {"layout": 0, "output": displays.OUTPUT,
+            "columns": {"statistics": [{"id": "n", "label": "n"}, {"id": "mean", "label": "Mean"},
+                                       {"id": "n2", "label": "n", "spanner": "Again"},
+                                       {"id": "mean2", "label": "Mean", "spanner": "Again"}]},
+            "rows": [{"kind": "header", "label": ""}, block]}
+
+
+def sectioned(built: dict) -> list[tuple[str, str, list[str]]]:
+    return [(row.get("section"), row["label"], [cell["text"] for cell in row["cells"]])
+            for row in built["rows"] if row.get("section") != layout.HEADER_SECTION]
+
+
+def test_statistics_as_columns(stats_event, stats_rows, root):
+    parsed = layout.parse(stats_layout())
+    assert layout.problems(parsed, stats_event) == []
+    built = grid.build(stats_event, parsed, stats_rows)
+    assert [(column["label"], column.get("spanner")) for column in built["columns"]] == [
+        ("n", None), ("Mean", None), ("n", "Again"), ("Mean", "Again")]
+    header = [row for row in built["rows"] if row.get("section") == layout.HEADER_SECTION]
+    assert len(header) == 1 and [cell["text"] for cell in header[0]["cells"]] == [""] * 4
+    assert all(cell["ard"] == [] for cell in header[0]["cells"])
+    assert sectioned(built) == [
+        ("Arm_A", "Sex_F", ["2", "65.5", "", ""]), ("Arm_A", "Sex_M", ["1", "55.0", "1", "55.0"]),
+        ("Arm_B", "Sex_F", ["1", "64.0", "", ""]), ("Arm_B", "Sex_M", ["2", "76.0", "2", "76.0"]),
+        ("Arm_C", "Sex_F", ["0", "", "", ""]), ("Arm_C", "Sex_M", ["0", "", "0", ""])]
+    row = next(row for row in built["rows"] if row.get("section") == "Arm_B"
+               and row["label"] == "Sex_M")
+    groups = {"ARM": ("id", "Arm_B"), "SEX": ("id", "Sex_M")}
+    assert [cell["ard"] for cell in row["cells"]] == [
+        [ard_of(stats_event, "A_AGE_AS", "M_CONT_n", **groups)],
+        [ard_of(stats_event, "A_AGE_AS", "M_CONT_mean", **groups)],
+        [ard_of(stats_event, "A_AGE_AS2", "M_CONT_n", **groups)],
+        [ard_of(stats_event, "A_AGE_AS2", "M_CONT_mean", **groups)]]
+    assert grid.grid_problems(built, root) == []
+
+
+def test_a_mock_shell_of_statistics_as_columns(stats_event):
+    shell = grid.shell(stats_event, layout.parse(stats_layout()))
+    found = sectioned(shell)
+    assert [(section, label) for section, label, _ in found] == [
+        (arm, sex) for arm in ("Arm_A", "Arm_B", "Arm_C") for sex in ("Sex_F", "Sex_M")]
+    assert found[0][2] == ["xx", "xx.x", "", ""] and found[1][2] == ["xx", "xx.x"] * 2
+
+
+def test_statistics_as_columns_by_one_grouping_with_labels(stats_event, stats_rows):
+    data = stats_layout(by=["SEX"], section="Age", labels={"Sex_F": "Female"},
+                        cells={"n": stat("A_AGE_S", "M_CONT_n", "XX"),
+                               "mean": stat("A_AGE_S", "M_CONT_mean", "XX.X"),
+                               "n2": stat("A_AGE_S", "M_CONT_n", "XX"),
+                               "mean2": stat("A_AGE_S", "M_CONT_mean", "XX.XX")}, skip={})
+    built = grid.build(stats_event, layout.parse(data), stats_rows)
+    # F 61, 70, 64 (65.0); M 55, 72, 80 (69.0)
+    assert sectioned(built) == [("Age", "Female", ["3", "65.0", "3", "65.00"]),
+                                ("Age", "Sex_M", ["3", "69.0", "3", "69.00"])]
+
+
+def test_the_analyses_of_statistics_as_columns_belong_to_their_block(stats_event):
+    block = layout.parse(stats_layout()).blocks[1]
+    assert layout.block_analyses(block) == {"A_AGE_AS", "A_AGE_AS2"}
+    assert layout.in_group_columns(block, stats_event) == set()
+
+
+@pytest.mark.parametrize(("change", "message"), [
+    (lambda d: d["columns"].update(grouping="ARM"),
+     "'columns' names its 'grouping' or its 'statistics', not both"),
+    (lambda d: d["columns"]["statistics"].append({"id": "n", "label": "n"}),
+     "columns.statistics: an id is listed twice"),
+    (lambda d: d["columns"]["statistics"].append({"id": "x"}),
+     "columns.statistics[4]: a column of statistics has an 'id' (a name) and a 'label', and "
+     "may have a 'spanner'"),
+    (lambda d: d["columns"]["statistics"].clear(), "columns.statistics: lists no column"),
+    (lambda d: d["columns"].update(total=dict(TOTAL)),
+     "columns: a layout with 'statistics' has no total, extra or within columns"),
+    (lambda d: d["rows"].append({"kind": "analyses", **copy.deepcopy(CELL),
+                                 "analyses": ["A_TEAE"]}),
+     "a layout with 'statistics' columns has header and group_rows blocks only"),
+    (lambda d: d["rows"][0].update(cell="{N}", parts=copy.deepcopy(HEADER["parts"])),
+     "rows[0]: under columns.statistics a header block has a label only, its cells empty"),
+    (lambda d: d["rows"][1].update(by=["ARM", "SEX", "SOC", "PT", "TOT"]),
+     "rows[1]: names one to four row groupings ('by')"),
+    (lambda d: d["rows"][1]["cells"].pop("mean2"),
+     "rows[1]: every column of columns.statistics has its cell: mean2"),
+    (lambda d: d["rows"][1]["cells"].update(other=stat("A_AGE_AS", "M_CONT_n", "XX")),
+     "rows[1], cell 'other': not a column of columns.statistics"),
+    (lambda d: d["rows"][1]["cells"].update(n={"analysis": "A_AGE_AS"}),
+     "rows[1], cell 'n': names its 'analysis' and 'operation', and may have a 'pattern' "
+     "and a row grouping 'at'"),
+    (lambda d: d["rows"][1].update(skip={"A_AGE_AS2": "Sex_F"}),
+     "rows[1]: 'skip' maps an analysis of the block to the groups it has no rows for"),
+])
+def test_a_planted_form_of_statistics_as_columns_is_refused(change, message):
+    data = stats_layout()
+    change(data)
+    with pytest.raises(layout.LayoutError) as caught:
+        layout.parse(data)
+    assert message in str(caught.value)
+
+
+def test_the_keys_of_k1_stand_under_columns_statistics_only():
+    data = groups_layout()
+    data["rows"].append({"kind": "group_rows", "by": ["SEX"],
+                         "cells": {"n": stat("A_AGE_S", "M_CONT_n", "XX")}})
+    with pytest.raises(layout.LayoutError, match="rows\\[2\\]: a group_rows block stands under "
+                       "columns.statistics only \\(real-4, K1\\)"):
+        layout.parse(data)
+    plain = groups_layout()
+    plain["rows"][0] = {"kind": "header", "label": ""}
+    with pytest.raises(layout.LayoutError, match="rows\\[0\\]: needs a 'cell' template and its "
+                       "'parts'"):
+        layout.parse(plain)
+
+
+@pytest.mark.parametrize(("keys", "message"), [
+    ({"by": ["ARM", "AGEGR"]}, "rows[1]: the row grouping 'AGEGR' is not a grouping of the event"),
+    ({"by": ["ARM", "SOC"]}, "rows[1]: the row grouping 'SOC' is data-driven; group_rows lists "
+     "the groups of its row groupings"),
+    ({"labels": {"Sex_X": "X"}}, "rows[1]: labels: 'Sex_X' is not a group of ARM or SEX"),
+    ({"cells": {"n": stat("A_NONE", "M_CONT_n", "XX"),
+                "mean": stat("A_AGE_AS", "M_CONT_mean", "XX.X"),
+                "n2": stat("A_AGE_AS2", "M_CONT_n", "XX"),
+                "mean2": stat("A_AGE_AS2", "M_CONT_mean", "XX.X")}},
+     "rows[1], cell 'n': the analysis 'A_NONE' is not in the reporting event"),
+    ({"cells": {"n": stat("A_AGE", "M_CONT_n", "XX"),
+                "mean": stat("A_AGE_AS", "M_CONT_mean", "XX.X"),
+                "n2": stat("A_AGE_AS2", "M_CONT_n", "XX"),
+                "mean2": stat("A_AGE_AS2", "M_CONT_mean", "XX.X")}},
+     "rows[1], cell 'n': the analysis 'A_AGE' must be split by the row groupings ARM and SEX "
+     "and nothing else"),
+    ({"cells": {"n": stat("A_AGE_AS", "M_CAT_n", "XX"),
+                "mean": stat("A_AGE_AS", "M_CONT_mean", "XX.X"),
+                "n2": stat("A_AGE_AS2", "M_CONT_n", "XX"),
+                "mean2": stat("A_AGE_AS2", "M_CONT_mean", "XX.X")}},
+     "rows[1], cell 'n', analysis 'A_AGE_AS': 'M_CAT_n' is not an operation of its method"),
+    ({"skip": {"A_AGE": ["Sex_F"]}}, "rows[1]: skip: 'A_AGE' is not an analysis of the block"),
+    ({"skip": {"A_AGE_AS2": ["Sex_X"]}},
+     "rows[1]: skip: 'Sex_X' is not a group of ARM or SEX"),
+])
+def test_a_planted_analysis_of_statistics_as_columns_is_refused(stats_event, keys, message):
+    found = layout.problems(layout.parse(stats_layout(**keys)), stats_event)
+    assert any(message in problem for problem in found), found
+
+
+def stats_reference(built: dict, **changes) -> dict:
+    """A page of the wide reader that prints a grid of statistics as columns as the CSR's
+    14-3.10 does: no counts under the column labels, and each section's heading on the line
+    of its first row, left of its label."""
+    reference = reference_of(built)
+    lines, seen = [], set()
+    for row in built["rows"]:
+        if row.get("section") == layout.HEADER_SECTION:
+            continue
+        label = row["label"]
+        if row["section"] not in seen:
+            seen.add(row["section"])
+            label = f"{row['section']} {label}"
+        lines.append({"label": label, "cells": [cell["text"] for cell in row["cells"]]})
+    reference["lines"] = lines
+    reference.update(copy.deepcopy(changes))
+    return reference
+
+
+def test_statistics_as_columns_against_a_page(stats_event, stats_rows):
+    from specfirst.machine import csr
+
+    built = grid.build(stats_event, layout.parse(stats_layout()), stats_rows)
+    reference = stats_reference(built)
+    assert reference["spanners"] == [{"label": "Again", "count": "", "rule": "____",
+                                      "columns": [3, 4]}]
+    found = csr.compare(built, reference)
+    assert found.problems == [] and found.joined == 3
+    assert found.equal == found.cells and not found.differing
+
+
+def test_a_spanner_whose_text_stands_in_its_rule(stats_event, stats_rows):
+    """14-3.10 prints its spanner as a rule with words, "---Change from baseline---": the
+    reader keeps it as the spanner's rule, without a label, and the comparison reads the
+    words of the rule as the label."""
+    from specfirst.machine import csr
+
+    built = grid.build(stats_event, layout.parse(stats_layout()), stats_rows)
+    reference = stats_reference(built)
+    reference["spanners"][0].update(label=None, count=None, rule="---Again---")
+    found = csr.compare(built, reference)
+    assert found.problems == []
+    text = next(text for text in found.texts if text.part == "spanner 1")
+    assert (text.ours, text.theirs) == ("Again", "Again")
+    reference["spanners"][0]["rule"] = "---Other---"
+    text = next(text for text in csr.compare(built, reference).texts
+                if text.part == "spanner 1")
+    assert (text.ours, text.theirs) == ("Again", "Other")
+
+
+# ---- K4, third part: the levels of a stub, the count in it, labels that wrap -------------
+# 14-7.01 to 14-7.03 print a measure, a position, an arm with its N and a time in the stub,
+# each level on the line of the first row under it, and a label that does not fit goes on
+# to a line without cells. The toy: sex, then arm with its count, then an age group. Ages of
+# the safety set (worked out by hand): F: arm A 61 (low), 70 (high); arm B 64 (low); M: arm
+# A 55 (low; S4 has none); arm B 72, 80 (high). The arms' counts: A 4, B 3, C 0.
+
+
+def stub_event_data() -> dict:
+    data = stats_event_data()
+    data["analysisGroupings"].append({
+        "id": "AGEG", "name": "Age group", "groupingDataset": "ADSL", "groupingVariable": "AGE",
+        "dataDriven": False, "groups": [
+            {"id": "Age_Lo", "name": "Age_Lo", **toy.condition("ADSL", "AGE", "LT", "65")},
+            {"id": "Age_Hi", "name": "Age_Hi", **toy.condition("ADSL", "AGE", "GE", "65")}]})
+    data["analyses"] += [
+        toy.analysis("A_AGE_SAG", "M_CONT", "ADSL", "AGE",
+                     [("SEX", True), ("ARM", True), ("AGEG", True)], analysisSetId="SAF"),
+        toy.analysis("A_AGE_AG", "M_CONT", "ADSL", "AGE", [("ARM", True), ("AGEG", True)],
+                     analysisSetId="SAF"),
+        toy.analysis("A_N_SA", "M_N", "ADSL", "USUBJID", [("SEX", True), ("ARM", True)],
+                     analysisSetId="SAF"),
+        toy.analysis("A_AGE_SGAT", "M_CONT", "ADSL", "AGE",
+                     [("SEX", True), ("AGEG", True), ("ARM", True), ("TOT", True)],
+                     analysisSetId="SAF"),
+    ]
+    return data
+
+
+@pytest.fixture(scope="module")
+def stub_event():
+    return ars.index(stub_event_data())
+
+
+@pytest.fixture(scope="module")
+def stub_rows(root):
+    return toy.run(root, stub_event_data())
+
+
+def stub_layout(**keys) -> dict:
+    """The count of each arm in the stub, on the arm's line; n and mean by sex, arm and age
+    group; `keys` added to the block."""
+    block = {"kind": "group_rows", "by": ["SEX", "ARM", "AGEG"],
+             "cells": {"N": {**stat("A_SEX_N", "M_N_n", "XX"), "at": "ARM"},
+                       "n": stat("A_AGE_SAG", "M_CONT_n", "XX"),
+                       "mean": stat("A_AGE_SAG", "M_CONT_mean", "XX.X")}}
+    block.update(copy.deepcopy(keys))
+    return {"layout": 0, "output": displays.OUTPUT,
+            "columns": {"statistics": [{"id": "N", "label": "N"}, {"id": "n", "label": "n"},
+                                       {"id": "mean", "label": "Mean"}]},
+            "rows": [{"kind": "header", "label": "Sex Arm N Age"}, block]}
+
+
+def stubbed(built: dict) -> list[tuple[str, str, int, list[str]]]:
+    return [(row.get("section"), row["label"], row.get("indent", 0),
+             [cell["text"] for cell in row["cells"]])
+            for row in built["rows"] if row.get("section") != layout.HEADER_SECTION]
+
+
+def arm_rows(section: str, arm: str, count: str, low: list[str], high: list[str]) -> list:
+    return [(section, arm, 0, [count, "", ""]), (section, "Age_Lo", 1, ["", *low]),
+            (section, "Age_Hi", 1, ["", *high])]
+
+
+NONE = ["0", ""]
+STUB_ROWS = (arm_rows("Sex_F", "Arm_A", "4", ["1", "61.0"], ["1", "70.0"])
+             + arm_rows("Sex_F", "Arm_B", "3", ["1", "64.0"], NONE)
+             + arm_rows("Sex_F", "Arm_C", "0", NONE, NONE)
+             + arm_rows("Sex_M", "Arm_A", "4", ["1", "55.0"], NONE)
+             + arm_rows("Sex_M", "Arm_B", "3", NONE, ["2", "76.0"])
+             + arm_rows("Sex_M", "Arm_C", "0", NONE, NONE))
+
+
+def test_the_levels_of_a_stub(stub_event, stub_rows, root):
+    parsed = layout.parse(stub_layout())
+    assert layout.problems(parsed, stub_event) == []
+    built = grid.build(stub_event, parsed, stub_rows)
+    assert [column["label"] for column in built["columns"]] == ["N", "n", "Mean"]
+    assert stubbed(built) == STUB_ROWS
+    rows = [row for row in built["rows"] if row.get("section") == "Sex_M"]
+    assert rows[3]["label"] == "Arm_B" and [cell["ard"] for cell in rows[3]["cells"]] == [
+        [ard_of(stub_event, "A_SEX_N", "M_N_n", ARM=("id", "Arm_B"))], [], []]
+    groups = {"SEX": ("id", "Sex_M"), "ARM": ("id", "Arm_B"), "AGEG": ("id", "Age_Hi")}
+    assert [cell["ard"] for cell in rows[5]["cells"]] == [
+        [], [ard_of(stub_event, "A_AGE_SAG", "M_CONT_n", **groups)],
+        [ard_of(stub_event, "A_AGE_SAG", "M_CONT_mean", **groups)]]
+    assert grid.grid_problems(built, root) == []
+    assert layout.block_analyses(parsed.blocks[1]) == {"A_SEX_N", "A_AGE_SAG"}
+
+
+def test_a_count_in_the_stub_by_more_than_one_level(stub_event, stub_rows):
+    built = grid.build(stub_event, layout.parse(stub_layout(cells={
+        "N": {**stat("A_N_SA", "M_N_n", "XX"), "at": "ARM"},
+        "n": stat("A_AGE_SAG", "M_CONT_n", "XX"),
+        "mean": stat("A_AGE_SAG", "M_CONT_mean", "XX.X")})), stub_rows)
+    # F: arm A 2, arm B 1; M: arm A 2, arm B 2
+    assert [texts[0] for _, label, _, texts in stubbed(built) if label.startswith("Arm")] == [
+        "2", "1", "0", "2", "2", "0"]
+
+
+def test_a_section_of_text_above_levels_and_the_groups_a_block_lists(stub_event, stub_rows):
+    """14-7.03: the measure is the block's text, the arm a level with its count, and a block
+    of the change from baseline lists the later visits only."""
+    data = stub_layout(by=["ARM", "AGEG"], section="Age", only={"AGEG": ["Age_Hi"]},
+                       labels={"Arm_A": "Arm A"},
+                       cells={"N": {**stat("A_SEX_N", "M_N_n", "XX"), "at": "ARM"},
+                              "n": stat("A_AGE_AG", "M_CONT_n", "XX"),
+                              "mean": stat("A_AGE_AG", "M_CONT_mean", "XX.X")})
+    parsed = layout.parse(data)
+    built = grid.build(stub_event, parsed, stub_rows)
+    assert stubbed(built) == [("Age", "Arm A", 0, ["4", "", ""]),
+                              ("Age", "Age_Hi", 1, ["", "1", "70.0"]),
+                              ("Age", "Arm_B", 0, ["3", "", ""]),
+                              ("Age", "Age_Hi", 1, ["", "2", "76.0"]),
+                              ("Age", "Arm_C", 0, ["0", "", ""]),
+                              ("Age", "Age_Hi", 1, ["", "0", ""])]
+    shell = grid.shell(stub_event, parsed)
+    assert [texts for _, _, _, texts in stubbed(shell)][:2] == [["xx", "", ""],
+                                                                 ["", "xx", "xx.x"]]
+
+
+def test_the_levels_of_a_stub_with_four_row_groupings(stub_event, stub_rows):
+    """Two levels of heading rows under the section, as 14-7.01's position and arm."""
+    data = stub_layout(by=["SEX", "AGEG", "ARM", "TOT"], only={"SEX": ["Sex_M"]},
+                       cells={"N": {**stat("A_SEX_N", "M_N_n", "XX"), "at": "ARM"},
+                              "n": stat("A_AGE_SGAT", "M_CONT_n", "XX"),
+                              "mean": stat("A_AGE_SGAT", "M_CONT_mean", "XX.X")})
+    built = grid.build(stub_event, layout.parse(data), stub_rows)
+    found = stubbed(built)
+    assert [(label, indent) for _, label, indent, _ in found[:4]] == [
+        ("Age_Lo", 0), ("Arm_A", 1), ("Total", 2), ("Arm_B", 1)]
+    assert found[1][3] == ["4", "", ""] and found[2][3] == ["", "1", "55.0"]
+
+
+@pytest.mark.parametrize(("change", "message"), [
+    (lambda d: d["rows"][1]["cells"]["N"].update(at="AGEG"),
+     "rows[1], cell 'N': 'at' names a row grouping of the block that gives heading rows: one "
+     "above the last, and not the one that gives the section"),
+    (lambda d: d["rows"][1]["cells"]["N"].update(at="SEX"),
+     "rows[1], cell 'N': 'at' names a row grouping of the block that gives heading rows"),
+    (lambda d: d["rows"][1]["cells"]["N"].update(at="PT"),
+     "rows[1], cell 'N': 'at' names a row grouping of the block that gives heading rows"),
+    (lambda d: d["rows"][1]["cells"]["N"].update(at=["ARM"]),
+     "rows[1], cell 'N': 'at' names a row grouping of the block that gives heading rows"),
+    (lambda d: d["columns"]["statistics"].reverse(),
+     "rows[1]: a column whose cell stands on heading rows ('at') comes before the others in "
+     "columns.statistics: N"),
+    (lambda d: d["rows"][1].update(only={"AGEG": "Age_Hi"}),
+     "rows[1]: 'only' maps a row grouping of the block to the groups it lists"),
+    (lambda d: d["rows"][1].update(only={"PT": ["Age_Hi"]}),
+     "rows[1]: 'only' maps a row grouping of the block to the groups it lists"),
+    (lambda d: d["rows"][1].update(section=["Age"]), "rows[1]: 'section' is text"),
+])
+def test_a_planted_form_of_the_levels_of_a_stub_is_refused(change, message):
+    data = stub_layout()
+    change(data)
+    with pytest.raises(layout.LayoutError) as caught:
+        layout.parse(data)
+    assert message in str(caught.value)
+
+
+@pytest.mark.parametrize(("keys", "message"), [
+    ({"cells": {"N": {**stat("A_AGE_SAG", "M_CONT_n", "XX"), "at": "ARM"},
+                "n": stat("A_AGE_SAG", "M_CONT_n", "XX"),
+                "mean": stat("A_AGE_SAG", "M_CONT_mean", "XX.X")}},
+     "rows[1], cell 'N': the analysis 'A_AGE_SAG' must be split by ARM, and by none, some or "
+     "all of the row groupings above it, and nothing else"),
+    ({"cells": {"N": {**stat("A_AGE_S", "M_CONT_n", "XX"), "at": "ARM"},
+                "n": stat("A_AGE_SAG", "M_CONT_n", "XX"),
+                "mean": stat("A_AGE_SAG", "M_CONT_mean", "XX.X")}},
+     "rows[1], cell 'N': the analysis 'A_AGE_S' must be split by ARM"),
+    ({"only": {"AGEG": ["Sex_F"]}}, "rows[1]: only: 'Sex_F' is not a group of AGEG"),
+])
+def test_a_planted_analysis_of_the_levels_of_a_stub_is_refused(stub_event, keys, message):
+    found = layout.problems(layout.parse(stub_layout(**keys)), stub_event)
+    assert any(message in problem for problem in found), found
+
+
+def levels_reference(built: dict, lines: list[tuple[str, list | None]], **changes) -> dict:
+    """A page of the wide reader as 14-7.01 prints the grid: the N column in the stub, so
+    two columns; `lines` the stub of each line and its cells (None: a line without cells)."""
+    reference = reference_of(built)
+    reference.update(stub="Sex Arm N Age", spanners=[],
+                     columns=[{"label": "n", "count": None}, {"label": "Mean", "count": None}],
+                     lines=[{"label": label, "cells": cells} for label, cells in lines])
+    reference.update(copy.deepcopy(changes))
+    return reference
+
+
+def printed(built: dict, labels: dict[str, str] | None = None,
+            wraps: dict[str, tuple[str, str]] | None = None) -> list[tuple[str, list | None]]:
+    """The lines of the CSR's print of a grid of stub levels: each heading and heading row
+    on the line of the first row under it, the count after its arm; a label in `wraps` goes
+    on with its second part on a line of its own after the row's line."""
+    labels, wraps = labels or {}, wraps or {}
+    lines, pending, rest, section = [], [], [], None
+    for row in built["rows"]:
+        if row.get("section") == layout.HEADER_SECTION:
+            continue
+        if row["section"] != section:
+            section = row["section"]
+            pending.append(section)
+        texts = [cell["text"] for cell in row["cells"]]
+        if not any(texts[1:]):
+            pending += [row["label"], texts[0]]
+            continue
+        words = []
+        for text in [*pending, row["label"]]:
+            first, second = wraps.get(text, (text, ""))
+            words.append(first)
+            if second:
+                rest.append(second)
+        lines.append((" ".join(word for word in words if word),
+                      [text or None for text in texts[1:]]))
+        if rest:
+            lines.append((" ".join(rest), None))
+        pending, rest = [], []
+    return lines
+
+
+@pytest.fixture(scope="module")
+def levels_grid(stub_event, stub_rows):
+    return grid.build(stub_event, layout.parse(stub_layout()), stub_rows)
+
+
+def test_the_levels_of_a_stub_against_a_page(levels_grid):
+    from specfirst.machine import csr
+
+    lines = printed(levels_grid)
+    assert lines[:3] == [("Sex_F Arm_A 4 Age_Lo", ["1", "61.0"]), ("Age_Hi", ["1", "70.0"]),
+                         ("Arm_B 3 Age_Lo", ["1", "64.0"])]
+    found = csr.compare(levels_grid, levels_reference(levels_grid, lines))
+    assert found.problems == [], found.problems
+    assert found.equal == found.cells and not found.differing
+    # 2 section headings and 6 arms on the line of the first row under them
+    assert (found.joined, found.stacked, found.continued) == (0, 8, 0)
+    assert len(found.seen) == found.cells == 3 + 18 * 3
+
+
+def test_a_label_of_the_stub_that_wraps(levels_grid):
+    from specfirst.machine import csr
+
+    wraps = {"Sex_F": ("Sex", "_F"), "Arm_B": ("Ar", "m_B")}
+    lines = printed(levels_grid, wraps=wraps)
+    assert lines[:2] == [("Sex Arm_A 4 Age_Lo", ["1", "61.0"]), ("_F", None)]
+    found = csr.compare(levels_grid, levels_reference(levels_grid, lines))
+    assert found.problems == [] and not found.differing
+    assert (found.stacked, found.continued) == (8, 3)
+
+
+def test_a_count_in_the_stub_that_differs_is_a_difference_of_its_cell(levels_grid):
+    from specfirst.machine import csr
+
+    lines = printed(levels_grid)
+    lines[2] = ("Arm_B 5 Age_Lo", lines[2][1])
+    found = csr.compare(levels_grid, levels_reference(levels_grid, lines))
+    assert found.problems == []
+    arm_b = next(row for row in levels_grid["rows"] if row["label"] == "Arm_B")
+    assert found.differing == {arm_b["cells"][0]["id"]: ("3", "5")}
+
+
+@pytest.mark.parametrize(("change", "message"), [
+    (lambda lines: lines.__setitem__(0, ("Arm_A Sex_F 4 Age_Lo", lines[0][1])),
+     "line 1: the grid has the heading 'Sex_F'"),
+    (lambda lines: lines.__setitem__(0, ("Sex_F Arm_A Age_Lo", lines[0][1])),
+     "line 1: the grid has the heading 'Sex_F'"),
+    (lambda lines: lines.__setitem__(1, ("Age_Hi", None)),
+     "line 2: the CSR's 'Age_Hi' is a heading, the grid's a row"),
+    (lambda lines: lines.insert(1, ("Sex_F", None)),
+     "line 2: the grid has the row 'Age_Hi', the CSR 'Sex_F'"),
+])
+def test_a_planted_page_of_stub_levels_is_seen(levels_grid, change, message):
+    from specfirst.machine import csr
+
+    lines = printed(levels_grid)
+    change(lines)
+    found = csr.compare(levels_grid, levels_reference(levels_grid, lines))
+    assert any(message in problem for problem in found.problems), found.problems
+
+
+def test_a_count_column_not_in_the_stub_of_the_page_is_refused(levels_grid):
+    from specfirst.machine import csr
+
+    message = "the grid has 3 columns, the CSR 2: ['N', 'n', 'Mean'] against ['n', 'Mean']"
+    reference = levels_reference(levels_grid, printed(levels_grid), stub="Sex Arm Age")
+    assert csr.compare(levels_grid, reference).problems == [message]
+    # a page of refcheck's parse (format 1) has no stub columns
+    reference = levels_reference(levels_grid, printed(levels_grid))
+    del reference["spanners"]
+    assert csr.compare(levels_grid, reference).problems == [message]
+
+
+def test_a_wrapped_label_is_read_only_where_the_row_needs_it(levels_grid):
+    """A line without cells after a row stands for itself where the row's line is whole: a
+    heading of its own (14-6.01 prints its parameters so)."""
+    from specfirst.machine import csr
+
+    lines = printed(levels_grid)
+    lines.insert(1, ("extra", None))
+    found = csr.compare(levels_grid, levels_reference(levels_grid, lines))
+    assert found.continued == 0
+    assert "line 2: the grid has the row 'Age_Hi', the CSR 'extra'" in found.problems
+
+
+# ---- K3: column sets ------------------------------------------------------------------------
+# 14-4.01 prints the arms twice, each time those of another analysis set under its spanner,
+# each column with its own count. The toy's women (an analysis set of their own, FEM; worked
+# out by hand): arm A S1 61, S2 70 (n 2, mean 65.5), arm B S5 64, arm C none. The safety
+# set: arm A 61, 70, 55 (n 3, mean 62.0; S4 has no age), arm B 64, 72, 80 (n 3, mean 72.0).
+
+
+def sets_event_data() -> dict:
+    data = event_data()
+    data["analysisSets"].append({"id": "FEM", "name": "Women",
+                                 **toy.condition("ADSL", "SEX", "EQ", "F")})
+    data["analyses"] += [
+        toy.analysis("A_N_F", "M_N", "ADSL", "USUBJID", [("ARM", True)], analysisSetId="FEM"),
+        toy.analysis("A_AGE_F", "M_CONT", "ADSL", "AGE", [("ARM", True)],
+                     analysisSetId="FEM"),
+        toy.analysis("A_N_W", "M_N", "ADSL", "USUBJID", [("ARM", True)], analysisSetId="FEM"),
+        toy.analysis("A_AGE_W", "M_CONT", "ADSL", "AGE", [("SEX", True)],
+                     analysisSetId="FEM"),
+    ]
+    return data
+
+
+@pytest.fixture(scope="module")
+def sets_event():
+    return ars.index(sets_event_data())
+
+
+@pytest.fixture(scope="module")
+def sets_rows(root):
+    return toy.run(root, sets_event_data())
+
+
+SETS = [{"id": "fem", "label": "Women", "suffix": "_F"},
+        {"id": "saf", "label": "Safety", "suffix": ""}]
+AGE_ROWS = [{"label": "n", "cell": "{n}", "parts": {"n": {"operation": "M_CONT_n",
+                                                          "pattern": "XX"}}},
+            {"label": "Mean", "cell": "{m}", "parts": {"m": {"operation": "M_CONT_mean",
+                                                             "pattern": "XX.X"}}}]
+
+
+def sets_layout(sets: list | None = None, **columns) -> dict:
+    return {"layout": 0, "output": displays.OUTPUT,
+            "columns": {"grouping": "ARM", "labels": {"Arm_A": "A"},
+                        "sets": copy.deepcopy(SETS if sets is None else sets), **columns},
+            "rows": [copy.deepcopy(HEADER), {"kind": "statistics", "analysis": "A_AGE",
+                                             "section": "Age", "rows": copy.deepcopy(AGE_ROWS)}]}
+
+
+def test_column_sets(sets_event, sets_rows, root):
+    parsed = layout.parse(sets_layout())
+    assert layout.problems(parsed, sets_event) == []
+    built = grid.build(sets_event, parsed, sets_rows)
+    assert [(column["label"], column.get("spanner")) for column in built["columns"]] == [
+        ("A", "Women"), ("Arm_B", "Women"), ("Arm_C", "Women"),
+        ("A", "Safety"), ("Arm_B", "Safety"), ("Arm_C", "Safety")]
+    header = next(row for row in built["rows"] if row.get("section") == layout.HEADER_SECTION)
+    assert [cell["text"] for cell in header["cells"]] == [
+        "(N=2)", "(N=1)", "(N=0)", "(N=4)", "(N=3)", "(N=0)"]
+    assert header["cells"][0]["ard"] == [ard_of(sets_event, "A_N_F", "M_N_n",
+                                                ARM=("id", "Arm_A"))]
+    assert header["cells"][3]["ard"] == [ard_of(sets_event, "A_N", "M_N_n",
+                                                ARM=("id", "Arm_A"))]
+    assert [(row["label"], [cell["text"] for cell in row["cells"]]) for row in built["rows"]
+            if row.get("section") == "Age"] == [
+        ("n", ["2", "1", "0", "3", "3", "0"]), ("Mean", ["65.5", "64.0", "", "62.0", "72.0", ""])]
+    mean = next(row for row in built["rows"] if row["label"] == "Mean")
+    assert mean["cells"][1]["ard"] == [ard_of(sets_event, "A_AGE_F", "M_CONT_mean",
+                                              ARM=("id", "Arm_B"))]
+    assert grid.grid_problems(built, root) == []
+    assert layout.set_twins(parsed, {"A_N", "A_AGE"}) == {"A_N", "A_AGE", "A_N_F", "A_AGE_F"}
+
+
+def test_a_mock_shell_of_column_sets(sets_event):
+    shell = grid.shell(sets_event, layout.parse(sets_layout()))
+    assert len(shell["columns"]) == 6
+    assert [cell["text"] for cell in shell["rows"][1]["cells"]] == ["xx"] * 6
+
+
+def test_column_sets_against_a_page(sets_event, sets_rows):
+    from specfirst.machine import csr
+
+    built = grid.build(sets_event, layout.parse(sets_layout()), sets_rows)
+    header = next(row for row in built["rows"] if row.get("section") == layout.HEADER_SECTION)
+    reference = reference_of(built)
+    reference["columns"] = [{"label": column["label"], "count": cell["text"]}
+                            for column, cell in zip(built["columns"], header["cells"],
+                                                    strict=True)]
+    for spanner in reference["spanners"]:
+        spanner["count"] = None
+    reference["lines"][0]["label"] = "Age n"
+    assert [spanner["columns"] for spanner in reference["spanners"]] == [[1, 3], [4, 6]]
+    found = csr.compare(built, reference)
+    assert found.problems == [] and found.joined == 1
+    assert found.equal == found.cells and not found.differing
+
+
+def test_the_compile_check_names_the_twins_of_column_sets():
+    """A compiled layout's analyses and their twins are shown (P3: nothing unused)."""
+    from specfirst.compile import checks
+
+    named: set[str] = set()
+    assert checks._v0_problems("t", sets_layout(), sets_event_data(), named) == []
+    assert {"A_N", "A_AGE", "A_N_F", "A_AGE_F"} <= named
+
+
+@pytest.mark.parametrize(("change", "message"), [
+    (lambda d: d["columns"].update(within=[{"id": "x", "label": "X"}]),
+     "columns: a layout with 'sets' has no total, extra, within or statistics columns"),
+    (lambda d: d["columns"].update(total=dict(TOTAL)),
+     "columns: a layout with 'sets' has no total, extra, within or statistics columns"),
+    (lambda d: d["columns"]["sets"].append({"id": "x", "label": "X"}),
+     "columns.sets[2]: a set has an 'id' (a name), a 'label' and a 'suffix' (text)"),
+    (lambda d: d["columns"]["sets"].append({"id": "fem", "label": "X", "suffix": "_X"}),
+     "columns.sets: an id is listed twice"),
+    (lambda d: d["columns"]["sets"].append({"id": "x", "label": "X", "suffix": "_F"}),
+     "columns.sets: a suffix is listed twice"),
+    (lambda d: d["columns"]["sets"].clear(), "columns.sets: lists no set"),
+    (lambda d: d["rows"].append({"kind": "analyses", **copy.deepcopy(CELL),
+                                 "analyses": ["A_TEAE"]}),
+     "rows[2]: a layout with columns.sets has header and statistics blocks only"),
+])
+def test_a_planted_form_of_column_sets_is_refused(change, message):
+    data = sets_layout()
+    change(data)
+    with pytest.raises(layout.LayoutError) as caught:
+        layout.parse(data)
+    assert message in str(caught.value)
+
+
+@pytest.mark.parametrize(("sets", "messages"), [
+    ([{"id": "fem", "label": "Women", "suffix": "_X"}],
+     ["columns.sets: the set 'fem' shows 'A_AGE_X' in place of 'A_AGE', which is not in the "
+      "reporting event", "columns.sets: the set 'fem' shows 'A_N_X' in place of 'A_N', "
+      "which is not in the reporting event"]),
+    ([{"id": "fem", "label": "Women", "suffix": "_W"}],
+     ["columns.sets: the set 'fem' shows 'A_AGE_W' in place of 'A_AGE', which is not split "
+      "as 'A_AGE' is"]),
+])
+def test_a_planted_twin_of_a_set_is_refused(sets_event, sets, messages):
+    found = layout.problems(layout.parse(sets_layout(sets)), sets_event)
+    assert [problem for problem in found if problem.startswith("columns.sets")] == messages
