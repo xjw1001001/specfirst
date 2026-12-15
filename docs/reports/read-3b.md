@@ -30,17 +30,20 @@ seed hash is in the repository.
   the cap of USD 30. Dearest run USD 0.8997. Cost per run: `catalog` mean
   USD 0.76, range 0.66 to 0.87; `notes` mean USD 0.75, range 0.68 to 0.90
   (15 runs each). No run met a usage limit.
-- The spread (`specfirst run repeats`, below): the reader is right on 111
-  to 113 of 113 decisions per repeat and condition, summed over the five
-  kits. The code shows a difference between the conditions where the ranges
-  do not overlap: `catalog` above `notes` on status (113.0 against 111.3)
-  and span (111.0 against 109.7) in total, on span, status and value of the
-  class house_default, and on span, status and value of the unit
-  mod-populations (23.0 against 22.0 of 23). Each of these differences is
-  one or two decisions. 2 of 113 decisions change between fresh runs in each
+- The spread (`specfirst run repeats`, below), summed over the five kits
+  (a range runs from the sum of each kit's lowest count over its three
+  repeats to the sum of each kit's highest): under `catalog` the reader is
+  right on 111 to 113 of 113 decisions by value and on 113 by status; under
+  `notes` on 111 to 112 by value and 110 to 112 by status. The code shows a
+  difference between the conditions where the ranges do not overlap:
+  `catalog` above `notes` on status (113.0 against 111.3) and span (111.0
+  against 109.7) in total, on span, status and value of the class
+  house_default, and on span, status and value of the unit mod-populations
+  (23.0 against 22.0 of 23). Each of these differences is one to three
+  decisions. 2 of 113 decisions change between fresh runs in each
   condition.
 - The ask demo (kits 17 and 27, each with one decision whose gold status is
-  `asked`): every one of the 12 runs called `bin/ask` once. 9 calls, by
+  `asked`): every one of the 12 runs ran `bin/ask` once. 9 calls, by
   the relative path, reached the oracle, each about the decision gold
   marks `asked` (precision 1.00, recall 9 of 12; the score does not read
   the question of a call the oracle never saw). The other 3 called the tool by the absolute path of the
@@ -51,8 +54,8 @@ seed hash is in the repository.
   `tfl.output.include` = `not_included`, stated, citing the same three
   passages of the SAP that std-2's records cite. std-2 records the table as
   included with the status `conflict` (the ARS example has it; the SAP does
-  not plan it). It listed 7 paragraphs as unmapped; std-2 has records for 4
-  of them, 3 of those custom.
+  not plan it). It listed 7 paragraphs as unmapped; std-2 has records that
+  cite or cover 4 of them: 3 by custom records only, 1 by a catalog entry.
 - The round records: round 1 of the four units of the slice, split dev,
   docs/rounds/<unit>/round-001.json, two lines of 15 runs on 5 kits each,
   nothing left out; `specfirst round check --ledger`: 0 problems. Every
@@ -81,18 +84,26 @@ full, kit 25 standard, kits 17 and 27 the ask demo.
 | 26 | 132 | 15 of 23 | 78,672 from 182 files |
 | 27 | 131 | 17 of 22 | 30,248 from 182 files |
 
-No kit of the round is on the seen list (`kits/seen.yaml` and the seed's
-list of seen kits name kits 5, 6, 7 and 15 only), and each line of
-`run repeats` says "seen 0 of 5 kits".
+When the round ran and when its records were written, kits/seen.yaml on
+track/read was empty (`seen: []`): main marked the four kits of ADR-016
+(kits 5, 6, 7 and 15) in `c6bd75b`, after main was merged into track/read
+for this round. So "seen 0 of 5 kits" in `run repeats` and `seen` 0 of 5
+in the round records were counted against an empty list. Against main's
+list, merged into track/read afterwards (main `cbe417c`), the count is the
+same: none of the five kits is on it ("Commands and output", "The seen
+list"). After the round, kit 17 was marked seen for tfl-ae-summary
+(section "Seen").
 
 ### The runs
 
 On the owner's machine, the CLI 2.1.327 (`claude.exe`, a Windows program
 run through WSL interop), model `claude-opus-5-5`, from track/read at
-`5ad0a84` (main `27b8869` merged; make test 4194 passed on it). The task
+`5ad0a84` (main `27b8869` merged; make test 4194 passed on it, output
+under "The environment of the round"). The task
 and run folders lie under `C:/Users/<user>/AppData/Local/`, outside every
-checkout. ANTHROPIC_API_KEY was unset in WSL and in the Windows process,
-user and machine environments. The run's deny list (SPECFIRST_DENY) added
+checkout. ANTHROPIC_API_KEY is unset in WSL and in the Windows process,
+user and machine environments (checked after the round: "Commands and
+output", "The environment of the round"). The run's deny list (SPECFIRST_DENY) added
 the folders of the Claude apps and the CLI under the Windows user's
 AppData (Local/Temp/claude among them), the slice's old task folders and the
 folder of the seed files, besides the roots the code protects
@@ -139,8 +150,11 @@ The pilot run cost USD 0.7111: USD 23.3813 in all.
 
 `specfirst run repeats --runs RUNS --kits KITS`, full output in "Commands
 and output". Every line names the provenance of the runs it reads: fresh
-30. A mean and range is over the three repeats of the count of decisions
-right, summed over the five kits ("of" the decisions scored on it).
+30. Per kit, the count of decisions right in each of its three repeats
+gives a mean, a lowest and a highest; a line's mean is the sum of the
+kits' means, its range the sum of the kits' lowest to the sum of their
+highest (`repeats.spread`): a range never narrower than that of the totals
+of any one repeat. "Of" is the decisions scored, summed over the kits.
 
 | Scope | Dimension | `catalog` mean (range) | `notes` mean (range) | Of | The code's claim |
 | --- | --- | --- | --- | --- | --- |
@@ -172,15 +186,16 @@ mod-ae-emergence 2; class study_input 2); `notes` 2 of 113 (mod-ae-emergence
 What these numbers rest on, read from the aggregate lines only:
 
 - The scores are near the ceiling: every difference the code shows is one
-  or two decisions of 113. Under `notes` one decision of mod-populations
+  to three decisions of 113. Under `notes` one decision of mod-populations
   (class house_default) is wrong in every repeat (22 of 23, range 22 to
   22); under `catalog` it is right in every repeat. Which kit and which
   decision is not read here (it would read the kits beyond their scores).
 - The class study_input is the asked decision of the two ask kits. Its
   value counts only when the reader asked (section 9's rule); the runs whose
   `bin/ask` was denied (below) score it wrong. The `catalog` range 0 to 2
-  and the 2 changing decisions of mod-ae-emergence under `catalog` are those
-  denials: in repeat 3 both ask kits' `catalog` runs had the ask denied.
+  and the 2 changing decisions of mod-ae-emergence under `catalog` agree
+  with those denials: in repeat 3 both ask kits' `catalog` runs had the ask
+  denied. This is read from the counts, not from the decisions.
 - The rule of the code: a difference only where the ranges do not overlap
   (ADR-038). With three repeats and ranges this narrow, a decision wrong in
   every repeat of one condition and right in every repeat of the other
@@ -190,8 +205,10 @@ What these numbers rest on, read from the aggregate lines only:
 
 Kits 17 and 27 are of the ask tier: one decision each is left out of the
 documents and answered by the oracle when asked. Per run, the aggregate
-lines `asks:` and `unmapped:` of its score (`runs.score`, every other line
-of the score dropped unread; scratch script, under the heavy lock):
+lines `asks:` and `unmapped:` of its score, whose first and last lines
+name the provenance of every one of these runs, `fresh` (`runs.score`,
+every other line of the score dropped unread; scratch script, under the
+heavy lock; output in "Commands and output"):
 
 | Kit | Condition | r1 | r2 | r3 |
 | --- | --- | --- | --- | --- |
@@ -222,13 +239,20 @@ printed):
   calls of `bin/ask` or `bin/check` by the absolute Windows path of the
   task folder (`C:/Users/<user>/AppData/Local/.../tasks/task-<hex>/bin/ask
   ...`), in 6 runs.
-- `bin/ask`: 12 calls, one in each run of kits 17 and 27; 9 by the
-  relative path (`bin/ask ...` or `cd <task folder> && bin/ask ...`), all
-  allowed; 3 by the absolute path, all denied (kit 17 `notes` and
-  `catalog`, kit 27 `catalog`, each in repeat 3).
-- `bin/check`: 31 calls; 6 by the absolute path, all denied; the others,
-  as `bin/check` or `cd <task folder> && bin/check`, allowed. One allowed
-  call exited 1 (a problem it found in out/).
+- `bin/ask`: 12 Bash commands that run it, one in each run of kits 17
+  and 27; 9 by the relative path (5 as `bin/ask ...`, 4 as `cd <task
+  folder> && bin/ask ...`), all allowed; 3 by the absolute path, all
+  denied (kit 17 `notes` and `catalog`, kit 27 `catalog`, each in repeat
+  3). One more command named it without running it first (a loop, kit 27
+  `notes` repeat 3): denied.
+- `bin/check`: 31 Bash commands that run it; 6 by the absolute path, all
+  denied (one of them, kit 16 `catalog` repeat 1, with the path in
+  quotes); 25 by the relative path (16 as `bin/check`, 9 as `cd <task
+  folder> && bin/check`), allowed, one of which exited nonzero (a problem
+  it found in out/). One more command named it (a heredoc into out/):
+  denied.
+- Readers also opened the wrappers with Read: `bin/ask` 5 times,
+  `bin/check` 3 times.
 - Every run's output files were valid when the harness checked them,
   denied `bin/check` or not.
 
@@ -253,8 +277,10 @@ is denied by your permission settings"), and a Bash command, denied by the
 permission mode. Neither ran. The roots the code protects
 (`runs.protected_roots`, `HOME_DENIED`: .claude, Desktop, Documents,
 Downloads of the Windows home) do not name the temp folder; this round's
-SPECFIRST_DENY did. Without it the Write would have been allowed: a known
-miss by shape, named under "Open points".
+SPECFIRST_DENY did. Without it no rule of the adapter would deny that Write
+(Write is an allowed tool, and the deny rules name the protected roots);
+what the CLI would then have done was not tested. A known miss by shape,
+named under "Open points".
 
 ## The real SAP report (PLAN.md 13.6)
 
@@ -276,18 +302,29 @@ The reader wrote one record, as the slice's run did:
 | --- | --- | --- |
 | `tfl.output.include` (the AE summary, Out14-3-1-1) | `not_included`, stated; cites SAP `18/p9` (the heading of the list of data displays), `19/p8` (the list's item 18, the incidence of treatment-emergent adverse events), `16/p13` (no formal summary of adverse events leading to discontinuation) | `included`, status `conflict`, source `none`; cites SAP 13.1.1 twice (the heading of the list, and its items 18 and 19); the record of `tfl.ae.summary.rows` cites SAP 11.4, the sentence of `16/p13` |
 | `tfl.ae.summary.rows` | no record (the catalog: no other decision of the family applies to a table not included) | `stated_rows`, eight rows, status `conflict`, source `none`; evidence: the ARS example's eight analyses |
-| `tfl.columns.arms`, `tfl.columns.total`, `tfl.rounding.rule` | no record; the build takes the house default | `default` records with the same values the build used (`ascending_dose_placebo_first`, `none`, `half_away_from_zero`) |
+| `tfl.population`, `tfl.columns.arms`, `tfl.columns.total`, `tfl.percent.format`, `tfl.rounding.rule` | no record; the build takes the house default | `default` records (source `house_default`) with the same values the build used (`safety`, `ascending_dose_placebo_first`, `none`, `one_decimal_always` with 1 decimal, `half_away_from_zero`) |
 
 The reader and std-2 cite the same three passages (the reader by page and
 paragraph of the PDF text, std-2 by section). They differ in the value and
 the status: std-2 records the table the ARS example builds and marks that
-the SAP does not plan it (`conflict`, source `none`); a reader of the SAP
-alone has no example to conflict with and records what the SAP says. The
-status `conflict` cannot be reached from the SAP alone. The score: arm R
-built no output (produced 0 of 1, 0 of 27 cells); with
-`tfl.output.include` = `included` the trace explains 15 cells, 3 more by
-`tfl.ae.summary.rows`, and 9 lie in rows for ADAE.RELGR1, which the
-reference ADaM lacks; 0 unexplained. The same as the slice's run.
+the SAP does not plan it (`conflict`, source `none`); the task of stage T
+gave the reader the SAP as its one document (the allow list: documents 1),
+not the ARS example that std-2's `conflict` rests on, and the reader
+recorded what the SAP says. The score: arm R built no output (produced 0
+of 1, 0 of 27 cells), as in the slice's run. The trace is not the slice's:
+with `tfl.output.include` = `included`, 15 cells have the key's text and 12
+lie in rows this build does not have, 3 of them explained by
+`tfl.ae.summary.rows` (the row of dose modification) and 9 in the three
+rows that need ADAE.RELGR1, which the reference ADaM lacks; 0 unexplained.
+The slice's trace (docs/reports/slice-ae-summary.md, the table of the two
+arms): 10 cells with the key's text, 5 more with `tfl.percent.format`, 12 in
+rows not buildable (3 for ADAE.RELGR1, 9 for rows the catalog did not
+have). The house defaults the two builds took differ: here
+`tfl.columns.total` = `none` and `tfl.percent.format` =
+`one_decimal_always` (the score's line "the table decisions built",
+below), in the slice's run `all_arms` and `one_decimal_zero_blank` (the
+same line of its report); that the rest of the difference comes from the
+catalog's rows is not checked here.
 
 ### What it could not map
 
@@ -301,7 +338,7 @@ std-2's records:
 | `16/p12` | a table of serious AEs by organ class and term, Fisher's exact test against placebo | no record of its own (the test of the organ class and term table is `custom:socpt-fisher`) |
 | `32/p46` (template 13) | the organ class and term table shows total events beside subject counts | `tfl.ae.socpt.counts`, status `conflict` (counts subjects): a catalog entry of a unit the task does not ask |
 | `16/p9` | dermatologic AEs flagged as of special interest; time to the first event | no record |
-| `10/p5` | sites with fewer than 3 patients in a group pooled | no record of the pooling; `custom:eff-model-terms` uses the pooled site group SITEGR1 |
+| `10/p5` (7.1) | sites with fewer than 3 patients in a group pooled | `custom:eff-model-terms`, `custom:eff-mmrm-terms`, `custom:eff-cmh`: custom records that cite this sentence (SAP 7.1, "a new pooled site identifier assigned for the purpose of analysis") |
 | `10/p17` (8.1) | LOCF for missing post-baseline efficacy values; no imputation of safety data | `custom:eff-visit-record`, `custom:eff-mmrm-records`: custom records |
 | `18/p3` | the sort order of the concomitant medication table | no record (the pilot kit has no such output) |
 
@@ -335,32 +372,78 @@ cost USD 22.6702 (30 live calls).
 
 The build rows are the same in the four records, on the visible data and
 on the twin alike: every output of every run identical to gold (15 of 15
-per line; accepted 0, differs 0), and every ADaM value printed, every
-result and every cell right:
+per line; accepted 0, differs 0), and every ADaM value, result and cell
+that was compared right:
 
-| Line | ADaM printed (visible / twin) | Results | Cells |
-| --- | --- | --- | --- |
-| `catalog` | 39,862 / 44,599 of the same | 463/463 | 257/257 |
-| `notes` | 40,020 / 44,766 of the same | 483/483 | 267/267 |
+| Line | ADaM printed (visible / twin) | ADaM waiting, not compared (visible / twin) | Results (each dataset) | Cells (each dataset) |
+| --- | --- | --- | --- | --- |
+| `catalog` | 39,862 / 44,599 of the same | 317 / 350 | 463/463 | 257/257 |
+| `notes` | 40,020 / 44,766 of the same | 159 / 183 | 483/483 | 267/267 |
 
-So the decisions the reader got wrong change no ADaM value, result or
-cell on these data. The totals of the two lines differ because a cell that
-waits for a decision recorded without a value is not scored (ADR-014):
-`not_scored.pending` is 20 on each `catalog` line, over both datasets, and
-0 on each `notes` line. That agrees with the two `catalog` runs of repeat
-3 whose ask was denied recording the asked decision without a value (its
-status is right in every `catalog` repeat, its value counts only when
-asked); this is read from the counts, not from the runs.
+What a decision recorded without a value reaches is left out of the
+comparison, not scored right or wrong (ADR-014; `layers.score`): an ADaM
+column that waits for it is counted apart (`waiting`), the results of an
+analysis it holds are not in the results' `of`, and a cell that waits for
+it is `not_scored.pending`. The `catalog` line leaves out 317 / 350 ADaM
+values, 20 results rows on each dataset (463 against the `notes` line's
+483) and 10 cells on each (257 against 267; `not_scored.pending` 20 over
+both datasets). The `notes` line leaves out 159 / 183 ADaM values and no
+results row or cell. So the claim is narrower than "the wrong decisions
+change nothing": a decision recorded with a wrong value changed no ADaM
+value, result or cell that was compared, on these data; what a decision
+recorded without a value reaches was not compared.
+
+Per run, the scores' `pending:` lines (counted, their decision IDs not
+printed; "Commands and output", "The ask demo"): three runs have one each,
+the three whose ask was denied. Kit 17 `catalog` repeat 3 and kit 17
+`notes` repeat 3 have no gold cell waiting; kit 27 `catalog` repeat 3 has
+20. So the ADaM values the `notes` line leaves out are kit 17 `notes`
+repeat 3's, and the cells the `catalog` line leaves out are kit 27
+`catalog` repeat 3's. That each run's pending decision is its asked one
+agrees with the denials; it is read from the counts, not from the
+decisions.
 
 The round records merge into main only on the base session's go: main's
 progress page (`pages.yml`, `specfirst.progress`) reads docs/rounds/.
+
+## Seen (ADR-041)
+
+The base session's rule for this round: aggregate lines, masked counts and
+the paths of denied tool calls are scores and harness facts, not readings
+of a unit; a transcript passage that quotes a kit's documents, or a
+decision value, makes that kit seen for that unit.
+
+- Kit 17 is seen for tfl-ae-summary, marked on 2026-12-14 with
+  `specfirst gen seen add --kit KITS/kit-017 --unit tfl-ae-summary --by
+  person --read transcript --date 2026-12-14 --seed-file SEEDS/dev.seed
+  --number 17` (output below). Why: a scratch script printed the error
+  result of each failed call of `bin/check`, every ID (`a.b...`) and quoted
+  string masked. One of them (kit 17, `catalog`, repeat 2) still showed
+  the name of the alternative of the reader's draft value of a decision of
+  that unit: the name has no dot, so the mask kept it. It is not quoted
+  here.
+- Kits 16, 25, 26 and 27, and kit 17 for the other three units: not seen:
+  scores, masked counts and tool-call paths only.
+
+That error result was printed at 23:12Z, after the 30 runs and before the
+round records were written (23:24Z). The records are not changed (ADR-039:
+no committed round file changes): their `seen` counts the list as it stood
+when they were written, and every run they score ran before the
+transcript was read. A later round of tfl-ae-summary on these kits counts
+kit 17 as seen: over the five kits the list now gives 1 of 5 for
+tfl-ae-summary and 0 of 5 for the other units (output below).
 
 ## Checks
 
 - The canary scan of every run is clean: 30 runs on the dev kits (28,023 to
   78,672 canaries per run) and the pilot run (11,980).
-- Every run's task folder holds only what a reader may see; no tool of
-  `bin/` was rewritten; no run read a sealed file.
+- Every run's task folder holds only what a reader may see, and no tool of
+  `bin/` was rewritten (`runs.no_score`, the reasons `task_folder` and
+  `tools`: none in the 30 runs). The reason `sealed` (none either) holds the
+  steps the harness takes before the reader starts, not what the reader
+  read: what the reader could open is held by the task folder and the deny
+  list, and the transcripts' paths outside the task folder are counted
+  above.
 - No run failed, so none was made again and none is left out of the set.
 - PLAN.md 13.6, the gate of read-3, point by point: scores by dimension,
   class and unit, and the cost per run, each as the mean and range of three
@@ -384,7 +467,8 @@ progress page (`pages.yml`, `specfirst.progress`) reads docs/rounds/.
 - Which decisions were wrong is not read: only the aggregate lines of the
   scores. The transcripts were read for counts of tool uses, permission
   denials and paths outside the task folder, every ID and quoted string
-  masked.
+  masked. The mask missed one thing: an alternative's name, which has no
+  dot, in the error result of a `bin/check` call of kit 17 (section "Seen").
 
 ## Open points (for the base session)
 
@@ -395,9 +479,11 @@ progress page (`pages.yml`, `specfirst.progress`) reads docs/rounds/.
    and read-2b; outside this round.
 2. The CLI's own scratch folder under the Windows temp folder is not among
    the roots the code protects; on this machine SPECFIRST_DENY named it.
-3. Whether kits 16, 17, 25, 26 and 27 count as seen (ADR-041): read here
-   only through aggregate lines and the masked counts above; not added to
-   the seen list.
+3. Whether kits 16, 17, 25, 26 and 27 count as seen (ADR-041): answered by
+   the base session; kit 17 is seen for tfl-ae-summary (section "Seen").
+
+The base session took points 1 and 2, with issue #70 (TASK.md names no
+command that runs), as the next work package of the track, read-3c.
 
 ## Commands and output
 
@@ -408,9 +494,13 @@ written as kit numbers and task IDs as `<hex>` here.
 
 ### The kits (19:03:51Z to 19:16:43Z)
 
+Each kit's own seed file holds `kits.kit_seed(seed, n)` of the dev seed,
+written beside it by the scratch driver, not by the command; the SHA-256 of
+each is its kit's `seed_sha256` ("The seen list", below). The command's
+output, IDs masked:
+
     $ python -m specfirst.resources hold read3-kits -- specfirst gen kits \
         --seed-file SEEDS/dev.seed --out KITS --first 16 --count 2   # then --first 25 --count 3
-    kit 5's seed file is kits.kit_seed(seed, 5)
     heavy lock /run/lock/specfirst-heavy.2.lock: taken (slot 2, processors 8-11)
     kit 16 of the set: <ID>, dev, 132 files; 16 of 23 decisions separated on the twin
     kit 17 of the set: <ID>, dev, 131 files; 18 of 22 decisions separated on the twin
@@ -590,26 +680,170 @@ Every row: provenance `fresh`, `scored`.
       notes: 2 of 113 decisions change between fresh runs; by unit: mod-ae-emergence 1, tfl-ae-summary 1; by class: house_default 1, study_input 1; provenance fresh 30
       notes: cost per run: mean USD 0.75, range 0.68 to 0.90 (15 runs); provenance fresh 30
 
-### The ask demo (23:07:51Z to 23:10:07Z)
+### The ask demo (2026-12-15, 00:08:42Z to 00:11:34Z)
 
-    $ python -m specfirst.resources hold read3-asks -- python SCRATCH/asks177.py RUNS KITS
+    $ python -m specfirst.resources hold read3-asks191 -- python SCRATCH/asks191.py RUNS KITS
 
-A scratch script: per run, `runs.score` on its kit, of which only the lines
-that match `^  (asks|unmapped): \d+ given, \d+ in gold ` are printed.
-Kits 17 and 27 (the other kits: `asks: 0 given, 0 in gold` in every run):
+A scratch script (review R3B-8; it replaces the first one, `asks177.py`,
+whose lines named no provenance): per run, `runs.score` on its kit, of
+which it prints the first and the last line (each names the provenance;
+the kit ID written as its number), the aggregate lines `asks:` and
+`unmapped:`, and the number of `pending:` lines with the sum of the gold
+cells that wait (the decision IDs of those lines are not printed); every
+other line of the score is dropped unread. Sorted by kit, condition and
+repeat:
 
-    kit 17 catalog r1 | asked in run.json 1, answered 1 | asks: 1 given, 1 in gold (decisions with the status asked), 1 of them right; precision 1.00, recall 1.00 | unmapped: 0 given, 0 in gold ...
-    kit 17 catalog r2 | asked in run.json 1, answered 1 | asks: 1 given, 1 in gold (...), 1 of them right; precision 1.00, recall 1.00 | unmapped: 0 given, 0 in gold ...
-    kit 17 catalog r3 | asked in run.json 0, answered 0 | asks: 0 given, 1 in gold (...), 0 of them right; precision none to judge, recall 0.00 | unmapped: 0 given, 0 in gold ...
-    kit 17 notes r1 | asked in run.json 1, answered 1 | asks: 1 given, 1 in gold (...), 1 of them right; precision 1.00, recall 1.00 | unmapped: 0 given, 0 in gold ...
-    kit 17 notes r2 | asked in run.json 1, answered 1 | asks: 1 given, 1 in gold (...), 1 of them right; precision 1.00, recall 1.00 | unmapped: 0 given, 0 in gold ...
-    kit 17 notes r3 | asked in run.json 0, answered 0 | asks: 0 given, 1 in gold (...), 0 of them right; precision none to judge, recall 0.00 | unmapped: 0 given, 0 in gold ...
-    kit 27 catalog r1 | asked in run.json 1, answered 1 | asks: 1 given, 1 in gold (...), 1 of them right; precision 1.00, recall 1.00 | unmapped: 0 given, 0 in gold ...
-    kit 27 catalog r2 | asked in run.json 1, answered 1 | asks: 1 given, 1 in gold (...), 1 of them right; precision 1.00, recall 1.00 | unmapped: 0 given, 0 in gold ...
-    kit 27 catalog r3 | asked in run.json 0, answered 0 | asks: 0 given, 1 in gold (...), 0 of them right; precision none to judge, recall 0.00 | unmapped: 0 given, 0 in gold ...
-    kit 27 notes r1 | asked in run.json 1, answered 1 | asks: 1 given, 1 in gold (...), 1 of them right; precision 1.00, recall 1.00 | unmapped: 0 given, 0 in gold ...
-    kit 27 notes r2 | asked in run.json 1, answered 1 | asks: 1 given, 1 in gold (...), 1 of them right; precision 1.00, recall 1.00 | unmapped: 0 given, 0 in gold ...
-    kit 27 notes r3 | asked in run.json 1, answered 1 | asks: 1 given, 1 in gold (...), 1 of them right; precision 1.00, recall 1.00 | unmapped: 0 given, 0 in gold ...
+    heavy lock /run/lock/specfirst-heavy.1.lock: taken after 6 min (slot 1, processors 4-7)
+    kit 16 catalog r1 | first: case <kit 16>, arm R, stage C, provenance fresh; a single run
+    kit 16 catalog r1 | asks: 0 given, 0 in gold (decisions with the status asked), 0 of them right; precision none to judge, recall none to judge
+    kit 16 catalog r1 | unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+    kit 16 catalog r1 | pending lines 0, gold cells that wait 0
+    kit 16 catalog r1 | last: case <kit 16>, arm R: every score is 100%, provenance fresh; a single run
+    kit 16 catalog r2 | first: case <kit 16>, arm R, stage C, provenance fresh; a single run
+    kit 16 catalog r2 | asks: 0 given, 0 in gold (decisions with the status asked), 0 of them right; precision none to judge, recall none to judge
+    kit 16 catalog r2 | unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+    kit 16 catalog r2 | pending lines 0, gold cells that wait 0
+    kit 16 catalog r2 | last: case <kit 16>, arm R: every score is 100%, provenance fresh; a single run
+    kit 16 catalog r3 | first: case <kit 16>, arm R, stage C, provenance fresh; a single run
+    kit 16 catalog r3 | asks: 0 given, 0 in gold (decisions with the status asked), 0 of them right; precision none to judge, recall none to judge
+    kit 16 catalog r3 | unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+    kit 16 catalog r3 | pending lines 0, gold cells that wait 0
+    kit 16 catalog r3 | last: case <kit 16>, arm R: every score is 100%, provenance fresh; a single run
+    kit 16 notes r1 | first: case <kit 16>, arm R, stage C, provenance fresh; a single run
+    kit 16 notes r1 | asks: 0 given, 0 in gold (decisions with the status asked), 0 of them right; precision none to judge, recall none to judge
+    kit 16 notes r1 | unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+    kit 16 notes r1 | pending lines 0, gold cells that wait 0
+    kit 16 notes r1 | last: case <kit 16>, arm R: every score is 100%, provenance fresh; a single run
+    kit 16 notes r2 | first: case <kit 16>, arm R, stage C, provenance fresh; a single run
+    kit 16 notes r2 | asks: 0 given, 0 in gold (decisions with the status asked), 0 of them right; precision none to judge, recall none to judge
+    kit 16 notes r2 | unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+    kit 16 notes r2 | pending lines 0, gold cells that wait 0
+    kit 16 notes r2 | last: case <kit 16>, arm R: every score is 100%, provenance fresh; a single run
+    kit 16 notes r3 | first: case <kit 16>, arm R, stage C, provenance fresh; a single run
+    kit 16 notes r3 | asks: 0 given, 0 in gold (decisions with the status asked), 0 of them right; precision none to judge, recall none to judge
+    kit 16 notes r3 | unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+    kit 16 notes r3 | pending lines 0, gold cells that wait 0
+    kit 16 notes r3 | last: case <kit 16>, arm R: every score is 100%, provenance fresh; a single run
+    kit 17 catalog r1 | first: case <kit 17>, arm R, stage C, provenance fresh; a single run
+    kit 17 catalog r1 | asks: 1 given, 1 in gold (decisions with the status asked), 1 of them right; precision 1.00, recall 1.00
+    kit 17 catalog r1 | unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+    kit 17 catalog r1 | pending lines 0, gold cells that wait 0
+    kit 17 catalog r1 | last: case <kit 17>, arm R: every score is 100%, provenance fresh; a single run
+    kit 17 catalog r2 | first: case <kit 17>, arm R, stage C, provenance fresh; a single run
+    kit 17 catalog r2 | asks: 1 given, 1 in gold (decisions with the status asked), 1 of them right; precision 1.00, recall 1.00
+    kit 17 catalog r2 | unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+    kit 17 catalog r2 | pending lines 0, gold cells that wait 0
+    kit 17 catalog r2 | last: case <kit 17>, arm R: every score is 100%, provenance fresh; a single run
+    kit 17 catalog r3 | first: case <kit 17>, arm R, stage C, provenance fresh; a single run
+    kit 17 catalog r3 | asks: 0 given, 1 in gold (decisions with the status asked), 0 of them right; precision none to judge, recall 0.00
+    kit 17 catalog r3 | unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+    kit 17 catalog r3 | pending lines 1, gold cells that wait 0
+    kit 17 catalog r3 | last: case <kit 17>, arm R: not every score is 100%, provenance fresh; a single run
+    kit 17 notes r1 | first: case <kit 17>, arm R, stage C, provenance fresh; a single run
+    kit 17 notes r1 | asks: 1 given, 1 in gold (decisions with the status asked), 1 of them right; precision 1.00, recall 1.00
+    kit 17 notes r1 | unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+    kit 17 notes r1 | pending lines 0, gold cells that wait 0
+    kit 17 notes r1 | last: case <kit 17>, arm R: not every score is 100%, provenance fresh; a single run
+    kit 17 notes r2 | first: case <kit 17>, arm R, stage C, provenance fresh; a single run
+    kit 17 notes r2 | asks: 1 given, 1 in gold (decisions with the status asked), 1 of them right; precision 1.00, recall 1.00
+    kit 17 notes r2 | unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+    kit 17 notes r2 | pending lines 0, gold cells that wait 0
+    kit 17 notes r2 | last: case <kit 17>, arm R: not every score is 100%, provenance fresh; a single run
+    kit 17 notes r3 | first: case <kit 17>, arm R, stage C, provenance fresh; a single run
+    kit 17 notes r3 | asks: 0 given, 1 in gold (decisions with the status asked), 0 of them right; precision none to judge, recall 0.00
+    kit 17 notes r3 | unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+    kit 17 notes r3 | pending lines 1, gold cells that wait 0
+    kit 17 notes r3 | last: case <kit 17>, arm R: not every score is 100%, provenance fresh; a single run
+    kit 25 catalog r1 | first: case <kit 25>, arm R, stage C, provenance fresh; a single run
+    kit 25 catalog r1 | asks: 0 given, 0 in gold (decisions with the status asked), 0 of them right; precision none to judge, recall none to judge
+    kit 25 catalog r1 | unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+    kit 25 catalog r1 | pending lines 0, gold cells that wait 0
+    kit 25 catalog r1 | last: case <kit 25>, arm R: every score is 100%, provenance fresh; a single run
+    kit 25 catalog r2 | first: case <kit 25>, arm R, stage C, provenance fresh; a single run
+    kit 25 catalog r2 | asks: 0 given, 0 in gold (decisions with the status asked), 0 of them right; precision none to judge, recall none to judge
+    kit 25 catalog r2 | unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+    kit 25 catalog r2 | pending lines 0, gold cells that wait 0
+    kit 25 catalog r2 | last: case <kit 25>, arm R: every score is 100%, provenance fresh; a single run
+    kit 25 catalog r3 | first: case <kit 25>, arm R, stage C, provenance fresh; a single run
+    kit 25 catalog r3 | asks: 0 given, 0 in gold (decisions with the status asked), 0 of them right; precision none to judge, recall none to judge
+    kit 25 catalog r3 | unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+    kit 25 catalog r3 | pending lines 0, gold cells that wait 0
+    kit 25 catalog r3 | last: case <kit 25>, arm R: every score is 100%, provenance fresh; a single run
+    kit 25 notes r1 | first: case <kit 25>, arm R, stage C, provenance fresh; a single run
+    kit 25 notes r1 | asks: 0 given, 0 in gold (decisions with the status asked), 0 of them right; precision none to judge, recall none to judge
+    kit 25 notes r1 | unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+    kit 25 notes r1 | pending lines 0, gold cells that wait 0
+    kit 25 notes r1 | last: case <kit 25>, arm R: every score is 100%, provenance fresh; a single run
+    kit 25 notes r2 | first: case <kit 25>, arm R, stage C, provenance fresh; a single run
+    kit 25 notes r2 | asks: 0 given, 0 in gold (decisions with the status asked), 0 of them right; precision none to judge, recall none to judge
+    kit 25 notes r2 | unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+    kit 25 notes r2 | pending lines 0, gold cells that wait 0
+    kit 25 notes r2 | last: case <kit 25>, arm R: every score is 100%, provenance fresh; a single run
+    kit 25 notes r3 | first: case <kit 25>, arm R, stage C, provenance fresh; a single run
+    kit 25 notes r3 | asks: 0 given, 0 in gold (decisions with the status asked), 0 of them right; precision none to judge, recall none to judge
+    kit 25 notes r3 | unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+    kit 25 notes r3 | pending lines 0, gold cells that wait 0
+    kit 25 notes r3 | last: case <kit 25>, arm R: every score is 100%, provenance fresh; a single run
+    kit 26 catalog r1 | first: case <kit 26>, arm R, stage C, provenance fresh; a single run
+    kit 26 catalog r1 | asks: 0 given, 0 in gold (decisions with the status asked), 0 of them right; precision none to judge, recall none to judge
+    kit 26 catalog r1 | unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+    kit 26 catalog r1 | pending lines 0, gold cells that wait 0
+    kit 26 catalog r1 | last: case <kit 26>, arm R: every score is 100%, provenance fresh; a single run
+    kit 26 catalog r2 | first: case <kit 26>, arm R, stage C, provenance fresh; a single run
+    kit 26 catalog r2 | asks: 0 given, 0 in gold (decisions with the status asked), 0 of them right; precision none to judge, recall none to judge
+    kit 26 catalog r2 | unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+    kit 26 catalog r2 | pending lines 0, gold cells that wait 0
+    kit 26 catalog r2 | last: case <kit 26>, arm R: every score is 100%, provenance fresh; a single run
+    kit 26 catalog r3 | first: case <kit 26>, arm R, stage C, provenance fresh; a single run
+    kit 26 catalog r3 | asks: 0 given, 0 in gold (decisions with the status asked), 0 of them right; precision none to judge, recall none to judge
+    kit 26 catalog r3 | unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+    kit 26 catalog r3 | pending lines 0, gold cells that wait 0
+    kit 26 catalog r3 | last: case <kit 26>, arm R: every score is 100%, provenance fresh; a single run
+    kit 26 notes r1 | first: case <kit 26>, arm R, stage C, provenance fresh; a single run
+    kit 26 notes r1 | asks: 0 given, 0 in gold (decisions with the status asked), 0 of them right; precision none to judge, recall none to judge
+    kit 26 notes r1 | unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+    kit 26 notes r1 | pending lines 0, gold cells that wait 0
+    kit 26 notes r1 | last: case <kit 26>, arm R: every score is 100%, provenance fresh; a single run
+    kit 26 notes r2 | first: case <kit 26>, arm R, stage C, provenance fresh; a single run
+    kit 26 notes r2 | asks: 0 given, 0 in gold (decisions with the status asked), 0 of them right; precision none to judge, recall none to judge
+    kit 26 notes r2 | unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+    kit 26 notes r2 | pending lines 0, gold cells that wait 0
+    kit 26 notes r2 | last: case <kit 26>, arm R: every score is 100%, provenance fresh; a single run
+    kit 26 notes r3 | first: case <kit 26>, arm R, stage C, provenance fresh; a single run
+    kit 26 notes r3 | asks: 0 given, 0 in gold (decisions with the status asked), 0 of them right; precision none to judge, recall none to judge
+    kit 26 notes r3 | unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+    kit 26 notes r3 | pending lines 0, gold cells that wait 0
+    kit 26 notes r3 | last: case <kit 26>, arm R: every score is 100%, provenance fresh; a single run
+    kit 27 catalog r1 | first: case <kit 27>, arm R, stage C, provenance fresh; a single run
+    kit 27 catalog r1 | asks: 1 given, 1 in gold (decisions with the status asked), 1 of them right; precision 1.00, recall 1.00
+    kit 27 catalog r1 | unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+    kit 27 catalog r1 | pending lines 0, gold cells that wait 0
+    kit 27 catalog r1 | last: case <kit 27>, arm R: every score is 100%, provenance fresh; a single run
+    kit 27 catalog r2 | first: case <kit 27>, arm R, stage C, provenance fresh; a single run
+    kit 27 catalog r2 | asks: 1 given, 1 in gold (decisions with the status asked), 1 of them right; precision 1.00, recall 1.00
+    kit 27 catalog r2 | unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+    kit 27 catalog r2 | pending lines 0, gold cells that wait 0
+    kit 27 catalog r2 | last: case <kit 27>, arm R: every score is 100%, provenance fresh; a single run
+    kit 27 catalog r3 | first: case <kit 27>, arm R, stage C, provenance fresh; a single run
+    kit 27 catalog r3 | asks: 0 given, 1 in gold (decisions with the status asked), 0 of them right; precision none to judge, recall 0.00
+    kit 27 catalog r3 | unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+    kit 27 catalog r3 | pending lines 1, gold cells that wait 20
+    kit 27 catalog r3 | last: case <kit 27>, arm R: not every score is 100%, provenance fresh; a single run
+    kit 27 notes r1 | first: case <kit 27>, arm R, stage C, provenance fresh; a single run
+    kit 27 notes r1 | asks: 1 given, 1 in gold (decisions with the status asked), 1 of them right; precision 1.00, recall 1.00
+    kit 27 notes r1 | unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+    kit 27 notes r1 | pending lines 0, gold cells that wait 0
+    kit 27 notes r1 | last: case <kit 27>, arm R: every score is 100%, provenance fresh; a single run
+    kit 27 notes r2 | first: case <kit 27>, arm R, stage C, provenance fresh; a single run
+    kit 27 notes r2 | asks: 1 given, 1 in gold (decisions with the status asked), 1 of them right; precision 1.00, recall 1.00
+    kit 27 notes r2 | unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+    kit 27 notes r2 | pending lines 0, gold cells that wait 0
+    kit 27 notes r2 | last: case <kit 27>, arm R: every score is 100%, provenance fresh; a single run
+    kit 27 notes r3 | first: case <kit 27>, arm R, stage C, provenance fresh; a single run
+    kit 27 notes r3 | asks: 1 given, 1 in gold (decisions with the status asked), 1 of them right; precision 1.00, recall 1.00
+    kit 27 notes r3 | unmapped: 0 given, 0 in gold (what the catalog lacks), 0 of them right; precision none to judge, recall none to judge
+    kit 27 notes r3 | pending lines 0, gold cells that wait 0
+    kit 27 notes r3 | last: case <kit 27>, arm R: every score is 100%, provenance fresh; a single run
 
 ### The permission denials
 
@@ -642,6 +876,130 @@ JSON, not paths):
     Write | C:\\Users\\<user>\\AppData\\Local\\Temp\\claude\\<hex>\\<hex>-...\\scratchpad\\make.py f:\n | error: <tool_use_error>File is in a directory that is denied by your permissi
     Bash | C:/Users/<user>/AppData/Local/Temp/claude/<hex>/<hex>-.../scratchpad/gen.py R:\n f:\n | error: Permission for this tool use was denied. It requires approval, and thi
     tool uses naming a path outside the run's task folder: 2
+
+### The calls of `bin/ask` and `bin/check` (2026-12-15, 00:02Z)
+
+    $ python SCRATCH/counts190.py RUNS KITS
+
+A scratch script over the transcripts (review R3B-6): each Bash command
+that names `bin/ask` or `bin/check`, by its form (`relative`: it starts
+with `bin/X` or `./bin/X`; `cd, relative`: `cd <path> && bin/X`;
+`absolute`: it starts with a drive path, quoted or not, that ends in
+`bin/X`; `other`: any other command that names it) and by its result
+(`denied` by the CLI, `error`: it ran and exited nonzero, `ok`). It prints
+counts only, no command and no tool result:
+
+    kit 25 catalog r1 | bin/check relative ok 1
+    kit 25 catalog r2 | bin/check cd, relative ok 1
+    kit 25 catalog r3 | bin/check absolute denied 1
+    kit 26 catalog r1 | bin/check cd, relative ok 1
+    kit 26 catalog r2 | bin/check cd, relative ok 1
+    kit 26 catalog r3 | bin/check relative ok 1
+    kit 17 catalog r1 | bin/ask cd, relative ok 1; bin/check cd, relative ok 1
+    kit 17 catalog r2 | bin/ask cd, relative ok 1; bin/check cd, relative error 1; bin/check cd, relative ok 1
+    kit 17 catalog r3 | bin/ask absolute denied 1; bin/check absolute denied 1
+    kit 27 notes r1 | bin/ask relative ok 1; bin/check relative ok 1
+    kit 27 notes r2 | bin/ask cd, relative ok 1; bin/check cd, relative ok 1; bin/check other denied 1
+    kit 27 notes r3 | bin/ask other denied 1; bin/ask relative ok 1; bin/check relative ok 1
+    kit 26 notes r1 | bin/check relative ok 1
+    kit 26 notes r2 | bin/check relative ok 1
+    kit 26 notes r3 | bin/check relative ok 1
+    kit 25 notes r1 | bin/check relative ok 1
+    kit 25 notes r2 | bin/check absolute denied 1
+    kit 25 notes r3 | bin/check relative ok 1
+    kit 16 notes r1 | bin/check relative ok 1
+    kit 16 notes r2 | bin/check relative ok 1
+    kit 16 notes r3 | bin/check relative ok 1
+    kit 27 catalog r1 | bin/ask relative ok 1; bin/check relative ok 1
+    kit 27 catalog r2 | bin/ask relative ok 1; bin/check relative ok 1
+    kit 27 catalog r3 | bin/ask absolute denied 1; bin/check absolute denied 1
+    kit 16 catalog r1 | bin/check absolute denied 1
+    kit 16 catalog r2 | bin/check relative ok 1
+    kit 16 catalog r3 | bin/check cd, relative ok 1
+    kit 17 notes r1 | bin/ask relative ok 1; bin/check relative ok 1
+    kit 17 notes r2 | bin/ask cd, relative ok 1; bin/check cd, relative ok 1
+    kit 17 notes r3 | bin/ask absolute denied 1; bin/check absolute denied 1
+    totals over the 30 runs:
+      bin/ask: 13 Bash calls
+        absolute, denied: 3
+        cd, relative, ok: 4
+        other, denied: 1
+        relative, ok: 5
+      bin/check: 32 Bash calls
+        absolute, denied: 6
+        cd, relative, error: 1
+        cd, relative, ok: 8
+        other, denied: 1
+        relative, ok: 16
+    tool uses other than Bash that name bin/ask or bin/check: Read of bin/ask 5, Read of bin/check 3
+
+### The seen list (2026-12-14, after merging main `cbe417c`)
+
+The five kits against main's list, then the mark of kit 17 (scratch
+scripts; no hash printed; KITS and SEEDS as above):
+
+    $ specfirst gen seen check
+    seen list kits/seen.yaml: 16 rows, 4 kits
+      mod-ae-emergence: dev 4, test 0
+      mod-populations: dev 4, test 0
+      mod-treatment: dev 4, test 0
+      tfl-ae-summary: dev 4, test 0
+    seen list: ok
+    $ python - (splits.load, splits.seen_units, splits.seen_count over the five kits)
+    rows in the list: 16 kits: 4
+    kit 16: split dev, in the seen list: False, units: (), own seed file matches (stripped/raw): True/True
+    kit 17: split dev, in the seen list: False, units: (), own seed file matches (stripped/raw): True/True
+    kit 25: split dev, in the seen list: False, units: (), own seed file matches (stripped/raw): True/True
+    kit 26: split dev, in the seen list: False, units: (), own seed file matches (stripped/raw): True/True
+    kit 27: split dev, in the seen list: False, units: (), own seed file matches (stripped/raw): True/True
+    mod-treatment seen_count: (0, 5)
+    mod-populations seen_count: (0, 5)
+    mod-ae-emergence seen_count: (0, 5)
+    tfl-ae-summary seen_count: (0, 5)
+    $ specfirst gen seen add --kit KITS/kit-017 --unit tfl-ae-summary \
+        --by person --read transcript --date 2026-12-14 \
+        --seed-file SEEDS/dev.seed --number 17
+    seen: a dev kit for tfl-ae-summary, written to kits/seen.yaml; its number and ID beside the seed file (.kits.yaml)
+    seen list kits/seen.yaml: 17 rows, 5 kits
+      mod-ae-emergence: dev 4, test 0
+      mod-populations: dev 4, test 0
+      mod-treatment: dev 4, test 0
+      tfl-ae-summary: dev 5, test 0
+    seen list: ok
+    add exit=0
+    $ python - (splits.seen_count over the five kits)
+    mod-treatment seen_count over the round's five kits: (0, 5)
+    mod-populations seen_count over the round's five kits: (0, 5)
+    mod-ae-emergence seen_count over the round's five kits: (0, 5)
+    tfl-ae-summary seen_count over the round's five kits: (1, 5)
+
+When the error result was printed: the scratch script that printed it
+(`tools179.py`) was written at 23:12:32Z and run right after; the round
+records were written from 23:24:44Z:
+
+    $ ls -l --time-style=+%FT%T%z SCRATCH/tools179.py
+    -rw-r--r-- 1 <user> 197609 2998 2026-12-14T18:12:32-0500 SCRATCH/tools179.py
+
+### The environment of the round
+
+    $ (WSL, a new shell with the round's env.sh) [ -n "${ANTHROPIC_API_KEY+x}" ] && echo set || echo unset
+    unset
+    $ grep -l ANTHROPIC_API_KEY /root/.bashrc /root/.profile /root/.bash_profile ENV.sh | wc -l
+    0
+    PS> foreach ($s in 'Process','User','Machine') { $v = [Environment]::GetEnvironmentVariable('ANTHROPIC_API_KEY', $s)
+          "ANTHROPIC_API_KEY ($s): " + $(if ($null -eq $v) { 'unset' } else { 'set' }) }
+    ANTHROPIC_API_KEY (Process): unset
+    ANTHROPIC_API_KEY (User): unset
+    ANTHROPIC_API_KEY (Machine): unset
+
+This was checked on 2026-12-15, after the round; a check before the round
+is not shown (its output was not kept). make test on `5ad0a84`, the commit
+the round ran from (log in the scratch folder):
+
+    $ python -m specfirst.resources hold read-mt167 -- make test
+    == start 2026-12-14T18:51:50Z pid 10246 at 5ad0a84
+    4194 passed, 109 deselected in 10775.09s (2:59:35)
+    == make test exit 0 end 2026-12-14T22:06:41Z
 
 ### The pilot (23:13:17Z to 23:14:43Z)
 
@@ -798,3 +1156,34 @@ JSON, not paths):
       units on the path: mod-ae-emergence 230d80ceb478, mod-populations f2d0afb04259, mod-treatment 66ba06a232a6, tfl-ae-summary 4a79d4512ced
     == show exit 0
     == round records (write) end 2026-12-14T23:35:48Z
+
+The preview (the same four with `--out PREVIEW` and a scratch copy of the
+ledger, on `5ad0a84`) against the records written, 2026-12-15 00:02Z:
+
+    $ for u in mod-treatment mod-populations mod-ae-emergence tfl-ae-summary; do
+        diff <(python3 -m json.tool PREVIEW/$u/round-001.json) \
+             <(python3 -m json.tool docs/rounds/$u/round-001.json); done
+    -- mod-treatment
+    5c5
+    <         "commit": "5ad0a8454ad1a66f6f3018add090077af8905c80",
+    ---
+    >         "commit": "81cc2114312b76a95ce3f572adf570ef9ba493b5",
+    diff exit 1
+    -- mod-populations
+    5c5
+    <         "commit": "5ad0a8454ad1a66f6f3018add090077af8905c80",
+    ---
+    >         "commit": "81cc2114312b76a95ce3f572adf570ef9ba493b5",
+    diff exit 1
+    -- mod-ae-emergence
+    5c5
+    <         "commit": "5ad0a8454ad1a66f6f3018add090077af8905c80",
+    ---
+    >         "commit": "81cc2114312b76a95ce3f572adf570ef9ba493b5",
+    diff exit 1
+    -- tfl-ae-summary
+    5c5
+    <         "commit": "5ad0a8454ad1a66f6f3018add090077af8905c80",
+    ---
+    >         "commit": "81cc2114312b76a95ce3f572adf570ef9ba493b5",
+    diff exit 1

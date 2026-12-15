@@ -1060,20 +1060,25 @@ estimate, plus USD 0.7111 for the pilot run: USD 23.3813 of the cap of USD
 docs/rounds/<unit>/round-001.json (`480d95f`); the ledger of kit sets
 lies beside the dev seed, outside every checkout (rounds.ledger.jsonl).
 The round records merge into main only on the base session's go (main's
-progress page reads docs/rounds/).
+progress page reads docs/rounds/). Kit 17 is seen for tfl-ae-summary
+(kits/seen.yaml, 2026-12-14, by person, read transcript): a masked error
+result of `bin/check` still showed an alternative's name (report, section
+"Seen"); kits 16, 25, 26 and 27 are not seen, on the base session's rule.
 
 What is left of read-3:
 
-- The review of read-3b (rule R7), the gates the round records touch
-  (read-1d, read-1e, site-1, site-2, exam-2) on a clean clone, and the
-  base session's go for the merge. Then N3, the owner's node.
-- Found by read-3b, open for the base session: the adapter allows
-  `bin/ask` and `bin/check` by their relative path only, and 9 calls by
-  the absolute path of the task folder, in 6 runs, were denied, 3 of them
-  asks (lesson 233); the CLI's own scratch folder under the Windows temp
-  folder is not among the roots the code protects (SPECFIRST_DENY named it
-  on this machine); whether kits 16, 17, 25, 26 and 27 count as seen
-  (read only through aggregate lines and masked counts).
+- The review of read-3b (rule R7), make test and the gates the change
+  touches (read-1d, read-1e, site-1, site-2, exam-1, exam-2) on a clean
+  clone, and the base session's go for the merge. Then N3, the owner's
+  node.
+- read-3c, the next work package, on the base session's word of
+  2026-12-14 (after read-3b lands; its plan and gate list go to the base
+  session before any code): `bin/ask` and `bin/check` allowed by the
+  absolute path of the run's own task folder too, and nothing wider (9
+  calls by that path, in 6 runs, were denied in read-3b, 3 of them asks;
+  lesson 233); the CLI's scratch folder among the default protected roots;
+  issue #70, one line in TASK.md and the core skill naming the commands
+  that run; the kept dry run made again (pre-approved, USD 5 cap).
 - Open records under i40 from read-3a's review, none blocking under rule
   2 of the base session ("only a leak main finds and this misses, or a
   correct answer that hits, blocks"): `i40.canary-escapes` (a YAML or
