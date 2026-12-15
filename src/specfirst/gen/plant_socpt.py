@@ -79,8 +79,16 @@ class Counts:
 
 
 def counts_of(tables: dict[str, list[dict]], view: dict[str, dict], design: dict) -> Counts:
-    """The counts of the table in these SDTM rows under the view of the table."""
-    from specfirst.gen import reference
+    """The counts of the table in these SDTM rows under the view of the table.
+
+    An arm whose subjects stand in more than one column has no column, except the arm of
+    the highest dose, which every recipe reads: its column is then the one the table
+    names it by (`decisions.column_label`), when its subjects stand in that one too
+    (base's finding F8: by the treatment of the first exposure record the subject of
+    first_exposure_other_treatment stands in the placebo column). The label is asked
+    for only then, so that the counts of every study that had the column before stay
+    as they were."""
+    from specfirst.gen import decisions, reference
 
     people = reference.people(tables, view)
     named = {(row["USUBJID"], row["AESEQ"]): (row["AESOC"], row["AEDECOD"])
@@ -90,11 +98,18 @@ def counts_of(tables: dict[str, list[dict]], view: dict[str, dict], design: dict
              for person in people}
     columns: dict[str, list[str]] = {}
     of_arm: dict[str, str] = {}
+    high = designs.dose_order(design)[-1]
     for arm in designs.arms(design):
         try:
             column = probes.spared_column(tables, view, arm["name"])
         except RuntimeError:
-            continue
+            if arm["name"] != high:
+                continue
+            try:
+                column = probes.spared_column(
+                    tables, view, high, named=decisions.column_label(design, view, high))
+            except RuntimeError:
+                continue
         of_arm[arm["name"]] = column.label
         columns.setdefault(column.label, sorted(column.members))
     total_rule = view.get("tfl.columns.total") or {"rule": "none"}

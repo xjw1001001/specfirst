@@ -977,11 +977,18 @@ class Column:
     with_serious_event: list[str]
 
 
-def spared_column(tables: dict[str, list[dict]], values: dict[str, dict], arm: str) -> Column:
+def spared_column(tables: dict[str, list[dict]], values: dict[str, dict], arm: str,
+                  named: str | None = None) -> Column:
     """The column of the arm `arm` in the adverse event summary of these SDTM rows under
     the vector `values`, as `specfirst.gen.reference` calculates it: who is in it, who has
     a treatment-emergent event, who a serious one. The column is the one in which the
-    subjects planned for and dosed with that arm stand (by DM.ARMCD and DM.ACTARMCD)."""
+    subjects planned for and dosed with that arm stand (by DM.ARMCD and DM.ACTARMCD).
+
+    Where they stand in more than one column, the column is `named` when one of them is
+    `named` (the label a table names the arm by, `decisions.column_label`), and the arm
+    has no column otherwise (RuntimeError): by the treatment of its first exposure record
+    the subject of first_exposure_other_treatment stands in the placebo column (base's
+    finding F8)."""
     from specfirst.gen import reference
 
     people = reference.people(tables, values)
@@ -997,6 +1004,8 @@ def spared_column(tables: dict[str, list[dict]], values: dict[str, dict], arm: s
     own = [person for person in people
            if dm[person.usubjid]["ARMCD"] == arm and dm[person.usubjid]["ACTARMCD"] == arm]
     labels = sorted({label for person in own if (label := group(person)) is not None})
+    if named is not None and len(labels) > 1 and named in labels:
+        labels = [named]
     if len(labels) != 1:
         raise RuntimeError(f"the subjects of the arm {arm} stand in {len(labels)} columns "
                            f"under these decisions: {labels}")
