@@ -303,10 +303,14 @@ def kit_problems(root: Path, kit_dir: Path, arm: str, manifest: dict) -> list[st
     of it (`kit_reads`). Known before the run starts: nothing is written, nothing spent.
     A kit that changes while the reader runs still stops the run after its reader, which
     is charged at its budget (ADR-016, ADR-038)."""
-    drift = genkits.hash_differences(manifest.get("files") or {}, genkits.all_files(kit_dir))
+    listed, held = manifest.get("files") or {}, genkits.all_files(kit_dir)
+    drift = [f"{path}: listed, not in the kit" for path in sorted(set(listed) - set(held))]
+    drift += [f"{path}: in the kit, not listed" for path in sorted(set(held) - set(listed))]
+    drift += [f"{path}: not the bytes {genkits.MANIFEST} lists"
+              for path in sorted(set(listed) & set(held)) if listed[path] != held[path]]
     if drift:
-        return [f"the kit {kit_dir} is not the kit its {genkits.MANIFEST} lists: {len(drift)} "
-                f"files differ, for example {drift[0]}"]
+        return [f"the kit {kit_dir} is not the kit its {genkits.MANIFEST} lists (files that "
+                f"differ: {len(drift)}), for example {drift[0]}"]
     try:
         kit_reads(root, kit_dir, arm)
     except Exception as error:  # whatever would stop the scan after the reader stops it here

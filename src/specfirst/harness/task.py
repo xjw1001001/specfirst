@@ -70,7 +70,7 @@ BIN = "bin"
 # under the lock of the tasks folder (issue #59).
 BUILD_LOCK = ".build-lock"
 STAGING = ".building-"
-OUTPUTS =("decisions.jsonl", "questions.jsonl", "unmapped.jsonl")
+OUTPUTS = ("decisions.jsonl", "questions.jsonl", "unmapped.jsonl")
 CORE = "core-reader"
 SKILLS = "skills"
 KNOWLEDGE = "knowledge"
@@ -490,7 +490,7 @@ def build_lock(tasks_dir: Path) -> Iterator[None]:
     """Hold a tasks folder while a build puts its task in place (issue #59): an exclusive
     lock on <tasks>/.build-lock, waited for. Builds copy at once, each into a folder of its
     own; only the step that keeps or replaces <tasks>/<task ID> is one at a time. A lock
-    of flock(2), as `runs.cap_lock` takes."""
+    of flock(2), like `runs.cap_lock`'s, but a build waits for it."""
     import fcntl
 
     with open(tasks_dir / BUILD_LOCK, "a+b") as handle:

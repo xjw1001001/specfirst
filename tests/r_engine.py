@@ -2,9 +2,12 @@
 
 Where Rscript is not on the path, or the pinned R library does not load (SPECFIRST_R_LIBS
 unset, or naming a folder that does not hold the library of env/r-packages.lock), the
-test is skipped with that reason; under SPECFIRST_STRICT=1, which every gate sets, it
-fails: a gate never passes by skipping. The check is the one `specfirst doctor` makes
-(env/check_r.R over the packages of env/r-packages.txt), made once per test session.
+test is skipped with that reason; under SPECFIRST_STRICT=1, which a gate sets for the test
+folders it runs strictly (tests/methods, tests/pilot, ...), it fails: those never pass by
+skipping. A gate's unit tests and `make test` run without it, so there a missing library
+skips; every gate checks the library first (`specfirst doctor`). The check is the one
+`specfirst doctor` makes (env/check_r.R over the packages of env/r-packages.txt), made once
+per test session.
 
 This guard is for tests only. The engine itself (specfirst.machine.rengine) asks for
 Rscript alone and raises its own error where the R process fails, so no command and no

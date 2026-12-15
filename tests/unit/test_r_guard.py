@@ -2,7 +2,8 @@
 
 With Rscript on the path but SPECFIRST_R_LIBS unset, or naming a folder that is not the
 library, such a test is skipped with that reason, as it is without Rscript; under
-SPECFIRST_STRICT=1, which every gate sets, it fails: a gate never passes by skipping.
+SPECFIRST_STRICT=1, which a gate sets for the test folders it runs strictly, it fails:
+those never pass by skipping (tests/r_engine.py).
 These tests run the tests of tests/unit/test_rengine.py in a pytest of their own.
 """
 
