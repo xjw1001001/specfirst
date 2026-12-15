@@ -1107,7 +1107,8 @@ def _without_what_is_gone(unit: str, output: str, elements: dict[str, list[dict]
                                + f": {absent_reason(variable)}")
         if shown:
             notes.append(absent_footnote(shown, variable))
-    _add_footnotes(elements["outputs"], output, notes)
+    if notes:  # no "Not shown" footnote, nothing to add (and the elements need no outputs)
+        _add_footnotes(elements.get("outputs") or [], output, notes)
     if notes and isinstance(layout.get("footnotes"), list):  # a layout's own footnotes win
         layout["footnotes"] = [*layout["footnotes"], *notes]
     return False
