@@ -120,7 +120,8 @@ by its display only; `quoted` (class `rule_choice`), a footnote without a
 fact that gold words as a document of the kit does (real-4, S4 and S5);
 `display_flag` (class `rule_choice`), the CSR's footnote is ours and one
 sentence on the flag of its p-values, which a cell entry's proof gives
-(real-4, S6). The
+(real-4, S6), or a cell entry of another output when the flag marks no p-value
+of this one (real-4, S7). The
 layouts state the methods in words of their own and the CSR's footnotes are
 not copied into git: an entry names the CSR's text by its SHA-256, and a
 report names a part ("footnote 1") and never its CSR text.
@@ -1189,6 +1190,14 @@ def compare(grid: dict, reference: dict, catalogue: accepted.Catalogue | None = 
 # same decision and with a proof that holds: no fact but one number, the flag's `below`,
 # with a relation of below before it (FLAG_RELATIONS), and the flag's text or, for one
 # character, its name in the Unicode standard ("asterisk").
+# A footnote whose flag marks nothing on its page (real-4, S7, approved by the base session
+# on 2026-12-15): with no such cell entry of the output, display_flag holds when the
+# entry's decision binds the output, a cell entry of another output of the kit, of the
+# same decision, gives the flag in an other_build proof, every p-value of the output that
+# the decision binds, under a part the flag is given to, is at or above the flag's number
+# (the number itself, as display.pvalue's statement 6 compares it by its statement 4), every
+# such cell equals ours with no cell entry, no cell the CSR prints carries the flag's text,
+# and the sentence holds as above (`_Unmarked`).
 TEXT_PROOFS = ("cells_reproduced", "quoted", "display_flag")
 # What states a flag's relation to its number: the value is flagged below it
 # (display.pvalue, statement 6), so a word of the catalogue's relation_words that says so,
@@ -1401,10 +1410,99 @@ def _is_name(words: list[str]) -> bool:
     return True
 
 
+@dataclass(frozen=True)
+class _Unmarked:
+    """What S7 holds a footnote against: the comparison of the output, the plan of its
+    grid, the decision records and analyses, the ARD's raw values and the cell entries of
+    every output of the kit (None where the check gave none)."""
+
+    found: Comparison
+    planned: dict[str, tuple[str, tuple]]
+    decisions: set[str] | dict[str, dict]
+    analyses: dict[str, dict] | None
+    values: dict[str, float | int | None] | None
+    kit_cells: dict[str, list[dict]] | None
+    by_cell: dict[str, dict]
+
+    def flags(self, name: str) -> tuple[list[tuple[str, dict]], list[str]]:
+        """The flags (each with the name of the part it is given to) that cell entries of
+        the kit's other outputs give for the decision `name`, and why S7 does not hold: its
+        points 1, 2 and 5 but the flag's text, which need no flag's number."""
+        if (not isinstance(self.decisions, dict) or self.analyses is None
+                or self.values is None or self.kit_cells is None):
+            return [], ["it is held against the event, the decision records, the results "
+                        "and the cell entries of the kit, which the check was not given"]
+        reasons = []
+        if f"ars:{self.found.output}" not in set(self.decisions[name].get("binds") or []):
+            reasons.append(f"{name} does not bind the output {self.found.output}")
+        flags = [(part, keys["flag"]) for output, cells in sorted(self.kit_cells.items())
+                 if output != self.found.output for cell in cells
+                 if cell["decision"] == name and cell["proof"]["kind"] == "other_build"
+                 and isinstance(cell["proof"].get("pvalue"), dict)
+                 for part, keys in sorted(cell["proof"]["pvalue"].items())
+                 if isinstance(keys, dict) and isinstance(keys.get("flag"), dict)]
+        if not flags:
+            reasons.append(f"no cell entry of another output of the kit cites {name} with a "
+                           "flag of display.pvalue")
+        for cell_id in sorted(self.bound(name, {part for part, _ in flags})):
+            if cell_id in self.by_cell:
+                reasons.append(f"{cell_id}: a cell entry stands over a p-value the decision "
+                               "binds")
+            elif cell_id in self.found.differing:
+                reasons.append(f"{cell_id}: a p-value the decision binds differs from the CSR")
+        return flags, reasons
+
+    def bound(self, name: str, parts: set[str]) -> dict[str, list]:
+        """The cells of the grid with parts of these names that the decision record binds
+        (an analysis of the record or its method), each with those parts."""
+        binds = set(self.decisions[name].get("binds") or [])
+        found = {}
+        for cell_id, (_, shown) in self.planned.items():
+            items = [item for item in shown if item.name in parts and (
+                f"ars:{item.analysis}" in binds or (item.analysis in self.analyses and (
+                    f"ars:{self.analyses[item.analysis].get('methodId')}" in binds)))]
+            if items:
+                found[cell_id] = items
+        return found
+
+    def marks(self, name: str, flags: list[tuple[str, dict]]) -> list[str]:
+        """Why the flags mark something on the page (S7, points 3 and 5): a p-value of a
+        part a flag is given to below its number, the number itself compared (statement 6
+        of display.pvalue by its statement 4, never the shown text), or a cell the CSR
+        prints with a flag's text."""
+        reasons = []
+        parts = sorted({part for part, _ in flags})
+        tested = self.bound(name, set(parts))
+        if not tested:
+            return [f"no p-value of the output that {name} binds is shown by a part the flag "
+                    f"is given to ({', '.join(parts)})"]
+        numbers = 0
+        for cell_id, items in sorted(tested.items()):
+            for item in items:
+                value = self.values.get(item.ard)
+                if value is None or isinstance(value, str):
+                    continue
+                numbers += 1
+                below = [flag["below"] for part, flag in flags
+                         if part == item.name and float(value) < float(flag["below"])]
+                if below:
+                    reasons.append(f"{cell_id}: its p-value is below the flag's number "
+                                   f"{below[0]}, so the flag marks it")
+        if not numbers:
+            reasons.append(f"no p-value of the output that {name} binds has a number")
+        texts = sorted({flag["text"] for _, flag in flags})
+        reasons += [f"{cell_id}: the CSR prints the flag's text in a cell"
+                    for cell_id, (_, theirs) in sorted(self.found.seen.items())
+                    if any(mark in theirs for mark in texts)]
+        return reasons
+
+
 def _display_flag(entry: dict, text: Text, catalogue: accepted.Catalogue | None,
-                  cell_entries: list[dict], classified: dict[str, str]) -> list[str]:
+                  cell_entries: list[dict], classified: dict[str, str],
+                  unmarked: _Unmarked | None = None) -> list[str]:
     """Why a display_flag proof does not hold for a footnote that differs ([] when it
-    holds; TEXT_PROOFS). The reasons name the part, never its words (rule 4)."""
+    holds; TEXT_PROOFS): S6's way, or with no cell entry of the output that gives the flag,
+    S7's (`unmarked`). The reasons name the part, never its words (rule 4)."""
     reasons = []
     if entry["class"] != "rule_choice":
         reasons.append("display_flag proves a rule_choice")
@@ -1427,15 +1525,24 @@ def _display_flag(entry: dict, text: Text, catalogue: accepted.Catalogue | None,
                           + ", ".join(held) + ")"]
     if len(found["number"]) != 1:
         return reasons + [f"a flag's sentence holds one number, not {len(found['number'])}"]
-    flags = [keys["flag"] for cell in cell_entries
+    named = [(part, keys["flag"]) for cell in cell_entries
              if cell["decision"] == entry["decision"] and cell["cell"] in classified
              and cell["proof"]["kind"] == "other_build"
              and isinstance(cell["proof"].get("pvalue"), dict)
-             for keys in cell["proof"]["pvalue"].values()
+             for part, keys in cell["proof"]["pvalue"].items()
              if isinstance(keys, dict) and isinstance(keys.get("flag"), dict)]
-    if not flags:
-        return reasons + [f"no cell entry of the output cites {entry['decision']} with a "
-                          "flag of display.pvalue in a proof that holds"]
+    other = False
+    if not named:
+        given = (f"no cell entry of the output cites {entry['decision']} with a flag of "
+                 "display.pvalue in a proof that holds")
+        why = ["the check gave no results"] if unmarked is None else []
+        if unmarked is not None:
+            named, why = unmarked.flags(entry["decision"])
+        if why:
+            return reasons + [given + ", and a flag that marks nothing on its page (S7) does "
+                              "not hold: " + "; ".join(why)]
+        other = True
+    flags = [flag for _, flag in named]
     marks = [mark for mark in found["mark"] if mark not in {flag["text"] for flag in flags}]
     try:
         value = float(marks[1]) if len(marks) == 2 and marks[0] in FLAG_RELATIONS else None
@@ -1452,6 +1559,13 @@ def _display_flag(entry: dict, text: Text, catalogue: accepted.Catalogue | None,
                for flag in flags):
         reasons.append("the CSR's last sentence names no flag's text (the text, or the "
                        "name of its one character)")
+    if other and not reasons:
+        why = unmarked.marks(entry["decision"], [(part, flag) for part, flag in named
+                                                 if flag in flags])
+        if why:
+            reasons.append(f"no cell entry of the output cites {entry['decision']} with a "
+                           "flag of display.pvalue in a proof that holds, and a flag that "
+                           "marks nothing on its page (S7) does not hold: " + "; ".join(why))
     return reasons
 
 
@@ -1459,14 +1573,18 @@ def judge_texts(found: Comparison, entries: list[dict], planned: dict[str, tuple
                 cell_entries: list[dict], decisions: set[str] | dict[str, dict],
                 analyses: dict[str, dict] | None = None,
                 catalogue: accepted.Catalogue | None = None,
-                pages: Callable[[str, int], str] | None = None) -> None:
+                pages: Callable[[str, int], str] | None = None,
+                values: dict[str, float | int | None] | None = None,
+                kit_cells: dict[str, list[dict]] | None = None) -> None:
     """Hold every text of a comparison that differs against its one entry; record the classes.
 
     Call it after `judge`: a proof reads which cells are classified. `planned`,
     `decisions` and `analyses` as for `judge`; `cell_entries`: the entries of the
     output's cells; `catalogue` as for `compare`; `pages`: the text of a page of a
     document of the kit by its ID and number, which a quoted proof reads (it raises a
-    CsrError for a document or a page it cannot give; `build.document_pages`). A
+    CsrError for a document or a page it cannot give; `build.document_pages`);
+    `values`: ARD row ID -> raw value, and `kit_cells`: output -> the entries of its cells,
+    for every output of the kit, which a display_flag proof of S7 reads. A
     differing text without an entry, an entry whose proof does not hold, and an entry
     for a text that does not differ are problems.
     """
@@ -1524,7 +1642,9 @@ def judge_texts(found: Comparison, entries: list[dict], planned: dict[str, tuple
         elif entry["proof"]["kind"] == "quoted":
             reasons += _quoted(entry, text, catalogue, pages)
         elif entry["proof"]["kind"] == "display_flag":
-            reasons += _display_flag(entry, text, catalogue, cell_entries, found.classified)
+            reasons += _display_flag(entry, text, catalogue, cell_entries, found.classified,
+                                     _Unmarked(found, planned, decisions, analyses, values,
+                                               kit_cells, by_cell))
         else:  # the loader refuses it too
             reasons.append(f"no proof of a text is called {entry['proof']['kind']}")
         if reasons:

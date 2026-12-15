@@ -72,6 +72,10 @@ classes of the differences and the review follow in later sections.
   passes 4756 tests and fails 3, the pins of tests/unit/test_kit.py that
   real-4a's entry changed; with the pins of real-4a's entry the file
   passes (lesson 242; section "The merges of main eb99e42 and 3096574").
+- S7, a footnote whose flag marks nothing on its page: display_flag's
+  second way, from a cell entry of another output of the same decision
+  (section "Piece 3: S7, a footnote whose flag marks nothing on its
+  page"; ADR-032, the amendment of 2026-12-15).
 - real-4a is merged as `92682e7` (section "The merge of real-4a"): its
   five tables are built and compared with the CSR, each difference with
   one class and a proof that holds, and its five grids signed by its
@@ -3050,7 +3054,7 @@ lessons exit 0
 The make test's other 4756 tests ran on the same code and the same kit,
 and only tests/unit/test_kit.py changed, so the tip's count is 4759. The
 full `make test` runs again on the tip with S7, which changes
-src/specfirst/machine/csr.py and src/specfirst/build.py.
+src/specfirst/machine/csr.py and src/specfirst/machine/build.py.
 
 The base session's merge queue rule: `make test`, lint and the light set
 on the merge, and a gate again on a clean clone only where the merge
@@ -3178,3 +3182,141 @@ The full `make test` on this merge is in the section "The merges of main
 eb99e42 and 3096574" above. It found that real-4a's entry of kit.yaml
 had left the pins of tests/unit/test_kit.py stale (lesson 242); they now
 hold the entry, and the file passes.
+
+## Piece 3: S7, a footnote whose flag marks nothing on its page (2026-12-15)
+
+Asked by real-4b for Table 14-5.02, approved by the base session for the
+owner on 2026-12-15 with two points of its own (3' and 5); ADR-032, the
+amendment of 2026-12-15 (real-4), "a footnote whose flag marks nothing
+on its page". Footnote 4 of 14-5.02 is the SAP template's sentence on
+the flag of the p-values, and none of the page's eight p-values is below
+the flag's number: every p-value cell equals ours, no cell entry of the
+output gives the flag, so S6 refuses the footnote, and an entry for a
+cell that does not differ is itself a problem. The flag's number is
+proved where it marks something, on 14-5.01, by a cell entry of the same
+decision.
+
+The proof display_flag now has a second way, taken only when no cell
+entry of the output gives a flag (`csr._Unmarked`): (1) the decision
+binds the output; (2) a cell entry of another output of the kit, of the
+same decision, gives a flag of display.pvalue in an other_build proof;
+(3) every p-value of the output that the decision binds, under a part
+the flag is given to, is at or above the flag's number, and one at least
+has a number; (3') the number compared is the number itself, as
+display.pvalue's statement 6 compares it by its statement 4, not the
+shown one; (5) every such cell equals ours with no cell entry over it,
+and no cell the CSR prints carries the flag's text; (4) the sentence as
+S6 reads it, against that other output's flag. `csr.judge_texts` takes
+the ARD's raw values and the cell entries of every output (`values`,
+`kit_cells`); `build.csr_against` gives both and `build.csr_comparison`
+hands the check's cell entries of the kit on. The entry is unchanged and
+holds two hashes; the CSR's sentence and cells are read at the check
+(rule 4). No SME point: it is proof mechanics.
+
+A part's own test that calls `build.csr_against` for an output held by
+this way passes `kit_cells`, as the check does; real-4b's test of
+14-5.02 is the part's.
+
+Before the code, the new tests against the modules of HEAD:
+
+```
+$ bash landing_s7.sh before
+the modules are those the drafts start from (HEAD d94706f)
+$ pytest -q tests/unit/test_csr_texts_flag_unmarked.py      (the modules unchanged)
+FAILED tests/unit/test_csr_texts_flag_unmarked.py::test_a_footnote_whose_flag_marks_nothing_on_its_page
+FAILED tests/unit/test_csr_texts_flag_unmarked.py::test_the_way_of_s6_is_unchanged_when_the_output_gives_the_flag
+FAILED tests/unit/test_csr_texts_flag_unmarked.py::test_a_flag_that_marks_nothing_does_not_hold_otherwise[arguments0-custom:pvalue-display does not bind the output Out2]
+FAILED tests/unit/test_csr_texts_flag_unmarked.py::test_a_flag_that_marks_nothing_does_not_hold_otherwise[arguments1-no cell entry of another output of the kit cites custom:pvalue-display with a flag of display.pvalue]
+FAILED tests/unit/test_csr_texts_flag_unmarked.py::test_a_flag_that_marks_nothing_does_not_hold_otherwise[arguments2-no cell entry of another output of the kit cites]
+FAILED tests/unit/test_csr_texts_flag_unmarked.py::test_a_flag_that_marks_nothing_does_not_hold_otherwise[arguments3-no cell entry of another output of the kit cites]
+FAILED tests/unit/test_csr_texts_flag_unmarked.py::test_a_flag_that_marks_nothing_does_not_hold_otherwise[arguments4-no cell entry of another output of the kit cites]
+FAILED tests/unit/test_csr_texts_flag_unmarked.py::test_a_flag_that_marks_nothing_does_not_hold_otherwise[arguments5-no cell entry of another output of the kit cites]
+FAILED tests/unit/test_csr_texts_flag_unmarked.py::test_a_flag_that_marks_nothing_does_not_hold_otherwise[arguments6-cell:Out2/r3/c4: its p-value is below the flag's number 0.15, so the flag marks it]
+FAILED tests/unit/test_csr_texts_flag_unmarked.py::test_a_flag_that_marks_nothing_does_not_hold_otherwise[arguments7-cell:Out2/r3/c4: its p-value is below the flag's number 0.15, so the flag marks it]
+FAILED tests/unit/test_csr_texts_flag_unmarked.py::test_a_flag_that_marks_nothing_does_not_hold_otherwise[arguments8-message8]
+FAILED tests/unit/test_csr_texts_flag_unmarked.py::test_a_flag_that_marks_nothing_does_not_hold_otherwise[arguments9-message9]
+FAILED tests/unit/test_csr_texts_flag_unmarked.py::test_a_flag_that_marks_nothing_does_not_hold_otherwise[arguments10-no p-value of the output that custom:pvalue-display binds has a number]
+FAILED tests/unit/test_csr_texts_flag_unmarked.py::test_a_flag_that_marks_nothing_does_not_hold_otherwise[arguments11-cell:Out2/r3/c4: a p-value the decision binds differs from the CSR]
+FAILED tests/unit/test_csr_texts_flag_unmarked.py::test_a_flag_that_marks_nothing_does_not_hold_otherwise[arguments12-cell:Out2/r3/c4: a cell entry stands over a p-value the decision binds]
+FAILED tests/unit/test_csr_texts_flag_unmarked.py::test_a_flag_that_marks_nothing_does_not_hold_otherwise[arguments13-cell:Out2/r2/c1: the CSR prints the flag's text in a cell]
+FAILED tests/unit/test_csr_texts_flag_unmarked.py::test_a_flag_that_marks_nothing_does_not_hold_otherwise[arguments14-no flag of a cell entry]
+FAILED tests/unit/test_csr_texts_flag_unmarked.py::test_a_flag_that_marks_nothing_does_not_hold_otherwise[arguments15-names no flag's text]
+FAILED tests/unit/test_csr_texts_flag_unmarked.py::test_a_flag_that_marks_nothing_does_not_hold_otherwise[arguments16-the results and the cell entries of the kit, which the check was not given]
+FAILED tests/unit/test_csr_texts_flag_unmarked.py::test_the_build_gives_the_judge_the_results_and_the_kits_cell_entries
+FAILED tests/unit/test_csr_texts_flag_unmarked.py::test_the_check_hands_the_kits_cell_entries_on
+21 failed in 8.11s
+```
+
+After the code: the new tests and S6's, then the wider set of 22 files
+of the comparison, the build and the references through the heavy lock,
+then lint and the ASCII check:
+
+```
+$ bash landing_s7.sh after
+start 2026-12-15T15:10:44Z
+$ pytest -q tests/unit/test_csr_texts_flag_unmarked.py
+21 passed in 6.63s
+$ pytest -q tests/unit/test_csr_texts_flag.py
+22 passed in 4.83s
+$ pytest -q (22 files)
+heavy lock /run/lock/specfirst-heavy.lock: held by pid 685: read-mt206 in specfirst-read, since 2026-12-15T14:01:18Z; heavy lock /run/lock/specfirst-heavy.1.lock: held by pid 67185: clean-clone read-2b in specfirst-fix2, since 2026-12-15T15:01:31Z; heavy lock /run/lock/specfirst-heavy.2.lock: held by pid 68019: clean-clone site-2 in specfirst-read, since 2026-12-15T14:35:07Z; heavy lock /run/lock/specfirst-heavy.3.lock: held by pid 615: fix2-maketest in specfirst-fix2, since 2026-12-15T14:19:52Z; waiting up to 360 min
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 2130 files checked, 0 with non-ASCII bytes
+after exit 0 at 2026-12-15T19:09:39Z
+```
+
+The wider set never ran. It waited for a slot from 15:11Z while the
+gates and make tests of other work packages held all four; no slot is a
+queue (lesson 108), and jobs that came later took the slots that were
+freed. At 19:09Z it was cancelled, by its name, as one of this
+checkout's jobs:
+
+```
+$ python -m specfirst.resources cancel real4-s7wider  (2026-12-15T19:09:05Z)
+SIGTERM sent to pid 81609: real4-s7wider, waiting for a slot, in specfirst-real4; and to every process under it
+cancel exit 0
+```
+
+The full `make test` on the commit runs those files and every other; it
+is the next heavy job of this work. In its place before the push, the
+quick tests of the comparison, its texts, real-4a's tables and the
+layout kinds, without the lock (seconds each):
+
+```
+start 2026-12-15T19:09:50Z at d94706f with S7's modules and test
+$ pytest -q (11 files: tests/unit/test_csr_texts_flag_unmarked.py tests/unit/test_csr_texts_flag.py tests/unit/test_csr_texts.py tests/unit/test_csr_texts_quoted.py tests/unit/test_csr_pvalue_proof.py tests/unit/test_csr_rows_order.py tests/unit/test_csr_as_printed.py tests/unit/test_csr_method.py tests/unit/test_real4_real-4a.py tests/unit/test_layout_lab.py tests/unit/test_layout_kinds.py)
+401 passed in 48.03s
+light exit 0 at 2026-12-15T19:10:42Z
+```
+
+**Planted defects.** Each on a scratch copy of the drafts, the module
+the draft again after it, against
+tests/unit/test_csr_texts_flag_unmarked.py and
+tests/unit/test_csr_texts_flag.py (S6's tests, unchanged):
+
+| Plant | Point | What it breaks | Tests that fail |
+| --- | --- | --- | --- |
+| binds-unchecked (csr) | 1 | a decision that does not bind the output is taken | 1 |
+| same-output-taken (csr) | 2 | an entry of this output counts as another output's | 1 |
+| any-decision (csr) | 2 | a flag of another decision's entry is taken | 1 |
+| any-proof-kind (csr) | 2 | a flag in a proof of another kind is taken | 1 |
+| shown-value-tested (csr) | 3' | the shown (rounded) number is compared, not the number | 1 |
+| below-unchecked (csr) | 3 | a p-value below the flag's number is not seen | 2 |
+| differing-unchecked (csr) | 5 | a bound p-value that differs is not seen | 1 |
+| entry-unchecked (csr) | 5 | a cell entry over a bound p-value is not seen | 1 |
+| flag-text-unchecked (csr) | 5 | a cell the CSR prints with the flag's text is not seen | 1 |
+| nothing-tested-taken (csr) | 3 | an output with no p-value under the flag's part holds | 2 |
+| no-number-taken (csr) | 3 | an output whose p-values are all missing holds | 1 |
+| other-parts-tested (csr) | 3 | a part the flag is not given to is tested | 1 |
+| marks-skipped (csr) | 3, 5 | points 3 and 5 are not asked | 6 |
+| no-values-taken (csr) | - | a judge given no results holds by S7 | 1 |
+| values-not-given (build) | - | `csr_against` gives the judge no raw values | 1 |
+| kit-not-given (build) | - | `csr_comparison` hands on no cell entries of the kit | 1 |
+
+All 16 fail. Unplanted and restored: 43 passed. The check loop's handing
+of the kit's cell entries to `csr_comparison` is held by real-4b's
+`specfirst check` of 14-5.02, not by a unit test. The full `make test`
+runs on the commit that brings S7, through the heavy lock; its log
+follows in a section of its own.

@@ -234,7 +234,12 @@ difference and its proof, every cell traced. Worktree
   2 "pass"; lessons 235 to 241, SME-111 to SME-113), and the check of the
   kit on the merge gives its five grids' lines unchanged (report, "The
   merge of real-4a"); the pins of tests/unit/test_kit.py now hold its
-  entry (lesson 242). At a merge of main:
+  entry (lesson 242). S7: display_flag also holds a footnote whose flag
+  marks nothing on its page, from a cell entry of another output of the
+  same decision, when no p-value of the page is due the flag and none is
+  printed with it (report, "Piece 3: S7, a footnote whose flag marks
+  nothing on its page"; ADR-032, the amendment of 2026-12-15). At a merge
+  of main:
   env/engines.json is written again (`specfirst engines manifest
   --write`), never merged by hand; lessons added here follow main's last;
   a docs-only merge's light set includes tests/unit/test_reviewlist.py.
