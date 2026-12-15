@@ -1,7 +1,8 @@
 # real-4b Tables by class and term (14-5.01, 14-5.02, 14-7.04): report
 
-Date: 2026-12-14. Branch: `track/real4b`, cut from `track/real4` `95aebf5`,
-with `origin/track/real4` `e876823` merged (a fast-forward). Part real-4b of
+Date: 2026-12-15. Branch: `track/real4b`, cut from `track/real4` `95aebf5`,
+with `origin/track/real4` merged at `e876823` (a fast-forward), `128f6cb`,
+`14a60f3` and `691c237`. Part real-4b of
 work package real-4 (ADR-044; docs/reports/real-4.md, "Plan: the fan-out").
 
 ## Status
@@ -11,10 +12,16 @@ work package real-4 (ADR-044; docs/reports/real-4.md, "Plan: the fan-out").
   gold/layout/Out14-5-01.yaml, Out14-5-02.yaml, Out14-7-04.yaml; 12
   decision records (gold/decisions/csr-real-4b.jsonl); the entry
   `csr-real-4b` of kit.yaml, with the decision file and the project of our
-  own under `build`; tests/unit/test_real4_real-4b.py (21 tests, each check
-  with plants).
-- Open: the comparison with the CSR and the exceptions (they wait for real-4's
-  shared pieces S1 to S3 and base's ruling on S4, below); the review.
+  own under `build`; the exceptions gold/exceptions/csr-real-4b.yaml (1045
+  cells, the rows of the three tables, 6 footnotes); the reference records of
+  the three pages in kit.yaml (`specfirst kit lock --references`);
+  tests/unit/test_real4_real-4b.py (35 tests, each check with plants; the 7
+  on the pilot's data wait for S7).
+- Every cell of the three grids equals the CSR or is classed with a proof
+  that holds, the rows compared in the CSR's order (real-4's S1 to S3); 5 of
+  the 6 footnotes that differ are classed (S4 to S6).
+- Open: footnote 4 of 14-5.02 (below; asked of real-4); the review and the
+  grid sign-offs.
 
 ## What was read
 
@@ -73,7 +80,12 @@ data-driven groupings AEBODSYS, AEDECOD, CMCLAS and CMDECOD; four methods
 test.fisher.exact). The percent's denominator is the count of the safety set
 by arm (An_SAF_N). A comparison has no result for a term no subject of its two
 arms has, so its p-value cell is empty, as the CSR prints it. The footnotes of
-14-5.01 and 14-5.02 quote SAP template 13's notes.
+14-5.01 and 14-5.02 quote SAP template 13's notes. The list of contents names
+each output's analyses in the order its grid first shows them (real-3a's check,
+`grid.compare_reference`): for 14-5.02 the high dose's comparison by term comes
+before the low dose's, because the first term, PARTIAL SEIZURES, has no subject
+in placebo or the low dose and so no p-value against the low dose. The first
+`specfirst check` found it; the event was changed and the kit built again.
 
 Both engines, from the full build:
 
@@ -103,9 +115,9 @@ and p-value form into gold to get around S2 and S3.
 | custom:r4b-ae-cells | subjects, percent of the arm's safety set, events | stated, document_rule, scored | the same |
 | custom:r4b-ae-fisher | Fisher's exact test, each active arm against placebo | stated, document_rule, scored | the same |
 | custom:r4b-ae-percent (b) | "xx (xx%)", 0 decimals, a 0 with its percent | stated, document_rule, scored | 1 decimal, a 0 alone: rule_choice |
-| custom:r4b-pvalue-display (c) | "0.xxx", zeros kept, rounded once, no bound, no flag | stated, document_rule, scored | E25's display: rule_choice |
+| custom:r4b-pvalue-display (c) | "0.xxx", zeros kept, rounded once, no bound, no flag | stated, document_rule, scored | E25's display, its flag stated in footnote 4: rule_choice |
 | custom:r4b-ae-sort (a) | A to Z (house default; the SAP is silent) | default, house_default, scored | terms by the high dose's count: rule_choice |
-| custom:r4b-footnotes | the notes of SAP templates 13 and 14, word for word | stated, document_rule, scored | footnotes 1, 4, 5 worded otherwise: rule_choice |
+| custom:r4b-footnotes | the notes of SAP templates 13 and 14, word for word | stated, document_rule, scored | footnotes 1 and 5 worded otherwise: rule_choice |
 | custom:r4b-label-truncation (d) | organ classes 40, terms 38 characters | asked, none, rule_choice (a gold quirk: no source, no house default) | the same |
 | custom:cm-concomitant-records | every CM record of a subject of the safety set | stated, document_rule, scored | the same |
 | custom:r4b-cm-sort (a) | descending total incidence, A to Z on a tie (SAP 11.6) | stated, document_rule, scored | classes A to Z, ingredients by placebo: rule_choice |
@@ -117,12 +129,11 @@ and gold/decisions/safety.jsonl already holds the tfl-ae-soc-pt records of
 CDISC's example (Out14-3-2-1), so a second output of that family cannot have
 catalog records of its own (lesson L1 below).
 
-The kit's decision check on the full build (before custom:r4b-footnotes,
-added after S4's approval; the record tests pass with it and its two quotes
-stand in the SAP's text; the check runs again on the next build):
+The kit's decision check on the build of `691c237` (`build.decision_checks`,
+in scratch; 12 records of this part, custom:r4b-footnotes with them):
 
-    decisions: 85 records, 85 IDs; 99 options of analyses held against the decisions that set them; the last visit held on the model records of 3 analyses; 134 quotes held against their documents; 0 problems
-    decisions: by class: 43 document_rule, 3 gold_quirk, 13 house_default, 23 no class (conflict), 3 study_input; by status: 4 asked, 23 conflict, 13 default, 45 stated
+    decisions: 86 records, 86 IDs; 99 options of analyses held against the decisions that set them; the last visit held on the model records of 3 analyses; 136 quotes held against their documents; 0 problems
+    decisions: by class: 44 document_rule, 3 gold_quirk, 13 house_default, 23 no class (conflict), 3 study_input; by status: 4 asked, 23 conflict, 13 default, 46 stated
     decisions: pass
 
 ## The layouts
@@ -159,9 +170,23 @@ and the decision records and ADCM; every check also runs on a planted defect.
     test_a_planted_defect_of_a_record_is_found[an element the event does not have] PASSED
     test_a_planted_defect_of_a_record_is_found[a record twice] PASSED
     test_a_planted_defect_of_a_record_is_found[stated without a citation] PASSED
+    test_the_rows_entries_give_the_csr_order[Out14-5-01] PASSED
+    test_the_rows_entries_give_the_csr_order[Out14-5-02] PASSED
+    test_the_rows_entries_give_the_csr_order[Out14-7-04] PASSED
+    test_a_planted_defect_of_a_rows_entry_gives_another_order[another column-Out14-5-01] PASSED
+    test_a_planted_defect_of_a_rows_entry_gives_another_order[by the count over all arms-Out14-7-04] PASSED
+    test_the_entries_cite_the_records_of_the_part PASSED
+    test_an_entry_citing_no_record_is_found PASSED
     test_adcm_keeps_every_record_with_the_actual_treatment PASSED
     test_adcm_with_a_planted_defect PASSED
     test_the_kit_builds_the_three_tables_from_their_pages PASSED
+    28 passed
+
+and the seven of the pilot's data, which wait for S7 (below):
+test_the_grids_of_the_pilot_hold_against_the_csr[Out14-5-01, Out14-5-02, Out14-7-04],
+test_a_list_of_contents_in_the_columns_order_is_found,
+test_a_planted_defect_of_the_exceptions_is_found[a cell entry dropped-Out14-7-04, no
+rows entry-Out14-5-01, p-values without the flag-Out14-5-01].
 
 Failing first (R5): the first run had 3 failures. The kit test failed until
 kit.yaml had the entry (`StopIteration`). The records test failed because it
@@ -174,115 +199,157 @@ set") instead of changing a table. It now drops the set from the summaries
 only, and the plant test catches no refusal: every plant builds and changes
 its table.
 
+The seven tests of the exceptions file came before the file: on the file
+without sections all seven failed (`KeyError: 'rows'`, `'cells'`). The test of
+the texts entries was then changed to expect footnotes 4 and 5 (S5, S6) before
+the generator wrote them, and failed on the draft with footnote 1 alone. The
+plants: the rows proof on another column of 14-5.01 (the low dose: atrial
+fibrillation before myocardial infarction), 14-7.04 by the count over all arms
+(the nervous system first), and an entry citing a decision the part has not.
+
 ## The build and the comparison with the CSR
+
+On `track/real4b` with `origin/track/real4` `691c237` merged:
 
     $ specfirst build cdiscpilot01
     built ADCM        7510 rows x   9 columns from ADSL, CM
-    results csr-real-4b: Python engine, 22 analyses, 3015 rows in 0.6 s (reading the files: 0.9 s)
-    results csr-real-4b: R engine 4.6.2, 3015 rows in 3.96 s; it read the same values of 11 columns
+    results csr-real-4b: Python engine, 22 analyses, 3015 rows in 0.4 s (reading the files: 0.7 s)
+    results csr-real-4b: R engine 4.6.2, 3015 rows in 4.67 s; it read the same values of 11 columns
     display Out14-5-01: 255 rows x 5 columns, 1275 cells; its mock shell; a page for each
     display Out14-5-02: 5 rows x 5 columns, 25 cells; its mock shell; a page for each
     display Out14-7-04: 46 rows x 3 columns, 138 cells; its mock shell; a page for each
     build cdiscpilot01: 11 datasets, 14671 nodes, 23529 edges, 89 files in .../build/kits/cdiscpilot01
 
-The comparison (`build.csr_against`, in scratch, no entries yet) pairs the
-lines in order and stops at the first row whose order differs:
+The reference records of the three pages, written once by the kit's command
+(the five grids of the other outputs unchanged):
 
-    grid Out14-5-01 against CSR Table 14-5.01: 25 cells, 23 of them printed in the CSR; 9 equal the CSR, 16 differ, 0 of them with one class and a proof that holds
-    grid Out14-5-02 against CSR Table 14-5.02: 15 cells, 13 of them printed in the CSR; 8 equal the CSR, 7 differ, 0 of them with one class and a proof that holds
-    grid Out14-7-04 against CSR Table 14-7.04: 12 cells, 12 of them printed in the CSR; 8 equal the CSR, 4 differ, 0 of them with one class and a proof that holds
+    $ specfirst kit lock cdiscpilot01 --references --reason "real-4b: the first reference records of ..."
+    kit cdiscpilot01: Out14-5-01: grid none -> 1b145d8d14cf
+    kit cdiscpilot01: Out14-5-02: grid none -> 585a7f18edd8
+    kit cdiscpilot01: Out14-7-04: grid none -> 0b2cf374c8c4
+    kit cdiscpilot01: reference records rewritten from a parse of the fetch cache; 3 changed; a changed grid needs a new sign-off
 
-The titles and the column labels are identical, 14-5.02's "XanomelineHigh"
-too (blanks do not count). 14-7.04's population line is accepted. Footnotes 2
-and 3 of 14-5.01 and 14-5.02 are identical; 1, 4 and 5 differ (S4).
+The entries of gold/exceptions/csr-real-4b.yaml were written by a scratch
+script from the comparison of gold's grids with the CSR (`build.csr_against`,
+the kit's own check, with the rows entry of each output) and checked there:
 
-### What real-4's shared pieces would leave (simulated)
+| Output | Cells | Differ | Classed | Rows moved | Ties | Continued lines | Texts classed |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Out14-5-01 | 1275 | 987 | 987 | 200 | 0 | 41 | 3 of 3 |
+| Out14-5-02 | 25 | 13 | 13 | 2 | 1 | 1 | 2 of 3 |
+| Out14-7-04 | 138 | 45 | 45 | 42 | 0 | 0 | none differ |
 
-In scratch, each grid built in the CSR's order and each CSR line without
-cells joined to the label of the line before it (S1 and S2 as proposed):
+The cells, by proof (per recommendation, pending SME review):
 
-    Out14-5-01: lines grid 254, CSR joined 254; 1275 cells, 288 equal, 987 differ
-    Out14-5-02: lines grid 4, CSR joined 4; 15 cells, 8 equal, 7 differ
-    Out14-7-04: lines grid 45, CSR joined 45; 138 cells, 93 equal, 45 differ
+- other_pattern, the percent "XX.X" (custom:r4b-ae-percent; SME-106):
+  14-5.01 417, 14-5.02 7.
+- other_build, the template "{n}" for a count of 0 printed alone
+  (custom:r4b-ae-percent, custom:r4b-cm-percent; SME-106): 14-5.01 345,
+  14-5.02 5, 14-7.04 45.
+- other_build, `pvalue` with E25's display (`above: ">0.99"`, a flag "*"
+  below 0.15, trailing zeros dropped, rounded twice;
+  custom:r4b-pvalue-display; SME-107): the 225 p-values of 14-5.01 that
+  differ. PRURITUS, high dose against placebo, p = 0.00048074, gives the
+  CSR's "0.000*" under statement 7 of display.pvalue. The p-values of
+  14-5.02 equal the CSR's text.
+- as_printed, a reference_error: 14-5.02's "((N=86)" (custom:r4b-ae-cells).
 
-and with one entry per differing cell, by the proofs the check has today
-(other_pattern with the percent "XX.X"; other_build with the template "{n}"
-for a count printed alone; as_printed for "((N=86)"):
+The rows (S2): one entry per output, the proof other_order with
+descending_in_column by n in the column "Xanomeline High n(%) [AEs]"
+(14-5.01, 14-5.02; custom:r4b-ae-sort) and "Placebo" (14-7.04;
+custom:r4b-cm-sort; SME-105). 14-5.02's SYNCOPE and PARTIAL SEIZURES, one
+count each, stand in the CSR's order as a tie. The wrapped labels (S1) are
+woven as real-4 measured them: 41 continued lines on 14-5.01, 1 on 14-5.02.
 
-    Out14-5-01: 987 differ, 762 classed with a proof that holds; open {'p-value (S3)': 225}
-    Out14-5-02: 7 differ, 7 classed with a proof that holds
-    Out14-7-04: 45 differ, 45 classed with a proof that holds
+The texts: the titles and column labels are identical, 14-7.04's population
+line is accepted, footnotes 2 and 3 of 14-5.01 and 14-5.02 are identical.
+Footnotes 1 and 5 hold under `quoted` (SAP pages 32 and 33, the notes of
+templates 13 and 14; custom:r4b-footnotes); 14-5.01's footnote 4 holds
+under `display_flag` (custom:r4b-pvalue-display).
 
-Under E25's display (display.pvalue with `above: ">0.99"`, a flag "*" below
-0.15, trailing zeros dropped, rounded twice) 224 of the 225 p-values are the
-CSR's. The one left: PRURITUS, high dose against placebo, p = 0.00048074,
-shown "0.001*" where the CSR prints "0.000*". Statement 4 of display.pvalue
-rounds every number twice, E25's spike (evidence/csr_ae_spike.py, `pfmt`)
-only numbers of 0.001 or more. Reported to real-4, which owns the registry.
+The kit's check on that build (`python -m specfirst.resources hold
+real4b-check -- specfirst check cdiscpilot01`), the lines of the three grids
+and the verdicts, each cell's own line left out:
 
-## Open: real-4's shared pieces
+    P2 reproduction: 10 of 10 datasets equal their reference (numeric tolerance 1e-10)
+    trace: complete
+    results csr-real-4b, engines: 3015 results in both, 0 disagree; largest relative difference 2.4e-13 (allowed 1e-09)
+    results: pass
+    grid Out14-5-01 against CSR Table 14-5.01: 1275 cells, 1178 of them printed in the CSR; 288 equal the CSR, 987 differ, 987 of them with one class and a proof that holds
+      0 headings and heading rows stand on the line of a row below them in the CSR, and 41 lines of the CSR go on with a label of its stub
+      rows in another order: 200, by other_order; ties in the CSR's order: 0
+    grid Out14-5-01: 14 texts (titles, column labels, population line, footnotes): 10 identical, 1 accepted (same_analysis_set 1), 3 differ, 3 of them with one class and a proof that holds
+    grid Out14-5-01: the R engine's rows give the same grid; the mock shell and the two pages hold; 0 problems
+    grid Out14-5-02 against CSR Table 14-5.02: 25 cells, 22 of them printed in the CSR; 12 equal the CSR, 13 differ, 13 of them with one class and a proof that holds
+      0 headings and heading rows stand on the line of a row below them in the CSR, and 1 lines of the CSR go on with a label of its stub
+      rows in another order: 2, by other_order; ties in the CSR's order: 1
+      counted apart: 1 cells of the line of counts as the CSR printed them (as_printed): the count is ours, its text a typing error of the CSR
+    grid Out14-5-02: 14 texts (titles, column labels, population line, footnotes): 10 identical, 1 accepted (same_analysis_set 1), 3 differ, 2 of them with one class and a proof that holds
+    grid Out14-5-02: 2 problems
+      grid Out14-5-02: the rows show the analyses in the order An_SAF_N, ..., An_TESAE_SocPt_Summ, An_TESAE_SocPt_PboHigh, An_TESAE_SocPt_PboLow; the reference lists them as ..., An_TESAE_SocPt_PboLow, An_TESAE_SocPt_PboHigh
+      grid Out14-5-02: footnote 4: differs from the CSR (number): the proof does not hold: no cell entry of the output cites custom:r4b-pvalue-display with a flag of display.pvalue in a proof that holds
+    grid Out14-7-04 against CSR Table 14-7.04: 138 cells, 138 of them printed in the CSR; 93 equal the CSR, 45 differ, 45 of them with one class and a proof that holds
+      rows in another order: 42, by other_order; ties in the CSR's order: 0
+    grid Out14-7-04: 6 texts (titles, column labels, population line, footnotes): 5 identical, 1 accepted (same_analysis_set 1), 0 differ, 0 of them with one class and a proof that holds
+    grid Out14-7-04: the R engine's rows give the same grid; the mock shell and the two pages hold; 0 problems
+    grids: 13 outputs, FAIL
+    references: Out14-5-01: no sign-off of its present grid 1b145d8d14cf; ...
+    references: Out14-5-02: no sign-off of its present grid 585a7f18edd8; ...
+    references: Out14-7-04: no sign-off of its present grid 0b2cf374c8c4; ...
+    references: 8 records for 8 outputs with a reference; 5 of them signed off at their present grid (grid sign-offs by role: reviewer 5; by a person's role: 0); 0 cells signed off by a person's role; FAIL
 
-Sent to real-4 on 2026-12-14; real-4 answered the same day (about 22:30Z)
-and scheduled them. The part is "ready" only when every cell is classed with
-a proof.
+Three failures, all of this part:
 
-- S1, wrapped labels: in real-4's `76e0883` (K4, third part): a row's label
-  is woven over its line and the lines without cells after it, counted as
-  `continued`. real-4 measured it on these pages: 14-5.01 41 continued lines,
-  1275 of 1275 cells equal; 14-5.02 1 line, 35 of 35. The grid keeps whole
-  labels (no layout key); the truncation at 40 and 38 (SME-108) is the
-  label's text, not its wrap, and stays. To check on our build after the
-  merge.
-- S2, rows in another order: a `rows` proof `other_order` (an ADR-032
-  amendment, base to approve): one entry per output, `{class: rule_choice,
-  decision, proof: {kind: other_order, sort: descending_in_column, by: n,
-  column}}`, the CSR following the other alternative of the sort decision;
-  ties stand in the CSR's order, counted apart; rows then pair by label.
-  14-5.01 and 14-5.02: custom:r4b-ae-sort (a house_default record; real-4:
-  a rule_choice may cite one), column "Xanomeline High n(%) [AEs]" (14-5.02's
-  SYNCOPE / PARTIAL SEIZURES passes as a tie); 14-7.04: custom:r4b-cm-sort,
-  column "Placebo". Lands with K3 and S3.
-- S3, p-values: other_build takes `pvalue`, a part of the cell mapped to
-  display.pvalue's keys (below, above, flag, trailing_zeros,
-  rounding_steps), half away from zero; ours `{p: {above: ">0.99", flag:
-  {below: 0.15, text: "*"}, trailing_zeros: dropped, rounding_steps:
-  twice}}`. The statement-4 finding taken as a new statement 7 (below one
-  unit of the pattern's last decimal a number is rounded once, also with
-  twice), vector 0.00048074 under "X.XXX" giving "0.000". Moves the
-  registry's hash. Lands with K3, after 76e0883.
-- The entries: written by a scratch script from the comparison of a grid
-  built in the CSR's order, checked there with build.csr_against and moved to
-  gold's cell IDs by label path. Before the merge (labels joined by hand, no
-  p-values): 814 entries, 0 problems (14-5.01 762, 14-5.02 7, 14-7.04 45);
-  left: the 225 p-values (S3) and 14-5.02's tie (S2).
-- S4, footnotes without a fact: approved by base on 2026-12-14, a texts
-  proof `quoted` (our footnote, without marker and blanks, in a page of a
-  pinned PDF; the footnotes differ in words alone; neither holds a set,
-  method, arm, dose, N or number). It classes footnote 1 of 14-5.01 and
-  14-5.02 (SAP pages 32 and 33, decision custom:r4b-footnotes). It does not
-  class two others, measured with accepted.facts and sent to real-4 with a
-  recommendation each:
-  - footnote 5: ours (the SAP's words) holds "within", read as a relation
-    word (`mark`), though neither footnote holds a number; recommended: in
-    `quoted`, no relation word counts when neither footnote holds a number;
-  - footnote 4: the CSR's is ours plus one sentence on the asterisk below
-    0.15, the flag of its p-value display (custom:r4b-pvalue-display);
-    recommended: a texts proof that the added sentence states the flag the
-    cell entries' `pvalue` proof uses, and nothing else.
-  real-4 took both to base for rulings as S5 (quoted also holds when the
-  only marks that differ are relation words and neither footnote holds a
-  number; typographic quotes and dashes folded) and S6 (a texts proof
-  `display_flag`: the CSR's footnote without its last sentence equals ours
-  under the catalogue, that sentence holds one number with a relation before
-  it, the `below` of a pvalue flag in an other_build cell entry of the same
-  output citing the same decision). Both land after K3, tests first; the four
-  footnotes (4 and 5 of two tables) stay open until then.
-- Output identity: settled, as proposed (SME-104, shared with real-4a's
-  14-2.01): custom:csr-ae-soc-pt for 14-5.01 and 14-5.02
-  ([subset=serious]), custom:cm-class-ingredient for 14-7.04.
-- kit.yaml's `build`: the decision file line and `own_project`, settled as
-  written; real-4 resolves kit.yaml at the merges. The references block only
-  through `specfirst kit lock --references`.
+- the order of 14-5.02's analyses: fixed in the event (above, "The
+  reporting event"); the tests of the pilot's data hold the list against the
+  grid now;
+- footnote 4 of 14-5.02: S7 (below);
+- the sign-offs of the three new reference grids: the reviewer's.
+
+The kit is built and checked again once S7 is on this branch (base's rule of
+2026-12-15: at most two heavy jobs of real-4 and its parts held or queued at
+a time).
+
+The tests of the pilot's data (the last section of the test file) call both
+comparisons of the check on grids built from the fetch cache, with the kit's
+cell entries handed over (S7's `kit_cells`). Without `kit_cells`, on this
+branch:
+
+    $ python -m pytest -q tests/unit/test_real4_real-4b.py -k "pilot or list_of_contents or exceptions_is_found"   (kit_cells left out)
+    FAILED test_the_grids_of_the_pilot_hold_against_the_csr[Out14-5-02]  footnote 4: ... the proof does not hold ...
+    1 failed, 6 passed
+
+With it, the seven fail until S7 is merged (`csr_against` has no `kit_cells`).
+
+## Open: footnote 4 of 14-5.02
+
+The CSR's footnote 4 is ours and one sentence on the flag of its p-values
+below 0.15, on 14-5.02 as on 14-5.01. S6's `display_flag` takes the flag from
+a classified cell entry of the same output and decision; 14-5.02's
+p-values equal the CSR's text, so no cell of it has an entry (an entry for a
+cell that does not differ is itself a problem), and the proof fails:
+
+    footnote 4: differs from the CSR (number): the proof does not hold: no cell entry of the output cites custom:r4b-pvalue-display with a flag of display.pvalue in a proof that holds
+
+Sent to real-4 on 2026-12-15 with a recommendation; real-4 put it to base
+as S7, with one check more: `display_flag` also holds when the decision binds
+the output, a cell entry of the same decision in another output gives the
+flag, and every p-value of this output the decision binds is at or above the
+flag's `below`, so the flag marks none of them; the rest of S6 unchanged. It
+adds no key to the entry, which stays in the file as written. Until S7 is
+approved and on this branch, `specfirst check` fails on this one footnote,
+and the part is not "ready".
+
+## real-4's shared pieces, as landed
+
+- S1 (`76e0883`, K4 third part): a label woven over its line and the lines
+  without cells after it (`continued`); the grids keep whole labels.
+- S2 (`14a60f3`): the `rows` proof other_order; ties in the CSR's order.
+- S3 (`14a60f3`): other_build's `pvalue`, and statement 7 of display.pvalue.
+- S4 (`14a60f3`): the texts proof `quoted`.
+- S5 and S6 (`bdaa9d6`, in `691c237`): `quoted` with relation words apart and
+  typographic quotes folded; the texts proof `display_flag`.
+- Output identity (SME-104) and kit.yaml's `build` lines settled as written.
 
 ## Lessons (unnumbered; real-4 numbers them)
 
@@ -296,6 +363,10 @@ a proof.
 - L3. The CSR wraps a label after 27 characters with its first part on the
   line of the cells: a line without cells after a row is the rest of a label,
   not a section heading.
+- L4. A footnote that states a display rule (the flag of the p-values) is a
+  note of the template and prints on every page of it, also where no value
+  is flagged: a proof that reads the flag from the output's own differing
+  cells cannot class it there (14-5.02's footnote 4).
 
 ## SME points (numbered by real-4)
 
@@ -319,4 +390,7 @@ All approved by base as recommended, pending SME review.
 - `make install` ran once in this worktree, not under `specfirst.resources
   hold`; it ended with "doctor: ok", every slot free. Every later heavy job
   ran under the lock: `specfirst build` takes its slot, the scratch runs ran
-  under `python -m specfirst.resources hold real4b-...`.
+  under `python -m specfirst.resources hold real4b-...`, and `specfirst check`
+  under `hold real4b-check`. One exception, on 2026-12-15: the generator of
+  the exceptions (three grids, 18 s) ran without the lock after its held run
+  had waited behind four held slots; it was cancelled by its job name first.
