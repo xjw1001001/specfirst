@@ -50,7 +50,13 @@ The comparison (`compare`) holds a built grid against a reference grid:
   reader, a grid with more columns than the CSR whose first columns are
   named in the CSR's stub header (the N of 14-7.01) prints the cells of
   those columns in the stub, after the label of their row; such a cell is
-  held to the number printed there (real-4, layout kind K4);
+  held to the number printed there (real-4, layout kind K4). Under a
+  section heading on a line of its own the CSR may print a rule, a line
+  without cells of three dashes or more or three underscores or more,
+  which is read with its heading and counted (`rules`); a heading row of
+  the grid, whose cells are all empty, stands against a line of the CSR
+  without cells (14-6.01 prints its parameters so) (real-4, layout kind
+  K2);
 - every cell: its text without blanks, against the reference cell the same
   way. Blanks carry no number: a pattern pads with them, pdftotext places
   them, and SAP template 5 writes "xx.x(x.xx)" where the CSR prints
@@ -193,6 +199,9 @@ class Comparison:
     # lines that go on with a label of the stub (real-4, K4).
     stacked: int = 0
     continued: int = 0
+    # The rules the CSR prints under a section heading, each read with its heading (real-4,
+    # K2: 14-6.02, 14-6.04).
+    rules: int = 0
     # The rows that stand elsewhere than in the build's grid, compared in the order of an
     # other_order proof that holds, and of them the runs of equal rank in the CSR's order
     # (real-4, S2).
@@ -229,6 +238,9 @@ class Comparison:
             said.append(f"  {self.stacked} headings and heading rows stand on the line of a "
                         f"row below them in the CSR, and {self.continued} lines of the CSR go "
                         "on with a label of its stub")
+        if self.rules:
+            said.append(f"  {self.rules} rules under section headings in the CSR, each read "
+                        "with its heading")
         if self.reordered:
             said.append(f"  rows in another order: {self.reordered}, by {OTHER_ORDER}; ties in "
                         f"the CSR's order: {self.ties}")
@@ -844,6 +856,10 @@ def _body(grid: dict) -> list[tuple[str, object]]:
 
 
 NUMBER = re.compile(r"[-+]?[0-9]+(?:[.,][0-9]+)*%?")  # a count printed in the stub
+# The rule the CSR prints under a section heading (real-4, K2): three dashes or more, or
+# three underscores or more, nothing else; and the kind of the pair it is read in.
+RULE = re.compile(r"-{3,}|_{3,}")
+RULED = "ruled"
 
 
 def _woven(lines: list[str], fields: list[str | None]) -> tuple[str, ...] | None:
@@ -945,13 +961,21 @@ def _paired(ours: list[tuple[str, object]], theirs: list[dict], stub: int = 0
     the CSR with cells whose label is the heading, one blank and the row's label (real-4,
     K4; "joined"); and, where neither fits, the grid's headings and heading rows above a row
     against the row's line and the lines that go on with its stub (`_stacked`, real-4, K4;
-    "stacked"). Each pair: its kind, the grid's lines, the CSR's lines, and the texts the
-    CSR prints in its stub for the cells of the stub columns."""
+    "stacked"). A section heading on a line of its own and the rule the CSR prints under it,
+    a line without cells of dashes or underscores alone, are one pair (real-4, K2;
+    "ruled"). Each pair: its kind, the grid's lines, the CSR's lines, and the texts the CSR
+    prints in its stub for the cells of the stub columns."""
     found: list[tuple[str, list, list[dict], dict[str, str]]] = []
     mine = they = 0
     while mine < len(ours) and they < len(theirs):
         line = theirs[they]
         kind, item = ours[mine]
+        if kind == "heading" and line["cells"] is None and squeeze(str(item)) == squeeze(
+                line["label"]) and they + 1 < len(theirs) and theirs[they + 1][
+                    "cells"] is None and RULE.fullmatch(squeeze(theirs[they + 1]["label"])):
+            found.append((RULED, [ours[mine]], [line, theirs[they + 1]], {}))
+            mine, they = mine + 1, they + 2
+            continue
         if (kind == "heading" and line["cells"] is None and squeeze(str(item)) == squeeze(
                 line["label"])) or (kind == "row" and squeeze(item["label"]) == squeeze(
                 line["label"])):
@@ -1104,11 +1128,12 @@ def compare(grid: dict, reference: dict, catalogue: accepted.Catalogue | None = 
     pairs = _paired(ours_lines, theirs_lines, stub)
     found.joined = sum(1 for mode, _, _, _ in pairs if mode == "joined")
     found.stacked = sum(len(items) - 1 for mode, items, _, _ in pairs if mode == "stacked")
-    found.continued = sum(len(lines) - 1 for _, _, lines, _ in pairs)
+    found.continued = sum(len(lines) - 1 for mode, _, lines, _ in pairs if mode != RULED)
+    found.rules = sum(1 for mode, _, _, _ in pairs if mode == RULED)
     mine = len(ours_lines) - found.joined - found.stacked
-    if mine != len(theirs_lines) - found.continued:
+    if mine != len(theirs_lines) - found.continued - found.rules:
         found.problems.append(f"the grid has {mine} lines under the header, the CSR "
-                              f"{len(theirs_lines) - found.continued}")
+                              f"{len(theirs_lines) - found.continued - found.rules}")
     for number, (mode, items, lines, read) in enumerate(pairs, start=1):
         where = f"line {number}"
         kind, item = items[-1]
@@ -1123,6 +1148,11 @@ def compare(grid: dict, reference: dict, catalogue: accepted.Catalogue | None = 
                                   f"{line['label']!r}")
             continue
         if line["cells"] is None:
+            if mode == "one" and not any(squeeze(ours["text"]) for ours in item["cells"]):
+                # a heading row on a line of its own, without cells (real-4, K2: 14-6.01)
+                for ours in item["cells"]:
+                    cell(ours, None)
+                continue
             found.problems.append(f"{where}: the CSR's {line['label']!r} is a heading, the "
                                   "grid's a row")
             continue

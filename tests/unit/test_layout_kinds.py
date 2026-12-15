@@ -862,11 +862,12 @@ def test_a_planted_form_of_statistics_as_columns_is_refused(change, message):
 
 
 def test_the_keys_of_k1_stand_under_columns_statistics_only():
+    """Or under columns.within (real-4, K2; tests/unit/test_layout_lab.py)."""
     data = groups_layout()
     data["rows"].append({"kind": "group_rows", "by": ["SEX"],
                          "cells": {"n": stat("A_AGE_S", "M_CONT_n", "XX")}})
     with pytest.raises(layout.LayoutError, match="rows\\[2\\]: a group_rows block stands under "
-                       "columns.statistics only \\(real-4, K1\\)"):
+                       "columns.statistics or columns.within only \\(real-4, K1, K2\\)"):
         layout.parse(data)
     plain = groups_layout()
     plain["rows"][0] = {"kind": "header", "label": ""}

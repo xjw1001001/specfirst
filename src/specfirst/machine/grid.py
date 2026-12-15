@@ -80,6 +80,9 @@ class PlannedCell:
     column: str  # c1, c2, ...
     shown: tuple[Shown, ...]
     template: str | None = None  # None: the row's; an extra cell has its own (real-5b)
+    # the cell of a count of zero of a cell with its own template (real-4, K2); a cell
+    # without one takes its row's
+    zero: layouts.Zero | None = None
 
 
 @dataclass(frozen=True)
@@ -119,15 +122,16 @@ def a_to_z(text: str) -> tuple[str, str]:
 
 
 def template_of(row: PlannedRow, cell: PlannedCell, rows: Rows | None = None) -> str:
-    """The template a cell is filled by: its own, else its row's; the row's cell of a count
-    of zero when the result of its part is 0 (amendment of std-2c)."""
-    if cell.template is not None:
-        return cell.template
-    if row.zero is not None and rows is not None:
-        item = next((shown for shown in cell.shown if shown.name == row.zero.part), None)
+    """The template a cell is filled by: its own, else its row's; the cell of a count of zero
+    when the result of its part is 0: the row's (amendment of std-2c), or the cell's own for
+    a cell with its own template (real-4, K2)."""
+    template, zero = ((cell.template, cell.zero) if cell.template is not None
+                      else (row.template, row.zero))
+    if zero is not None and rows is not None:
+        item = next((shown for shown in cell.shown if shown.name == zero.part), None)
         if item is not None and item.ard in rows and rows[item.ard].get("raw_value") == 0:
-            return row.zero.cell
-    return row.template
+            return zero.cell
+    return template
 
 
 def _columns(event: ars.Event, layout: layouts.Layout, rows: Rows | None,
@@ -166,6 +170,8 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
     used |= {block.analysis for block in layout.blocks
              if block.kind in ("statistics", "groups", "terms") and block.analysis}
     used |= {item.analysis for block in layout.blocks for item in block.shown}
+    used |= {cell.analysis for block in layout.blocks  # real-4, K2
+             for _, cell in (*block.items, *(block.lead_row.cells if block.lead_row else ()))}
     used |= {part.analysis for block in layout.blocks if block.lead is not None
              for part in block.lead.parts}  # real-4, K5
     used |= {item.analysis for block in layout.blocks if block.total_row is not None
@@ -508,10 +514,21 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
         heading row before the rows under each of its groups (real-4, K4), which holds the
         cells of the columns placed at it (`at`, the CSR's N in the stub). Each other column
         shows its statistic of its analysis for the row's groups, and is empty where the
-        analysis skips one of them (real-4, K1)."""
+        analysis skips one of them (real-4, K1).
+
+        Under columns.within (real-4, K2) each column of a group shows the cell of its item:
+        the item's analysis for the column's group and the row's groups, by the item's
+        template, or by the block's cell of a count of zero (`zero`); the total column the
+        twin of each analysis. The lead row stands above the rows of the last grouping under
+        each group of those above it, its analyses split by those. With `occurring` (K7) a
+        row of the last grouping is shown only where the result of that part is above 0 in
+        some column; a heading row only above a row shown or a lead row. A mock shell shows
+        every row."""
         labels = dict(block.labels)
         cell_of = dict(block.cells)
-        placed = dict(block.placed)
+        placed_at = dict(block.placed)
+        item_of = dict(block.items)
+        lead_of = dict(block.lead_row.cells) if block.lead_row is not None else {}
         skipped = {name: set(groups) for name, groups in block.skips}
         listed = dict(block.only)
         own = block.section is not None or len(block.by) == 1
@@ -529,29 +546,85 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
                 event, part, ard_id(event, analysis, part.operation, groups),
                 analysis["id"]),), "{" + part.name + "}")
 
+        def item_cell(column: str, group: results.Group, given: layouts.ItemCell | None,
+                      groups: dict, ids: set[str], zero: layouts.Zero | None = None
+                      ) -> PlannedCell:
+            """The cell of an item of columns.within (K2) in the column of a group."""
+            if given is None or skipped.get(given.analysis, set()) & ids:
+                return PlannedCell(column, ())
+            analysis, every = placed(given.analysis, group, column)
+            every.update(groups)
+            return PlannedCell(column, tuple(
+                _shown(event, part, ard_id(event, analysis, part.operation, every),
+                       analysis["id"])
+                for part in given.parts), given.cell, zero)
+
         def row(combination: tuple, level: str | None) -> PlannedRow:
             """The row of the last grouping (level None), or the heading row of a level."""
             depth = len(combination) if level is None else block.by.index(level) + 1
             groups = {name: ("id", group["id"])
                       for name, group in zip(block.by, combination[:depth], strict=False)}
             ids = {group["id"] for group in combination[:depth]}
-            cells = tuple(cell(column, group[1], groups, ids)
-                          if placed.get(group[1]) == level else PlannedCell(column, ())
-                          for column, group, _ in columns)
+            if item_of:  # real-4, K2: no cell on a heading row
+                cells = tuple(item_cell(column, group, item_of.get(within.get(column, "")),
+                                        groups, ids, block.zero)
+                              if level is None else PlannedCell(column, ())
+                              for column, group, _ in columns)
+            else:
+                cells = tuple(cell(column, group[1], groups, ids)
+                              if placed_at.get(group[1]) == level else PlannedCell(column, ())
+                              for column, group, _ in columns)
             section = block.section if own else label(combination[0])
             indent = block.indent + (headed.index(level) if level is not None else len(headed))
             return PlannedRow(label(combination[depth - 1]), "", cells, section, indent)
 
+        def lead(combination: tuple) -> PlannedRow:
+            """The lead row under the groups above the last (K2)."""
+            above = combination[:-1]
+            groups = {name: ("id", group["id"]) for name, group in zip(block.by, above,
+                                                                        strict=False)}
+            ids = {group["id"] for group in above}
+            cells = tuple(item_cell(column, group, lead_of.get(within.get(column, "")),
+                                    groups, ids) for column, group, _ in columns)
+            section = block.section if own else label(combination[0])
+            return PlannedRow(block.lead_row.label, "", cells, section,
+                              block.indent + len(headed))
+
+        def occurs(planned_row: PlannedRow) -> bool:
+            """Whether a row of the last grouping is shown (K7)."""
+            if block.occurring is None or rows is None:
+                return True
+            for planned_cell in planned_row.cells:
+                for item in planned_cell.shown:
+                    if item.name != block.occurring:
+                        continue
+                    if item.ard not in rows:
+                        return True  # fill names the result the ARD does not have
+                    value = rows[item.ard].get("raw_value")
+                    if value is not None and value > 0:
+                        return True
+            return False
+
         made: list[PlannedRow] = []
         previous: tuple = ()
+        lead_at: tuple | None = None
         for combination in product(*([group for group in ordered_groups(name)
                                       if name not in listed or group["id"] in listed[name]]
                                      for name in block.by)):
+            last = row(combination, None)
+            shown = occurs(last)
+            starts = block.lead_row is not None and combination[:-1] != lead_at
+            if not shown and not starts:
+                continue
             for level in headed:
                 depth = block.by.index(level) + 1
                 if previous[:depth] != combination[:depth]:  # its group starts here
                     made.append(row(combination, level))
-            made.append(row(combination, None))
+            if starts:
+                made.append(lead(combination))
+                lead_at = combination[:-1]
+            if shown:
+                made.append(last)
             previous = combination
         return made
 
