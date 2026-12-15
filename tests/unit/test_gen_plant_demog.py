@@ -153,7 +153,7 @@ def test_every_pair_a_probe_claims_shows_different_cells_by_hand(studies, catalo
     checked = 0
     for name, (design, vector, log, tables) in studies.items():
         view = _view(vector)
-        found = plant_demog.table(tables, view)
+        found = plant_demog.table(tables, view, design)
         parameters = next(line["parameters"] for line in log if line["data"] == "twin")
         entries = {entry.id: entry for entry in decisions.entries(
             catalog, design, scopes.units_of(catalog, scopes.M1))}
@@ -176,10 +176,10 @@ def test_every_pair_a_probe_claims_shows_different_cells_by_hand(studies, catalo
 
 
 def test_the_pvalues_sit_where_the_probe_puts_them(studies):
-    for name, (_, _, log, tables) in studies.items():
+    for name, (design, _, log, tables) in studies.items():
         detail = next(r for r in log if r["probe"] == "pvalue_below_display_limit")["detail"]
         view = detail["decisions"]
-        found = plant_demog.table(tables, view)
+        found = plant_demog.table(tables, view, design)
         three = {**view, "tfl.pvalue.format": {"rule": "three_decimals"}}
         four = {**view, "tfl.pvalue.format": {"rule": "four_decimals"}}
         age = plant_demog.pvalue(found, "AGE", view)
@@ -339,3 +339,84 @@ def test_a_study_of_the_slice_plants_none_of_them(catalog):
 
     design = pgfix.sample("plant-demog-slice", study.catalog_label(catalog))
     assert not set(probes.needed(catalog, design)) & set(plant_demog.RECIPES)
+
+
+# ---- the column of an arm whose subjects stand in two (base's follow-up of gen-f8, item 2) --
+# The seed of base's finding F8: its demographics table is on the safety set by actual
+# treatment from the first exposure record, and in its visible dataset the subject of
+# first_exposure_other_treatment, planned for and dosed with the arm of the highest dose,
+# stands in the placebo column. `plant_demog.table` gives a split arm the column
+# `decisions.column_label` names, where the arm stands in it, and refuses otherwise.
+
+F8 = ("verify-f8-seed", 1)
+
+
+@pytest.fixture(scope="module")
+def f8_visible(root, catalog):
+    from specfirst.compile import house as houses
+    from specfirst.gen import kits
+
+    house = houses.load(houses.default_dir(root))
+    seed, number = F8
+    scenario = decisions.m1_scenario(kits.scenario_of(seed, number))
+    design, _, vector, _ = kits.m1_design(catalog, house, seed, study.catalog_label(catalog),
+                                          kits.split_of(number), scenario)
+    people, _ = study.simulate(design, catalog, seed, "visible", vector=vector)
+    return design, _view(vector), sdtm.build(design, people), people
+
+
+def _own_columns(tables, view, arm):
+    """The columns the arm's own subjects (DM.ARMCD = DM.ACTARMCD = the arm) stand in, with
+    how many, and the first of them in the order of the table's members."""
+    from collections import Counter
+
+    from specfirst.gen import reference
+
+    members, _, _ = reference.columns(tables, view, [])
+    dm = {row["USUBJID"]: row for row in tables["DM"]}
+    own = [(person, group) for person, group in members
+           if dm[person.usubjid]["ARMCD"] == arm and dm[person.usubjid]["ACTARMCD"] == arm]
+    return Counter(group for _, group in own), own[0]
+
+
+def test_f8_the_demographics_table_is_by_first_exposure(f8_visible):
+    _, view, _, _ = f8_visible
+    assert (view["tfl.population"]["rule"], view["pop.safety.grouping"]["rule"],
+            view["trt.actual.source"]["rule"]) == ("safety", "actual", "first_ex_treatment")
+
+
+def test_a_split_arm_takes_the_column_the_table_names_it_by(f8_visible):
+    """The arm's first subject in the order of the table moved to the placebo column by its
+    first exposure record: the arm's column is still the one `column_label` names, not the
+    column of its first subject."""
+    design, view, tables, people = f8_visible
+    high = designs.dose_order(design)[-1]
+    moved = next(p for p in people if "first_exposure_other_treatment" in p.probes)
+    _, (first, _) = _own_columns(tables, view, high)
+    assert first.usubjid != moved.usubjid
+    placebo = min((r for r in tables["EX"] if r["USUBJID"] == moved.usubjid),
+                  key=lambda r: (r["EXSTDTC"] or "", r["EXSEQ"]))["EXTRT"]
+    changed = copy.deepcopy(tables)
+    record = min((r for r in changed["EX"] if r["USUBJID"] == first.usubjid),
+                 key=lambda r: (r["EXSTDTC"] or "", r["EXSEQ"]))
+    record["EXTRT"] = placebo
+    columns, (now_first, now_group) = _own_columns(changed, view, high)
+    named = decisions.column_label(design, view, high)
+    assert now_first.usubjid == first.usubjid and now_group != named
+    assert len(columns) == 2 and named in columns
+    assert plant_demog.table(changed, view, design).arms[high] == named
+
+
+def test_a_split_arm_not_in_the_named_column_is_refused(f8_visible, monkeypatch):
+    from specfirst.gen import errors
+
+    design, view, tables, _ = f8_visible
+    high = designs.dose_order(design)[-1]
+    columns, _ = _own_columns(tables, view, high)
+    assert len(columns) == 2
+    monkeypatch.setattr(decisions, "column_label", lambda *_: "NO SUCH COLUMN")
+    with pytest.raises(errors.PlantLimit) as caught:
+        plant_demog.table(tables, view, design)
+    text = str(caught.value)
+    assert high in text and "NO SUCH COLUMN" in text
+    assert all(f"{label} ({count})" in text for label, count in columns.items()), text
