@@ -122,12 +122,50 @@ def test_each_end_rule_with_a_dose_counts_it(adsl, rule, end):
     assert (s2["TRTSDT"], s2["TRTEDT"]) == (dt.date(2024, 3, 12), end)
 
 
-def test_the_dates_with_a_known_month_count_it_too(adsl):
+@pytest.mark.parametrize(("rule", "end"), [("last_ex_end_date", dt.date(2024, 4, 30)),
+                                           ("last_ex_start_date", dt.date(2024, 3, 12)),
+                                           ("ds_date_when_ex_missing", dt.date(2024, 4, 30))])
+def test_the_dates_with_a_known_month_count_it_too(adsl, rule, end):
     """trt.date.imputation/first_day_of_month reads the candidates of dates with a known
-    month (_TRTSDTCM, _TRTEDTCM), which take the same records."""
-    s2 = adsl(ex_changed("control_Vehicle", {"S2": "Vehicle"}),
+    month (_TRTSDTCM, _TRTEDTCM; ds_date_when_ex_missing through _EXENDMAXM), which take
+    the same records, in each end rule with a dose."""
+    s2 = adsl(ex_changed("control_Vehicle", {"S2": "Vehicle"}), end=rule,
               imputation="first_day_of_month")["S2"]
-    assert (s2["TRTSDT"], s2["TRTEDT"]) == (dt.date(2024, 3, 12), dt.date(2024, 4, 30))
+    assert (s2["TRTSDT"], s2["TRTEDT"]) == (dt.date(2024, 3, 12), end)
+
+
+# Two placebo records added to S1 (dosed with 10 from 2024-03-10 to 2024-04-20; records with
+# a known month only, 2024-03 to 2024-05), one before its first dose and one after its last,
+# and the dates they give: complete dates under not_completed, dates with a known month only
+# under first_day_of_month (which a complete candidate leaves out).
+SPELLING_DATES = {
+    "not_completed": ((("2024-03-05", "2024-03-06"), ("2024-04-27", "2024-04-28")),
+                      dt.date(2024, 3, 5),
+                      {"last_ex_end_date": dt.date(2024, 4, 28),
+                       "last_ex_start_date": dt.date(2024, 4, 27),
+                       "ds_date_when_ex_missing": dt.date(2024, 4, 28)}),
+    "first_day_of_month": ((("2024-02", "2024-02"), ("2024-06", "2024-06")),
+                           dt.date(2024, 2, 1),
+                           {"last_ex_end_date": dt.date(2024, 6, 1),
+                            "last_ex_start_date": dt.date(2024, 6, 1),
+                            "ds_date_when_ex_missing": dt.date(2024, 6, 1)}),
+}
+
+
+@pytest.mark.parametrize("imputation", sorted(SPELLING_DATES))
+@pytest.mark.parametrize("end", ["last_ex_end_date", "last_ex_start_date",
+                                 "ds_date_when_ex_missing"])
+@pytest.mark.parametrize("name", PLACEBO_SPELLINGS)
+def test_each_candidate_with_a_dose_takes_a_placebo_record_in_each_spelling(
+        adsl, name, end, imputation):
+    """Every candidate of the records with a dose above zero or named placebo (suffix D:
+    complete and with a known month, of the start and of each end rule) takes a placebo
+    record beside a dose in each of the three spellings."""
+    (early, late), start, ends = SPELLING_DATES[imputation]
+    s1 = adsl(ex_changed(f"s1_placebo_{name}_{imputation}", extra=(
+        ("S1", 5, f"{name} patch", 0.0, *early),
+        ("S1", 6, f"{name} patch", 0.0, *late))), end=end, imputation=imputation)["S1"]
+    assert (s1["TRTSDT"], s1["TRTEDT"]) == (start, ends[end])
 
 
 def test_a_zero_dose_record_of_a_dosed_subject_still_has_no_dose(adsl):

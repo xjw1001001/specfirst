@@ -2182,15 +2182,19 @@ not on `main` until that part is merged.
   arm whose every exposure record has EXDOSE 0 counts as dosed, which is
   right for a placebo arm and wrong in a study that writes a dose not
   given as EXDOSE 0 in EX rather than leaving it out (SDTMIG v3.4 puts
-  such a dose in EC with ECOCCUR = N; not every study does). Sources, as
-  the entry cites them: admiral's ADSL vignette (TRTSDTM from the EX
-  records with EXDOSE above zero or a placebo record, matched there on
-  the upper-case text PLACEBO, as in catalog@3); SDTMIG v3.4, EX and EC
-  (cited). yamaa has no UPPER or LOWER in an expression, hence three
-  spellings.
-- Current state: catalog@4 (draft until its freeze, which follows this
-  fix); catalog@3 (frozen) keeps option C, and its users are warned in
-  the BACKLOG record.
+  such a dose in EC with ECOCCUR = N; not every study does). Sources:
+  the entry cites admiral's ADSL vignette (TRTSDTM from the EX records
+  with EXDOSE above zero or a placebo record, matched there on the
+  upper-case text PLACEBO), which backs option C, not A; no public source
+  states A's extension (a zero-dose record counts when no record of the
+  subject has a dose above zero, and the three spellings): it is the
+  recommendation itself. SDTMIG v3.4's EX and EC domains (ECOCCUR), named
+  for the second gap, are not among the sources the entry cites (it cites
+  SDTMIG for DM.RFXSTDTC only); the frozen entry keeps that. yamaa has no
+  UPPER or LOWER in an expression, hence three spellings.
+- Current state: catalog@4, frozen on 2026-12-14 with this fix (`d058f44`,
+  then the freeze `4237f9a`); catalog@3 (frozen) keeps option C, and its
+  users are warned in the BACKLOG record.
 - Numbers: none on the CDISC pilot: its EX has 226 records PLACEBO with
   EXDOSE 0 and 365 XANOMELINE above zero, no subject with both; TRTSDT,
   TRTSDTM, TRTEDT and SAFFL are the same for all 306 subjects of ADSL

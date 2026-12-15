@@ -618,8 +618,9 @@ base session's word: no move of main by documents alone now).
   session's readiness note), then answered "Fix in v4, then freeze
   (Recommended)" for the defect of the zero-dose control (ADR-029, "The
   fix of the zero-dose control" and "The freeze of 2026-12-14"). On
-  track/catalog4: `2062292` (the merge of main `27b8869`, gen-1b and
-  gen-2c), `d058f44` (the fix), then the freeze commit: `catalog@4`
+  track/catalog4: `2062292` (the merge of main at `9c0066e`: `27b8869`,
+  gen-1b and gen-2c, and the base session's #37), `d058f44` (the fix),
+  then the freeze commit `4237f9a`: `catalog@4`
   and `open-default@4` frozen as catalog-4b merged them in `e28212b`
   with the fix, only their marks changed (and two lines of the catalog's
   README: the entry schema `catalog-entry.v2`, the gate catalog-4c),
