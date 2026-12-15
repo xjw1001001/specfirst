@@ -5282,8 +5282,8 @@ rows:
 # the CSR words them otherwise, and neither holds a fact the catalogue reads (a
 # set, method, arm, dose, N or number): custom:r4b-footnotes, proof `quoted`
 # (S4, S5). Footnote 1's definition of a treatment-emergent event is the SAP's;
-# the CSR's is that of ADAE.TRTEMFL, by the start date alone (pending SME
-# review). The CSR's footnote 4 is ours and one sentence on the flag of its
+# the CSR's is that of ADAE.TRTEMFL, by the start date alone (SME-114, pending
+# SME review). The CSR's footnote 4 is ours and one sentence on the flag of its
 # p-values, below 0.15 (custom:r4b-pvalue-display; proof `display_flag`, S6;
 # for 14-5.02, whose p-values the flag marks none of, S7).
 texts:

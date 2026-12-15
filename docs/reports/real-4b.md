@@ -389,9 +389,9 @@ exceptions and the report subject to S7 and to F1 to F4. This version answers:
 - F1, F4 (should fix): custom:r4b-footnotes names the conflict of footnote 1
   with ADAE.TRTEMFL, custom:cm-concomitant-records the records before the
   first dose and without a full start date; both marked pending SME review
-  (C1, C2 above); the exceptions' comment on the texts no longer says
-  "neither holds a fact" without saying which facts.
-- F2 (should fix): the record custom:r4b-cm-texts (C3).
+  (SME-114, SME-115 below); the exceptions' comment on the texts no longer
+  says "neither holds a fact" without saying which facts.
+- F2 (should fix): the record custom:r4b-cm-texts (SME-116).
 - F3 (should fix, R8): the test block shows the command it ran (`-k`), with
   its real last line, and the run of the eight apart.
 - F5, F6 (notes): the truncation record counts 6 organ classes longer than 40
@@ -411,8 +411,8 @@ exceptions and the report are signed subject to S7 classing footnote 4 of
 13 records included) and `make test`. Two new notes, answered here:
 
 - F10: custom:r4b-cm-texts now gives the check as the reason for both the
-  footnote and the stub (SAP 13.1.3 calls every template an example), and C3
-  asks whether the check needs a way to class them.
+  footnote and the stub (SAP 13.1.3 calls every template an example); whether
+  the check needs a way to class them is on real-4's list (SME-116).
 - F11: the record test holds the 13 records by their IDs (above).
 
 and three leftovers: custom:r4b-ae-records points to footnote 1's conflict and
@@ -450,7 +450,9 @@ docs/state/sme-review.md on this branch (real-4's file).
   output of the ARS example (custom:csr-<family>; shared with real-4a).
 - SME-105: the order of the AE terms (A to Z, the house default) against the
   CSR's order by the high dose's count; the order of the concomitant
-  medications by total incidence (SAP 11.6) against the CSR's.
+  medications by total incidence (SAP 11.6) against the CSR's; classes of the
+  same total A to Z, where SAP 11.6 gives the tie rule for ingredients only
+  (two classes of the pilot tie; custom:r4b-cm-sort).
 - SME-106: the percents without decimals and a zero with its percent (SAP
   templates 13 and 24) against the CSR's one decimal and zero alone.
 - SME-107: the p-values with 3 decimals, rounded once, against E25's display.
@@ -459,27 +461,25 @@ docs/state/sme-review.md on this branch (real-4's file).
 - SME-109: the population of 14-7.04: the safety set, where template 24 names
   all subjects (the same 254 subjects in the pilot).
 
-Candidates from the review (unnumbered; real-4 numbers them), each recorded
-"(Recommended, pending SME review)":
+From the review (candidates C1 to C3, numbered by real-4 on 2026-12-15), each
+recorded "(Recommended, pending SME review)":
 
-- C1 (F1): footnote 1 of 14-5.01 and 14-5.02 keeps the SAP's definition of a
-  treatment-emergent event (starts, worsens or recurs on or after the start of
-  treatment), while the counts read ADAE.TRTEMFL, derived from the start date
-  alone (define-adam.xml), which is what the CSR's footnote 1 says
-  (custom:r4b-footnotes).
-- C2 (F4): 14-7.04 counts every CM record of a subject, whatever its dates:
-  784 records start before the first dose and 5475 have no full start date;
-  SAP 11.6 says nothing of dates; the CSR's counts are the same
+- SME-114 (C1, F1): footnote 1 of 14-5.01 and 14-5.02 keeps the SAP's
+  definition of a treatment-emergent event (starts, worsens or recurs on or
+  after the start of treatment), while the counts read ADAE.TRTEMFL, derived
+  from the start date alone (define-adam.xml), which is what the CSR's
+  footnote 1 says (custom:r4b-footnotes).
+- SME-115 (C2, F4): 14-7.04 counts every CM record of a subject, whatever its
+  dates: 784 records start before the first dose and 5475 have no full start
+  date; SAP 11.6 says nothing of dates; the CSR's counts are the same
   (custom:cm-concomitant-records).
-- C3 (F2, F10): 14-7.04 prints no footnote and the CSR's stub, where SAP
-  template 24 has one note and the stub "ATC Level 1" over "Ingredient"
+- SME-116 (C3, F2, F10): 14-7.04 prints no footnote and the CSR's stub, where
+  SAP template 24 has one note and the stub "ATC Level 1" over "Ingredient"
   (custom:r4b-cm-texts, a gold quirk). What forces it is the check: it holds a
   grid's footnotes to the CSR's number and its row label header to the CSR's
-  stub, and no entry classes either. The question for real-4's list: does
-  the check need a way to class a note or stub the CSR lacks?
-- Under SME-105: classes of the same total A to Z, where SAP 11.6 gives the
-  tie rule for ingredients only; two classes of the pilot tie
-  (custom:r4b-cm-sort).
+  stub, and no entry classes either. Whether the check needs a way to class a
+  note or stub the CSR lacks is on real-4's list of candidates after the
+  parts.
 
 ## Process notes
 
