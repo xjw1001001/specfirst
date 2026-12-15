@@ -134,7 +134,10 @@ section 13.5), first for the slice "adverse event summary first" (ADR-005).
   of 12, gen-1b 8 of 8, gen-1a 8 of 8. Report: docs/reports/gen-f8.md (the
   sweep table: the KeyError in 5 of 160 seeds before, 0 after; three older
   limits of the plants in 16 of 160 after). Review:
-  docs/reports/gen-f8.review.md (signed in pass 2).
+  docs/reports/gen-f8.review.md (signed in pass 2 on conditions, confirmed
+  in pass 3 at `5217324`). The gates ran on `4e0c4ee`, before the merge of
+  `main` `eb99e42` (`5217324`; catalog@4 frozen, no file of
+  src/specfirst/gen), and were not run again on the merge (review pass 3).
 
 ## A kit: what the folder holds
 

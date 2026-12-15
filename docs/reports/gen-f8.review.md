@@ -477,3 +477,135 @@ lines and a verdict that claims nothing beyond the evidence in the report.
 (5) Nothing under src/ or tests/ changes after 4e0c4ee.
 If gen-1a fails, or anything beyond (3) and (4) changes, a short pass 3 is
 needed.
+
+## Pass 3
+
+On `5217324`: `bfe3542` (the docs) and the merge of main `eb99e42`. The working
+tree was clean.
+
+### Findings
+
+G1. The gen-1a parts and the verdict (no defect).
+- The gen-1a log is at commit 4e0c4ee (clean) and holds `4270 passed, 109
+  deselected`. It ends in 8 checks PASS and `GATE gen-1a: PASS`. It is ASCII and
+  LF, names no user folder, and the committed copy equals the working copy (C12).
+- The report's gen-1a block quotes those summary lines.
+- Each claim of the verdict has its evidence in the report:
+  - 3 tests fail before the fix (the unfixed run: 1 passed, 3 errors);
+  - two planted defects are seen;
+  - 199 studies, 178 of them with the same bytes, the 30 gate studies among them;
+  - 4 of 5 sweep seeds plus base's seed now written, and 109 of 109 pairs
+    separated;
+  - the fifth seed stops at plant_demog;
+  - the three gates PASS at 4e0c4ee;
+  - 16 of 160 sweep seeds hit limits after the fix.
+- The verdict says nothing about 5217324. It does not need to; see G3.
+- F1 to F4 are fixed as wording only (report lines 85-89, 377-386, 418-423, 436).
+Severity: none.
+
+G2. The state note (docs/state/gen.md), accurate with one stale word.
+- The entry under Passed matches the report: the cause, 974bab8 and 4e0c4ee,
+  199 studies with no byte changed, GENERATOR and GENERATOR_M1 unchanged, the
+  three gates on 4e0c4ee, and 5 of 160 before against 16 of 160 after.
+- The follow-ups in Next match base's three items in "Follow-ups". Their line
+  references hold on 5217324: plant_demog.py:549 is the body-mass-index raise,
+  plant_demog.py:1655 is the frame `f8-sweep 10` names in `$F/after.out`, and
+  plant_socpt.py:624 is the raise of the zero count (C12).
+- The stale word: "Review: ... (signed in pass 2)". Pass 2 signed on conditions;
+  this pass confirms them.
+Severity: non-blocking.
+To do: in your next commit, write "signed in pass 2 on conditions, confirmed in
+pass 3". Add that the gates ran on 4e0c4ee, before the merge of main
+(5217324), and were not run again.
+
+G3. The merge of main does not need the gates run again.
+Evidence (C13):
+- In src/, tests/ and standard/, 5217324 is eb99e42 plus exactly the three files
+  of the fix.
+- Against the gated 4e0c4ee, main brings:
+  - no change under src/specfirst/gen, harness, machine or score;
+  - no change in standard/catalog@3, standard/houses/open-default@3,
+    standard/methods, standard/accepted@1 or env/;
+  - DEFAULT_CATALOG and DEFAULT_HOUSE stay `catalog@3` and `open-default@3`.
+  So the studies and kits of gen-1a, gen-1b and gen-2c read the same code and
+  the same inputs.
+- Main's changes in src/ are comments in gates.py and compile/gate.py, and two
+  PINNED entries in compile/versions.py. Those entries equal the trees of
+  standard/catalog@4 and standard/houses/open-default@4 at 5217324.
+- Of main's changed tests, five changed docstrings only. The three that changed
+  assertions (test_versions, test_catalog4_zero_dose, test_catalog4) pass on
+  5217324: 74 passed (yours), 61 passed (mine).
+- The gen-f8 tests pass on it (yours, 74 above).
+- The one conflict, docs/lessons.md, resolves to main's 232 then gen-f8's 233,
+  and the lessons check passes against origin/main.
+What is not shown: the whole unit suite on the combination (4270 tests,
+about 80 min). Nothing found makes a failure there likely.
+Severity: non-blocking.
+To do: before base merges, let CI's `make test` on the pushed branch, or one
+`make test` on 5217324, stand for it. No gate needs to run again.
+
+### Checks run (pass 3)
+
+C12. The gen-1a log and the lesson rows:
+
+```text
+$ head -1 docs/reports/gen-f8.gen-1a.4e0c4ee.gate.log
+gate gen-1a at commit 4e0c4ee51ff904e9b40a82884fdd09ee364febd1 (clean)
+$ grep -n "passed, .* deselected" docs/reports/gen-f8.gen-1a.4e0c4ee.gate.log
+90:4270 passed, 109 deselected in 3702.92s (1:01:42)
+$ tail -1 docs/reports/gen-f8.gen-1a.4e0c4ee.gate.log
+GATE gen-1a: PASS
+$ (non-ASCII bytes, CR, user folders or e-mail addresses in that log)
+0, 0, none
+$ git show 5217324:docs/reports/gen-f8.gen-1a.4e0c4ee.gate.log | cmp - docs/reports/gen-f8.gen-1a.4e0c4ee.gate.log && echo same
+same
+$ grep -n "no weight up to" src/specfirst/gen/plant_demog.py
+549:    raise RuntimeError(f"no weight up to {cap} kg and height give a body mass index in "
+$ grep "^f8-sweep 10 kit" $F/after.out | grep -o "at probes.py[^ ]* [^ ]*"
+at probes.py:1298; plant_demog.py:1655
+$ git show 5217324:docs/lessons.md | tail -2 | cut -c1-30
+| 232 | catalog-4 | catalog@3 an
+| 233 | gen-f8 | A verification
+```
+
+C13. What the merge brings (WSL for pytest and lessons, `$S/r4.sh`):
+
+```text
+$ git diff --stat eb99e42 5217324 -- src tests standard
+ src/specfirst/gen/plant_socpt.py   |  21 ++++++--
+ src/specfirst/gen/probes.py        |  13 ++++-
+ tests/unit/test_gen_plant_socpt.py | 100 +++++++++++++++++++++++++++++++++++++
+ 3 files changed, 129 insertions(+), 5 deletions(-)
+$ git diff --stat 4e0c4ee 5217324 -- src/specfirst/gen src/specfirst/harness src/specfirst/machine src/specfirst/score
+(no output)
+$ git diff --stat 4e0c4ee 5217324 -- standard/catalog@3 standard/houses/open-default@3 standard/methods standard/accepted@1 env
+(no output)
+$ grep -n "^DEFAULT" src/specfirst/compile/versions.py
+47:DEFAULT_CATALOG = "catalog@3"
+48:DEFAULT_HOUSE = "open-default@3"
+$ git diff 4e0c4ee 5217324 -- src/specfirst/compile/versions.py | grep "^+ "
++    "catalog@4": "9cd2f65796657b5cb0be438b3494faf0002aaae2",
++    "open-default@4": "3391e89a46dc9e0c3174c4784a57de520e730f7b",
+$ git rev-parse 5217324:standard/catalog@4 5217324:standard/houses/open-default@4
+9cd2f65796657b5cb0be438b3494faf0002aaae2
+3391e89a46dc9e0c3174c4784a57de520e730f7b
+$ git diff 4e0c4ee 5217324 -- src/specfirst/gates.py src/specfirst/compile/gate.py
+(comment and docstring lines only)
+$ git diff 4e0c4ee 5217324 -- tests/unit/test_gates.py tests/unit/test_kit_review.py tests/unit/test_progress.py tests/unit/test_review_loaders.py tests/unit/test_two_scores.py
+(docstring and comment lines only)
+$ python -m pytest tests/unit/test_catalog4.py -q -p no:cacheprovider     # on 5217324
+61 passed in 48.32s
+$ python -m specfirst.lessons --against origin/main
+lessons: 233 rows, numbered 1 to 233, and none of the new ones is on origin/main
+```
+
+Result: SIGNED (pass 3) at 5217324.
+- The conditions of pass 2 are met: gen-1a PASS at 4e0c4ee, its log is in
+  docs/reports, the placeholders are filled from it, F1 to F4 are fixed as
+  wording, and nothing under src/ or tests/ changed after 4e0c4ee except what
+  the merge of main brings.
+- The merge needs no gate run again (G3).
+- Two recommendations, neither blocking:
+  - G2: one stale word in the state note;
+  - G3: let CI's or one `make test` on 5217324 stand for the whole unit suite
+    before base merges.
