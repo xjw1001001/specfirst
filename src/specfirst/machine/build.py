@@ -629,10 +629,11 @@ def csr_comparison(root: Path, kit: kits.Kit, folder: Path, display: kits.Displa
                    event: ars.Event, layout: layouts.Layout, made: dict, rows: results.Rows,
                    entries: list[dict], texts: list[dict] | None = None,
                    catalogue: accepted.Catalogue | None = None,
-                   order: dict | None = None) -> csr.Comparison:
+                   order: dict | None = None,
+                   kit_cells: dict[str, list[dict]] | None = None) -> csr.Comparison:
     """P2 for a grid whose reference is a CSR table: parse the page again, compare every
     cell and every text, and hold each difference against its one entry
-    (specfirst.machine.csr)."""
+    (specfirst.machine.csr); `kit_cells`: the cell entries of every output of the kit."""
     reference = display.reference
     table = references.read(folder / reference.file, reference)
     write_json(csr_reference_dir(root, kit.id) / f"{reference.table}.json", table)
@@ -641,7 +642,7 @@ def csr_comparison(root: Path, kit: kits.Kit, folder: Path, display: kits.Displa
         decisions.update({record["id"]: record for record in read_jsonl(folder / name)})
     compared = csr_against(made, table, event, layout, rows, entries, decisions, texts,
                            catalogue, references.cell_signoffs(root, kit), order,
-                           document_pages(kit, folder))
+                           document_pages(kit, folder), kit_cells)
     # The parse made now against the kit's record of the reference (issue #39, ADR-032):
     # a reference that moved with the parser fails here, before its cells count.
     compared.problems[:0] = references.problems(kit, display, table)
@@ -675,7 +676,8 @@ def csr_against(made: dict, table: dict, event: ars.Event, layout: layouts.Layou
                 catalogue: accepted.Catalogue | None = None,
                 signed: set[tuple[str, str]] | None = None,
                 order: dict | None = None,
-                pages: Callable[[str, int], str] | None = None) -> csr.Comparison:
+                pages: Callable[[str, int], str] | None = None,
+                kit_cells: dict[str, list[dict]] | None = None) -> csr.Comparison:
     """A grid against a parsed CSR table, each difference held against its entry.
 
     `decisions`: the kit's decision records by ID (or their IDs alone, which
@@ -686,7 +688,9 @@ def csr_against(made: dict, table: dict, event: ars.Event, layout: layouts.Layou
     role signed off (`references.cell_signoffs`), which a printed_counts proof needs;
     `order`: the output's entry of the `rows` section, whose other_order proof, when it
     holds, sets the order the grid's rows are compared in (`in_other_order`); `pages`: the
-    pages of the kit's documents a quoted proof reads (`document_pages`)."""
+    pages of the kit's documents a quoted proof reads (`document_pages`); `kit_cells`: the
+    entries of the cells of every output of the kit, which a display_flag proof reads when
+    the flag marks nothing on the page (real-4, S7)."""
     planned = grid.plan(event, layout, rows)
     cells = {f"cell:{made['output_id']}/r{number}/{cell.column}":
              (grid.template_of(row, cell, rows), cell.shown)
@@ -706,10 +710,10 @@ def csr_against(made: dict, table: dict, event: ars.Event, layout: layouts.Layou
     if population is None and table.get("population") is not None:
         compared.problems.append("the CSR prints a population line, and the analyses the "
                                  "grid shows name no analysis set")
-    csr.judge(compared, entries, cells, {key: row["raw_value"] for key, row in rows.items()},
-              decisions, event.analyses, event.methods, signed)
+    values = {key: row["raw_value"] for key, row in rows.items()}
+    csr.judge(compared, entries, cells, values, decisions, event.analyses, event.methods, signed)
     csr.judge_texts(compared, texts or [], cells, entries, decisions, event.analyses,
-                    catalogue, pages)
+                    catalogue, pages, values=values, kit_cells=kit_cells)
     return compared
 
 
@@ -914,7 +918,8 @@ def display_checks(root: Path, kit_id: str, folder: Path | None = None,
                                              made, rows["Python"],
                                              cell_entries.get(display.output, []),
                                              text_entries.get(display.output, []),
-                                             catalogue, row_entries.get(display.output))
+                                             catalogue, row_entries.get(display.output),
+                                             cell_entries)
                     problems += against.problems
                     for line in against.lines():
                         out(line)
