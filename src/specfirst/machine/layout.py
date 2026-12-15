@@ -36,6 +36,15 @@ the pattern each result is shown by. It holds rules, no numbers (rule R6).
                                      split by this grouping in place of the column
                                      grouping; a comparison (a statistics block whose
                                      analysis has no results by group) leaves it empty
+      sets:                          optional (real-4, K3): the columns of the groups
+        - {id: <name>, label: text,  set by set, every group once in each set, the
+           suffix: text}             set's label their spanner. A column of a set shows
+                                     the analysis its cell names with the set's suffix
+                                     appended to its ID (a twin of the same groupings,
+                                     on the set's records; "" the analysis itself),
+                                     its count included. A layout with `sets` has
+                                     header and statistics blocks only, and no total,
+                                     extra, within or statistics columns
       statistics:                    optional (real-4, K1), in place of `grouping`: one
         - {id: <name>, label: text}  column per item, left to right, each showing one
                                      statistic of the rows' groups; an item may have a
@@ -317,12 +326,14 @@ groups (`total_row`) (K6); statistics as columns (`columns.statistics`, a
 header block with a label only and `group_rows` blocks) (K1), with heading
 rows for the levels of the stub between the section and the row, the
 cells of a count printed in the stub on them (`at`), and the groups a
-block lists (`only`) (K4). A layout without them is built as before.
+block lists (`only`) (K4); and column sets, the groups once for each set of
+records, a twin of each analysis by its suffix (`columns.sets`) (K3). A
+layout without them is built as before.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from string import Formatter
 
@@ -340,7 +351,7 @@ HEADER_SECTION = "@header"
 # The group of the total column in a plan (amendment of std-2c).
 TOTAL = "total"
 _KEYS = {"layout", "output", "titles", "footnotes", "missing", "columns", "rows", "rounding"}
-_COLUMN_KEYS = {"grouping", "values", "labels", "extra", "within", "total", "order",
+_COLUMN_KEYS = {"grouping", "values", "labels", "extra", "within", "total", "sets", "order",
                 "statistics"}
 _BLOCK_KEYS = {"header": {"kind", "label", "cell", "parts"},
                "analyses": {"kind", "section", "indent", "cell", "parts", "analyses", "zero"},
@@ -535,6 +546,7 @@ class Layout:
     total: Total | None = None  # amendment of std-2c
     order: str | None = None  # amendment of std-2c: read by specfirst.gen.gold only
     statistics: tuple[tuple[str, str], ...] = ()  # columns of statistics (real-4, K1)
+    sets: tuple[tuple[str, str, str], ...] = ()  # column sets: (name, label, suffix), real-4 K3
     rounding: str = "half_away_from_zero"  # amendment of std-2c
 
 
@@ -663,7 +675,7 @@ def _parts(template: object, given: object, kind: str, where: str,
         if relative is not None:
             problems += [f"{where}, part '{name}': '{key}' needs a pattern"
                          for key in _PVALUE_KEYS if part.get(key) is not None]
-        pvalue = _pvalue_keys(part, f"{where}, part '{name}'", problems)
+        pvalue = pvalue_keys(part, f"{where}, part '{name}'", problems)
         if kind == "header" and not part.get("analysis"):
             problems.append(f"{where}, part '{name}': a part of a header names its analysis")
         if part.get("pattern") is not None:
@@ -676,7 +688,7 @@ def _parts(template: object, given: object, kind: str, where: str,
     return tuple(parts)
 
 
-def _pvalue_keys(part: dict, where: str, problems: list[str]) -> dict:
+def pvalue_keys(part: dict, where: str, problems: list[str]) -> dict:
     """The keys of display.pvalue a part gives besides `below` (real-4, ADR-044): `above`,
     a text that names one number; `flag`, a number and a text; and the entry's options."""
     found: dict = {}
@@ -845,14 +857,7 @@ def _terms(data: dict, where: str, problems: list[str]) -> Block | None:
         return None
     names = [part.name for part in parts]
     sort_by, sort_column = data.get("by"), data.get("column")
-    if sort in ("descending", "descending_in_column") and sort_by not in names:
-        problems.append(f"{where}: the sort {sort} names the part it reads in 'by'")
-    if sort != "descending_in_column" and sort_column is not None or sort not in (
-            "descending", "descending_in_column") and sort_by is not None:
-        problems.append(f"{where}: 'by' is for a sort by frequency, 'column' for "
-                        "descending_in_column")
-    if sort == "descending_in_column" and not isinstance(sort_column, str):
-        problems.append(f"{where}: descending_in_column names the label of its 'column'")
+    problems += _sort_problems(sort, sort_by, sort_column, names, where)
     threshold = None
     given_threshold = data.get("threshold")
     if given_threshold is not None:
@@ -906,6 +911,42 @@ def _terms(data: dict, where: str, problems: list[str]) -> Block | None:
                  sort_by=sort_by if isinstance(sort_by, str) else None,
                  sort_column=sort_column if isinstance(sort_column, str) else None,
                  threshold=threshold, truncate=_truncate(data.get("truncate"), where, problems))
+
+
+def _sort_problems(sort: object, sort_by: object, sort_column: object, names: list[str],
+                   where: str) -> list[str]:
+    """Why the keys `by` and `column` of a terms block do not fit its sort."""
+    problems = []
+    if sort in ("descending", "descending_in_column") and sort_by not in names:
+        problems.append(f"{where}: the sort {sort} names the part it reads in 'by'")
+    if sort != "descending_in_column" and sort_column is not None or sort not in (
+            "descending", "descending_in_column") and sort_by is not None:
+        problems.append(f"{where}: 'by' is for a sort by frequency, 'column' for "
+                        "descending_in_column")
+    if sort == "descending_in_column" and not isinstance(sort_column, str):
+        problems.append(f"{where}: descending_in_column names the label of its 'column'")
+    return problems
+
+
+def resorted(layout: Layout, keys: dict) -> tuple[Layout, list[str]]:
+    """The layout with every terms block sorted by `keys` (`sort`, `by`, `column`, the keys
+    of a terms block, checked as there), for the rows of an other order (real-4, S2;
+    ADR-032, amendment of 2026-12-14); and why the keys do not fit."""
+    sort, sort_by, sort_column = keys.get("sort"), keys.get("by"), keys.get("column")
+    terms = [number for number, block in enumerate(layout.blocks) if block.kind == "terms"]
+    problems = [] if terms else [f"{layout.output}: the layout has no terms block"]
+    if sort not in SORTS:
+        problems.append(f"the other order: 'sort' must be one of {', '.join(SORTS)}")
+    blocks = list(layout.blocks)
+    for number in terms:
+        block, where = blocks[number], f"the other order, rows[{number}]"
+        problems += _sort_problems(sort, sort_by, sort_column,
+                                   [part.name for part in block.parts], where)
+        if sort == "descending_in_column" and block.nested is None:
+            problems.append(f"{where}: descending_in_column orders the nested rows; the block "
+                            "has no 'nested'")
+        blocks[number] = replace(block, sort=sort, sort_by=sort_by, sort_column=sort_column)
+    return replace(layout, blocks=tuple(blocks)), problems
 
 
 def _truncate(given: object, where: str, problems: list[str]) -> int | None:
@@ -1183,6 +1224,26 @@ def parse(data: object, where: str = "layout") -> Layout:
         problems.append("columns.within: an id is listed twice")
     if within and extra:
         problems.append("columns: a layout with 'within' has no extra column")
+    sets = []  # real-4, K3
+    if "sets" in columns:
+        if not isinstance(columns["sets"], list) or not columns["sets"]:
+            problems.append("columns.sets: lists no set")
+        for number, item in enumerate(columns["sets"] or []):
+            if (not isinstance(item, dict) or set(item) != {"id", "label", "suffix"}
+                    or not isinstance(item["id"], str) or not item["id"].isidentifier()
+                    or not isinstance(item["label"], str)
+                    or not isinstance(item["suffix"], str)):
+                problems.append(f"columns.sets[{number}]: a set has an 'id' (a name), a 'label' "
+                                "and a 'suffix' (text)")
+                continue
+            sets.append((item["id"], item["label"], item["suffix"]))
+        if len({name for name, _, _ in sets}) != len(sets):
+            problems.append("columns.sets: an id is listed twice")
+        if len({suffix for _, _, suffix in sets}) != len(sets):
+            problems.append("columns.sets: a suffix is listed twice")
+        if {"total", "extra", "within", "statistics"} & set(columns):
+            problems.append("columns: a layout with 'sets' has no total, extra, within or "
+                            "statistics columns")
     total = None
     given_total = columns.get("total")
     if given_total is not None:
@@ -1244,6 +1305,10 @@ def parse(data: object, where: str = "layout") -> Layout:
                 problems.append(f"{where_block}: a column whose cell stands on heading rows "
                                 f"('at') comes before the others in columns.statistics: "
                                 f"{', '.join(late)}")
+    if sets:  # real-4, K3
+        problems += [f"rows[{number}]: a layout with columns.sets has header and statistics "
+                     "blocks only" for number, block in enumerate(blocks)
+                     if block is not None and block.kind not in ("header", "statistics")]
     if within:
         problems += [f"rows[{number}]: a layout with columns.within has header, groups and "
                      "by_groups blocks only" for number, block in enumerate(blocks)
@@ -1287,7 +1352,7 @@ def parse(data: object, where: str = "layout") -> Layout:
                   labels=tuple(sorted(labels.items())), titles=titles, footnotes=footnotes,
                   missing=missing, extra=tuple(extra), spanners=tuple(spanners),
                   within=tuple(within), total=total, order=order, rounding=rounding,
-                  statistics=tuple(statistics))
+                  statistics=tuple(statistics), sets=tuple(sets))
 
 
 def read(path: Path) -> Layout:
@@ -1326,6 +1391,25 @@ def problems(layout: Layout, event: ars.Event) -> list[str]:
     found = []
     if layout.output not in ars.outputs(event):
         found.append(f"the output '{layout.output}' is not in the reporting event")
+    if layout.sets:  # real-4, K3: the twin of each analysis shown, in each set
+        shown = set()
+        for block in layout.blocks:
+            shown |= block_analyses(block)
+        for name, _, suffix in layout.sets:
+            for analysis_id in sorted(shown):
+                twin = event.analyses.get(analysis_id + suffix)
+                if twin is None:
+                    found.append(f"columns.sets: the set '{name}' shows '{analysis_id}{suffix}' "
+                                 f"in place of '{analysis_id}', which is not in the reporting "
+                                 "event")
+                elif analysis_id in event.analyses and [
+                        (entry["groupingId"], bool(entry.get("resultsByGroup")))
+                        for entry in event.groupings_of(twin)] != [
+                        (entry["groupingId"], bool(entry.get("resultsByGroup")))
+                        for entry in event.groupings_of(event.analyses[analysis_id])]:
+                    found.append(f"columns.sets: the set '{name}' shows '{analysis_id}{suffix}' "
+                                 f"in place of '{analysis_id}', which is not split as "
+                                 f"'{analysis_id}' is")
     if layout.statistics:  # real-4, K1: no column grouping
         for number, block in enumerate(layout.blocks):
             if block.kind == "group_rows":
@@ -1537,6 +1621,11 @@ def block_analyses(block: Block) -> set[str]:
         found |= {item.analysis for item in block.total_row.shown}
     found |= {part.analysis for _, part in block.cells if part.analysis}  # real-4, K1
     return found
+
+
+def set_twins(layout: Layout, shown: set[str]) -> set[str]:
+    """The analyses shown, with the twin of each in every column set (real-4, K3)."""
+    return shown | {name + suffix for name in shown for _, _, suffix in layout.sets}
 
 
 def _repeated_problems(layout: Layout) -> list[str]:

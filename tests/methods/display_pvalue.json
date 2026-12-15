@@ -22,6 +22,8 @@
     {"name": "a flag below its number", "statements": [6], "input": {"value": 0.1234, "pattern": "X.XXX", "flag": {"below": 0.15, "text": "*"}}, "expected": {"text": "0.123*"}},
     {"name": "no flag at its number", "statements": [6], "input": {"value": 0.15, "pattern": "X.XXX", "flag": {"below": 0.15, "text": "*"}}, "expected": {"text": "0.150"}},
     {"name": "the flag reads the number, the text is rounded twice and its zeros dropped", "statements": [4, 5, 6], "input": {"value": 0.14996, "pattern": "X.XXX", "flag": {"below": 0.15, "text": "*"}}, "options": {"rounding_steps": "twice", "trailing_zeros": "dropped"}, "expected": {"text": "0.15*"}},
-    {"name": "a flag after the text of a bound", "statements": [2, 6], "input": {"value": 0.0004, "pattern": "X.XXX", "below": "<0.001", "flag": {"below": 0.15, "text": "*"}}, "expected": {"text": "<0.001*"}}
+    {"name": "a flag after the text of a bound", "statements": [2, 6], "input": {"value": 0.0004, "pattern": "X.XXX", "below": "<0.001", "flag": {"below": 0.15, "text": "*"}}, "expected": {"text": "<0.001*"}},
+    {"name": "below the smallest shown, rounded once also with twice (E25)", "statements": [4, 7], "input": {"value": 0.00048074, "pattern": "X.XXX"}, "options": {"rounding_steps": "twice"}, "expected": {"text": "0.000"}},
+    {"name": "from the smallest shown on, rounded twice", "statements": [4, 7], "input": {"value": 0.00149996, "pattern": "X.XXX"}, "options": {"rounding_steps": "twice"}, "expected": {"text": "0.002"}}
   ]
 }

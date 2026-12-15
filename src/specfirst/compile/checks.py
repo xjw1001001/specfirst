@@ -1409,8 +1409,8 @@ def layout_problems(compiled: Compiled) -> list[str]:
 def _v0_problems(unit: str, layout: dict, doc: dict, named: set[str]) -> list[str]:
     """A layout of layout spec v0 (ADR-024, decision 4): it parses and fits the reporting
     event (specfirst.machine.layout). What it shows is added to `named`: the analyses of its
-    blocks, their twins of the total column, and the analyses they are computed from (a
-    denominator)."""
+    blocks, their twins of the total column and of the column sets, and the analyses they
+    are computed from (a denominator)."""
     from specfirst.machine import ars as ars_module
     from specfirst.machine import layout as layouts
 
@@ -1428,6 +1428,7 @@ def _v0_problems(unit: str, layout: dict, doc: dict, named: set[str]) -> list[st
         shown |= {part.analysis for part in block.parts if part.analysis}
     if parsed.total is not None:
         shown |= {name + parsed.total.suffix for name in shown}
+    shown = layouts.set_twins(parsed, shown)  # the twins of the column sets (real-4, K3)
     analyses = {analysis["id"]: analysis for analysis in doc.get("analyses") or []}
     more = shown
     while more:

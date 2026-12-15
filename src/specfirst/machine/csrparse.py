@@ -252,14 +252,21 @@ def _said(words: Counter) -> str:
             + (f"; {others} other words, not shown" if others else "")).lstrip("; ")
 
 
+_HYPHENED = re.compile(r"(?<=[A-Za-z]-)(?=[A-Za-z])")  # where a word goes on after a hyphen
+
+
 def completeness(text: str, grid: dict) -> list[str]:
     """Why a parsed grid is not the whole page; nothing when it is (module docstring).
 
     The words of the page are counted from its text alone, by blanks, and the
     words of the grid from its fields: each word of the page must stand in the
     grid as often as on the page."""
-    page = Counter(word for line in text.splitlines() for word in line.split())
-    parsed = grid_words(grid)
+    page = Counter(piece for line in text.splitlines() for word in line.split()
+                   for piece in _HYPHENED.split(word))
+    parsed: Counter = Counter()
+    for word, count in grid_words(grid).items():  # a word joined at its hyphen (real-4a)
+        for piece in _HYPHENED.split(word):
+            parsed[piece] += count
     problems = []
     missing = page - parsed
     if missing:
@@ -516,7 +523,10 @@ def parse_wide(text: str, table: str, reading: dict | None = None) -> dict:
     `words` says otherwise); its labels left of the first count or rule, or over
     a label of the lines above that stands there, are the fields of the row
     labels (the reading's `stub` names how many). A rule groups the columns under
-    most of it; a text over a rule is the label of the rule's spanner; a count is
+    most of it; a text over a rule is the label of the rule's spanner; a text under
+    the last rule over two columns or more whose words each stand over a column of
+    their own is the labels of those columns, a word each (14-4.01: the first word
+    of two arms' labels under their analysis set's rule; real-4, K3); a count is
     a count wherever it stands, the column's or the spanner's. A line of the body
     is its row label (the texts that start left of the first column, up to the
     first word that starts a value and stands over no field of the row labels)
@@ -621,6 +631,17 @@ def parse_wide(text: str, table: str, reading: dict | None = None) -> dict:
                 continue
             hit = [number for number, place in enumerate(places)
                    if _overlaps((start, end_), place[:2])]
+            if n > last_rule and len(hit) >= 2 and not _PRINTED_COUNT.search(token):
+                # under the last rule (or with none), a word over each of its columns
+                # (real-4, K3)
+                words = _words(lines[n], start, end_)
+                over = [[number for number in hit if _overlaps(word[:2], places[number][:2])]
+                        for word in words]
+                if len(words) == len(hit) and all(len(one) == 1 for one in over) and len(
+                        {one[0] for one in over}) == len(words):
+                    for (*_, word), (column,) in zip(words, over, strict=True):
+                        labels[column].append(word)
+                    continue
             if n < last_rule:  # a text over a rule labels the rule's spanner
                 owner = next((k + rule for rule, (s, e) in enumerate(rules)
                               if s - 2 <= centre < e + 2), None)
@@ -699,8 +720,12 @@ def parse_wide(text: str, table: str, reading: dict | None = None) -> dict:
         if _NOTE.match(line.strip()) or n == noted or footnotes:
             if _NOTE.match(line.strip()) or n == noted:
                 footnotes.append(_joined(line))
-            else:
-                footnotes[-1] += " " + _joined(line)
+            else:  # a word broken at its hyphen goes on without a blank (real-4a)
+                footnotes[-1] += ("" if re.search(r"[A-Za-z]-$", footnotes[-1]) else " ") + (
+                    _joined(line))
+            continue
+        if line.rstrip().endswith(":"):  # a heading, which no value ends (real-4a)
+            body.append({"label": " ".join(line.split()), "cells": None})
             continue
         named, items = [], []
         for start, end_, _ in _wide_tokens(line):

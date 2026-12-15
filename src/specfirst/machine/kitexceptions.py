@@ -9,7 +9,8 @@ specfirst.machine.csr), and an entry stands in one file only: a second entry for
 the same thing in any file of the list fails, as it does inside one file.
 
 The thing an entry is for: a result of a result set (`results`, `formats`), a
-cell of an output (`cells`), a part of the texts of an output (`texts`).
+cell of an output (`cells`), a part of the texts of an output (`texts`), the order
+of the rows of an output (`rows`, real-4, S2).
 """
 
 from __future__ import annotations
@@ -59,6 +60,12 @@ def cells(folder: Path, files: Sequence[str]) -> dict[str, list[dict]]:
     """The section `cells`: output -> entries, from every file."""
     return _merged(folder, files, csr.load_exceptions,
                    lambda entries: [str(entry["cell"]) for entry in entries], csr.CsrError)
+
+
+def rows(folder: Path, files: Sequence[str]) -> dict[str, dict]:
+    """The section `rows`: output -> its one entry, from every file."""
+    return _merged(folder, files, csr.load_row_exceptions, lambda entry: ["its rows"],
+                   csr.CsrError)
 
 
 def texts(folder: Path, files: Sequence[str]) -> dict[str, list[dict]]:
