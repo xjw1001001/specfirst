@@ -11,10 +11,14 @@
 # - Every concomitant medication record of a subject of the safety set counts
 #   (custom:cm-concomitant-records, SAP section 11).
 # - Therapeutic classes and ingredients in descending order of total incidence across
-#   the treatment groups, A to Z on a tie (custom:r4b-cm-sort, SAP section 11; the CSR
-#   prints the classes A to Z and the ingredients by their count under placebo).
+#   the treatment groups, A to Z on a tie (custom:r4b-cm-sort, SAP section 11, whose tie
+#   rule is for ingredients; the CSR prints the classes A to Z and the ingredients by
+#   their count under placebo).
 # - The percent has no decimal and a count of zero is shown with its percent: SAP
 #   template 24, "xx (xx%)" (custom:r4b-cm-percent; the CSR prints a zero alone).
+# - No footnote, and the CSR's stub label (the event's row label header): the check holds
+#   a grid's footnotes and stub to the CSR's, and SAP template 24's note and stub differ
+#   (custom:r4b-cm-texts).
 #
 # Per recommendation, pending SME review.
 layout: 0

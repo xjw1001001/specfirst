@@ -328,3 +328,188 @@ classing footnote 4 of 14-5.02 and the check passing after it, and to F1 to F4
 being done before the part is called ready (none of them changes a cell, a
 rows entry or a hash today; F1 may later, by the SME's answer). F5 to F9 are
 notes.
+
+## Pass 2
+
+Reviewer: the same fresh-context agent, 2026-12-15. Subject: `git diff
+4b612d5 d7a94e7` on `track/real4b` (the records, the exceptions' comment on
+the texts, the test file, the report; this file and the three lines of
+gold/signoffs.jsonl as committed). HEAD `d7a94e7`. Line numbers are those of
+`d7a94e7`. The kit is not rebuilt (it waits for S7 and base's rule of two
+heavy jobs), so the decision check on the 13 records runs at the next build;
+here the records are held by the record tests and my own quote check.
+
+### Method
+
+    $ git diff --stat 4b612d5 d7a94e7
+     docs/reports/real-4b.md                            | 141 ++++++---
+     docs/reports/real-4b.review.md                     | 330 +++++++++++++++++++++
+     kits/cdiscpilot01/gold/decisions/csr-real-4b.jsonl |  11 +-
+     kits/cdiscpilot01/gold/exceptions/csr-real-4b.yaml |  11 +-
+     kits/cdiscpilot01/gold/signoffs.jsonl              |   3 +
+     tests/unit/test_real4_real-4b.py                   |  29 +-
+
+    $ git hash-object docs/reports/real-4b.review.md; git rev-parse d7a94e7:docs/reports/real-4b.review.md
+    b568ad891d987b71f08291fdf9b6200455590f26
+    b568ad891d987b71f08291fdf9b6200455590f26     (pass 1's last version)
+    signoffs.jsonl at d7a94e7: lines 1 to 5 those of 4b612d5, lines 6 to 8 byte for byte pass 1's
+
+The exceptions: the diff touches only the comment over `texts` (lines 5280
+to 5288); no cell entry, rows entry or hash changed.
+
+The tests, in the checkout and on a scratch copy without `kit_cells` (the same
+`sed` as in pass 1):
+
+    $ python -m pytest -q -p no:cacheprovider tests/unit/test_real4_real-4b.py
+    8 failed, 29 passed
+      the 8: E TypeError: csr_against() got an unexpected keyword argument 'kit_cells'
+    $ python -m pytest -q -p no:cacheprovider tests/unit/test_real4_real-4b.py -k "not pilot and not list_of_contents and not exceptions_is_found"
+    29 passed, 8 deselected        (the 29 IDs equal the report's list, in its order)
+    $ ruff check tests/unit/test_real4_real-4b.py
+    All checks passed!
+    $ sed 's/, kit_cells=cells)/)/' tests/unit/test_real4_real-4b.py > <scratch>/nos7/test_real4b_nos7.py
+    $ SPECFIRST_STRICT=1 python -m pytest -q -p no:cacheprovider <scratch>/nos7/test_real4b_nos7.py
+    FAILED test_the_grids_of_the_pilot_hold_against_the_csr[Out14-5-02]   (footnote 4, as before)
+    1 failed, 36 passed
+
+Probes on the scratch copy (<scratch>/nos7/test_probe4.py, prints only):
+
+    Out14-5-02 with the kit's rows entry:  1 problem (footnote 4)
+    Out14-5-02 without a rows entry:      10 problems, 9 besides footnote 4 (its lines against the CSR's)
+    record_problems with one record dropped:
+      custom:r4b-ae-records 3, custom:r4b-ae-cells 4, custom:r4b-ae-fisher 16,
+      custom:cm-concomitant-records 3, custom:r4b-cm-percent 1; each of the other 8: 0
+
+The records and their facts:
+
+    $ python <scratch>/quotes.py kits/cdiscpilot01/gold/decisions/csr-real-4b.jsonl <scratch>/sappages
+    13 records, ids unique; 20 citations: 19 SAP quotes, each in the SAP's text on
+    the pages of its anchor (new: template 24's note and its population line,
+    PDF page 43; SAP 13.1.3, page 19; template 14's MedDRA note, page 33; SAP
+    11.6's tie sentence in full, page 18), 1 house quote
+    the mark: on 10 records; not on custom:r4b-ae-records, -ae-cells, -ae-fisher (as in pass 1)
+    define-adam.xml, ADAE.TRTEMFL: its comment sets Y when ASTDT >= TRTSDT > ., otherwise N
+    SDTM CM: 7510 records; 784 start before ADSL.TRTSDT, 1251 on or after it,
+      5475 without a full CMSTDTC; every subject of ADSL has TRTSDT
+    SAP p43 (template 24): the stub's two lines and one note; SAP p19 (13.1.3): templates are examples
+    csr.py 1036 to 1037: a grid's footnotes held to the CSR's number;
+      1092 to 1094: the header of the row labels held to the CSR's stub; no entry classes either
+
+Lesson L3, on every label of 14-5.01 (<scratch>/l3.py: the indents from
+`pdftotext -layout` of pages 63 to 78, the labels and their wraps from the
+parsed grid, a wrapped label taken whole):
+
+    labels checked: 253 | against the rule 'indent + length > 27 wraps': 0
+    widest not wrapped: 27 | narrowest wrapped: 28
+
+The rules:
+
+    $ specfirst pushcheck commits 4b612d5..d7a94e7
+    pushcheck: 4b612d5..d7a94e7: 1 commit, 6 files, 477 lines scanned; 0 findings
+    the six files at d7a94e7: 0 bytes outside ASCII, 0 CR
+    CSR words: every run of 5 words the added lines share with a footnote of
+      the three CSR tables also stands in the SAP (8 with footnote 1 of 14-5.01
+      and of 14-5.02, 2 with footnote 2 of each: the SAP's notes, quoted)
+    references.checks (<scratch>/refchecks.py): 8 records for 8 outputs with a
+      reference; 8 of them signed off at their present grid (reviewer 8); pass
+
+### The findings of pass 1
+
+- F1 (should fix): holds. custom:r4b-footnotes now names the conflict:
+  the SAP's definition (starts, worsens or recurs) against ADAE.TRTEMFL, read
+  by the counts, which define-adam.xml derives from the start date alone; it
+  has the define-adam evidence (right: Y when ASTDT >= TRTSDT, otherwise N),
+  the mark, and C1 in the report. The texts comment names the catalogue's
+  facts (those of `QUOTED_FACTS`, csr.py line 1169) and the conflict. Two
+  small residuals, neither blocking: the report's texts paragraph (lines 287
+  to 289) is as before, which is fine now that the decisions table (line 127)
+  and C1 carry the point; and custom:r4b-ae-records, the record that governs
+  the counts, has no mark and no pointer to C1. If the SME's answer to C1 can
+  change what is counted, and not only footnote 1's words, give that record
+  the mark and a pointer to C1.
+- F2 (should fix): holds. custom:r4b-cm-texts records the missing note and
+  the stub against template 24, asked, with the mark and C3; its two SAP
+  quotes stand (page 43, page 19), and its claim on the check is right (csr.py
+  line 1036). One residual: the layout's comment (layout/Out14-7-04.yaml
+  lines 7 to 9) still lists only the column labels and the first row's label
+  as following the CSR, and does not cite the new record; change it with the
+  next change of the layout. See F10 for the record's reason.
+- F3 (should fix, R8): holds. The block shows its `-k` command and its real
+  last line; the 29 IDs equal my run's; the 8 are named apart, and the scratch
+  run (1 failed, 36 passed) is mine too.
+- F4 (should fix): holds. custom:cm-concomitant-records gives 784 and 5475
+  (my counts: 784 before TRTSDT, 5475 without a full CMSTDTC), says that SAP
+  11.6 is silent on dates, has the mark and C2. Its status stays stated,
+  document_rule; acceptable, since the record's main rule (subjects with a CM
+  record, by class and ingredient) is SAP 11.6's and the silent part is
+  named.
+- F5 (note): holds: 6 organ classes over 40 characters, a seventh of 40, and
+  3 terms over 38, as I counted.
+- F6 (note): holds. custom:r4b-cm-population quotes template 24's population
+  line, custom:r4b-footnotes a note of template 14 (also template 13's), and
+  custom:r4b-cm-sort cites SAP 11.6's tie sentence in full and says the class
+  tie is gold's (the report puts it under SME-105).
+- F7 (note): holds. `record_problems` now adds every element of the event that
+  no record binds; with custom:r4b-ae-fisher dropped it gives 16 problems (12
+  analyses, 4 data subsets; pass 1 said 17: Mth_Fisher is bound by
+  custom:r4b-pvalue-display too), and the old function gave none, so the plant
+  failed first. The rows plant on 14-5.02 finds 9 problems besides footnote
+  4, so it holds also after S7; with the pilot test of 14-5.02, which holds
+  the kit's entry to no problems once S7 lands, the pair is sound. The flag plant's new assertion
+  parses the cell ID correctly and passes on the scratch copy. See F11 for
+  what the record test still does not see.
+- F8 (note): holds. Both engine blocks now show the build of `691c237` (the
+  same numbers, lines 99 to 100 and 237 to 238); the evidence for the event's
+  order until the next check is named (lines 92 to 95); S7's section says base
+  approved it and that it is not yet on the branch (origin/track/real4 at
+  ef95a5c has no `kit_cells` argument to `csr_against`, as the 8 failures
+  show); the SME list notes sme-review.md. One stale line: line 328 lists
+  the three grids' sign-offs among the failures still to clear; they are
+  done (pass 1), as lines 23 to 26 and "The review" say.
+- F9 (note): holds. L3 now counts the indent; the rule holds on all 253
+  labels of 14-5.01 (none wraps at 27 or fewer, every one of 28 or more does).
+
+### New findings
+
+#### F10 (note): custom:r4b-cm-texts gives a reason that would cover more than it means to
+
+decisions/csr-real-4b.jsonl line 12.
+
+The record leaves out template 24's note and stub partly because template
+24 is "an example only (SAP 13.1.3)". SAP 13.1.3 says this of every
+template, and gold follows template 13 and 14's notes word for word
+(custom:r4b-footnotes, stated) and template 24's own percent pattern
+(custom:r4b-cm-percent, stated, in the same table). What actually forces the
+choice is the check: it holds a grid's footnotes to the CSR's number (csr.py
+lines 1036 to 1037) and the header of the row labels to the CSR's stub (lines
+1092 to 1094), and no entry can class either. The record names the first and
+not the second (it says gold's stub follows the CSR as for what no decision
+governs). Change: give the check as the reason for both, drop "example only"
+or say that it does not decide here, and make C3 ask the real question:
+should gold print template 24's note and stub, which needs a way for the
+check to class a note or stub the CSR lacks (a kind for real-4's list)? No
+cell, rows entry or hash changes.
+
+#### F11 (note): three records can still be dropped unseen
+
+tests/unit/test_real4_real-4b.py lines 245 to 265; the exceptions.
+
+custom:r4b-label-truncation, custom:r4b-cm-texts and custom:r4b-cm-population
+bind no element alone, and no entry cites them: with any one of them dropped,
+`record_problems` returns nothing (probe above), and the check's "no decision
+record" (csr.py lines 390 and 1465, build.py line 760) never fires. The other ten
+are covered: five bind an element alone, and the other five are cited by
+entries. Each of the three carries an SME point (SME-108, SME-109, C3).
+Change (optional): hold the set of the part's 13 record IDs in the record
+test, with a plant that drops one.
+
+### Verdict (pass 2)
+
+F1 to F9 are answered; F1 to F4 hold, so the conditions of pass 1 on them
+are met. Signed: the grids of 14-5.01, 14-5.02 and 14-7.04 stay signed off
+(signoffs.jsonl lines 6 to 8, unchanged); the exceptions (cells, rows and
+texts) and the report, subject to S7 classing footnote 4 of 14-5.02 and to
+the next build's `specfirst check` passing, its decision check on the 13
+records included, with `make test`. F10 and F11 are notes and do not block;
+the residuals under F1, F2 and F8 can go with the next change of those
+files.

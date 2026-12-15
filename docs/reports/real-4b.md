@@ -15,15 +15,16 @@ work package real-4 (ADR-044; docs/reports/real-4.md, "Plan: the fan-out").
   own under `build`; the exceptions gold/exceptions/csr-real-4b.yaml (1045
   cells, the rows of the three tables, 6 footnotes); the reference records of
   the three pages in kit.yaml (`specfirst kit lock --references`);
-  tests/unit/test_real4_real-4b.py (37 tests, each check with plants; the 8
+  tests/unit/test_real4_real-4b.py (38 tests, each check with plants; the 8
   on the pilot's data wait for S7).
 - Every cell of the three grids equals the CSR or is classed with a proof
   that holds, the rows compared in the CSR's order (real-4's S1 to S3); 5 of
   the 6 footnotes that differ are classed (S4 to S6).
 - Reviewed (docs/reports/real-4b.review.md, pass 1): the three grids signed
   off against the page images (gold/signoffs.jsonl); the exceptions and the
-  report signed subject to S7 and to F1 to F4, which this version answers
-  (below, "The review").
+  report signed subject to S7 and to F1 to F4; pass 2: F1 to F9 answered,
+  signed subject to S7, the next build's check and `make test` (below, "The
+  review").
 - Open: footnote 4 of 14-5.02, until S7 is on this branch; then the kit built
   and checked again, the reviewer's second look, `make test`, the push.
 
@@ -179,6 +180,7 @@ and the decision records and ADCM; every check also runs on a planted defect.
     test_a_planted_defect_of_a_record_is_found[a record twice] PASSED
     test_a_planted_defect_of_a_record_is_found[stated without a citation] PASSED
     test_a_planted_defect_of_a_record_is_found[the comparisons' record dropped] PASSED
+    test_a_planted_defect_of_a_record_is_found[the record of 14-7.04's texts dropped] PASSED
     test_the_rows_entries_give_the_csr_order[Out14-5-01] PASSED
     test_the_rows_entries_give_the_csr_order[Out14-5-02] PASSED
     test_the_rows_entries_give_the_csr_order[Out14-7-04] PASSED
@@ -189,7 +191,7 @@ and the decision records and ADCM; every check also runs on a planted defect.
     test_adcm_keeps_every_record_with_the_actual_treatment PASSED
     test_adcm_with_a_planted_defect PASSED
     test_the_kit_builds_the_three_tables_from_their_pages PASSED
-    29 passed, 8 deselected
+    30 passed, 8 deselected
 
 and the eight of the pilot's data, which wait for S7 (`kit_cells`; below):
 test_the_grids_of_the_pilot_hold_against_the_csr[Out14-5-01, Out14-5-02,
@@ -200,7 +202,7 @@ flag-Out14-5-01]. A copy of the file without `kit_cells`, on this branch:
 
     $ python -m pytest -q tests/unit/test_zz_real4b_scratch.py   (the file, `kit_cells` left out; deleted after)
     FAILED test_the_grids_of_the_pilot_hold_against_the_csr[Out14-5-02]   footnote 4: ... the proof does not hold ...
-    1 failed, 36 passed
+    1 failed, 37 passed
 
 Failing first (R5): the first run had 3 failures. The kit test failed until
 kit.yaml had the entry (`StopIteration`). The records test failed because it
@@ -227,6 +229,10 @@ record dropped" (custom:r4b-ae-fisher, the one record of Fisher's test and
 the twelve comparisons) failed first, then passed. 14-5.02's rows entry is held
 on the pilot's data (plant "no rows entry"), since the invented data give it
 one term; the plant "p-values without the flag" must find a p-value cell.
+After pass 2 (F11): the record test also holds the 13 records of the part by
+their IDs, for the three that no element needs alone and no entry cites (the
+truncation, 14-7.04's texts and population); the plant "the record of
+14-7.04's texts dropped" failed first, then passed.
 
 ## The build and the comparison with the CSR
 
@@ -325,7 +331,8 @@ Three failures, all of this part:
   reporting event"); the tests of the pilot's data hold the list against the
   grid now;
 - footnote 4 of 14-5.02: S7 (below);
-- the sign-offs of the three new reference grids: the reviewer's.
+- the sign-offs of the three new reference grids: signed by the reviewer since
+  ("The review").
 
 The kit is built and checked again once S7 is on this branch (base's rule of
 2026-12-15: at most two heavy jobs of real-4 and its parts held or queued at
@@ -398,6 +405,21 @@ exceptions and the report subject to S7 and to F1 to F4. This version answers:
   until the next check; S7's status; the state of sme-review.md.
 - F9 (note): lesson L3.
 
+Pass 2 (same reviewer): F1 to F9 hold; the grids stay signed off; the
+exceptions and the report are signed subject to S7 classing footnote 4 of
+14-5.02 and to the next build's `specfirst check` (its decision check on the
+13 records included) and `make test`. Two new notes, answered here:
+
+- F10: custom:r4b-cm-texts now gives the check as the reason for both the
+  footnote and the stub (SAP 13.1.3 calls every template an example), and C3
+  asks whether the check needs a way to class them.
+- F11: the record test holds the 13 records by their IDs (above).
+
+and three leftovers: custom:r4b-ae-records points to footnote 1's conflict and
+is marked pending SME review (the answer could change what is counted); the
+comment of gold/layout/Out14-7-04.yaml names custom:r4b-cm-texts and the
+tie rule; the stale line on the sign-offs under the check is put right.
+
 The decision check reads the build's copy of the records; it runs on the
 13 records at the next build.
 
@@ -449,11 +471,12 @@ Candidates from the review (unnumbered; real-4 numbers them), each recorded
   784 records start before the first dose and 5475 have no full start date;
   SAP 11.6 says nothing of dates; the CSR's counts are the same
   (custom:cm-concomitant-records).
-- C3 (F2): 14-7.04 prints no footnote and the CSR's stub, where SAP template
-  24, an example only (SAP 13.1.3), has one note and the stub "ATC Level 1"
-  over "Ingredient" (custom:r4b-cm-texts, a gold quirk: the check also holds
-  a grid's footnotes to the CSR's number, with no entry for a footnote the
-  CSR lacks).
+- C3 (F2, F10): 14-7.04 prints no footnote and the CSR's stub, where SAP
+  template 24 has one note and the stub "ATC Level 1" over "Ingredient"
+  (custom:r4b-cm-texts, a gold quirk). What forces it is the check: it holds a
+  grid's footnotes to the CSR's number and its row label header to the CSR's
+  stub, and no entry classes either. The question for real-4's list: does
+  the check need a way to class a note or stub the CSR lacks?
 - Under SME-105: classes of the same total A to Z, where SAP 11.6 gives the
   tie rule for ingredients only; two classes of the pilot tie
   (custom:r4b-cm-sort).

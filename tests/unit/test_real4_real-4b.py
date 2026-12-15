@@ -244,13 +244,21 @@ def test_a_planted_defect_of_a_layout_changes_a_table(root, event_data, layout_d
 
 ELEMENTS = ("analysisSets", "dataSubsets", "analysisGroupings", "methods", "analyses",
             "outputs")
+# The records of the part: three of them no element needs alone and no entry of the
+# exceptions file cites (the truncation, 14-7.04's texts and population), each an SME
+# point, are held here by their IDs.
+RECORDS = ("custom:r4b-ae-records", "custom:r4b-ae-cells", "custom:r4b-ae-fisher",
+           "custom:r4b-ae-percent", "custom:r4b-pvalue-display", "custom:r4b-ae-sort",
+           "custom:r4b-label-truncation", "custom:r4b-footnotes",
+           "custom:cm-concomitant-records", "custom:r4b-cm-sort", "custom:r4b-cm-percent",
+           "custom:r4b-cm-texts", "custom:r4b-cm-population")
 
 
 def record_problems(root, event_data: dict, records: list[dict]) -> list[str]:
     """The problems of the records against the event, but those of the efficacy records
-    (PARAMETERS), which stand in another file of the kit; and every element of the event
+    (PARAMETERS), which stand in another file of the kit; every element of the event
     (analysis set, data subset, grouping, method, analysis, output) that no record of the
-    part binds."""
+    part binds; and every record of RECORDS that is missing."""
     event = ars.index(event_data)
     known = registries.load(root)
     # The catalog and house of kit.yaml's `standard`, whose record schema the records follow.
@@ -260,9 +268,11 @@ def record_problems(root, event_data: dict, records: list[dict]) -> list[str]:
     bound = {element for record in records for element in record.get("binds", [])}
     unbound = sorted(f"ars:{item['id']}" for key in ELEMENTS for item in event_data[key]
                      if f"ars:{item['id']}" not in bound)
+    missing = [name for name in RECORDS if name not in {record["id"] for record in records}]
     return [problem for problem in found if "no record, and the reporting event needs it"
             not in problem] + [f"{element}: no record of the part binds it"
-                               for element in unbound]
+                               for element in unbound] + [
+        f"{name}: the part's record is missing" for name in missing]
 
 
 @pytest.fixture(scope="module")
@@ -278,7 +288,8 @@ def test_the_decision_records_fit_their_schema_and_bind_the_event(root, event_da
 
 
 @pytest.mark.parametrize("plant", ["an element the event does not have", "a record twice",
-                                   "stated without a citation", "the comparisons' record dropped"])
+                                   "stated without a citation", "the comparisons' record dropped",
+                                   "the record of 14-7.04's texts dropped"])
 def test_a_planted_defect_of_a_record_is_found(root, event_data, records, plant):
     changed = copy.deepcopy(records)
     if plant == "an element the event does not have":
@@ -287,8 +298,10 @@ def test_a_planted_defect_of_a_record_is_found(root, event_data, records, plant)
         changed.append(copy.deepcopy(changed[0]))
     elif plant == "stated without a citation":
         changed[0].pop("citations")
-    else:  # the one record that binds Fisher's test and the twelve comparisons
-        changed = [record for record in changed if record["id"] != "custom:r4b-ae-fisher"]
+    else:  # Fisher's test and the comparisons' only record; one no element needs alone
+        gone = ("custom:r4b-ae-fisher" if plant == "the comparisons' record dropped"
+                else "custom:r4b-cm-texts")
+        changed = [record for record in changed if record["id"] != gone]
         assert len(changed) == len(records) - 1
     assert record_problems(root, event_data, changed) != []
 
