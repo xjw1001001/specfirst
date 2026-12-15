@@ -29,8 +29,11 @@ work package real-4 (ADR-044; docs/reports/real-4.md, "Plan: the fan-out").
 - The second check (fe20407, before S7): one problem left, footnote 4 of
   14-5.02; the references pass, all 8 signed off; the decision check passes
   on the 13 records (below, "The check again").
+- `make test` on 57d6905 (before S7): 4789 passed, 8 failed, the 8 tests of
+  this part's file that pass `kit_cells` (S7) (below, "The merge of
+  real-4a").
 - Open: footnote 4 of 14-5.02, until S7 is on this branch; then the kit built
-  and checked again, `make test`, the reviewer's last look, the push.
+  and checked again, the tests again, the reviewer's last look, the push.
 
 ## What was read
 
@@ -375,6 +378,19 @@ test_exceptions_parts, test_real4_real-4a, test_records, test_safety_records,
 test_own_project, test_provenance, test_versions, test_community,
 test_csr_wide_pages): 265 passed. This part's file: as above (30 passed with
 `-k`; the copy without `kit_cells` 1 failed, footnote 4, 37 passed).
+
+Then the whole of `make test` on 57d6905, as one heavy job (3 h 4 min; the
+held job's log in scratch):
+
+    $ python -m specfirst.resources hold real4b-maketest -- make test
+    E       TypeError: csr_against() got an unexpected keyword argument 'kit_cells'
+    8 failed, 4789 passed, 109 deselected in 11038.01s (3:03:58)
+    make: *** [Makefile:35: test] Error 1
+
+The 8 are the tests of this part's file that call `build.csr_against` with
+`kit_cells` (the three pilot grids, the list of contents, four plants of the
+exceptions), each with the same TypeError: S7 adds the argument. No other
+test of the repository fails on this part's entry.
 
 ### The check again, before S7
 
