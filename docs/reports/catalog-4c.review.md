@@ -1453,3 +1453,131 @@ They may be merged when:
    does it with the merge). No gate needs to run again for them.
 
 U6 to U15 are notes; fix them where it is cheap.
+
+### Question 6 and the conditions (after `1b18016` and `ab76686`)
+
+- Commits checked, first parent after `4237f9a`: `1b18016` (the fixes of
+  U1 to U15 and this pass) and `ab76686` (the gate log, the section "The
+  gate on the freeze", BACKLOG `i60.visit-unsched-case`). Diffs read:
+  `git show --stat` and `git show` of both (all but this file in full).
+- Reviewer: the same fresh context as the fourth pass above
+- Date: 2026-12-14
+
+#### What I checked and how
+
+- The worktree is at `ab76686`, `git status --short` empty before this
+  append. Git read with Windows git only; under WSL, `nice -n 19`: one
+  test file and one script of mine (copies of standard/ under /tmp,
+  removed after). No gate.
+- The frozen folders: `git diff --stat 4237f9a ab76686 --
+  standard/catalog@4 standard/houses/open-default@4 standard/versions.yaml
+  src/specfirst/compile/versions.py`: empty; `git rev-parse
+  ab76686:standard/catalog@4 ab76686:standard/houses/open-default@4`:
+  `9cd2f657...aaae2`, `3391e89a...0f7b`. In `1b18016` this file has my
+  373 lines and no other change.
+- Question 6, the log docs/reports/catalog-4c.freeze.4237f9a.gate.log:
+  first line `gate catalog-4c at commit
+  4237f9addfbb21b2929b83c2d49738ee3f65761e (clean)`, last line `GATE
+  catalog-4c: PASS`; `grep -c "^-- PASS"`: 20, `"^-- FAIL"`: 0; unit tests
+  `4212 passed, 109 deselected in 4820.44s`; the check "frozen" lists
+  `catalog@4: frozen 2026-12-14, tree 9cd2f65796657b5cb0be438b3494faf0002aaae2
+  (frozen as 9cd2f657...)` and `open-default@4: frozen 2026-12-14, tree
+  3391e89a46dc9e0c3174c4784a57de520e730f7b (frozen as 3391e89a...)`,
+  `frozen versions: 0 problems`; "migration": 10 changed in meaning, 17
+  lines; "backlog": 197 records, 0 problems. Each of the 27 lines of the
+  report's block after its command is a line of the log (`grep -qxF`
+  for each: none missing). The command is shown (`bash
+  scripts/clean_clone_gate.sh catalog-4c <repository> 4237f9a...`).
+- A5 (lesson 231): the report shows `SPECFIRST_STRICT=1 pytest tests/pilot
+  -k A5-adapted -s -q` and its output on the tree of the freeze commit
+  (before it was committed) and on `1b18016`: 370 Python files, at most 2
+  lines shared, `1 passed, 5 deselected`. `ab76686` changes no Python
+  file. I did not run A5.
+- U1: `test_the_dates_with_a_known_month_count_it_too` now runs for each
+  end rule with a dose; the new
+  `test_each_candidate_with_a_dose_takes_a_placebo_record_in_each_spelling`
+  (3 spellings x 3 end rules x 2 imputation rules) puts two `<spelling>
+  patch` records beside S1's doses, complete dates under not_completed and
+  dates with a known month only under first_day_of_month, so each D
+  candidate decides one asserted date (read against S1's records: the
+  dates in SPELLING_DATES are what the candidates give, and what they
+  would give without the spellings differs in each case).
+  `nice -n 19 pytest tests/unit/test_catalog4_zero_dose.py -q`: `37
+  passed in 44.99s`. Two of the report's twelve plants again, by my own
+  script (copy of standard/, SPECFIRST_ROOT, which `paths.repo_root`
+  reads first):
+
+  ```
+  plant 1: last_ex_start_date/_TRTEDTCD without Placebo and placebo: 2 failed, 35 passed
+      ...in_each_spelling[Placebo-last_ex_start_date-not_completed]
+      ...in_each_spelling[placebo-last_ex_start_date-not_completed]
+  plant 2: last_ex_start_date/_TRTEDTCMZ with EXDOSE = -1: 1 failed, 36 passed
+      test_the_dates_with_a_known_month_count_it_too[last_ex_start_date-end1]
+  ```
+
+  The same tests as the report's plants 5 and 11. The report shows its
+  script inline, the command and the output of all twelve.
+- U2: the freeze section (item 1) and std.md name `9c0066e`, `27b8869`
+  and #37 (`c6bd75b`); the merge message is left, and the report says so.
+- U3: the BACKLOG reason now names first_ex_record or dm_rfxstdtc for the
+  start and last_ex_record_end or last_ex_record_end_else_disposition for
+  the end, and what dm_rfxstdtc gives beside an end rule with a dose.
+- U4: SME-130 says the cited admiral vignette backs option C, that no
+  public source states option A's extension, and that SDTMIG's EX and EC
+  are not among the entry's sources; its current state says frozen.
+- U5: left to the base session, which changes CLAUDE.md in the merge into
+  main (the coordinator's message of the base session's answer), as
+  condition 2 allowed.
+- The notes: U6 (the report's wider search and lesson 232), U7 (gates.py
+  and test_gates.py; "seven"), U8, U10, U12 (the base session's words
+  quoted), U13 (a heredoc that runs), U15 (i42.planned-arms) are fixed;
+  U9, U11 for SME-60 to SME-74 and U14 are left with the reasons the
+  report gives (frozen text as in version 3; the base session's list; A5
+  on the merge into main by the base session).
+- `ab76686`'s BACKLOG record `i60.visit-unsched-case` (issue 60, layer
+  house, open, adr ADR-029, a candidate for open-default@5): the backlog
+  check on the worktree, which the gate on `4237f9a` did not see:
+  `backlog.problems(root)`: `[]`; summary `198 records: 76 open, 95 done,
+  27 waits`.
+- Closing keywords in the messages of `1b18016` and `ab76686` (the grep
+  of the fourth pass): none.
+
+#### Findings
+
+##### V1 (should fix, cheap; not a condition): lesson 232's search finds nothing when copied from the file
+
+The row writes
+`grep -rn -E "LIKE '[^']*[A-Za-z][^']*'\|= '[A-Z][A-Za-z ]+'" ...`:
+`\|` escapes the bar of the table cell, and a renderer shows `|`, but a
+session reads the raw file, and under `grep -E` `\|` is a literal bar.
+On the worktree: with `\|`, 0 lines; with `|`, 30 lines (GNU grep 3.0:
+`echo x | grep -cE 'x\|y'` prints 0). The check a lesson asks for would
+pass in silence, the very failure of lesson 232. Fix: two patterns with
+no bar, which read the same raw and rendered:
+`grep -rn -E -e "LIKE '[^']*[A-Za-z][^']*'" -e "= '[A-Z][A-Za-z ]+'" ...`.
+docs/lessons.md is outside the frozen folders.
+
+##### V2 (note): U3's first clause
+
+The reason still opens "gets no treatment start for that arm under
+first_ex_with_dose and the end alternatives with a dose"; the sentence
+after it says what the end alternatives do. Read as one combination it is
+true; "no treatment start under first_ex_with_dose, and no end under the
+end alternatives with a dose" would be exact.
+
+#### Signature
+
+Question 6: answered. Condition 1 holds: the gate catalog-4c passed on a
+clean clone of `4237f9a` (20 checks, 4212 unit tests), the committed log
+begins and ends as asked, the check "frozen" lists catalog@4 and
+open-default@4 frozen with their trees, and A5 is shown on the freeze and
+on `1b18016`. Condition 2 holds: U1 to U4 are fixed in `1b18016`, which
+touches neither frozen folder (the trees are unchanged at `ab76686`), the
+tests of U1 pass and fail on their plants (twelve in the report, two
+again by me), and U5 is the base session's at the merge.
+
+Signed, by a fresh context (fourth pass), for `2062292`, `d058f44`,
+`4237f9a`, `1b18016` and `ab76686`: they may be merged. For the base
+session at the merge, as agreed: CLAUDE.md (U5), SME-60 to SME-74 (U11),
+A5 on the merge into main (U14), then the tags put to the owner. V1 is
+cheap and best fixed before then; V2 is a note.

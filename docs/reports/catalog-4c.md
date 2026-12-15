@@ -1705,3 +1705,14 @@ The same commit adds BACKLOG `i60.visit-unsched-case` (open, a
 candidate for open-default@5, under issue #60) on the base session's
 answer: the case of `VISIT NOT LIKE '%UNSCHED%'` is known, not changed
 in version 4.
+
+Review pass 4 signed the five commits after question 6 (its section
+"Question 6 and the conditions"). Its new finding V1: lesson 232's search
+found nothing when copied from the table, since the cell escaped its bar
+(`\|`, a literal bar under `grep -E`). The lesson now gives two patterns
+with `-e` and no bar; run on version 4 it finds 30 lines:
+
+```text
+$ grep -rn -E -e "LIKE '[^']*[A-Za-z][^']*'" -e "= '[A-Z][A-Za-z ]+'" standard/catalog@4/templates standard/houses/open-default@4/adam | wc -l
+30
+```
