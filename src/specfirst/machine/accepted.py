@@ -232,6 +232,15 @@ def _folded(text: str) -> str:
     return "".join(found)
 
 
+def typeset_folded(text: str) -> str:
+    """A text without what a PDF's typesetting adds, as the catalogue reads it: its
+    compatibility forms and diacritics folded (`_folded`: a ligature is its letters), the
+    typographic quotes the plain ones, the dashes and the minus sign a hyphen (`_MINUS`).
+    What a quoted proof finds a footnote on a page by (real-4, S5)."""
+    plain = _folded(text).translate({0x2018: "'", 0x2019: "'", 0x201C: '"', 0x201D: '"'})
+    return "".join("-" if char in _MINUS else char for char in plain)
+
+
 def _plain(text: str) -> str:
     """The text the words are read from: no case, no diacritics, a possessive without its
     "'s" ("Dunnett's" is dunnett; review of issue #43, pass 2, F14), "n't" and "cannot" as

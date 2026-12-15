@@ -54,7 +54,9 @@ classes of the differences and the review follow in later sections.
   2026-12-14); S2, rows in another order (section "Piece 3: S2, rows in
   another order"; ADR-032, the amendment of 2026-12-14); S4, the texts
   proof quoted (section "Piece 3: S4, footnotes worded as the documents
-  word them"; ADR-032, the amendment of 2026-12-14).
+  word them"; ADR-032, the amendment of 2026-12-14); S5 and S6, two more
+  proofs of a footnote (section "Piece 3: S5 and S6, two more proofs of a
+  footnote"; ADR-032, the amendments of 2026-12-14).
 - Main `cbe417c` (spike-csr and #37) is merged as `e352939` without a
   conflict; lesson 231's check of A5 passes on the merge, and the full
   `make test` on it, which holds K3, the reader rules, S3, S2 and S4,
@@ -2554,3 +2556,159 @@ tests/evidence_cases.py and kits/seen.yaml.
   files were gated on main (spike-csr's clean-clone gate).
 
 No other gate is this work package's to hold.
+
+## Piece 3: S5 and S6, two more proofs of a footnote (2026-12-14)
+
+What real-4b asked for, for footnotes 4 and 5 of 14-5.01 and 14-5.02: the
+proof quoted classes footnote 1 alone. In one footnote the CSR leaves out
+a word the catalogue reads as a relation, with no number for it to
+relate; the other is ours and one sentence more, on the flag the CSR's
+p-values carry. The base session approved both by recommendation on
+2026-12-14, each with a narrowing, carried out below: ADR-032, the
+amendments of 2026-12-14 (real-4): a relation word one footnote lacks; a
+footnote that states the CSR's flag. No point for the SME: these are
+proof mechanics.
+
+**S5.**
+
+- **The rule.** `csr._quoted` also holds when the only marks that differ
+  are words of the catalogue's `relation_words` that one footnote has and
+  the other lacks (`_relation_words_apart`: the marks of one, in their
+  order, are those of the other without them). No fact may differ,
+  neither footnote may hold a number, and ours stands on the page. A
+  relation word in another's place, a word of a number ("once") or a
+  relation word dropped beside a number fails.
+- **The page.** Ours and the page are read with
+  `accepted.typeset_folded`: the catalogue's folding (`_folded`), the
+  typographic quotes the plain ones, the dashes and the minus sign a
+  hyphen. The page of real-4b's footnote 1 sets a typographic apostrophe.
+
+Tests: tests/unit/test_csr_texts_quoted.py, 7 tests more (25 in all), on
+invented footnotes and an invented page that sets a typographic
+apostrophe, a ligature and an en dash (written as `chr(...)`, lesson 25).
+
+**S6.**
+
+- **The entry.** An entry of the `texts` section, class `rule_choice`,
+  proof `{kind: display_flag}`; `csr.load_text_exceptions` takes the kind.
+- **The proof.** `csr._display_flag`: the text is a footnote; the CSR's
+  without its last sentence is ours under the catalogue; that sentence
+  holds no fact but one number, its marks are a relation of below
+  (`FLAG_RELATIONS`) before that number and the flag's text, nothing
+  else; a cell entry of the same decision, classified, is an other_build
+  whose `pvalue` gives a part a `flag` whose `below` is that number; and
+  the sentence holds the flag's text or, for a flag of one character, its
+  name in the Unicode standard in whole words, case folded, and not as a
+  part of another character's name (`_names`: "double dagger" does not
+  name the dagger; the base session's ruling of 2026-12-14).
+- **The judge.** It took a proof kind it did not know without a reason:
+  the loader refuses one, but `judge_texts` classed the text. A kind it
+  does not know is now a problem of the entry. Before the code, four of
+  S6's tests that accept a footnote passed for that reason alone.
+
+Tests: tests/unit/test_csr_texts_flag.py, 22 tests, on invented footnotes
+with the toy grid of S2's tests.
+
+Code: src/specfirst/machine/csr.py (`_relation_words_apart`, `_quoted`
+folds both sides; `TEXT_PROOFS`, `FLAG_RELATIONS`, `_display_flag`,
+`_names`, `_is_name`; `judge_texts` refuses a kind it does not know),
+accepted.py (`typeset_folded`).
+
+Tests first (rule R5), in the checkout before the code. Of S5's seven,
+the four cases it accepts fail, and so does the relation word dropped
+beside a number: the proof refused it before, but as a mark that differs,
+not for its number. The swap and the word of a number are refused on
+both. Of S6's 22, 17 fail; the four that accept a footnote pass for the
+judge's fault alone (above), and an entry whose decision has no record is
+refused before any proof on both:
+
+```
+the modules and the test of quoted are those of the K3 commit
+$ pytest -q tests/unit/test_csr_texts_quoted.py      (the modules unchanged)
+FAILED tests/unit/test_csr_texts_quoted.py::test_a_relation_word_one_footnote_lacks_with_no_number_is_a_wording[[5] Events are counted within each group.-[5] Events are counted in each group.]
+FAILED tests/unit/test_csr_texts_quoted.py::test_a_relation_word_one_footnote_lacks_with_no_number_is_a_wording[[5] Each event is counted in each group.-[5] Each event is counted within each group.]
+FAILED tests/unit/test_csr_texts_quoted.py::test_quotes_dashes_and_ligatures_are_read_as_the_catalogue_reads_them[[5] Each subject's events are specified in each group
+FAILED tests/unit/test_csr_texts_quoted.py::test_quotes_dashes_and_ligatures_are_read_as_the_catalogue_reads_them[[5] Each patient\u2019s records are listed by visit \u2013 one per row.-[5] A patient's records list by visit
+FAILED tests/unit/test_csr_texts_quoted.py::test_another_mark_than_a_relation_word_one_footnote_lacks_fails[[5] Events within 30 days are counted.-[5] Events in 30 days are counted.-a footnote that holds a fact keeps the catalogue's rules (number)]
+5 failed, 20 passed in 9.40s
+$ pytest -q tests/unit/test_csr_texts_flag.py      (the modules unchanged)
+FAILED tests/unit/test_csr_texts_flag.py::test_a_display_flag_proof_that_does_not_hold_is_a_problem[arguments0-no flag of a cell entry]
+FAILED tests/unit/test_csr_texts_flag.py::test_a_display_flag_proof_that_does_not_hold_is_a_problem[arguments1-names no flag's text]
+FAILED tests/unit/test_csr_texts_flag.py::test_a_display_flag_proof_that_does_not_hold_is_a_problem[arguments2-names no flag's text]
+FAILED tests/unit/test_csr_texts_flag.py::test_a_display_flag_proof_that_does_not_hold_is_a_problem[arguments3-names no flag's text]
+FAILED tests/unit/test_csr_texts_flag.py::test_a_display_flag_proof_that_does_not_hold_is_a_problem[arguments4-holds one number, not 2]
+FAILED tests/unit/test_csr_texts_flag.py::test_a_display_flag_proof_that_does_not_hold_is_a_problem[arguments5-no relation of below]
+FAILED tests/unit/test_csr_texts_flag.py::test_a_display_flag_proof_that_does_not_hold_is_a_problem[arguments6-holds a fact besides its number (analysis_set)]
+FAILED tests/unit/test_csr_texts_flag.py::test_a_display_flag_proof_that_does_not_hold_is_a_problem[arguments7-the CSR's footnote without its last sentence is not ours]
+FAILED tests/unit/test_csr_texts_flag.py::test_a_display_flag_proof_that_does_not_hold_is_a_problem[arguments8-the CSR's footnote has no sentence after ours]
+FAILED tests/unit/test_csr_texts_flag.py::test_a_display_flag_proof_that_does_not_hold_is_a_problem[arguments9-no cell entry of the output cites custom:pvalue-display]
+FAILED tests/unit/test_csr_texts_flag.py::test_a_display_flag_proof_that_does_not_hold_is_a_problem[arguments10-no cell entry of the output cites custom:pvalue-display]
+FAILED tests/unit/test_csr_texts_flag.py::test_a_display_flag_proof_that_does_not_hold_is_a_problem[arguments11-no cell entry of the output cites custom:pvalue-display]
+FAILED tests/unit/test_csr_texts_flag.py::test_a_display_flag_proof_that_does_not_hold_is_a_problem[arguments12-no cell entry of the output cites custom:pvalue-display]
+FAILED tests/unit/test_csr_texts_flag.py::test_a_display_flag_proof_that_does_not_hold_is_a_problem[arguments13-display_flag proves a rule_choice]
+FAILED tests/unit/test_csr_texts_flag.py::test_a_display_flag_proof_that_does_not_hold_is_a_problem[arguments14-display_flag is the proof for a footnote]
+FAILED tests/unit/test_csr_texts_flag.py::test_a_display_flag_entry_of_the_texts_section
+FAILED tests/unit/test_csr_texts_flag.py::test_a_proof_the_judge_does_not_know_is_a_problem
+17 failed, 5 passed in 5.30s
+```
+
+With the code:
+
+```
+$ pytest -q tests/unit/test_csr_texts_quoted.py
+25 passed in 7.75s
+$ pytest -q tests/unit/test_csr_texts_flag.py
+22 passed in 6.47s
+$ pytest -q (16 files)
+574 passed in 786.24s (0:13:06)
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 2110 files checked, 0 with non-ASCII bytes
+```
+
+Planted defects (scratch copy, never the checkout). S5's, each against
+tests/unit/test_csr_texts_quoted.py:
+
+| Plant | What it breaks | Tests that fail |
+| --- | --- | --- |
+| mark-always (csr) | a mark that differs always fails | 3 |
+| mark-never (csr) | a mark that differs never fails | 3 |
+| any-word (csr) | any word one footnote lacks is taken | 1 |
+| order-free (csr) | the marks are taken in any order | 1 |
+| page-unfolded (csr) | the page is read as it is set | 1 |
+| ours-unfolded (csr) | our footnote is read as it is written | 1 |
+| quotes-kept (accepted) | the typographic quotes are kept | 2 |
+| dashes-kept (accepted) | the dashes are kept | 2 |
+| ligatures-kept (accepted) | the compatibility forms are kept | 1 |
+
+All 9 fail. Restored: 25 passed.
+
+S6's, each against tests/unit/test_csr_texts_flag.py:
+
+| Plant | What it breaks | Tests that fail |
+| --- | --- | --- |
+| not-a-proof (csr) | display_flag is no proof of the texts section | 1 |
+| unknown-taken (csr) | the judge takes a proof kind it does not know | 1 |
+| any-class (csr) | display_flag proves another class | 1 |
+| any-kind (csr) | display_flag proves a text that is not a footnote | 1 |
+| one-sentence-taken (csr) | a CSR footnote of one sentence is taken | 1 |
+| rest-unchecked (csr) | the CSR's footnote without its last sentence need not be ours | 1 |
+| facts-unchecked (csr) | a fact in the last sentence is taken | 1 |
+| numbers-unchecked (csr) | a second number in the last sentence is taken | 1 |
+| any-decision (csr) | a cell entry of another decision is taken | 1 |
+| unclassified-taken (csr) | a cell entry whose proof does not hold is taken | 1 |
+| any-proof-kind (csr) | a flag in a proof of another kind is taken | 1 |
+| flag-text-kept (csr) | the flag's text counts as another mark | 2 |
+| any-relation (csr) | a relation other than below is taken | 1 |
+| below-unchecked (csr) | a number other than the flag's `below` is taken | 1 |
+| text-unchecked (csr) | a sentence that names no flag is taken | 3 |
+| name-unread (csr) | a flag named by its Unicode name is refused | 2 |
+| name-any (csr) | any sentence names a flag of one character | 3 |
+| longer-taken (csr) | a name inside another character's name counts | 1 |
+| parts-of-words (csr) | the name is found inside a word | 2 |
+
+All 19 fail. Restored: 22 passed. The five plants the base session named
+are below-unchecked, text-unchecked, any-decision, numbers-unchecked and
+rest-unchecked (a flag sentence that is not the last), with the dagger
+named "double dagger" under longer-taken.

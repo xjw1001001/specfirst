@@ -106,12 +106,15 @@ N, an analysis set, a method, a number). The population of a grid is the name
 of the analysis set of the analyses its cells show (`population_of`): grid
 schema version 0 has no population line. A text that differs is a difference
 of section 4.8 like a cell: one entry in the `texts` section of the
-exceptions file (`load_text_exceptions`), checked by `judge_texts`. Two proof
+exceptions file (`load_text_exceptions`), checked by `judge_texts`. Three proof
 kinds: `cells_reproduced` (class `reference_error`), a footnote of the CSR
 names another method than the decision record the entry names, and every
 cell of the analyses that record binds equals the CSR's or differs from it
 by its display only; `quoted` (class `rule_choice`), a footnote without a
-fact that gold words as a document of the kit does (real-4, S4). The
+fact that gold words as a document of the kit does (real-4, S4 and S5);
+`display_flag` (class `rule_choice`), the CSR's footnote is ours and one
+sentence on the flag of its p-values, which a cell entry's proof gives
+(real-4, S6). The
 layouts state the methods in words of their own and the CSR's footnotes are
 not copied into git: an entry names the CSR's text by its SHA-256, and a
 report names a part ("footnote 1") and never its CSR text.
@@ -125,6 +128,7 @@ holds that the parsed grid is all the page prints.
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -1144,10 +1148,22 @@ def compare(grid: dict, reference: dict, catalogue: accepted.Catalogue | None = 
 # own numbers then are those of gold's method, and its footnote says otherwise.
 # quoted (class rule_choice, a custom decision of the kit; real-4, S4, ruled by the base
 # session on 2026-12-14): neither footnote holds a fact (QUOTED_FACTS) and they differ in
-# their words alone, and ours, without its marker and its blanks, stands on the page of a
-# document of the kit the proof names (`doc`, `page`), read by poppler from the build's
-# file at the kit's pin. A footnote with a fact keeps the catalogue's rules.
-TEXT_PROOFS = ("cells_reproduced", "quoted")
+# their words alone, or by relation words one of them has and the other lacks (S5), and
+# ours, without its marker and its blanks, stands on the page of a document of the kit the
+# proof names (`doc`, `page`), read by poppler from the build's file at the kit's pin, both
+# folded as the catalogue folds a PDF's quotes and dashes. A footnote with a fact keeps
+# the catalogue's rules.
+# display_flag (class rule_choice; real-4, S6, ruled by the base session on 2026-12-14):
+# the CSR's footnote without its last sentence is ours under the catalogue, and that
+# sentence states a flag of display.pvalue that a cell entry of the output gives, of the
+# same decision and with a proof that holds: no fact but one number, the flag's `below`,
+# with a relation of below before it (FLAG_RELATIONS), and the flag's text or, for one
+# character, its name in the Unicode standard ("asterisk").
+TEXT_PROOFS = ("cells_reproduced", "quoted", "display_flag")
+# What states a flag's relation to its number: the value is flagged below it
+# (display.pvalue, statement 6), so a word of the catalogue's relation_words that says so,
+# or the sign.
+FLAG_RELATIONS = ("less", "below", "under", "lower", "smaller", "fewer", "<")
 # The facts of a footnote (`accepted.facts`) a quoted proof finds in neither: the marker,
 # the marks and the negations are no facts, and the verdict holds them equal.
 QUOTED_FACTS = ("analysis_set", "method", "arm", "dose", "n", "number")
@@ -1271,6 +1287,24 @@ def _display_only(entry: dict | None) -> bool:
         proof["kind"] == "other_build" and not proof.get("analyses"))
 
 
+def _relation_words_apart(catalogue: accepted.Catalogue, text: Text) -> bool:
+    """Whether the marks of two footnotes differ only by words of the catalogue's
+    `relation_words` that one footnote has and the other lacks (real-4, S5): the marks of
+    one, in their order, are those of the other without them. A relation word in the place
+    of another is another claim, and a word of a number or a sign is no relation word. A
+    quoted proof also finds no number in either footnote, so no such word relates one.
+    Asked only when the verdict names the marks as differing."""
+    one, other = sorted((accepted.marks_of(catalogue, accepted.footnote_body(words))
+                         for words in (text.theirs, text.ours)), key=len)
+    extra, at = [], 0
+    for mark in other:
+        if at < len(one) and one[at] == mark:
+            at += 1
+        else:
+            extra.append(mark)
+    return at == len(one) and all(mark in catalogue.relation_words for mark in extra)
+
+
 def _quoted(entry: dict, text: Text, catalogue: accepted.Catalogue | None,
             pages: Callable[[str, int], str] | None) -> list[str]:
     """Why a quoted proof does not hold for a text that differs ([] when it holds): the
@@ -1285,11 +1319,13 @@ def _quoted(entry: dict, text: Text, catalogue: accepted.Catalogue | None,
                        "follow its documents")
     if text.kind != "footnote":
         return reasons + ["quoted is the proof for a footnote"]
-    if text.verdict.facts:
-        return reasons + [f"the footnotes differ in {', '.join(text.verdict.facts)}, which "
-                          "keeps the catalogue's rules: quoted is the proof for footnotes "
-                          "that differ in their words alone"]
     catalogue = catalogue or accepted.load()
+    differing = [fact for fact in text.verdict.facts
+                 if fact != "mark" or not _relation_words_apart(catalogue, text)]
+    if differing:
+        return reasons + [f"the footnotes differ in {', '.join(differing)}, which keeps the "
+                          "catalogue's rules: quoted is the proof for footnotes that differ "
+                          "in their words alone"]
     held = [key for key in QUOTED_FACTS if any(
         accepted.facts(catalogue, "footnote", words)[key] for words in (text.theirs, text.ours))]
     if held:
@@ -1302,12 +1338,90 @@ def _quoted(entry: dict, text: Text, catalogue: accepted.Catalogue | None,
         page = pages(proof["doc"], proof["page"])
     except CsrError as error:
         return reasons + [str(error)]
-    words = squeeze(accepted.footnote_body(text.ours))
+    words = squeeze(accepted.typeset_folded(accepted.footnote_body(text.ours)))
     if not words:
         reasons.append("our footnote holds no words besides its marker")
-    elif words not in squeeze(page):
+    elif words not in squeeze(accepted.typeset_folded(page)):
         reasons.append(f"our footnote does not stand on page {proof['page']} of "
                        f"{proof['doc']}")
+    return reasons
+
+
+def _names(sentence: str, char: str) -> bool:
+    """Whether a sentence names a character by its name in the Unicode standard
+    (`unicodedata`), in whole words, case folded, and not as a part of the name of another
+    character: "double dagger" does not name the dagger (real-4, S6)."""
+    name = unicodedata.name(char, "").casefold().split()
+    words = re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)*", sentence.casefold())
+    for at in range(len(words) - len(name) + 1 if name else 0):
+        end = at + len(name)
+        if words[at:end] == name and not any(
+                _is_name(words[start:stop]) for start in range(at + 1)
+                for stop in range(end, len(words) + 1) if (start, stop) != (at, end)):
+            return True
+    return False
+
+
+def _is_name(words: list[str]) -> bool:
+    """Whether words are the name of a character in the Unicode standard."""
+    try:
+        unicodedata.lookup(" ".join(words).upper())
+    except KeyError:
+        return False
+    return True
+
+
+def _display_flag(entry: dict, text: Text, catalogue: accepted.Catalogue | None,
+                  cell_entries: list[dict], classified: dict[str, str]) -> list[str]:
+    """Why a display_flag proof does not hold for a footnote that differs ([] when it
+    holds; TEXT_PROOFS). The reasons name the part, never its words (rule 4)."""
+    reasons = []
+    if entry["class"] != "rule_choice":
+        reasons.append("display_flag proves a rule_choice")
+    if text.kind != "footnote":
+        return reasons + ["display_flag is the proof for a footnote"]
+    catalogue = catalogue or accepted.load()
+    sentences = re.split(r"(?<=[.!?])\s+", text.theirs.strip())
+    if len(sentences) < 2:
+        return reasons + ["the CSR's footnote has no sentence after ours"]
+    last = sentences[-1]
+    if accepted.verdict(catalogue, "footnote", " ".join(sentences[:-1]),
+                        text.ours).status == accepted.DIFFERS:
+        return reasons + ["the CSR's footnote without its last sentence is not ours"]
+    # the sentence read as the body of a footnote of its own: a mark that begins it is
+    # its own, not a footnote's marker
+    found = accepted.facts(catalogue, "footnote", "Note: " + last)
+    held = [key for key in QUOTED_FACTS if key != "number" and found[key]]
+    if held:
+        return reasons + ["the CSR's last sentence holds a fact besides its number ("
+                          + ", ".join(held) + ")"]
+    if len(found["number"]) != 1:
+        return reasons + [f"a flag's sentence holds one number, not {len(found['number'])}"]
+    flags = [keys["flag"] for cell in cell_entries
+             if cell["decision"] == entry["decision"] and cell["cell"] in classified
+             and cell["proof"]["kind"] == "other_build"
+             and isinstance(cell["proof"].get("pvalue"), dict)
+             for keys in cell["proof"]["pvalue"].values()
+             if isinstance(keys, dict) and isinstance(keys.get("flag"), dict)]
+    if not flags:
+        return reasons + [f"no cell entry of the output cites {entry['decision']} with a "
+                          "flag of display.pvalue in a proof that holds"]
+    marks = [mark for mark in found["mark"] if mark not in {flag["text"] for flag in flags}]
+    try:
+        value = float(marks[1]) if len(marks) == 2 and marks[0] in FLAG_RELATIONS else None
+    except ValueError:
+        value = None
+    if value is None:
+        return reasons + ["the CSR's last sentence states no relation of below before its "
+                          "number and nothing else"]
+    flags = [flag for flag in flags if float(flag["below"]) == value]
+    if not flags:
+        return reasons + ["the number of the CSR's last sentence is no flag of a cell entry "
+                          "(its `below`)"]
+    if not any(flag["text"] in last or (len(flag["text"]) == 1 and _names(last, flag["text"]))
+               for flag in flags):
+        reasons.append("the CSR's last sentence names no flag's text (the text, or the "
+                       "name of its one character)")
     return reasons
 
 
@@ -1379,6 +1493,10 @@ def judge_texts(found: Comparison, entries: list[dict], planned: dict[str, tuple
                                     by_cell.get(cell_id)))]
         elif entry["proof"]["kind"] == "quoted":
             reasons += _quoted(entry, text, catalogue, pages)
+        elif entry["proof"]["kind"] == "display_flag":
+            reasons += _display_flag(entry, text, catalogue, cell_entries, found.classified)
+        else:  # the loader refuses it too
+            reasons.append(f"no proof of a text is called {entry['proof']['kind']}")
         if reasons:
             found.problems.append(f"{where}: the proof does not hold: " + "; ".join(reasons))
         else:

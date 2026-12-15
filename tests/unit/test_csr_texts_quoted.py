@@ -201,3 +201,66 @@ def test_the_check_of_a_build_reads_the_pages_from_the_build(toy_grid, tmp_path,
     assert compared.problems == [] and compared.texts_classified == {
         "footnote 1": "rule_choice"}
     assert read == [(tmp_path / "inputs/docs/sap.pdf", 4)]
+
+
+# ---- real-4, S5 (ruled by the base session on 2026-12-14): a relation word one footnote
+# has and the other lacks, with no number to relate; quotes and dashes as a PDF sets them
+
+PAGE7 = "\n".join([
+    "Statistical Analysis Plan" + " " * 40 + "Page 7",
+    "",
+    "    Events are counted within each group. Each event is counted in each group.",
+    "    Events within 30 days are counted. Events are counted once in each group.",
+    "    Each subject" + chr(0x2019) + "s events are speci" + chr(0xFB01) + "ed in each group "
+    + chr(0x2013) + " row by row.",
+    "    Each patient's records are listed by visit - one per row.",
+    "",
+])
+ENTRY5 = dict(ENTRY, part="footnote 5", proof={"kind": "quoted", "doc": "sap", "page": 7})
+
+
+def pages7(doc: str, number: int) -> str:
+    return PAGE7 if (doc, number) == ("sap", 7) else pages(doc, number)
+
+
+@pytest.mark.parametrize(("ours", "theirs"), [
+    ("[5] Events are counted within each group.", "[5] Events are counted in each group."),
+    # the word on their side
+    ("[5] Each event is counted in each group.", "[5] Each event is counted within each "
+                                                 "group."),
+])
+def test_a_relation_word_one_footnote_lacks_with_no_number_is_a_wording(ours, theirs):
+    assert accepted.verdict(accepted.load(), "footnote", theirs, ours).facts == ("mark",)
+    found = judged(ENTRY5, ours=ours, theirs=theirs, reader=pages7)
+    assert found.problems == [] and found.texts_classified == {"footnote 5": "rule_choice"}
+
+
+@pytest.mark.parametrize(("ours", "theirs"), [
+    # the page sets a typographic apostrophe, a ligature and an en dash where ours has none
+    ("[5] Each subject's events are specified in each group - row by row.",
+     "[5] A subject's events count in each group - row by row."),
+    # ours has them, the page the plain forms
+    ("[5] Each patient" + chr(0x2019) + "s records are listed by visit " + chr(0x2013)
+     + " one per row.", "[5] A patient's records list by visit - one per row."),
+])
+def test_quotes_dashes_and_ligatures_are_read_as_the_catalogue_reads_them(ours, theirs):
+    assert ours[4:] not in " ".join(PAGE7.split())
+    found = judged(ENTRY5, ours=ours, theirs=theirs, reader=pages7)
+    assert found.problems == [] and found.texts_classified == {"footnote 5": "rule_choice"}
+
+
+@pytest.mark.parametrize(("ours", "theirs", "message"), [
+    # another relation word in its place: another claim
+    ("[5] Events are counted within each group.", "[5] Events are counted beyond each group.",
+     "the footnotes differ in mark"),
+    # a relation word dropped beside a number
+    ("[5] Events within 30 days are counted.", "[5] Events in 30 days are counted.",
+     "a footnote that holds a fact keeps the catalogue's rules (number)"),
+    # a word of a number is no relation word
+    ("[5] Events are counted once in each group.", "[5] Events are counted in each group.",
+     "the footnotes differ in mark"),
+])
+def test_another_mark_than_a_relation_word_one_footnote_lacks_fails(ours, theirs, message):
+    found = judged(ENTRY5, ours=ours, theirs=theirs, reader=pages7)
+    assert len(found.problems) == 1 and message in found.problems[0], found.problems
+    assert found.texts_classified == {}
