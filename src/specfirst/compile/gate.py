@@ -108,7 +108,9 @@ def _variants(root: Path, out: Out, pair: tuple = (None, None)
     key = f"{root} {pair[0] or versions.DEFAULT_CATALOG} {pair[1] or versions.DEFAULT_HOUSE}"
     if key not in _COMPILED:
         catalog, house = _load(root, pair)
-        work = Path(tempfile.mkdtemp(prefix="specfirst-std1-"))
+        # Resolved: the relative references between the house and the compiled files
+        # count the steps between the folders as they are (issue #62).
+        work = Path(tempfile.mkdtemp(prefix="specfirst-std1-")).resolve()
         atexit.register(shutil.rmtree, work, ignore_errors=True)
         out(f"compiled files and built datasets: {work} (removed when the command ends)")
         found = checks.compile_all(catalog, house, work)

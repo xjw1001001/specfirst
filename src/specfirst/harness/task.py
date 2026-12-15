@@ -44,7 +44,10 @@ from their PDF, anchored by page and paragraph (`render_real`).
 
 from __future__ import annotations
 
+import contextlib
 import shutil
+import tempfile
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -63,7 +66,11 @@ CONDITIONS = ("catalog", "notes")
 TASK_FILE = "TASK.md"
 OUT = "out"
 BIN = "bin"
-OUTPUTS = ("decisions.jsonl", "questions.jsonl", "unmapped.jsonl")
+# A build copies into a folder of its own in the tasks folder and puts its task in place
+# under the lock of the tasks folder (issue #59).
+BUILD_LOCK = ".build-lock"
+STAGING = ".building-"
+OUTPUTS =("decisions.jsonl", "questions.jsonl", "unmapped.jsonl")
 CORE = "core-reader"
 SKILLS = "skills"
 KNOWLEDGE = "knowledge"
@@ -437,6 +444,20 @@ def manifest(folder: Path) -> dict[str, str]:
     return found
 
 
+def manifest_problems(folder: Path, found: dict[str, str]) -> list[str]:
+    """How a task folder is not the task its manifest names (issue #59): a file of the
+    manifest it lacks or holds with other bytes, a file the manifest does not name (bin/
+    and out/ aside)."""
+    now = manifest(folder) if folder.is_dir() else {}
+    problems = [f"{path}: in the manifest, not in the task folder"
+                for path in sorted(set(found) - set(now))]
+    problems += [f"{path}: in the task folder, not in the manifest"
+                 for path in sorted(set(now) - set(found))]
+    problems += [f"{path}: not the bytes the manifest names"
+                 for path in sorted(set(found) & set(now)) if found[path] != now[path]]
+    return sorted(problems)
+
+
 def task_id(found: dict[str, str]) -> str:
     return f"task-{content_hash(found)[:12]}"
 
@@ -464,13 +485,50 @@ def _copy(source: Path, target: Path) -> None:
     shutil.copyfile(source, target)
 
 
+@contextlib.contextmanager
+def build_lock(tasks_dir: Path) -> Iterator[None]:
+    """Hold a tasks folder while a build puts its task in place (issue #59): an exclusive
+    lock on <tasks>/.build-lock, waited for. Builds copy at once, each into a folder of its
+    own; only the step that keeps or replaces <tasks>/<task ID> is one at a time. A lock
+    of flock(2), as `runs.cap_lock` takes."""
+    import fcntl
+
+    with open(tasks_dir / BUILD_LOCK, "a+b") as handle:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        yield
+
+
+def _files_of(folder: Path) -> dict[str, str | None]:
+    """Every file of a folder with its SHA-256 and every folder in it with None, by path:
+    the whole of a task folder, bin/ and out/ included."""
+    if not folder.is_dir():
+        return {}
+    return {path.relative_to(folder).as_posix(): sha256_file(path) if path.is_file() else None
+            for path in sorted(folder.rglob("*"))}
+
+
+def _place(staging: Path, folder: Path, aside: Path) -> None:
+    """Put a built task in place, under the lock of its tasks folder: a folder of its ID
+    that holds the same files and folders, byte for byte, stays (a run of another process
+    may be about to use it); any other is moved aside and the new one renamed in."""
+    with build_lock(folder.parent):
+        if folder.is_dir() and _files_of(folder) == _files_of(staging):
+            return
+        if folder.exists() or folder.is_symlink():
+            folder.rename(aside)
+        staging.rename(folder)
+
+
 def build(root: Path, kit_dir: Path, tasks_dir: Path, stage: str = "C",
           condition: str = "notes", inputs: str | Inputs | None = None) -> Task:
     """Write the task folder of a kit into `tasks_dir`, as `tasks_dir/<task ID>`.
 
-    A folder of that ID is written again. `tasks_dir` must lie outside every
-    checkout (section 11.2). Of the kit the builder opens kit.yaml and the
-    files `considered` takes, nothing else, and lists no folder of it.
+    The task is copied into a folder of this build's own in `tasks_dir` and put in
+    place under the lock of `tasks_dir` (issue #59): a folder of that ID that is the
+    task, file for file, stays; any other is replaced. Builds into one tasks folder at
+    once each give the whole task. `tasks_dir` must lie outside every checkout (section
+    11.2). Of the kit the builder opens kit.yaml and the files `considered` takes,
+    nothing else, and lists no folder of it.
     """
     if condition not in CONDITIONS:
         raise TaskError(f"a condition is one of {', '.join(CONDITIONS)}, not '{condition}'")
@@ -503,42 +561,53 @@ def build(root: Path, kit_dir: Path, tasks_dir: Path, stage: str = "C",
     if len(set(targets)) != len(targets):
         raise TaskError(f"the kit {kit_dir} gives two files for one path of the task")
     tasks_dir.mkdir(parents=True, exist_ok=True)
-    staging = tasks_dir / ".building"
-    shutil.rmtree(staging, ignore_errors=True)
-    staging.mkdir()
-    for item in plan:
-        if item.target:
-            try:
-                _copy(kit_dir / item.path, staging / item.target)
-            except FileNotFoundError:
-                raise TaskError(f"the kit {kit_dir} lists {item.path} and does not hold "
-                                "it") from None
-    # The catalog the kit names goes to standard/catalog/ in the task, whatever its
-    # folder in the checkout (ADR-020, decision 3): a task's bytes stay its own.
-    for relative in (*STANDARD, record_schema_path(catalog)):
-        source = (catalog.directory / relative[len(CATALOG):] if relative.startswith(CATALOG)
-                  else root / relative)
-        _copy(source, staging / relative)
-    for path in sorted((catalog.directory / "entries").glob("*.yaml")):
-        _copy(path, staging / ENTRIES / path.name)
-    skills = [CORE] + (list(units) if condition == "notes" else [])
-    for name in skills:
-        source = skill_path(root, name)
-        if not source.is_file():
-            raise TaskError(f"no skill {source.relative_to(root)}: write it first "
-                            "(`specfirst run skills --write`)")
-        _copy(source, staging / KNOWLEDGE / name / "SKILL.md")
-    knowledge = [f"{KNOWLEDGE}/{name}/SKILL.md" for name in skills]
-    text = (render_real(catalog, units, keys, docs, knowledge, chosen) if real
-            else render(catalog, units, keys, stage, knowledge, chosen))
-    (staging / TASK_FILE).write_text(text, encoding="ascii", newline="\n")
-    (staging / OUT).mkdir()
-    found = manifest(staging)
-    ident = task_id(found)
-    folder = tasks_dir / ident
-    shutil.rmtree(folder, ignore_errors=True)
-    staging.rename(folder)
+    own = Path(tempfile.mkdtemp(prefix=STAGING, dir=tasks_dir))
+    try:
+        staging = own / "task"
+        staging.mkdir()
+        for item in plan:
+            if item.target:
+                _copy_listed(kit_dir, item.path, staging / item.target)
+        # The catalog the kit names goes to standard/catalog/ in the task, whatever its
+        # folder in the checkout (ADR-020, decision 3): a task's bytes stay its own.
+        for relative in (*STANDARD, record_schema_path(catalog)):
+            source = (catalog.directory / relative[len(CATALOG):]
+                      if relative.startswith(CATALOG) else root / relative)
+            _copy(source, staging / relative)
+        for path in sorted((catalog.directory / "entries").glob("*.yaml")):
+            _copy(path, staging / ENTRIES / path.name)
+        skills = [CORE] + (list(units) if condition == "notes" else [])
+        for name in skills:
+            source = skill_path(root, name)
+            if not source.is_file():
+                raise TaskError(f"no skill {source.relative_to(root)}: write it first "
+                                "(`specfirst run skills --write`)")
+            _copy(source, staging / KNOWLEDGE / name / "SKILL.md")
+        knowledge = [f"{KNOWLEDGE}/{name}/SKILL.md" for name in skills]
+        text = (render_real(catalog, units, keys, docs, knowledge, chosen) if real
+                else render(catalog, units, keys, stage, knowledge, chosen))
+        (staging / TASK_FILE).write_text(text, encoding="ascii", newline="\n")
+        (staging / OUT).mkdir()
+        found = manifest(staging)
+        ident = task_id(found)
+        folder = tasks_dir / ident
+        _place(staging, folder, own / "replaced")
+    finally:
+        shutil.rmtree(own, ignore_errors=True)
     return Task(folder, ident, stage, condition, units, keys, found, chosen, plan)
+
+
+def _copy_listed(kit_dir: Path, path: str, target: Path) -> None:
+    """Copy a file kit.yaml lists into the task. A copy that fails says why: the kit
+    lacks the file only when it does (issue #59: not a folder another build removed)."""
+    source = kit_dir / path
+    try:
+        _copy(source, target)
+    except OSError as error:
+        if not source.is_file():
+            raise TaskError(f"the kit {kit_dir} lists {path} and does not hold it") from None
+        raise TaskError(f"the copy of {path} of the kit {kit_dir} into the task failed: "
+                        f"{type(error).__name__}: {error}") from None
 
 
 def render(catalog: Catalog, units: tuple[str, ...], keys: tuple[tuple[str, str], ...],

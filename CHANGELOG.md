@@ -95,6 +95,15 @@ first commit.
   backslash, is compared by its core, so such a value whose words the
   task gives is found only through the piece that holds its key or
   starts at its opening quote right after the key's colon.
+- Fixes of fix-1 (issues #59, #61, #62, #63): task builds into one tasks
+  folder each copy into a folder of their own and put the task in place
+  under a lock, and a run holds its task folder to its manifest, its tools
+  and out/ right before the reader starts; a run refuses, before it starts,
+  a kit that is not the kit its kit.yaml lists or that the canary scan
+  cannot read; the catalog checks resolve their temporary folder and both
+  sides of a relative reference; the core-lock test skips where there is
+  no /proc, and the tests of the R engine skip with the reason where the
+  pinned R library does not load (and fail under a gate).
 - Review tools: a standalone recomputation script per analysis, the
   calculation-first review page, the check by result,
   `specfirst rebuild --diff`, and the edit loop (`specfirst edit`).

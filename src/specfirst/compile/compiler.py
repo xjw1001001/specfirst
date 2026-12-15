@@ -693,8 +693,9 @@ def _join(folder: str, name: str) -> str:
 
 
 def relative_reference(target: Path, start: Path) -> str:
-    """`target` as a POSIX path relative to the folder `start`."""
-    return Path(os.path.relpath(target, start)).as_posix()
+    """`target` as a POSIX path relative to the folder `start`, both resolved: a link on
+    either side does not change how many steps up lie between them (issue #62)."""
+    return Path(os.path.relpath(Path(target).resolve(), Path(start).resolve())).as_posix()
 
 
 # -- tables ------------------------------------------------------------------
