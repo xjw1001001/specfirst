@@ -298,4 +298,390 @@ plant: strict does not fail the build: tests/unit/test_planned_arm_warning.py -k
 
 ### The checks of part 4d1
 
-CHECKS_OUTPUT
+The part's gates (docs/state/std.md, catalog-4d: catalog-4c, read-1a,
+read-2a, real-3, std-2a, std-2b, gen-2a, std-3, and issue-43 and real-5b for
+the arm map) ran on clean clones of `7f46098`, two at a time in the mode
+`code` (scratchpad chain11.sh). `7f46098` holds the part, the fixes of both
+reviews, the merge of main `5c7bef6` (gen-f8b) and the fix of the CI
+failure above; `07d6a1e` adds documents only. All ten pass. The logs:
+docs/reports/catalog-4d.<wp>.7f46098.gate.log. Per gate, its checks and the
+count of its unit tests (scratchpad gateblocks.sh):
+
+```text
+$ bash scripts/clean_clone_gate.sh catalog-4c <repository> 7f46098b8e5453fcef900908737ddfd2c2e9e19d
+gate catalog-4c at commit 7f46098b8e5453fcef900908737ddfd2c2e9e19d (clean)
+-- PASS environment (0.7 s)
+-- PASS pins (1.8 s)
+-- PASS lint (0.2 s)
+-- PASS unit tests (3758.3 s)
+-- PASS frozen (0.2 s)
+-- PASS catalog (1.4 s)
+-- PASS public sources (0.0 s)
+-- PASS round trip (0.5 s)
+-- PASS yamaa check (22.4 s)
+-- PASS yamaa run (15.1 s)
+-- PASS ARS schema (1.5 s)
+-- PASS house standard (1.1 s)
+-- PASS migration (0.6 s)
+-- PASS backlog (0.3 s)
+-- PASS defaults (0.0 s)
+-- PASS templates (0.3 s)
+-- PASS review list (0.1 s)
+-- PASS stated design (0.4 s)
+-- PASS cache untouched (0.7 s)
+-- PASS ASCII (0.1 s)
+GATE catalog-4c: PASS
+4369 passed, 109 deselected in 3756.52s (1:02:36)
+```
+
+```text
+$ bash scripts/clean_clone_gate.sh read-2a <repository> 7f46098b8e5453fcef900908737ddfd2c2e9e19d
+gate read-2a at commit 7f46098b8e5453fcef900908737ddfd2c2e9e19d (clean)
+-- PASS environment (0.8 s)
+-- PASS pins (1.3 s)
+-- PASS lint (0.1 s)
+-- PASS unit tests (4063.2 s)
+-- PASS kit (25.7 s)
+-- PASS skills (4.5 s)
+-- PASS task (0.3 s)
+-- PASS oracle (0.2 s)
+-- PASS adapter (0.0 s)
+-- PASS budget (0.0 s)
+-- PASS output files (2.1 s)
+-- PASS canary scan (22.2 s)
+-- PASS arm S (61.8 s)
+-- PASS arm C (7.7 s)
+-- PASS arm R, stub reader (122.3 s)
+-- PASS arm R, kept dry run (7.5 s)
+-- PASS scratch removed (0.1 s)
+-- PASS cache untouched (0.7 s)
+-- PASS ASCII (0.1 s)
+GATE read-2a: PASS
+4369 passed, 109 deselected in 4061.10s (1:07:41)
+```
+
+```text
+$ bash scripts/clean_clone_gate.sh std-2b <repository> 7f46098b8e5453fcef900908737ddfd2c2e9e19d
+gate std-2b at commit 7f46098b8e5453fcef900908737ddfd2c2e9e19d (clean)
+-- PASS environment (0.7 s)
+-- PASS pins (1.2 s)
+-- PASS lint (0.2 s)
+-- PASS unit tests (4061.2 s)
+-- PASS rebuild (293.6 s)
+-- PASS P1 of the diff (312.8 s)
+-- PASS planted defects (58.9 s)
+-- PASS cache untouched (0.7 s)
+-- PASS ASCII (0.2 s)
+GATE std-2b: PASS
+4369 passed, 109 deselected in 4059.07s (1:07:39)
+```
+
+```text
+$ bash scripts/clean_clone_gate.sh gen-2a <repository> 7f46098b8e5453fcef900908737ddfd2c2e9e19d
+gate gen-2a at commit 7f46098b8e5453fcef900908737ddfd2c2e9e19d (clean)
+-- PASS environment (0.6 s)
+-- PASS pins (1.5 s)
+-- PASS lint (0.1 s)
+-- PASS registry (0.1 s)
+-- PASS unit tests (3622.9 s)
+-- PASS method vectors (36.2 s)
+-- PASS pilot tests (96.2 s)
+-- PASS kits (405.3 s)
+-- PASS separation (81.5 s)
+-- PASS engines (0.1 s)
+-- PASS splits (1.5 s)
+-- PASS cache untouched (0.5 s)
+-- PASS ASCII (0.1 s)
+GATE gen-2a: PASS
+4369 passed, 109 deselected in 3621.01s (1:00:21)
+```
+
+```text
+$ bash scripts/clean_clone_gate.sh issue-43 <repository> 7f46098b8e5453fcef900908737ddfd2c2e9e19d
+gate issue-43 at commit 7f46098b8e5453fcef900908737ddfd2c2e9e19d (clean)
+-- PASS environment (0.7 s)
+-- PASS pins (1.8 s)
+-- PASS lint (0.1 s)
+-- PASS unit tests (3665.7 s)
+-- PASS frozen (0.2 s)
+-- PASS catalogue (0.1 s)
+-- PASS kit (0.3 s)
+-- PASS P1 determinism (64.3 s)
+-- PASS completeness (0.1 s)
+-- PASS efficacy (6.1 s)
+-- PASS efficacy 5b (5.3 s)
+-- PASS texts (5.4 s)
+-- PASS planted defects (285.1 s)
+-- PASS cache untouched (0.6 s)
+-- PASS ASCII (0.1 s)
+GATE issue-43: PASS
+4369 passed, 109 deselected in 3663.88s (1:01:03)
+```
+
+```text
+$ bash scripts/clean_clone_gate.sh real-5b <repository> 7f46098b8e5453fcef900908737ddfd2c2e9e19d
+gate real-5b at commit 7f46098b8e5453fcef900908737ddfd2c2e9e19d (clean)
+-- PASS environment (0.6 s)
+-- PASS pins (1.6 s)
+-- PASS lint (0.1 s)
+-- PASS registry (0.1 s)
+-- PASS unit tests (4184.8 s)
+-- PASS method vectors (35.7 s)
+-- PASS kit (0.6 s)
+-- PASS P1 determinism (80.2 s)
+-- PASS P2 reproduction (0.8 s)
+-- PASS trace (10.4 s)
+-- PASS results (7.0 s)
+-- PASS efficacy (7.1 s)
+-- PASS E22 hint (7.1 s)
+-- PASS CMH (0.0 s)
+-- PASS decisions (1.6 s)
+-- PASS pilot tests (99.6 s)
+-- PASS planted defects (323.2 s)
+-- PASS cache untouched (0.5 s)
+-- PASS ASCII (0.1 s)
+GATE real-5b: PASS
+4369 passed, 109 deselected in 4182.14s (1:09:42)
+```
+
+```text
+$ bash scripts/clean_clone_gate.sh real-3 <repository> 7f46098b8e5453fcef900908737ddfd2c2e9e19d
+gate real-3 at commit 7f46098b8e5453fcef900908737ddfd2c2e9e19d (clean)
+-- PASS environment (0.7 s)
+-- PASS pins (1.9 s)
+-- PASS lint (0.2 s)
+-- PASS registry (0.1 s)
+-- PASS unit tests (3742.7 s)
+-- PASS method vectors (30.2 s)
+-- PASS kit (0.5 s)
+-- PASS P1 determinism (69.8 s)
+-- PASS P2 reproduction (0.6 s)
+-- PASS trace of the grids (7.3 s)
+-- PASS results (5.7 s)
+-- PASS grids (5.7 s)
+-- PASS recompute (17.0 s)
+-- PASS review (2.6 s)
+-- PASS decisions (1.2 s)
+-- PASS pilot tests (83.4 s)
+-- PASS planted defects (275.5 s)
+-- PASS cache untouched (0.4 s)
+-- PASS ASCII (0.1 s)
+GATE real-3: PASS
+4369 passed, 109 deselected in 3740.76s (1:02:20)
+```
+
+```text
+$ bash scripts/clean_clone_gate.sh std-2a <repository> 7f46098b8e5453fcef900908737ddfd2c2e9e19d
+gate std-2a at commit 7f46098b8e5453fcef900908737ddfd2c2e9e19d (clean)
+-- PASS environment (0.7 s)
+-- PASS pins (1.4 s)
+-- PASS lint (0.2 s)
+-- PASS unit tests (3712.8 s)
+-- PASS kit (0.5 s)
+-- PASS by result (2657.4 s)
+-- PASS build (32.6 s)
+-- PASS decisions (1.4 s)
+-- PASS planted defects (996.8 s)
+-- PASS cache untouched (0.5 s)
+-- PASS ASCII (0.1 s)
+GATE std-2a: PASS
+4369 passed, 109 deselected in 3710.50s (1:01:50)
+```
+
+```text
+$ bash scripts/clean_clone_gate.sh read-1a <repository> 7f46098b8e5453fcef900908737ddfd2c2e9e19d
+gate read-1a at commit 7f46098b8e5453fcef900908737ddfd2c2e9e19d (clean)
+-- PASS environment (0.6 s)
+-- PASS pins (1.4 s)
+-- PASS lint (0.1 s)
+-- PASS unit tests (3046.0 s)
+-- PASS hand-made study (2.3 s)
+-- PASS separation (57.6 s)
+-- PASS parser control (3.3 s)
+-- PASS standard alone (4.6 s)
+-- PASS planted defects (14.7 s)
+-- PASS pilot (1.2 s)
+-- PASS pilot tests (4.9 s)
+-- PASS kits of gen-2a (1192.8 s)
+-- PASS cache untouched (0.3 s)
+-- PASS ASCII (0.1 s)
+GATE read-1a: PASS
+4369 passed, 109 deselected in 3044.52s (0:50:44)
+```
+
+```text
+$ bash scripts/clean_clone_gate.sh std-3 <repository> 7f46098b8e5453fcef900908737ddfd2c2e9e19d
+gate std-3 at commit 7f46098b8e5453fcef900908737ddfd2c2e9e19d (clean)
+-- PASS environment (0.5 s)
+-- PASS pins (1.6 s)
+-- PASS lint (0.1 s)
+-- PASS unit tests (2891.2 s)
+-- PASS three edits (191.5 s)
+-- PASS P1 of the loop (192.8 s)
+-- PASS random edits (317.7 s)
+-- PASS planted defects (187.3 s)
+-- PASS cache untouched (0.6 s)
+-- PASS ASCII (0.1 s)
+GATE std-3: PASS
+4369 passed, 109 deselected in 2889.72s (0:48:09)
+```
+
+**The CSR text verdicts (review pass 2, condition 1; F8).** No gate log on
+main holds the lines of the texts: main has no log of the gate issue-43, and
+its logs of real-5b predate the comparison of texts (`34eda90`). The last on
+main are those of issue-43's report, docs/reports/issue-43.md, lines 78 to
+98. real-5b prints them once (its check efficacy), issue-43 twice (efficacy
+and efficacy 5b). Each copy equals main's, line for line (scratchpad,
+2026-12-16):
+
+```text
+$ texts() { awk '/^grid .* texts \(titles/{p=1; print; next} p && /^  /{print; next} {p=0}' "$1"; }
+$ sed -n '78,98p' docs/reports/issue-43.md > v_main.txt
+$ texts docs/reports/catalog-4d.real-5b.7f46098.gate.log > v_real5b.txt
+$ texts docs/reports/catalog-4d.issue-43.7f46098.gate.log > v_issue43.txt
+$ head -21 v_issue43.txt > v_i43a.txt; tail -n +22 v_issue43.txt > v_i43b.txt
+$ wc -l v_main.txt v_real5b.txt v_issue43.txt
+  21 v_main.txt
+  21 v_real5b.txt
+  42 v_issue43.txt
+  84 total
+$ for f in v_real5b v_i43a v_i43b; do diff -q v_main.txt $f.txt >/dev/null && echo "$f: IDENTICAL" || echo "$f: DIFFERS"; done
+v_real5b: IDENTICAL
+v_i43a: IDENTICAL
+v_i43b: IDENTICAL
+```
+
+Per output: Out14-3-01, 14-3-03 and 14-3-05, 9 texts, 5 identical and 4
+accepted (footnote_reworded 3, same_analysis_set 1); Out14-3-11, 7 texts, 5
+identical and 2 accepted; Out14-3-13, 8 texts, 6 identical, 1 accepted and
+1 that differs (footnote 1, method, reference_error), as on main. The arm
+map gives the 16 arm column labels their arm fact and moves no verdict:
+the CSR names the pilot's arms as the kit does. issue-43's check texts holds
+the same counts per output to the table `TEXTS` of src/specfirst/gates.py,
+which part 4d1 does not change (`-- PASS texts`, its lines 430 to 437).
+
+**The pilot's warnings (review pass 2, condition 1).** A gate log shows
+the build's last line, not its manifest. The warning reads ADSL and the
+input event of each result (`spec.ars`); with the code of the worktree at
+`07d6a1e` (the code of `7f46098`), on the worktree's build of the pilot
+(scratchpad warnprobe2.py):
+
+```text
+$ python warnprobe2.py
+cc7e238ce918a8a7 gold/data/adam/adsl.parquet (build)
+design arms: [('Pbo', 'Placebo'), ('Xan_Lo', 'Xanomeline Low Dose'), ('Xan_Hi', 'Xanomeline High Dose')]
+90358dd60d687332 gold/spec/ars/common-safety-displays.json (build); not in the kit folder (kit)
+common-safety-displays -> []
+9bd4cd46fdde689a gold/events/efficacy-adas.json (build); 9bd4cd46fdde689a (kit)
+efficacy-adas -> []
+ebb5d5418a33a21b gold/events/efficacy-cibic.json (build); ebb5d5418a33a21b (kit)
+efficacy-cibic -> []
+```
+
+No warning on any result, so the manifest has no `warnings`. The files the
+warning reads are those of the gates' builds: ADSL `cc7e238ce918a8a7` is the
+line `same cc7e238ce918a8a7 gold/data/adam/adsl.parquet` of real-5b's P1
+list (also in the logs of real-3 and issue-43); the safety event is the
+kit's pinned input (kit.yaml, `sha256: 90358dd6...`, in every gate's pins);
+the two efficacy events are the kit's files in git. The worktree's build is
+older than the gates' builds: its output gold/ars/efficacy-adas.json
+(`e0115ad0...`) is not the gates' (`1e5a83d2...`), and the warning does not
+read it. The word "warning" is in no log but std-3's, twice, in the line
+`changed: ... warnings 0 gone, 1 new` of its random edit on sep01, which
+std-3's logs on main have too (docs/reports/std-3.gate.log,
+docs/reports/catalog-4c.std-3.ace9ca7.gate.log).
+
+**Light checks.** On the merge `59cc1a8` before its commit (scratchpad
+mergecheck.sh), and after the fix of `7f46098` (scorekit.sh, quick.sh):
+
+```text
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 2105 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: 235 rows, numbered 1 to 235, and none of the new ones is on origin/main
+$ pytest (4d1 test files and gen-f8b test files)
+378 passed in 816.28s (0:13:36)
+$ python -m pytest -q tests/unit/test_score_kit.py      # on 7f46098
+22 passed in 775.82s (0:12:55)
+$ SPECFIRST_STRICT=1 python -m pytest tests/pilot -k A5-adapted -s -q
+1 passed, 5 deselected in 10.28s
+```
+
+CI (workflow `ci`, jobs pushcheck and checks): run 49615397187 on
+`7f46098`, success; run 49616497092 on `07d6a1e`, success.
+
+### The merge of main `9354d14`
+
+`0e1fbea` merges origin/main `9354d14` (read-3b, fix-1, fix-2) into the
+track. Only docs/lessons.md conflicted: main's rows 235 to 239 are kept,
+the part's two rows follow as 240 and 241 (the references above say so).
+Five other files changed on both sides and merged without a conflict, the
+hunks of the two sides apart:
+
+- src/specfirst/cli.py: main added the compile subcommand's option
+  `--sdtm-columns` and its use in `_compile` (fix-2); the part added
+  `build --strict` and passes it in `main()`.
+- src/specfirst/harness/task.py: main changed the task folder's `build`,
+  `manifest` and `_copy` (read-3b); the part changed the line of the record
+  schemas and `render`.
+- src/specfirst/score/candidate.py: main changed the module's docstring
+  only (fix-2); the part passes `planned_columns` and keeps the build's
+  warnings.
+- tests/defects/test_defects.py: main changed the `pilot` fixture (the R
+  engine found by `r_engine.missing`); the part gives `Efficacy` the arm
+  map.
+- standard/BACKLOG.yaml: records of fix-2 and of the part.
+
+The compile path: main brings fix-1's `compiler.relative_reference` and
+fix-2's `compiler._without_what_is_gone` (the footnote of the rows taken
+out) into compiler.py, a file the part does not change, beside the part's
+compile/unconfirmed.py. The stamp stays the last footnote: each of its
+three writers (machine/build.py:262, edit/rebuild.py:1390 through
+`stamp_grids`, score/candidate.py:561) takes the grid's footnotes as the
+compile left them, fix-2's among them, takes off a stamp
+(`unconfirmed.without_stamp`) and puts the stamp after them. The review
+checks the merge in its own section (docs/reports/catalog-4d.review.md).
+
+On the merged tree before the commit (scratchpad mergecheck3.sh; the
+pytest under `resources hold`):
+
+```text
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 2159 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: 241 rows, numbered 1 to 241, and none of the new ones is on origin/main
+$ pytest (the test files of the files both sides changed)
+180 passed in 1779.90s (0:29:39)
+```
+
+The test files: test_records_v2_readers, test_planned_arm_warning,
+test_arm_map, test_unconfirmed, test_harness, test_compile,
+test_ae_column_gaps, test_sdtm_gaps and test_build.
+
+The gates under the base session's rule of 2026-12-15 (a gate that reads a
+file both sides changed runs again; base accepted this list on
+2026-12-16):
+
+- Run again on `0e1fbea`: catalog-4c (its check backlog reads
+  standard/BACKLOG.yaml); read-2a (its checks kit, task and arm R build task
+  folders through harness/task.py); real-3, real-5b and issue-43 (their
+  check planted defects runs tests/defects, through the `pilot` fixture main
+  changed).
+- Kept as passed on `7f46098`, each for the same reasons: std-2b (rebuild,
+  tests/rebuild), gen-2a (kits, tests/methods, tests/pilot), std-2a (by
+  result, tests/byresult), read-1a (score hand, defects and pilot,
+  tests/score) and std-3 (the edit loop, tests/edit). None of their checks
+  runs tests/defects, builds a task folder or reads standard/BACKLOG.yaml.
+  Of the files both sides changed they read cli.py, whose parser their
+  commands build as the five gates above and the unit tests build it, and
+  none runs `specfirst compile`, the one command whose code main changed
+  there; and score/candidate.py, where main changed a docstring only.
+  Main's side, compiler.py with it, was gated before it landed, and CI
+  runs the unit suite on the merged tip.
+
+The five gates run on clean clones of `0e1fbea`, two at a time (scratchpad
+chain12.sh); their results and logs follow here when they end.
