@@ -379,6 +379,23 @@ byte, fix-2's tests that run fix-1's code). The base session accepted the
 unit suite, the reviewer's check and CI on the tip in place of gate runs
 for d94c8e1 (2026-12-15).
 
+Main then moved to 5da260d (read-3b: round records of four units, its
+report, logs and lessons, kits/seen.yaml, src/specfirst/progressgate.py
+and its test) and was merged as 7b893ca, with no conflict and no file in
+common with fix-1; by the same rule no gate runs again. The light set on
+7b893ca:
+
+```text
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 2142 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: 239 rows, numbered 1 to 239, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+```
+
 The restart of the Claude app at about 11:27Z stopped every heavy job of
 the machine, catalog-4c and read-2c of this work among them (no log; the
 clones deleted); both were queued again on ee403cc.
