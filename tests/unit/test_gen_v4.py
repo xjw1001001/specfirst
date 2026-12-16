@@ -85,6 +85,21 @@ def test_no_output_of_the_slice_tells_the_rules_of_adsl_apart(pair, design):
     assert probes.alternatives_of(pair[0].entry("pop.adsl.subjects"), design) == list(RULES)
 
 
+def test_no_output_of_m1_tells_the_rules_of_adsl_apart():
+    """Every table of a kit of the scope m1 reads pop.adsl.subjects (a decision of
+    mod-populations); an entry a family's table does not name is claimed there, so a kit of
+    m1 over catalog@4 was not written (its twin cannot separate the rules). The row says
+    never, on the same exact case as the slice's (SME-131)."""
+    from specfirst.gen import reaches
+
+    for family, table in reaches.REACHES_M1.items():
+        row = table["pop.adsl.subjects"]
+        assert row["when"] == {"never": True}, family
+        assert row["note"].startswith(
+            "never on the studies of m1: the rules differ on the randomized set only for a "
+            "randomized subject never dosed and without a disposition event"), family
+
+
 def test_the_twin_carries_the_new_probes_and_covers_every_pair(pair, design, made):
     _, log, tables = made
     pairs, checked, problems = present.coverage(pair[0], design, log, tables)
