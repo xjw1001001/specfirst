@@ -102,3 +102,9 @@ seen:
   by: person
   read: records
   date: '2026-11-19'
+- kit: d590e600671a298c73cf8e5c5dff97a2ba0caaba48c6372f570aa5e154ffe3af
+  split: dev
+  unit: tfl-ae-summary
+  by: person
+  read: transcript
+  date: '2026-12-14'

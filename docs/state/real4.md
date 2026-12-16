@@ -225,34 +225,34 @@ difference and its proof, every cell traced. Worktree
   ADR-003, the amendment of real-4, point 13). With them the kinds of
   real-4d are in. Main `eb99e42` (catalog-4c's freeze of version 4) is
   merged as `691c237` and main `3096574` (gen-f8) as `70aa1a5`, each with
-  one conflict, docs/lessons.md (this work's row of piece 1 is now 235),
-  and the full `make test` on `92682e7`, which holds S5, S6, both merges,
-  K2, K7, K9 and real-4a, passes 4756 tests and fails 3, the pins of
-  tests/unit/test_kit.py that real-4a's entry changed; with the pins of
-  real-4a's entry the file passes (lesson 243; report, "The merges of main
+  one conflict, docs/lessons.md (this work's row of piece 1 followed
+  main's), and the full `make test` on `92682e7`, which holds S5, S6, both
+  merges, K2, K7, K9 and real-4a, passes 4756 tests and fails 3, the pins
+  of tests/unit/test_kit.py that real-4a's entry changed; with the pins of
+  real-4a's entry the file passes (lesson 248; report, "The merges of main
   eb99e42 and 3096574"). real-4a is merged as `92682e7` (its review's pass
-  2 "pass"; lessons 236 to 242, SME-111 to SME-113), and the check of the
-  kit on the merge gives its five grids' lines unchanged (report, "The
+  2 "pass"; lessons 241 to 247 now, SME-111 to SME-113), and the check of
+  the kit on the merge gives its five grids' lines unchanged (report, "The
   merge of real-4a"); the pins of tests/unit/test_kit.py now hold its
-  entry (lesson 243). S7: display_flag also holds a footnote whose flag
+  entry (lesson 248). S7: display_flag also holds a footnote whose flag
   marks nothing on its page, from a cell entry of another output of the
   same decision, when no p-value of the page is due the flag and none is
   printed with it (report, "Piece 3: S7, a footnote whose flag marks
   nothing on its page"; ADR-032, the amendment of 2026-12-15). Main
   `5c7bef6` (gen-f8b) is merged as `230b15e`, with one conflict,
-  docs/lessons.md (this work's rows are now 235 to 243). real-4b is merged
-  as `6cbb3d9` (its review's pass 3 signed without conditions; lessons 244
-  to 247, SME-114 to SME-116), and the check of the kit on the merge gives
-  the lines of all 18 grids unchanged; the full `make test` on `6cbb3d9`,
-  which holds S7, both merges and real-4b, passes in full, 4825 passed
-  (report, "The merge of main 5c7bef6" and "The merge of real-4b and the
-  full make test"). Main moved to `5da260d` (fix-2, read-3b) during that
-  run; it has lessons 235 to 239 of its own, so `python -m
-  specfirst.lessons --against origin/main` fails until main is merged
-  here, the base session's call. At a merge of main:
-  env/engines.json is written again (`specfirst engines manifest
-  --write`), never merged by hand; lessons added here follow main's last;
-  a docs-only merge's light set includes tests/unit/test_reviewlist.py.
+  docs/lessons.md (this work's rows followed main's 234). real-4b is
+  merged as `6cbb3d9` (its review's pass 3 signed without conditions;
+  lessons 249 to 252 now, SME-114 to SME-116), and the check of the kit on
+  the merge gives the lines of all 18 grids unchanged; the full `make
+  test` on `6cbb3d9`, which holds S7, both merges and real-4b, passes in
+  full, 4825 passed (report, "The merge of main 5c7bef6" and "The merge of
+  real-4b and the full make test"). Main `5da260d` (fix-2, read-3b), which
+  moved during that run, is merged with one conflict, docs/lessons.md:
+  this work's rows follow main's 239 and are now 240 to 252 (report, "The
+  merge of main 5da260d"). At a merge of main: env/engines.json is written
+  again (`specfirst engines manifest --write`), never merged by hand;
+  lessons added here follow main's last; a docs-only merge's light set
+  includes tests/unit/test_reviewlist.py.
 - The gate real-4 checks at integration, with its output in the report:
   read-2a's "arm R" passes and read-2b's `not current` lines (the machine
   hash) are reported, not failed (the base session, 2026-12-11). The

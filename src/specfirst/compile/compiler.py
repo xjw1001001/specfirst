@@ -39,8 +39,11 @@ generator compile as they always did:
     sdtm      the columns of each SDTM file of the study. An output column
               that derives from a variable the SDTM lacks is left out, with a
               warning, when SDTMIG does not require the variable, and so is a
-              dataset whose records rest on one; a table that reads what is
-              left out is not produced (`Compiled.left_out`). A Required
+              dataset whose records rest on one. The analyses of a table that
+              read what is left out go with their rows, and the table gets a
+              footnote that names the variable and the rows; a table left
+              with no row or no header count is not produced
+              (`Compiled.left_out`; ADR-014, amendment of fix-2). A Required
               variable that the data lack stops the compile. A check (a
               working column with its own verification) that reads a variable
               the SDTM lacks is taken out of its fragment: there is nothing to
@@ -342,6 +345,18 @@ def _sdtmig_core(domain: str, variable: str) -> str | None:
         return known.variable(variable).core
     except KeyError:
         return None
+
+
+def sdtm_columns(folder: Path) -> dict[str, set[str]]:
+    """The columns of each SDTM file of a folder (`<stem>.parquet`), by file stem: the
+    option `sdtm` of `compile_decisions`, as `specfirst compile --sdtm-columns` reads it
+    (BACKLOG i25.sdtm-columns). Raises CompileError for a folder without such a file."""
+    import pyarrow.parquet as pq
+
+    paths = sorted(folder.glob("*.parquet")) if folder.is_dir() else []
+    if not paths:
+        raise CompileError([f"{folder}: no SDTM file (<stem>.parquet) to read the columns of"])
+    return {path.stem: set(pq.read_schema(path).names) for path in paths}
 
 
 def sdtmig_variables(domain: str) -> set[str]:
@@ -773,7 +788,7 @@ def other_values(catalog: Catalog, entry_id: str, value: dict) -> list[dict]:
 
 
 def bind_tables(catalog: Catalog, house: House, records: list[dict], compiled: Compiled,
-                house_ref: str, **options: str) -> None:
+                house_ref: str, **options: object) -> None:
     """Fill the binds of a compile for ARS elements and layout parts (the `decides` edge).
 
     A decision binds an element when changing the decision to another value
@@ -1013,9 +1028,14 @@ def rows_without(rows: list, dropped: set[str]) -> list:
 def _without_what_is_gone(unit: str, output: str, elements: dict[str, list[dict]], layout: dict,
                           doc: dict, gone: dict[str, _Gone], result: Compiled) -> bool:
     """Take out of one family the analyses that read an ADaM column left out, and their
-    layout rows. Returns True when the family as a whole is left out: it reads a column
-    that the SDTM cannot give (not produced), or what remains of it would have no
-    header count or no row (it waits)."""
+    layout rows. Returns True when the family as a whole is left out: what remains of it
+    would have no header count or no row. It waits when no column it reads is one the
+    SDTM cannot give; otherwise it is not produced, with the reason.
+
+    An analysis that reads a column the SDTM cannot give (a variable SDTMIG v3.4 does
+    not require, which the data lack) is taken out with its row, like one that waits
+    for a decision, and the output gets a footnote per such variable that names the
+    rows taken out for it (`absent_footnote`; ADR-014, amendment of fix-2, issue #64)."""
     def find(name: str, element_id: object) -> dict | None:
         for pool in (elements[name], doc[name]):
             found = next((e for e in pool if e.get("id") == element_id), None)
@@ -1023,49 +1043,148 @@ def _without_what_is_gone(unit: str, output: str, elements: dict[str, list[dict]
                 return found
         return None
 
-    dropped: dict[str, set] = {}
+    dropped: dict[str, set] = {}  # analysis ID -> the decisions it waits for
+    absent: dict[str, set[str]] = {}  # analysis ID -> the variables the SDTM lacks
+    first: tuple[str, str, str, _Gone] | None = None  # the first read of what the SDTM lacks
     for analysis in elements["analyses"]:
         for dataset, variable in sorted(analysis_reads(analysis, find)):
             why = gone.get(f"adam:{dataset}.{variable}")
             if why is None:
                 continue
             if why.absent:
-                said = (f"{output} is not produced: its analysis {analysis['id']} reads "
-                        f"{dataset}.{variable}, which is left out: {_why(why)}")
-                result.left_out[f"output:{output}"] = said
-                result.warnings.append(said)
-                return True
+                absent.setdefault(analysis["id"], set()).update(why.absent)
+                first = first or (analysis["id"], dataset, variable, why)
+                continue
             dropped.setdefault(analysis["id"], set()).update(why.keys)
             for key in why.keys:  # the column it waits for, named where it is read
                 result.pending.setdefault(key, []).append(f"adam:{dataset}.{variable}")
-    grown = bool(dropped)
-    while grown:
-        grown = False
-        for analysis in elements["analyses"]:
-            for reference in analysis.get("referencedAnalysisOperations") or []:
-                other = reference.get("analysisId")
-                if other in dropped and other != analysis["id"]:
-                    keys = dropped.setdefault(analysis["id"], set())
-                    if not dropped[other] <= keys:
-                        keys |= dropped[other]
-                        grown = True
-    if not dropped:
+    for causes in (dropped, absent):
+        grown = bool(causes)
+        while grown:
+            grown = False
+            for analysis in elements["analyses"]:
+                for reference in analysis.get("referencedAnalysisOperations") or []:
+                    other = reference.get("analysisId")
+                    if other in causes and other != analysis["id"]:
+                        found = causes.setdefault(analysis["id"], set())
+                        if not causes[other] <= found:
+                            found |= causes[other]
+                            grown = True
+    out = set(dropped) | set(absent)
+    if not out:
         return False
     headers = [row for row in layout.get("rows") or [] if _kind(row) == "header"]
-    rows = rows_without(layout.get("rows") or [], set(dropped))
+    rows = rows_without(layout.get("rows") or [], out)
     bodies = [row for row in rows if _kind(row) != "header"]
     kept_headers = [row for row in rows if _kind(row) == "header"]
-    if (_strings(layout.get("columns")) & set(dropped) or not bodies
+    if (_strings(layout.get("columns")) & out or not bodies
             or len(kept_headers) < len(headers)):
+        if first is not None:
+            analysis_id, dataset, variable, why = first
+            said = (f"{output} is not produced: its analysis {analysis_id} reads "
+                    f"{dataset}.{variable}, which is left out: {_why(why)}")
+            result.left_out[f"output:{output}"] = said
+            result.warnings.append(said)
+            return True
         for key in set().union(*dropped.values()):
             result.pending.setdefault(key, []).append(f"output:{output}")
         return True
+    taken = _rows_taken_out(layout.get("rows") or [], out, elements["analyses"])
     layout["rows"] = rows
-    elements["analyses"] = [a for a in elements["analyses"] if a["id"] not in dropped]
+    elements["analyses"] = [a for a in elements["analyses"] if a["id"] not in out]
     for analysis_id, keys in dropped.items():
         for key in keys:
             result.pending.setdefault(key, []).append(f"ars:{analysis_id}")
+    for analysis_id, variables in sorted(absent.items()):
+        result.left_out[f"ars:{analysis_id}"] = "; ".join(
+            absent_reason(variable) for variable in sorted(variables))
+    notes = []
+    for variable in sorted(set().union(*absent.values())):
+        readers = {analysis_id for analysis_id, found in absent.items() if variable in found}
+        shown = list(dict.fromkeys(label for hits, label in taken if hits & readers))
+        result.warnings.append(f"{output}: {len(readers)} analyses are left out"
+                               + (f", the rows {'; '.join(shown)}" if shown else "")
+                               + f": {absent_reason(variable)}")
+        if shown:
+            notes.append(absent_footnote(shown, variable))
+    if notes:  # no "Not shown" footnote, nothing to add (and the elements need no outputs)
+        _add_footnotes(elements.get("outputs") or [], output, notes)
+    if notes and isinstance(layout.get("footnotes"), list):  # a layout's own footnotes win
+        layout["footnotes"] = [*layout["footnotes"], *notes]
     return False
+
+
+def absent_footnote(labels: list[str], variable: str) -> str:
+    """The footnote of an output whose rows `labels` were taken out because the SDTM lacks
+    `<DOMAIN>.<VARIABLE>` (ADR-014, amendment of fix-2; the words per recommendation,
+    pending SME review). The core designation stands in parentheses when SDTMIG v3.4, as
+    `specfirst.gen.sdtm` lists it, has the variable; otherwise the footnote says no more
+    (QS, for one, is a domain of SDTMIG that the generator does not write)."""
+    domain, name = variable.split(".", 1)
+    core = _sdtmig_core(domain, name)
+    said = f" ({CORE_NAMES[core]} in {SDTMIG})" if core in CORE_NAMES else ""
+    return f"Not shown: {'; '.join(labels)}, because the SDTM {domain} has no {name}{said}."
+
+
+def _rows_taken_out(rows: list, out: set[str],
+                    analyses: list[dict]) -> list[tuple[set[str], str]]:
+    """What `rows_without(rows, out)` takes out, in the order of the rows: per layout row,
+    or per item of a block of layout spec v0 that lists analyses, the analyses of `out`
+    it names (anywhere in it: a p-value part, a nested term) and the label it shows. The
+    label is its `label`, else its `section` (the label of a block of statistics, groups
+    or terms), else the name of its analysis in the ARS (a row of layout draft 0 has a
+    `label`)."""
+    names = {str(analysis.get("id")): str(analysis.get("name") or analysis.get("id"))
+             for analysis in analyses}
+
+    def label(node: dict, hits: set[str]) -> str:
+        for key in ("label", "section"):
+            if isinstance(node.get(key), str) and node[key]:
+                return node[key]
+        own = next((node[key] for key in ("analysis", "id") if node.get(key) in names),
+                   sorted(hits)[0])
+        return names.get(str(own), str(own))
+
+    found = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        if _kind(row) == "analyses" and isinstance(row.get("analyses"), list):
+            rest = {key: value for key, value in row.items() if key != "analyses"}
+            shared = _strings(rest) & out
+            for item in row["analyses"]:
+                hits = (_strings(item) & out) | shared
+                if hits and isinstance(item, dict):
+                    found.append((hits, label(item, hits)))
+            continue
+        hits = _strings(row) & out
+        if hits:
+            found.append((hits, label(row, hits)))
+    return found
+
+
+def _add_footnotes(outputs: list[dict], output: str, notes: list[str]) -> None:
+    """Add `notes` to the Footnote section of every display of an ARS output, after the
+    footnotes its template gives (a new section when it has none)."""
+    if not notes:
+        return
+    for element in outputs:
+        if element.get("id") != output:
+            continue
+        for item in element.get("displays") or []:
+            display = item.get("display")
+            if not isinstance(display, dict):
+                continue
+            sections = display.setdefault("displaySections", [])
+            section = next((s for s in sections if s.get("sectionType") == "Footnote"), None)
+            if section is None:
+                section = {"sectionType": "Footnote", "orderedSubSections": []}
+                sections.append(section)
+            listed = section.setdefault("orderedSubSections", [])
+            for text in notes:
+                number = len(listed) + 1
+                listed.append({"order": number, "subSection": {
+                    "id": f"{display.get('id', output)}_Footnote_{number}", "text": text}})
 
 
 def ars_references(doc: dict) -> dict[str, set[str]]:

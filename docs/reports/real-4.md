@@ -66,14 +66,15 @@ classes of the differences and the review follow in later sections.
   passes (4630 passed; section "The merge of main cbe417c").
 - Main `eb99e42` (catalog-4c's freeze of version 4) is merged as
   `691c237` and main `3096574` (gen-f8) as `70aa1a5`, each with one
-  conflict, docs/lessons.md (this work's row of piece 1 is now 235);
-  lesson 231's check of A5 passes on each, and the full `make test` on
-  `92682e7`, which holds S5, S6, both merges, K2, K7, K9 and real-4a,
-  passes 4756 tests and fails 3, the pins of tests/unit/test_kit.py that
-  real-4a's entry changed; with the pins of real-4a's entry the file
-  passes (lesson 243; section "The merges of main eb99e42 and 3096574").
+  conflict, docs/lessons.md (this work's row of piece 1 followed
+  main's); lesson 231's check of A5 passes on each, and the full `make
+  test` on `92682e7`, which holds S5, S6, both merges, K2, K7, K9 and
+  real-4a, passes 4756 tests and fails 3, the pins of
+  tests/unit/test_kit.py that real-4a's entry changed; with the pins of
+  real-4a's entry the file passes (lesson 248; section "The merges of
+  main eb99e42 and 3096574").
 - Main `5c7bef6` (gen-f8b) is merged as `230b15e`, with one conflict,
-  docs/lessons.md (this work's rows are now 235 to 243); lesson 231's
+  docs/lessons.md (this work's rows followed main's 234); lesson 231's
   check of A5 passes on it; its full `make test` was cancelled while it
   waited for a slot, and the one on the merge of real-4b holds it
   (section "The merge of main 5c7bef6").

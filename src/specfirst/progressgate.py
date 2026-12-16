@@ -379,14 +379,18 @@ def _git(path: Path, *args: str) -> str:
 
 def repository_with_rounds(root: Path, into: Path, records: list[dict],
                            note: bool = False) -> Path:
-    """A repository of the committed files the build reads at HEAD of `root`, and one more
-    commit that adds each record as `docs/rounds/<unit>/round-<NNN>.json` by its own unit
-    and round (and, with `note`, a README beside them): the build reads committed files
-    only, so a planted round file must be committed to be the real case (lesson 9)."""
+    """A repository of the committed files the build reads at HEAD of `root`, without the
+    round records of HEAD, and one more commit that adds each record as
+    `docs/rounds/<unit>/round-<NNN>.json` by its own unit and round (and, with `note`, a
+    README beside them): the build reads committed files only, so a planted round file
+    must be committed to be the real case (lesson 9). It holds the records given and no
+    others: HEAD's own (from read-3b, round 1 of the slice) would add rows and take the
+    place of a planted record of the same unit and round."""
     into.mkdir(parents=True)
     _git(into, "init", "--quiet", "-b", "main")
     git = progress.Git(root)
     git.export("HEAD", (*progress.EXPORTED, "viewer"), into)
+    _drop_round_records(into)
     for name in ("PLAN.md", "third_party/sources.yaml"):  # what makes a folder a checkout
         (into / name).parent.mkdir(parents=True, exist_ok=True)
         (into / name).write_bytes(git.run("show", f"HEAD:{name}"))
@@ -405,6 +409,20 @@ def repository_with_rounds(root: Path, into: Path, records: list[dict],
         _git(into, "add", "-A")
         _git(into, "commit", "--quiet", "-m", "round records")
     return into
+
+
+def _drop_round_records(into: Path) -> None:
+    """Every round record exported into `into` (`docs/rounds/<unit>/round-<NNN>.json`)
+    removed, and a unit's folder left empty by it; the notes beside them stay."""
+    folder = into / roundfiles.FOLDER
+    if not folder.is_dir():
+        return
+    for unit in sorted(path for path in folder.iterdir() if path.is_dir()):
+        for path in sorted(unit.iterdir()):
+            if path.is_file() and roundfiles.FILE.match(path.name):
+                path.unlink()
+        if not any(unit.iterdir()):
+            unit.rmdir()
 
 
 def current_hashes(repository: Path, unit: str) -> dict:

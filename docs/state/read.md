@@ -1043,31 +1043,81 @@ The gate kit holds 40692 canaries against 38585 of main's scan on the
 same kit: 2274 added, 167 dropped, none of gold; each dropped piece is a
 text the task gives with JSON at its edge (101) or an answer form of the
 catalog (66). gen-3b's pre-check on the trial merge passed before it
-landed. Ready to merge into main at the base session's word (report:
-docs/reports/read-3a.md, the section of the merge queue).
+landed. Merged into main as `27580f6` (2026-12-13, on the base session's
+word; report: docs/reports/read-3a.md, the section of the merge queue).
+Lesson 237 (a push piped into `tail` hides the hook's failure) is on
+track/read and goes to main with a later docs merge.
+
+read-3b (2026-12-14, on track/read, not merged): the first live round,
+the real SAP report and the ask demo of PLAN.md 13.6 (report
+docs/reports/read-3b.md). The owner approved it in the base session's
+question dialog: "CLI, subscription (Recommended)" and "USD 30". 30 runs
+of arm R (CLI 2.1.327, Opus 5.5, the owner's subscription, no key) on dev
+kits 16, 17, 25, 26 and 27 x `notes`, `catalog` x 3 repeats: all passed,
+all fresh and scored, canary scans clean; USD 22.6702 as the CLI's
+estimate, plus USD 0.7111 for the pilot run: USD 23.3813 of the cap of USD
+30. Round 1 of the four units of the slice, split dev, in
+docs/rounds/<unit>/round-001.json (`480d95f`); the ledger of kit sets
+lies beside the dev seed, outside every checkout (rounds.ledger.jsonl).
+The round records merge into main only on the base session's go (main's
+progress page reads docs/rounds/). One kit of the round is seen for
+tfl-ae-summary (kits/seen.yaml, 2026-12-14, by person, read transcript): a
+masked error result of `bin/check` still showed an alternative's name
+(report, section "Seen"); the other four kits are not seen, on the base
+session's rule.
+The first committed records broke 4 tests (one named in the output, in
+test_progress.py, the only test file that uses progressgate): the
+repositories of the progress page's checks took HEAD's round records along
+with the planted ones; `progressgate.repository_with_rounds` now leaves
+HEAD's records out (lesson 239).
+Review: docs/reports/read-3b.review.md, signed in pass 2, pass 3 (on
+`db9f391`), pass 4 (on `490f749`, the merge of main `5c7bef6`) and pass 5
+(on `4474735`); R3B-17 (the report named the seen kit's number beside
+the only 2026-12-14 row of tfl-ae-summary) is fixed on the base session's
+word of 2026-12-16: the repository names it one kit of the round. On
+clean clones: read-1e,
+site-1 and site-2 passed on `db9f391`, and the base session dropped
+their reruns on the merge; read-1d passed on `db9f391` and on `490f749`;
+exam-1 on `490f749` fails only its check "seen list", whose plant is dead
+on main since c6bd75b (fixed by fix-2, which was not in `490f749`);
+exam-2 passed on `490f749`; make test passed on `c5180ff` (4267) and on
+`490f749` (4316). Logs:
+docs/reports/read-3b.<gate>.gate.log. Main `67fdb33` (fix-2) is merged
+into track/read as `44b302b` (conflict in docs/lessons.md only); exam-1
+was not run again after it.
+
+What is left of read-3:
+
+- CI on the pushed tip and the base session's go for the merge. Then
+  N3, the owner's node.
+- read-3c, the next work package, on the base session's word of
+  2026-12-14 (after read-3b lands; its plan and gate list go to the base
+  session before any code): `bin/ask` and `bin/check` allowed by the
+  absolute path of the run's own task folder too, and nothing wider (9
+  calls by that path, in 6 runs, were denied in read-3b, 3 of them asks;
+  lesson 238); the CLI's scratch folder among the default protected roots;
+  issue #70, one line in TASK.md and the core skill naming the commands
+  that run; the kept dry run made again (pre-approved, USD 5 cap).
+- Open records under i40 from read-3a's review, none blocking under rule
+  2 of the base session ("only a leak main finds and this misses, or a
+  correct answer that hits, blocks"): `i40.canary-escapes` (a YAML or
+  Python escape is not decoded), `i40.canary-forms` (its known misses as
+  built), `i40.canary-depth` (K28), `i40.canary-short-cost` (K53),
+  `i40.canary-stray-quote` (K54, K59), `i40.canary-answer-order` (K55),
+  `i40.canary-words` (K56, words only), `i40.canary-planted-store` (K57).
 
 Item 5 of the second amendment: the rounds track takes `keys` and
 `no_record`, and `round record` then refuses a run whose reason it does
-not know. Until that is on main, no round record is written from a run
-made after this amendment. On `c1ee7b5`, `round record` files a CLI run
+not know. Both reasons are on main (specfirst.score.rounds). On `c1ee7b5`, `round record` files a CLI run
 whose only problem is a key as `invalid_output`, refuses a folder with
 started.json and no run.json given alone, and passes over one inside a
 folder of runs.
 
-A live round needs K17, K18, K28, K29 and K30 on main; the base session
-tells the owner so when it puts the round to them.
-
-Left for read-3 itself: the first live round. Its amount is the owner's
-(ADR-038, "The cost of the first live round": the next five dev kits of
-the split plan, not yet seen, x 2 conditions x 3 repeats = 30 runs, USD
-23.40 at the kept dry run's USD 0.78, a cap of USD 25 recommended, USD 30
-with room), and so is the path (the CLI reader on the subscription,
-recommended, no key; or the API with a key). Then the real SAP report and the ask demo
-of PLAN.md 13.6. The kit sets of read-3's dev and test rounds follow
-the rule decided for the owner (N5 of the read-1d review, given by the
-base session on 2026-12-09): for each line of a unit and split, the kit
-sets of any two rounds are equal or share no kit; `specfirst round
-check` holds it once read-1e (#52) is on main.
+The kit sets of read-3's dev and test rounds follow the rule decided for
+the owner (N5 of the read-1d review, given by the base session on
+2026-12-09): for each line of a unit and split, the kit sets of any two
+rounds are equal or share no kit; `specfirst round check --ledger` holds
+it against the ledger beside the dev seed.
 
 ## rounds: the round record (track rounds, issues #47 and #52)
 

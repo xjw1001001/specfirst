@@ -14,7 +14,8 @@ with the owner is listed at the end. Added since: SME-32 (2026-11-23),
 SME-33 and SME-34 (2026-11-27), SME-35 to SME-42 (2026-12-04), SME-43 to
 SME-53 (2026-12-06), SME-54 to SME-74 (2026-12-07), SME-75 to SME-78
 (2026-12-08), SME-79 to SME-85, SME-91 and SME-92 (2026-12-09,
--0500), SME-86 to SME-90 (2026-12-11, -0500), SME-120 (2026-12-12), SME-130 (2026-12-14);
+-0500), SME-86 to SME-90 (2026-12-11, -0500), SME-120 (2026-12-12), SME-130 (2026-12-14),
+SME-140 (2026-12-14);
 SME-26's recommendation (the owner's answer of 2026-11-23) was recorded
 here on 2026-11-27 and is still pending SME review. Checked against
 `main` at `8cdb852` (gen-2b and real-3 merged) on 2026-12-04, and again
@@ -35,11 +36,14 @@ base session adds it here. A fresh-context review checked every point
 against its sources (docs/reports/sme-review.review.md). Each point names
 its source: check the source before acting on a point.
 
-94 points: track real 38 (SME-01 to SME-26, SME-33, SME-57 to SME-59,
+95 points: track real 38 (SME-01 to SME-26, SME-33, SME-57 to SME-59,
 SME-76 to SME-78, SME-86 to SME-90), read 5 (SME-27, SME-54 to SME-56,
 SME-75), gen 7 (SME-28, SME-29, SME-32, SME-34, SME-91, SME-92 and
 SME-120), std 37 (SME-30, SME-31, SME-35 to SME-53, SME-60 to SME-74 and SME-130),
-methods 6 (SME-79 to SME-84), rounds 1 (SME-85). SME-93 to SME-99 are
+methods 6 (SME-79 to SME-84), rounds 1 (SME-85), fix 1 (SME-140).
+SME-140 to SME-144 are fix-2's block (the base session, 2026-12-14):
+SME-140 is in the list (track/fix2, not yet on `main`); SME-141 to SME-144
+are not used. SME-93 to SME-99 are
 held for gen-rest, and real4's start at SME-100; they come into the list
 once each track sends its points to the base session. SME-120 to SME-129
 are gen-rest's second block (the base session, 2026-12-12): SME-120 is
@@ -2413,6 +2417,50 @@ from `06a2ff6`.
   conformance, which changes the share of each per dataset. Under B a
   wrong value in a decision-reached, unprinted column moves no credited
   share; under C a wrong SDTM copy lowers the used share.
+
+## Track fix
+
+### Rows a missing AE column takes away (fix-2, issue #64; ADR-014, amendment of fix-2)
+
+Checked on track/fix2 (public), from `main` at `cbe417c`; on `main` with
+the merge of track/fix2. The numbers are in docs/reports/fix-2.md.
+
+#### SME-140 Which rows a missing Expected or Permissible column takes away, and the footnote
+
+- Question: when the SDTM lacks a variable that SDTMIG v3.4 does not
+  require (in AE: AESER, AEREL and AEACN, Expected; AESDTH, Permissible),
+  which rows of a table go, and what does the table say about them?
+- Where: ADR-014, the amendment of fix-2, points 1 and 2;
+  src/specfirst/compile/compiler.py (`_without_what_is_gone`,
+  `_rows_taken_out`, `absent_footnote`).
+- Options: A, take out the analyses that read what derives from the
+  variable (as their variable, analysis set, data subset or grouping), the
+  analyses that refer to them (a percent's numerator or denominator) and
+  their rows; the table stays unless its header count or every row goes;
+  one footnote per missing variable: "Not shown: <the labels of the rows
+  taken out>, because the SDTM <DOMAIN> has no <VARIABLE> (<Expected or
+  Permissible> in SDTMIG v3.4)."; a row is named as the table shows it (its
+  label, else the section of its block, else its analysis's name), and the
+  parenthesis is left out for a variable SDTMIG v3.4 does not have as
+  `specfirst.gen.sdtm` lists it (taken). B, leave the table out as a
+  whole, with a reason that names the variable (ADR-014's point 1 before
+  fix-2). C, keep the rows and show their cells empty.
+- Recommended: A, per recommendation, pending SME review (2026-12-14;
+  approved as written by the base session for the owner). Sources:
+  SDTMIG v3.4, the core designation of each variable as
+  `specfirst.gen.sdtm` lists it (ADR-014, decision 1); catalog@3,
+  knowledge/tfl.ae.summary.rows.md: which variable each row of the
+  adverse event summary reads (serious AESER, related AEREL through
+  ae.related.values, discontinuation and dose modification AEACN, fatal
+  AESDTH).
+- Current state: follows A on track/fix2. On HAND01 the summary loses
+  "Serious adverse event" and "Serious related adverse event" without
+  AESER, "Related adverse event" and "Serious related adverse event"
+  without AEREL, the row of discontinuation without AEACN and "Fatal
+  adverse event" without AESDTH; without AESEV, AEOUT or AESOC it is built
+  as gold (tests/unit/test_sdtm_gaps.py). No generated kit, house file or
+  catalog file changes: every generated SDTM has every carried variable,
+  and the pilot's AE has all of them.
 
 ## Answered by the owner before the rule (not counted above)
 

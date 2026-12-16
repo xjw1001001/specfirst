@@ -26,12 +26,19 @@ import re
 from pathlib import Path
 
 from specfirst.compile import house as houses
+from specfirst.compile import versions
 from specfirst.compile.catalog import Catalog
 from specfirst.gen import kits as genkits
 from specfirst.harness import task as tasks
 
-# The units of the slice of ADR-005 whose reading notes read-2a writes.
-UNITS = ("mod-treatment", "mod-populations", "mod-ae-emergence", "tfl-ae-summary")
+# The units whose reading notes are rendered: the nine of an M1 kit (the scope m1,
+# ADR-048), in the order of the catalog. read-2a wrote those of the four units of the slice
+# of ADR-005 (`SLICE`), which the kept dry run of arm R binds by their bytes (ADR-017);
+# fix-2 added the other five (issue #68).
+SLICE = ("mod-treatment", "mod-populations", "mod-ae-emergence", "tfl-ae-summary")
+UNITS = ("mod-treatment", "mod-populations", "mod-demographics", "mod-ae-emergence",
+         "mod-bds-visits", "tfl-demographics", "tfl-ae-summary", "tfl-ae-soc-pt",
+         "tfl-vitals-by-visit")
 MIN_PARAGRAPH = 40  # a paragraph of the store at least this long is a leak when quoted
 RUN_WORDS = 6  # a run of this many words of a template of a phrasing family (ADR-049)
 # Runs of a family's template (`words`) that a skill of a catalog version quotes and that a
@@ -39,14 +46,16 @@ RUN_WORDS = 6  # a run of this many words of a template of a phrasing family (AD
 # written (a phrasing, a template, an entry): the catalog's words, not the model's. Each
 # names that file (a unit test holds it there). The reading notes, which the skills are
 # rendered from, are never such a file, or a note that copied a rewrite would clear
-# itself. The runs are bound to their version: a version not listed exempts no run until
-# its runs are named. Any other run a note quotes is a leak (ADR-049, decision 10 as
-# amended; review of gen-3b, G5).
+# itself; a note of a frozen version is named in `NOTE_RUNS`. The runs are bound to their
+# version: a version not listed exempts no run until its runs are named. Any other run a
+# note quotes is a leak (ADR-049, decision 10 as amended; review of gen-3b, G5).
 CATALOG_RUNS = {"catalog@3": {
     "all randomized subjects who received at": "standard/catalog@3/phrasings/pop.safety.rule.yaml",
     "all subjects who received at least": "standard/catalog@3/phrasings/pop.safety.rule.yaml",
     "an analysis start date treatment emergent":
         "standard/catalog@3/phrasings/ae.teae.no_start.yaml",
+    "and fisher s exact test for": "standard/catalog@3/phrasings/tfl.tests.include.yaml",
+    "by the same rule as baseline": "standard/catalog@3/phrasings/demo.bmi.rule.yaml",
     "events events leading to discontinuation of":
         "standard/catalog@3/phrasings/tfl.ae.summary.rows.yaml",
     "events fatal events events leading to":
@@ -60,14 +69,29 @@ CATALOG_RUNS = {"catalog@3": {
         "standard/catalog@3/phrasings/pop.randomized.rule.yaml",
     "related events fatal events events leading":
         "standard/catalog@3/phrasings/tfl.ae.summary.rows.yaml",
+    "rule as baseline weight and height": "standard/catalog@3/phrasings/demo.bmi.rule.yaml",
+    "same rule as baseline weight and": "standard/catalog@3/phrasings/demo.bmi.rule.yaml",
     "serious related events fatal events events":
         "standard/catalog@3/phrasings/tfl.ae.summary.rows.yaml",
     "subjects who received at least one": "standard/catalog@3/phrasings/pop.safety.rule.yaml",
     "subjects with at least one post": "standard/catalog@3/phrasings/pop.randomized.rule.yaml",
+    "the same rule as baseline weight": "standard/catalog@3/phrasings/demo.bmi.rule.yaml",
     "the treatment start date falls in": "standard/catalog@3/phrasings/ae.start.imputation.yaml",
+    "vital signs table by visit observed": "standard/catalog@3/phrasings/tfl.vs.layout.yaml",
     "when the treatment start date falls": "standard/catalog@3/phrasings/ae.start.imputation.yaml",
     "without an analysis start date treatment":
         "standard/catalog@3/phrasings/ae.teae.no_start.yaml",
+}}
+# Runs of a family's template that a skill of a frozen catalog version quotes and that only
+# a reading note of that version said, before the family was written: each named one by
+# one with its note. They count only while the version is frozen (`note_runs`), since a
+# frozen note cannot copy a later rewrite; a unit test holds each run to its note and its
+# version frozen, and a run not named is a leak. fix-2's report gives the first git date
+# of each note's text and of the family's line (ADR-049, decision 10, the amendment of
+# fix-2; issue #68).
+NOTE_RUNS = {"catalog@3": {
+    "from baseline next to each other": "standard/catalog@3/knowledge/tfl.vs.layout.md",
+    "is used if two are equally": "standard/catalog@3/knowledge/bds.window.tiebreak.md",
 }}
 
 
@@ -277,6 +301,14 @@ def catalog_text(catalog: Catalog) -> str:
                      for text in (alternative.statement, alternative.definition) if text)
 
 
+def note_runs(root: Path, label: str) -> dict[str, str]:
+    """The runs `NOTE_RUNS` names for a catalog version, while that version is frozen."""
+    version = versions.load(root).get(label)
+    if version is None or version.status != "frozen":
+        return {}
+    return dict(NOTE_RUNS.get(label, {}))
+
+
 def provenance_problems(root: Path) -> list[str]:
     """The notes against their provenance, a part of the leak check of section 11.4
     (issue #37; specfirst.harness.provenance): every item has its evidence, no new item
@@ -291,10 +323,10 @@ def problems(root: Path, secrets: list[str], paragraphs: list[str]) -> list[str]
     missing or malformed SKILL.md, notes that are not their rendering, a leak. A
     paragraph of the store that the catalog itself states (a rewrite that kept the
     statement), word for word, is no leak; nor is a run that `CATALOG_RUNS` names for the
-    catalog's version."""
+    catalog's version, or `NOTE_RUNS` for a frozen version."""
     catalog, house = houses.load_pair(root)
     known = "|".join(f" {words(line)} " for line in catalog_text(catalog).splitlines())
-    named = CATALOG_RUNS.get(catalog.label, {})
+    named = {**CATALOG_RUNS.get(catalog.label, {}), **note_runs(root, catalog.label)}
     paragraphs = [p for p in paragraphs
                   if f" {words(p)} " not in known and words(p) not in named]
     found = []

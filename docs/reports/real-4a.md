@@ -217,7 +217,7 @@ Three more, numbered by real-4 at the merge of real-4a (2026-12-15):
   the page's 4 decimals, a 0 alone and a bound below 1 percent.
   `custom:real4a-display`, `custom:real4a-eos-display`.
 
-## Lessons (numbered by real-4: 236 to 242 of docs/lessons.md, in this order)
+## Lessons (numbered by real-4: 241 to 247 of docs/lessons.md, in this order)
 
 - The total column needs a twin of every analysis the group columns show
   (the same method, the grouping of all treatments in place of the
