@@ -657,7 +657,8 @@ _efficacy_5b = _efficacy_of(REAL5B_GRIDS)
 # part of real-4 that builds it and the first and last page it stands on. The gate takes
 # each table's output from kit.yaml, the output whose reference names the table, so a
 # part names its outputs itself. The counts of each table (its cells, and those the CSR
-# prints) are pinned at integration (PLAN.md section 2: R8); until then the gate fails.
+# prints) are pinned once its part is merged (PLAN.md section 2: R8); a table without
+# them fails the gate.
 REAL4_TABLES: dict[str, tuple[str, int, int]] = {
     "14-1.01": ("real-4a", 43, 43), "14-1.02": ("real-4a", 44, 44),
     "14-1.03": ("real-4a", 45, 45), "14-2.01": ("real-4a", 46, 48),
@@ -669,8 +670,13 @@ REAL4_TABLES: dict[str, tuple[str, int, int]] = {
     "14-6.01": ("real-4d", 80, 94), "14-6.02": ("real-4d", 95, 96),
     "14-6.03": ("real-4d", 97, 98), "14-6.04": ("real-4d", 99, 131),
 }
-# CSR table -> (cells, printed): pinned at integration.
-REAL4_COUNTS: dict[str, tuple[int, int]] = {}
+# CSR table -> (cells, printed), from `specfirst check cdiscpilot01`: real-4a's and
+# real-4b's tables on the merge of main 5da260d; real-4c's and real-4d's when built.
+REAL4_COUNTS: dict[str, tuple[int, int]] = {
+    "14-1.01": (24, 24), "14-1.02": (70, 59), "14-1.03": (228, 220),
+    "14-2.01": (295, 248), "14-4.01": (78, 78),
+    "14-5.01": (1275, 1178), "14-5.02": (25, 22), "14-7.04": (138, 138),
+}
 
 
 def real4_outputs(kit) -> tuple[dict[str, list[str]], list[str]]:

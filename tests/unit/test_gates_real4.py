@@ -224,3 +224,22 @@ def test_the_descriptive_check_holds_the_pinned_tables_and_fails_on_planted_defe
         passed, lines = run_descriptive(monkeypatch, tmp_path, kit, counts, pins)
         assert not passed, name
         assert any(said in line for line in lines), (name, lines)
+
+
+# The counts of the eight tables built so far (real-4a's five, real-4b's three): each
+# table's cells and those the CSR prints, as `specfirst check cdiscpilot01` gives them on
+# the merge of main 5da260d. The tables of real-4c and real-4d are pinned when they are
+# built; until then the gate fails on them (ADR-044's 16 tables).
+BUILT_COUNTS = {
+    "14-1.01": (24, 24), "14-1.02": (70, 59), "14-1.03": (228, 220),
+    "14-2.01": (295, 248), "14-4.01": (78, 78),
+    "14-5.01": (1275, 1178), "14-5.02": (25, 22), "14-7.04": (138, 138),
+}
+
+
+def test_the_counts_of_the_built_tables_are_pinned_and_no_other():
+    assert gates.REAL4_COUNTS == BUILT_COUNTS
+    built = sorted(table for table, (part, _, _) in gates.REAL4_TABLES.items()
+                   if part in ("real-4a", "real-4b"))
+    assert sorted(gates.REAL4_COUNTS) == built
+    assert all(printed <= cells for cells, printed in gates.REAL4_COUNTS.values())
