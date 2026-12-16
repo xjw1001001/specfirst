@@ -62,6 +62,8 @@ build:
     - gold/decisions/csr-real-4a.jsonl
     # real-4b: Tables 14-5.01, 14-5.02 and 14-7.04 (ADR-044).
     - gold/decisions/csr-real-4b.jsonl
+    # real-4c: Tables 14-3.10 and 14-7.01 to 14-7.03 (ADR-044); its line follows.
+    # real-4d: Tables 14-6.01 to 14-6.04 (ADR-044); its line follows.
   # Our own file, in this folder: how Pilot 7's specifications take what the
   # compiled fragment of a catalog record computes (the check by result, std-2a,
   # ADR-025: `specfirst check cdiscpilot01 --by-result`).
@@ -326,6 +328,12 @@ results:
                     produced_by: {engine: SAS, release: not stated}}
         family: custom:cm-class-ingredient
   # real-4b end
+  # real-4c begin (ADR-044): CSR Tables 14-3.10, 14-7.01, 14-7.02 and 14-7.03, the
+  # statistics by visit. real-4c writes its results entry between these two lines.
+  # real-4c end
+  # real-4d begin (ADR-044): CSR Tables 14-6.01, 14-6.02, 14-6.03 and 14-6.04, the
+  # laboratory tables. real-4d writes its results entry between these two lines.
+  # real-4d end
 
 # The documents of the kit. `cited_as` is how Pilot 7's claims name them, and how the
 # `referenceDocuments` of an ARS file do (issue #31): CDISC's example names the SAP
