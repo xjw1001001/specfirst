@@ -712,3 +712,27 @@ file both sides changed runs again; base accepted this list on
 
 The five gates run on clean clones of `0e1fbea`, two at a time (scratchpad
 chain12.sh); their results and logs follow here when they end.
+
+### Open points (for the base session)
+
+- Review P3-1, deferred to part 4d2 (accepted by the base session on
+  2026-12-16). What fails: on catalog@4, `specfirst rebuild <study> --full`
+  and `specfirst edit ... --full` of an edit whose build has a planned
+  arm's warning (a planned arm with subjects in ADSL and none in an
+  analysis set) refuse with "the rebuild and the full build: warnings:
+  differ" (edit/rebuild.py, `problems`), because the rebuild's `_tables`
+  does not pass `built.warnings` to `resolve_groupings` and the full
+  build's (score.candidate) does. On catalog@3, the slice of part 4d1, it
+  cannot happen: no planned columns, so no such warning. It fails loud:
+  the diff lists it, the command fails, and no wrong rebuild passes. Part
+  4d2 fixes it first, its failing test committed before the fix: a
+  condition of 4d2's "ready" (docs/state/std.md, catalog-4d).
+- F12: the base session confirms the text of its answers (section "The
+  plan and the base session's answers") when it merges.
+- The lesson numbers 240 and 241 follow main `9354d14`; read-3c adds
+  lessons when it merges, so the rows may be renumbered once more before
+  the merge into main.
+- Left for part 4d2 by name (docs/state/std.md, list "For catalog-4d, from
+  catalog-4c"): review F4 to F7 and F11 of pass 1, the planted change
+  `no_dose` in another form (F9), `score/kit.py` reading a kit's Design
+  object.

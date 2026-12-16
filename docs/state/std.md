@@ -608,12 +608,13 @@ base session's word: no move of main by documents alone now).
     rebuild's with the full build's, and it reads the grouping's variable
     over the union of the sets rather than ADSL's planned arm by set: 4d2
     brings the two together and puts it in the kit writer's record (review
-    F4 and F5 of 4d1). 4d2 also makes the rebuild's `_tables`
+    F4 and F5 of 4d1). 4d2 first makes the rebuild's `_tables`
     (edit/rebuild.py) pass `built.warnings` to `resolve_groupings`, as
-    score.candidate does, with a test that fails first: without it, over
+    score.candidate does, the failing test committed before the fix: a
+    condition of 4d2's "ready" (base session, 2026-12-16). Without it, over
     catalog@4 an edit whose build has such a warning fails `rebuild --full`
-    and `edit --full` with "warnings: differ" (review P3-1 of 4d1; not
-    reached on the version-3 slice);
+    and `edit --full` with "warnings: differ", loud, never a wrong rebuild
+    passed (review P3-1 of 4d1; not reached on the version-3 slice);
   - `with_dose` in gen.reference and gen.present states the rule of
     catalog@3 (EXDOSE above zero, or zero with PLACEBO in EXTRT); it
     agrees with catalog@4 on every generated study (the generator writes
