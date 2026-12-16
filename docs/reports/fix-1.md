@@ -354,7 +354,7 @@ clones deleted); both were queued again on ee403cc.
 | catalog-4c | ee403cc | PASS, 20 checks | fix-1.catalog-4c.gate.log |
 | read-2c | ee403cc | PASS, 18 checks | fix-1.read-2c.gate.log |
 | read-1d | ee403cc | PASS, 10 checks | fix-1.read-1d.gate.log |
-| read-1e | ee403cc | waiting for a slot | |
+| read-1e | ee403cc | PASS, 12 checks | fix-1.read-1e.gate.log |
 
 A task's bytes and ID did not change with #59. read-2a's check "task"
 builds the slice's task as `task task-806d044b5d5a: 96 files ... built

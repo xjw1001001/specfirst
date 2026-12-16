@@ -28,7 +28,7 @@ branch `track/fix` from main, one report each (docs/reports/fix-<n>.md).
 - Gates (the base session's list, 2026-12-14): read-2a, read-2b, read-3a,
   read-2c, exam-2, read-1d, read-1e, catalog-4c on clean clones, and A5
   of tests/pilot. read-2a, read-2b, read-3a and exam-2 pass on c1e09c4;
-  catalog-4c, read-2c, read-1d and read-1e run on ee403cc (catalog@4 was
+  catalog-4c, read-2c, read-1d and read-1e pass on ee403cc (catalog@4 was
   frozen on main before they started); A5 passes on c1e09c4 and ee403cc.
   Results: the report's section "Gates".
 
