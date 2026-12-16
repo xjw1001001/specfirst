@@ -341,6 +341,44 @@ $ python -m specfirst.release check
 release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
 ```
 
+Main then moved to 67fdb33 (fix-2: issues #64 and #68, exam-1's
+seen-list plant) and was merged as d94c8e1, with no conflict. Two files
+changed on both sides: CHANGELOG.md (a section each) and
+src/specfirst/compile/compiler.py. In compiler.py fix-2 changed the
+module's words on `sdtm`, added `sdtm_columns`, widened the type of
+`bind_tables`'s options and rewrote `_without_what_is_gone` (a table loses
+the rows that read a variable the SDTM lacks, not the whole table);
+fix-1 changed only `relative_reference`. Neither calls the other's
+change: `relative_reference` is called by `specfirst compile` (cli.py)
+and compile/checks.py, and fix-2 changed neither call. So no gate of the
+list runs again for it. The whole unit suite, the place where both
+changes meet, ran on the merged tree instead, together with the light set
+and A5:
+
+```text
+$ SPECFIRST_STRICT=1 python -m specfirst.resources hold "fx-unit d94c8e1" -- python -m pytest -m "not evidence" -q   (worktree at 5b09595, the tree of d94c8e1 and the review)
+4349 passed, 109 deselected in 12178.24s (3:22:58)
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 2129 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: 236 rows, numbered 1 to 236, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ SPECFIRST_STRICT=1 pytest tests/pilot -k A5-adapted -s -q   (fresh clone of d94c8e1)
+compared 378 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
+compared 7 R files of ours with 1189 of 16 cached sources; the most lines a file that is not recorded shares: 2 (allowed: 2)
+1 passed, 5 deselected in 7.42s
+```
+
+CI on 5b09595 (the merge and the signed review): `ci` success, `reader`
+success. The reviewer checked the merge (docs/reports/fix-1.review.md,
+"Merge of 67fdb33": the merge's tree, both sides of compiler.py byte for
+byte, fix-2's tests that run fix-1's code). The base session accepted the
+unit suite, the reviewer's check and CI on the tip in place of gate runs
+for d94c8e1 (2026-12-15).
+
 The restart of the Claude app at about 11:27Z stopped every heavy job of
 the machine, catalog-4c and read-2c of this work among them (no log; the
 clones deleted); both were queued again on ee403cc.

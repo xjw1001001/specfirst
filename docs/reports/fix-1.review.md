@@ -654,3 +654,72 @@ logs docs/reports/fix-1.<wp>.gate.log (read-2a, read-2b, read-3a, exam-2 on
 `c1e09c4`; catalog-4c, read-1d, read-2c, read-1e on `ee403cc`) and CI on
 `42fe6ff`. A later commit that changes only documents or logs needs no
 other pass; one that changes code or a test does.
+
+## Merge of 67fdb33
+
+`d94c8e1` merges main `67fdb33` (fix-2) into `bbf195c`; `5b09595` adds
+only this review (`git diff --stat d94c8e1 5b09595`: 1 file). Merge base
+`5c7bef6`. `git merge-tree --write-tree bbf195c 67fdb33` prints
+`70f6a53c5514bb1b5b0325af0072c6693753ec28`, exit 0, which is
+`git rev-parse d94c8e1^{tree}`: no conflict, and nothing in the merge
+beyond what git makes of the two sides.
+
+Both sides changed two files out of 32 (fix) and 31 (main): CHANGELOG.md
+and src/specfirst/compile/compiler.py. Every other file of either side is
+at `d94c8e1` as on its own tip (`git diff --quiet <tip> d94c8e1 -- <file>`
+for each). In the two shared files each side's changed lines are in the
+merge unchanged: the `+`/`-` lines of `git diff 5c7bef6 bbf195c` equal
+those of `git diff 67fdb33 d94c8e1`, and those of `git diff 5c7bef6
+67fdb33` equal those of `git diff bbf195c d94c8e1` (`diff`: no output, for
+both files). For compiler.py that is fix-1's one hunk, `relative_reference`,
+and fix-2's five: the module docstring, the new `sdtm_columns`, the hint
+`**options: object` of `bind_tables`, and `_without_what_is_gone` (its
+docstring and its body). Neither calls the other. `relative_reference` is
+called by `specfirst compile` and by `checks.house_reference`
+(`compile_all`, compile/gate.py); those two compile with neither `pending`
+nor `sdtm`, the only options under which `_without_what_is_gone` has
+anything to take out. One call runs both changes: `specfirst compile
+--sdtm-columns`. That option is new in fix-2, and no gate calls it
+(`grep -rn "sdtm-columns\|sdtm_columns" src/specfirst` finds it only in
+cli.py, compiler.py and machine/graph.py's older parameter of that name).
+
+Tests. No test file changed on both sides. fix-2 adds or changes
+tests/unit/test_ae_column_gaps.py, test_exam1_seen_plant.py,
+test_m1_notes.py and test_sdtm_gaps.py; fix-1 changed none of these, and
+no two test modules share a basename at `d94c8e1`. fix-1's scan test still
+holds: `git grep -n "rengine\.available()" d94c8e1 -- tests/` finds
+nothing, and fix-2's tests name neither Rscript nor the R engine.
+test_m1_notes.py runs fix-1's code. It builds a task with `tasks.build` and
+runs arm S with `runs.run` (`kit_problems`, `task_held`), on a kit whose
+kit.yaml it rewrites. It changes only `units` there, and `files` stays as
+it was, so `kit_problems` finds no drift. On the worktree at `5b09595`,
+under WSL, I ran fix-2's test_m1_notes.py and test_ae_column_gaps.py with
+fix-1's scan test and its two #62 tests:
+`python -m pytest -q -p no:cacheprovider -rs tests/unit/test_m1_notes.py
+tests/unit/test_ae_column_gaps.py
+tests/unit/test_r_guard.py::test_no_test_guards_the_r_engine_on_rscript_alone
+tests/unit/test_compile.py::test_a_relative_reference_counts_its_steps_between_the_folders_as_resolved
+tests/unit/test_compile.py::test_the_yamaa_check_finds_the_house_from_a_temporary_folder_behind_a_link`
+gives `23 passed in 529.65s (0:08:49)`, exit 0. test_ae_column_gaps.py
+includes the call `specfirst compile --sdtm-columns` above.
+
+Gates. To the letter, compiler.py is a file both sides changed, and most
+of the eight gates import it. The two changes in it, though, are disjoint
+hunks, and no gate reaches both in one call (above). fix-2 ran read-2a and
+read-2b with its change on `9255205` (docs/reports/fix-2.read-2a.9255205
+and .read-2b.9255205 gate logs: PASS), and fix-1 ran them with its change
+on `c1e09c4`. CHANGELOG.md is read by the release check, not by any of the
+eight gates; the release check passes at `5b09595` (the coordinator's run).
+I agree that the eight gates stand under the base session's rule, on CI on
+the merged tip and the unit suite. CI on `5b09595`: `reader` success,
+`ci` still running when this was written. The unit suite on `d94c8e1`
+under SPECFIRST_STRICT=1: see the next paragraph.
+
+Added by the coordinator, from its logs: the unit suite on the merged tree
+(`5b09595`, the tree of `d94c8e1` and the review) under SPECFIRST_STRICT=1,
+`pytest -m "not evidence" -q` through a slot, gives `4349 passed, 109
+deselected in 12178.24s (3:22:58)`, exit 0, nothing failed or skipped; CI
+on `5b09595`: `ci` success (44m38s), `reader` success.
+
+The signature above stands for `d94c8e1` and `5b09595` once the unit suite
+and `ci` on `5b09595` pass.

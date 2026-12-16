@@ -7,7 +7,8 @@ branch `track/fix` from main, one report each (docs/reports/fix-<n>.md).
 
 - Branch `track/fix` from main `cbe417c`; the fix is b8dd96e, the answers
   to the review's pass 1 c1e09c4, main 3096574 merged as ee403cc and
-  main 5c7bef6 as d2098b9 (no conflict either time). Report
+  main 5c7bef6 as d2098b9, main 67fdb33 (fix-2) as d94c8e1 (no conflict
+  any time; on the last the whole unit suite, 4349 passed). Report
   docs/reports/fix-1.md, review
   docs/reports/fix-1.review.md.
 - What changed, in one line each:
@@ -29,7 +30,8 @@ branch `track/fix` from main, one report each (docs/reports/fix-<n>.md).
   read-2c, exam-2, read-1d, read-1e, catalog-4c on clean clones, and A5
   of tests/pilot. read-2a, read-2b, read-3a and exam-2 pass on c1e09c4;
   catalog-4c, read-2c, read-1d and read-1e pass on ee403cc (catalog@4 was
-  frozen on main before they started); A5 passes on c1e09c4 and ee403cc.
+  frozen on main before they started); A5 passes on c1e09c4, ee403cc and
+  d94c8e1. The review is signed (R7).
   Results: the report's section "Gates".
 
 ## Open (for the base session)
