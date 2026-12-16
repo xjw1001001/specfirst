@@ -30,7 +30,9 @@ What it takes from elsewhere, and says so:
   `TOTAL_LABEL`): copied from the ARS and layout templates of the house
   standard.
 - The label of the default pair's catalog (`specfirst.compile.versions`),
-  which picks the rule of a record with a dose (`dosed`; catalog-4d).
+  which picks the rules that changed with catalog@4 when the caller names no
+  version: a record with a dose (`dosed`) and the arm codes of a subject who
+  is not randomized (`_not_randomized_codes`; catalog-4d).
 
 Readings where the words of an entry leave a choice are marked READING. A
 reading that the machine shares does not show as a difference.
@@ -92,6 +94,7 @@ class Person:
     end: Date | None = None         # TRTEDT
     end_of_study: Date | None = None
     randomized: bool = False        # RANDFL
+    in_adsl: bool = True            # pop.adsl.subjects: ADSL holds the subject (catalog@4)
     in_randomized: bool = False     # ITTFL
     in_safety: bool = False         # SAFFL
     in_efficacy: bool = False       # EFFFL
@@ -212,10 +215,10 @@ def _usable(text: object, imputation: str) -> tuple[Date, int] | None:
 
 
 def _treatment_dates(person: Person, dm: dict, exposure: list[dict], values: Values,
-                     disposition: list[dict] | tuple = ()) -> None:
+                     disposition: list[dict] | tuple = (), version: int | None = None) -> None:
     start, end = values["trt.start.source"]["rule"], values["trt.end.source"]["rule"]
     imputation = values["trt.date.imputation"]["rule"]
-    with_a_dose = dosed(exposure)
+    with_a_dose = dosed(exposure, version)
     if start == "first_ex_with_dose":
         texts = [record["EXSTDTC"] for record in with_a_dose]
     elif start == "first_ex_record":
@@ -281,9 +284,52 @@ def _results(vitals: list[dict], test: str) -> list[Date]:
             and (date := full_date(record["VSDTC"])) is not None]
 
 
+# The arm codes of a subject who is not randomized (the fixed rule randomized_subject of
+# pop.randomized.rule): catalog@4 reads each also with a capital first letter only or in
+# small letters (the CDISC pilot writes Scrnfail).
+_SCREEN_FAILED = ("SCRNFAIL", "Scrnfail", "scrnfail")
+
+
+def _not_randomized_codes(version: int | None = None) -> tuple[str, ...]:
+    """The planned arm codes of a subject who is not randomized, by the catalog of
+    version `version` (None: the default pair's)."""
+    if version is None:
+        version = versions.catalog_number(versions.DEFAULT_CATALOG)
+    if version < 4:
+        return ("SCRNFAIL", "NOTASSGN")
+    return _SCREEN_FAILED + ("NOTASSGN", "Notassgn", "notassgn")
+
+
+def _held(person: Person, dm: dict, disposition: list[dict], exposure: list[dict],
+          values: Values) -> bool:
+    """pop.adsl.subjects (catalog@4): whether ADSL holds the subject. A vector without
+    the decision (a catalog before version 4) holds every subject of DM."""
+    rule = (values.get("pop.adsl.subjects") or {"rule": "all_dm"})["rule"]
+    events = [record for record in disposition if record["DSCAT"] == "DISPOSITION EVENT"]
+    if rule == "all_dm":
+        return True
+    if rule == "exclude_screen_failures":
+        # "the reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without
+        # ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a
+        # subject who has a disposition event ... SCREEN FAILURE and who is not randomized"
+        if "ARMNRS" in dm:
+            by_dm = dm["ARMNRS"] == "SCREEN FAILURE"
+        else:
+            by_dm = dm.get("ARMCD") in _SCREEN_FAILED
+        by_event = any(record["DSDECOD"] == "SCREEN FAILURE" for record in events)
+        return not by_dm and (not by_event or person.randomized)
+    if rule == "disposition_or_dosed":
+        # "a disposition record of the category DISPOSITION EVENT"; "any record ... in EX"
+        return bool(events) or bool(exposure)
+    if rule == "randomized_or_dosed":
+        return person.randomized or bool(exposure)
+    raise CannotCalculate(f"pop.adsl.subjects: {rule}")
+
+
 def _populations(person: Person, dm: dict, disposition: list[dict], vitals: list[dict],
                  visits: list[dict], values: Values, by_disposition: bool,
-                 questionnaires: list[dict] | tuple = ()) -> None:
+                 questionnaires: list[dict] | tuple = (), exposure: list[dict] | tuple = (),
+                 version: int | None = None) -> None:
     # pop.randomized.rule, fixed rule randomized_subject: a disposition record RANDOMIZED;
     # when no subject of the study has one, the planned arm code.
     if by_disposition:
@@ -291,7 +337,11 @@ def _populations(person: Person, dm: dict, disposition: list[dict], vitals: list
                                 for record in disposition)
     else:
         code = dm.get("ARMCD")
-        person.randomized = bool(code) and code not in ("SCRNFAIL", "NOTASSGN")
+        person.randomized = bool(code) and code not in _not_randomized_codes(version)
+    # A flag is a variable of ADSL, so a subject ADSL does not hold is in no analysis set
+    # (catalog@4's notes of pop.adsl.subjects: the decision fixes "the subjects that any
+    # flag, any later dataset and any table can count").
+    person.in_adsl = _held(person, dm, disposition, list(exposure), values)
     rule = values["pop.randomized.rule"]
     if rule["rule"] == "all_randomized":
         person.in_randomized = person.randomized
@@ -301,6 +351,7 @@ def _populations(person: Person, dm: dict, disposition: list[dict], vitals: list
         person.in_randomized = person.randomized and after
     else:
         raise CannotCalculate(f"pop.randomized.rule: {rule['rule']}")
+    person.in_randomized = person.in_randomized and person.in_adsl
     dosed = person.start is not None
     rule = values["pop.safety.rule"]["rule"]
     if rule == "at_least_one_dose":
@@ -309,6 +360,7 @@ def _populations(person: Person, dm: dict, disposition: list[dict], vitals: list
         person.in_safety = dosed and person.randomized
     else:
         raise CannotCalculate(f"pop.safety.rule: {rule}")
+    person.in_safety = person.in_safety and person.in_adsl
     rule = values.get("pop.efficacy.rule")
     if rule is None:
         person.in_efficacy = False
@@ -428,8 +480,9 @@ def _emergent(person: Person, event: dict, start: Date | None, values: Values) -
     return begins and within
 
 
-def people(tables: Tables, values: Values) -> list[Person]:
-    """Every subject of DM with its treatments, dates, analysis sets and events."""
+def people(tables: Tables, values: Values, version: int | None = None) -> list[Person]:
+    """Every subject of DM with its treatments, dates, analysis sets and events; `version`
+    is the catalog's (None: the default pair's), for the rules that changed with it."""
     exposure, disposition = _by_subject(tables.get("EX", [])), _by_subject(tables.get("DS", []))
     vitals, visits = _by_subject(tables.get("VS", [])), _by_subject(tables.get("SV", []))
     events = _by_subject(tables.get("AE", []))
@@ -445,10 +498,10 @@ def people(tables: Tables, values: Values) -> list[Person]:
         person.end_of_study = _end_of_study(disposition.get(subject, []),
                                             values["disp.status.record"])
         _treatment_dates(person, dm, exposure.get(subject, []), values,
-                         disposition.get(subject, []))
+                         disposition.get(subject, []), version)
         _populations(person, dm, disposition.get(subject, []), vitals.get(subject, []),
                      visits.get(subject, []), values, by_disposition,
-                     questionnaires.get(subject, []))
+                     questionnaires.get(subject, []), exposure.get(subject, []), version)
         _treatments(person, dm, exposure.get(subject, []), values)
         for event in events.get(subject, []):
             start = analysis_start(event["AESTDTC"], person.start, imputation)

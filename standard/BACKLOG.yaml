@@ -391,6 +391,9 @@ records:
   - {id: i36.generator-probes, issue: 36, layer: code, target: specfirst.gen.probes,
      kind: add a probe, status: waits, for: catalog-4d (ADR-030), adr: ADR-030,
      reason: "a screen failure never dosed and a subject with no disposition event, randomization or dose, planted and read as subject sets"}
+  - {id: i36.randomized-undisposed-probe, issue: 36, layer: catalog, target: "probes.yaml (pop.adsl.subjects)",
+     kind: add a probe, status: open, adr: ADR-029,
+     reason: "a candidate for catalog@5 (catalog@4 is frozen; the house needs no change): a randomized subject who is never dosed and has no disposition event yet. On such a subject the rules of pop.adsl.subjects differ in a table on the randomized set (disposition_or_dosed does not hold the subject, the other three do), and no probe of catalog@4 plants one, so the generator's REACHES row of the entry says never on the slice's studies (catalog-4d2; SME-131, per recommendation, pending SME review). With the probe, and a condition by pair in REACHES, the row could claim the pairs with disposition_or_dosed in a table on the randomized set under all_randomized (the base session, 2026-12-16)"}
   # #34 a sentence with two known readings (ADR-029, ADR-030; catalog-4)
   - {id: i34.ambiguous-field, issue: 34, layer: schema, target: catalog-entry.v2.schema.json,
      kind: add a field, status: done, version: catalog@4, adr: ADR-029,

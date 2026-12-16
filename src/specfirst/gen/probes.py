@@ -145,6 +145,16 @@ REACHES: dict[str, dict] = {
     "pop.efficacy.rule": {
         "when": {"decision": "tfl.population", "is": ["efficacy"]},
         "note": "only a table on the efficacy-evaluable set reads it"},
+    # catalog@4 (ADR-029, decision 5). The safety set and the sets within it hold dosed
+    # subjects, whom every rule holds; the rules differ in the records of ADSL (separated at
+    # dataset level). The exact case, and a probe for it in catalog@5: SME-131 and
+    # standard/BACKLOG.yaml, i36.randomized-undisposed-probe (the base session, 2026-12-16).
+    "pop.adsl.subjects": {
+        "when": {"never": True},
+        "note": "never on the slice's studies: the rules differ on the randomized set only "
+                "for a randomized subject never dosed and without a disposition event, "
+                "which no probe of catalog@4 plants (SME-131; Recommended, pending SME "
+                "review)"},
     "disp.status.record": {
         "when": {"all_of": [_WINDOW, {"decision": "trt.end.source",
                                       "is": ["ds_date_when_ex_missing"]}]},
@@ -744,6 +754,24 @@ def _never_dosed(p: Planter) -> Planted:
     return Planted(probe, "planted", [subject.key], {"planned": subject.planned_arm})
 
 
+def _screen_failure(p: Planter) -> Planted:
+    """catalog@4, pop.adsl.subjects: a subject in DM who failed screening (ARMNRS SCREEN
+    FAILURE, a disposition event SCREEN FAILURE), with no randomization and no exposure
+    record, as the base process makes one (`subjects.simulate`)."""
+    probe = "screen_failure_never_dosed"
+    subject = p.fresh(probe, state="screen_failure")
+    return Planted(probe, "planted", [subject.key])
+
+
+def _without_disposition(p: Planter) -> Planted:
+    """catalog@4, pop.adsl.subjects: a subject in DM who is no screen failure and has the
+    consent and the screening visit and nothing after them: no disposition event, no
+    randomization, no exposure record (ARMNRS NOT ASSIGNED)."""
+    probe = "subject_without_disposition_or_dose"
+    subject = p.fresh(probe, state="in_screening")
+    return Planted(probe, "planted", [subject.key])
+
+
 def _visit_missed(p: Planter) -> Planted:
     probe = "postbaseline_value_but_visit_missed"
     subject = p.fresh(probe, stop_day=9, reason="WITHDRAWAL BY SUBJECT")
@@ -1140,6 +1168,8 @@ RECIPES: dict[str, Callable[[Planter], Planted | None]] = {
     "randomized_without_postbaseline_value": _without_postbaseline,
     "dosed_but_not_randomized": _not_randomized,
     "randomized_never_dosed": _never_dosed,
+    "screen_failure_never_dosed": _screen_failure,
+    "subject_without_disposition_or_dose": _without_disposition,
     "postbaseline_value_but_visit_missed": _visit_missed,
     "baseline_value_of_other_test_only": _other_test_only,
     "two_disposition_events": _two_dispositions,

@@ -135,7 +135,7 @@ class Subject:
     sex: str
     race: str
     ethnic: str
-    state: str                # screen_failure | not_assigned | randomized
+    state: str                # screen_failure | not_assigned | randomized | in_screening
     planned_arm: str | None = None
     actual_arm: str | None = None
     randomized_on: Date | None = None
@@ -319,7 +319,10 @@ def simulate(
     early; `complete` forces completion (True) or leaves it to chance
     (None). `events=False` gives a subject without adverse events, for a
     probe that adds its own. `dosed=False` gives a randomized subject who
-    never takes a dose.
+    never takes a dose. The state `in_screening` gives a subject with the
+    consent and the screening visit and nothing after them: no disposition
+    event, no randomization, no dose (catalog@4's probe
+    subject_without_disposition_or_dose).
     """
     design = ctx.design
     site = _site(rng.child("site"), ctx)
@@ -352,6 +355,8 @@ def simulate(
         subject.dispositions.append(
             Disposition("DISPOSITION EVENT", "SCREEN FAILURE", failed, study))
         subject.end_of_study = failed
+        return subject
+    if state == "in_screening":
         return subject
 
     day1 = consent + screening_days * DAY

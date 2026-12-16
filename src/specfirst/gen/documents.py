@@ -76,6 +76,9 @@ _PROTOCOL_SECTIONS = {"pop.randomized.rule": "sets", "pop.safety.rule": "sets",
                       "pop.efficacy.rule": "sets", "ae.related.values": "ae"}
 _SAP_SECTIONS = {
     "pop.safety.grouping": "groups", "disp.status.record": "disposition",
+    # catalog@4: which subjects ADSL holds is an accounting of the subjects of the study, so
+    # the SAP states it beside the disposition (per recommendation, pending SME review).
+    "pop.adsl.subjects": "disposition",
     "trt.planned.source": "treatment", "trt.actual.source": "treatment",
     "trt.start.source": "treatment", "trt.end.source": "treatment",
     "trt.date.imputation": "treatment", "date.studyday.origin": "treatment",

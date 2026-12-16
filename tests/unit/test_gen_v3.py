@@ -75,7 +75,9 @@ def test_a_generated_study_states_no_alternative_that_reads_questionnaires(pair,
 
 
 def test_reaches_has_a_row_for_every_entry_of_the_slice_of_version_3(pair, design):
-    assert set(probes.REACHES) == {e.id for e in probes.slice_entries(pair[0], design)}
+    # Beside them the rows of the entries a later version adds (catalog@4: pop.adsl.subjects).
+    assert set(probes.REACHES) - {"pop.adsl.subjects"} == {
+        e.id for e in probes.slice_entries(pair[0], design)}
 
 
 def test_the_twin_carries_the_new_probes_and_covers_every_pair(pair, design, made):

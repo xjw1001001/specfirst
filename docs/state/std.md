@@ -727,6 +727,25 @@ base session's word: no move of main by documents alone now).
     (cap USD 3 in all), and the kept dry run made again last. The list of
     its 34 gates, one line each on the check the move reaches, goes to the
     base session before the run; at most two slots at a time.
+    In progress (2026-12-16; the base session's answers of that day):
+    - the generator's readings of catalog@4 before the switch: the two
+      probes of pop.adsl.subjects (planted, found, missed when undone), the
+      reference's four rules of ADSL and the arm codes of randomized_subject
+      in three spellings, the threshold min_percent_overall in the
+      reference of the table by organ class and term (tests/unit/
+      test_gen_v4.py). REACHES says never for pop.adsl.subjects, with the
+      note of the exact case (SME-131, Recommended, pending SME review; a
+      probe for it in catalog@5: BACKLOG `i36.randomized-undisposed-probe`);
+    - two tests loosened for the time before the switch, which the switch
+      commit restores to their plain checks, with a test that pins that:
+      tests/unit/test_gen_v3.py
+      (`test_reaches_has_a_row_for_every_entry_of_the_slice_of_version_3`
+      leaves the row pop.adsl.subjects aside) and
+      tests/unit/test_gen_reaches.py (`test_every_row_fits_the_catalog`
+      allows that one row the default catalog lacks, and holds catalog@4);
+    - CLAUDE.md names the default pair (`catalog@3`, `open-default@3`):
+      the 4d2 report's "Open points (for the base session)" gives the
+      exact replacement line, which the base session applies at the merge.
 - The provisional defaults and the provisional rule of open-default@4
   name their points of docs/state/sme-review.md (`SME-64` for
   pop.adsl.subjects; `SME-74` for pop.safety.rule, tfl.ae.summary.rows and
