@@ -31,8 +31,10 @@ What it takes from elsewhere, and says so:
   standard.
 - The label of the default pair's catalog (`specfirst.compile.versions`),
   which picks the rules that changed with catalog@4 when the caller names no
-  version: a record with a dose (`dosed`) and the arm codes of a subject who
-  is not randomized (`_not_randomized_codes`; catalog-4d).
+  version: a record with a dose (`dosed`), the arm codes of a subject who
+  is not randomized (`_not_randomized_codes`), the subjects of ADSL
+  (`pop.adsl.subjects`) and the treatment columns (`columns`: the planned
+  arms; catalog-4d).
 
 Readings where the words of an entry leave a choice are marked READING. A
 reading that the machine shares does not show as a difference.
@@ -80,6 +82,13 @@ class Arm:
     code: str
     dose: float
     names: tuple[str, ...]   # every text that names the arm in a treatment column
+    label: str = ""          # the protocol's name: heads the column of an arm nobody entered
+
+
+def arms_from(arms: list[dict]) -> list[Arm]:
+    """The arms of `gold.arms_of` as this module takes them."""
+    return [Arm(arm["code"], arm["dose"], tuple(arm["names"]), arm.get("label") or "")
+            for arm in arms]
 
 
 @dataclass
@@ -592,11 +601,41 @@ def column_order(labels: list[str], arms: list[Arm], rule: str) -> list[str]:
     return sorted(labels, key=key)
 
 
-def columns(tables: Tables, values: Values, arms: list[Arm]
+def _planned(found: list[str], everyone: list[Person], by_actual: bool,
+             arms: list[Arm]) -> list[str]:
+    """The treatment columns of catalog@4's tfl.columns.arms: every planned arm.
+
+    "A planned arm that no subject entered is still a column, with a count of 0." An arm
+    whose subjects are in ADSL and none in the analysis set takes the value they have in
+    the grouping; an arm nobody entered is headed by the protocol's name (`label`). An
+    arm a subject of the set entered keeps the value of the grouping, as the build does
+    (gen.gold.planned_values): the catalog heads each column by "the protocol's name of
+    the treatment", and the build and this reference take that only for an arm nobody
+    entered (review F7 of catalog-4d1; per recommendation, pending SME review). A
+    grouping none of whose values names an arm keeps what it found.
+    """
+    everywhere = sorted({person.actual if by_actual else person.planned
+                         for person in everyone if person.in_adsl} - {None, ""})
+    if not any(value in arm.names for value in everywhere for arm in arms):
+        return found
+    values = set(found)
+    for arm in arms:
+        if any(value in arm.names for value in found):
+            continue
+        entered = [value for value in everywhere if value in arm.names]
+        values.add(entered[0] if entered else (arm.label or arm.names[0]))
+    return sorted(values)
+
+
+def columns(tables: Tables, values: Values, arms: list[Arm], version: int | None = None
             ) -> tuple[list[tuple[Person, str]], list[tuple[str, set[str]]], list[int]]:
     """The columns of a table on its analysis set: the members with the label of their
     treatment group, the columns as (label, the groups it pools) with the total last, and
-    the size of each column."""
+    the size of each column. From catalog@4 (`version`; None: the default pair's) the
+    treatment columns are the planned arms (`_planned`), so an arm without a subject in
+    the set has a column of 0, and a set without a subject gives every arm one."""
+    if version is None:
+        version = versions.catalog_number(versions.DEFAULT_CATALOG)
     population = values["tfl.population"]["rule"]
     flag = {"safety": "in_safety", "randomized": "in_randomized",
             "efficacy": "in_efficacy"}.get(population)
@@ -605,18 +644,21 @@ def columns(tables: Tables, values: Values, arms: list[Arm]
     # pop.safety.grouping: it holds for an output on the safety set; an output on
     # another analysis set groups by planned treatment.
     by_actual = population == "safety" and values["pop.safety.grouping"]["rule"] == "actual"
+    everyone = people(tables, values, version)
     members = [(person, person.actual if by_actual else person.planned)
-               for person in people(tables, values) if getattr(person, flag)]
+               for person in everyone if getattr(person, flag)]
     # READING: a subject of the analysis set without a treatment in the grouping stands
-    # in no column, the total column included ("pools all treatment arms"); and an arm
-    # without a subject in the analysis set has no column. So a subject who is dosed
-    # without being randomized is in no table by planned treatment.
+    # in no column, the total column included ("pools all treatment arms"); and before
+    # catalog@4 an arm without a subject in the analysis set has no column. So a subject
+    # who is dosed without being randomized is in no table by planned treatment.
     members = [(person, group) for person, group in members if group]
-    if not members:
+    found = sorted({group for _, group in members})
+    if version >= 4:
+        found = _planned(found, everyone, by_actual, arms)
+    if not found:
         raise CannotCalculate("no subject of the analysis set has a treatment: the table "
                               "has no treatment column")
-    labels = column_order(sorted({group for _, group in members}), arms,
-                          values["tfl.columns.arms"]["rule"])
+    labels = column_order(found, arms, values["tfl.columns.arms"]["rule"])
     total = values["tfl.columns.total"]
     if total["rule"] == "all_arms":
         pooled = set(labels)
@@ -633,12 +675,13 @@ def columns(tables: Tables, values: Values, arms: list[Arm]
     return members, groups, sizes
 
 
-def table(tables: Tables, values: Values, arms: list[Arm]) -> Table | None:
+def table(tables: Tables, values: Values, arms: list[Arm],
+          version: int | None = None) -> Table | None:
     """The adverse event summary of a study under a decision vector; None when it is
-    not a planned output."""
+    not a planned output. `version`: the catalog's (None: the default pair's)."""
     if values["tfl.output.include"]["rule"] == "not_included":
         return None
-    members, groups, sizes = columns(tables, values, arms)
+    members, groups, sizes = columns(tables, values, arms, version)
     rows, counts = [], {"N": dict(zip([label for label, _ in groups], sizes, strict=True))}
     for code in shown_rows(values):
         texts, numbers = [], {}

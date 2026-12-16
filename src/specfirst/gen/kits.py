@@ -173,8 +173,7 @@ def unfollowed(values: dict[str, dict]) -> dict[str, dict]:
 
 def _reference_file(kit_dir: Path, which: str, tables: reference.Tables,
                     values: dict[str, dict], arms: list[dict]) -> Path:
-    found = reference.table(tables, values, [
-        reference.Arm(arm["code"], arm["dose"], tuple(arm["names"])) for arm in arms])
+    found = reference.table(tables, values,  reference.arms_from(arms))
     path = kit_dir / gold.PLACES[which][1] / REFERENCE / f"{decisions.OUTPUT_UNIT}.json"
     write_json(path, reference.as_record(found))
     return path
@@ -428,8 +427,7 @@ def fisher_walk(catalog: catalogs.Catalog, design: dict, seed: str,
     if not scopes.included(vector, family) or \
             (view.get("tfl.tests.include") or {}).get("rule") != "anova_fisher":
         return None
-    arms = [reference.Arm(arm["code"], arm["dose"], tuple(arm["names"]))
-            for arm in gold.arms_of(design, scopes.view(vector, scopes.SLICE_OUTPUT))]
+    arms = reference.arms_from(gold.arms_of(design, scopes.view(vector, scopes.SLICE_OUTPUT)))
     for which in study.PLACES:
         tables = _in_memory(catalog, design, seed, vector, which, memo)
         try:
@@ -473,8 +471,8 @@ def fisher_variants(catalog: catalogs.Catalog, design: dict, seed: str,
         if values["tfl.output.include"]["rule"] == "not_included" or \
                 values["tfl.tests.include"]["rule"] != "anova_fisher":
             return None  # no table of Fisher's test: computed
-        arms = [reference.Arm(arm["code"], arm["dose"], tuple(arm["names"]))
-                for arm in gold.arms_of(design, scopes.view(changed, scopes.SLICE_OUTPUT))]
+        arms = reference.arms_from(
+            gold.arms_of(design, scopes.view(changed, scopes.SLICE_OUTPUT)))
         for which in study.PLACES:
             tables = _in_memory(catalog, design, seed, vector, which, memo)
             try:
@@ -915,8 +913,7 @@ def check(root: Path, kit_dir: Path, say: Out = lambda line: None,
         path = kit_dir / place / REFERENCE / f"{decisions.OUTPUT_UNIT}.json"
         with open(path, encoding="ascii") as handle:
             kept = json.load(handle)
-        again = reference.as_record(reference.table(tables, values, [
-            reference.Arm(arm["code"], arm["dose"], tuple(arm["names"])) for arm in arms]))
+        again = reference.as_record(reference.table(tables, values,  reference.arms_from(arms)))
         if kept != json.loads(json.dumps(again)):
             problems.append(f"{which}: the reference file is not the hand calculation")
         problems += [f"{which}: {problem}" for problem in verify.shell_problems(kit_dir, which)]

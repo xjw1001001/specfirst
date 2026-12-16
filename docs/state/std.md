@@ -736,6 +736,12 @@ base session's word: no move of main by documents alone now).
       test_gen_v4.py). REACHES says never for pop.adsl.subjects, with the
       note of the exact case (SME-131, Recommended, pending SME review; a
       probe for it in catalog@5: BACKLOG `i36.randomized-undisposed-probe`);
+    - review F6 of 4d1: the reference's treatment columns are the planned
+      arms from catalog@4, as gen.gold.planned_values gives them (an arm
+      without a subject in the set has a column of 0; an empty set gives
+      every arm one); F7 is kept as the build reads it (an entered arm
+      keeps the grouping's value, an arm nobody entered takes the
+      protocol's name), per recommendation, pending SME review;
     - two tests loosened for the time before the switch, which the switch
       commit restores to their plain checks, with a test that pins that:
       tests/unit/test_gen_v3.py
