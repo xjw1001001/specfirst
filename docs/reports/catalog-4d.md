@@ -181,9 +181,11 @@ Review pass 3, of the merge `0e1fbea` of main `9354d14` (with `59cc1a8`,
 rebuild's `_tables` (edit/rebuild.py) does not pass `built.warnings` to
 `resolve_groupings`, as score.candidate does, so over catalog@4 an edit
 whose build has a planned arm's warning would fail `rebuild --full` and
-`edit --full` with "warnings: differ"; the version-3 slice has no planned
-columns and so no such warning. Named for part 4d2 in docs/state/std.md,
-with its fix and a test that fails first; the three texts that said nothing
+`edit --full` with "warnings: differ", and without `--full` its diff would
+list the warning as gone (the catalog4 session's reproduction, 2026-12-16;
+section "Open points"); the version-3 slice has no planned columns and so
+no such warning. Named in docs/state/std.md for part 4d1b, with its fix and
+a test that fails first; the three texts that said nothing
 reads these warnings now say what does (the comment at the rebuild's
 pending warnings, `gen.gold.planned_values`' docstring, std.md). In src
 these are comments only, in edit/ and gen/, outside the unit hashes (which
@@ -715,18 +717,28 @@ chain12.sh); their results and logs follow here when they end.
 
 ### Open points (for the base session)
 
-- Review P3-1, deferred to part 4d2 (accepted by the base session on
-  2026-12-16). What fails: on catalog@4, `specfirst rebuild <study> --full`
-  and `specfirst edit ... --full` of an edit whose build has a planned
-  arm's warning (a planned arm with subjects in ADSL and none in an
-  analysis set) refuse with "the rebuild and the full build: warnings:
-  differ" (edit/rebuild.py, `problems`), because the rebuild's `_tables`
-  does not pass `built.warnings` to `resolve_groupings` and the full
-  build's (score.candidate) does. On catalog@3, the slice of part 4d1, it
-  cannot happen: no planned columns, so no such warning. It fails loud:
-  the diff lists it, the command fails, and no wrong rebuild passes. Part
-  4d2 fixes it first, its failing test committed before the fix: a
-  condition of 4d2's "ready" (docs/state/std.md, catalog-4d).
+- Review P3-1, fixed in part 4d1b, right after part 4d1 merges into main
+  (the base session, 2026-12-16). What goes wrong, on catalog@4 only, for
+  an edit whose build has a planned arm's warning (a planned arm with
+  subjects in ADSL and none in an analysis set), because the rebuild's
+  `_tables` does not pass `built.warnings` to `resolve_groupings` and the
+  full build's (score.candidate) does:
+  - with `--full`, `specfirst rebuild <study>` and `specfirst edit` refuse
+    with "the rebuild and the full build: warnings: differ"
+    (edit/rebuild.py, `problems`): loud;
+  - without `--full`, the rebuild is the referee, and the edit's diff
+    lists the planned arm's warning as gone (`changed.warnings.before` of
+    the diff, and "warnings 1 gone, 0 new" in the lines `rebuild.lines`
+    prints) when the edit did not change it: quiet and wrong.
+
+  The catalog4 session reproduced both on SEP01 over the version-4 pair,
+  with L4 dosed as randomized and no exposure record for H1 and H2 (the
+  planned arm High Dose with two subjects in ADSL and none in the safety
+  set), on the track's code at `22b9831`. On catalog@3, the slice of part
+  4d1, neither can happen: no planned columns, so no such warning. Part
+  4d1b commits the failing test (tests/unit/test_rebuild_warnings.py)
+  before the fix, then runs the gates whose checks reach the rebuild, the
+  whole unit suite under SPECFIRST_STRICT=1, a fresh review and CI.
 - F12: the base session confirms the text of its answers (section "The
   plan and the base session's answers") when it merges.
 - The lesson numbers 240 and 241 follow main `9354d14`; read-3c adds

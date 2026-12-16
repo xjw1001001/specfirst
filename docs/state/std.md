@@ -608,13 +608,18 @@ base session's word: no move of main by documents alone now).
     rebuild's with the full build's, and it reads the grouping's variable
     over the union of the sets rather than ADSL's planned arm by set: 4d2
     brings the two together and puts it in the kit writer's record (review
-    F4 and F5 of 4d1). 4d2 first makes the rebuild's `_tables`
-    (edit/rebuild.py) pass `built.warnings` to `resolve_groupings`, as
-    score.candidate does, the failing test committed before the fix: a
-    condition of 4d2's "ready" (base session, 2026-12-16). Without it, over
-    catalog@4 an edit whose build has such a warning fails `rebuild --full`
-    and `edit --full` with "warnings: differ", loud, never a wrong rebuild
-    passed (review P3-1 of 4d1; not reached on the version-3 slice);
+    F4 and F5 of 4d1). Part 4d1b, its own small piece right after 4d1
+    merges into main (base session, 2026-12-16), makes the rebuild's
+    `_tables` (edit/rebuild.py) pass `built.warnings` to
+    `resolve_groupings`, as score.candidate does, the failing test
+    (tests/unit/test_rebuild_warnings.py) committed before the fix; its
+    gates are those whose checks reach the rebuild, with the whole unit
+    suite under SPECFIRST_STRICT=1, a fresh review and CI. Without it, over
+    catalog@4, for an edit whose build has such a warning, `rebuild --full`
+    and `edit --full` refuse with "warnings: differ" (loud), and without
+    `--full` the edit's diff lists the warning as gone when the edit did
+    not change it (quiet and wrong; review P3-1 of 4d1, reproduced on
+    SEP01 over the version-4 pair; not reached on the version-3 slice);
   - `with_dose` in gen.reference and gen.present states the rule of
     catalog@3 (EXDOSE above zero, or zero with PLACEBO in EXTRT); it
     agrees with catalog@4 on every generated study (the generator writes
@@ -668,7 +673,8 @@ base session's word: no move of main by documents alone now).
   The tags `catalog@4` and `open-default@4` are the owner's.
 - catalog-4d (2026-12-14, in progress): the plan, its gates and costs were
   approved by the base session for the owner (docs/reports/catalog-4d.md,
-  "The plan and the base session's answers"). Two parts:
+  "The plan and the base session's answers"). Two parts, and 4d1b between
+  them (the base session, 2026-12-16):
   - 4d1, code on the version-3 slice (no kit, task or kept-run bytes): the
     readers of record version 2; the planned arms as columns of a build
     over catalog@4 (`gen.gold.planned_columns`) and the warning of an arm
@@ -681,6 +687,12 @@ base session's word: no move of main by documents alone now).
     the arm map of the CSR comparison (`i43.arm-map`). Its gates:
     catalog-4c, read-1a, read-2a, real-3, std-2a, std-2b, gen-2a, std-3,
     and issue-43 and real-5b for the arm map (the efficacy outputs).
+  - 4d1b, right after 4d1 merges into main: the fix of review P3-1 (the
+    rebuild's planned-arm warnings, list "For catalog-4d, from
+    catalog-4c"), its failing test committed first; gates catalog-4c,
+    std-2b, std-3 and std-2d (the checks that run `edit.rebuild.Rebuilder`:
+    rebuild, edit and the matrix of the pilot's own vector), the whole unit
+    suite under SPECFIRST_STRICT=1 through a slot, a fresh review, CI.
   - 4d2, the move (code may be written now; its gates and merge after
     real-4, fix-1, fix-2, read-3b, gen-rest's KeyError fix and read-3c):
     the generator (GENERATOR bumped: the probes of ADR-029, the record
