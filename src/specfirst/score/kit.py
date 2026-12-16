@@ -76,7 +76,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from specfirst import outputid
+from specfirst import kitdesign, outputid
 from specfirst.compile import house as houses
 from specfirst.compile.catalog import Catalog
 from specfirst.gen import decisions, splits, verify
@@ -115,6 +115,8 @@ class Kit:
     ard: dict[str, dict[str, dict]]  # dataset -> the gold ARD rows by ID, as written
     adam: dict[str, dict]  # dataset -> ADaM dataset -> the gold table as written
     oracle: dict = field(default_factory=dict)  # (entry, unit) -> the value the oracle answers
+    # The record `design` of kit.yaml (ADR-030, decision 5): from catalog@4 on, else None.
+    stated: kitdesign.Design | None = None
 
     @property
     def id(self) -> str:
@@ -155,6 +157,9 @@ def load(folder: Path) -> Kit:
                 encoding="ascii")})
         oracle = {(answer["decision"], answer["unit"]): answer["value"]
                   for answer in gendocs.read_oracle(folder).get("answers") or []}
+        stated, problems = stated_design(manifest, design, set(documents.texts))
+        if problems:
+            raise ValueError("; ".join(problems))
         data, grids, ard, adam = {}, {}, {}, {}
         for which, (sdtm, place) in kitgold.PLACES.items():
             data[which] = Data(f"{manifest['id']}/{which}", sdtm={
@@ -174,7 +179,36 @@ def load(folder: Path) -> Kit:
     if not all(data[which].sdtm and grids[which] for which in DATASETS):
         raise KitError(f"{folder}: a dataset of the kit has no SDTM or no gold grid")
     return Kit(folder, manifest, design, records, matrix, parameters, documents, data, grids,
-               ard, adam, oracle)
+               ard, adam, oracle, stated)
+
+
+def stated_design(manifest: dict, design: dict,
+                  documents: set[str]) -> tuple[kitdesign.Design | None, list[str]]:
+    """The record `design` of a kit's manifest as a `kitdesign.Design`, and why it is not
+    the design file's: a generated kit takes the record from its design file (ADR-030,
+    decision 5), so its planned arms are those of gold/design.yaml, in its order, with
+    their codes, names and doses (`gen.gold.arms_of` reads the file). (None, []) for a
+    kit without a record (catalog@3 and before)."""
+    record = manifest.get("design")
+    if record is None:
+        return None, []
+    stated, problems = kitdesign.parse(record, documents, record.get("features"))
+    own = [(arm["name"], arm["description"], float(arm["dose"]))
+           for arm in designs.arms(design)]
+    if [(arm.code, arm.name, arm.dose) for arm in stated.arms] != own:
+        problems.append("the record design states the arms "
+                        f"{[arm.code for arm in stated.arms]}, the design file "
+                        f"{[code for code, _, _ in own]} (code, name and dose, in order)")
+    return stated, problems
+
+
+def features_of(manifest: dict, design: dict) -> dict[str, bool]:
+    """The design features of a kit: those its record `design` states (catalog@4 on, every
+    feature of its catalog), else those of its design file."""
+    record = manifest.get("design")
+    if record is not None and record.get("features") is not None:
+        return dict(record["features"])
+    return designs.features(design)
 
 
 def machine_of(root: Path, kit: Kit | None = None) -> Machine:
@@ -211,7 +245,7 @@ def case(kit: Kit, catalog: Catalog, stage: str = "C",
         standard_form=tuple(gendocs.standard_id(doc) for doc in gendocs.STANDARD),
         oracle=dict(kit.oracle),
         variants=lambda key: options(kit, catalog, key)[1:],
-        features=designs.features(kit.design), outputs=outputs_of(kit.manifest))
+        features=features_of(kit.manifest, kit.design), outputs=outputs_of(kit.manifest))
 
 
 def outputs_of(manifest: dict) -> dict[str, outputid.Variant]:
@@ -692,7 +726,7 @@ def planted(machine: Machine, kit: Kit, scored: KitScore, out: Out) -> bool:
     # stated too, and without its statement the default stands in with the right value).
     defaults = {(r["id"], r["unit"]): r["value"]
                 for r in houses.default_decisions(catalog, machine.house,
-                                                  designs.features(kit.design))}
+                                                  features_of(kit.manifest, kit.design))}
     scoped = [r for r in kit.records if r["unit"] in kit.units and r["status"] == "stated"]
     stated = next((r for r in scoped if defaults.get((r["id"], r["unit"])) != r["value"]),
                   scoped[0])

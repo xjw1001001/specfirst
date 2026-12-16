@@ -37,6 +37,7 @@ from pathlib import Path
 
 import yaml
 
+from specfirst import kitdesign
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import house as houses
 from specfirst.compile import records as recordsmod
@@ -260,6 +261,45 @@ def design_paragraphs(design: dict) -> dict[str, list[str]]:
     return {"synopsis": [synopsis], "design": ["\n".join(listing), schedule],
             "treatment": [treatment], "vitals": vitals, "ae": adverse,
             "disposition": disposition, "sets": statistics}
+
+
+# The design features of catalog@4 that the design file does not name: a study of PG-FIX
+# is one parallel group per arm, randomized together (ADR-029, decision 7).
+_STATED = {"design.ascending_dose_cohorts": False}
+
+
+def design_record(design: dict, catalog: catalogs.Catalog, kit_dir: Path) -> dict | None:
+    """The record `design` of a generated kit's kit.yaml (ADR-030, decisions 5 and 7), from
+    its design file: the model; every design feature of the kit's catalog; where the
+    natural protocol states the design (the synopsis, which names the model, and the first
+    line of the list of the arms); and the planned arms in the protocol's order, each with
+    its code (DM.ARMCD), the protocol's name, its dose and unit. `kit_dir` holds the
+    documents already (gold/docs/natural.json gives the anchors). None over a catalog
+    before version 4, whose kits name no record (their bytes stay)."""
+    if int(catalog.version) < 4:
+        return None
+    body = design["studyDesign"]
+    model = str(body["model"]).lower().replace(" ", "_")
+    if model not in kitdesign.MODELS:
+        raise ValueError(f"the design model {body['model']} is none of the stated design's")
+    own = {"design.crossover": model == "crossover", **_STATED, **designs.features(design)}
+    fixed = design_paragraphs(design)
+    anchors = {item["sha256"]: item["anchor"]
+               for item in read_record(kit_dir)["documents"]["protocol"]["paragraphs"]
+               if item["kind"] == "design"}
+    synopsis, listing = fixed["synopsis"][0], fixed["design"][0]
+    return {
+        "model": model,
+        "features": {name: own[name] for name in sorted(catalog.design_features)},
+        "cites": [{"doc": "protocol", "anchor": anchors[natural.sha256_text(synopsis)],
+                   "quote": synopsis},
+                  {"doc": "protocol", "anchor": anchors[natural.sha256_text(listing)],
+                   "quote": listing.split("\n")[0]}],
+        "arms": [{"code": arm["name"], "name": arm["description"], "dose": float(arm["dose"]),
+                  "unit": designs.intervention(design, arm["studyInterventionId"])["unit"]}
+                 for arm in designs.arms(design)],
+        "periods": [],
+    }
 
 
 def sap_paragraphs(design: dict, tier: str, house: houses.House) -> dict[str, list[str]]:

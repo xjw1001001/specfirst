@@ -771,6 +771,37 @@ base session's word: no move of main by documents alone now).
       are any, so a kit of version 3 keeps its bytes). P4-1: the
       compile's warnings stand before the planned arms' (a case of
       test_rebuild_warnings.py);
+    - the record `design` of a generated kit's kit.yaml (ADR-030,
+      decision 5), from catalog@4 on (`gen.documents.design_record`): the
+      model, every design feature of the catalog (design.crossover and
+      design.ascending_dose_cohorts false: PG-FIX is one parallel group
+      per arm), the synopsis and the list of the arms of the natural
+      protocol as its cites, the planned arms in the protocol's order
+      (code, name, dose, unit), periods []; `score.kit` reads it as a
+      `kitdesign.Design` (`stated_design`, refused when its arms are not
+      the design file's) and takes the case's features from it
+      (`features_of`); `kitgold.arms_of` still reads the design file,
+      whose arms the record must be;
+    - ADR-030, decision 7: two subjects who switch after the planned
+      treatment (placebo, else an arm of another treatment, to the
+      titrated arm's treatment, two days after the last planned dose, for
+      a week) and a titrated arm (the active arm of the highest dose: half
+      its dose in the first exposure record) in the base subjects of a
+      parallel study over catalog@4, before the probes
+      (`gen.plant_design`); the kit writer runs the consistency check of
+      the stated design on both datasets, a planted subject it does not
+      list is a defect, and the manifest counts its findings by kind
+      (`design_check`); a switcher stays in its planned arm's column under
+      every rule of the actual treatment (tests/unit/
+      test_gen_design_plant.py). Per recommendation, pending SME review
+      (the dose of the step and the length of the switch). Seen on a kit of
+      the slice and one of m1 at version 4: the finding `dose` names every
+      exposed subject of the switchers' arm (its highest dose is now the
+      switch's), as kitdesign.check reads it since 4d1;
+    - m1 over catalog@4: every table reads pop.adsl.subjects, so
+      REACHES_M1 has its row too (never, on the exact case of the slice's
+      row, SME-131); without it no kit of m1 over catalog@4 was written
+      (its twin cannot separate the rules);
     - two tests loosened for the time before the switch, which the switch
       commit restores to their plain checks, with a test that pins that:
       tests/unit/test_gen_v3.py
