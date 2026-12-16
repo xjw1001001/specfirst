@@ -1109,16 +1109,20 @@ names a kept file that holds it (R3C-1 of the review; the commit that held
 the name, `6562306`, was replaced by `0e5fd01` before any push). Code
 commit `0e5fd01`; on clean clones of it read-2a, read-2b, read-2c,
 read-3a, gen-3b, exam-2, read-1d and read-1e pass, and make test passes.
-Review: docs/reports/read-3c.review.md, signed in pass 2.
+Review: docs/reports/read-3c.review.md, signed in pass 2. origin/main
+`00e3bb2` (fix-1, catalog-4d1) is merged into track/read as `c837d6c`
+(conflict in docs/lessons.md only: read-3c's rows are 242 and 243). On
+clean clones of `c837d6c` read-2a, read-2b, read-2c, read-3a, exam-2,
+read-1d and read-1e pass, and make test with SPECFIRST_STRICT=1 passes
+(4425); gen-3b stands on `0e5fd01` (its checks reach none of the functions
+both sides change). Logs: docs/reports/read-3c.merge.<gate>.gate.log. The
+review of the merge is signed, no finding of the merge.
 
 What is left of read-3:
 
-- CI on the pushed tip and the base session's go for the merge of
-  read-3c; catalog4's 4d2 builds on the core hash and runs its gates
-  after read-3c is on main. Then N3, the owner's node.
-- main moved to `9354d14` (fix-1) after the gates; it changes runs.py,
-  task.py, test_harness.py and CHANGELOG.md too, and merges with
-  track/read without a conflict (git merge-tree, not run or tested).
+- CI on the pushed tip and the base session's merge of read-3c into
+  main; catalog4's 4d2 builds on the core hash and runs its gates after
+  read-3c is on main. Then N3, the owner's node.
 - Not tested in read-3c: a listing by Bash of a folder outside the task
   folder (the CLI ran `ls` inside it by rules of its own). A probe
   attempt would be an `ls` of the tasks folder and of the Windows home,
@@ -1131,7 +1135,10 @@ What is left of read-3:
   its 8.3 form), R3C-6 (the kept check does not require `<task>` as the
   init event's cwd), R3C-8 (the gate's random scratch names in two plant
   lines; no task folder rule in its "command:" line), R3C-7 (a nit: the
-  stub test's control could assert no error); report read-3c, "Open
+  stub test's control could assert no error), N1 of the review of the
+  merge (`adapter.own_rules` refuses a task folder with `,()*?` after
+  started.json is written, so the cap counts that run at its budget; a
+  fix checks it in `_made` before started.json); report read-3c, "Open
   points".
 - Open records under i40 from read-3a's review, none blocking under rule
   2 of the base session ("only a leak main finds and this misses, or a

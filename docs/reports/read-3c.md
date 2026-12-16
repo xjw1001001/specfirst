@@ -70,6 +70,13 @@ repository.
   that holds it (R3C-1 of the review).
 - Gates: PASS, on clean clones of `0e5fd01`: read-2a, read-2b, read-2c, read-3a,
   gen-3b, exam-2, read-1d, read-1e; make test, 4360 passed (below, "Gates").
+- The merge with main: origin/main `00e3bb2` (fix-1, catalog-4d1) merged
+  into track/read as `c837d6c`; the only conflict was docs/lessons.md,
+  where read-3c's two rows are now 242 and 243. On clean clones of
+  `c837d6c`: read-2a, read-2b, read-2c, read-3a, exam-2, read-1d and
+  read-1e PASS; make test with SPECFIRST_STRICT=1, 4425 passed; gen-3b
+  stands on `0e5fd01`. The review of the merge: signed, no finding of the
+  merge (below, "The merge with main").
 - Lessons (docs/lessons.md): 242, the first line told the reader what
   the CLI decides, not what the rules allow; 243, the account name in the
   kept run, which the path redaction and pushcheck do not look for.
@@ -260,6 +267,65 @@ gates of the approved list, by what reads the changed code: each ran with
 make test on `0e5fd01`, in the worktree with no changed file: 4360
 passed, 109 deselected.
 
+## The merge with main
+
+origin/main moved to `00e3bb2` after the gates on `0e5fd01`: fix-1
+(`9354d14`), then catalog-4d1. Main changes `runs._made`, `task.build`,
+`task.render`, harness/gate.py and tests/unit/test_harness.py, which
+read-3c changes too. Merged into track/read as `c837d6c` with Windows
+git: those files merged without a conflict; the only conflict was
+docs/lessons.md, where main's rows 240 and 241 (catalog-4) stay and
+read-3c's rows are now 242 and 243, with the line of this report that
+cites them.
+
+The gates of the merge, on the base session's list: make test with
+SPECFIRST_STRICT=1 (an R test fails instead of skipping) in the worktree
+at `c837d6c`, and each gate of read-3c whose own checks reach a function
+both sides change, with `scripts/clean_clone_gate.sh` on a fresh clone of
+`c837d6c`, two at a time (logs: docs/reports/read-3c.merge.<gate>.gate.log;
+output below, "The gates and make test on the merge").
+
+| Gate | Commit | Verdict | Checks | What its checks reach of the merged functions |
+|---|---|---|---|---|
+| read-2a | `c837d6c` | PASS | 19 of 19 | `task.build`; the oracle and adapter checks of harness/gate.py; runs of arms S, C and R through `_made`; the kept dry run |
+| read-2b | `c837d6c` | PASS | 15 of 15 | `task.build` and runs through `_made`: the input sets, the leak proofs, the kept dry run |
+| read-2c | `c837d6c` | PASS | 18 of 18 | `task.build`, through the API run |
+| read-3a | `c837d6c` | PASS | 18 of 18 | `task.build` and runs through `_made`: the records, the repeats, the cap |
+| exam-2 | `c837d6c` | PASS | 12 of 12 | `task.build`; the exam round, through the API run |
+| read-1d | `c837d6c` | PASS | 10 of 10 | the runs of a round through `_made` and `task.build` |
+| read-1e | `c837d6c` | PASS | 12 of 12 | the runs of the round of read-1d's check |
+
+make test at `c837d6c`, SPECFIRST_STRICT=1, in the worktree with no
+changed file: 4425 passed, 109 deselected (4360 on `0e5fd01`;
+main adds tests).
+
+The kept dry run on the merge: the gate read-2a builds the task again
+from kit 4 as `task-8a00a4d22fc4`, "the same on every bound part", and
+its check "arm R, kept dry run" passes; read-2b's check "kept dry run"
+reads the units and core as current and machine as "not current (older
+code)", which it prints and does not fail (main changed
+src/specfirst/compile and src/specfirst/machine; ADR-031).
+
+gen-3b stands on `0e5fd01`, where it passed (20 of 20). Of the code
+read-3c changes, its own checks call only `runs.required_roots` (the
+protected roots of gen.gate3b), which main leaves unchanged, so the merge
+holds the function of `0e5fd01`; they also call `runs.store_prose` and
+`canary.build`, which neither side changes. They reach none of the
+functions both sides change (`_made`, `task.build`, `task.render`,
+harness/gate.py). Its check "unit tests" is the suite of make test, which
+passed on the merge.
+
+The review of the merge (rule R7; docs/reports/read-3c.review.md, "The
+merge c837d6c"): signed, no finding of the merge. For each file both sides
+change, the merge holds the changed lines of both. In `_made`, fix-1's kit
+refusal comes first, then the task build and the protected roots with
+%TEMP%, then fix-1's check that the task folder is still the task as
+built with the run's tools (`task_held`), all before started.json is
+written and the reader starts; the reader's command and that check name
+the same folder. The keep, its redactions and the account mask are
+unchanged since `0e5fd01`. One note on read-3c's own code, not brought by
+the merge: N1 (below, "Open points").
+
 ## Limits
 
 - The allow rules name the folder as the CLI gets it. A call by another
@@ -326,6 +392,15 @@ passed, 109 deselected.
     rule of a task folder.
   - R3C-7 (a nit): the stub's test could also assert that the full command
     is not an error (`not accepted["is_error"]`).
+  - N1 (of the review of the merge; read-3c's code, not the merge's):
+    `adapter.own_rules` refuses a task folder that holds `,`, `(`, `)`,
+    `*` or `?` with ValueError inside `adapter.run`, after `_made` has
+    written started.json. A tasks folder whose path holds `(` (a Windows
+    folder like "(x86)") stops a run of a model reader with nothing spent,
+    and its cap counts that run at its budget; fix-1 (issue #61) refuses
+    what is known before the run before anything is written. A fix: in
+    `_made`, before started.json, check `own_rules` of the task folder for
+    arm R and refuse with the other refusals before the reader.
 - Not tested: a listing by Bash of a folder outside the task folder. A
   probe attempt for it would be an `ls` of the tasks folder and of the
   Windows home, chained after `bin/check`. Not added to the probe in
@@ -780,3 +855,138 @@ Counts only, from the 30 transcripts of read-3b in their runs folder
 
     make test at 0e5fd01cc5a21a05167db6ba29f001c3e1f7f583, 0 changed files
     4360 passed, 109 deselected in 11240.06s (3:07:20)
+
+### The gates and make test on the merge
+
+    $ scripts/clean_clone_gate.sh <gate> "" c837d6c91e53864c31af8dd13f43f5b15d938c90
+          (one per gate, two at a time; logs: docs/reports/read-3c.merge.<gate>.gate.log)
+    $ SPECFIRST_STRICT=1 python -m specfirst.resources hold read-mt3c3 -- make test
+          (in the worktree at c837d6c)
+
+    gate read-2a at commit c837d6c91e53864c31af8dd13f43f5b15d938c90 (clean)
+    PASS  environment          0.6 s
+    PASS  pins                 1.1 s
+    PASS  lint                 0.2 s
+    PASS  unit tests        3922.9 s
+    PASS  kit                 30.0 s
+    PASS  skills               9.4 s
+    PASS  task                 0.3 s
+    PASS  oracle               0.2 s
+    PASS  adapter              0.2 s
+    PASS  budget               0.0 s
+    PASS  output files         1.8 s
+    PASS  canary scan         24.4 s
+    PASS  arm S               67.1 s
+    PASS  arm C                7.7 s
+    PASS  arm R, stub reader    124.3 s
+    PASS  arm R, kept dry run      8.4 s
+    PASS  scratch removed      0.1 s
+    PASS  cache untouched      0.6 s
+    PASS  ASCII                0.1 s
+    GATE read-2a: PASS
+
+    gate read-2b at commit c837d6c91e53864c31af8dd13f43f5b15d938c90 (clean)
+    PASS  environment          0.6 s
+    PASS  pins                 1.4 s
+    PASS  lint                 0.2 s
+    PASS  unit tests        3879.7 s
+    PASS  unit hashes          1.0 s
+    PASS  person inputs       28.5 s
+    PASS  input sets           0.5 s
+    PASS  allow list           0.0 s
+    PASS  scrambled gold       9.7 s
+    PASS  trace                4.3 s
+    PASS  run record          10.6 s
+    PASS  kept dry run         0.2 s
+    PASS  scratch removed      0.1 s
+    PASS  cache untouched      0.3 s
+    PASS  ASCII                0.0 s
+    GATE read-2b: PASS
+
+    gate read-2c at commit c837d6c91e53864c31af8dd13f43f5b15d938c90 (clean)
+    PASS  environment          0.5 s
+    PASS  pins                 1.3 s
+    PASS  lint                 0.1 s
+    PASS  unit tests        3743.4 s
+    PASS  answer schema        0.4 s
+    PASS  conversion          73.9 s
+    PASS  read back            0.0 s
+    PASS  request             19.2 s
+    PASS  cache                0.4 s
+    PASS  round               29.0 s
+    PASS  replay              27.5 s
+    PASS  failures            68.4 s
+    PASS  ledger               0.1 s
+    PASS  workflow             0.1 s
+    PASS  no key               7.9 s
+    PASS  scratch removed      0.1 s
+    PASS  cache untouched      0.5 s
+    PASS  ASCII                0.1 s
+    GATE read-2c: PASS
+
+    gate read-3a at commit c837d6c91e53864c31af8dd13f43f5b15d938c90 (clean)
+    PASS  environment          0.7 s
+    PASS  pins                 2.8 s
+    PASS  lint                 0.2 s
+    PASS  unit tests        3708.4 s
+    PASS  record 2            44.8 s
+    PASS  asks                 7.1 s
+    PASS  failures            13.8 s
+    PASS  provenance           9.7 s
+    PASS  repeats            104.8 s
+    PASS  budget              21.1 s
+    PASS  workflow             0.0 s
+    PASS  read back           61.9 s
+    PASS  cap                 15.9 s
+    PASS  unpriced             5.5 s
+    PASS  plants               7.4 s
+    PASS  scratch removed      0.0 s
+    PASS  cache untouched      0.6 s
+    PASS  ASCII                0.1 s
+    GATE read-3a: PASS
+
+    gate exam-2 at commit c837d6c91e53864c31af8dd13f43f5b15d938c90 (clean)
+    PASS  environment          0.8 s
+    PASS  pins                 1.5 s
+    PASS  lint                 0.2 s
+    PASS  unit tests        3725.7 s
+    PASS  seeds               25.5 s
+    PASS  not run              0.0 s
+    PASS  refusals             7.8 s
+    PASS  the job            776.9 s
+    PASS  workflow             0.3 s
+    PASS  scratch removed      0.4 s
+    PASS  cache untouched      0.5 s
+    PASS  ASCII                0.1 s
+    GATE exam-2: PASS
+
+    gate read-1d at commit c837d6c91e53864c31af8dd13f43f5b15d938c90 (clean)
+    PASS  environment          0.9 s
+    PASS  pins                 1.9 s
+    PASS  lint                 0.2 s
+    PASS  unit tests        3645.4 s
+    PASS  content check      409.7 s
+    PASS  round record       966.1 s
+    PASS  rounds frozen        1.4 s
+    PASS  scratch removed      0.1 s
+    PASS  cache untouched      0.5 s
+    PASS  ASCII                0.1 s
+    GATE read-1d: PASS
+
+    gate read-1e at commit c837d6c91e53864c31af8dd13f43f5b15d938c90 (clean)
+    PASS  environment          0.5 s
+    PASS  pins                 1.5 s
+    PASS  lint                 0.1 s
+    PASS  unit tests        2947.6 s
+    PASS  layers on kits     137.6 s
+    PASS  end-to-end rows    139.1 s
+    PASS  content check       58.3 s
+    PASS  round record       758.0 s
+    PASS  rounds frozen        1.3 s
+    PASS  scratch removed      0.1 s
+    PASS  cache untouched      0.2 s
+    PASS  ASCII                0.0 s
+    GATE read-1e: PASS
+
+    make test at c837d6c91e53864c31af8dd13f43f5b15d938c90, 0 changed files
+    4425 passed, 109 deselected in 9040.51s (2:30:40)

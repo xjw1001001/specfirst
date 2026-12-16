@@ -750,3 +750,222 @@ none blocking:
 - New in pass 2: R3C-9, R3C-10, R3C-11.
 - The change to the push scan, which the author proposes to the base
   session as a follow-up.
+
+## The merge c837d6c (track/read <- origin/main 00e3bb2)
+
+Fresh-context review under rule R7. Read only: git show, diff, log, merge-base,
+grep, ls-tree in the checkout; one Python script (python -B) in the scratch
+folder that reads blobs through `git show` and imports nothing from the
+checkout; `ast.parse` of merged files piped from `git show`. No pytest, no
+gate, no WSL. Paths under the Windows user folder are written `<user>`.
+
+- Merge: c837d6c, parents 1255b18 (track/read, read-3c) and 00e3bb2 (main:
+  9354d14 fix-1, then catalog-4d1).
+- Base: `git merge-base 1255b18 00e3bb2` = 5da260d.
+
+### 1. Does the merge keep both sides whole, in a sensible order?
+
+#### Textual: the merge is the union of both sides
+
+For each file both sides changed, the changed lines of one side (diff -U0
+from the base, line numbers stripped) were compared with the change the merge
+makes to the other parent:
+
+```
+$ cd /d/trial_work/specfirst-read && for f in <runs.py task.py gate.py test_harness.py CHANGELOG.md>; do
+    git diff -U0 5da260d 00e3bb2 -- $f | grep '^[+-]' ... > a; git diff -U0 1255b18 c837d6c -- $f ... > b
+    git diff -U0 5da260d 1255b18 -- $f ... > c; git diff -U0 00e3bb2 c837d6c -- $f ... > d
+    cmp a b; cmp c d; done
+src/specfirst/harness/runs.py main-side same: yes  read-side same: yes
+src/specfirst/harness/task.py main-side same: yes  read-side same: yes
+src/specfirst/harness/gate.py main-side same: yes  read-side same: yes
+tests/unit/test_harness.py main-side same: yes  read-side same: yes
+CHANGELOG.md main-side same: yes  read-side same: yes
+```
+
+Files only one side changed equal that side in the merge (blob IDs compared);
+the one exception is docs/reports/read-3c.md, the intended lesson renumbering.
+The combined diff agrees:
+
+```
+$ git show --cc c837d6c | grep '^diff --cc'
+diff --cc docs/lessons.md
+diff --cc docs/reports/read-3c.md
+```
+
+No duplicate top-level names in the merged runs.py, task.py, gate.py,
+test_harness.py (grep of `def`/`class`/constants, `uniq -d`: empty); imports of
+both sides present in runs.py (`import re` from read-3c, `dataclass, field`
+used by main's `KitReads`). The merged runs.py, task.py, gate.py,
+test_harness.py and test_harness_own_tools.py parse (`ast.parse`).
+
+#### By function
+
+- `runs._made` (src/specfirst/harness/runs.py:603-765). Order at the merge:
+  seed check; fix-1's `kit_problems` and refusal (:614), before the catalog,
+  the cap, the task build, the run folder and started.json, so nothing is
+  written or spent; then under the trace: `tasks.build` (fix-1 staging),
+  `protected_roots` and read-3c's `required_roots(..., windows_home(),
+  windows_temp())` (:631); out of the trace, fix-1's `held =
+  task_held(task, tools_before)` (:663) right before the branch that starts
+  the reader; the `elif held:` refusal comes before `elif arm == "R":` and
+  before started.json (:679); `adapter.run(reader, task.folder, ...)` (:683),
+  in which read-3c builds the command with the task folder
+  (adapter.py:278, :176); `folder_problems = held + tasks.problems(...)`
+  (:708); `provenance` "fresh" only `and not held`. Both sides whole, sensible.
+- Values shared between the two sides: the folder `task_held` checks, the
+  folder the reader's command names (`adapter.command(..., task_dir)` ->
+  `own_rules(cli_folder(task.folder, windows))`), the cwd of the reader
+  (adapter.run) and the folder `command_problems` of the record checks
+  (`cli_folder(tools_dir.parent)` with `tools_dir = task.folder / bin`) are
+  all `task.folder`, which `tasks.build` returns as `tasks_dir / ident`
+  after `_place` (task.py:595) both when it renames the staging folder in and
+  when it keeps an identical folder already there. The stub rebuilds the
+  command from its own cwd (stub.py: `task = Path.cwd()`), and `cli_folder`
+  resolves the Linux path, so a stub run through runs.run (fix-1's new tests
+  at test_harness.py:1591-1705 use `_model_reader`, the stub) sees the same
+  rules. The staging folder `.building-*/task` never reaches the command,
+  the record or the manifest (relative paths). read-3c's `%TEMP%` argument
+  is read only by `protected_roots`/`required_roots`/`command_problems`;
+  no fix-1 step reads it.
+- On a refusal by `held`, the record's `command_problems` is run on the
+  empty argv of `_no_reader`; it is non-empty with read-3c's
+  `flag_problems` as with the base's (different words), and `no_score`
+  names `task_folder` first in both, so fix-1's test assertion
+  (`no_score(...).startswith("task_folder")`) is unaffected.
+- `task.build` (task.py:523-597): fix-1's staging build, unchanged by
+  read-3c. `task.render` (task.py:614-): fix-1/catalog-4d1's
+  `v1 = recordsmod.split(catalog.record_schema)` (:619) and read-3c's line
+  for issue #70 (:640-642), both present. `split` is unchanged since the
+  base (`SPLIT = (V1, V2)`), so for catalog@3 (record `decision-record.v1`,
+  standard/versions.yaml) and for catalog@1/@2 the text is what it was.
+- harness/gate.py: main's one line in `oracle_problems` (:247) and read-3c's
+  changes in `adapter_check` (:279-358, `allowing` :309, `required_roots`
+  with a made-up %TEMP% :316, the four new plants) are disjoint and both
+  present.
+- tests/unit/test_harness.py: read-3c's change of
+  `test_the_stub_refuses_a_command_line_that_is_not_the_adapters` (:202-)
+  and main's 221 appended lines (fix-1's tests) are both present. Main's new
+  tests do not call `required_roots`/`protected_roots` with a Windows reader,
+  nor `adapter.command` directly (grep of main's added lines for
+  `windows|home|temp|required_roots|flag_problems|keep(|held(`: none in
+  test_harness.py).
+
+### 2. read-2a's kept dry run (src/specfirst/harness/kept/R-task-8a00a4d22fc4)
+
+#### Settled by reading
+
+- Checkout side of the task. A script reads the kept task.json manifest and
+  compares every file the checkout gives the task (`standard/...` with
+  `standard/catalog/` read as `standard/catalog@3/`, `knowledge/<x>/SKILL.md`
+  as `skills/<x>/SKILL.md`) with the blob at a revision:
+
+  ```
+  $ cd /d/trial_work/specfirst-read && cd C:/Users/<user>/AppData/Local/Temp/claude/s/550421383924/scratchpad \
+      && python -B cmp_manifest.py D:/trial_work/specfirst-read c837d6c && python -B cmp_manifest.py ... 0e5fd01
+  rev c837d6c: manifest 96 files; checkout-side files checked 53; differ []; missing []
+  rev 0e5fd01: manifest 96 files; checkout-side files checked 53; differ []; missing []
+  ```
+- TASK.md. Between 0e5fd01 and c837d6c the only change inside `render` is
+  the `split` line (`git diff 0e5fd01 c837d6c -- src/specfirst/harness/task.py`:
+  hunks at the imports, the staging constants, RECORD_SCHEMAS,
+  `manifest_problems`, `build_lock`/`_files_of`/`_place`, `build`, and the
+  one `v1 =` line), equivalent for catalog@3 (above). `record_schema_path`
+  still gives `decision-record.v1.schema.json` for catalog@3; RECORD_SCHEMAS
+  only widens what a task folder may hold. So the merged render gives the
+  TASK.md that 0e5fd01 gave, whose hash the kept manifest holds
+  (`"TASK.md": "6f72affd..."`), assuming the same units and keys, which come
+  from catalog@3 and the kit.
+- Kit side. Main's generator changes (gen/gold.py, present.py,
+  reference.py, separate.py, kitdesign.py) act from catalog@4 or by the
+  design's catalog version; `versions.DEFAULT_CATALOG` is `catalog@3` on both
+  sides; kit 4 names catalog version 3 (binding.json). Main's own gate logs
+  show kit 4 still builds the base's task under main's code:
+  `fix-1.read-2a.gate.log` at c1e09c4 (fix-1 staging build) and
+  `catalog-4d.read-2a.0e1fbea.gate.log` at 0e1fbea (catalog-4d1 generator):
+  "task task-806d044b5d5a: 96 files ... built twice in two folders: the same
+  files", the task ID of the base; and `git diff 0e1fbea 00e3bb2 -- src/specfirst/gen
+  src/specfirst/harness src/specfirst/compile src/specfirst/machine skills
+  standard` is one docstring of gen/gold.py. read-3c's gate at 0e5fd01 gives
+  `task-8a00a4d22fc4` (read-3c.read-2a.gate.log:146), the base task plus
+  read-3c's TASK.md line and core skill. The `kit` section of the remade
+  binding.json is byte-identical to that of main's kept run
+  R-task-6cf99148646a (diff of the two binding.json files: only `core`,
+  `files`, `machine`, `task.manifest_sha256` differ), and main's run held "the
+  same on every bound part" at 0e1fbea. So the merge should build
+  task-8a00a4d22fc4 from kit 4, with the bound kit parts unchanged.
+- `core`/`machine`: main changed src/specfirst/compile and
+  src/specfirst/machine, so the `machine` hash at the merge differs from the
+  record's (0289359a...). binding.problems holds binding.json's hashes equal
+  to the record only (binding.py:354-356); `units.currency_lines` in
+  gate2b.kept only prints. A "not current" machine line is expected, and is
+  no failure.
+- Keep and kept check. `git diff 0e5fd01 c837d6c -- src/specfirst/harness/`
+  touches runs.py only at kit_reads/kit_problems (new), kit_canaries,
+  task_held (new) and _made; plus gate.py (:247), oracle.py, outputs.py,
+  task.py. `keep`, `redactions`, `_kept_forms`, `_mask_accounts`,
+  `account_names`, `account_problems`, `held` (incl. :1132), `kept_problems`
+  and adapter.py, binding.py, canary.py are unchanged since 0e5fd01.
+  What `held` calls that main changed is equivalent for catalog@3:
+  `kit_canaries` (allowed texts in the same order: texts, design features,
+  answers, NO_ANSWER/UNKNOWN, reader views, answer forms, control texts
+  sorted as before, `CONTROL_READS` = sorted(reads)); `outputs.decision_problems`
+  (`machine` = MACHINE_FIELDS_V1 for V1, as before); `oracle.ask`'s CITE for V1.
+
+#### Only a run settles
+
+That kit 4 written now has the bytes it had (the generator runs the
+engines), so that the task ID is task-8a00a4d22fc4 on every bound part; the
+replay of out/ from the transcript, the canary scan of the kit written now,
+the account check on the gate machine, and the score (report only) under
+main's scorer. The gate read-2a on the clean clone of c837d6c ("task", "arm R,
+kept dry run") and read-2b ("kept dry run") settle these.
+
+### 3. Cross-side readers and callers
+
+- `kit_canaries` (main's refactor) is called by `held` for the kept run;
+  equivalent (above). `task_held` reads `write_tools`/`tool_hashes`/TOOLS,
+  which read-3c did not change. The adapter's command and `task_held` name
+  the same folder (above).
+- CHANGELOG.md, Unreleased: fix-1's entry under "Added" (:98) as on main,
+  read-3c's under "Fixed" (:164) as on track/read; no heading doubled, no
+  entry lost; no ADR added on either side, so "Decision records" needs nothing.
+- docs/lessons.md: rows 235-243 consecutive; main's 240-241 as on main;
+  242-243 carry read-3c's rows unchanged apart from the number (diff of the
+  rows without the number: identical). docs/reports/read-3c.md:73 cites 242
+  and 243; no other file of read-3c cites 240/241 (git grep over docs/,
+  CHANGELOG.md, src, tests).
+- No code or test names a kit-4 task ID (git grep for 806d044b5d5a,
+  6cf99148646a, 8a00a4d22fc4 outside the kept folder: none). Main's
+  test_records_v2_readers.py renders a catalog@4 TASK.md and asserts
+  `'"class"' not in text`; read-3c's line holds no `"class"`.
+
+### Findings
+
+No finding of the merge. One note, not brought by the merge:
+
+- N1 (not blocking; read-3c's, unchanged by the merge). Where:
+  src/specfirst/harness/adapter.py:176 called from runs.py:683, after
+  started.json is written at runs.py:679. What: `own_rules` raises
+  ValueError for a task folder that holds one of `,()*?`; it is raised
+  inside `adapter.run`, after started.json, and `run`/`_made` do not catch
+  it. Scenario: a tasks folder whose path holds `(`, for example a Windows
+  folder with "(x86)", run with a model reader under a cap: the run stops
+  with ValueError, nothing spent, and started.json makes the cap count it
+  at its budget. fix-1 (issue #61) set the rule that a refusal known before
+  the run comes before anything is written. Fix: in `_made`, before
+  started.json (with the other refusals before the reader), call
+  `adapter.own_rules(adapter.cli_folder(task.folder, windows), windows)` for
+  arm R and refuse through `_no_reader` or RunError. Not needed for this
+  merge.
+
+## Verdict (merge)
+
+Signed. The merge is the exact union of read-3c and main in every file both
+changed, with conflict resolution only in docs/lessons.md (rows 242-243) and
+docs/reports/read-3c.md (the citations); fix-1's kit refusal precedes
+everything written, task_held runs right before the reader on the same
+folder the reader's command names, and the kept run's task and keep/check
+code are, by reading, what 0e5fd01 made and checked. What a run settles
+(kit 4's bytes, the kept check on the gate machine) rests with the gates
+read-2a and read-2b now running on the clean clone of c837d6c.
