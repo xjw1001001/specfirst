@@ -2,9 +2,10 @@
 
     python -m specfirst.harness.stub -p "<prompt>" --output-format stream-json ...
 
-It takes the command line the adapter builds, refuses one that is not that
-command line (its `result` is then an error), and does what the plan in
-the file named by SPECFIRST_STUB_PLAN says, in the task folder it runs in:
+It takes the command line the adapter builds for the task folder it runs in,
+refuses one that is not that command line (its `result` is then an error), and
+does what the plan in the file named by SPECFIRST_STUB_PLAN says, in that
+folder:
 
     records      decision records, written to out/decisions.jsonl
     unmapped     records written to out/unmapped.jsonl
@@ -85,7 +86,7 @@ def main(argv: list[str] | None = None) -> int:
     command = adapter.command(adapter.Reader(("stub",), str(args.model), str(args.prompt)),
                               Path(str(args.settings)), adapter.Budget(
                                   int(args.max_turns or 0), 0,
-                                  float(args.max_budget_usd or 0)))[1:]
+                                  float(args.max_budget_usd or 0)), task)[1:]
     given = list(sys.argv[1:] if argv is None else argv)
     if given != command:
         problems.append("the command line is not the adapter's")

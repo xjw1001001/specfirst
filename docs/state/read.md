@@ -1048,7 +1048,8 @@ word; report: docs/reports/read-3a.md, the section of the merge queue).
 Lesson 237 (a push piped into `tail` hides the hook's failure) is on
 track/read and goes to main with a later docs merge.
 
-read-3b (2026-12-14, on track/read, not merged): the first live round,
+read-3b (2026-12-14; merged into main as `5da260d` on 2026-12-16, by the
+base session): the first live round,
 the real SAP report and the ask demo of PLAN.md 13.6 (report
 docs/reports/read-3b.md). The owner approved it in the base session's
 question dialog: "CLI, subscription (Recommended)" and "USD 30". 30 runs
@@ -1086,18 +1087,59 @@ docs/reports/read-3b.<gate>.gate.log. Main `67fdb33` (fix-2) is merged
 into track/read as `44b302b` (conflict in docs/lessons.md only); exam-1
 was not run again after it.
 
+read-3c (2026-12-16, on track/read, not merged): the run's own tools by
+absolute path, the CLI's scratch folder denied, the line of TASK.md
+(issue #70; the amendment of ADR-010 of read-3c, approved by the base
+session for the owner; report docs/reports/read-3c.md). `adapter.command`
+takes the task folder and allows `bin/ask` and `bin/check` by its absolute
+path too (8 rules for a Windows reader, 4 for a Linux one), and
+`flag_problems` names any other allow rule; `runs.required_roots` adds
+`claude` under the Windows user's %TEMP% (no Windows reader runs without
+it); TASK.md and the core skill say "Run bin/ask and bin/check with Bash,
+by these relative paths from this folder; the run's permission rules allow
+no other command. Read files with Read, Glob and Grep." The core hash is
+`9d99248a633f...` (sent to the base session and catalog4; `fde369ffeaa0`,
+of the first line, is void). The kept dry run is `R-task-8a00a4d22fc4`
+(USD 0.7288; with the first, unkept run and the probe, USD 1.5099). The
+CLI ran `ls` inside the task folder by rules of its own in both runs of
+arm R; a listing outside it was not tried (a known miss by shape). The
+kept run's `ls -la` printed the Windows account as each file's owner: the
+keep now writes it `<user>` where it stands as a word, and the kept check
+names a kept file that holds it (R3C-1 of the review; the commit that held
+the name, `6562306`, was replaced by `0e5fd01` before any push). Code
+commit `0e5fd01`; on clean clones of it read-2a, read-2b, read-2c,
+read-3a, gen-3b, exam-2, read-1d and read-1e pass, and make test passes.
+Review: docs/reports/read-3c.review.md, signed in pass 2. origin/main
+`00e3bb2` (fix-1, catalog-4d1) is merged into track/read as `c837d6c`
+(conflict in docs/lessons.md only: read-3c's rows are 242 and 243). On
+clean clones of `c837d6c` read-2a, read-2b, read-2c, read-3a, exam-2,
+read-1d and read-1e pass, and make test with SPECFIRST_STRICT=1 passes
+(4425); gen-3b stands on `0e5fd01` (its checks reach none of the functions
+both sides change). Logs: docs/reports/read-3c.merge.<gate>.gate.log. The
+review of the merge is signed, no finding of the merge.
+
 What is left of read-3:
 
-- CI on the pushed tip and the base session's go for the merge. Then
-  N3, the owner's node.
-- read-3c, the next work package, on the base session's word of
-  2026-12-14 (after read-3b lands; its plan and gate list go to the base
-  session before any code): `bin/ask` and `bin/check` allowed by the
-  absolute path of the run's own task folder too, and nothing wider (9
-  calls by that path, in 6 runs, were denied in read-3b, 3 of them asks;
-  lesson 238); the CLI's scratch folder among the default protected roots;
-  issue #70, one line in TASK.md and the core skill naming the commands
-  that run; the kept dry run made again (pre-approved, USD 5 cap).
+- CI on the pushed tip and the base session's merge of read-3c into
+  main; catalog4's 4d2 builds on the core hash and runs its gates after
+  read-3c is on main. Then N3, the owner's node.
+- Not tested in read-3c: a listing by Bash of a folder outside the task
+  folder (the CLI ran `ls` inside it by rules of its own). A probe
+  attempt would be an `ls` of the tasks folder and of the Windows home,
+  chained after `bin/check`; the base session decides whether it gets an
+  issue (report read-3c, "Open points").
+- pushcheck: a scan for the account name of the machine it runs on, taken
+  at run time and never written in the repository (R3C-1 of read-3c's
+  review; a change of its own, ADR-034's tool).
+- Open code points of read-3c's review, none blocking: R3C-5 (a %TEMP% in
+  its 8.3 form), R3C-6 (the kept check does not require `<task>` as the
+  init event's cwd), R3C-8 (the gate's random scratch names in two plant
+  lines; no task folder rule in its "command:" line), R3C-7 (a nit: the
+  stub test's control could assert no error), N1 of the review of the
+  merge (`adapter.own_rules` refuses a task folder with `,()*?` after
+  started.json is written, so the cap counts that run at its budget; a
+  fix checks it in `_made` before started.json); report read-3c, "Open
+  points".
 - Open records under i40 from read-3a's review, none blocking under rule
   2 of the base session ("only a leak main finds and this misses, or a
   correct answer that hits, blocks"): `i40.canary-escapes` (a YAML or
