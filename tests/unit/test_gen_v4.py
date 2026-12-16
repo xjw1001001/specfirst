@@ -284,3 +284,25 @@ def test_an_empty_set_gives_every_arm_a_column_of_zero_from_version_4(made, desi
     assert len(new) == len(arms) + 1 and set(new.values()) == {0}
     found = reference.table(tables, vector, arms, version=4)
     assert found is None or all(set(cells) == {"0"} for _, cells in found.rows)
+
+
+
+# Review F11 of catalog-4d1: plant_vitals.treatment_ends reads the records with a dose by the
+# rule of the study's catalog (reference.dosed), not catalog@3's rule record by record.
+
+
+def test_the_treatment_end_reads_the_rule_of_the_catalog():
+    from specfirst.gen import plant_vitals
+
+    rows = [{"USUBJID": "S-1", "EXSEQ": n, "EXTRT": "VEHICLE", "EXDOSE": 0.0,
+             "EXSTDTC": f"2024-01-0{2 * n - 1}", "EXENDTC": f"2024-01-0{2 * n}"}
+            for n in (1, 2)]
+    tables = {"DM": [{"USUBJID": "S-1", "RFXSTDTC": "2024-01-01", "RFXENDTC": "2024-01-04"}],
+              "EX": rows, "DS": []}
+    ends = {version: plant_vitals.treatment_ends(present.Data(tables, version), "S-1", {},
+                                                 None)
+            for version in (3, 4)}
+    # A zero-dose control under another name: no dose by catalog@3's rule, a dose by catalog@4's.
+    assert ends[3]["last_ex_end_date"] is None and ends[3]["last_ex_start_date"] is None
+    assert str(ends[4]["last_ex_end_date"]) == "2024-01-04"
+    assert str(ends[4]["last_ex_start_date"]) == "2024-01-03"

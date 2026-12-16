@@ -686,8 +686,12 @@ def _f9_dose_time_in_dm_only(t, r, d):
 
 
 def _f9_no_dose(t, r, d):
+    # No dose written on any record of the subject. Not a dose of zero: from catalog@4 a
+    # subject whose every record has dose zero counts as dosed (a zero-dose control under
+    # any name; SME-130), so that change no longer breaks the probe (review F9 of
+    # catalog-4d1). A missing EXDOSE is no dose under every version.
     for row in _rows(t, "EX", r["subjects"][0]):
-        row["EXDOSE"] = 0.0
+        row["EXDOSE"] = None
 
 
 def _f9_placebo_on_day_one(t, r, d):

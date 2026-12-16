@@ -80,3 +80,29 @@ def test_a_warning_that_changes_is_listed_gone_and_new(study, old):
     assert rebuild.problems(made) == []
     assert made["changed"]["warnings"] == {"before": [warning("Grp_TRT01A")],
                                            "after": [warning("Grp_TRT01P")]}
+
+
+
+# Review P4-1 of catalog-4d1b: the order of the warnings. The rebuild keeps the full
+# build's: the compile's (what the SDTM lacks) first, then the planned arms'. The same
+# study without DM.ETHNIC has one of each.
+ETHNIC = "ADSL.ETHNIC is left out: the SDTM DM has no ETHNIC (Permissible in SDTMIG v3.4)"
+
+
+@pytest.fixture(scope="module")
+def without_ethnic(study) -> rebuild.Study:
+    sdtm = dict(study.data.sdtm)
+    sdtm["dm"] = sdtm["dm"].drop(["ETHNIC"])
+    return rebuild.Study("sep01-undosed-ethnic", study.machine,
+                         Data("sep01/undosed-ethnic", sdtm=sdtm), study.records, study.arms)
+
+
+def test_the_compiles_warnings_stand_before_the_planned_arms_as_in_the_full_build(
+        without_ethnic):
+    old = rebuild.old_build(without_ethnic)
+    assert old.warnings == [ETHNIC, warning("Grp_TRT01A")]
+    made, new, whole = rebuild.edit_builds(without_ethnic, old, "total-column",
+                                           {TOTAL: {"rule": "all_arms"}}, full=True)
+    assert whole.warnings == [ETHNIC, warning("Grp_TRT01A")]
+    assert new.warnings == whole.warnings
+    assert rebuild.problems(made) == []
