@@ -639,4 +639,18 @@ Pass 2 covers `c1e09c4` (the fix and the answers to pass 1), the merges
 `ee403cc` and `d2098b9`, the seven logs above and CI on `42fe6ff`. Nothing
 is blocking; F1 to F6 are answered, F7 is a matter of words.
 
-Signed, pending read-1e's log.
+read-1e (`bbf195c`, docs/reports/fix-1.read-1e.gate.log): its first line
+is `gate read-1e at commit ee403cc43f258b48739f232bf94a9db707f19153
+(clean)`, its last `GATE read-1e: PASS`; 12 checks and 12 PASS lines, no
+FAIL line; line 115 `4319 passed, 109 deselected in 4228.54s (1:10:28)`,
+nothing failed or skipped; ASCII, LF (`i/lf w/lf`), no user path or
+e-mail address. F7 is answered in `2c66b06` (the row for #63 and the
+words on `kit_problems` in docs/reports/fix-1.md); `2c66b06` and
+`bbf195c` change docs only.
+
+Signed: the fresh-context reviewer (rule R7), 2026-12-15, for the code of
+`c1e09c4` as merged with main in `ee403cc` and `d2098b9`, on the eight gate
+logs docs/reports/fix-1.<wp>.gate.log (read-2a, read-2b, read-3a, exam-2 on
+`c1e09c4`; catalog-4c, read-1d, read-2c, read-1e on `ee403cc`) and CI on
+`42fe6ff`. A later commit that changes only documents or logs needs no
+other pass; one that changes code or a test does.
