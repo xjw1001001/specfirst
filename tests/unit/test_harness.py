@@ -199,13 +199,22 @@ def test_a_windows_path_of_a_drive_and_of_the_wsl_share(monkeypatch):
         "//wsl.localhost/Ubuntu-24.04/root/kits", "//wsl$/Ubuntu-24.04/root/kits"]
 
 
-def test_the_stub_refuses_a_command_line_that_is_not_the_adapters(tmp_path, capsys):
+def test_the_stub_refuses_a_command_line_that_is_not_the_adapters(tmp_path, capsys,
+                                                                  monkeypatch):
     from specfirst.harness import stub
 
     settings = tmp_path / "settings.json"
     settings.write_text(json.dumps(adapter.settings([tmp_path / "kits"], False)),
                         encoding="ascii")
-    argv = adapter.command(adapter.Reader(("x",)), settings, record.BUDGETS["R"])[1:]
+    # The stub runs in the task folder and rebuilds the command for it: only the plant
+    # differs (review of read-3c, R3C-7).
+    monkeypatch.chdir(tmp_path)
+    argv = adapter.command(adapter.Reader(("x",)), settings, record.BUDGETS["R"],
+                           tmp_path)[1:]
+    monkeypatch.delenv("SPECFIRST_STUB_PLAN", raising=False)
+    stub.main(argv)
+    accepted = json.loads(capsys.readouterr().out.splitlines()[-1])
+    assert "not the adapter's" not in accepted["result"]
     stub.main([part for part in argv if part != "--strict-mcp-config"])
     result = json.loads(capsys.readouterr().out.splitlines()[-1])
     assert result["is_error"] and "not the adapter's" in result["result"]

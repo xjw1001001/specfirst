@@ -14,6 +14,7 @@ without that deny fail the check. Plant C: TASK.md and the core skill hold the l
 
 from __future__ import annotations
 
+import json
 import subprocess
 from pathlib import Path
 
@@ -193,3 +194,45 @@ def test_task_md_says_which_commands_run():
 def test_the_core_skill_says_which_commands_run():
     text = (repo_root() / "skills" / tasks.CORE / "SKILL.md").read_text(encoding="utf-8")
     assert LINE in " ".join(text.split())
+
+
+# ---- the Windows account in a kept run (review of read-3c, R3C-1) ----------------------
+
+
+def _transcript(folder, line):
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "transcript.jsonl").write_text(json.dumps(line) + "\n", encoding="ascii")
+
+
+def test_the_keep_writes_the_windows_account_as_a_word(tmp_path):
+    _transcript(tmp_path, {"tokens": 40213, "text": "drwxr-xr-x 1 40213 197609 0 .\n"
+                           "task-40213 x40213 40213-a whoami: 40213."})
+    kept = runs._kept_forms(tmp_path, ["transcript.jsonl"], [], ["40213"])
+    line = json.loads(kept["transcript.jsonl"])
+    assert line["tokens"] == 40213  # a number is no text of the account
+    assert line["text"] == ("drwxr-xr-x 1 <user> 197609 0 .\n"
+                            "task-40213 x40213 40213-a whoami: <user>.")
+
+
+def test_a_short_account_name_that_stands_as_a_word_is_not_kept(tmp_path):
+    _transcript(tmp_path, {"text": "drwxr-xr-x 1 ab 197609 0 ."})
+    with pytest.raises(runs.RunError, match="shorter than"):
+        runs._kept_forms(tmp_path, ["transcript.jsonl"], [], ["ab"])
+    _transcript(tmp_path, {"text": "a tab and a cab"})
+    assert runs._kept_forms(tmp_path, ["transcript.jsonl"], [], ["ab"])
+
+
+def test_the_kept_check_names_a_file_that_holds_the_account(tmp_path):
+    _transcript(tmp_path / "kept", {"text": "drwxr-xr-x 1 alice 197609 0 ."})
+    assert runs.account_problems(tmp_path / "kept", ["alice"]) == [
+        "transcript.jsonl names the Windows account (the keep writes it <user>)"]
+    assert runs.account_problems(tmp_path / "kept", ["malice"]) == []
+    _transcript(tmp_path / "numbers", {"duration_ms": 40213, "text": "40213x"})
+    assert runs.account_problems(tmp_path / "numbers", ["40213"]) == []
+
+
+def test_no_kept_run_names_the_windows_account_of_this_machine():
+    """Outside WSL no account is known, and this holds nothing."""
+    for path in sorted(runs.STORE.iterdir()):
+        if path.is_dir():
+            assert runs.account_problems(path) == [], path.name

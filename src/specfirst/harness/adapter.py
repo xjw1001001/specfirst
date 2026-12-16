@@ -13,9 +13,11 @@ permission mode that asks, and `--permission-prompts none` denies whatever
 would ask; `--tools` loads no other built-in tool; no user, project or local
 settings, no MCP server, no skill or command, and no session saved to disk.
 
-The reader's working directory is the task folder. Bash runs `bin/ask` and
-`bin/check` by their relative paths, and by the absolute path of the run's own
-task folder (`own_rules`; the amendment of read-3c to ADR-010), nothing else.
+The reader's working directory is the task folder. The allow rules name Bash
+only for `bin/ask` and `bin/check`, by their relative paths and by the absolute
+path of the run's own task folder (`own_rules`; the amendment of read-3c to
+ADR-010); `--permission-prompts none` denies a command no rule allows, unless
+the CLI runs it by rules of its own (seen: `cd` and `ls` inside the task folder).
 The settings file denies the file tools on every protected folder. Every line the CLI prints is one
 JSON event; they are written to the run's transcript as they come. The run
 ends with a `result` event, whose `is_error` says whether it failed (the
@@ -125,7 +127,8 @@ def own_rules(folder: str, windows: bool) -> tuple[str, ...]:
     folder, `folder` as the CLI gets it (`cli_folder`; a kept run says `<task>`), in both
     rule forms (the amendment of read-3c to ADR-010): for a Windows reader with `/` and
     with `\\`, for a Linux reader by its POSIX path. No other path: no other folder, no
-    folder above it, no wildcard. A path in quotes matches none of them."""
+    folder above it, no wildcard. A command with the path in quotes is the text of none
+    of them (what the CLI does with it was not tried under these rules)."""
     bad = sorted(set(folder) & NOT_IN_A_RULE)
     if not folder or bad:
         raise ValueError(f"the task folder {folder!r} cannot stand in a permission rule"
@@ -186,10 +189,11 @@ def command(reader: Reader, settings_file: Path, budget: Budget,
 def flag_problems(argv: list[str], budget: Budget | None = None,
                   folder: str | None = None) -> list[str]:
     """Why a command line does not run a reader with the flags of ADR-010, decision 1
-    (and, given a budget, with its turns and dollars). The allow rules are exactly
-    ALLOWED_TOOLS and, given the run's own task folder as the CLI got it, the rules of
-    that folder (`own_rules`); any other allow rule is wider and fails. A run made
-    before read-3c holds none of the rules of its folder: narrower, so it passes."""
+    (and, given a budget, with its turns and dollars). The allow rules must hold every
+    rule of ALLOWED_TOOLS, and beside them only rules of the run's own task folder as the
+    CLI got it (`own_rules`), all or some; any other allow rule is wider and fails. A run
+    made before read-3c holds none of the rules of its folder: narrower, so it passes. A
+    folder that cannot stand in a rule is a problem, not an error."""
     found = []
 
     def value(flag: str) -> str | None:
@@ -210,7 +214,11 @@ def flag_problems(argv: list[str], budget: Budget | None = None,
             found.append(f"no {flag}")
     allowed = set((value("--allowedTools") or "").split(","))
     windows = bool(argv) and Reader((argv[0],)).windows
-    own = set(own_rules(folder, windows)) if folder else set()
+    try:
+        own = set(own_rules(folder, windows)) if folder else set()
+    except ValueError as error:
+        own = set()
+        found.append(str(error))
     wider = sorted(allowed - set(ALLOWED_TOOLS) - own)
     if wider:
         found.append("--allowedTools allows what no rule of ADR-010 names for this run: "
