@@ -329,8 +329,8 @@ records:
      kind: add a check, status: done, version: accepted@1, adr: ADR-032,
      reason: "every word of a CSR page stands in exactly one field of its parsed grid"}
   - {id: i43.arm-map, issue: 43, layer: code, target: the arm map of arm_code_vs_name,
-     kind: read the stated design, status: waits, for: "catalog-4: the design record of kit.yaml (ADR-030)", adr: ADR-032,
-     reason: "a kit check gives the entry no arm map until kit.yaml states the planned arms; the entry then accepts nothing there"}
+     kind: read the stated design, status: done, version: catalog@4, adr: ADR-032,
+     reason: "a kit check gives the entry no arm map until kit.yaml states the planned arms; the entry then accepts nothing there. Done in catalog-4d (part 4d1): build.csr_against passes csr.compare the kit's planned arms by code and name (build.arm_map)"}
   - {id: i39.reference-records, issue: 39, layer: code, target: kit.yaml (references) and specfirst.machine.references,
      kind: add a check, status: done, version: accepted@1, adr: ADR-032,
      reason: "a record per reference output, hashes only; a re-pin with a line in the kit's change log; append-only sign-offs by role"}
@@ -361,8 +361,8 @@ records:
      kind: add a check, status: waits, for: catalog-4d (ADR-030), adr: ADR-030,
      reason: "the review lines of a kit's records: which records file the first line follows where a kit has two (one log a file, or the files in a fixed order), a check of the kit that reads the log, and kit lock that knows the file; loop.log_problems reads the lines from catalog-4b"}
   - {id: i35.one-stamp-rule, issue: 35, layer: code, target: compile.unconfirmed.without_stamp and score.parts.without_stamp,
-     kind: fix a rule, status: waits, for: catalog-4d (ADR-030), adr: ADR-030,
-     reason: "one rule for the stamp in both: score.parts leaves out the stamp only as the last footnote, compile.unconfirmed wherever it stands; pick one by ADR-030, decision 1 (the stamp is the last footnote), with a test of a stamp that is not last"}
+     kind: fix a rule, status: done, version: catalog@4, adr: ADR-030,
+     reason: "one rule for the stamp in both: score.parts leaves out the stamp only as the last footnote, compile.unconfirmed wherever it stands; pick one by ADR-030, decision 1 (the stamp is the last footnote), with a test of a stamp that is not last. Done in catalog-4d (part 4d1): the stamp is the last footnote in both, the same words elsewhere are a footnote of the table, score.parts.BUILD_STAMP is gone"}
   - {id: i35.review-list, issue: 35, layer: code, target: specfirst status --review,
      kind: add a generator, status: done, version: catalog@4, adr: ADR-030,
      reason: "the review list from the records and the defaults, and its check against docs/state/sme-review.md (catalog-4a)"}
@@ -424,7 +424,7 @@ records:
      reason: "strict definitions for the designs of M3, named by no entry yet; per recommendation, pending SME review"}
   - {id: i42.planned-arms, issue: 42, layer: catalog, target: tfl.columns.arms,
      kind: fix a definition, status: done, version: catalog@4, adr: ADR-029,
-     reason: "the columns are the planned arms of the stated design, headed by the protocol's names; an arm nobody entered is a column with a count of 0; per recommendation, pending SME review. Done in catalog@4 is the meaning of tfl.columns.arms; a build that makes the columns from the planned arms waits for catalog-4d (docs/state/std.md)"}
+     reason: "the columns are the planned arms of the stated design, headed by the protocol's names; an arm nobody entered is a column with a count of 0; per recommendation, pending SME review. Done in catalog@4 is the meaning of tfl.columns.arms; the build that makes the columns from the planned arms is catalog-4d's (part 4d1: gen.gold.planned_columns, for a build over catalog@4; an arm with subjects and none in the set is a warning, a problem under specfirst build --strict)"}
   - {id: i42.kit-design, issue: 42, layer: code, target: kit.yaml (design) and specfirst.score.pilot,
      kind: add a record, status: done, version: catalog@4, adr: ADR-030,
      reason: "the stated design of a kit with its citations (specfirst.kitdesign, catalog-4c; the pilot's record); the pilot's features left the code in read-1b; a consistency check that warns and never triggers; generated kits state it from catalog-4d"}

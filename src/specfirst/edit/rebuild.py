@@ -492,7 +492,8 @@ class Rebuilder:
             else:
                 tables = _engine_tables(ars.index(self.old.ars), self.old.adam)
                 self._old_listed = _listed(kitgold.resolve_groupings(
-                    self.old.ars, tables, self.old.layouts, self.old_arms))
+                    self.old.ars, tables, self.old.layouts, self.old_arms,
+                    kitgold.planned_columns(self.machine.catalog)))
         return self._old_listed
 
     def _tables(self, built: Build, arms: Arms, prediction: Prediction,
@@ -509,7 +510,8 @@ class Rebuilder:
         if event.problems:
             raise ars.ArsError("; ".join(event.problems[:5]))
         tables = _engine_tables(event, built.adam)
-        listed = kitgold.resolve_groupings(built.ars, tables, built.layouts, arms)
+        listed = kitgold.resolve_groupings(built.ars, tables, built.layouts, arms,
+                                           kitgold.planned_columns(self.machine.catalog))
         new_listed, old_listed = _listed(listed), self.old_listed()
         groupings = {name for name in set(new_listed) | set(old_listed)
                      if new_listed.get(name) != old_listed.get(name)}
@@ -855,8 +857,11 @@ def diff(name: str, form: StandardForm, old: Build, new: Build, prediction: Pred
         item["columns"] = {column: prediction.columns[column] for column in reads
                            if column in prediction.columns}
         item["affected"] = sorted(set(item["analyses"]) & analyses)
-    # What waits for a decision without a value, and the compile's warnings: they come
-    # from the compile, which the rebuild does in full; shown, not predicted.
+    # What waits for a decision without a value, and the build's warnings (the compile's,
+    # and over catalog@4 the planned arms with subjects and none in a set): shown, not
+    # predicted. The rebuild makes the compile's in full; the planned arms' only the full
+    # build makes until part 4d2, as `_tables` does not pass `built.warnings` to
+    # `resolve_groupings` (review P3-1 of catalog-4d1).
     pending = {element: {"before": list(old.pending.get(element) or ()),
                          "after": list(truth.pending.get(element) or ())}
                for element in sorted(set(old.pending) | set(truth.pending))

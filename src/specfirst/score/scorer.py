@@ -382,7 +382,7 @@ def control_records(machine: Machine, case: Case) -> tuple[list[dict], reading.D
             # The oracle's answer: asked (version 0) or stated from the person's answer
             # (version 1, ADR-024, 2b and 2c: it cites the answer).
             statement = form.render(key[0], key[1], value)
-            if machine.catalog.record_schema == recordsmod.V1:
+            if recordsmod.split(machine.catalog.record_schema):
                 records.append({"id": key[0], "unit": key[1], "value": value,
                                 "status": "stated", "source": "study_input",
                                 "scoring": "scored", "statement": statement,

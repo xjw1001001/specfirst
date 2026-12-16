@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from specfirst.compile import records as recordsmod
 from specfirst.compile.catalog import Catalog
 from specfirst.gen import documents as gendocs
 from specfirst.harness import task as tasks
@@ -79,7 +80,7 @@ def ask(catalog: Catalog, run_dir: Path, task_dir: Path, decision: str, question
     else:
         text, answered = NO_ANSWER, False
     logged = read_asks(run_dir)
-    if answered and catalog.record_schema == "decision-record.v1":
+    if answered and recordsmod.split(catalog.record_schema):
         text += CITE.format(n=len(logged) + 1)
     _append(run_dir / ASKS, {"n": len(logged) + 1, "decision": decision, "unit": unit,
                              "question": question, "answered": answered})

@@ -342,9 +342,10 @@ def test_the_arms_of_a_study_come_from_dm_and_ex_in_the_order_of_the_dose():
     ex = pa.table({"USUBJID": ["1", "1", "2", "3"], "EXTRT": ["DRUG", "DRUG", "PLACEBO", "DRUG"],
                    "EXDOSE": [54.0, 81.0, 0.0, 54.0]})
     arms = separate.pilot_arms(SimpleNamespace(sdtm={"dm": dm, "ex": ex}))
-    assert arms == [{"code": "Pbo", "dose": 0.0, "names": ["PLACEBO", "Placebo"]},
-                    {"code": "Lo", "dose": 54.0, "names": ["Low"]},
-                    {"code": "Hi", "dose": 81.0, "names": ["High"]}]
+    assert arms == [
+        {"code": "Pbo", "dose": 0.0, "names": ["PLACEBO", "Placebo"], "label": "Placebo"},
+        {"code": "Lo", "dose": 54.0, "names": ["Low"], "label": "Low"},
+        {"code": "Hi", "dose": 81.0, "names": ["High"], "label": "High"}]
     same = pa.table({"USUBJID": ["1", "2", "3"], "EXTRT": ["DRUG", "PLACEBO", "DRUG"],
                      "EXDOSE": [54.0, 0.0, 54.0]})
     with pytest.raises(separate.SeparationError):

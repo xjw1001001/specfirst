@@ -242,7 +242,7 @@ def oracle_problems(root: Path, kit_dir: Path, ask: Callable, where: Path) -> tu
                          f"{(entry, unit) in listed}")
         elif answered and text != oracle.ANSWER.format(answer=listed[(entry, unit)]) + (
                 oracle.CITE.format(n=len(seen))
-                if catalog.record_schema == recordsmod.V1 else ""):
+                if recordsmod.split(catalog.record_schema) else ""):
             found.append(f"{entry} ({unit}): the answer is not the oracle's")
     asks = oracle.read_asks(run_dir)
     if len(asks) != len(made.keys) + 1:

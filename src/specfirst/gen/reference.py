@@ -29,6 +29,8 @@ What it takes from elsewhere, and says so:
 - The labels of the rows and of the total column (`ROW_LABELS`,
   `TOTAL_LABEL`): copied from the ARS and layout templates of the house
   standard.
+- The label of the default pair's catalog (`specfirst.compile.versions`),
+  which picks the rule of a record with a dose (`dosed`; catalog-4d).
 
 Readings where the words of an entry leave a choice are marked READING. A
 reading that the machine shares does not show as a difference.
@@ -39,6 +41,8 @@ from __future__ import annotations
 import datetime
 from dataclasses import dataclass, field
 from fractions import Fraction
+
+from specfirst.compile import versions
 
 Date = datetime.date
 Tables = dict[str, list[dict]]
@@ -157,11 +161,42 @@ def _by_subject(rows: list[dict]) -> dict[str, list[dict]]:
 # ---- the modules -----------------------------------------------------------------------
 
 
+# The spellings of placebo in EXTRT that give a record of dose zero a dose (catalog@4,
+# BACKLOG i24.placebo-any-name; issue #24, issue #60). yamaa's LIKE keeps the case.
+PLACEBO_NAMES = ("PLACEBO", "Placebo", "placebo")
+
+
 def with_dose(record: dict) -> bool:
-    """trt.start.source: EXDOSE above zero, or zero with an EXTRT that contains PLACEBO."""
+    """catalog@3's rule of a record with a dose (trt.start.source/first_ex_with_dose):
+    EXDOSE above zero, or zero with an EXTRT that contains PLACEBO."""
     dose = record.get("EXDOSE")
     return dose is not None and (dose > 0 or (dose == 0 and "PLACEBO" in (record.get("EXTRT")
                                                                           or "")))
+
+
+def dosed(exposure: list[dict], version: int | None = None) -> list[dict]:
+    """The exposure records of one subject that have a dose, by the rule of catalog
+    version `version` (None: the catalog of the default pair, which this module reads).
+
+    From catalog@4 (trt.start.source/first_ex_with_dose and the end rules with a dose;
+    SME-130): EXDOSE above zero, or zero with an EXTRT that names placebo in one of
+    `PLACEBO_NAMES`, or zero when no record of the subject has a dose above zero (a
+    subject whose every record has dose zero counts as dosed, the second known gap).
+    Before it, `with_dose`. On a generated study the two take the same records: the
+    generator writes PLACEBO and gives a subject dose zero only in the placebo arm or
+    beside a dose (tests/unit/test_gen_with_dose.py), so a kit keeps its truth when the
+    default pair moves to version 4 (catalog-4d)."""
+    if version is None:
+        version = versions.catalog_number(versions.DEFAULT_CATALOG)
+    if version < 4:
+        return [record for record in exposure if with_dose(record)]
+    largest = max((record["EXDOSE"] for record in exposure
+                   if record.get("EXDOSE") is not None), default=None)
+    if largest == 0:
+        return [record for record in exposure if record.get("EXDOSE") == 0]
+    return [record for record in exposure if (dose := record.get("EXDOSE")) is not None
+            and (dose > 0 or (dose == 0 and any(name in (record.get("EXTRT") or "")
+                                                for name in PLACEBO_NAMES)))]
 
 
 def _usable(text: object, imputation: str) -> tuple[Date, int] | None:
@@ -180,9 +215,9 @@ def _treatment_dates(person: Person, dm: dict, exposure: list[dict], values: Val
                      disposition: list[dict] | tuple = ()) -> None:
     start, end = values["trt.start.source"]["rule"], values["trt.end.source"]["rule"]
     imputation = values["trt.date.imputation"]["rule"]
-    dosed = [record for record in exposure if with_dose(record)]
+    with_a_dose = dosed(exposure)
     if start == "first_ex_with_dose":
-        texts = [record["EXSTDTC"] for record in dosed]
+        texts = [record["EXSTDTC"] for record in with_a_dose]
     elif start == "first_ex_record":
         texts = [record["EXSTDTC"] for record in exposure]
     elif start == "dm_rfxstdtc":
@@ -217,7 +252,7 @@ def _treatment_dates(person: Person, dm: dict, exposure: list[dict], values: Val
     if field_name is None:
         raise CannotCalculate(f"trt.end.source: {end}")
     # last_ex_record_end: every exposure record takes part, whatever its dose.
-    records = exposure if end == "last_ex_record_end" else dosed
+    records = exposure if end == "last_ex_record_end" else with_a_dose
     ends = [found[0] for record in records
             if (found := _usable(record[field_name], imputation)) is not None]
     if ends:

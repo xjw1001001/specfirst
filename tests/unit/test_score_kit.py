@@ -65,7 +65,10 @@ def test_a_kit_is_read_as_a_case(machine, kit):
     assert kits.case(kit, machine.catalog, "T").units == ("tfl-ae-summary",)
     arms = case.arms(case.gold_vector())
     assert len(arms) == kit.manifest["study"]["arms"]
-    assert all(set(arm) == {"code", "dose", "names"} for arm in arms)
+    # catalog-4d1: an arm also carries `label`, the protocol's name that heads its
+    # column when no subject entered it (gen.gold.planned_values).
+    assert all(set(arm) == {"code", "dose", "names", "label"} for arm in arms)
+    assert all(arm["label"] in arm["names"] for arm in arms)
     # The other values of a decision are those the matrix of the kit was built with.
     key = ("tfl.population", "tfl-ae-summary")
     gold = next(r["value"] for r in kit.records if (r["id"], r["unit"]) == key)

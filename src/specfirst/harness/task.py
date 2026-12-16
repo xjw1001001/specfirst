@@ -82,8 +82,9 @@ ADAM = "inputs/data/adam"
 STANDARD = ("standard/catalog/catalog.yaml", "standard/methods/registry.json")
 SCHEMAS = "standard/schemas"
 # A task ships the record schema its catalog names (ADR-024, decision 2): version 0 for
-# catalog@1 and catalog@2, version 1 from catalog@3.
-RECORD_SCHEMAS = tuple(f"{SCHEMAS}/{name}.schema.json" for name in (recordsmod.V0, recordsmod.V1))
+# catalog@1 and catalog@2, version 1 for catalog@3, version 2 from catalog@4 (ADR-029).
+RECORD_SCHEMAS = tuple(f"{SCHEMAS}/{name}.schema.json"
+                       for name in (recordsmod.V0, recordsmod.V1, recordsmod.V2))
 ENTRIES = "standard/catalog/entries"
 CATALOG = "standard/catalog/"  # in a task folder; in the checkout, standard/catalog@<n>/
 # What a task folder may hold, by path prefix (bin/ and out/ are the run's).
@@ -615,7 +616,7 @@ def render(catalog: Catalog, units: tuple[str, ...], keys: tuple[tuple[str, str]
     """TASK.md: the task, in words. It names the files present, never a kit. The fields
     of a record are those of the record schema the catalog names (ADR-024, decision 2).
     A task of the input set `docs` has the text it had before the input sets."""
-    v1 = catalog.record_schema == recordsmod.V1
+    v1 = recordsmod.split(catalog.record_schema)
     field = "source" if v1 else "class"
     data = (f"- `{SDTM}/`: the visible SDTM data of the study: one Dataset-JSON file per\n"
             "  domain (one record per line), the same tables as Parquet, and define.xml.\n"

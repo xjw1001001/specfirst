@@ -452,7 +452,9 @@ def pilot_arms(data: Data, design: kitdesign.Design | None = None) -> Arms:
     arm without exposure records (the screen failures, ARMCD `Scrnfail` in the pilot) is
     no arm of a treatment column, and two arms with the same highest dose are refused:
     their order would be a guess. Either way the texts that name an arm are its names
-    (the protocol's, and ARM) and the EXTRT that no other arm's exposure records have."""
+    (the protocol's, and ARM) and the EXTRT that no other arm's exposure records have, and
+    its `label`, the header of a planned column nobody entered (catalog@4,
+    `gen.gold.planned_values`), is the protocol's name: the stated design's, or ARM."""
     dm, ex = data.sdtm["dm"], data.sdtm["ex"]
     arm_of = {}
     for subject, code, name in zip(dm.column("USUBJID").to_pylist(),
@@ -475,14 +477,14 @@ def pilot_arms(data: Data, design: kitdesign.Design | None = None) -> Arms:
                                  if other != code)} for code in treatments}
         return [{"code": arm.code, "dose": arm.dose, "names": sorted(
                     {arm.name, *(name for code, name in arm_of.values() if code == arm.code),
-                     *own.get(arm.code, ())})} for arm in design.arms]
+                     *own.get(arm.code, ())}), "label": arm.name} for arm in design.arms]
     names = {code: name for code, name in arm_of.values() if code in doses}
     found = []
     for code in sorted(names):
         own = {name for name in treatments[code]
                if not any(name in treatments[other] for other in treatments if other != code)}
         found.append({"code": code, "dose": max(doses[code]),
-                      "names": sorted({names[code], *own})})
+                      "names": sorted({names[code], *own}), "label": names[code]})
     if len({arm["dose"] for arm in found}) != len(found):
         raise SeparationError("two arms of the study have the same highest dose")
     return sorted(found, key=lambda arm: arm["dose"])

@@ -119,7 +119,9 @@ def arms_of(design: dict, values: dict[str, dict]) -> list[dict]:
 
     The names: the description of the arm (DM.ARM and DM.ACTARM), the name
     of its treatment on an exposure record (EX.EXTRT), and the label that a
-    decoding of the arm code gives it (trt.planned.source).
+    decoding of the arm code gives it (trt.planned.source). `label`: the
+    protocol's name of the arm, which heads its column when no subject entered it
+    (`planned_values`).
     """
     mapped = {pair["code"]: pair["label"]
               for pair in (values.get("trt.planned.source") or {}).get("map") or []}
@@ -129,7 +131,7 @@ def arms_of(design: dict, values: dict[str, dict]) -> list[dict]:
         if arm["name"] in mapped:
             names.append(mapped[arm["name"]])
         found.append({"code": arm["name"], "dose": float(arm["dose"]),
-                      "names": sorted(set(names))})
+                      "names": sorted(set(names)), "label": arm["description"]})
     return found
 
 
@@ -218,8 +220,62 @@ def engine_tables(plans: list[runner.SpecPlan], event: ars.Event) -> dict[str, a
     return tables
 
 
+def planned_columns(catalog: catalogs.Catalog) -> bool:
+    """Whether the treatment columns of a build over a catalog are the planned arms:
+    catalog@4's tfl.columns.arms ("A planned arm that no subject entered is still a
+    column, with a count of 0"; BACKLOG i42.planned-arms). Before it, the arms found in
+    the data."""
+    return int(catalog.version) >= 4
+
+
+def planned_values(found: list[str], everywhere: list[str], arms: list[dict],
+                   grouping: str, sets: list[str]) -> tuple[list[str], list[str]]:
+    """The values of a treatment grouping when its columns are the planned arms, and the
+    warnings of the build.
+
+    `found`: the values on the records of the analysis sets; `everywhere`: on every
+    record of the subject dataset. A grouping none of whose values names an arm (sex,
+    an age group) keeps what it found. A planned arm without a value in the sets takes
+    the value its subjects have in the dataset, with a warning: the arm has subjects
+    and none in the set, which a person looks at (the base session's answer of
+    2026-12-14). An arm that no subject entered is headed by the protocol's name
+    (`label`; else its first name), with a count of 0 and no warning.
+
+    What this reads, and what it does not (review F5 of catalog-4d1): the grouping's own
+    variable, over the union of the sets of the analyses that use the grouping. So an
+    arm whose subjects have no value of it (a grouping by actual treatment, its subjects
+    untreated) counts as an arm nobody entered, and an arm with subjects in one of two
+    sets that share the grouping and none in the other gives no warning;
+    `machine.build.planned_arm_warnings` reads the planned arm of ADSL by set. The
+    scorer's build keeps these warnings (`Build.warnings`), and `edit.rebuild` compares
+    the rebuild's with the full build's and lists those gone and new; the rebuild's own
+    `_tables` does not pass `built.warnings` here before part 4d2 (review P3-1 of
+    catalog-4d1). Part 4d2 passes them, brings the two readings together and puts them
+    in the kit writer's record; `specfirst build --strict` is the real kit's.
+    Per recommendation, pending SME review.
+    """
+    if not any(value in arm["names"] for value in everywhere for arm in arms):
+        return found, []
+    values, warnings = set(found), []
+    for arm in arms:
+        if any(value in arm["names"] for value in found):
+            continue
+        entered = [value for value in everywhere if value in arm["names"]]
+        if entered:
+            values.add(entered[0])
+            warnings.append(
+                f"grouping '{grouping}': the planned arm {arm['code']} has subjects in "
+                f"{SUBJECT_DATASET} and none in the analysis set "
+                f"{', '.join(name or '(none)' for name in sets)}: a column with a count "
+                "of 0")
+        else:
+            values.add(arm.get("label") or arm["names"][0])
+    return sorted(values), warnings
+
+
 def resolve_groupings(data: dict, tables: dict[str, ard.Table], layouts: dict[str, dict],
-                      arms: list[dict]) -> dict:
+                      arms: list[dict], planned: bool = False,
+                      warnings: list[str] | None = None) -> dict:
     """A copy of a reporting event whose data-driven groupings on ADSL list their groups.
 
     The groups of a grouping are the values of its variable, in its own
@@ -231,7 +287,9 @@ def resolve_groupings(data: dict, tables: dict[str, ard.Table], layouts: dict[st
     not depend on the column order; its `order` is the place the layout
     gives its column. A data-driven grouping on another dataset (organ
     class, preferred term) is left as it is: its groups are the combinations
-    that occur (rule I9; ADR-011).
+    that occur (rule I9; ADR-011). `planned` (catalog@4, `planned_columns`): the
+    groups of a treatment grouping are the planned arms (`planned_values`), whose
+    warnings are added to `warnings`.
     """
     data = copy.deepcopy(data)
     event = ars.index(data)
@@ -252,12 +310,17 @@ def resolve_groupings(data: dict, tables: dict[str, ard.Table], layouts: dict[st
                             f"{sets}; its groups can be listed for one")
         dataset = grouping["groupingDataset"]
         values = engine.group_values(dataset, grouping)
+        everywhere = sorted(set(values.tolist()) - {""})
         if "" not in sets:  # an analysis without a set reads every record
             within = engine.where(dataset, event.sets[sets[0]])
             for other in sets[1:]:
                 within = within | engine.where(dataset, event.sets[other])
             values = values[within]
         found = sorted(set(values.tolist()) - {""})
+        if planned:
+            found, notes = planned_values(found, everywhere, arms, grouping["id"], sets)
+            if warnings is not None:
+                warnings.extend(notes)
         if not found:
             raise GoldError(f"grouping '{grouping['id']}': no record of {dataset} in the "
                             "analysis set has a value")
@@ -300,6 +363,10 @@ class Shown:
     plans: list[runner.SpecPlan] = field(default_factory=list)
     # output ID -> the event its grid was built from, where it is not `event` (`ordered_for`)
     events: dict[str, ars.Event] = field(default_factory=dict)
+    # What a person looks at, which changes no grid: a planned arm with subjects and none
+    # in a set (`planned_values`). Read by nothing before part 4d2 (review F4 of
+    # catalog-4d1), which puts it in the kit writer's record.
+    warnings: list[str] = field(default_factory=list)
 
     def event_of(self, output: str) -> ars.Event | None:
         """The event the grid of `output` was built from; its mock shell is built from it
@@ -333,14 +400,16 @@ def ordered_for(event: ars.Event, layout: dict, arms: list[dict]) -> ars.Event:
 
 
 def show(root: Path, compiled: compiler.Compiled, plans: list[runner.SpecPlan],
-         arms: list[dict]) -> Shown:
-    """From built ADaM to the grids of every output of a compile (Python engine)."""
+         arms: list[dict], planned: bool = False) -> Shown:
+    """From built ADaM to the grids of every output of a compile (Python engine);
+    `planned`: the treatment columns are the planned arms (`planned_columns`)."""
     found = Shown(compiled, plans=plans)
     if compiled.ars is None:
         return found   # the study plans no output
     unresolved = ars.index(compiled.ars)
     tables = engine_tables(plans, unresolved)
-    found.data = resolve_groupings(compiled.ars, tables, compiled.layouts, arms)
+    found.data = resolve_groupings(compiled.ars, tables, compiled.layouts, arms, planned,
+                                   found.warnings)
     found.event, _, found.rows, found.decimals = python_results(root, found.data, tables)
     by_id = results.by_id(found.rows)
     for layout in compiled.layouts.values():
@@ -408,17 +477,21 @@ class Workbench:
                 raise GoldError(str(error)) from error
         return self._adam[key]
 
-    def show(self, records: list[dict], arms: list[dict]) -> Shown:
-        """Compile and build a vector as far as its grids. Raises `GoldError`."""
+    def show(self, records: list[dict], arms: list[dict],
+             planned: bool | None = None) -> Shown:
+        """Compile and build a vector as far as its grids. Raises `GoldError`. `planned`:
+        the treatment columns are the planned arms; None: as the catalog says
+        (`planned_columns`)."""
+        planned = planned_columns(self.catalog) if planned is None else planned
         try:
             compiled = self.compile(records)
         except compiler.CompileError as error:
             raise GoldError("cannot compile: " + "; ".join(error.problems)) from error
-        key = content_hash({"files": compiled.files, "arms": arms})
+        key = content_hash({"files": compiled.files, "arms": arms, "planned": planned})
         if key not in self._shown:
             plans = self.adam(compiled) if compiled.datasets else []
             try:
-                self._shown[key] = show(self.root, compiled, plans, arms)
+                self._shown[key] = show(self.root, compiled, plans, arms, planned)
             except (ars.ArsError, ard.EngineError, display.DisplayError,
                     results.ResultsError) as error:
                 raise GoldError(str(error)) from error
@@ -643,7 +716,7 @@ def build(root: Path, catalog: catalogs.Catalog, kit_dir: Path, which: str,
         written.append(into / ADAM / f"{stem}.parquet")
     record: dict = {"datasets": {plan.name: plan.table.num_rows for plan in plans}}
     try:
-        shown = show(root, compiled, plans, arms)
+        shown = show(root, compiled, plans, arms, planned_columns(catalog))
     except (ars.ArsError, ard.EngineError, display.DisplayError,
             results.ResultsError) as error:
         raise GoldError(str(error)) from error

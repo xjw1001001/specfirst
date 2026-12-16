@@ -340,7 +340,7 @@ def edited_record(study: rebuild.Study, number: int, key: Key, value: dict,
     """The decision record an edit writes: a person's answer (PLAN.md section 4.3)."""
     form = StandardForm(study.machine.catalog)
     record = {"id": key[0], "unit": key[1], "value": value, "status": "stated"}
-    if study.machine.catalog.record_schema == "decision-record.v1":
+    if record_rules.split(study.machine.catalog.record_schema):
         record |= {"source": "study_input", "scoring": "scored"}
     else:
         record |= {"status": "asked", "class": "study_input"}
@@ -357,7 +357,7 @@ def custom_record(number: int, custom: str, unit: str, value: object, statement:
     kept = value if isinstance(value, dict) and isinstance(value.get("rule"), str) and re.match(
         r"^[a-z][a-z0-9_]*$", value["rule"]) else None
     record = {"id": custom, "unit": unit, "value": kept, "status": "asked"}
-    if schema == "decision-record.v1":
+    if record_rules.split(schema):
         record |= {"source": "none", "scoring": "excluded"}
     else:
         record["class"] = "study_input"
