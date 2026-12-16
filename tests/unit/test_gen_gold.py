@@ -18,7 +18,7 @@ from specfirst.compile import catalog as catalogs
 from specfirst.compile import house as houses
 from specfirst.compile import tiny
 from specfirst.gen import decisions, display, gold, reference, verify
-from specfirst.machine import grid, methods
+from specfirst.machine import graph, grid, methods
 
 # The protocol of the tiny study, as far as a table needs it: low dose listed first.
 ARMS = [{"code": "LOW", "dose": 10.0, "names": ["Low", "Low Dose"]},
@@ -450,13 +450,41 @@ def test_a_planned_arm_with_subjects_and_none_in_the_set_is_a_warning(catalog, h
     shown = bench.show(records, ARMS, planned=True)
     assert _columns(shown) == ["Placebo", "Low Dose"]
     assert len(shown.warnings) == 1
-    assert "the planned arm PBO has subjects in ADSL and none in the analysis set" in \
-        shown.warnings[0]
+    # By the planned arm of ADSL and the set, as machine.build (review F5 of catalog-4d1).
+    assert shown.warnings[0].startswith(
+        "the planned arm PBO has 1 subjects in ADSL and none in the analysis set ")
+
+
+def test_the_kit_writers_record_carries_the_warning(root, catalog, house, tmp_path,
+                                                    monkeypatch):
+    """Review F4 of catalog-4d1: the warning of a compiled build was read by nothing. The
+    record gold.build gives the kit writer names it, under `warnings`; a build without one
+    has no key, so a kit of version 3 keeps its bytes."""
+    kit = tmp_path / "kit"
+    tiny.write(kit / gold.PLACES["visible"][0])
+    gold.copy_house(house, kit)
+    monkeypatch.setattr(gold, "planned_columns", lambda found: True)
+    # The tiny study has no define.xml: the graph of the kit is not what this test reads.
+    monkeypatch.setattr(graph, "build_graph", lambda view, folder, plans: None)
+    monkeypatch.setattr(graph, "add_displays", lambda trace, folder, displays: None)
+    monkeypatch.setattr(graph, "write_graph", lambda into, trace: [])
+    monkeypatch.setattr(gold, "reach", lambda *args: {})
+    monkeypatch.setattr(gold, "add_decisions", lambda *args: None)
+    for values, wanted in (
+            ({**BASE, "tfl.population": {"rule": "efficacy"},
+              "pop.efficacy.rule": {"rule": "attended_visit", "visit": "WEEK 4"}}, 1),
+            (BASE, 0)):
+        records = _records(catalog, house, values)
+        compiled = gold.compile_records(catalog, house, records, bind=True)
+        gold.write_spec(kit / gold.SPEC, compiled)
+        shown, _, record = gold.build(root, catalog, kit, "visible", compiled, records, ARMS,
+                                      with_r=False)
+        assert len(shown.warnings) == wanted
+        assert record.get("warnings", []) == shown.warnings
 
 
 def test_planned_values_keep_a_grouping_that_names_no_arm():
-    assert gold.planned_values(["F", "M"], ["F", "M"], PLANNED, "Grp_SEX", ["Saf"]) == (
-        ["F", "M"], [])
+    assert gold.planned_values(["F", "M"], ["F", "M"], PLANNED) == ["F", "M"]
 
 
 @pytest.mark.parametrize("version, planned", [("3", False), ("4", True)])
