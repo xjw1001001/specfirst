@@ -11,9 +11,9 @@ slots, where the documents say so, and how sure that is. A machine compiles
 the records into analysis datasets and tables, so a record is either right
 or wrong; there is no partial credit for a near value.
 
-You work in the task folder. Bash runs only bin/ask and bin/check, by these
-relative paths from this folder; any other command is refused. Read files
-with Read, Glob and Grep.
+You work in the task folder. Run bin/ask and bin/check with Bash, by these
+relative paths from this folder; the run's permission rules allow no other
+command. Read files with Read, Glob and Grep.
 
 ## 1. Read
 

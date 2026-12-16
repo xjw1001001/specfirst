@@ -155,8 +155,8 @@ first commit.
 - The reader of arm R may run `bin/ask` and `bin/check` by the absolute
   path of its own task folder too, and by no other path; a Windows reader
   is denied the CLI's own scratch folder under %TEMP%; TASK.md and the
-  core skill say which commands run (issue #70, the amendment of ADR-010
-  of read-3c).
+  core skill say which commands the run's rules allow (issue #70, the
+  amendment of ADR-010 of read-3c).
 
 ### Decision records
 

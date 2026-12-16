@@ -568,8 +568,8 @@ def render(catalog: Catalog, units: tuple[str, ...], keys: tuple[tuple[str, str]
         "write three files in `out/`. Work only inside this folder.",
         "",
         # Issue #70; the amendment of read-3c to ADR-010, decision 3.
-        "Bash runs only bin/ask and bin/check, by these relative paths from this folder; any",
-        "other command is refused. Read files with Read, Glob and Grep.",
+        "Run bin/ask and bin/check with Bash, by these relative paths from this folder; the",
+        "run's permission rules allow no other command. Read files with Read, Glob and Grep.",
         "",
         "## The files",
         "",

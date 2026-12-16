@@ -24,8 +24,9 @@ from specfirst.harness import adapter, record, runs
 from specfirst.harness import task as tasks
 from specfirst.paths import repo_root
 
-LINE = ("Bash runs only bin/ask and bin/check, by these relative paths from this folder; "
-        "any other command is refused. Read files with Read, Glob and Grep.")
+LINE = ("Run bin/ask and bin/check with Bash, by these relative paths from this folder; "
+        "the run's permission rules allow no other command. Read files with Read, Glob and "
+        "Grep.")
 TASK = Path("/mnt/c/Users/x/AppData/Local/specfirst/tasks/task-abc")
 WINDOWS_FORMS = ("C:/Users/x/AppData/Local/specfirst/tasks/task-abc",
                  "C:\\Users\\x\\AppData\\Local\\specfirst\\tasks\\task-abc")
