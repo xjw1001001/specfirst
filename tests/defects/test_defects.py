@@ -101,6 +101,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
+import r_engine
 import yaml
 
 from specfirst import kit as kits
@@ -194,8 +195,8 @@ def pilot(tmp_path_factory) -> Pilot:
             import yamaa  # noqa: F401
         except ImportError as error:
             raise Missing(f"yamaa is not installed: {error}") from error
-        if not rengine.available():
-            raise Missing("Rscript is not installed")
+        if r_engine.missing() is not None:
+            raise Missing(r_engine.missing())
     except Missing as error:
         if os.environ.get("SPECFIRST_STRICT") == "1":
             pytest.fail(str(error))

@@ -161,7 +161,7 @@ After review pass 2, CI's unit tests on the push of `284d4e0` (run
 tests/unit/test_score_kit.py::test_a_kit_is_read_as_a_case: it held each
 arm of `score.kit`'s case to the keys code, dose and names, and
 `gen.gold.arms_of` now gives `label` too. The unit suite had not run to its
-end on the part (its first run stopped at the failure of lesson 235, its
+end on the part (its first run stopped at the failure of lesson 240, its
 second was stopped with every heavy job by a restart of the app), and the
 reviews and the fix's checks ran the test files the part touched. Fixed in
 the test: an arm has the four keys, and its label is one of its names
@@ -174,7 +174,7 @@ deselected in 3924.03s` (docs/reports/catalog-4d.catalog-4c.5b03d21.gate.log;
 its other 19 checks passed). The other nine gates on `5b03d21` were stopped
 before their clones started (both waited for a slot), and all ten were run
 again on `7f46098`, which holds the fix and the merge of main `5c7bef6`
-(gen-f8b). Lesson 236.
+(gen-f8b). Lesson 241.
 
 ### Tests first (R5)
 

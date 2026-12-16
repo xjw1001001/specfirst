@@ -341,6 +341,11 @@ def test_the_reports_of_core_outlive_the_scratch_folder(root, catalog, tmp_path,
     assert not any("are kept" in line for line in said)
 
 
+# The holder of a lock is read from /proc (resources.holding_ancestor): without it, as on
+# macOS, the test cannot see the lock it holds (issue #63; tests/unit/test_resources.py
+# skips its module where flock and /proc are not Linux's).
+@pytest.mark.skipif(not Path("/proc/self/fdinfo").is_dir(),
+                    reason="the holder of a lock is read from /proc, which this system lacks")
 def test_the_core_step_holds_the_core_lock_while_core_runs(root, catalog, tmp_path, monkeypatch):
     """The amendment of ADR-034: two gates in two slots never run CORE at once (lesson 32)."""
     import os

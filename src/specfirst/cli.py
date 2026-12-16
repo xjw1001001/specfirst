@@ -235,6 +235,10 @@ def build_parser() -> argparse.ArgumentParser:
                            help="where the ADaM specs read SDTM, relative to <out>/adam")
     p_compile.add_argument("--adam", default=".",
                            help="where the ADaM specs write ADaM, relative to <out>/adam")
+    p_compile.add_argument("--sdtm-columns", metavar="DIR",
+                           help="an SDTM folder (<stem>.parquet): what derives from a "
+                                "variable it lacks that SDTMIG does not require is left out, "
+                                "with the rows that read it (ADR-014, issue #64)")
     p_compile.add_argument("--allow-proposed", action="store_true",
                            help="compile decisions nobody confirmed (a catalog of record "
                                 "version 2) and list them in compile.json (ADR-030)")
@@ -380,18 +384,23 @@ def _compile(root: Path, args: argparse.Namespace) -> int:
     out = Path(args.out).resolve()
     reference = compiler.relative_reference(standard.directory, out / "adam")
     try:
+        # The columns of the study's SDTM, when given (BACKLOG i25.sdtm-columns).
+        options = ({} if args.sdtm_columns is None
+                   else {"sdtm": compiler.sdtm_columns(Path(args.sdtm_columns))})
         compiled = compiler.compile_decisions(known, standard, records, reference,
                                               sdtm_dir=args.sdtm, adam_dir=args.adam,
-                                              allow_proposed=args.allow_proposed)
+                                              allow_proposed=args.allow_proposed, **options)
     except compiler.CompileError as error:
         for problem in error.problems:
             print(f"cannot compile: {problem}")
         return 1
     compiler.bind_tables(known, standard, records, compiled, reference,
-                         sdtm_dir=args.sdtm, adam_dir=args.adam)
+                         sdtm_dir=args.sdtm, adam_dir=args.adam, **options)
     arstext.annotate(known, standard, records, compiled)
     compiled.write(out)
     print(f"compiled {len(records)} decisions into {len(compiled.files) + 1} files in {out}")
+    for line in compiled.warnings:
+        print(f"warning: {line}")
     if compiled.unconfirmed:
         print(f"unconfirmed ({len(compiled.unconfirmed)}): "
               + ", ".join(item["id"] for item in compiled.unconfirmed))

@@ -95,6 +95,15 @@ first commit.
   backslash, is compared by its core, so such a value whose words the
   task gives is found only through the piece that holds its key or
   starts at its opening quote right after the key's colon.
+- Fixes of fix-1 (issues #59, #61, #62, #63): task builds into one tasks
+  folder each copy into a folder of their own and put the task in place
+  under a lock, and a run holds its task folder to its manifest, its tools
+  and out/ right before the reader starts; a run refuses, before it starts,
+  a kit that is not the kit its kit.yaml lists or that the canary scan
+  cannot read; the catalog checks resolve their temporary folder and both
+  sides of a relative reference; the core-lock test skips where there is
+  no /proc, and the tests of the R engine skip with the reason where the
+  pinned R library does not load (and fail under a gate).
 - Review tools: a standalone recomputation script per analysis, the
   calculation-first review page, the check by result,
   `specfirst rebuild --diff`, and the edit loop (`specfirst edit`).
@@ -136,6 +145,22 @@ first commit.
   test-only, removing the kits written; only the gate's throwaway seed is
   let through, by a keyword no command line or workflow script reaches
   (ADR-041, the amendment of 2026-12-13).
+
+### Fixed
+
+- A variable the SDTM lacks that SDTMIG v3.4 marks Expected or
+  Permissible (AESER, AEREL, AEACN, AESDTH) no longer takes the whole
+  adverse event summary away: only the rows that read it go, and a
+  footnote names the variable (issue #64, the amendment of ADR-014 of
+  fix-2). `specfirst compile --sdtm-columns DIR` reads the columns of an
+  SDTM folder, as the scorer does.
+- The reading notes of the five other units of an M1 kit, so that
+  `specfirst run task --condition notes` and `run arm --arm S` work on an
+  M1 kit; the notes of the four units of the slice did not change
+  (issue #68).
+- The gate exam-1 again plants its bad row in the seen list when the list
+  has rows; since the four dev kits were marked seen, the plant had
+  changed nothing and the gate failed (lesson 236).
 
 ### Decision records
 

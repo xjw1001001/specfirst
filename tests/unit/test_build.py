@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 
 import pytest
+import r_engine
 import toy_kit
 
 from specfirst import kit as kits
@@ -287,10 +288,7 @@ def test_a_changed_cache_fails_the_build_before_anything_runs(make):
 
 
 def need_r():
-    from specfirst.machine import rengine
-
-    if not rengine.available():
-        pytest.skip("Rscript is not installed")
+    r_engine.need()
 
 
 def test_results_are_built_by_both_engines_checked_and_part_of_p1(make):

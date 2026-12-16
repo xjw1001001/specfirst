@@ -38,6 +38,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
+import r_engine
 
 from specfirst import kit as kits
 from specfirst.machine import ard, ars, kmdata, methods, registry, rengine
@@ -154,8 +155,8 @@ def pilot(tmp_path_factory) -> Pilot:
         if not source.is_file():
             raise Missing(f"not in the fetch cache: {entry.source}:{ORIGIN}; run "
                           "`specfirst fetch`")
-        if not rengine.available():
-            raise Missing("Rscript is not installed")
+        if r_engine.missing() is not None:
+            raise Missing(r_engine.missing())
     except Missing as error:
         if os.environ.get("SPECFIRST_STRICT") == "1":
             pytest.fail(str(error))

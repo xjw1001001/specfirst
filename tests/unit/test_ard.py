@@ -11,6 +11,7 @@ import math
 
 import numpy as np
 import pytest
+import r_engine
 import toy_results as toy
 
 from specfirst import schemas
@@ -282,8 +283,7 @@ def test_analyses_that_reference_each_other_in_a_circle_are_refused(root):
 
 
 def test_the_r_engine_gives_the_same_rows(root, rows, tmp_path):
-    if not rengine.available():
-        pytest.skip("Rscript is not installed")
+    r_engine.need()
     event = ars.index(toy.event_data())
     known = registry.load(root)
     path = tmp_path / "event.json"
