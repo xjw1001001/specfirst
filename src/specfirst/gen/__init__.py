@@ -39,7 +39,12 @@ sorted outputs.
 # gen-1b.1: one bump shared by gen-1b (ADR-048 decision 8) and gen-3b (ADR-049), made by the
 # part that reaches main first; in gen-3b the natural documents of a kit are drawn from the
 # phrasing families of the template store, and a sealed kit from the held-out family alone.
-GENERATOR = "gen-1b.1"
+# catalog-4d2.1: one bump for the move to version 4 (catalog-4d, part 4d2), shared with
+# GENERATOR_M1: the rule of every kit's oracle file names the three cases of an ask (ADR-030,
+# amendment), and from catalog@4 the stated design in kit.yaml with its consistency plant,
+# the ambiguous wording of the tier ask, the stamp of the gold grids and the labels of the
+# gold ADaM; a kit of version 3 changes in its version and its oracle rule only.
+GENERATOR = "catalog-4d2.1"
 # The version of the generator for a study of the scope m1 (every table family of M1,
 # docs/decisions/ADR-048.md, decision 8): the files of such a study name it, and a change
 # that reaches only m1 studies changes it alone, so the slice kits and the kept dry run of
@@ -51,8 +56,8 @@ GENERATOR = "gen-1b.1"
 # events, five columns of ADVS for conformance, three rows of REACHES_M1 for the vital
 # signs table and the parts of three probes of the slice for it; and the documents of
 # gen-3b (its phrasing families by split and documents.home_of), merged into track/gen
-# before any kit of the scope m1 left it.
-GENERATOR_M1 = "gen-2c.1"
+# before any kit of the scope m1 left it. catalog-4d2.1: GENERATOR's bump of catalog-4d.
+GENERATOR_M1 = "catalog-4d2.1"
 
 
 def version(design: dict) -> str:

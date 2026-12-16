@@ -80,17 +80,26 @@ def canonical_table(table: pa.Table) -> pa.Table:
     return pa.Table.from_arrays(arrays, schema=pa.schema(fields))
 
 
-def write_parquet(path: Path, table: pa.Table) -> None:
+def write_parquet(path: Path, table: pa.Table, labels: dict[str, str] | None = None) -> None:
     """Write a dataset as Parquet with every writer option fixed.
 
     The file names the pyarrow version that wrote it, so the bytes are the
-    same only under the pinned pyarrow (env/requirements.lock).
+    same only under the pinned pyarrow (env/requirements.lock). `labels`:
+    column -> label, kept as the field's metadata `label` (the form of
+    specfirst.xpt); without them no field metadata is written. A generated
+    kit's gold ADaM keeps its spec's labels from catalog@4 (catalog-4d).
     """
+    import pyarrow as pa
     import pyarrow.parquet as pq
 
+    made = canonical_table(table)
+    if labels:
+        made = pa.Table.from_arrays(made.columns, schema=pa.schema([
+            field.with_metadata({"label": labels[field.name]}) if labels.get(field.name)
+            else field for field in made.schema]))
     path.parent.mkdir(parents=True, exist_ok=True)
     pq.write_table(
-        canonical_table(table),
+        made,
         path,
         version="2.6",
         data_page_version="1.0",

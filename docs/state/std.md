@@ -818,6 +818,23 @@ base session's word: no move of main by documents alone now).
       (option A): PLAN.md section 11.3, `harness.oracle.NO_ANSWER` and the
       rule of every generated kit's oracle file (`documents.ORACLE_RULE`)
       name the three cases (tests/unit/test_gen_ask_ambiguous.py);
+    - the gold grids of a generated kit over catalog@4 end with the stamp
+      of its unconfirmed decisions, by the scorer's reach
+      (`gen.gold.stamped`: BACKLOG `i35.generator-stamp`, done): its
+      records carry no review, so `score.kit.gold_problems` found every
+      grid of a kit of version 4 apart from the scorer's build of its gold
+      ("a footnote"); now equal (tests/unit/test_gen_gold_files_v4.py, on
+      SEP01, and a written kit). The mock shell keeps the layout's
+      footnotes; `gen.layoutcheck.compare` leaves the stamp out;
+    - the gold ADaM of a generated kit over catalog@4 keeps its spec's
+      column labels as the field's metadata `label`
+      (`canonical.write_parquet(..., labels)`, `gen.gold.column_labels`;
+      the base session's answer P4): at stage T the reader matches a set
+      to its flag by its label first. The pilot's builds write no field
+      metadata, as before;
+    - one bump of the generator for all of this, shared by the slice and
+      m1: `GENERATOR` and `GENERATOR_M1` are `catalog-4d2.1`; a kit of
+      version 3 changes in its version and its oracle rule only;
     - two tests loosened for the time before the switch, which the switch
       commit restores to their plain checks, with a test that pins that:
       tests/unit/test_gen_v3.py

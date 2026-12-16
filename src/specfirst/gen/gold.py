@@ -53,6 +53,7 @@ from pathlib import Path
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import compiler
 from specfirst.compile import house as houses
+from specfirst.compile import unconfirmed as review_screen
 from specfirst.gen import design as designs
 from specfirst.gen import display, sdtm
 from specfirst.machine import ard, ars, graph, grid, render, rengine, results, runner
@@ -725,7 +726,10 @@ def build(root: Path, catalog: catalogs.Catalog, kit_dir: Path, which: str,
         if which == "visible":   # the resolution reads no data: it is the same for the twin
             write_json(into / RESOLVED / f"{stem}.json", plan.record)
             written.append(into / RESOLVED / f"{stem}.json")
-        write_parquet(into / ADAM / f"{stem}.parquet", plan.table)
+        # From catalog@4 the columns keep their spec's labels: at stage T the reader
+        # matches a set to its flag by its label first (the base session's answer P4).
+        write_parquet(into / ADAM / f"{stem}.parquet", plan.table,
+                      column_labels(plan) if planned_columns(catalog) else None)
         written.append(into / ADAM / f"{stem}.parquet")
     record: dict = {"datasets": {plan.name: plan.table.num_rows for plan in plans}}
     try:
@@ -737,6 +741,15 @@ def build(root: Path, catalog: catalogs.Catalog, kit_dir: Path, which: str,
         raise GoldError("the decisions plan no output")
     if shown.warnings:   # no key without one: a kit of version 3 keeps its bytes
         record["warnings"] = list(shown.warnings)
+    view = _KitView(sdtm=sdtm_dir, documents=(_Document("define-sdtm",
+                                                        f"{sdtm_dir}/define.xml"),))
+    try:
+        trace = graph.build_graph(view, kit_dir, plans)
+    except graph.GraphError as error:
+        raise GoldError(str(error)) from error
+    shown.grids = stamped(catalog, shown, [edge for edge in getattr(trace, "edges", [])
+                                           if edge["type"] == "derives_from"],
+                          _sdtm_columns(kit_dir / sdtm_dir))
     event_file = into / ARS_OUT / f"{EVENT}.json"
     write_json(event_file, results.with_results(shown.event, shown.rows))
     results.write_ard(into / ARD / f"{EVENT}.jsonl", shown.rows, root)
@@ -775,18 +788,62 @@ def build(root: Path, catalog: catalogs.Catalog, kit_dir: Path, which: str,
             grid=made, grid_file=f"{place}/{GRID}/{output}.json", event=shown.event,
             ars_file=f"{place}/{ARS_OUT}/{EVENT}.json", ard_file=f"{place}/{ARD}/{EVENT}.jsonl",
             rows=shown.rows, subject_key=SUBJECT_KEY))
-    view = _KitView(sdtm=sdtm_dir, documents=(_Document("define-sdtm",
-                                                        f"{sdtm_dir}/define.xml"),))
-    try:
-        trace = graph.build_graph(view, kit_dir, plans)
-    except graph.GraphError as error:
-        raise GoldError(str(error)) from error
     graph.add_displays(trace, kit_dir, displays)
     reached = reach(kit_dir, shown, catalog, records)
     add_decisions(trace, records, reached, catalog)
     written += graph.write_graph(into / GRAPH, trace)
     record["reach"] = reached
     return shown, written, record
+
+
+def column_labels(plan: runner.SpecPlan) -> dict[str, str]:
+    """The label of each column of a built dataset, as its composed spec gives it (the
+    labels of the graph's ADaM nodes, `machine.graph`)."""
+    return {str(column["name"]): str(column["label"])
+            for column in plan.specification.get("columns", []) if column.get("label")}
+
+
+def stamped(catalog: catalogs.Catalog, shown: Shown, edges: list[dict],
+            sdtm_columns: dict) -> dict[str, dict]:
+    """The grids of a build with the stamp the scorer's build of the same gold gives them
+    (ADR-030, decision 1 and point B, option A; BACKLOG i35.generator-stamp): over a catalog
+    whose records carry a review, the last footnote "Unconfirmed decisions (N): ..." on
+    every grid an unconfirmed decision or provisional rule of the compile reaches, by the
+    same reach (`edit.rebuild.unconfirmed_reach`, `stamp_grids`) on the same graph, so
+    that `score.kit.gold_problems` finds the kit's grids as the scorer builds them. The
+    grids as they were over an earlier catalog, or when nothing is unconfirmed: a kit of
+    version 3 keeps its bytes. `edges`: the derives_from edges of the kit's graph;
+    `sdtm_columns`: SDTM domain (lower case) -> an object with its `column_names`."""
+    from specfirst.edit import rebuild
+    from specfirst.score import candidate
+
+    compiled = shown.compiled
+    if not review_screen.reviewed(catalog) or not compiled.unconfirmed:
+        return shown.grids
+    made = candidate.Build(
+        "gold", [], ars=compiled.ars, layouts=dict(compiled.layouts),
+        adam={plan.name: plan.table for plan in shown.plans}, grids=dict(shown.grids),
+        edges=edges, through=candidate.passes_through(shown.plans, sdtm_columns),
+        outputs={display.output_id(layout): unit for unit, layout in compiled.layouts.items()})
+    by_id = results.by_id(shown.rows)
+    for output, grid_made in sorted(shown.grids.items()):
+        made.paths.update(candidate.cell_paths(shown.event_of(output), grid_made, by_id))
+    rebuild.stamp_grids(made, rebuild.unconfirmed_reach(made, catalog, compiled.unconfirmed,
+                                                        compiled.binds))
+    return made.grids
+
+
+@dataclass(frozen=True)
+class _Columns:
+    column_names: list[str]
+
+
+def _sdtm_columns(folder: Path) -> dict[str, _Columns]:
+    """The columns of each SDTM domain of a folder, by its Parquet schema."""
+    import pyarrow.parquet as pq
+
+    return {path.stem.lower(): _Columns(list(pq.read_schema(path).names))
+            for path in sorted(folder.glob("*.parquet"))}
 
 
 def file_hashes(kit_dir: Path, paths: list[Path]) -> dict[str, str]:
