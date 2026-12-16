@@ -802,6 +802,22 @@ base session's word: no move of main by documents alone now).
       REACHES_M1 has its row too (never, on the exact case of the slice's
       row, SME-131); without it no kit of m1 over catalog@4 was written
       (its twin cannot separate the rules);
+    - the tier `ask` plants the ambiguous wording of catalog@4 (ADR-030,
+      decision 7, with its amendment in one commit): in a kit of the tier
+      ask whose tfl.ae.socpt.threshold is a reading of
+      `threshold_without_arm` (min_percent_any_arm or min_percent_overall;
+      a kit of m1), the natural SAP states it in one of the wording's
+      examples with the value's percent, the standard form says by the
+      item's sentence that the study is asked, the gold record is `asked`
+      and cites both, and the oracle file answers it
+      (`gen.documents.ambiguous_asks`); the documents check takes such a
+      record and refuses any other asked record that cites a document;
+      the control (`score.scorer.control_records`) reads the standard form
+      with `parse_asked`, asks, and keeps the sentence as the second
+      citation of the answer. The three texts of ADR-030's amendment
+      (option A): PLAN.md section 11.3, `harness.oracle.NO_ANSWER` and the
+      rule of every generated kit's oracle file (`documents.ORACLE_RULE`)
+      name the three cases (tests/unit/test_gen_ask_ambiguous.py);
     - two tests loosened for the time before the switch, which the switch
       commit restores to their plain checks, with a test that pins that:
       tests/unit/test_gen_v3.py

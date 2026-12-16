@@ -362,11 +362,16 @@ def control_records(machine: Machine, case: Case) -> tuple[list[dict], reading.D
                                                         stated)}
     records = []
     read = {}
+    # A sentence that asks about a known ambiguous wording (ADR-029 decision 4): the
+    # document is not silent, so no default stands in; the control asks (ADR-030, 4).
+    sentences: dict[Key, dict] = {}
     for text in texts.values():
-        doc, parsed = form.parse_document(text)
+        doc, parsed, _, _, got = form.parse_asked(text)
         read[doc] = text
         records += [decision_record(item, doc, "stated", "document_rule",
                                     machine.catalog.record_schema) for item in parsed]
+        sentences.update({(item["id"], item["unit"]): {
+            "doc": doc, "anchor": item["anchor"], "quote": item["statement"]} for item in got})
     have = {(r["id"], r["unit"]) for r in records}
     wanted = {(r["id"], r["unit"]) for r in case.gold if r.get("status") == "default"}
     defaults = houses.default_decisions(machine.catalog, machine.house, case.features)
@@ -375,7 +380,7 @@ def control_records(machine: Machine, case: Case) -> tuple[list[dict], reading.D
     # answers it, as the oracle file of the case holds the answer.
     known = have | {(r["id"], r["unit"]) for r in defaults}
     asks = 0
-    for key in sorted({(r["id"], r["unit"]) for r in case.gold} - known):
+    for key in sorted(({(r["id"], r["unit"]) for r in case.gold} - known) | set(sentences)):
         if key in case.oracle:
             asks += 1
             value = case.oracle[key]
@@ -383,11 +388,15 @@ def control_records(machine: Machine, case: Case) -> tuple[list[dict], reading.D
             # (version 1, ADR-024, 2b and 2c: it cites the answer).
             statement = form.render(key[0], key[1], value)
             if recordsmod.split(machine.catalog.record_schema):
+                # The document's sentence of an ambiguous wording stays as the second
+                # citation (ADR-030, decision 4).
                 records.append({"id": key[0], "unit": key[1], "value": value,
                                 "status": "stated", "source": "study_input",
                                 "scoring": "scored", "statement": statement,
                                 "citations": [{"doc": "answers", "anchor": f"ask-{asks}",
-                                               "quote": statement}]})
+                                               "quote": statement},
+                                              *([sentences[key]] if key in sentences
+                                                else [])]})
             else:
                 records.append({"id": key[0], "unit": key[1], "value": value,
                                 "status": "asked", "class": "study_input",

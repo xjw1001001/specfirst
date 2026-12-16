@@ -1043,9 +1043,14 @@ problem starts no reader.
 ### 11.3 Questions
 
 The reader asks with `specfirst ask "<question>" --decision <id>`. The
-oracle answers only decisions that have no house default and are not stated
-in the documents, from the kit's oracle file. Every ask is logged and
-scored. In real use the oracle is a person. M1 only demonstrates this, on
+oracle answers, from the kit's oracle file, the decisions to ask of section
+9.1: those with no house default that the documents do not state, those the
+documents state in a wording with more than one known reading (one the
+catalog entry lists as ambiguous), and those on which two documents
+disagree (ADR-030). A kit's oracle file holds the answers of the asks its
+kit plants; a generated kit plants no disagreement until the generator has
+a tier for it (standard/BACKLOG.yaml, `i34.conflict-tier`). Every ask is
+logged and scored. In real use the oracle is a person. M1 only demonstrates this, on
 two kits.
 
 ### 11.4 Training loop (M2)
