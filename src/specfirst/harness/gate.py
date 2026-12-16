@@ -13,7 +13,9 @@ arm R with the stub reader, run live.
     kit          kit 4 of the gate seed, written again; its gold built again
     task         the task folder: deterministic, only what a reader may see
     oracle       `specfirst ask` answers exactly what the oracle file lists, logged
-    adapter      the command line and the deny rules of a reader
+    adapter      the command line and the deny rules of a reader; its two tools by the
+                 absolute path of its own task folder and nothing wider, the CLI's
+                 scratch folder denied (the amendment of read-3c to ADR-010)
     budget       the record of a run against its budget
     outputs      the validation of out/
     canary       the canaries of each protected kind are found; allowed text is not
@@ -283,7 +285,7 @@ def adapter_check(root: Path, out: Out) -> bool:
     for windows, reader in ((True, adapter.Reader(("node.exe", "cli.js"))),
                             (False, adapter.Reader(("claude",)))):
         value = adapter.settings(protected, windows, tools_dir)
-        argv = adapter.command(reader, scratch / "settings.json", budget_r)
+        argv = adapter.command(reader, scratch / "settings.json", budget_r, tools_dir.parent)
         found = adapter.command_problems(argv, value, protected, windows, tools_dir, budget_r)
         out(f"{'Windows' if windows else 'Linux'} reader: {len(argv)} arguments, "
             f"{len(value['permissions']['deny'])} deny rules on "
@@ -296,7 +298,32 @@ def adapter_check(root: Path, out: Out) -> bool:
                                    record.BUDGETS["R"])))
     value = adapter.settings(protected, True, tools_dir)
     argv = adapter.command(adapter.Reader(("node.exe", "cli.js")), scratch / "settings.json",
-                           budget_r)
+                           budget_r, tools_dir.parent)
+    at = argv.index("--allowedTools") + 1
+    own = adapter.own_rules(adapter.cli_folder(tools_dir.parent, True), True)
+    other = adapter.own_rules(adapter.cli_folder(tools_dir.parent.with_name("task-y"), True),
+                              True)
+    out(f"Windows reader: {len(own)} rules of its own task folder: "
+        + ", ".join(adapter.own_rules("<task>", True)))
+
+    def allowing(rules: list[str]) -> list[str]:
+        return [*argv[:at], ",".join(rules), *argv[at + 1:]]
+
+    allowed = argv[at].split(",")
+    # The CLI's scratch folder of a Windows reader (the amendment of read-3c): a home and
+    # a %TEMP% of a made-up user, the roots every Windows run denies.
+    home = Path("/mnt/c/Users/x")
+    required = runs.required_roots(root, True, home, home / "AppData" / "Local" / "Temp")
+    scratch_dir = home / "AppData" / "Local" / "Temp" / runs.CLI_SCRATCH
+    with_scratch = adapter.settings(required, True, tools_dir)
+    found = adapter.command_problems(argv, with_scratch, required, True, tools_dir)
+    out(f"Windows reader: the CLI's scratch folder {scratch_dir} "
+        + ("denied" if scratch_dir in required and not found else "NOT denied: "
+           + "; ".join(found)))
+    passed = passed and scratch_dir in required and not found
+    without_scratch = {"permissions": {"deny": [
+        rule for rule in with_scratch["permissions"]["deny"]
+        if not any(form in rule for form in adapter.rule_paths(scratch_dir, True))]}}
     fewer = copy.deepcopy(value)
     fewer["permissions"]["deny"] = [rule for rule in fewer["permissions"]["deny"]
                                     if not rule.startswith("Read(")
@@ -318,6 +345,14 @@ def adapter_check(root: Path, out: Out) -> bool:
             [part.replace("Bash(bin/ask:*)", "Bash") for part in argv], value)),
         _holds(out, "--max-turns over the budget", problems(
             [("500" if part == str(budget_r.turns) else part) for part in argv], value)),
+        _holds(out, "a wildcard path: Bash(C:/Users/*/bin/ask *)", problems(
+            allowing([*allowed, "Bash(C:/Users/*/bin/ask *)"]), value)),
+        _holds(out, "the rules of another task folder", problems(
+            allowing([*allowed, *other]), value)),
+        _holds(out, "the rules of another task folder in place of its own", problems(
+            allowing([rule for rule in allowed if rule not in own] + list(other)), value)),
+        _holds(out, "settings that do not deny the CLI's scratch folder",
+               adapter.command_problems(argv, without_scratch, required, True, tools_dir)),
     ]
     return passed and all(planted)
 

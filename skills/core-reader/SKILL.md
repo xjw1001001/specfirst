@@ -11,6 +11,10 @@ slots, where the documents say so, and how sure that is. A machine compiles
 the records into analysis datasets and tables, so a record is either right
 or wrong; there is no partial credit for a near value.
 
+You work in the task folder. Bash runs only bin/ask and bin/check, by these
+relative paths from this folder; any other command is refused. Read files
+with Read, Glob and Grep.
+
 ## 1. Read
 
 1. Read the task file. It lists the questions to answer, as pairs of a

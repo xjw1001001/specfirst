@@ -65,6 +65,9 @@ KIT_JSON = "private/kit.json"
 WORKSPACE = "workspace"
 PRIVATE = (oracle.ORACLE, KIT_JSON)
 HOME_DENIED = (".claude", "Desktop", "Documents", "Downloads")
+# The folder the Windows CLI keeps its own scratch files in, under the user's %TEMP%
+# (the amendment of read-3c to ADR-010, decision 4).
+CLI_SCRATCH = "claude"
 TOOLS = {"ask": "Ask the person who knows the study about one decision (PLAN.md section 11.3):\n"
                 "#   bin/ask \"<question>\" --decision <entry> [--unit <unit>]",
          "check": "Print every problem of the files in out/ (docs/decisions/ADR-010.md, "
@@ -91,10 +94,11 @@ class Run:
         return bool(self.record.get("passed"))
 
 
-def windows_home() -> Path | None:
-    """The Windows user's home under /mnt, from WSL; None outside WSL."""
+def _windows_folder(variable: str) -> Path | None:
+    """A folder the Windows user's environment names (`%USERPROFILE%`, `%TEMP%`), under
+    /mnt, from WSL; None outside WSL or when it is not a folder of a drive."""
     try:
-        done = subprocess.run(["cmd.exe", "/c", "echo %USERPROFILE%"], capture_output=True,
+        done = subprocess.run(["cmd.exe", "/c", f"echo {variable}"], capture_output=True,
                               text=True, cwd="/mnt/c", timeout=60)
     except (OSError, subprocess.SubprocessError):
         return None
@@ -104,21 +108,38 @@ def windows_home() -> Path | None:
     return None
 
 
+def windows_home() -> Path | None:
+    """The Windows user's home under /mnt, from WSL; None outside WSL."""
+    return _windows_folder("%USERPROFILE%")
+
+
+def windows_temp() -> Path | None:
+    """The Windows user's %TEMP% under /mnt, found the way the home is; None outside WSL."""
+    return _windows_folder("%TEMP%")
+
+
 def _under(path: Path, folder: Path) -> bool:
     return path.resolve() == folder.resolve() or folder.resolve() in path.resolve().parents
 
 
-def required_roots(root: Path, windows: bool, home: Path | None) -> list[Path]:
+def required_roots(root: Path, windows: bool, home: Path | None,
+                   temp: Path | None = None) -> list[Path]:
     """What every run denies, whatever else it denies: the folder that holds every
     checkout (with the employer's reference/ beside them), the store of model text, and
     for a Windows reader the user's own folders: the transcripts of other sessions hold
-    gold, the others may hold a person's own files (PLAN.md section 2.1, rule 2)."""
+    gold, the others may hold a person's own files (PLAN.md section 2.1, rule 2); and the
+    CLI's own scratch folder, `claude` under the user's %TEMP%, which holds the scratch
+    files of other sessions (the amendment of read-3c to ADR-010)."""
     found = [root.resolve().parent, natural.store_dir().resolve()]
     if windows:
         if home is None:
             raise RunError("cannot find the Windows user's home: its own folders cannot be "
                            "denied, so no Windows reader runs")
+        if temp is None:
+            raise RunError("cannot find the Windows user's %TEMP%: the CLI's scratch folder "
+                           "in it cannot be denied, so no Windows reader runs")
         found += [home / name for name in HOME_DENIED]
+        found.append(temp / CLI_SCRATCH)
     return found
 
 
@@ -134,9 +155,9 @@ def protected_roots(root: Path, kit_dir: Path, tasks_dir: Path, runs_dir: Path,
         if _under(folder, holder):
             raise RunError(f"{folder} lies in {holder}, the folder that holds the checkouts; "
                            "tasks and runs lie outside it, so that it is denied whole")
-    home = windows_home() if windows else None
+    home, temp = (windows_home(), windows_temp()) if windows else (None, None)
     found = [kit_dir.resolve().parent, runs_dir.resolve(),
-             *required_roots(root, windows, home)]
+             *required_roots(root, windows, home, temp)]
     if seed_file is not None:
         found.append(seed_file.resolve().parent)
     found += [Path(path) for path in os.environ.get("SPECFIRST_DENY", "").split(os.pathsep)
@@ -530,7 +551,8 @@ def _made(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
         task = tasks.build(root, kit_dir, tasks_dir, stage, condition, chosen)
         protected = protected_roots(root, kit_dir, tasks_dir, runs_dir, seed_file, windows,
                                     task.folder)
-        required = required_roots(root, windows, windows_home() if windows else None)
+        required = required_roots(root, windows, *((windows_home(), windows_temp())
+                                                    if windows else (None, None)))
         run_dir = runs_dir / (name or f"{arm}-{task.id}" + (f"-r{repeat}" if repeat else ""))
         if cap is not None and arm == "R" and charged(run_dir) is not None:
             raise RunError(f"refused: {run_dir.name} holds a run of arm R whose cost the cap "
@@ -1047,8 +1069,9 @@ def kept_problems(made: dict, kept: Path) -> list[str]:
             found.append("budget: the CLI's own duration is over the budget")
     reader = made.get("reader") or {}
     if arm == "R" and reader.get("adapter") == "claude-code":
+        # The run's own task folder as its CLI got it (`<task>` in a kept run).
         found += [f"command: {problem}" for problem in adapter.flag_problems(
-            list(reader.get("argv") or []), budget)]
+            list(reader.get("argv") or []), budget, str(init.get("cwd") or ""))]
         if init.get("model") != record.MODEL or record.MODEL not in spent["tokens_by_model"]:
             found.append(f"reader: the init event names {init.get('model')}, the tokens "
                          f"{sorted(spent['tokens_by_model'])}; the reader is {record.MODEL}")

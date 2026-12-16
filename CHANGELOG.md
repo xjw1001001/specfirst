@@ -152,6 +152,11 @@ first commit.
 - The gate exam-1 again plants its bad row in the seen list when the list
   has rows; since the four dev kits were marked seen, the plant had
   changed nothing and the gate failed (lesson 236).
+- The reader of arm R may run `bin/ask` and `bin/check` by the absolute
+  path of its own task folder too, and by no other path; a Windows reader
+  is denied the CLI's own scratch folder under %TEMP%; TASK.md and the
+  core skill say which commands run (issue #70, the amendment of ADR-010
+  of read-3c).
 
 ### Decision records
 
