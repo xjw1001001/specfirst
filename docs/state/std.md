@@ -687,6 +687,14 @@ base session's word: no move of main by documents alone now).
     the arm map of the CSR comparison (`i43.arm-map`). Its gates:
     catalog-4c, read-1a, read-2a, real-3, std-2a, std-2b, gen-2a, std-3,
     and issue-43 and real-5b for the arm map (the efficacy outputs).
+    Status (2026-12-16): ready for the base session's merge into main. The
+    ten gates passed on clean clones of `7f46098` (with the merge of main
+    `5c7bef6`, gen-f8b); main `9354d14` (read-3b, fix-1, fix-2) merged as
+    `0e1fbea`, on which catalog-4c, read-2a, real-3, real-5b and issue-43
+    passed again, the other five kept as passed on `7f46098` with the
+    reason of each (report, "The merge of main `9354d14`"); review pass 3
+    signed with conditions, all met; CI success on every tip. Lessons 240
+    and 241 follow main `9354d14` and may be renumbered after read-3c.
   - 4d1b, right after 4d1 merges into main: the fix of review P3-1 (the
     rebuild's planned-arm warnings, list "For catalog-4d, from
     catalog-4c"), its failing test committed first; gates catalog-4c,

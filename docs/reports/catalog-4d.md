@@ -712,8 +712,181 @@ file both sides changed runs again; base accepted this list on
   there; and score/candidate.py, where main changed a docstring only.
   Main's side, compiler.py with it, was gated before it landed.
 
-The five gates run on clean clones of `0e1fbea`, two at a time (scratchpad
-chain12.sh); their results and logs follow here when they end.
+The five gates ran on clean clones of `0e1fbea`, two at a time in the mode
+`code` (scratchpad chain12.sh: real-5b in one chain; catalog-4c, read-2a,
+real-3 and issue-43 in the other). All five pass. The logs:
+docs/reports/catalog-4d.<wp>.0e1fbea.gate.log. Per gate, its checks and the
+count of its unit tests (scratchpad gateblocks2.sh):
+
+```text
+$ bash scripts/clean_clone_gate.sh catalog-4c <repository> 0e1fbeac4a4b49b02c9fe09a1b68954e86688343
+gate catalog-4c at commit 0e1fbeac4a4b49b02c9fe09a1b68954e86688343 (clean)
+-- PASS environment (0.9 s)
+-- PASS pins (1.8 s)
+-- PASS lint (0.3 s)
+-- PASS unit tests (4724.0 s)
+-- PASS frozen (0.4 s)
+-- PASS catalog (1.9 s)
+-- PASS public sources (0.1 s)
+-- PASS round trip (0.8 s)
+-- PASS yamaa check (30.0 s)
+-- PASS yamaa run (17.9 s)
+-- PASS ARS schema (1.8 s)
+-- PASS house standard (1.4 s)
+-- PASS migration (0.5 s)
+-- PASS backlog (0.3 s)
+-- PASS defaults (0.0 s)
+-- PASS templates (0.3 s)
+-- PASS review list (0.1 s)
+-- PASS stated design (0.4 s)
+-- PASS cache untouched (0.8 s)
+-- PASS ASCII (0.1 s)
+GATE catalog-4c: PASS
+4404 passed, 109 deselected in 4721.06s (1:18:41)
+```
+
+```text
+$ bash scripts/clean_clone_gate.sh read-2a <repository> 0e1fbeac4a4b49b02c9fe09a1b68954e86688343
+gate read-2a at commit 0e1fbeac4a4b49b02c9fe09a1b68954e86688343 (clean)
+-- PASS environment (0.8 s)
+-- PASS pins (2.1 s)
+-- PASS lint (0.2 s)
+-- PASS unit tests (4232.2 s)
+-- PASS kit (29.2 s)
+-- PASS skills (8.0 s)
+-- PASS task (0.3 s)
+-- PASS oracle (0.2 s)
+-- PASS adapter (0.0 s)
+-- PASS budget (0.0 s)
+-- PASS output files (1.7 s)
+-- PASS canary scan (21.5 s)
+-- PASS arm S (57.0 s)
+-- PASS arm C (7.2 s)
+-- PASS arm R, stub reader (117.5 s)
+-- PASS arm R, kept dry run (8.4 s)
+-- PASS scratch removed (0.1 s)
+-- PASS cache untouched (0.6 s)
+-- PASS ASCII (0.1 s)
+GATE read-2a: PASS
+4404 passed, 109 deselected in 4229.38s (1:10:29)
+```
+
+```text
+$ bash scripts/clean_clone_gate.sh real-3 <repository> 0e1fbeac4a4b49b02c9fe09a1b68954e86688343
+gate real-3 at commit 0e1fbeac4a4b49b02c9fe09a1b68954e86688343 (clean)
+-- PASS environment (0.8 s)
+-- PASS pins (1.1 s)
+-- PASS lint (0.1 s)
+-- PASS registry (0.2 s)
+-- PASS unit tests (4586.5 s)
+-- PASS method vectors (40.2 s)
+-- PASS kit (0.5 s)
+-- PASS P1 determinism (81.6 s)
+-- PASS P2 reproduction (0.8 s)
+-- PASS trace of the grids (8.6 s)
+-- PASS results (6.4 s)
+-- PASS grids (7.0 s)
+-- PASS recompute (18.8 s)
+-- PASS review (2.9 s)
+-- PASS decisions (1.0 s)
+-- PASS pilot tests (87.1 s)
+-- PASS planted defects (321.2 s)
+-- PASS cache untouched (0.5 s)
+-- PASS ASCII (0.1 s)
+GATE real-3: PASS
+4404 passed, 109 deselected in 4583.79s (1:16:23)
+```
+
+```text
+$ bash scripts/clean_clone_gate.sh real-5b <repository> 0e1fbeac4a4b49b02c9fe09a1b68954e86688343
+gate real-5b at commit 0e1fbeac4a4b49b02c9fe09a1b68954e86688343 (clean)
+-- PASS environment (0.8 s)
+-- PASS pins (1.9 s)
+-- PASS lint (0.2 s)
+-- PASS registry (0.2 s)
+-- PASS unit tests (4747.1 s)
+-- PASS method vectors (44.0 s)
+-- PASS kit (0.6 s)
+-- PASS P1 determinism (90.8 s)
+-- PASS P2 reproduction (1.0 s)
+-- PASS trace (9.3 s)
+-- PASS results (6.4 s)
+-- PASS efficacy (7.1 s)
+-- PASS E22 hint (6.5 s)
+-- PASS CMH (0.0 s)
+-- PASS decisions (1.4 s)
+-- PASS pilot tests (99.6 s)
+-- PASS planted defects (361.9 s)
+-- PASS cache untouched (0.7 s)
+-- PASS ASCII (0.3 s)
+GATE real-5b: PASS
+4404 passed, 109 deselected in 4744.31s (1:19:04)
+```
+
+```text
+$ bash scripts/clean_clone_gate.sh issue-43 <repository> 0e1fbeac4a4b49b02c9fe09a1b68954e86688343
+gate issue-43 at commit 0e1fbeac4a4b49b02c9fe09a1b68954e86688343 (clean)
+-- PASS environment (0.7 s)
+-- PASS pins (1.7 s)
+-- PASS lint (0.2 s)
+-- PASS unit tests (4287.4 s)
+-- PASS frozen (0.2 s)
+-- PASS catalogue (0.2 s)
+-- PASS kit (0.3 s)
+-- PASS P1 determinism (80.2 s)
+-- PASS completeness (0.1 s)
+-- PASS efficacy (7.5 s)
+-- PASS efficacy 5b (6.8 s)
+-- PASS texts (6.7 s)
+-- PASS planted defects (325.6 s)
+-- PASS cache untouched (0.6 s)
+-- PASS ASCII (0.1 s)
+GATE issue-43: PASS
+4404 passed, 109 deselected in 4284.93s (1:11:24)
+```
+
+The builds of the pilot are those of `7f46098`: in real-3, real-5b and
+issue-43, P1 holds for 72 of 72 files, and ADSL is the line `same
+cc7e238ce918a8a7 cc7e238ce918a8a7 gold/data/adam/adsl.parquet`, as on
+`7f46098` (section "The pilot's warnings" above). read-2a's check "arm R,
+kept dry run" passes: the merge leaves the kept dry run and its binding as
+they were.
+
+The texts of the efficacy grids, read from the logs of real-5b and
+issue-43 as on `7f46098` (`v_main.txt` is issue-43.md, lines 78 to 98, on
+main):
+
+```text
+$ awk '/^grid .*: [0-9]+ texts \(titles/{f=1; print; next} f && /^  /{print; next} {f=0}' \
+    real-5b.0e1fbea.gate.log > v_real5b_m.txt
+$ awk '...' issue-43.0e1fbea.gate.log > v_i43_m.txt
+$ wc -l < v_real5b_m.txt; wc -l < v_i43_m.txt
+21
+42
+$ cmp v_real5b_m.txt v_main.txt && echo IDENTICAL
+IDENTICAL
+$ head -21 v_i43_m.txt | cmp - v_main.txt && echo HEAD-IDENTICAL
+HEAD-IDENTICAL
+$ tail -n +22 v_i43_m.txt | cmp - v_main.txt && echo TAIL-IDENTICAL
+TAIL-IDENTICAL
+```
+
+The same counts per output as before the merge, and issue-43's check texts
+passes.
+
+CI (workflow `ci`, jobs pushcheck and checks; workflow `reader`) on the
+track after the merge, all success: `0e1fbea` (the merge) ci 49738923564,
+reader 49738923541; `e4d335f` ci 49739129340; `014d000` (review pass 3) ci
+49742627358; `22b9831` ci 49742830486; `3316973` ci 49756082620, reader
+49756083003.
+
+Review pass 3's conditions (docs/reports/catalog-4d.review.md, "Signature
+of pass 3"): 1, the five gates on `0e1fbea` with their logs, blocks and
+text verdicts: above. 2, CI on the merged tip: above. 3, P3-1 named in
+docs/state/std.md (list "For catalog-4d, from catalog-4c", and the entry
+catalog-4d) with its texts corrected, for part 4d1b by the base session's
+word (section "Open points"); P3-2's sentence: the kept gates' paragraph
+above. 4, F12: for the base session at the merge.
 
 ### Open points (for the base session)
 
