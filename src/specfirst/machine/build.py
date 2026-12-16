@@ -79,7 +79,7 @@ def _assembled(
 
 
 def build(root: Path, kit_id: str, into: Path | None = None, out: Out = print,
-          allow_proposed: bool = False) -> int:
+          allow_proposed: bool = False, strict: bool = False) -> int:
     """`specfirst build <kit>`: assemble, check the pins, run, write. Returns 0 or 1.
 
     The kit is assembled in the folder it is built in, so a build stands on
@@ -89,6 +89,10 @@ def build(root: Path, kit_id: str, into: Path | None = None, out: Out = print,
     a rejected record of the kit stops the build, and so does an unconfirmed one unless
     `allow_proposed`; the manifest lists the unconfirmed records and the provisional house
     rules the build reaches (`unconfirmed`), and each grid they reach carries the stamp.
+
+    A planned arm of the kit's stated design with subjects in ADSL and none in an
+    analysis set is a warning of the build, listed in the manifest (`warnings`), and with
+    `strict` it fails the build (`planned_arm_warnings`; catalog-4d).
     """
     import pyarrow
 
@@ -167,7 +171,15 @@ def build(root: Path, kit_id: str, into: Path | None = None, out: Out = print,
     write_json(into / MANIFEST, {**record, "files": files})
     out(f"build {kit_id}: {len(plans)} datasets, {len(trace.nodes)} nodes, "
         f"{len(trace.edges)} edges, {len(files)} files in {into}")
+    if strict_failure(record, strict):
+        out(f"build {kit_id}: FAIL under --strict ({len(record['warnings'])} warnings)")
+        return 1
     return 0
+
+
+def strict_failure(record: dict, strict: bool) -> bool:
+    """Whether `specfirst build --strict` fails on the build's record: a warning listed."""
+    return bool(strict and record.get("warnings"))
 
 
 def reviewed_records(root: Path, kit: kits.Kit, folder: Path) -> tuple | None:
@@ -350,6 +362,9 @@ def build_results(root: Path, kit: kits.Kit, into: Path, record: dict, out: Out,
     for spec in kit.results:
         started = time.monotonic()
         inputs = result_inputs(root, into, spec)
+        for warning in planned_arm_warnings(kit, into, inputs.event, spec.subject_key):
+            out(f"build {kit.id}: warning: {spec.id}: {warning}")
+            record.setdefault("warnings", []).append(f"{spec.id}: {warning}")
         read = time.monotonic()
         rows = ard.run(inputs.event, inputs.registry, inputs.binding, inputs.tables,
                        spec.subject_key)
@@ -387,6 +402,48 @@ def build_results(root: Path, kit: kits.Kit, into: Path, record: dict, out: Out,
         if displays is not None:
             written += build_displays(root, into, spec, inputs.event, rows, displays, out)
     return written
+
+
+def planned_arm_warnings(kit: kits.Kit, folder: Path, event: ars.Event,
+                         subject_key: str) -> list[str]:
+    """The planned arms of a kit's stated design that have subjects in ADSL and none in an
+    analysis set the analyses of the event use (the base session's answer of 2026-12-14,
+    with the fix of the zero-dose control): what a person looks at, which changes no
+    result. A set no analysis uses is not read (the pilot's safety event defines an ITT
+    set on a column its build does not load; review F1 of catalog-4d1). A subject's arm
+    is ADSL.ARMCD, or ADSL.ARM by the arm's name where ADSL has no ARMCD. None without
+    planned arms."""
+    arms = kit.design.arms if kit.design is not None else ()
+    if not arms:
+        return []
+    import pyarrow.parquet as pq
+
+    adsl = folder / ADAM / "adsl.parquet"
+    columns = set(pq.read_schema(adsl).names) if adsl.is_file() else set()
+    by_code = "ARMCD" in columns
+    if not by_code and "ARM" not in columns:
+        return []
+    used = {analysis.get("analysisSetId") for analysis in event.analyses.values()}
+    sets = {name: clause for name, clause in sorted(event.sets.items()) if name in used}
+    wanted: dict[str, set[str]] = {"ADSL": {subject_key, "ARMCD" if by_code else "ARM"}}
+    for clause in sets.values():
+        for condition in ars.conditions(clause):
+            wanted.setdefault(condition["dataset"], {subject_key}).add(condition["variable"])
+    tables = ard.load_tables(folder / ADAM, {name: sorted(names)
+                                             for name, names in sorted(wanted.items())})
+    engine = ard.Engine(event, None, None, tables, subject_key)
+    shown = engine.text("ADSL", "ARMCD" if by_code else "ARM").tolist()
+    found = []
+    for name, analysis_set in sets.items():
+        within = engine.where("ADSL", analysis_set).tolist()
+        for arm in arms:
+            key = arm.code if by_code else arm.name
+            entered = sum(1 for value in shown if value == key)
+            if entered and not any(value == key and inside
+                                   for value, inside in zip(shown, within, strict=True)):
+                found.append(f"the planned arm {arm.code} has {entered} subjects in ADSL "
+                             f"and none in the analysis set {name}")
+    return found
 
 
 def proof_evidence(root: Path, folder: Path, spec: kits.ResultSet) -> results.Evidence:
@@ -618,18 +675,26 @@ def csr_comparison(root: Path, kit: kits.Kit, folder: Path, display: kits.Displa
     for name in kit.decisions:
         decisions.update({record["id"]: record for record in read_jsonl(folder / name)})
     compared = csr_against(made, table, event, layout, rows, entries, decisions, texts,
-                           catalogue, references.cell_signoffs(root, kit))
+                           catalogue, references.cell_signoffs(root, kit), arm_map(kit))
     # The parse made now against the kit's record of the reference (issue #39, ADR-032):
     # a reference that moved with the parser fails here, before its cells count.
     compared.problems[:0] = references.problems(kit, display, table)
     return compared
 
 
+def arm_map(kit: kits.Kit) -> tuple[accepted.Arm, ...]:
+    """The arm map of a kit for its column labels: the planned arms of its stated design
+    by code and name (ADR-030, decision 5; BACKLOG i43.arm-map), none without a design."""
+    design = getattr(kit, "design", None)
+    return tuple(accepted.Arm(arm.code, arm.name) for arm in (design.arms if design else ()))
+
+
 def csr_against(made: dict, table: dict, event: ars.Event, layout: layouts.Layout,
                 rows: results.Rows, entries: list[dict],
                 decisions: set[str] | dict[str, dict], texts: list[dict] | None = None,
                 catalogue: accepted.Catalogue | None = None,
-                signed: set[tuple[str, str]] | None = None) -> csr.Comparison:
+                signed: set[tuple[str, str]] | None = None,
+                arms: tuple[accepted.Arm, ...] = ()) -> csr.Comparison:
     """A grid against a parsed CSR table, each difference held against its entry.
 
     `decisions`: the kit's decision records by ID (or their IDs alone, which
@@ -637,14 +702,15 @@ def csr_against(made: dict, table: dict, event: ars.Event, layout: layouts.Layou
     `texts`: the entries of the output's texts (the `texts` section of the
     exceptions file); `catalogue`: the catalogue of accepted text differences
     (ADR-032; the default version when none is given); `signed`: the cells a person's
-    role signed off (`references.cell_signoffs`), which a printed_counts proof needs."""
+    role signed off (`references.cell_signoffs`), which a printed_counts proof needs;
+    `arms`: the kit's arm map (`arm_map`), which the entry arm_code_vs_name reads."""
     planned = grid.plan(event, layout, rows)
     cells = {f"cell:{made['output_id']}/r{number}/{cell.column}":
              (grid.template_of(row, cell, rows), cell.shown)
              for number, row in enumerate(planned.rows, start=1) for cell in row.cells}
     shown = {item.analysis for _, parts in cells.values() for item in parts}
     population = csr.population_of(event.sets, event.analyses, shown)
-    compared = csr.compare(made, table, catalogue, population)
+    compared = csr.compare(made, table, catalogue, population, arms)
     if population is None and table.get("population") is not None:
         compared.problems.append("the CSR prints a population line, and the analyses the "
                                  "grid shows name no analysis set")

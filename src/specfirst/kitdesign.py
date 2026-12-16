@@ -19,10 +19,12 @@ section states, cited there, never derived from the records (catalog@4, `design_
 what the records show and the design does not state (a subject exposed to the treatments
 of two arms, a treatment after the planned period, several dose levels within one arm),
 and the arms and doses of the data that are not the record's, and a planned arm without
-subjects. It changes nothing: the feature stays what the design states. (The columns of a
-build still come from the arms found in the data; that a planned arm nobody entered is a
-column with a count of 0, catalog@4's tfl.columns.arms, comes with the slice's move to
-version 4.) A generated kit carries no record before part catalog-4d.
+subjects. It changes nothing: the feature stays what the design states. (A build over
+catalog@4 takes the planned arms as its columns, an arm nobody entered with a count of 0:
+catalog@4's tfl.columns.arms, `gen.gold.planned_columns`; a build over an earlier version
+takes the arms found in the data. A planned arm with subjects in ADSL and none in an
+analysis set is a warning of the build, `machine.build.planned_arm_warnings`.) A
+generated kit carries no record before part catalog-4d2.
 """
 
 from __future__ import annotations
@@ -129,6 +131,13 @@ def parse(record: dict, documents: set[str],
             stated["design.crossover"] != (model == "crossover"):
         problems.append(f"design: the model {model} and the feature design.crossover "
                         f"{str(stated['design.crossover']).lower()} disagree")
+    # Ascending dose cohorts are not one parallel group or a single group: one way only, so
+    # sequential cohorts of one dose (by age) and an ascending-dose crossover stay design
+    # records (review F9 of catalog-4d1; per recommendation, pending SME review).
+    if model in ("parallel", "single_group") and \
+            stated.get("design.ascending_dose_cohorts") is True:
+        problems.append(f"design: the model {model} and the feature "
+                        "design.ascending_dose_cohorts true disagree")
     if arms and "design.multiple_arms" in stated and \
             stated["design.multiple_arms"] != (len(arms) > 1):
         problems.append(f"design: {len(arms)} planned arm{'s' if len(arms) != 1 else ''} "

@@ -250,3 +250,24 @@ def test_a_comparison_of_two_builds_leaves_the_stamp_out():
                "footnotes": ["Note.", unconfirmed.stamp(["pop.safety.rule"])]}
     assert unconfirmed.without_stamp(stamped["footnotes"]) == ["Note."]
     assert sep.printed(stamped) == sep.printed({**stamped, "footnotes": ["Note."]})
+
+
+@pytest.mark.parametrize("footnotes, kept", [
+    (["Note.", "STAMP"], ["Note."]),
+    (["STAMP"], []),
+    ([], []),
+    (None, []),
+    # A stamp that is not the last footnote is a footnote of the table (ADR-030, decision 1:
+    # the stamp is the last footnote): both rules keep it (BACKLOG i35.one-stamp-rule).
+    (["STAMP", "Note."], ["STAMP", "Note."]),
+    (["Note.", "STAMP", "Other."], ["Note.", "STAMP", "Other."]),
+])
+def test_one_rule_of_the_stamp_for_the_build_and_the_scorer(footnotes, kept):
+    from specfirst.score import parts as partsmod
+
+    text = unconfirmed.stamp(["pop.safety.rule"])
+    given = None if footnotes is None else [text if n == "STAMP" else n for n in footnotes]
+    wanted = [text if n == "STAMP" else n for n in kept]
+    assert unconfirmed.without_stamp(given) == wanted
+    assert partsmod.without_stamp(given or []) == wanted
+    assert not hasattr(partsmod, "BUILD_STAMP")  # one place holds the stamp's words

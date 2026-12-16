@@ -1487,3 +1487,224 @@ def test_a_planted_start_file_with_a_derived_value_is_refused_by_the_generator_c
         (copy_of / genperson.START).unlink()
 
     assert any("missing" in p for p in check("gone", gone))
+
+
+# ---- issue #59: builds into one tasks folder; the task folder before the reader -------
+
+
+def _whole(task: tasks.Task, alone: tasks.Task) -> None:
+    """The task a build gave is the task a build alone gives: its ID and every file."""
+    assert task.id == alone.id
+    assert tasks.manifest(task.folder) == alone.manifest
+
+
+def test_a_build_that_meets_another_in_its_tasks_folder_gives_the_task_whole(
+        root, kit_dir, scratch, monkeypatch):
+    """Issue #59: a second build into the same tasks folder while the first copies the
+    kit's files (here: after its fourth copy) leaves both with the task a build alone
+    gives, and the tasks folder with that one task. Before the fix the two shared one
+    staging folder: the second removed the first one's copies, and the first put the
+    rest under another task ID."""
+    alone = tasks.build(root, kit_dir, scratch / "tasks-alone-59")
+    work = scratch / "tasks-meet-59"
+    shutil.rmtree(work, ignore_errors=True)
+    real, copies, inner = tasks._copy, [], []
+
+    def copy(source, target):
+        copies.append(target)
+        if len(copies) == 5:
+            inner.append(tasks.build(root, kit_dir, work))  # the second build, meanwhile
+        real(source, target)
+
+    monkeypatch.setattr(tasks, "_copy", copy)
+    outer = tasks.build(root, kit_dir, work)
+    monkeypatch.undo()
+    _whole(inner[0], alone)
+    _whole(outer, alone)
+    assert sorted(path.name for path in work.iterdir() if path.is_dir()) == [alone.id]
+
+
+def _build_in(queue, barrier, root, kit_dir, work) -> None:
+    barrier.wait()
+    try:
+        task = tasks.build(root, kit_dir, work)
+        queue.put((task.id, ""))
+    except Exception as error:  # the child reports how it ended
+        queue.put(("", f"{type(error).__name__}: {error}"))
+
+
+def test_builds_in_processes_at_once_into_one_tasks_folder_give_one_whole_task(
+        root, kit_dir, scratch):
+    """Issue #59, as it was found: processes that build one kit into one tasks folder at
+    once (here four, three times) all end with the task a build alone gives. Before the
+    fix one of two crashed, or one ended with a folder under a wrong ID."""
+    import multiprocessing
+
+    # Not fork: pytest's process may hold threads, and a forked child can then hang.
+    context = multiprocessing.get_context("spawn")
+    alone = tasks.build(root, kit_dir, scratch / "tasks-alone-59")
+    work = scratch / "tasks-processes-59"
+    for _ in range(3):
+        shutil.rmtree(work, ignore_errors=True)
+        barrier, queue = context.Barrier(4), context.Queue()
+        started = [context.Process(target=_build_in, args=(queue, barrier, root, kit_dir, work))
+                   for _ in range(4)]
+        for process in started:
+            process.start()
+        ended = [queue.get(timeout=600) for _ in started]
+        for process in started:
+            process.join(timeout=60)
+        assert ended == [(alone.id, "")] * 4
+        assert tasks.manifest(work / alone.id) == alone.manifest
+        assert sorted(path.name for path in work.iterdir() if path.is_dir()) == [alone.id]
+
+
+def test_a_copy_that_fails_is_a_file_the_kit_lacks_only_when_the_kit_lacks_it(
+        root, kit_dir, scratch, monkeypatch):
+    """Issue #59: a build said "the kit lists X and does not hold it" of any copy that
+    did not find a file, its own staging folder removed by another build included. That
+    is said only when the kit lacks the file."""
+    real = shutil.copyfile
+
+    def lost(source, target, *args, **kwargs):
+        if str(target).endswith(tasks.DOCUMENTS["sap"]):
+            raise FileNotFoundError(2, "No such file or directory", str(target))
+        return real(source, target, *args, **kwargs)
+
+    monkeypatch.setattr(shutil, "copyfile", lost)
+    with pytest.raises(tasks.TaskError) as raised:
+        tasks.build(root, kit_dir, scratch / "tasks-lost-59")
+    monkeypatch.undo()
+    assert "does not hold it" not in str(raised.value)
+    assert tasks.DOCUMENTS["sap"] in str(raised.value)
+    copy_of = scratch / "kits-59" / "lacking"
+    shutil.rmtree(copy_of, ignore_errors=True)
+    shutil.copytree(kit_dir, copy_of)
+    listed = next(item.path for item in tasks.considered(
+        genkits.read_manifest(copy_of)["files"], "C", tasks.DOCS)
+        if item.target == tasks.DOCUMENTS["sap"])
+    (copy_of / listed).unlink()
+    with pytest.raises(tasks.TaskError, match=f"lists {listed} and does not hold it"):
+        tasks.build(root, copy_of, scratch / "tasks-lacking-59")
+
+
+def test_a_task_folder_that_is_not_its_task_before_the_reader_starts_no_reader(
+        root, kit_dir, scratch, monkeypatch):
+    """Issue #59: right before the reader starts, the task folder is held to its
+    manifest (every file and its bytes), to the tools the run wrote into bin/ and to the
+    out/ it set: a folder another build or run changed starts no reader, writes no
+    started.json, spends nothing and has no score. Before the fix nothing looked."""
+    reader = _model_reader(scratch)
+    given = {"reader": reader, "budget": record.Budget(30, 120, 1.5), "env": {
+        "SPECFIRST_STUB_PLAN": str(_plan(root, kit_dir, scratch, "stub-59"))}}
+    real_documents, real_run, called = outputs.task_documents, adapter.run, []
+
+    def started(*args, **kwargs):
+        called.append(args)
+        return real_run(*args, **kwargs)
+
+    def lost_and_changed(folder):
+        (folder / tasks.DOCUMENTS["sap"]).unlink()
+        house = sorted((folder / "inputs" / "house").rglob("*.yaml"))[0]
+        house.write_bytes(house.read_bytes() + b"# changed\n")
+
+    def replaced(folder):  # a build of the same task put a new folder in its place
+        shutil.rmtree(folder / tasks.BIN)
+        (folder / tasks.OUT / "questions.jsonl").unlink()
+
+    for name, change, named in (("lost", lost_and_changed, tasks.DOCUMENTS["sap"]),
+                                ("replaced", replaced, "bin/check")):
+        runs_dir = scratch / f"runs-59-{name}"
+        shutil.rmtree(runs_dir, ignore_errors=True)
+        called.clear()
+
+        def meanwhile(folder, change=change):
+            found = real_documents(folder)
+            change(folder)
+            return found
+
+        monkeypatch.setattr(outputs, "task_documents", meanwhile)
+        monkeypatch.setattr(adapter, "run", started)
+        made = runs.run(root, kit_dir, "R", scratch / "tasks", runs_dir, cap=5.0, **given)
+        monkeypatch.undo()
+        assert called == [], name
+        assert made.record["provenance"]["source"] == "none", name
+        assert made.record["end"]["message"].startswith("refused before the reader started")
+        assert any(problem.startswith(named) for problem in made.record["task_problems"]), (
+            name, made.record["task_problems"])
+        assert not made.passed and runs.no_score(made.record).startswith("task_folder")
+        assert not (made.folder / runs.STARTED_JSON).exists()
+        assert runs.charged(made.folder) is None and runs.spent(runs_dir)[2] == 0
+
+
+# ---- issue #61: what the run reads after the reader, read before it -------------------
+
+
+def _kit_without_gold_decisions(kit_dir: Path, scratch: Path, name: str,
+                                listed: bool) -> Path:
+    """A copy of the kit without gold/decisions.jsonl: its kit.yaml still lists the file
+    (`listed`), or lists what the folder holds, as a kit written by hand would."""
+    copy_of = scratch / "kits-61" / name
+    shutil.rmtree(copy_of, ignore_errors=True)
+    shutil.copytree(kit_dir, copy_of)
+    (copy_of / "gold" / "decisions.jsonl").unlink()
+    if not listed:
+        manifest = genkits.read_manifest(copy_of)
+        manifest["files"] = genkits.all_files(copy_of)
+        genkits.write_manifest(copy_of, manifest)
+    return copy_of
+
+
+def test_a_kit_without_what_the_scan_reads_after_the_reader_is_refused_before_the_run(
+        root, kit_dir, scratch):
+    """Issue #61: the canary scan reads gold/decisions.jsonl after the reader. A kit
+    without it is refused before the run starts, for arm S and for arm R under a cap:
+    no run folder, no started.json, nothing charged. Before the fix arm S stopped after
+    its run with FileNotFoundError and no run.json, and arm R left a started.json that
+    the cap counts at the run's budget."""
+    plan = _plan(root, kit_dir, scratch, "stub-61")
+    for listed, words in ((True, "not the kit its kit.yaml lists"),
+                          (False, "gold/decisions.jsonl")):
+        kit = _kit_without_gold_decisions(kit_dir, scratch, f"listed-{listed}", listed)
+        runs_dir = scratch / f"runs-61-{listed}"
+        shutil.rmtree(runs_dir, ignore_errors=True)
+        for arm, more in (("S", {}), ("R", {
+                "reader": _model_reader(scratch), "cap": 5.0, "repeat": 1,
+                "budget": record.Budget(30, 120, 1.5),
+                "env": {"SPECFIRST_STUB_PLAN": str(plan)}})):
+            with pytest.raises(runs.RunError, match=words):
+                runs.run(root, kit, arm, scratch / "tasks", runs_dir, **more)
+        held = sorted(path.name for path in runs_dir.iterdir() if path.is_dir()) \
+            if runs_dir.is_dir() else []
+        assert held == [] and runs.spent(runs_dir) == (0.0, 0.0, 0)
+
+
+def test_a_kit_that_loses_a_file_while_the_reader_runs_is_charged_at_its_budget(
+        root, kit_dir, scratch, monkeypatch):
+    """What the check of issue #61 cannot see: the kit changes while the reader runs, and
+    the scan after it stops. The run keeps its started.json and the cap counts it at its
+    budget (review of read-3a, K12; ADR-016, ADR-038), as the plant of the gate read-3a's
+    check `cap` (the scan stopped) stands for. This held before the fix and holds after."""
+    kit = scratch / "kits-61" / "loses"
+    shutil.rmtree(kit, ignore_errors=True)
+    shutil.copytree(kit_dir, kit)
+    given = {"reader": _model_reader(scratch), "budget": record.Budget(30, 120, 1.5),
+             "env": {"SPECFIRST_STUB_PLAN": str(_plan(root, kit_dir, scratch, "stub-61b"))}}
+    runs_dir = scratch / "runs-61-loses"
+    shutil.rmtree(runs_dir, ignore_errors=True)
+    real = adapter.run
+
+    def reader_then_loss(*args, **kwargs):
+        outcome = real(*args, **kwargs)
+        (kit / "gold" / "decisions.jsonl").unlink()
+        return outcome
+
+    monkeypatch.setattr(adapter, "run", reader_then_loss)
+    with pytest.raises(FileNotFoundError):
+        runs.run(root, kit, "R", scratch / "tasks", runs_dir, cap=5.0, repeat=1, **given)
+    monkeypatch.undo()
+    folder = next(path for path in runs_dir.iterdir() if path.is_dir())
+    assert (folder / adapter.TRANSCRIPT).is_file() and not (folder / runs.RUN_JSON).exists()
+    assert json.loads((folder / runs.STARTED_JSON).read_text(encoding="ascii"))[
+        "budget_usd"] == 1.5
+    assert runs.charged(folder) == 1.5 and runs.spent(runs_dir) == (1.5, 1.5, 1)

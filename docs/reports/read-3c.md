@@ -70,8 +70,8 @@ repository.
   that holds it (R3C-1 of the review).
 - Gates: PASS, on clean clones of `0e5fd01`: read-2a, read-2b, read-2c, read-3a,
   gen-3b, exam-2, read-1d, read-1e; make test, 4360 passed (below, "Gates").
-- Lessons (docs/lessons.md): 240, the first line told the reader what
-  the CLI decides, not what the rules allow; 241, the account name in the
+- Lessons (docs/lessons.md): 242, the first line told the reader what
+  the CLI decides, not what the rules allow; 243, the account name in the
   kept run, which the path redaction and pushcheck do not look for.
 
 ## What changed

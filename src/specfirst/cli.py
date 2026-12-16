@@ -92,6 +92,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_build.add_argument("--allow-proposed", action="store_true",
                          help="build a kit whose records nobody confirmed (a catalog of "
                               "record version 2; ADR-030)")
+    p_build.add_argument("--strict", action="store_true",
+                         help="fail on a warning of the build: a planned arm of the stated "
+                              "design with subjects in ADSL and none in an analysis set")
 
     p_methods = commands.add_parser(
         "methods", help="list the method registry and check standard/methods/registry.json"
@@ -561,7 +564,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         return _heavy(root, "build", args.kit, args.into or build_dir(root),
                       lambda: build.build(root, args.kit, into=args.into,
-                                          allow_proposed=args.allow_proposed))
+                                          allow_proposed=args.allow_proposed,
+                                          strict=args.strict))
     if args.command == "check":
         if args.by_result:
             from specfirst.machine import byresult

@@ -101,6 +101,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
+import r_engine
 import yaml
 
 from specfirst import kit as kits
@@ -194,8 +195,8 @@ def pilot(tmp_path_factory) -> Pilot:
             import yamaa  # noqa: F401
         except ImportError as error:
             raise Missing(f"yamaa is not installed: {error}") from error
-        if not rengine.available():
-            raise Missing("Rscript is not installed")
+        if r_engine.missing() is not None:
+            raise Missing(r_engine.missing())
     except Missing as error:
         if os.environ.get("SPECFIRST_STRICT") == "1":
             pytest.fail(str(error))
@@ -986,6 +987,9 @@ class Efficacy:
     decisions: dict[str, dict]  # the kit's decision records by ID
     gold: results.Rows  # the gold ARD of the build
     texts: dict[str, list[dict]] | None = None  # output -> the exceptions for its texts
+    # The kit's arm map, which the gate's comparison reads (build.arm_map; catalog-4d1,
+    # review F8): the planned arms of its stated design by code and name.
+    arms: tuple = ()
 
 
 def efficacy(pilot: Pilot) -> Efficacy:
@@ -1007,7 +1011,7 @@ def efficacy(pilot: Pilot) -> Efficacy:
             {record["id"]: record for name in kit.decisions
              for record in results_jsonl(pilot.folder / name)},
             results.by_id(results_jsonl(pilot.folder / build.ARD / f"{EFFICACY}.jsonl")),
-            csr.load_text_exceptions(pilot.folder / kit.exceptions))
+            csr.load_text_exceptions(pilot.folder / kit.exceptions), build.arm_map(kit))
     return _EFFICACY[id(pilot)]
 
 
@@ -1044,7 +1048,8 @@ def efficacy_problems(eff: Efficacy, rows: results.Rows, event: ars.Event | None
             continue
         compared = build.csr_against(made, (tables or eff.tables)[output], event or eff.event,
                                      layout, rows, (entries or eff.entries).get(output, []),
-                                     eff.decisions, (eff.texts or {}).get(output, []))
+                                     eff.decisions, (eff.texts or {}).get(output, []),
+                                     arms=eff.arms)
         problems += [f"{output}: {problem}" for problem in compared.problems]
     return problems
 
@@ -1329,7 +1334,7 @@ def efficacy_5b(pilot: Pilot) -> dict[str, Efficacy]:
                 {record["id"]: record for name in kit.decisions
              for record in results_jsonl(pilot.folder / name)},
                 results.by_id(results_jsonl(pilot.folder / build.ARD / f"{set_id}.jsonl")),
-                csr.load_text_exceptions(pilot.folder / kit.exceptions))
+                csr.load_text_exceptions(pilot.folder / kit.exceptions), build.arm_map(kit))
         _EFFICACY_5B[id(pilot)] = made
     return _EFFICACY_5B[id(pilot)]
 
@@ -1996,7 +2001,7 @@ def _compared(eff: Efficacy, output: str, data: dict | None = None, table: dict 
     return build.csr_against(
         made, eff.tables[output] if table is None else table, event, layout, eff.gold,
         eff.entries.get(output, []) if entries is None else entries, eff.decisions,
-        (eff.texts or {}).get(output, []) if texts is None else texts)
+        (eff.texts or {}).get(output, []) if texts is None else texts, arms=eff.arms)
 
 
 def _footnote(data: dict, name: str, change) -> dict:

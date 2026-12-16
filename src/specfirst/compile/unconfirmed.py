@@ -20,6 +20,8 @@ Everything here is a function of the records and the house: no clock (rule R4).
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+
 from specfirst.compile import records as record_rules
 from specfirst.compile.catalog import Catalog
 
@@ -117,7 +119,11 @@ def is_stamp(footnote: str) -> bool:
     return footnote.startswith(f"{STAMP} (")
 
 
-def without_stamp(footnotes: list[str] | None) -> list[str]:
+def without_stamp(footnotes: Iterable[str] | None) -> list[str]:
     """The footnotes of a grid as a comparison reads them: the stamp left out (ADR-030,
-    decision 1: gold with a candidate, a kit with its twin, a grid with its layout)."""
-    return [str(note) for note in footnotes or [] if not is_stamp(str(note))]
+    decision 1: gold with a candidate, a kit with its twin, a grid with its layout). The
+    stamp is the last footnote; the same words in another place are a footnote of the
+    table and stay (BACKLOG i35.one-stamp-rule; the scorer's `parts.without_stamp` is
+    this rule)."""
+    texts = [str(note) for note in footnotes or []]
+    return texts[:-1] if texts and is_stamp(texts[-1]) else texts

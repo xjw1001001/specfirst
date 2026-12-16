@@ -59,17 +59,11 @@ NOT_HELD = ("Header", "Footer", "Rowlabel Header", "Legend")
 IDENTICAL, ACCEPTED, DIFFERS = "identical", "accepted", "differs"
 VERDICTS = (IDENTICAL, ACCEPTED, DIFFERS)  # from the mildest to the strictest
 
-# How the stamp of a build begins, as the last footnote of a grid (the module text).
-BUILD_STAMP = "Unconfirmed decisions ("
-
-
 def without_stamp(footnotes: Iterable[str]) -> list[str]:
-    """The footnotes of a grid without the stamp of its build, when it ends with one
-    (`specfirst.compile.unconfirmed.is_stamp`). A stamp that is not the last footnote is
-    kept here and left out by `unconfirmed.without_stamp`: one rule for both waits for
-    BACKLOG `i35.one-stamp-rule` (ADR-030, decision 1)."""
-    texts = [str(text) for text in footnotes]
-    return texts[:-1] if texts and unconfirmed.is_stamp(texts[-1]) else texts
+    """The footnotes of a grid without the stamp of its build, when it ends with one: the
+    rule of `specfirst.compile.unconfirmed.without_stamp`, one for the build and the
+    scorer (BACKLOG i35.one-stamp-rule; ADR-030, decision 1)."""
+    return unconfirmed.without_stamp(footnotes)
 
 
 # (part, the text of gold, the text of the candidate) -> the entry of the closed catalogue

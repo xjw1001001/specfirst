@@ -28,6 +28,7 @@ import json
 from pathlib import Path
 
 from specfirst import schemas
+from specfirst.compile import records as recordsmod
 from specfirst.compile.catalog import Catalog
 from specfirst.compile.standard_form import StandardForm, StandardFormError
 from specfirst.harness import task as tasks
@@ -37,6 +38,9 @@ MACHINE_FIELDS = ("binds", "identifiable")
 # Record version 1 (ADR-024, decision 2): how the reference is scored, and the class of
 # separation, are the machine's too; a reader's record is checked with `scoring: scored`.
 MACHINE_FIELDS_V1 = (*MACHINE_FIELDS, "scoring", "separation")
+# Record version 2 (ADR-029, decision 2): a review is a person's, by a role of the
+# catalog, never a reader's (catalog-4d).
+MACHINE_FIELDS_V2 = (*MACHINE_FIELDS_V1, "review")
 ANSWERS = "answers"  # the document a person's answer is cited from (ADR-024, 2c)
 
 
@@ -144,7 +148,9 @@ def decision_problems(records: list[tuple[int, dict]], catalog: Catalog,
     wanted = set(keys)
     seen: set[tuple[str, str]] = set()
     found = []
-    v1 = catalog.record_schema == "decision-record.v1"
+    v1 = recordsmod.split(catalog.record_schema)
+    machine = (MACHINE_FIELDS_V2 if catalog.record_schema in recordsmod.REVIEWED
+               else MACHINE_FIELDS_V1 if v1 else MACHINE_FIELDS)
     for number, record in records:
         where = f"decisions.jsonl:{number}"
         checked = ({**record, "scoring": "scored"} if v1 and "scoring" not in record
@@ -155,7 +161,7 @@ def decision_problems(records: list[tuple[int, dict]], catalog: Catalog,
         problem = _key_problem(where, record, wanted, seen)
         if problem:
             found.append(problem)
-        for field in MACHINE_FIELDS_V1 if v1 else MACHINE_FIELDS:
+        for field in machine:
             if field in record:
                 found.append(f"{where}: `{field}` is filled by the machine, not the reader")
         value = record.get("value")

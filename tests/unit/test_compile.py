@@ -321,3 +321,54 @@ def test_the_overview_names_every_entry_and_alternative(catalog, house):
             assert f"| `{alternative.id}` | " in text
     for name in catalog.raw["deferred"]:
         assert f"- `{name}`: " in text
+
+
+# ---- issue #62: a temporary folder under a symbolic link ------------------------------
+
+
+def _behind_a_link(tmp_path):
+    """A folder two levels deeper than the link that names it, as macOS's /var names
+    /private/var one level deeper."""
+    deep = tmp_path / "real" / "one" / "two"
+    deep.mkdir(parents=True)
+    link = tmp_path / "link"
+    link.symlink_to(deep, target_is_directory=True)
+    return link
+
+
+def test_a_relative_reference_counts_its_steps_between_the_folders_as_resolved(tmp_path):
+    """Issue #62: os.path.relpath counts the `../` steps on the text of the paths, and
+    yamaa follows them from the folder as resolved. Under a link of another depth the
+    reference must still lead from the resolved folder to the target, on either side."""
+    house = tmp_path / "standard" / "houses" / "h@1"
+    house.mkdir(parents=True)
+    link = _behind_a_link(tmp_path)
+    start = link / "work" / "v000" / "adam"
+    start.mkdir(parents=True)
+    reference = relative_reference(house, start)
+    assert (start.resolve() / reference).resolve() == house.resolve()
+    named = tmp_path / "house-link"  # the target named by a link of its own
+    named.symlink_to(house, target_is_directory=True)
+    reference = relative_reference(named, start)
+    assert (start.resolve() / reference).resolve() == house.resolve()
+
+
+def test_the_yamaa_check_finds_the_house_from_a_temporary_folder_behind_a_link(
+        root, tmp_path, monkeypatch):
+    """Issue #62: the catalog checks compile into a new folder of the system's temporary
+    folder. With that folder behind a link of another depth (TMPDIR on macOS), the
+    compiled specs of the base vector must still find their house parent: before the fix
+    every spec failed with parent_not_found. Only the base vector is compiled here."""
+    import tempfile
+
+    from specfirst.compile import gate as stdgate
+
+    monkeypatch.setattr(tempfile, "tempdir", str(_behind_a_link(tmp_path)))
+    monkeypatch.setattr(stdgate, "_COMPILED", {})
+    every = checks.variants
+    monkeypatch.setattr(checks, "variants", lambda catalog, house: every(catalog, house)[:1])
+    monkeypatch.setattr(checks, "coverage_problems", lambda *given: ([], []))
+    said: list[str] = []
+    passed = stdgate.yamaa_check(root, said.append)
+    assert passed, "\n".join(said)
+    assert "yamaa check: 0 problems" in said

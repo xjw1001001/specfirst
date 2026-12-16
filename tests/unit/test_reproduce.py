@@ -16,6 +16,7 @@ from pathlib import Path
 
 import pyarrow as pa
 import pytest
+import r_engine
 import yaml
 
 from specfirst import kit as kits
@@ -770,13 +771,9 @@ def test_an_export_reads_the_infinities_and_refuses_a_part_microsecond():
 
 def test_the_r_export_stops_on_a_class_it_does_not_export(tmp_path):
     # Review N12: r/rda_export.R names the column and the class it does not export.
-    import os
     import subprocess
 
-    from specfirst.machine import rengine
-
-    if not rengine.available() or not os.environ.get("SPECFIRST_R_LIBS"):
-        pytest.skip("Rscript and the project's R library (scripts/env.sh) are needed")
+    r_engine.need()
     root = Path(__file__).resolve().parents[2]
     made = tmp_path / "d.rda"
     subprocess.run(["Rscript", "--vanilla", "-e",
