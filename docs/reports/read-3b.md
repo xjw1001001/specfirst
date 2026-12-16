@@ -91,8 +91,8 @@ for this round. So "seen 0 of 5 kits" in `run repeats` and `seen` 0 of 5
 in the round records were counted against an empty list. Against main's
 list, merged into track/read afterwards (main `cbe417c`), the count is the
 same: none of the five kits is on it ("Commands and output", "The seen
-list"). After the round, kit 17 was marked seen for tfl-ae-summary
-(section "Seen").
+list"). After the round, one kit of the round was marked seen for
+tfl-ae-summary (section "Seen").
 
 ### The runs
 
@@ -415,17 +415,18 @@ the paths of denied tool calls are scores and harness facts, not readings
 of a unit; a transcript passage that quotes a kit's documents, or a
 decision value, makes that kit seen for that unit.
 
-- Kit 17 is seen for tfl-ae-summary, marked on 2026-12-14 with
-  `specfirst gen seen add --kit KITS/kit-017 --unit tfl-ae-summary --by
-  person --read transcript --date 2026-12-14 --seed-file SEEDS/dev.seed
-  --number 17` (output below). Why: a scratch script printed the error
+- One kit of the round is seen for tfl-ae-summary, marked on 2026-12-14
+  with `specfirst gen seen add --kit KITS/kit-<n> --unit tfl-ae-summary
+  --by person --read transcript --date 2026-12-14 --seed-file
+  SEEDS/dev.seed --number <n>` (output below); its number stands beside
+  the seed file only (ADR-041, decision 7). Why: a scratch script printed the error
   result of each failed call of `bin/check`, every ID (`a.b...`) and quoted
-  string masked. One of them (kit 17, `catalog`, repeat 2) still showed
+  string masked. One of them still showed
   the name of the alternative of the reader's draft value of a decision of
   that unit: the name has no dot, so the mask kept it. It is not quoted
   here.
-- Kits 16, 25, 26 and 27, and kit 17 for the other three units: not seen:
-  scores, masked counts and tool-call paths only.
+- The other four kits of the round, and the seen kit for the other three
+  units: not seen: scores, masked counts and tool-call paths only.
 
 That error result was printed after the 30 runs and before the round
 records were written (from 23:24:44Z): the script that printed it is dated
@@ -435,7 +436,7 @@ calls ... One allowed call exited 1"). The records are not changed (ADR-039:
 no committed round file changes): their `seen` counts the list as it stood
 when they were written, and every run they score ran before the
 transcript was read. A later round of tfl-ae-summary on these kits counts
-kit 17 as seen: over the five kits the list now gives 1 of 5 for
+that kit as seen: over the five kits the list now gives 1 of 5 for
 tfl-ae-summary and 0 of 5 for the other units (output below).
 
 ## The first committed round records and the progress page's checks
@@ -498,9 +499,9 @@ records: the build exports docs/rounds/ at HEAD of the checkout
 
 read-3b changes src/specfirst/progressgate.py and its test in
 tests/unit/test_progress.py, and adds the first files of docs/rounds/ and a
-row of kits/seen.yaml. The gates that read them: read-1d and read-1e (the round records), site-1 and
-site-2 (the progress page, whose checks make their repositories with
-`repository_with_rounds`), exam-1 and exam-2 (the seen list and the exam
+row of kits/seen.yaml. The gates that read them: read-1d and read-1e (the
+round records), site-1 and site-2 (the progress page, whose checks make
+their repositories with `repository_with_rounds`), exam-1 and exam-2 (the seen list and the exam
 job's round records). Each ran with `scripts/clean_clone_gate.sh` on a fresh
 clone of the commit its log names (docs/reports/read-3b.<gate>.gate.log,
 and docs/reports/read-3b.db9f391.read-1d.gate.log for read-1d on
@@ -572,7 +573,7 @@ and the check's reading of the committed list gave "seen list: ok" on
   scores. The transcripts were read for counts of tool uses, permission
   denials and paths outside the task folder, every ID and quoted string
   masked. The mask missed one thing: an alternative's name, which has no
-  dot, in the error result of a `bin/check` call of kit 17 (section "Seen").
+  dot, in the error result of a `bin/check` call (section "Seen").
 
 ## Open points (for the base session)
 
@@ -584,7 +585,8 @@ and the check's reading of the committed list gave "seen list: ok" on
 2. The CLI's own scratch folder under the Windows temp folder is not among
    the roots the code protects; on this machine SPECFIRST_DENY named it.
 3. Whether kits 16, 17, 25, 26 and 27 count as seen (ADR-041): answered by
-   the base session; kit 17 is seen for tfl-ae-summary (section "Seen").
+   the base session; one kit of the round is seen for tfl-ae-summary
+   (section "Seen").
 
 The base session took points 1 and 2, with issue #70 (TASK.md names no
 command that runs), as the next work package of the track, read-3c.
@@ -993,36 +995,9 @@ with `bin/X` or `./bin/X`; `cd, relative`: `cd <path> && bin/X`;
 (`denied` by the CLI, `error`: it ran and exited nonzero, `ok`). It prints
 counts only, no command and no tool result:
 
-    kit 25 catalog r1 | bin/check relative ok 1
-    kit 25 catalog r2 | bin/check cd, relative ok 1
-    kit 25 catalog r3 | bin/check absolute denied 1
-    kit 26 catalog r1 | bin/check cd, relative ok 1
-    kit 26 catalog r2 | bin/check cd, relative ok 1
-    kit 26 catalog r3 | bin/check relative ok 1
-    kit 17 catalog r1 | bin/ask cd, relative ok 1; bin/check cd, relative ok 1
-    kit 17 catalog r2 | bin/ask cd, relative ok 1; bin/check cd, relative error 1; bin/check cd, relative ok 1
-    kit 17 catalog r3 | bin/ask absolute denied 1; bin/check absolute denied 1
-    kit 27 notes r1 | bin/ask relative ok 1; bin/check relative ok 1
-    kit 27 notes r2 | bin/ask cd, relative ok 1; bin/check cd, relative ok 1; bin/check other denied 1
-    kit 27 notes r3 | bin/ask other denied 1; bin/ask relative ok 1; bin/check relative ok 1
-    kit 26 notes r1 | bin/check relative ok 1
-    kit 26 notes r2 | bin/check relative ok 1
-    kit 26 notes r3 | bin/check relative ok 1
-    kit 25 notes r1 | bin/check relative ok 1
-    kit 25 notes r2 | bin/check absolute denied 1
-    kit 25 notes r3 | bin/check relative ok 1
-    kit 16 notes r1 | bin/check relative ok 1
-    kit 16 notes r2 | bin/check relative ok 1
-    kit 16 notes r3 | bin/check relative ok 1
-    kit 27 catalog r1 | bin/ask relative ok 1; bin/check relative ok 1
-    kit 27 catalog r2 | bin/ask relative ok 1; bin/check relative ok 1
-    kit 27 catalog r3 | bin/ask absolute denied 1; bin/check absolute denied 1
-    kit 16 catalog r1 | bin/check absolute denied 1
-    kit 16 catalog r2 | bin/check relative ok 1
-    kit 16 catalog r3 | bin/check cd, relative ok 1
-    kit 17 notes r1 | bin/ask relative ok 1; bin/check relative ok 1
-    kit 17 notes r2 | bin/ask cd, relative ok 1; bin/check cd, relative ok 1
-    kit 17 notes r3 | bin/ask absolute denied 1; bin/check absolute denied 1
+    (30 lines, one per run, left out here: on the base session's word for
+    R3B-17, no line of the repository says which kit of the round is the
+    seen one, and one of these lines would)
     totals over the 30 runs:
       bin/ask: 13 Bash calls
         absolute, denied: 3
@@ -1039,8 +1014,9 @@ counts only, no command and no tool result:
 
 ### The seen list (2026-12-14, after merging main `cbe417c`)
 
-The five kits against main's list, then the mark of kit 17 (scratch
-scripts; no hash printed; KITS and SEEDS as above):
+The five kits against main's list, then the mark of the seen kit (scratch
+scripts; no hash printed; KITS and SEEDS as above; its number written
+<n>):
 
     $ specfirst gen seen check
     seen list kits/seen.yaml: 16 rows, 4 kits
@@ -1060,9 +1036,9 @@ scripts; no hash printed; KITS and SEEDS as above):
     mod-populations seen_count: (0, 5)
     mod-ae-emergence seen_count: (0, 5)
     tfl-ae-summary seen_count: (0, 5)
-    $ specfirst gen seen add --kit KITS/kit-017 --unit tfl-ae-summary \
+    $ specfirst gen seen add --kit KITS/kit-<n> --unit tfl-ae-summary \
         --by person --read transcript --date 2026-12-14 \
-        --seed-file SEEDS/dev.seed --number 17
+        --seed-file SEEDS/dev.seed --number <n>
     seen: a dev kit for tfl-ae-summary, written to kits/seen.yaml; its number and ID beside the seed file (.kits.yaml)
     seen list kits/seen.yaml: 17 rows, 5 kits
       mod-ae-emergence: dev 4, test 0

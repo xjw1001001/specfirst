@@ -393,7 +393,8 @@ under base rule 2; the secrecy and canary checks found nothing.
 
 Reviewed: track/read at `bbb5cb3` (HEAD), against pass 1's `7a773c3`:
 `ff5ff96`, a merge of origin/main `cbe417c` (the seen list of #37, `c6bd75b`;
-spike-csr), and `bbb5cb3` (kit 17 marked seen for tfl-ae-summary; the
+spike-csr), and `bbb5cb3` (a kit of the round marked seen for
+tfl-ae-summary; the
 report's fixes of R3B-1 to R3B-13). Same rules as pass 1: nothing outside
 the worktree, no run, task, kit, seed, ledger or transcript opened.
 
@@ -411,7 +412,7 @@ gen/rng.py (`seed_sha256`), gen/design.py (`study_id`).
 ### What I ran (R8)
 
     $ git log --oneline 7a773c3..bbb5cb3 | head -2; git show -s --format=%P ff5ff96
-    bbb5cb3 read-3b: kit 17 marked seen for tfl-ae-summary; the report's fixes of review pass 1 (R3B-1 to R3B-13)
+    bbb5cb3 read-3b: kit <n> marked seen for tfl-ae-summary; the report's fixes of review pass 1 (R3B-1 to R3B-13)
     ff5ff96 Merge origin/main cbe417c into track/read (the seen list of #37, spike-csr)
     7a773c3e62be67ee49a58e14ca7715b8a4730fd5 cbe417c85ae3519ca9ec816a774ec2a233257586
     $ git diff --stat cbe417c ff5ff96 -- kits/seen.yaml docs/lessons.md
@@ -455,7 +456,7 @@ From the report's own new output:
   denied 1 (32); 30 runs, each listed once. These are the totals the
   script prints and the prose of lines 242 to 255 (12 and 31 commands that
   run a tool, one more each that names it). The one `bin/check` call that
-  ran and failed is kit 17 `catalog` r2's, the run the "Seen" section names;
+  ran and failed is the run the "Seen" section names;
   every other failed `bin/check` call was a denial.
 - `asks191.py`: 30 first lines and 30 last lines, each "provenance fresh";
   5 last lines "not every score is 100%" (kit 17 `catalog` r3, kit 17
@@ -525,20 +526,22 @@ From the report's own new output:
 
 - Where: docs/reports/read-3b.md:409-426; docs/state/read.md:1063-1066;
   kits/seen.yaml (the row of 2026-12-14).
-- What: the report and the state name kit 17 as seen for tfl-ae-summary,
+- What: the report and the state name the seen kit by its number, as seen
+  for tfl-ae-summary,
   by person, read transcript, 2026-12-14; the seen list has one such row,
   the only kit listed for tfl-ae-summary alone. So the repository ties a
   dev kit's number to its seed_sha256, which PLAN.md 6.7 and ADR-041
   decision 7 keep beside the seed file ("its number and ID stay beside its
   seed file"; `gen seen add` printed the same).
 - Why it is no leak by the code: seed_sha256 is the SHA-256 of the kit's
-  seed string, the dev seed plus `/kit-17` (gen.kits.kit_seed,
+  seed string, the dev seed plus `/kit-<n>` (gen.kits.kit_seed,
   gen.rng.seed_sha256), so the number gives nothing without the dev seed;
   the kit ID is the design's study name (gen.design.study_id), not taken
   from the hash. No value, ID or seed is committed.
 - Blocking: no (base rule 2: no leak).
 - Fix: the base session's call: accept it and say so in the state, or name
   the kit of the seen mark in the repository as "one kit of the round".
+- base, 2026-12-16: fixed by naming it one kit of the round; history keeps the old text, which is no leak by the code (pass 2).
 
 ## Verdict (pass 2)
 
@@ -553,8 +556,8 @@ scan pass.
 R3B-14, R3B-15 and R3B-16 are folded into the final commit as proposed
 (R3B-16 with the draft commit `81cc211`, whose report already gives the
 script's counts, as the evidence of the order). R3B-17 is put to the base
-session with the "ready" message; the repository keeps "kit 17" until it
-answers.
+session with the "ready" message; the repository keeps the kit's number
+until it answers.
 
 ## Pass 3
 
@@ -1101,7 +1104,7 @@ exam-1:
     $ grep -n 'seen: \[\]' src/specfirst/exam/gate1.py
     373:    bad.write_text(good.replace("seen: []", "seen:\n- {kit: ...   (cut by me before the planted ID)
     $ git log --format='%h %ad %s' --date=iso -- kits/seen.yaml
-    bbb5cb3 2026-12-14 19:12:26 -0500 read-3b: kit 17 marked seen for tfl-ae-summary; the report's fixes of review pass 1 (R3B-1 to R3B-13)
+    bbb5cb3 2026-12-14 19:12:26 -0500 read-3b: kit <n> marked seen for tfl-ae-summary; the report's fixes of review pass 1 (R3B-1 to R3B-13)
     c6bd75b 2026-12-14 18:12:06 -0500 #37: the four dev kits of ADR-016 marked seen (ADR-041, For the owner, C)
     d71c64e 2026-12-08 15:29:47 -0500 exam-1: where each reading rule was learned, the seen list, seen counts (issue #37, ADR-041)
     $ git show c6bd75b^:kits/seen.yaml | grep -n seen   (its last line)
@@ -1348,3 +1351,20 @@ the run on `490f749`, and that exam-1 was not run again.
 exam-2 then passed on `490f749` (12 of 12 checks); its log is
 docs/reports/read-3b.exam-2.gate.log, with its row in the report's table
 and its block in the output section.
+
+## The author, after the base session's answer to R3B-17
+
+On the base session's word of 2026-12-16, the tree names the seen kit
+"one kit of the round" and no line says which kit of the round it is:
+- docs/reports/read-3b.md: the sections "What ran", "Seen", "Limits" and
+  "Open points" and the output of the seen list name it so; the command
+  of the mark writes its number as `<n>`; the other four kits are named
+  "the other four kits". The 30 per-run lines of the output "The calls of
+  `bin/ask` and `bin/check`" are left out (the totals stay): one of them
+  showed the round's one `bin/check` call that ran and failed, which the
+  section "Seen" names as the source of the mark.
+- docs/state/read.md and lesson 238: the same wording.
+- This file: the quotes of `bbb5cb3`'s subject write the number as `<n>`;
+  R3B-17's text and pass 2's tally no longer give the number or the run.
+  The kit's number still stands beside its scores, its asks and its
+  denials, where nothing ties it to the mark.

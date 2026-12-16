@@ -1060,10 +1060,11 @@ estimate, plus USD 0.7111 for the pilot run: USD 23.3813 of the cap of USD
 docs/rounds/<unit>/round-001.json (`480d95f`); the ledger of kit sets
 lies beside the dev seed, outside every checkout (rounds.ledger.jsonl).
 The round records merge into main only on the base session's go (main's
-progress page reads docs/rounds/). Kit 17 is seen for tfl-ae-summary
-(kits/seen.yaml, 2026-12-14, by person, read transcript): a masked error
-result of `bin/check` still showed an alternative's name (report, section
-"Seen"); kits 16, 25, 26 and 27 are not seen, on the base session's rule.
+progress page reads docs/rounds/). One kit of the round is seen for
+tfl-ae-summary (kits/seen.yaml, 2026-12-14, by person, read transcript): a
+masked error result of `bin/check` still showed an alternative's name
+(report, section "Seen"); the other four kits are not seen, on the base
+session's rule.
 The first committed records broke 4 tests (one named in the output, in
 test_progress.py, the only test file that uses progressgate): the
 repositories of the progress page's checks took HEAD's round records along
@@ -1071,14 +1072,16 @@ with the planted ones; `progressgate.repository_with_rounds` now leaves
 HEAD's records out (lesson 239).
 Review: docs/reports/read-3b.review.md, signed in pass 2, pass 3 (on
 `db9f391`), pass 4 (on `490f749`, the merge of main `5c7bef6`) and pass 5
-(on `4474735`);
-R3B-17 (the report names kit 17 beside the only 2026-12-14 row of
-tfl-ae-summary) is left to the base session. On clean clones: read-1e,
+(on `4474735`); R3B-17 (the report named the seen kit's number beside
+the only 2026-12-14 row of tfl-ae-summary) is fixed on the base session's
+word of 2026-12-16: the repository names it one kit of the round. On
+clean clones: read-1e,
 site-1 and site-2 passed on `db9f391`, and the base session dropped
 their reruns on the merge; read-1d passed on `db9f391` and on `490f749`;
 exam-1 on `490f749` fails only its check "seen list", whose plant is dead
 on main since c6bd75b (fixed by fix-2, which was not in `490f749`);
-exam-2 passed on `490f749`; make test passed on `c5180ff` (4267) and on `490f749` (4316). Logs:
+exam-2 passed on `490f749`; make test passed on `c5180ff` (4267) and on
+`490f749` (4316). Logs:
 docs/reports/read-3b.<gate>.gate.log. Main `67fdb33` (fix-2) is merged
 into track/read as `44b302b` (conflict in docs/lessons.md only); exam-1
 was not run again after it.
