@@ -153,10 +153,12 @@ first commit.
   has rows; since the four dev kits were marked seen, the plant had
   changed nothing and the gate failed (lesson 236).
 - The reader of arm R may run `bin/ask` and `bin/check` by the absolute
-  path of its own task folder too, and by no other path; a Windows reader
-  is denied the CLI's own scratch folder under %TEMP%; TASK.md and the
-  core skill say which commands the run's rules allow (issue #70, the
-  amendment of ADR-010 of read-3c).
+  path of its own task folder too, and by no other path; the file tools of
+  a Windows reader are denied the CLI's own scratch folder under %TEMP%;
+  TASK.md and the core skill say which commands the run's rules allow; a
+  kept run writes the Windows account name `<user>` where it stands as a
+  word, and `specfirst run check` names a kept file that holds it (issue
+  #70, the amendment of ADR-010 of read-3c).
 
 ### Decision records
 
