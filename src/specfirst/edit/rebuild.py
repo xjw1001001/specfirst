@@ -516,7 +516,7 @@ class Rebuilder:
         # (score.candidate; review P3-1 of catalog-4d1, part 4d1b).
         listed = kitgold.resolve_groupings(built.ars, tables, built.layouts, arms,
                                            kitgold.planned_columns(self.machine.catalog),
-                                           built.warnings)
+                                           built.warnings, built.adam.get("ADSL"))
         new_listed, old_listed = _listed(listed), self.old_listed()
         groupings = {name for name in set(new_listed) | set(old_listed)
                      if new_listed.get(name) != old_listed.get(name)}

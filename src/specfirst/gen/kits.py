@@ -243,6 +243,8 @@ def _attempt(root: Path, catalog: catalogs.Catalog, house: houses.House, kit_dir
             "engines_agree": bool(engines.get("agree")) if with_r else None,
             "R": record.get("r"),
             "trace": lines[-2] if len(lines) >= 2 else "",
+            # The planned arms' warnings of the build (review F4 of catalog-4d1).
+            **({"warnings": record["warnings"]} if record.get("warnings") else {}),
         }
         reach[which] = record["reach"]
     if defects:
@@ -641,6 +643,8 @@ def _attempt_m1(root: Path, catalog: catalogs.Catalog, house: houses.House, kit_
             "engines_agree": bool(engines.get("agree")) if with_r else None,
             "R": record.get("r"),
             "trace": lines[-2] if len(lines) >= 2 else "",
+            # The planned arms' warnings of the build (review F4 of catalog-4d1).
+            **({"warnings": record["warnings"]} if record.get("warnings") else {}),
         }
     if defects:
         return properties, defects, [], outputs

@@ -423,25 +423,41 @@ def planned_arm_warnings(kit: kits.Kit, folder: Path, event: ars.Event,
     by_code = "ARMCD" in columns
     if not by_code and "ARM" not in columns:
         return []
-    used = {analysis.get("analysisSetId") for analysis in event.analyses.values()}
-    sets = {name: clause for name, clause in sorted(event.sets.items()) if name in used}
-    wanted: dict[str, set[str]] = {"ADSL": {subject_key, "ARMCD" if by_code else "ARM"}}
-    for clause in sets.values():
+    column = "ARMCD" if by_code else "ARM"
+    wanted: dict[str, set[str]] = {"ADSL": {subject_key, column}}
+    for clause in used_sets(event).values():
         for condition in ars.conditions(clause):
             wanted.setdefault(condition["dataset"], {subject_key}).add(condition["variable"])
     tables = ard.load_tables(folder / ADAM, {name: sorted(names)
                                              for name, names in sorted(wanted.items())})
+    return arm_warnings(event, tables, subject_key, column,
+                        [(arm.code, arm.code if by_code else arm.name) for arm in arms])
+
+
+def used_sets(event: ars.Event) -> dict[str, dict]:
+    """The analysis sets the analyses of the event use, by name, sorted."""
+    used = {analysis.get("analysisSetId") for analysis in event.analyses.values()}
+    return {name: clause for name, clause in sorted(event.sets.items()) if name in used}
+
+
+def arm_warnings(event: ars.Event, tables: dict[str, ard.Table], subject_key: str,
+                 column: str, arms: list[tuple[str, str]]) -> list[str]:
+    """For each analysis set the analyses use, the planned arms with subjects in ADSL and
+    none in the set: `column` of ADSL (ARMCD or ARM) names a subject's arm, `arms` are
+    (code, the value of `column` that names the arm). `tables` hold ADSL with `column`
+    and what the sets read. The one reading of the warning, for a kit of real data
+    (`planned_arm_warnings`) and a compiled build (`gen.gold.planned_arm_warnings`;
+    review F5 of catalog-4d1)."""
     engine = ard.Engine(event, None, None, tables, subject_key)
-    shown = engine.text("ADSL", "ARMCD" if by_code else "ARM").tolist()
+    shown = engine.text("ADSL", column).tolist()
     found = []
-    for name, analysis_set in sets.items():
+    for name, analysis_set in used_sets(event).items():
         within = engine.where("ADSL", analysis_set).tolist()
-        for arm in arms:
-            key = arm.code if by_code else arm.name
+        for code, key in arms:
             entered = sum(1 for value in shown if value == key)
             if entered and not any(value == key and inside
                                    for value, inside in zip(shown, within, strict=True)):
-                found.append(f"the planned arm {arm.code} has {entered} subjects in ADSL "
+                found.append(f"the planned arm {code} has {entered} subjects in ADSL "
                              f"and none in the analysis set {name}")
     return found
 

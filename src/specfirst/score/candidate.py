@@ -166,7 +166,7 @@ class Build:
     # `ars:<analysis ID>` or `output:<output ID>` -> the decisions it waits for.
     pending: dict[str, tuple[Key, ...]] = field(default_factory=dict)
     # What the SDTM lacks and what it costs; and, over catalog@4, a planned arm with
-    # subjects and none in a set (`gen.gold.planned_values`).
+    # subjects and none in a set (`gen.gold.planned_arm_warnings`).
     warnings: list[str] = field(default_factory=list)
     # A catalog of record version 2 (ADR-030): the compile's unconfirmed decisions and
     # provisional rules, and the printed cells each reaches, (kind, ID, unit) -> cell IDs.
@@ -616,7 +616,7 @@ class Machine:
         # From here on, as the gold of a generated kit is built (specfirst.gen.gold.show).
         listed = kitgold.resolve_groupings(built.ars, tables, built.layouts, arms,
                                            kitgold.planned_columns(self.catalog),
-                                           built.warnings)
+                                           built.warnings, built.adam.get("ADSL"))
         event, _, rows, built.decimals = kitgold.python_results(self.root, listed, tables)
         built.groups = {
             (grouping["id"], group["id"]): {"name": group.get("name"),

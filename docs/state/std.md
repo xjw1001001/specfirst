@@ -754,6 +754,23 @@ base session's word: no move of main by documents alone now).
       under catalog@4 a subject whose every record has dose zero counts as
       dosed; F11: plant_vitals.treatment_ends and its check read the
       records with a dose by the study's catalog (reference.dosed);
+    - review F4 and F5 of 4d1: one reading of the planned arms' warning,
+      `machine.build.arm_warnings` (for each set the analyses use, the
+      planned arm of ADSL: ARMCD, else ARM by name), which
+      `machine.build.planned_arm_warnings` (a kit of real data) and
+      `gen.gold.planned_arm_warnings` (a compiled build: the scorer's,
+      the rebuild's, the kit writer's) both call; the two cases the old
+      reading missed are tested (an arm whose subjects have no value of a
+      grouping by actual treatment, tests/unit/test_rebuild_warnings.py;
+      an arm with subjects in one set and none in another,
+      tests/unit/test_gen_arm_warnings.py). The text is machine.build's
+      ("the planned arm HIGH has 2 subjects in ADSL and none in the
+      analysis set AnalysisSet_SAF"), so an edit of the treatment grouping
+      no longer lists the warning gone and new. A generated kit's manifest
+      names the warnings under its properties (`warnings`, only when there
+      are any, so a kit of version 3 keeps its bytes). P4-1: the
+      compile's warnings stand before the planned arms' (a case of
+      test_rebuild_warnings.py);
     - two tests loosened for the time before the switch, which the switch
       commit restores to their plain checks, with a test that pins that:
       tests/unit/test_gen_v3.py

@@ -121,7 +121,7 @@ def arms_of(design: dict, values: dict[str, dict]) -> list[dict]:
     of its treatment on an exposure record (EX.EXTRT), and the label that a
     decoding of the arm code gives it (trt.planned.source). `label`: the
     protocol's name of the arm, which heads its column when no subject entered it
-    (`planned_values`).
+    (`planned_values`); `code` is DM.ARMCD, which `planned_arm_warnings` reads.
     """
     mapped = {pair["code"]: pair["label"]
               for pair in (values.get("trt.planned.source") or {}).get("map") or []}
@@ -228,56 +228,64 @@ def planned_columns(catalog: catalogs.Catalog) -> bool:
     return int(catalog.version) >= 4
 
 
-def planned_values(found: list[str], everywhere: list[str], arms: list[dict],
-                   grouping: str, sets: list[str]) -> tuple[list[str], list[str]]:
-    """The values of a treatment grouping when its columns are the planned arms, and the
-    warnings of the build.
+def planned_values(found: list[str], everywhere: list[str], arms: list[dict]) -> list[str]:
+    """The values of a treatment grouping when its columns are the planned arms.
 
     `found`: the values on the records of the analysis sets; `everywhere`: on every
     record of the subject dataset. A grouping none of whose values names an arm (sex,
     an age group) keeps what it found. A planned arm without a value in the sets takes
-    the value its subjects have in the dataset, with a warning: the arm has subjects
-    and none in the set, which a person looks at (the base session's answer of
-    2026-12-14). An arm that no subject entered is headed by the protocol's name
-    (`label`; else its first name), with a count of 0 and no warning.
-
-    What this reads, and what it does not (review F5 of catalog-4d1): the grouping's own
-    variable, over the union of the sets of the analyses that use the grouping. So an
-    arm whose subjects have no value of it (a grouping by actual treatment, its subjects
-    untreated) counts as an arm nobody entered, and an arm with subjects in one of two
-    sets that share the grouping and none in the other gives no warning;
-    `machine.build.planned_arm_warnings` reads the planned arm of ADSL by set. The
-    scorer's build keeps these warnings (`Build.warnings`: `resolve_groupings` extends
-    the list it is given with them), and so does the rebuild, whose `_tables` passes
-    its list from part 4d1b (`edit.rebuild`; review P3-1 of catalog-4d1). The diff
-    lists the warnings gone and new against the old build, and `--full` holds the
-    rebuild's to the full build's (`same`). Part 4d2 brings the two readings together
-    and puts them in the kit writer's record; `specfirst build --strict` is the real
-    kit's.
+    the value its subjects have in the dataset; an arm that no subject entered is headed
+    by the protocol's name (`label`; else its first name). Each has a count of 0. The
+    warning of an arm with subjects and none in a set is `planned_arm_warnings`'.
     Per recommendation, pending SME review.
     """
     if not any(value in arm["names"] for value in everywhere for arm in arms):
-        return found, []
-    values, warnings = set(found), []
+        return found
+    values = set(found)
     for arm in arms:
         if any(value in arm["names"] for value in found):
             continue
         entered = [value for value in everywhere if value in arm["names"]]
-        if entered:
-            values.add(entered[0])
-            warnings.append(
-                f"grouping '{grouping}': the planned arm {arm['code']} has subjects in "
-                f"{SUBJECT_DATASET} and none in the analysis set "
-                f"{', '.join(name or '(none)' for name in sets)}: a column with a count "
-                "of 0")
-        else:
-            values.add(arm.get("label") or arm["names"][0])
-    return sorted(values), warnings
+        values.add(entered[0] if entered else (arm.get("label") or arm["names"][0]))
+    return sorted(values)
+
+
+def planned_arm_warnings(event: ars.Event, tables: dict[str, ard.Table], adsl,
+                         arms: list[dict]) -> list[str]:
+    """The planned arms with subjects in ADSL and none in an analysis set the analyses use,
+    a warning a person looks at (the base session's answer of 2026-12-14): read as
+    machine.build reads it, by the planned arm of ADSL (ARMCD, else ARM by the arm's
+    protocol name) and set by set (`machine.build.arm_warnings`; review F5 of
+    catalog-4d1). `adsl`: the built ADSL (an Arrow table), whose rows are those of
+    `tables`' ADSL. None without planned arms or an arm column.
+
+    The scorer's build keeps these warnings (`Build.warnings`: `resolve_groupings`
+    extends the list it is given with them), and so does the rebuild (`edit.rebuild`;
+    review P3-1 of catalog-4d1, part 4d1b); the diff lists them gone and new, and
+    `--full` holds the rebuild's to the full build's. A generated kit records them in its
+    manifest (`build`'s record, `warnings`; review F4).
+    """
+    from specfirst.machine import build as machine_build
+
+    columns = set(adsl.column_names) if adsl is not None else set()
+    column = "ARMCD" if "ARMCD" in columns else "ARM" if "ARM" in columns else None
+    if not arms or column is None:
+        return []
+    names = set(ars.columns(event, SUBJECT_KEY).get(SUBJECT_DATASET, ())) | {SUBJECT_KEY,
+                                                                              column}
+    for clause in machine_build.used_sets(event).values():
+        names |= {condition["variable"] for condition in ars.conditions(clause)
+                  if condition["dataset"] == SUBJECT_DATASET}
+    table = ard.table_from_arrow(SUBJECT_DATASET, adsl.select(sorted(names & columns)))
+    keys = [(arm["code"], arm["code"] if column == "ARMCD"
+             else (arm.get("label") or arm["names"][0])) for arm in arms]
+    return machine_build.arm_warnings(event, {**tables, SUBJECT_DATASET: table}, SUBJECT_KEY,
+                                      column, keys)
 
 
 def resolve_groupings(data: dict, tables: dict[str, ard.Table], layouts: dict[str, dict],
                       arms: list[dict], planned: bool = False,
-                      warnings: list[str] | None = None) -> dict:
+                      warnings: list[str] | None = None, adsl=None) -> dict:
     """A copy of a reporting event whose data-driven groupings on ADSL list their groups.
 
     The groups of a grouping are the values of its variable, in its own
@@ -290,8 +298,9 @@ def resolve_groupings(data: dict, tables: dict[str, ard.Table], layouts: dict[st
     gives its column. A data-driven grouping on another dataset (organ
     class, preferred term) is left as it is: its groups are the combinations
     that occur (rule I9; ADR-011). `planned` (catalog@4, `planned_columns`): the
-    groups of a treatment grouping are the planned arms (`planned_values`), whose
-    warnings are added to `warnings`.
+    groups of a treatment grouping are the planned arms (`planned_values`), and the
+    warnings of the planned arms (`planned_arm_warnings`, read from `adsl`, the built
+    ADSL) are added to `warnings`.
     """
     data = copy.deepcopy(data)
     event = ars.index(data)
@@ -320,9 +329,7 @@ def resolve_groupings(data: dict, tables: dict[str, ard.Table], layouts: dict[st
             values = values[within]
         found = sorted(set(values.tolist()) - {""})
         if planned:
-            found, notes = planned_values(found, everywhere, arms, grouping["id"], sets)
-            if warnings is not None:
-                warnings.extend(notes)
+            found = planned_values(found, everywhere, arms)
         if not found:
             raise GoldError(f"grouping '{grouping['id']}': no record of {dataset} in the "
                             "analysis set has a value")
@@ -334,6 +341,8 @@ def resolve_groupings(data: dict, tables: dict[str, ard.Table], layouts: dict[st
              "condition": {"dataset": dataset, "variable": grouping["groupingVariable"],
                            "comparator": "EQ", "value": [value]}}
             for number, value in enumerate(found, start=1)]
+    if planned and warnings is not None:
+        warnings.extend(planned_arm_warnings(event, tables, adsl, arms))
     return data
 
 
@@ -366,8 +375,8 @@ class Shown:
     # output ID -> the event its grid was built from, where it is not `event` (`ordered_for`)
     events: dict[str, ars.Event] = field(default_factory=dict)
     # What a person looks at, which changes no grid: a planned arm with subjects and none
-    # in a set (`planned_values`). Read by nothing before part 4d2 (review F4 of
-    # catalog-4d1), which puts it in the kit writer's record.
+    # in a set (`planned_arm_warnings`). `build` puts it in the kit writer's record
+    # (review F4 of catalog-4d1).
     warnings: list[str] = field(default_factory=list)
 
     def event_of(self, output: str) -> ars.Event | None:
@@ -410,8 +419,9 @@ def show(root: Path, compiled: compiler.Compiled, plans: list[runner.SpecPlan],
         return found   # the study plans no output
     unresolved = ars.index(compiled.ars)
     tables = engine_tables(plans, unresolved)
+    adsl = next((plan.table for plan in plans if plan.name == SUBJECT_DATASET), None)
     found.data = resolve_groupings(compiled.ars, tables, compiled.layouts, arms, planned,
-                                   found.warnings)
+                                   found.warnings, adsl)
     found.event, _, found.rows, found.decimals = python_results(root, found.data, tables)
     by_id = results.by_id(found.rows)
     for layout in compiled.layouts.values():
@@ -700,7 +710,8 @@ def build(root: Path, catalog: catalogs.Catalog, kit_dir: Path, which: str,
     house standard and its compiled specs already.
 
     Returns what was built, the files written, and a record for the
-    manifest (engines, agreement of the two result engines).
+    manifest (engines, agreement of the two result engines, and the warnings of the
+    planned arms when there are any: `planned_arm_warnings`, review F4 of catalog-4d1).
     """
     sdtm_dir, place = PLACES[which]
     into = kit_dir / place
@@ -724,6 +735,8 @@ def build(root: Path, catalog: catalogs.Catalog, kit_dir: Path, which: str,
         raise GoldError(str(error)) from error
     if shown.event is None:
         raise GoldError("the decisions plan no output")
+    if shown.warnings:   # no key without one: a kit of version 3 keeps its bytes
+        record["warnings"] = list(shown.warnings)
     event_file = into / ARS_OUT / f"{EVENT}.json"
     write_json(event_file, results.with_results(shown.event, shown.rows))
     results.write_ard(into / ARD / f"{EVENT}.jsonl", shown.rows, root)
