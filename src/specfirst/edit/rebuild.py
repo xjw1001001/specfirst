@@ -50,12 +50,14 @@ statement, what was predicted (the cells by ID) and rebuilt, and what changed:
 ADaM columns (cells per column, with the path from the changed element),
 results (before and after, with the names of their groups before and after),
 cells (before and after, with their labels, results, analyses, and the reached
-columns those analyses read), what waits for a decision and the compile's
-warnings. What changed and was not predicted is a problem. Held against a full
-build of the edited vector (`--full`), the rebuild must be the same: compiled
-files, ADaM tables (their Arrow IPC bytes), results, groups, grids, cell paths
-and trace (`same`). Without `--full` a miss of the prediction in what the
-rebuild keeps from the old build is not seen: only `--full` checks.
+columns those analyses read), what waits for a decision and the build's
+warnings (the compile's and, over catalog@4, the planned arms'). What changed
+and was not predicted is a problem. Held against a full build of the edited
+vector (`--full`), the rebuild must be the same: compiled files, ADaM tables
+(their Arrow IPC bytes), results, groups, grids, cell paths, trace, what waits
+for a decision and the warnings (`same`). Without `--full` a miss of the
+prediction in what the rebuild keeps from the old build is not seen: only
+`--full` checks.
 """
 
 from __future__ import annotations
@@ -510,8 +512,11 @@ class Rebuilder:
         if event.problems:
             raise ars.ArsError("; ".join(event.problems[:5]))
         tables = _engine_tables(event, built.adam)
+        # The planned arms' warnings join the compile's, as in the full build
+        # (score.candidate; review P3-1 of catalog-4d1, part 4d1b).
         listed = kitgold.resolve_groupings(built.ars, tables, built.layouts, arms,
-                                           kitgold.planned_columns(self.machine.catalog))
+                                           kitgold.planned_columns(self.machine.catalog),
+                                           built.warnings)
         new_listed, old_listed = _listed(listed), self.old_listed()
         groupings = {name for name in set(new_listed) | set(old_listed)
                      if new_listed.get(name) != old_listed.get(name)}
@@ -859,9 +864,8 @@ def diff(name: str, form: StandardForm, old: Build, new: Build, prediction: Pred
         item["affected"] = sorted(set(item["analyses"]) & analyses)
     # What waits for a decision without a value, and the build's warnings (the compile's,
     # and over catalog@4 the planned arms with subjects and none in a set): shown, not
-    # predicted. The rebuild makes the compile's in full; the planned arms' only the full
-    # build makes until part 4d2, as `_tables` does not pass `built.warnings` to
-    # `resolve_groupings` (review P3-1 of catalog-4d1).
+    # predicted. The rebuild makes both as the full build does: its `_tables` passes
+    # `built.warnings` to `resolve_groupings` (review P3-1 of catalog-4d1, part 4d1b).
     pending = {element: {"before": list(old.pending.get(element) or ()),
                          "after": list(truth.pending.get(element) or ())}
                for element in sorted(set(old.pending) | set(truth.pending))

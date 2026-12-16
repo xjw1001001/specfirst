@@ -70,22 +70,23 @@ pair, and each change below is reached only by a build or a reader over
    session's answer of 2026-12-14, with the fix of the zero-dose control: "a
    warning, and a problem under --strict when the arm has subjects in ADSL
    but none in the set"). `gen.gold.planned_values` gives it for a compiled
-   build (`Shown.warnings`, the reader's build's `warnings`), where nothing
-   reads it yet and where it reads the grouping's own variable over the
-   union of the sets of the analyses (so an arm whose subjects have no
-   actual treatment counts as an arm nobody entered, and an arm missing
-   from one of two sets that share the grouping gives no warning): part
-   4d2 brings it to ADSL's planned arm by set and into the kit writer's
-   record (review F4 and F5). `machine.build.planned_arm_warnings` gives it
-   for a kit of real data from `Kit.design.arms` and ADSL (ARMCD, or ARM by
-   the arm's name), one line per arm and analysis set an analysis uses;
-   `specfirst build <kit>` prints it and lists it in the manifest
-   (`warnings`, only when there is one), and `--strict` fails the build
-   (`build.strict_failure`). The first commit read every set of the event
-   and so stopped the pilot's build: its safety event defines an ITT set,
-   on ADSL.ITTFL, that no analysis uses and the build does not load
-   (review F1). The pilot has none: its three arms have subjects in every
-   set its analyses use (shown below).
+   build: `Shown.warnings`, which nothing reads yet, and the reader's
+   build's `warnings`, which the rebuild's diff and `--full` read (the
+   rebuild makes them too from part 4d1b, section "Part 4d1b"). It reads the
+   grouping's own variable over the union of the sets of the analyses (so an
+   arm whose subjects have no actual treatment counts as an arm nobody
+   entered, and an arm missing from one of two sets that share the grouping
+   gives no warning): part 4d2 brings it to ADSL's planned arm by set and
+   into the kit writer's record (review F4 and F5).
+   `machine.build.planned_arm_warnings` gives it for a kit of real data from
+   `Kit.design.arms` and ADSL (ARMCD, or ARM by the arm's name), one line
+   per arm and analysis set an analysis uses; `specfirst build <kit>` prints
+   it and lists it in the manifest (`warnings`, only when there is one), and
+   `--strict` fails the build (`build.strict_failure`). The first commit
+   read every set of the event and so stopped the pilot's build: its safety
+   event defines an ITT set, on ADSL.ITTFL, that no analysis uses and the
+   build does not load (review F1). The pilot has none: its three arms have
+   subjects in every set its analyses use (shown below).
 4. **The stated design** (`kitdesign.parse`): the feature
    `design.ascending_dose_cohorts` true is refused under the model
    `parallel` or `single_group` (review F7 of catalog-4c). One way only:
@@ -183,15 +184,15 @@ rebuild's `_tables` (edit/rebuild.py) does not pass `built.warnings` to
 whose build has a planned arm's warning would fail `rebuild --full` and
 `edit --full` with "warnings: differ", and without `--full` its diff would
 list the warning as gone (the catalog4 session's reproduction, 2026-12-16;
-section "Open points"); the version-3 slice has no planned columns and so
-no such warning. Named in docs/state/std.md for part 4d1b, with its fix and
-a test that fails first; the three texts that said nothing
-reads these warnings now say what does (the comment at the rebuild's
-pending warnings, `gen.gold.planned_values`' docstring, std.md). In src
-these are comments only, in edit/ and gen/, outside the unit hashes (which
-cover compile/ and machine/). P3-2 and P3-3: the merge section below says
-why the kept gates stand, what main changed in task.py and cli.py, and that
-the stamp has two writers.
+section "Open points"); the version-3 slice has no planned columns and so no
+such warning. Named in docs/state/std.md for part 4d1b, and fixed there with
+a test that fails first (section "Part 4d1b" below); the three texts that
+said nothing reads these warnings now say what does (the comment at the
+rebuild's pending warnings, `gen.gold.planned_values`' docstring, std.md).
+In src these are comments only, in edit/ and gen/, outside the unit hashes
+(which cover compile/ and machine/). P3-2 and P3-3: the merge section below
+says why the kept gates stand, what main changed in task.py and cli.py, and
+that the stamp has two writers.
 
 ### Tests first (R5)
 
@@ -890,34 +891,218 @@ above. 4, F12: for the base session at the merge.
 
 ### Open points (for the base session)
 
-- Review P3-1, fixed in part 4d1b, right after part 4d1 merges into main
-  (the base session, 2026-12-16). What goes wrong, on catalog@4 only, for
-  an edit whose build has a planned arm's warning (a planned arm with
-  subjects in ADSL and none in an analysis set), because the rebuild's
-  `_tables` does not pass `built.warnings` to `resolve_groupings` and the
-  full build's (score.candidate) does:
-  - with `--full`, `specfirst rebuild <study>` and `specfirst edit` refuse
-    with "the rebuild and the full build: warnings: differ"
-    (edit/rebuild.py, `problems`): loud;
-  - without `--full`, the rebuild is the referee, and the edit's diff
-    lists the planned arm's warning as gone (`changed.warnings.before` of
-    the diff, and "warnings 1 gone, 0 new" in the lines `rebuild.lines`
-    prints) when the edit did not change it: quiet and wrong.
-
-  The catalog4 session reproduced both on SEP01 over the version-4 pair,
-  with L4 dosed as randomized and no exposure record for H1 and H2 (the
-  planned arm High Dose with two subjects in ADSL and none in the safety
-  set), on the track's code at `22b9831`. On catalog@3, the slice of part
-  4d1, neither can happen: no planned columns, so no such warning. Part
-  4d1b commits the failing test (tests/unit/test_rebuild_warnings.py)
-  before the fix, then runs the gates whose checks reach the rebuild, the
-  whole unit suite under SPECFIRST_STRICT=1, a fresh review and CI.
-- F12: the base session confirms the text of its answers (section "The
-  plan and the base session's answers") when it merges.
-- The lesson numbers 240 and 241 follow main `9354d14`; read-3c adds
-  lessons when it merges, so the rows may be renumbered once more before
-  the merge into main.
+- Review P3-1: fixed in part 4d1b (section "Part 4d1b" below).
+- F12: confirmed by the base session when it merged part 4d1 into main as
+  `00e3bb2` (2026-12-16).
+- The lesson numbers 240 and 241 follow main `9354d14` and came into main
+  with part 4d1.
 - Left for part 4d2 by name (docs/state/std.md, list "For catalog-4d, from
   catalog-4c"): review F4 to F7 and F11 of pass 1, the planted change
   `no_dose` in another form (F9), `score/kit.py` reading a kit's Design
   object.
+
+## Part 4d1b: the rebuild's planned-arm warnings (review P3-1)
+
+The base session's word of 2026-12-16: review P3-1 fixed as its own small
+piece right after part 4d1 merges into main, the test committed before the
+fix; the gates whose checks reach edit/rebuild.py, the whole unit suite
+under SPECFIRST_STRICT=1 through a slot, a short fresh review and CI. Part
+4d1 merged into main as `00e3bb2` (parents `9354d14` and `f4fe1d5`, its
+tree that of `f4fe1d5`), which came into the track as a fast-forward.
+
+What went wrong, on catalog@4 only, for an edit whose build has a planned
+arm's warning (a planned arm with subjects in ADSL and none in an analysis
+set): the rebuild's `_tables` did not pass `built.warnings` to
+`resolve_groupings`, and the full build's (score.candidate) does. With
+`--full`, `specfirst rebuild <study>` and `specfirst edit` refused with
+"the rebuild and the full build: warnings: differ" (`problems`): loud.
+Without `--full`, the rebuild is the referee, and the diff listed the
+planned arm's warning as gone (`changed.warnings.before`, and "warnings 1
+gone, 0 new" in the lines `rebuild.lines` prints) when the edit did not
+change it: quiet and wrong. Reproduced on SEP01 over the version-4 pair on
+the track's code at `22b9831`; on catalog@3, the slice's, there are no
+planned columns and so no such warning.
+
+### What changed
+
+- `2caebc8`, the test (tests/unit/test_rebuild_warnings.py), on SEP01 over
+  the version-4 pair with L4 dosed as randomized and no exposure record for
+  H1 and H2, so that the planned arm High Dose has its two subjects in ADSL
+  and none in the safety set: the old build has that one warning (the
+  premise); an edit that leaves it (a Total column), with the full build:
+  the rebuild's warnings are the full build's, no problem, none gone or
+  new; the same edit without the full build: none gone; an edit that
+  changes it (the grouping by planned arm), with the full build: the
+  warning of Grp_TRT01A gone and that of Grp_TRT01P new.
+- `3a4e709`, the fix: `Rebuilder._tables` (edit/rebuild.py) passes
+  `built.warnings` to `gen.gold.resolve_groupings`, the full build's call
+  (score/candidate.py, `_tables`) with the same arguments; the comments of
+  `diff` and of `gen.gold.planned_values` say so instead of "until part
+  4d2".
+- `893384a`, the review's pass 4 and the texts of its notes P4-2 to P4-4
+  (the module docstring of edit/rebuild.py, the docstring of
+  `planned_values`, the test's docstring): comments and docstrings only.
+  The syntax tree of each of the three files without its docstrings is
+  that of `3a4e709` (a check with Python's `ast` in the session's scratch
+  folder), so no gate runs again for them (the base session's rule:
+  comment-only edits of src need no gate).
+
+On the version-3 pair `planned_columns` is false and `resolve_groupings`
+appends nothing: the list the rebuild passes stays the compile's, and no
+kit, task, kept run or score changes. edit/ and gen/ are outside the unit
+hashes, and `GENERATOR` is not touched.
+
+### Tests first (R5)
+
+On the worktree at the test commit `2caebc8` (the fix not applied), then
+with the fix applied (the tree committed as `3a4e709`); scratchpad
+t4d1b.sh:
+
+```text
+$ ruff check tests/unit/test_rebuild_warnings.py src/specfirst/edit/rebuild.py src/specfirst/gen/gold.py
+All checks passed!
+$ pytest -q tests/unit/test_rebuild_warnings.py          # at 2caebc8
+E       assert [] == ["grouping 'G...a count of 0"]
+E       assert {'before': ["..., 'after': []} == {'before': [], 'after': []}
+E       AssertionError: assert ['the rebuild...ings: differ'] == []
+FAILED tests/unit/test_rebuild_warnings.py::test_the_rebuild_is_the_full_build_with_the_warning
+FAILED tests/unit/test_rebuild_warnings.py::test_without_the_full_build_no_warning_is_gone
+FAILED tests/unit/test_rebuild_warnings.py::test_a_warning_that_changes_is_listed_gone_and_new
+3 failed, 1 passed in 12.38s
+$ pytest -q tests/unit/test_rebuild_warnings.py          # with the fix
+4 passed in 12.71s
+$ pytest -q tests/unit/test_rebuild_warnings.py          # with the texts of 893384a
+4 passed in 14.98s
+```
+
+The premise, test_the_study_has_the_warning, passes on both sides. The
+review's pass 4 ran three mutants of the fix: without the argument the
+same three tests fail; with the warnings appended twice, two; with the
+planned arms' warnings put before the compile's, none (its note P4-1).
+
+### The checks of part 4d1b
+
+The four gates on clean clones of `3a4e709`, two at a time in the mode
+`code` (scratchpad chain13.sh: std-2d then std-2b; catalog-4c then std-3),
+while read-3c held the other two slots. All four pass. The logs:
+docs/reports/catalog-4d.<wp>.3a4e709.gate.log. Per gate, its checks and the
+count of its unit tests (scratchpad gateblocks2.sh):
+
+```text
+$ bash scripts/clean_clone_gate.sh std-2d <repository> 3a4e7097e22ad28718d8143511962f70d193d4f1
+gate std-2d at commit 3a4e7097e22ad28718d8143511962f70d193d4f1 (clean)
+-- PASS environment (0.9 s)
+-- PASS pins (1.5 s)
+-- PASS lint (0.2 s)
+-- PASS unit tests (3958.5 s)
+-- PASS kit (0.5 s)
+-- PASS by result (2842.6 s)
+-- PASS matrix (1112.2 s)
+-- PASS reproducible (3765.0 s)
+-- PASS planted defects (238.0 s)
+-- PASS cache untouched (0.5 s)
+-- PASS ASCII (0.4 s)
+GATE std-2d: PASS
+4408 passed, 109 deselected in 3955.98s (1:05:55)
+```
+
+```text
+$ bash scripts/clean_clone_gate.sh std-2b <repository> 3a4e7097e22ad28718d8143511962f70d193d4f1
+gate std-2b at commit 3a4e7097e22ad28718d8143511962f70d193d4f1 (clean)
+-- PASS environment (0.5 s)
+-- PASS pins (1.4 s)
+-- PASS lint (0.1 s)
+-- PASS unit tests (3688.9 s)
+-- PASS rebuild (273.2 s)
+-- PASS P1 of the diff (271.3 s)
+-- PASS planted defects (54.6 s)
+-- PASS cache untouched (0.9 s)
+-- PASS ASCII (0.1 s)
+GATE std-2b: PASS
+4408 passed, 109 deselected in 3687.04s (1:01:27)
+```
+
+```text
+$ bash scripts/clean_clone_gate.sh catalog-4c <repository> 3a4e7097e22ad28718d8143511962f70d193d4f1
+gate catalog-4c at commit 3a4e7097e22ad28718d8143511962f70d193d4f1 (clean)
+-- PASS environment (0.8 s)
+-- PASS pins (3.0 s)
+-- PASS lint (0.4 s)
+-- PASS unit tests (3966.3 s)
+-- PASS frozen (0.3 s)
+-- PASS catalog (1.7 s)
+-- PASS public sources (0.0 s)
+-- PASS round trip (0.7 s)
+-- PASS yamaa check (27.5 s)
+-- PASS yamaa run (16.4 s)
+-- PASS ARS schema (1.4 s)
+-- PASS house standard (1.2 s)
+-- PASS migration (0.4 s)
+-- PASS backlog (0.3 s)
+-- PASS defaults (0.0 s)
+-- PASS templates (0.3 s)
+-- PASS review list (0.1 s)
+-- PASS stated design (0.3 s)
+-- PASS cache untouched (0.6 s)
+-- PASS ASCII (0.1 s)
+GATE catalog-4c: PASS
+4408 passed, 109 deselected in 3963.83s (1:06:03)
+```
+
+```text
+$ bash scripts/clean_clone_gate.sh std-3 <repository> 3a4e7097e22ad28718d8143511962f70d193d4f1
+gate std-3 at commit 3a4e7097e22ad28718d8143511962f70d193d4f1 (clean)
+-- PASS environment (0.7 s)
+-- PASS pins (2.2 s)
+-- PASS lint (0.2 s)
+-- PASS unit tests (3873.8 s)
+-- PASS three edits (214.3 s)
+-- PASS P1 of the loop (233.9 s)
+-- PASS random edits (377.8 s)
+-- PASS planted defects (219.4 s)
+-- PASS cache untouched (0.7 s)
+-- PASS ASCII (0.3 s)
+GATE std-3: PASS
+4408 passed, 109 deselected in 3871.88s (1:04:31)
+```
+
+Why these four (review P4-6): the Rebuilder runs only in edit.rebuild's
+`edit_builds`, behind `specfirst rebuild` and the edit loop (std-2b's
+checks rebuild, rebuild again and tests/rebuild; std-3's three edits, P1 of
+the loop, random edits and tests/edit), and in gen.separate's `Mutation`
+with `rebuilt` (std-2d's matrix); catalog-4c is the version's own gate.
+The builds of read-1a, read-2a, gen-2a and issue-43 go through
+`Machine.build`, not the Rebuilder. All four gates run the version-3 pair,
+where the fix changes nothing: they show that nothing moved. The new path
+over catalog@4 is held by the new unit test alone, also after part 4d2:
+neither the pilot nor SEP01's own data has such a warning.
+
+The whole unit suite under SPECFIRST_STRICT=1, on the clean worktree at
+`893384a` (`3a4e709` with the texts), under `resources hold` (scratchpad
+strict4d1b.sh; the tip was `893384a` when the slot came free, so the step
+of chain13.sh, which wanted `3a4e709`, did not run and this one did):
+
+```text
+$ python -m specfirst.resources hold catalog4-strict-4d1b -- \
+    env SPECFIRST_STRICT=1 python -m pytest -m "not evidence" -q
+heavy lock /run/lock/specfirst-heavy.3.lock: taken (slot 3, processors 12-15)
+...
+4408 passed, 109 deselected in 8728.45s (2:25:28)
+```
+
+Review pass 4 (docs/reports/catalog-4d.review.md, "Pass 4: part 4d1b (review
+P3-1 fixed)"), by a fresh context, signed with conditions. 1, the four
+gates: above. 2, the strict suite: above. 3, CI: below. 4, P4-5 (std.md and
+this report say the fix is done, with the runs): this section, the item of
+docs/state/std.md's list "For catalog-4d, from catalog-4c" and its entry
+catalog-4d, and in part 4d1's sections of this report item 3 of "What
+changed", the paragraph of pass 3 and the open points. Its notes: P4-2 to
+P4-4, done in `893384a`; P4-1 (no case holds the order of the compile's and
+the planned arms' warnings, which the fix keeps as the full build's) and
+P4-6 (the new path held by the unit test alone) are named in std.md for part
+4d2.
+
+CI on the track, all success: `3a4e709` (pushed with `2caebc8`) ci
+49811475015, reader 49811475335; `893384a` ci 49814510497, reader
+49814510010. The run of this section's own commit follows its push and is
+named in the message to the base session.
