@@ -1098,3 +1098,249 @@ The conditions:
    merges.
 
 P3-3 is a note; fix it with P3-2 where it is cheap.
+
+## Pass 4: part 4d1b (review P3-1 fixed)
+
+- Commits reviewed: `2caebc8` (tests/unit/test_rebuild_warnings.py only,
+  the test first) and `3a4e709` (the fix in edit/rebuild.py and the
+  comments of rebuild.py's `diff` and gen/gold.py's `planned_values`), on
+  track/catalog4 over main `00e3bb2`.
+- Reviewer: a fresh context
+- Date: 2026-12-16
+
+### What I checked and how
+
+- Read CLAUDE.md, P3-1 and the signature of pass 3 above, the report's
+  P3-1 paragraph (docs/reports/catalog-4d.md:179-195) and its section
+  "Open points (for the base session)", std.md's lines on 4d1b
+  (docs/state/std.md:600-622 and 698-703), `git show --stat` and the diff
+  of both commits, and at `3a4e709`: edit/rebuild.py (`Rebuilder`,
+  `same`, `diff`, `problems`, `lines`, `edit_builds`, `old_build`,
+  `study`), score/candidate.py (`Build`, `Machine.compile`, `build`,
+  `_build`, `_tables`, `with_reach`), gen/gold.py (`planned_columns`,
+  `planned_values`, `resolve_groupings`, `show`), gen/separate.py
+  (`Mutation`, `own_matrix`), gen/sep01.py, edit/loop.py (`_catalog`),
+  machine/separation.py (`changes`), score/scorer.py, harness/units.py,
+  and in src/specfirst/gates.py the gates std-2b, std-3, std-2d and
+  catalog-4c (`_catalog4`) with their check functions. Searched inside
+  the checkout for every caller of `Rebuilder`, `resolve_groupings` and
+  `planned_values`, every writer and reader of `Build.warnings`, and every
+  text under src/, tests/, std.md and the report that names P3-1, 4d1b or
+  part 4d2.
+- Git read with Windows git only; the worktree at `3a4e709`, `git status
+  --short` empty. Python ran under WSL (`. scripts/env.sh`, `nice -n 19`,
+  `PYTHONDONTWRITEBYTECODE=1`, `-p no:cacheprovider`): the light test,
+  then the new test file under three mutants of the fix, made by a pytest
+  plugin in <user>/.../scratchpad/p4_mutant.py that replaces, in memory,
+  `resolve_groupings` in edit/rebuild.py's own reference `kitgold` only
+  (the full build calls the real one). `revert` drops the warnings
+  argument (the code before the fix), `double` appends the planned arms'
+  warnings twice, `front` puts them before the compile's. No gate, build,
+  hold or suite; nothing read or written under build/.
+
+```
+$ git diff --stat 00e3bb2 3a4e709                         (bars cut)
+ src/specfirst/edit/rebuild.py       | 10 +++--
+ src/specfirst/gen/gold.py           | 10 ++---
+ tests/unit/test_rebuild_warnings.py | 81 +++
+$ git show --stat 2caebc8
+ tests/unit/test_rebuild_warnings.py | 81 +++
+$ pytest -q tests/unit/test_rebuild_warnings.py tests/unit/test_rebuild.py
+32 passed in 14.91s                                         (at 3a4e709)
+$ MUTANT=revert pytest -p p4_mutant -q tests/unit/test_rebuild_warnings.py
+FAILED ...::test_the_rebuild_is_the_full_build_with_the_warning
+FAILED ...::test_without_the_full_build_no_warning_is_gone
+FAILED ...::test_a_warning_that_changes_is_listed_gone_and_new
+3 failed, 1 passed in 18.11s
+$ MUTANT=double (the same command)
+FAILED ...::test_the_rebuild_is_the_full_build_with_the_warning
+FAILED ...::test_a_warning_that_changes_is_listed_gone_and_new
+2 failed, 2 passed in 16.93s
+$ MUTANT=front (the same command)
+4 passed in 14.34s
+```
+
+The author's run at `2caebc8` fails the same three tests as `revert`, at
+the test's lines 63 (`[] == [W]`), 72 (`'before': [W]`) and 79 (`the
+rebuild and the full build: warnings: differ`), `3 failed, 1 passed`. The
+author's passing run was made on the working tree before the commit (its
+header shows `2caebc8` with rebuild.py and gold.py modified); mine at
+`3a4e709` stands for it.
+
+1. The fix. rebuild.py:513-517 is the full build's call
+   (candidate.py:617-619) with the same arguments: the ARS of one cached
+   compile (rebuild.py:385 and candidate.py:515-516 give `Machine.compile`
+   the same records and SDTM columns, candidate.py:456-465), tables made
+   the same way (`_engine_tables`, rebuild.py:346-357, and
+   candidate.py:607-615), the layouts, the arms of the edited vector
+   (rebuild.py:1292 and 1294; separate.py:220 and 221), `planned_columns`
+   of the same catalog, and a list that starts as a copy of the compile's
+   warnings (rebuild.py:404, candidate.py:530). So content and order are
+   the full build's whenever the ADaM the rebuild hands to `_tables` is
+   the full build's, which `same` holds byte for byte under `--full`
+   (rebuild.py:791-799); a prediction that misses a dataset can carry the
+   warnings with it, and only `--full` sees that, as for every other part
+   of the build (rebuild.py:57-58).
+2. Fresh per build. `Rebuilder.rebuild` makes a new `Build` on each call
+   (rebuild.py:382-383) and copies the compile's list (rebuild.py:404), so
+   the cached compile is never extended; `_tables` runs once per rebuild
+   (rebuild.py:419), and `resolve_groupings` extends only the list it is
+   given (gold.py:320-323). The old build, cached by the machine
+   (candidate.py:502-510; `old_build`, rebuild.py:1436-1440), is only
+   read: `old_listed` passes no list (rebuild.py:494-496). The full build
+   of `--full` (rebuild.py:1294) is its own `Build` with its own copy
+   (candidate.py:514 and 530), extended once when it is made; asked again
+   the machine returns the cached object without running `_tables`.
+   gen.separate's `Mutation` keeps one Rebuilder for every value
+   (separate.py:212 and 220), and each rebuild still has its own Build.
+   The edit loop builds the old vector anew in each command
+   (loop.py:813-815). Nothing appends to a list another build holds.
+   (`with_reach`, candidate.py:193, shares `warnings` with the cached build
+   through `replace`; nothing appends to either afterwards, and 4d1b does
+   not touch it.)
+3. Other paths. `Build.warnings` is written only at candidate.py:530 and
+   619 and rebuild.py:404 and 517, and read only by `same`
+   (rebuild.py:780-782), `diff` (rebuild.py:871-872) and `lines`
+   (rebuild.py:982-984); `separation.changes` (machine/separation.py:232)
+   does not read it, so std-2d's matrix cannot move with it. The other
+   callers of `resolve_groupings` are `old_listed` (no list, which is
+   right: the old build's warnings are its full build's), `gen.gold.show`
+   (its own `Shown.warnings`, gold.py:411-412, compared with no rebuild)
+   and tests. When `resolve_groupings` raises after extending the list for
+   an earlier grouping, both builds fail alike with the same partial list,
+   and `diff` stops before the warnings (rebuild.py:842-846). I found no
+   other way for the rebuild's warnings to differ from the full build's.
+4. Catalog@3. `planned_columns` is false below version 4
+   (gold.py:223-228), so `planned_values` is not called and
+   `warnings.extend` is not reached (gold.py:320-323): the list the rebuild
+   now passes stays the compile's copy, as before. Its only readers are
+   the three above, which no kit, task, kept run or score reads; the
+   scorer builds with `Machine.build` (scorer.py:253, candidate.py:502),
+   not the Rebuilder. gen/gold.py changes a docstring only; the unit hashes
+   cover compile/ and machine/ (harness/units.py:67-69), and `GENERATOR`
+   is not touched. The slice's kits, tasks, kept runs and scores do not
+   move.
+5. The test (R5). It holds both faces of the defect: the loud one
+   (test_rebuild_warnings.py:59-66: the rebuild's warnings are the full
+   build's, `made["full"]` and `problems` empty) and the quiet one (69-72:
+   without the full build the referee is the rebuild and no warning is
+   listed as gone); 75-81 adds an edit that changes the warning's text
+   (Grp_TRT01A to Grp_TRT01P), held with `--full`. 55-56 is the premise
+   (the old build has exactly that one warning) and passes on both sides.
+   The test commit fails for the right reason (above). The fixture is
+   sound for what it plants: with L4 dosed as randomized no subject of the
+   safety set has High Dose as actual treatment, and without an EX record
+   H1 and H2 have no treatment start and leave the safety set while ADSL
+   keeps them; 55-56 shows the build makes exactly the one warning. DM
+   still gives H1 and H2 an ACTARM and RFXSTDTC without EX, which a real
+   study would not; for a unit test of the warning that is fine.
+6. The texts. rebuild.py:513-514 and 863-866 are true now. gold.py:249-254
+   is true in substance with one loose clause (P4-2). The others: P4-3 to
+   P4-5.
+7. The gates. P4-6.
+
+### Findings of pass 4
+
+P4-1 (note; the test's reach): tests/unit/test_rebuild_warnings.py:56.
+The fixture has no compile warning (the premise asserts the old build's
+list is exactly the planned arm's), so the order of the two kinds in
+`Build.warnings`, which `same` compares as one list (rebuild.py:780-782),
+is not held: the mutant `front`, which puts the planned arms' warnings
+before the compile's, passes all four tests. On a study whose SDTM lacks a
+variable the specs read and that has such an arm, that wrong fix would
+fail `rebuild --full` with "warnings: differ". The fix as committed keeps
+the full build's order (rebuild.py:404 then 515-517, as candidate.py:530
+then 617-619). A duplicate (`double`) is caught by 59-66 and 75-81, not by
+69-72 alone (`diff` reads membership, rebuild.py:871-872). Not blocking; a
+case with a compile warning as well would hold the order (4d2 or later).
+
+P4-2 (note; text): src/specfirst/gen/gold.py:250-253. "so does the
+rebuild (...), which compares its own with the full build's and lists
+those gone and new": the rebuild is compared with the full build only
+under `--full` (`same`), and the warnings gone and new are listed against
+the old build (`diff`, rebuild.py:871-872: old against the full build
+when there is one, else the rebuild). "passes them here": `_tables`
+passes the list to `resolve_groupings`, which extends it with what this
+function returns (gold.py:320-323). Say so with the next code commit.
+
+P4-3 (note; text, before 4d1b): src/specfirst/edit/rebuild.py:53-54. The
+module docstring says the diff names "the compile's warnings"; since 4d1
+it names the build's (the compile's and, over catalog@4, the planned
+arms'), and from 4d1b the rebuild makes both. Lines 55-57 list what
+`same` compares without pending and warnings (its own docstring,
+rebuild.py:767-770, has them). With the next code commit.
+
+P4-4 (note; text): tests/unit/test_rebuild_warnings.py:7-8. "`rebuild
+--full` and `edit --full` of any edit of such a build refused": the loud
+refusal needed the edited vector's build to have the warning; an edit
+after which the planned arm has subjects in the set gives none in either
+build, and `same` agreed. The quiet "gone" did reach every edit of such a
+build. Before 4d2 neither command reaches a study over catalog@4
+(docs/state/std.md:743-744; `rebuild sep01` takes the default pair); the
+test drives `edit_builds` and `run_edit`, which both commands call
+(rebuild.py:1275-1301, loop.py:813-815), which is the right level. The
+commit message of `2caebc8` says the same and stays as it is.
+
+P4-5 (should fix; condition 4): what still says the fix is to come, for
+the update after the gates:
+- docs/state/std.md:611-622: "Part 4d1b ... makes the rebuild's
+  `_tables` ... pass", "Without it, over catalog@4 ..." in the future and
+  conditional: say it is done in `3a4e709`, the test first in `2caebc8`,
+  with the gates' results.
+- docs/state/std.md:698-703: the 4d1b entry: its status (gates, this
+  pass, CI).
+- docs/reports/catalog-4d.md:893-914 (Open points): "fixed in part 4d1b
+  ... because the rebuild's `_tables` does not pass" in the present:
+  move it to a section on part 4d1b with the commands and outputs (R8) of
+  the failing run at `2caebc8` and the passing one at `3a4e709`, the gate
+  logs and CI.
+- docs/reports/catalog-4d.md:72-74: "the reader's build's `warnings`),
+  where nothing reads it yet": `Build.warnings` is read by the rebuild's
+  `same` and `diff` (already in 4d1), and from 4d1b the rebuild makes the
+  planned arms' too.
+- docs/reports/catalog-4d.md:179-187 is pass 3's history and may stay,
+  with a pointer to the 4d1b section.
+No other text under src/ or tests/ says the rebuild lacks these warnings
+or that the fix waits for 4d2: gold.py:367-368 is about `Shown.warnings`
+of gen.gold.show, still read by nothing, and true.
+
+P4-6 (note; the gates): the list is complete. The Rebuilder is called only
+from edit.rebuild's `edit_builds` (rebuild.py:1290), behind `rebuild.main`
+and the edit loop (loop.py:814): std-2b's checks "rebuild", "rebuild
+again" and tests/rebuild (gates.py:1211-1248) and std-3's three edits, P1
+of the loop, random edits and tests/edit (gates.py:1263-1356); and from
+gen.separate's `Mutation` with `rebuilt` (separate.py:211-220): std-2d's
+matrix (gates.py:1372; its check "reproducible" builds in full,
+gates.py:1417). The builds of read-1a, read-2a, gen-2a and issue-43 go
+through `Machine.build` (scorer.py:253, candidate.py:502-510), not the
+Rebuilder, and gold.py's change is a docstring outside every unit hash.
+All four gates run the version-3 pair, where the new argument changes
+nothing (item 4): they show that nothing moved, and the new path over
+catalog@4 is held by the new unit test alone. It stays so after 4d2:
+neither the pilot (docs/reports/catalog-4d.md:87-88) nor SEP01's own data
+(L4 is High Dose by actual treatment) has such a warning. Worth a line in
+4d2's gate list.
+
+### Signature of pass 4
+
+Signed with conditions, by a fresh context, for `3a4e709` (with the test
+commit `2caebc8`) against main `00e3bb2`.
+
+The fix is the full build's call with the same inputs and a fresh list per
+build, so the rebuild's warnings are the full build's in content and order
+whenever its ADaM is; nothing is shared or cached that an append could
+duplicate or leak. On the version-3 pair it changes nothing. The test
+fails without the fix for the defect itself, loud and quiet, and passes
+with it (32 passed with test_rebuild.py at `3a4e709`).
+
+The conditions:
+
+1. std-2b, std-3, std-2d and catalog-4c pass on clean clones of
+   `3a4e709`; they were running when I reviewed.
+2. The whole unit suite under SPECFIRST_STRICT=1 passes.
+3. CI (pushcheck and checks) on the pushed tip passes.
+4. P4-5: std.md and the report say the fix is done, with the runs and
+   gates.
+
+P4-1 to P4-4 and P4-6 are notes; P4-2 and P4-3 can go with the next code
+commit (4d2), so that no gate has to run again for them.

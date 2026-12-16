@@ -50,12 +50,14 @@ statement, what was predicted (the cells by ID) and rebuilt, and what changed:
 ADaM columns (cells per column, with the path from the changed element),
 results (before and after, with the names of their groups before and after),
 cells (before and after, with their labels, results, analyses, and the reached
-columns those analyses read), what waits for a decision and the compile's
-warnings. What changed and was not predicted is a problem. Held against a full
-build of the edited vector (`--full`), the rebuild must be the same: compiled
-files, ADaM tables (their Arrow IPC bytes), results, groups, grids, cell paths
-and trace (`same`). Without `--full` a miss of the prediction in what the
-rebuild keeps from the old build is not seen: only `--full` checks.
+columns those analyses read), what waits for a decision and the build's
+warnings (the compile's and, over catalog@4, the planned arms'). What changed
+and was not predicted is a problem. Held against a full build of the edited
+vector (`--full`), the rebuild must be the same: compiled files, ADaM tables
+(their Arrow IPC bytes), results, groups, grids, cell paths, trace, what waits
+for a decision and the warnings (`same`). Without `--full` a miss of the
+prediction in what the rebuild keeps from the old build is not seen: only
+`--full` checks.
 """
 
 from __future__ import annotations

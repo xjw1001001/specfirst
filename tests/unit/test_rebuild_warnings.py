@@ -4,10 +4,11 @@ Over catalog@4 the columns of a treatment grouping are the planned arms
 (`gen.gold.planned_values`), and a planned arm with subjects in ADSL and none in the
 analysis set is a warning of the build. The scorer's full build keeps it
 (`score.candidate`, `Build.warnings`); the rebuild's `_tables` did not pass
-`built.warnings` to `resolve_groupings`, so `rebuild --full` and `edit --full` of any
-edit of such a build refused with "the rebuild and the full build: warnings: differ",
-and a diff without the full build listed the warning as gone (review P3-1 of
-catalog-4d1). These tests fail on the code before part 4d1b's fix (R5).
+`built.warnings` to `resolve_groupings`, so `rebuild --full` and `edit --full` of an
+edit whose build has such a warning refused with "the rebuild and the full build:
+warnings: differ", and a diff without the full build listed the old build's warning
+as gone after any edit (review P3-1 of catalog-4d1). These tests fail on the code
+before part 4d1b's fix (R5).
 
 The study is SEP01 (`specfirst.gen.sep01`) over the version-4 pair, with L4 dosed as
 randomized and no exposure record for H1 and H2: the planned arm High Dose has its two
