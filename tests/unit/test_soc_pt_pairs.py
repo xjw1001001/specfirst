@@ -22,6 +22,7 @@ import random
 import time
 
 import pytest
+import r_engine
 
 from specfirst.compile import checks
 from specfirst.gen import gold
@@ -145,8 +146,7 @@ def test_population_groupings_are_listed_and_record_groupings_are_not(machine, r
 
 def test_the_r_engine_gives_the_same_rows_on_the_pairs(root, machine, records, tmp_path):
     """Rule R11 on the larger case: both engines run the event with its groups listed."""
-    if not rengine.available():
-        pytest.skip("Rscript is not installed")
+    r_engine.need()
     adsl, adae, events, _ = invented(*SIZES[1])
     compiled = machine.compile(records)
     event = ars.index(compiled.ars)
