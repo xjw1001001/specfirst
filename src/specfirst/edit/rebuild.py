@@ -858,8 +858,10 @@ def diff(name: str, form: StandardForm, old: Build, new: Build, prediction: Pred
                            if column in prediction.columns}
         item["affected"] = sorted(set(item["analyses"]) & analyses)
     # What waits for a decision without a value, and the build's warnings (the compile's,
-    # and over catalog@4 the planned arms with subjects and none in a set): the rebuild
-    # makes them in full; shown, not predicted.
+    # and over catalog@4 the planned arms with subjects and none in a set): shown, not
+    # predicted. The rebuild makes the compile's in full; the planned arms' only the full
+    # build makes until part 4d2, as `_tables` does not pass `built.warnings` to
+    # `resolve_groupings` (review P3-1 of catalog-4d1).
     pending = {element: {"before": list(old.pending.get(element) or ()),
                          "after": list(truth.pending.get(element) or ())}
                for element in sorted(set(old.pending) | set(truth.pending))

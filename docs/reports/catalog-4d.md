@@ -176,6 +176,21 @@ before their clones started (both waited for a slot), and all ten were run
 again on `7f46098`, which holds the fix and the merge of main `5c7bef6`
 (gen-f8b). Lesson 241.
 
+Review pass 3, of the merge `0e1fbea` of main `9354d14` (with `59cc1a8`,
+`7f46098`, `07d6a1e` and `e4d335f`), signed with conditions. P3-1: the
+rebuild's `_tables` (edit/rebuild.py) does not pass `built.warnings` to
+`resolve_groupings`, as score.candidate does, so over catalog@4 an edit
+whose build has a planned arm's warning would fail `rebuild --full` and
+`edit --full` with "warnings: differ"; the version-3 slice has no planned
+columns and so no such warning. Named for part 4d2 in docs/state/std.md,
+with its fix and a test that fails first; the three texts that said nothing
+reads these warnings now say what does (the comment at the rebuild's
+pending warnings, `gen.gold.planned_values`' docstring, std.md). In src
+these are comments only, in edit/ and gen/, outside the unit hashes (which
+cover compile/ and machine/). P3-2 and P3-3: the merge section below says
+why the kept gates stand, what main changed in task.py and cli.py, and that
+the stamp has two writers.
+
 ### Tests first (R5)
 
 Each new test on main `eb99e42` (a `git archive` of the commit into the
@@ -621,11 +636,14 @@ Five other files changed on both sides and merged without a conflict, the
 hunks of the two sides apart:
 
 - src/specfirst/cli.py: main added the compile subcommand's option
-  `--sdtm-columns` and its use in `_compile` (fix-2); the part added
-  `build --strict` and passes it in `main()`.
-- src/specfirst/harness/task.py: main changed the task folder's `build`,
-  `manifest` and `_copy` (read-3b); the part changed the line of the record
-  schemas and `render`.
+  `--sdtm-columns`, its use in `_compile` and the print of the compile's
+  warnings (fix-2); the part added `build --strict` and passes it in
+  `main()`.
+- src/specfirst/harness/task.py: main rewrote the task folder's `build`
+  and added `manifest_problems`, `build_lock`, `_files_of`, `_place` and
+  `_copy_listed` (fix-1, issue #59: `b8dd96e`, `c1e09c4`); `manifest` and
+  `_copy` are unchanged (review P3-3). The part changed the line of the
+  record schemas and `render`.
 - src/specfirst/score/candidate.py: main changed the module's docstring
   only (fix-2); the part passes `planned_columns` and keeps the build's
   warnings.
@@ -637,12 +655,16 @@ hunks of the two sides apart:
 The compile path: main brings fix-1's `compiler.relative_reference` and
 fix-2's `compiler._without_what_is_gone` (the footnote of the rows taken
 out) into compiler.py, a file the part does not change, beside the part's
-compile/unconfirmed.py. The stamp stays the last footnote: each of its
-three writers (machine/build.py:262, edit/rebuild.py:1390 through
-`stamp_grids`, score/candidate.py:561) takes the grid's footnotes as the
-compile left them, fix-2's among them, takes off a stamp
-(`unconfirmed.without_stamp`) and puts the stamp after them. The review
-checks the merge in its own section (docs/reports/catalog-4d.review.md).
+compile/unconfirmed.py. The stamp stays the last footnote. It has two
+writers (review P3-3): machine/build.py:262, for a kit of real data, whose
+build never compiles, so fix-2's footnote never reaches its grids; and
+edit/rebuild.py's `stamp_grids` (line 1390), which score/candidate.py calls
+in `Machine.stamp` (line 569) and `with_reach` (line 196). Each takes the
+grid's footnotes as they are, fix-2's among them, takes off a stamp
+(`unconfirmed.without_stamp`) and puts the stamp after them. The review's
+pass 3 checks the merge and holds this order with two probes, one through
+the real compile of a kit without AE.AESER
+(docs/reports/catalog-4d.review.md, "Pass 3").
 
 On the merged tree before the commit (scratchpad mergecheck3.sh; the
 pytest under `resources hold`):
@@ -674,14 +696,19 @@ file both sides changed runs again; base accepted this list on
 - Kept as passed on `7f46098`, each for the same reasons: std-2b (rebuild,
   tests/rebuild), gen-2a (kits, tests/methods, tests/pilot), std-2a (by
   result, tests/byresult), read-1a (score hand, defects and pilot,
-  tests/score) and std-3 (the edit loop, tests/edit). None of their checks
-  runs tests/defects, builds a task folder or reads standard/BACKLOG.yaml.
-  Of the files both sides changed they read cli.py, whose parser their
-  commands build as the five gates above and the unit tests build it, and
+  tests/score) and std-3 (the edit loop, tests/edit). Their check "unit
+  tests" runs the whole suite, which builds task folders (test_harness and
+  others), reads standard/BACKLOG.yaml (test_catalog4, test_versions and
+  others), runs cli.py and holds the `pilot` fixture's R engine (lesson
+  241): that check the five gates above run again on `0e1fbea`, and CI
+  runs on the merged tip (review P3-2). Their other checks run
+  tests/rebuild, tests/methods, tests/pilot, tests/byresult, tests/score
+  and tests/edit, never tests/defects; none builds a task folder or reads
+  standard/BACKLOG.yaml. Of the files both sides changed they read cli.py,
+  whose parser their commands build as the five gates above build it, and
   none runs `specfirst compile`, the one command whose code main changed
   there; and score/candidate.py, where main changed a docstring only.
-  Main's side, compiler.py with it, was gated before it landed, and CI
-  runs the unit suite on the merged tip.
+  Main's side, compiler.py with it, was gated before it landed.
 
 The five gates run on clean clones of `0e1fbea`, two at a time (scratchpad
 chain12.sh); their results and logs follow here when they end.

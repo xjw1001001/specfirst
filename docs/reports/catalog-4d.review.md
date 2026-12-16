@@ -719,3 +719,382 @@ The conditions:
 
 N1 to N3 are notes; N1 and N2 are a line each and best fixed with the
 report's gate section.
+
+## Pass 3: the merge of main 9354d14
+
+- Commits reviewed: `284d4e0` (pass 2 committed), `59cc1a8` (merge of
+  origin/main `5c7bef6`, gen-f8b), `7f46098` (test_score_kit names the
+  arm's label; lesson 236, now 241), `07d6a1e` (documents only),
+  `0e1fbea` (merge of origin/main `9354d14`: read-3b, fix-1, fix-2) and
+  `e4d335f` (the report's sections "The checks of part 4d1" and "The
+  merge of main `9354d14`"). The code of `e4d335f` is that of `0e1fbea`.
+- Reviewer: a fresh context
+- Date: 2026-12-16
+
+### What I checked and how
+
+- Read the whole of this file, CLAUDE.md, the report's sections from "The
+  review and what changed after it" to its end, each commit above with
+  `git show --stat` and its diff, `git show --remerge-diff 0e1fbea`, main's
+  side (`git diff 5c7bef6 9354d14`) and the track's (`git diff 5c7bef6
+  07d6a1e`) for the shared files, and at `0e1fbea`: compile/compiler.py
+  (`_without_what_is_gone`, `absent_footnote`, `_add_footnotes`,
+  `relative_reference`), compile/unconfirmed.py, the stamp's writers and
+  every reader of `without_stamp` (`git grep`), score/candidate.py,
+  edit/rebuild.py, edit/page.py, machine/build.py, machine/grid.py,
+  machine/csr.py, machine/separation.py, score/parts.py, score/build.py,
+  gen/gold.py, harness/task.py, cli.py, src/specfirst/gates.py, the ten
+  logs `docs/reports/catalog-4d.<wp>.7f46098.gate.log`, the failing log of
+  `5b03d21`, docs/reports/issue-43.md and fix-2.md (its section "Do std-2b
+  and std-3 reach the changed code?"), docs/lessons.md rows 240 and 241.
+  Git read with Windows git only; the worktree at `e4d335f`, `git status
+  --short` empty before. Python ran under WSL from scripts in
+  <user>/.../scratchpad/review4d1m (`. scripts/env.sh`, `nice -n 19`,
+  `PYTHONDONTWRITEBYTECODE=1`, `-p no:cacheprovider`); no gate, build,
+  hold, make test or suite; nothing read or written under build/; the
+  probes write only to temporary folders under /tmp.
+
+```
+$ git show --remerge-diff 0e1fbea        (what the resolution itself changed)
+docs/lessons.md: the conflict; main's rows 235 to 239 kept, the part's rows as 240 and 241
+docs/reports/catalog-4d.md: "lesson 235" -> "lesson 240", "Lesson 236" -> "Lesson 241"
+$ comm -12 <(git diff --name-only 5c7bef6 9354d14 | sort) <(git diff --name-only 5c7bef6 07d6a1e | sort)
+docs/lessons.md
+src/specfirst/cli.py
+src/specfirst/harness/task.py
+src/specfirst/score/candidate.py
+standard/BACKLOG.yaml
+tests/defects/test_defects.py
+$ comm -12 (the same for 59cc1a8, merge base 3096574); git show --remerge-diff --stat 59cc1a8
+docs/lessons.md
+ docs/lessons.md | 5 +----
+$ git diff --stat 0e1fbea e4d335f -- src tests standard scripts
+(nothing)
+$ git log --format='%h %s' 5c7bef6..9354d14 -- src/specfirst/harness/task.py
+c1e09c4 fix-1: answer review pass 1; report, state note, review pass 1
+b8dd96e fix-1: issues #59, #61, #62 and #63
+```
+
+The stamp and fix-2's footnote, in memory (probe_stamp.py: a grid with
+fix-2's footnote from `compiler.absent_footnote`, through
+`rebuild.stamp_grids` and through `machine.build.review_stamp` over
+catalog@4 with one proposed record, `kit_cells` and `render.html`
+replaced in memory; FIX2 and STAMP stand for the two texts):
+
+```
+$ python probe_stamp.py
+fix-2 footnote: Not shown: Serious; Serious and related, because the SDTM AE has no AESER (Expected in SDTMIG v3.4).
+is_stamp(fix-2): False | is_stamp(stamp): True
+== stamp_grids 1 [Given, fix-2] reached
+   footnotes: ['Given.', 'FIX2', 'STAMP']
+   unconfirmed.without_stamp == parts.without_stamp: True | fix-2 kept: True | stamp last or none: True
+   sep.printed equal to the unstamped grid: True | page._parts against it: []
+== stamp_grids 2 [fix-2] reached
+   footnotes: ['FIX2', 'STAMP']
+   (the same three lines: True, True, True; True, [])
+== stamp_grids 3 [Given, fix-2, stamp] reached again
+   footnotes: ['Given.', 'FIX2', 'STAMP']
+   (True, True, True; True, [])
+== stamp_grids 4 [Given, fix-2, stamp] reached no more
+   footnotes: ['Given.', 'FIX2']
+   (True, True, True; True, [])
+== stamp_grids 5 [Given, fix-2] not reached
+   footnotes: ['Given.', 'FIX2']
+   (True, True, True; True, [])
+== machine.build.review_stamp over catalog@4, [Given, fix-2]
+   listed: [('decision', 'tfl.ae.summary.rows')]
+   footnotes: ['Given.', 'FIX2', 'STAMP']
+```
+
+The same on the real compile path (probe_e2e.py: the kit of
+tests/unit/test_ae_column_gaps.py, seed unit-ae-gaps, kit 4, no R, in a
+temporary folder; the scorer's machine builds the AE summary with every
+row, on the visible SDTM and on it without AE.AESER; the slice's machine
+is catalog@3 and stamps nothing, so `rebuild.stamp_grids` is called by
+the probe with every cell of Out_AESUM reached):
+
+```
+$ python probe_e2e.py
+catalog of the machine: 3 | build_reviewed: False
+full ok: True | without AESER ok: True
+footnotes, full: []
+footnotes, without AESER: ['Not shown: Serious adverse event; Serious related adverse event, because the SDTM AE has no AESER (Expected in SDTMIG v3.4).']
+warnings, without AESER: ['ADAE.AESER is left out: the SDTM AE has no AESER (Expected in SDTMIG v3.4)', 'Out_AESUM: 2 analyses are left out, the rows Serious adverse event; Serious related adverse event: the SDTM AE has no AESER (Expected in SDTMIG v3.4)']
+== after rebuild.stamp_grids (every cell reached):
+     Not shown: Serious adverse event; Serious related adverse event, because the SDTM AE has no AESER (Expected in SDTMIG v3.4).
+    STAMP Unconfirmed decisions (1): tfl.ae.summary.rows.
+unconfirmed.without_stamp == the compile's footnotes: True
+parts.without_stamp == the compile's footnotes: True
+score part footnotes, unstamped gold against stamped candidate: identical
+sep.printed equal: True
+page._parts: []
+exit 0 in 113 s
+```
+
+Lint, lessons, backlog, bytes and the targeted tests, on `e4d335f`
+(p3.sh; the 39 .py and 105 files of `git diff --name-only 5b03d21
+e4d335f`):
+
+```
+$ ruff check --no-cache (the 39 .py files)
+All checks passed!
+$ python -m specfirst.lessons
+lessons: 241 rows, numbered 1 to 241
+$ specfirst.compile.gate.backlog_check
+standard/BACKLOG.yaml: 199 records for 40 issues; 76 open, 98 done, 25 waits
+backlog: 0 problems
+$ (byte scan of the 105 files)
+files: 105, with a byte outside tab, LF and 0x20-0x7E: 0
+$ pytest tests/unit/test_unconfirmed.py tests/unit/test_records_v2_readers.py tests/unit/test_planned_arm_warning.py tests/unit/test_arm_map.py
+45 passed in 135.20s (0:02:15)
+```
+
+The gate logs (Git Bash, per log: its first line, its GATE line, the
+count of `-- PASS` and `-- FAIL` lines, the unit suite's count):
+
+```
+catalog-4c 7f46098b8e54... (clean)  PASS  20 PASS 0 FAIL  4369 passed, 109 deselected
+gen-2a     7f46098b8e54... (clean)  PASS  13 PASS 0 FAIL  4369 passed, 109 deselected
+issue-43   7f46098b8e54... (clean)  PASS  15 PASS 0 FAIL  4369 passed, 109 deselected
+read-1a    7f46098b8e54... (clean)  PASS  14 PASS 0 FAIL  4369 passed, 109 deselected
+read-2a    7f46098b8e54... (clean)  PASS  19 PASS 0 FAIL  4369 passed, 109 deselected
+real-3     7f46098b8e54... (clean)  PASS  19 PASS 0 FAIL  4369 passed, 109 deselected
+real-5b    7f46098b8e54... (clean)  PASS  19 PASS 0 FAIL  4369 passed, 109 deselected
+std-2a     7f46098b8e54... (clean)  PASS  11 PASS 0 FAIL  4369 passed, 109 deselected
+std-2b     7f46098b8e54... (clean)  PASS   9 PASS 0 FAIL  4369 passed, 109 deselected
+std-3      7f46098b8e54... (clean)  PASS  10 PASS 0 FAIL  4369 passed, 109 deselected
+$ (docs/reports/catalog-4d.catalog-4c.5b03d21.gate.log)
+FAILED tests/unit/test_score_kit.py::test_a_kit_is_read_as_a_case - assert False
+1 failed, 4361 passed, 109 deselected in 3924.03s (1:05:24)
+-- FAIL unit tests (3925.9 s)      (19 PASS)
+GATE catalog-4c: FAIL
+$ grep -c -i warning docs/reports/catalog-4d.*.7f46098.gate.log
+(0 in each but std-3: 2)
+```
+
+The report's commands of the CSR text verdicts, run again as written
+(outputs in the scratch folder):
+
+```
+  21 v_main.txt
+  21 v_real5b.txt
+  42 v_issue43.txt
+  84 total
+v_real5b: IDENTICAL
+v_i43a: IDENTICAL
+v_i43b: IDENTICAL
+$ git grep -l -E '^grid .* texts \(titles' 9354d14 -- docs/reports
+docs/reports/issue-43.md
+$ git merge-base --is-ancestor 34eda90 3603a84 || echo no   (catalog-4a's real-5b log on main)
+no
+```
+
+The ties of the warning's inputs to the gates' builds:
+
+```
+real-5b log:220, real-3 log:220, issue-43 log:161: same cc7e238ce918a8a7 gold/data/adam/adsl.parquet
+git show 7f46098:kits/cdiscpilot01/gold/events/efficacy-adas.json | sha256sum -> 9bd4cd46fdde689a
+git show 7f46098:kits/cdiscpilot01/gold/events/efficacy-cibic.json | sha256sum -> ebb5d5418a33a21b
+kits/cdiscpilot01/kit.yaml:380 (gold/spec/ars/common-safety-displays.json): sha256: 90358dd60d687332...
+real-5b log:211: same 1e5a83d273e4504a gold/ars/efficacy-adas.json
+```
+
+### The compile path and the stamp
+
+- Where fix-2's footnote is made: only in the compile,
+  `_without_what_is_gone` (compiler.py:1102-1114), into the ARS output's
+  Footnote section (`_add_footnotes`, after the template's footnotes) and
+  into the layout's own `footnotes` when it has a list. Its text always
+  begins "Not shown: " (`absent_footnote`, compiler.py:1127), so
+  `unconfirmed.is_stamp` (startswith "Unconfirmed decisions (") is false
+  for it, whatever the labels.
+- Where the stamp is made: only on grids, after they are built, by two
+  writers: machine/build.py:261-262 (`review_stamp`, a kit of real data)
+  and edit/rebuild.py:1389-1390 (`stamp_grids`, called by
+  `Machine.stamp`, candidate.py:569, by `with_reach`, candidate.py:196,
+  and by the Rebuilder through `machine.stamp`, rebuild.py:422). Both
+  write `[*without_stamp(footnotes), stamp]`. Nothing writes a grid's
+  footnotes after them (`git grep` of footnote writes under src/: the
+  compiler's line 1114, gen/display.py:241 when a grid is made, the
+  planted footnote of score/defects.py:442, a hook on the compiled files,
+  and the two writers).
+- So fix-2's footnote is in the grid before any stamp, and the stamp is
+  put after it. `without_stamp` takes off a last stamp only, so it never
+  takes fix-2's footnote, and a stamp no longer reached goes while fix-2's
+  stays (probe cases 3 and 4). machine.build never compiles (no call of
+  the compiler there): a real kit's grids come from its layouts, so fix-2's
+  footnote never reaches `review_stamp`; the probe shows that writer keeps
+  it in front all the same.
+- The comparisons: score/build.py:405-407 (`parts.without_stamp`, the
+  same rule), machine/csr.py:748, machine/grid.py:801,
+  separation.printed (rebuild's `cell_changes` and P4) and edit/page.py:278
+  all read `unconfirmed.without_stamp`. Each reads fix-2's footnote as a
+  footnote of the table and the last stamp as no footnote; the probes show
+  equal printed grids, an empty page difference and a score part
+  `identical` between an unstamped and a stamped grid with fix-2's
+  footnote.
+- On the gated builds the two never meet: the slice is catalog@3 and
+  stamps nothing, and fix-2's report shows no "Not shown" footnote on the
+  pilot or sep01 for any edit of std-2b or std-3.
+- One thing on that path is wrong, from the part and not from the merge:
+  the Rebuilder does not collect the planned-arm warnings that the full
+  build collects (P3-1).
+
+### The files both sides changed
+
+- cli.py: both hunks are there and apart: `build --strict` (cli.py:95) and
+  `strict=args.strict` in `main()` (567-568); compile's `--sdtm-columns`
+  (238), its use in `_compile` (388-392) and the printed warnings (402).
+- harness/task.py: the part's `RECORD_SCHEMAS` (V0, V1, V2; task.py:86-87)
+  feeds `ALLOWED` and `OWN` (93-97); main's `build` (fix-1, issue #59)
+  copies into a folder of its own and puts it in place under a lock
+  (`_place`, `build_lock`, `_copy_listed`) and still copies the one schema
+  `record_schema_path(catalog)` names (574); `render` reads
+  `recordsmod.split` (619). Consistent. No test builds a task folder over
+  catalog@4 (the v2 task test calls `render` only), as before the merge.
+- score/candidate.py: main changed the module docstring only (fix-2's
+  footnote); the part's `Build.warnings` comment and the call of
+  `resolve_groupings` with `planned_columns` and `built.warnings`
+  (617-619). `built.warnings` is a copy of the compile's list (530), so
+  the planned-arm lines never enter the cached `Compiled`.
+- tests/defects/test_defects.py: main's `import r_engine` and
+  `r_engine.missing()` in the `pilot` fixture (104, 198-199), the part's
+  `Efficacy.arms` and its four uses (992, 1014, 1052, 1337, 2004). Not run
+  by me (evidence; it builds the pilot).
+- standard/BACKLOG.yaml: fix-2's i25.sdtm-columns (done) and
+  i25.gen-sdtm-columns (open), the part's i43.arm-map, i35.one-stamp-rule
+  and i42.planned-arms; the check gives 0 problems (199 records, one more
+  than at pass 2: fix-2's split).
+
+### The gates run again and kept
+
+The rule: a gate that reads a file both sides changed runs again. By
+src/specfirst/gates.py at `0e1fbea`:
+
+- Run again, reasons hold: catalog-4c has the check backlog
+  (`std1.backlog_check`); read-2a's checks kit, task and arm R build task
+  folders; real-3, real-5b and issue-43 have the check planted defects on
+  tests/defects (`_defects_3`, `_defects_5b`, `ISSUE43_DEFECTS`).
+- Kept, the checks other than "unit tests": std-2b (rebuild.main on
+  cdiscpilot01 and sep01 called in Python; tests/rebuild), std-3 (the
+  edit demo through `specfirst edit`, random edits, tests/edit), std-2a
+  (kit assemble, by result, build, decisions, tests/byresult), read-1a
+  (`score.gate` functions, tests/score) and gen-2a (registry,
+  tests/methods, tests/pilot, `gen.gate2`). None runs tests/defects; no
+  module they import imports harness.task (`git grep` of its importers:
+  harness/*, exam/sealgate.py, score/rounds.py, roundcheck.py,
+  roundgate.py, none on those paths) or reads compile/backlog.py; the
+  edit loop only names BACKLOG.yaml in text. They read candidate.py
+  (main: a docstring) and some cli.py (main: the compile command only).
+  For these checks the reasons hold.
+- The check "unit tests" of each kept gate does read the shared files:
+  the whole suite builds task folders through `task.build` (test_harness,
+  test_api, test_harness_pilot, test_m1_notes, test_rounds), reads
+  BACKLOG.yaml through compile.backlog (test_catalog4, test_versions,
+  test_m1_refusals, test_reproduce) and runs cli.py; test_defects is
+  marked evidence and is among the 109 deselected. So the report's "None
+  of their checks runs tests/defects, builds a task folder or reads
+  standard/BACKLOG.yaml" (catalog-4d.md:677-678) does not hold for that
+  check, as lesson 241 itself says of every gate. It is the same command
+  on the same tree in each of the five gates run again, so the kept gates
+  stand on their result (P3-2).
+- "Main's side, compiler.py with it, was gated before it landed"
+  (catalog-4d.md:683): fix-2 ran read-1a, read-2a, read-2b, exam-1 and
+  std-2d; for std-2b and std-3 its report shows by a probe that they do
+  not reach the new branch, not a gate run. That is enough for the rule,
+  which asks nothing of main's side alone.
+
+### Pass 2's conditions and notes
+
+- Condition 1, met on `7f46098`: the ten gates pass on clean clones of
+  `7f46098`, the logs committed and the report's blocks equal to them
+  (above). The text verdicts of real-5b and issue-43 (both copies) equal
+  issue-43.md lines 78 to 98, line for line; that is main's last record of
+  them (no gate log on main holds those lines; catalog-4a's real-5b log
+  on main is not after `34eda90`). issue-43's check texts holds the counts
+  to `TEXTS` (gates.py:826-832), which no side changed, and passes (its
+  log, lines 430 to 437). The pilot's manifest without `warnings`: shown
+  by the report's probe on the worktree's older build, tied by hash to the
+  gates' inputs (ADSL, the two efficacy events, the pinned safety event;
+  the ties checked above); I did not run that probe (it reads build/).
+  `build_results` writes `warnings` only when there is one.
+- Condition 2 (F12): for the base session, as before.
+- N1, fixed (catalog-4d.md:282-286 names
+  test_the_pilot_record_gives_the_arms_its_data_gave and says the first
+  arm test reads the stated design). N2, fixed (152-153: `specfirst build`
+  passing `strict=args.strict`, and `build` calling `strict_failure`).
+  N3, fixed (the section "The checks of part 4d1").
+- The test fix `7f46098`: `gen.gold.arms_of` at `0e1fbea` gives exactly
+  code, dose, names and label, with label the arm's description, which is
+  always among its names (gold.py:129-134); score.kit's case takes its
+  arms from it (score/kit.py:209). The new assertions are right; the
+  second holds by construction today and guards a change. No test holds
+  the old shape any more (`git grep` of `"code", "dose", "names"` under
+  tests/: that one line). Lesson 241 says what happened and the grep that
+  finds the gates that read a test file.
+
+### Findings of pass 3
+
+P3-1 (should fix; latent until the slice moves to catalog@4):
+src/specfirst/edit/rebuild.py:513-514. The Rebuilder calls
+`resolve_groupings` without `built.warnings`, while the scorer's build
+passes them (score/candidate.py:617-619). Over catalog@4 an edited
+vector whose build has a planned arm with subjects and none in a set gets
+the warning in the full build and not in the rebuild; `rebuild.same`
+compares the warnings (rebuild.py:777-779), so `rebuild --full` and
+`edit --full` fail with "the rebuild and the full build: warnings:
+differ" (rebuild.py:935), which std-2b and std-3 would show after 4d2;
+without `--full` the diff lists them as gone (rebuild.py:867-868). The
+comment "the rebuild makes them in full" (rebuild.py:860-862) and "nothing
+reads it" (gen/gold.py:249-250, docs/state/std.md:606-607) are not true
+of `Build.warnings`, which the rebuild compares and reports. Found by
+reading (no catalog@4 study to build); present since `c3e4406`. Fix: pass
+`built.warnings` there, with a test that fails first, or name it in
+std.md's list for 4d2 and correct the three texts.
+
+P3-2 (should fix; the report): docs/reports/catalog-4d.md:677-678. The
+reason for keeping std-2b, gen-2a, std-2a, read-1a and std-3 says none of
+their checks builds a task folder or reads standard/BACKLOG.yaml; their
+check "unit tests" does both and runs cli.py (above). Say that this check
+is the one the five gates run again on `0e1fbea` run, so the kept gates
+stand when those pass.
+
+P3-3 (note; the report): docs/reports/catalog-4d.md:626-628 and 641-643.
+Main's side of harness/task.py is fix-1's (issue #59, `b8dd96e`,
+`c1e09c4`), not read-3b's; it adds `manifest_problems`, `build_lock`,
+`_files_of`, `_place` and `_copy_listed` and rewrites `build`, while
+`manifest` and `_copy` are unchanged. Main's side of cli.py also prints
+the compile's warnings. The stamp has two writers, not three:
+candidate.py:561 is `Machine.stamp`, a caller of `stamp_grids` like
+`with_reach` (candidate.py:196); and machine/build.py's grids never carry
+fix-2's footnote, since that build does not compile.
+
+### Signature of pass 3
+
+Signed with conditions, by a fresh context, for the merge `0e1fbea`
+(with `59cc1a8`, `7f46098`, `07d6a1e` and the report's `e4d335f`)
+against main `9354d14`.
+
+The merge's resolution changed lessons and two references of the report
+only; the five files both sides changed keep both sides' hunks and agree.
+On the compile path fix-2's footnote is made before any grid and the
+stamp after, by writers that keep it and put the stamp last; no
+comparison reads one as the other (probes, in memory and on the real
+compile path). The ten gates of the part pass on `7f46098`, the text
+verdicts equal main's, the test fix is right for `arms_of`, and pass 2's
+notes are done. The kept gates' reasons hold for their own checks; the
+check "unit tests" stands on the five gates' run of it.
+
+The conditions:
+
+1. The five gates on clean clones of `0e1fbea` (catalog-4c, read-2a,
+   real-3, real-5b, issue-43) pass, their logs and blocks in the report;
+   for real-5b and issue-43 the text verdicts again equal issue-43.md's
+   (the same awk and diff). They were running when I reviewed.
+2. CI (pushcheck and checks) on the merged tip passes.
+3. P3-1 fixed with a test, or named in std.md's list for 4d2 with its
+   three texts corrected; P3-2's sentence in the report.
+4. F12: the base session confirms the text of its answers when it
+   merges.
+
+P3-3 is a note; fix it with P3-2 where it is cheap.

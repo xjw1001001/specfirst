@@ -603,10 +603,17 @@ base session's word: no move of main by documents alone now).
     the base session for the owner on 2026-12-14, with the fix of the
     zero-dose control). Done in 4d1 for a kit of real data
     (`machine.build.planned_arm_warnings`, `specfirst build --strict`);
-    for a compiled build `gen.gold.planned_values` makes it, nothing reads
-    it, and it reads the grouping's variable over the union of the sets
-    rather than ADSL's planned arm by set: 4d2 brings the two together and
-    puts it in the kit writer's record (review F4 and F5 of 4d1);
+    for a compiled build `gen.gold.planned_values` makes it, the scorer's
+    build keeps it (`Build.warnings`) and edit.rebuild compares the
+    rebuild's with the full build's, and it reads the grouping's variable
+    over the union of the sets rather than ADSL's planned arm by set: 4d2
+    brings the two together and puts it in the kit writer's record (review
+    F4 and F5 of 4d1). 4d2 also makes the rebuild's `_tables`
+    (edit/rebuild.py) pass `built.warnings` to `resolve_groupings`, as
+    score.candidate does, with a test that fails first: without it, over
+    catalog@4 an edit whose build has such a warning fails `rebuild --full`
+    and `edit --full` with "warnings: differ" (review P3-1 of 4d1; not
+    reached on the version-3 slice);
   - `with_dose` in gen.reference and gen.present states the rule of
     catalog@3 (EXDOSE above zero, or zero with PLACEBO in EXTRT); it
     agrees with catalog@4 on every generated study (the generator writes
