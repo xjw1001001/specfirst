@@ -742,6 +742,18 @@ base session's word: no move of main by documents alone now).
       every arm one); F7 is kept as the build reads it (an entered arm
       keeps the grouping's value, an arm nobody entered takes the
       protocol's name), per recommendation, pending SME review;
+    - the threshold min_percent_overall in the probes of the table by
+      organ class and term (scope m1): a study may state it at the
+      percentages of min_percent_any_arm; every recipe that shows a term
+      gives it the count that shows it under the kit's rule
+      (plant_socpt.shown_at), and the checks read the rule; the term at
+      the threshold is also catalog@4's third term (below the threshold
+      over all arms together; tests/unit/test_gen_socpt_v4.py);
+    - review F9 of 4d1: the planted change `no_dose` of
+      tests/unit/test_gen_probes.py writes no dose (EXDOSE missing), since
+      under catalog@4 a subject whose every record has dose zero counts as
+      dosed; F11: plant_vitals.treatment_ends and its check read the
+      records with a dose by the study's catalog (reference.dosed);
     - two tests loosened for the time before the switch, which the switch
       commit restores to their plain checks, with a test that pins that:
       tests/unit/test_gen_v3.py
