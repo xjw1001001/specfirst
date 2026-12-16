@@ -247,11 +247,11 @@ def planned_values(found: list[str], everywhere: list[str], arms: list[dict],
     untreated) counts as an arm nobody entered, and an arm with subjects in one of two
     sets that share the grouping and none in the other gives no warning;
     `machine.build.planned_arm_warnings` reads the planned arm of ADSL by set. The
-    scorer's build keeps these warnings (`Build.warnings`), and `edit.rebuild` compares
-    the rebuild's with the full build's and lists those gone and new; the rebuild's own
-    `_tables` does not pass `built.warnings` here before part 4d2 (review P3-1 of
-    catalog-4d1). Part 4d2 passes them, brings the two readings together and puts them
-    in the kit writer's record; `specfirst build --strict` is the real kit's.
+    scorer's build keeps these warnings (`Build.warnings`), and so does the rebuild
+    (`edit.rebuild`, whose `_tables` passes them here from part 4d1b; review P3-1 of
+    catalog-4d1), which compares its own with the full build's and lists those gone
+    and new. Part 4d2 brings the two readings together and puts them in the kit
+    writer's record; `specfirst build --strict` is the real kit's.
     Per recommendation, pending SME review.
     """
     if not any(value in arm["names"] for value in everywhere for arm in arms):
