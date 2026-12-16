@@ -238,8 +238,18 @@ difference and its proof, every cell traced. Worktree
   marks nothing on its page, from a cell entry of another output of the
   same decision, when no p-value of the page is due the flag and none is
   printed with it (report, "Piece 3: S7, a footnote whose flag marks
-  nothing on its page"; ADR-032, the amendment of 2026-12-15). At a merge
-  of main:
+  nothing on its page"; ADR-032, the amendment of 2026-12-15). Main
+  `5c7bef6` (gen-f8b) is merged as `230b15e`, with one conflict,
+  docs/lessons.md (this work's rows are now 235 to 243). real-4b is merged
+  as `6cbb3d9` (its review's pass 3 signed without conditions; lessons 244
+  to 247, SME-114 to SME-116), and the check of the kit on the merge gives
+  the lines of all 18 grids unchanged; the full `make test` on `6cbb3d9`,
+  which holds S7, both merges and real-4b, passes in full, 4825 passed
+  (report, "The merge of main 5c7bef6" and "The merge of real-4b and the
+  full make test"). Main moved to `5da260d` (fix-2, read-3b) during that
+  run; it has lessons 235 to 239 of its own, so `python -m
+  specfirst.lessons --against origin/main` fails until main is merged
+  here, the base session's call. At a merge of main:
   env/engines.json is written again (`specfirst engines manifest
   --write`), never merged by hand; lessons added here follow main's last;
   a docs-only merge's light set includes tests/unit/test_reviewlist.py.
