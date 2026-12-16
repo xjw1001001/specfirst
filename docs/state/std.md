@@ -608,18 +608,20 @@ base session's word: no move of main by documents alone now).
     rebuild's with the full build's, and it reads the grouping's variable
     over the union of the sets rather than ADSL's planned arm by set: 4d2
     brings the two together and puts it in the kit writer's record (review
-    F4 and F5 of 4d1). Part 4d1b, its own small piece right after 4d1
-    merges into main (base session, 2026-12-16), makes the rebuild's
-    `_tables` (edit/rebuild.py) pass `built.warnings` to
-    `resolve_groupings`, as score.candidate does, the failing test
-    (tests/unit/test_rebuild_warnings.py) committed before the fix; its
-    gates are those whose checks reach the rebuild, with the whole unit
-    suite under SPECFIRST_STRICT=1, a fresh review and CI. Without it, over
-    catalog@4, for an edit whose build has such a warning, `rebuild --full`
-    and `edit --full` refuse with "warnings: differ" (loud), and without
-    `--full` the edit's diff lists the warning as gone when the edit did
-    not change it (quiet and wrong; review P3-1 of 4d1, reproduced on
-    SEP01 over the version-4 pair; not reached on the version-3 slice);
+    F4 and F5 of 4d1). Done in 4d1b (base session, 2026-12-16; review
+    P3-1 of 4d1): the rebuild's `_tables` (edit/rebuild.py) passes
+    `built.warnings` to `resolve_groupings`, as score.candidate does
+    (`3a4e709`, after its test tests/unit/test_rebuild_warnings.py in
+    `2caebc8`, which fails without it). Before it, over catalog@4, for an
+    edit whose build has such a warning, `rebuild --full` and `edit --full`
+    refused with "warnings: differ", and without `--full` the edit's diff
+    listed the warning as gone when the edit did not change it (quiet and
+    wrong; reproduced on SEP01 over the version-4 pair; not reached on the
+    version-3 slice). Left for 4d2 by review pass 4: no case holds the
+    order of the compile's and the planned arms' warnings, which the fix
+    keeps as the full build's (P4-1); and the path over catalog@4 is held
+    by that unit test alone, since neither the pilot nor SEP01's own data
+    has such a warning, a line of 4d2's gate list (P4-6);
   - `with_dose` in gen.reference and gen.present states the rule of
     catalog@3 (EXDOSE above zero, or zero with PLACEBO in EXTRT); it
     agrees with catalog@4 on every generated study (the generator writes
@@ -676,31 +678,38 @@ base session's word: no move of main by documents alone now).
   "The plan and the base session's answers"). Two parts, and 4d1b between
   them (the base session, 2026-12-16):
   - 4d1, code on the version-3 slice (no kit, task or kept-run bytes): the
-    readers of record version 2; the planned arms as columns of a build
-    over catalog@4 (`gen.gold.planned_columns`) and the warning of an arm
-    with subjects in ADSL and none in a set (`specfirst build --strict`
-    fails on it); `kitdesign` refuses design.ascending_dose_cohorts under a
-    parallel or single group; `gen.reference.dosed` knows catalog@4's
-    rule of a record with a dose and takes the rule of the catalog read (the
+    readers of record version 2; the planned arms as columns of a build over
+    catalog@4 (`gen.gold.planned_columns`) and the warning of an arm with
+    subjects in ADSL and none in a set (`specfirst build --strict` fails on
+    it); `kitdesign` refuses design.ascending_dose_cohorts under a parallel
+    or single group; `gen.reference.dosed` knows catalog@4's rule of a
+    record with a dose and takes the rule of the catalog read (the
     reference: the default pair's; the probe finders: the design's); one
-    rule of the stamp (`i35.one-stamp-rule`);
-    the arm map of the CSR comparison (`i43.arm-map`). Its gates:
-    catalog-4c, read-1a, read-2a, real-3, std-2a, std-2b, gen-2a, std-3,
-    and issue-43 and real-5b for the arm map (the efficacy outputs).
-    Status (2026-12-16): ready for the base session's merge into main. The
-    ten gates passed on clean clones of `7f46098` (with the merge of main
-    `5c7bef6`, gen-f8b); main `9354d14` (read-3b, fix-1, fix-2) merged as
-    `0e1fbea`, on which catalog-4c, read-2a, real-3, real-5b and issue-43
-    passed again, the other five kept as passed on `7f46098` with the
-    reason of each (report, "The merge of main `9354d14`"); review pass 3
-    signed with conditions, all met; CI success on every tip. Lessons 240
-    and 241 follow main `9354d14` and may be renumbered after read-3c.
+    rule of the stamp (`i35.one-stamp-rule`); the arm map of the CSR
+    comparison (`i43.arm-map`). Its gates: catalog-4c, read-1a, read-2a,
+    real-3, std-2a, std-2b, gen-2a, std-3, and issue-43 and real-5b for the
+    arm map (the efficacy outputs). Status (2026-12-16): merged into main by
+    the base session as `00e3bb2`, F12 confirmed. The ten gates passed on
+    clean clones of `7f46098` (with the merge of main `5c7bef6`, gen-f8b);
+    main `9354d14` (read-3b, fix-1, fix-2) merged as `0e1fbea`, on which
+    catalog-4c, read-2a, real-3, real-5b and issue-43 passed again, the
+    other five kept as passed on `7f46098` with the reason of each (report,
+    "The merge of main `9354d14`"); review pass 3 signed with conditions,
+    all met; CI success on every tip. Lessons 240 and 241 came into main
+    with it.
   - 4d1b, right after 4d1 merges into main: the fix of review P3-1 (the
     rebuild's planned-arm warnings, list "For catalog-4d, from
     catalog-4c"), its failing test committed first; gates catalog-4c,
     std-2b, std-3 and std-2d (the checks that run `edit.rebuild.Rebuilder`:
     rebuild, edit and the matrix of the pilot's own vector), the whole unit
     suite under SPECFIRST_STRICT=1 through a slot, a fresh review, CI.
+    Status (2026-12-16): ready for the base session's merge into main. The
+    test `2caebc8` (three of its four cases fail without the fix), the fix
+    `3a4e709`, review pass 4 with the texts of its notes `893384a`
+    (comments and docstrings only); the four gates passed on clean clones
+    of `3a4e709` and the strict suite on `893384a`; review pass 4 signed
+    with conditions, all met; CI success on every tip (report, "Part
+    4d1b").
   - 4d2, the move (code may be written now; its gates and merge after
     real-4, fix-1, fix-2, read-3b, gen-rest's KeyError fix and read-3c):
     the generator (GENERATOR bumped: the probes of ADR-029, the record
