@@ -15,7 +15,17 @@ import copy
 import pytest
 
 from specfirst.compile import house as houses
-from specfirst.gen import decisions, pgfix, present, probes, reference, reference_socpt, sdtm, study
+from specfirst.gen import (
+    decisions,
+    gold,
+    pgfix,
+    present,
+    probes,
+    reference,
+    reference_socpt,
+    sdtm,
+    study,
+)
 from specfirst.gen import design as designs
 from specfirst.gen.rng import Stream
 
@@ -206,3 +216,71 @@ def test_the_threshold_over_all_arms_together_hides_a_term_one_arm_shows():
     assert reference_socpt.shown(rule("min_percent_overall"), [(9, 100), (6, 200)]) is True
     assert reference_socpt.shown(rule("min_percent_overall"), [(14, 281)]) is False
     assert reference_socpt.shown(rule("min_percent_overall"), [(0, 0)]) is False
+
+
+
+# catalog@4's tfl.columns.arms: the columns are the planned arms; a planned arm that no
+# subject entered is still a column, with N = 0 (review F6 of catalog-4d1). The reference
+# reads it as the build does (gen.gold.planned_values).
+
+
+def emptied(made, design):
+    """The twin without an exposure record of the subjects planned for the highest dose,
+    on the safety set by planned treatment: the arm has subjects in ADSL and none in the
+    set. Returns the tables, the vector, the arms and the arm's names."""
+    values, _, tables = made
+    vector = {**values, "tfl.population": {"rule": "safety"},
+              "pop.safety.rule": {"rule": "at_least_one_dose"},
+              "pop.safety.grouping": {"rule": "planned"},
+              "pop.adsl.subjects": {"rule": "all_dm"},
+              "trt.planned.source": {"rule": "dm_arm"},
+              "tfl.columns.total": {"rule": "all_arms"}}
+    arms = reference.arms_from(gold.arms_of(design, vector))
+    arm = next(a for a in arms if a.code == designs.dose_order(design)[-1])
+    tables = copy.deepcopy(tables)
+    left = {row["USUBJID"] for row in tables["DM"] if row["ARM"] in arm.names}
+    assert left
+    tables["EX"] = [row for row in tables["EX"] if row["USUBJID"] not in left]
+    return tables, vector, arms, arm
+
+
+def sized(found) -> dict[str, int]:
+    _, groups, sizes = found
+    return dict(zip([name for name, _ in groups], sizes, strict=True))
+
+
+def test_the_columns_are_the_planned_arms_from_version_4(made, design):
+    tables, vector, arms, arm = emptied(made, design)
+    old = sized(reference.columns(tables, vector, arms, version=3))
+    new = sized(reference.columns(tables, vector, arms, version=4))
+    assert not set(old) & set(arm.names)
+    # The arm's subjects name it in ADSL: their value heads a column of 0.
+    assert [name for name in new if name in arm.names] == [arm.label]
+    assert new[arm.label] == 0 and set(new) == set(old) | {arm.label}
+    assert all(new[name] == old[name] for name in old)
+    # In the protocol's order, the total last.
+    assert list(new)[:-1] == reference.column_order(list(new)[:-1], arms,
+                                                    vector["tfl.columns.arms"]["rule"])
+    assert list(new)[-1] == reference.TOTAL_LABEL
+
+
+def test_an_arm_nobody_entered_is_headed_by_the_protocols_name(made, design):
+    tables, vector, arms, arm = emptied(made, design)
+    for row in tables["DM"]:   # nobody entered the arm: no subject is planned for it
+        if row["ARM"] in arm.names:
+            row["ARM"] = row["ARMCD"] = ""
+    new = sized(reference.columns(tables, vector, arms, version=4))
+    assert new[arm.label] == 0
+    with pytest.raises(reference.CannotCalculate):   # the list of members: no arms
+        reference.columns({**tables, "EX": []}, vector, [], version=4)
+
+
+def test_an_empty_set_gives_every_arm_a_column_of_zero_from_version_4(made, design):
+    _, vector, arms, _ = emptied(made, design)
+    tables = {**made[2], "EX": []}
+    with pytest.raises(reference.CannotCalculate):
+        reference.columns(tables, vector, arms, version=3)
+    new = sized(reference.columns(tables, vector, arms, version=4))
+    assert len(new) == len(arms) + 1 and set(new.values()) == {0}
+    found = reference.table(tables, vector, arms, version=4)
+    assert found is None or all(set(cells) == {"0"} for _, cells in found.rows)
