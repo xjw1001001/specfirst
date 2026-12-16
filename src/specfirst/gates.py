@@ -2321,7 +2321,7 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("kit", "specfirst.harness.gate.kit: kit 4 of the seed of the gate gen-2a, "
               "written again; its gold built again", _harness("kit")),
         Check("skills", "specfirst run skills: core-reader and the reading notes v0 of "
-              "the four units; the leak check", _harness("skills")),
+              "the nine units of an M1 kit; the leak check", _harness("skills")),
         Check("task", "specfirst run task: the task folder of the kit, twice; stage T",
               _harness("task")),
         Check("oracle", "specfirst ask: every decision of the task, and an entry the "

@@ -3,9 +3,11 @@
 #25. An SDTM variable that the data lack and that SDTMIG v3.4 does not
 require (AESEV is Permissible) must not stop a dataset. The compiler,
 given the columns of the SDTM, leaves out of the ADaM dataset every column
-that derives from it, with a warning. A table that reads such a column is
-not produced, with the reason; a table that does not is built. A Required
-variable that the data lack stops the compile with a message that says so.
+that derives from it, with a warning. The rows of a table that read such a
+column go, and a footnote names the variable (issue #64, ADR-014's amendment
+of fix-2; before, the table was not produced); a table that does not read it
+is built as it was. A Required variable that the data lack stops the compile
+with a message that says so.
 
 #24. When no subject has a treatment start date, the build stops with a
 message that says so and names the filter of the decision that removed
@@ -30,6 +32,13 @@ from specfirst.score.candidate import Data, Machine
 CARRIED = {"AESOC": None, "AESEV": None, "AEOUT": None, "AESER": "SERIOUS",
            "AEREL": "RELATED", "AEACN": "DISCONTINUATION", "AESDTH": "FATAL"}
 ALL_ROWS = ("ANY", "RELATED", "SERIOUS", "DISCONTINUATION", "FATAL")
+# The rows of gold (the standard rows) each such variable takes out (issue #64), in the
+# order of the table, and the words of SDTMIG's core designation.
+GONE = {"AESER": ["Serious adverse event", "Serious related adverse event"],
+        "AEREL": ["Related adverse event", "Serious related adverse event"],
+        "AEACN": ["Adverse event leading to discontinuation of study treatment"],
+        "AESDTH": ["Fatal adverse event"]}
+CORE = {"Exp": "Expected", "Perm": "Permissible"}
 
 
 @pytest.fixture(scope="module")
@@ -96,11 +105,20 @@ def test_a_carried_variable_that_is_not_required(machine, gold, variable):
     made = machine.build(gold, data, hand.ARMS)
     if row is None:
         assert made.ok and texts(made) == hand.expected_cells("twin")
+        assert made.grids[hand.OUTPUT]["footnotes"] == full.grids[hand.OUTPUT]["footnotes"]
     else:
-        # The table reads it: not produced, and the reason names the variable.
-        assert made.ok and made.grids == {}, made.failure
-        why = made.not_produced[hand.OUTPUT]
-        assert f"AE has no {variable}" in why and "ADAE." in why
+        # A row reads it: that row goes, the others are built, and a footnote names the
+        # variable (issue #64, ADR-014's amendment of fix-2; before, the table was not
+        # produced).
+        assert made.ok and hand.OUTPUT not in made.not_produced, made.failure
+        whole = machine.build(gold, hand.data("twin"), hand.ARMS)
+        labels = GONE[variable]
+        assert texts(made) == {key: text for key, text in texts(whole).items()
+                               if key[0] not in labels}
+        notes = made.grids[hand.OUTPUT]["footnotes"]
+        assert notes == [*whole.grids[hand.OUTPUT]["footnotes"], (
+            f"Not shown: {'; '.join(labels)}, because the SDTM AE has no {variable} "
+            f"({CORE[sdtmig.DOMAINS['AE'].variable(variable).core]} in SDTMIG v3.4).")]
 
 
 def test_what_derives_from_a_missing_variable_leaves_too(machine, gold):

@@ -52,6 +52,9 @@ D2 = 6  # the dev kit of the example: kit 6 of the gate seed
 T7 = 4  # the train kit that shows the same phrase (kit 4 of the gate seed is train)
 SEEN_UNIT = "tfl-ae-summary"  # the unit the scored kit of the gate (kit 6) has
 DATE = "2026-12-08"
+# The row the check "seen list" plants: a kit ID, a train split and no date (a year only).
+PLANTED_SEEN_ROW = {"kit": "pgx006", "split": "train", "unit": SEEN_UNIT, "by": "person",
+                    "read": "all", "date": "2026"}
 # Throwaway seeds of 64 hexadecimal digits for `seen add` (no randomness: R4). The
 # gate seed itself is public and short, and `add` refuses it.
 THROWAWAY = hashlib.sha256(b"specfirst exam-1: a throwaway seed of the gate").hexdigest() + "\n"
@@ -363,6 +366,15 @@ def _dev_kit() -> Path:
     return folder
 
 
+def plant_seen_row(root: Path, row: dict) -> str:
+    """Add `row` to the seen list of `root`, empty or not, and give the text it then holds.
+    The rows are loaded and written back (`splits.write`), never edited as text: until
+    fix-2 the plant replaced the text "seen: []", which a list with rows does not hold,
+    so from main's c6bd75b on it changed nothing (lesson 236)."""
+    splits.write(root, [*splits.load(root), row])
+    return splits.path_of(root).read_text(encoding="ascii")
+
+
 def seen_list(root: Path, out: Out) -> bool:
     for line in splits.lines(root):
         out(line)
@@ -370,12 +382,13 @@ def seen_list(root: Path, out: Out) -> bool:
     scratch = _seen_root(root)
     bad = splits.path_of(scratch)
     good = bad.read_text(encoding="ascii")
-    bad.write_text(good.replace("seen: []", "seen:\n- {kit: pgx006, split: train, unit: "
-                                "tfl-ae-summary, by: person, read: all, date: '2026'}"),
-                   encoding="ascii")
-    found = splits.problems(scratch)
-    results.append(_holds(out, "a row with a kit ID, a train split and no date", found,
-                          "not 64 hexadecimal digits"))
+    name = "a row with a kit ID, a train split and no date"
+    if plant_seen_row(scratch, PLANTED_SEEN_ROW) == good:
+        out(f"  planted, {name}: NOT PLANTED: {splits.SEEN} did not change")
+        results.append(False)
+    else:
+        results.append(_holds(out, name, splits.problems(scratch),
+                              "not 64 hexadecimal digits"))
     bad.write_text(good, encoding="ascii")
     kit = _dev_kit()
     seed = _seed_file()
