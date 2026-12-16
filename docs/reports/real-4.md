@@ -78,6 +78,12 @@ classes of the differences and the review follow in later sections.
   check of A5 passes on it; its full `make test` was cancelled while it
   waited for a slot, and the one on the merge of real-4b holds it
   (section "The merge of main 5c7bef6").
+- Main `5da260d` (fix-2, read-3b) is merged as `1898ed3`, with one
+  conflict, docs/lessons.md (this work's rows are now 240 to 252); the
+  counts of the eight tables built so far are pinned in the gate
+  (`eb511a5`); the kit check on the tip gives every grid and cell line
+  unchanged; empty markers in kit.yaml for real-4c and real-4d (section
+  "The merge of main 5da260d").
 - S7, a footnote whose flag marks nothing on its page: display_flag's
   second way, from a cell entry of another output of the same decision
   (section "Piece 3: S7, a footnote whose flag marks nothing on its
@@ -92,7 +98,9 @@ classes of the differences and the review follow in later sections.
   three grids signed by its reviewer; the check on the merge gives the
   same lines for all 18 grids, and the full `make test` on `6cbb3d9`,
   which holds S7, the merge of main `5c7bef6` and real-4b, passes in
-  full (4825 passed). The other eight tables are not built yet.
+  full (4825 passed). The other eight tables, real-4c's and real-4d's,
+  are not built yet; the gate, the final review and the merge into main
+  wait for them (the base session, 2026-12-16).
 
 ## What was read, and how
 
@@ -3739,3 +3747,209 @@ proof, and statement 7"), and the base session writes its entry itself.
   label header to the CSR's stub, and no entry classes either. Whether
   the check needs a way to class a note or stub the CSR lacks is on
   real-4's list of candidates after the parts. (real-4b.)
+
+## The merge of main 5da260d (2026-12-16)
+
+Main moved to `5da260d` while the make test of the last section ran. On
+the base session's go it was merged into `track/real4` as `1898ed3`
+(parents `ec2b8e1` and `5da260d`). It brings fix-2 (a missing AE column
+takes out its rows, not the table, #64; the reading notes of the nine M1
+units, #68; exam-1's seen-list plant) and read-3b (the first live round,
+the real SAP report and the ask demo, #40):
+src/specfirst/compile/compiler.py, cli.py, gates.py (the description of
+read-2a's check "skills"), exam/gate1.py, harness/knowledge.py,
+progressgate.py and score/candidate.py, kits/seen.yaml,
+standard/BACKLOG.yaml, their tests, CLAUDE.md's words on `compile
+--sdtm-columns`, lessons 235 to 239, and their reports and state. One
+file conflicted, docs/lessons.md: both sides had added rows from 235.
+Main's stay, and this work's rows follow them: 235 to 247 are now 240 to
+252 (piece 1 is 240, real-4a's seven are 241 to 247, the pins of
+test_kit.py are 248, real-4b's four are 249 to 252). The status lines
+above, the state file and the headings of the lessons in real-4a's and
+real-4b's reports give the new numbers; the dated sections and their
+logs keep the numbers they printed.
+
+The merge queue rule: a gate runs again on a clean clone only where the
+merge conflicts in src/ or tests/, or where main's code touches a file
+the gate reads. The merge does not conflict there (gates.py merged by
+itself), and main's code touches no file the build or the check of the
+kit imports: compiler.py is reached only through machine/byresult.py
+(`specfirst check --by-result`). So, as the base session ruled, no gate
+runs again; the kit check runs once on the tip anyway, since it reads
+standard/ and the catalog files, and every signed grid is held to its
+lines before.
+
+On the same tip, `eb511a5`, the counts of the eight tables built so far
+are pinned in the gate, with the base session's approval:
+`gates.REAL4_COUNTS` holds each table's cells and those the CSR prints,
+as the check gives them, for real-4a's five and real-4b's three. The
+gate's check "descriptive" was proved on planted defects when shared
+piece 2 built it (a table without an output, two outputs of a table,
+counts not pinned, other counts, a problem, a difference without a
+class, a table not built); the new test holds the pins themselves, and
+it came first. It failed on the empty pins, then passed with them:
+
+```
+$ python -m pytest -q tests/unit/test_gates_real4.py
+FAILED tests/unit/test_gates_real4.py::test_the_counts_of_the_built_tables_are_pinned_and_no_other
+1 failed, 8 passed in 5.63s
+pytest exit 1
+
+$ python -m pytest -q tests/unit/test_gates_real4.py
+9 passed in 5.97s
+pytest exit 0
+```
+
+real-4c's and real-4d's tables are pinned when they are built; until
+then the gate fails on them, as ADR-044's 16 tables ask. The quick
+checks on the tip, without the lock:
+
+```
+at eb511a5
+$ python -m specfirst.lessons
+lessons: 252 rows, numbered 1 to 252
+exit 0
+$ python -m specfirst.lessons --against origin/main
+lessons: 252 rows, numbered 1 to 252, and none of the new ones is on origin/main
+exit 0
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+exit 0
+$ specfirst engines manifest --check
+engines: env/engines.json is the manifest of the checkout
+exit 0
+$ specfirst methods
+test.fisher.exact                  test         8 statements  python+r operations: p_value; options: alternative=two_sided
+test.logrank                       test         5 statements  python+r operations: p_value; options: censor=[], strata=[]
+methods: 22 entries
+exit 0
+$ make lint
+. scripts/env.sh && python -m ruff check .
+All checks passed!
+exit 0
+$ make ascii
+. scripts/env.sh && python -m specfirst.asciicheck
+ASCII check: 2177 files checked, 0 with non-ASCII bytes
+exit 0
+$ SPECFIRST_STRICT=1 pytest tests/pilot -k A5-adapted -s -q
+
+--- A5-adapted
+recorded as adapted: src/specfirst/machine/lineage.py shares 73 lines with cached sources
+recorded as adapted: src/specfirst/machine/runner.py shares 3 lines with cached sources
+compared 395 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
+compared 7 R files of ours with 1189 of 16 cached sources; the most lines a file that is not recorded shares: 2 (allowed: 2)
+.
+1 passed, 5 deselected in 11.97s
+exit 0
+$ python -m pytest -p no:cacheprovider -q tests/unit/test_gates_real4.py tests/unit/test_kit.py
+....................................................                     [100%]
+52 passed in 40.69s
+exit 0
+done 2026-12-16T03:26:23Z
+```
+
+The kit was built and checked again on the tip, and the light set's
+tests and main's four new test files ran in the same slot. The summary
+lines, and the line of each of the eight tables whose counts the gate
+pins:
+
+```
+start 2026-12-16T03:24:41Z at eb511a5
+$ specfirst build cdiscpilot01
+heavy lock /run/lock/specfirst-heavy.3.lock: taken (slot 3, processors 12-15)
+build exit 0 at 2026-12-16T03:26:24Z
+$ python -m specfirst.resources hold real4-check5da -- bash check5da-inner.sh
+heavy lock /run/lock/specfirst-heavy.3.lock: taken (slot 3, processors 12-15)
+$ specfirst check cdiscpilot01
+TOTAL cells=9119605 mismatched=0
+P2 reproduction: 10 of 10 datasets equal their reference (numeric tolerance 1e-10)
+TOTAL         424     422      14       2     0
+results common-safety-displays, engines: 4238 results in both, 0 disagree; largest relative difference 2.4e-13 (allowed 1e-09)
+results efficacy-adas, engines: 165 results in both, 0 disagree; largest relative difference 2.1e-16 (allowed 1e-09)
+results efficacy-cibic, engines: 141 results in both, 0 disagree; largest relative difference 9.7e-16 (allowed 1e-09)
+results csr-real-4a, engines: 749 results in both, 0 disagree; largest relative difference 5.0e-13 (allowed 1e-09)
+results csr-real-4b, engines: 3015 results in both, 0 disagree; largest relative difference 2.4e-13 (allowed 1e-09)
+results: pass
+grid Out14-1-01 against CSR Table 14-1.01: 24 cells, 24 of them printed in the CSR; 24 equal the CSR, 0 differ, 0 of them with one class and a proof that holds
+grid Out14-1-02 against CSR Table 14-1.02: 70 cells, 59 of them printed in the CSR; 67 equal the CSR, 3 differ, 3 of them with one class and a proof that holds
+grid Out14-1-03 against CSR Table 14-1.03: 228 cells, 220 of them printed in the CSR; 228 equal the CSR, 0 differ, 0 of them with one class and a proof that holds
+grid Out14-2-01 against CSR Table 14-2.01: 295 cells, 248 of them printed in the CSR; 280 equal the CSR, 15 differ, 15 of them with one class and a proof that holds
+grid Out14-4-01 against CSR Table 14-4.01: 78 cells, 78 of them printed in the CSR; 78 equal the CSR, 0 differ, 0 of them with one class and a proof that holds
+grid Out14-5-01 against CSR Table 14-5.01: 1275 cells, 1178 of them printed in the CSR; 288 equal the CSR, 987 differ, 987 of them with one class and a proof that holds
+grid Out14-5-02 against CSR Table 14-5.02: 25 cells, 22 of them printed in the CSR; 12 equal the CSR, 13 differ, 13 of them with one class and a proof that holds
+grid Out14-7-04 against CSR Table 14-7.04: 138 cells, 138 of them printed in the CSR; 93 equal the CSR, 45 differ, 45 of them with one class and a proof that holds
+grids: 18 outputs, pass
+references: 13 records for 13 outputs with a reference; 13 of them signed off at their present grid (grid sign-offs by role: reviewer 13; by a person's role: 0); 0 cells signed off by a person's role; pass
+check exit 0 at 2026-12-16T03:29:30Z
+$ pytest -q tests/unit/test_release.py tests/unit/test_sources.py tests/unit/test_progress.py tests/unit/test_gates.py tests/unit/test_reviewlist.py
+152 passed in 361.18s (0:06:01)
+light pytest exit 0 at 2026-12-16T03:35:41Z
+$ pytest -q tests/unit/test_ae_column_gaps.py tests/unit/test_exam1_seen_plant.py tests/unit/test_m1_notes.py tests/unit/test_sdtm_gaps.py
+40 passed in 589.87s (0:09:49)
+main's new tests exit 0 at 2026-12-16T03:45:48Z
+held job exit 0 at 2026-12-16T03:45:48Z
+```
+
+The lines of P2, the trace, the results and the grids are those of the
+check on `6cbb3d9`, and each table's line gives the counts the gate
+pins. Every grid line and every line of a differing cell is held to the
+check on `6cbb3d9` (the script gridcmp2.py, in scratch; it prints the
+cell lines as counts only, since they hold the CSR's values):
+
+```
+new check: 72 lines of grids and references over 18 outputs; 1108 lines of differing cells
+grid lines: 72 in check4b; 72 equal in the new check, 0 missing, 0 new; the same order
+cell lines: 1108 in check4b, 1108 in the new check; the same lines
+new: grids: 18 outputs, pass
+new: references: 13 records for 13 outputs with a reference; 13 of them signed off at their present grid (grid sign-offs by role: reviewer 13; by a person's role: 0); 0 cells signed off by a person's role; pass
+grids and cells: all equal
+```
+
+No cell, text or count of a grid changed, and every reference is signed
+off at its present grid (13 of 13), so no parsed grid changed and none
+is signed again.
+
+Then, at `5400e6e`, empty markers for real-4c and real-4d in kit.yaml,
+before their branches are cut: a results entry each ("# real-4c begin"
+and "# real-4c end", the same for real-4d) and a line each in
+`build.decisions`, so that the two parts, if they run at the same time,
+edit kit.yaml between their own markers and their edits merge without a
+conflict. Comments only, and a trial three-way merge of two copies that
+each fill their own markers shows it (`git merge-file`, in scratch); the
+tests of the kit, of the gate and of the two merged parts after them:
+
+```
+at 5400e6e
+$ git merge-file -p c.yaml base.yaml d.yaml  (real-4c's copy, the base, real-4d's)
+merge-file exit 0 (the number of conflicts)
+the merged file holds both entries and both decision lines: yes
+$ git merge-file -p old-c.yaml old.yaml old-d.yaml  (the plant: the same edits without the markers)
+merge-file exit 2 (the number of conflicts)
+trial exit 0
+$ python -m pytest -q tests/unit/test_kit.py tests/unit/test_gates_real4.py tests/unit/test_real4_real-4a.py tests/unit/test_real4_real-4b.py
+....................................                                     [100%]
+108 passed in 60.72s (0:01:00)
+pytest exit 0
+$ make ascii
+ASCII check: 2177 files checked, 0 with non-ASCII bytes
+exit 0
+```
+
+The gates:
+
+- real-4: not run. Its check "descriptive" asks for all 16 tables, and
+  eight are built. Its run on a clean clone, the final fresh-context
+  review and the merge into main wait until real-4c and real-4d are
+  merged here (the base session, 2026-12-16); landing eight tables would
+  change the gate's scope, which is the owner's call.
+- real-1, real-2, real-3a, real-3, real-5a, real-5b, the gates that run
+  tests/pilot: not run; lesson 231's check runs in their place (above:
+  395 Python files of ours).
+- The gates that read the files main changed (src/specfirst/compile/,
+  exam/, harness/, score/, progressgate.py, cli.py): main's, which fix-2
+  and read-3b ran; this work changes none of those files, and gates.py
+  merged by itself, so no gate runs again (the base session's ruling
+  above).
+- The gates that build or check kits/cdiscpilot01 and those that reach
+  src/specfirst/machine/accepted.py, csr.py and build.py: named at the
+  end of the package, each run or not run with its reason.

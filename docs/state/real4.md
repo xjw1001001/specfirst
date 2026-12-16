@@ -249,10 +249,17 @@ difference and its proof, every cell traced. Worktree
   real-4b and the full make test"). Main `5da260d` (fix-2, read-3b), which
   moved during that run, is merged with one conflict, docs/lessons.md:
   this work's rows follow main's 239 and are now 240 to 252 (report, "The
-  merge of main 5da260d"). At a merge of main: env/engines.json is written
-  again (`specfirst engines manifest --write`), never merged by hand;
-  lessons added here follow main's last; a docs-only merge's light set
-  includes tests/unit/test_reviewlist.py.
+  merge of main 5da260d"). The counts of the eight tables built so far are
+  pinned in `gates.REAL4_COUNTS` (`eb511a5`), and the kit check on the tip
+  gives every grid and cell line unchanged; kit.yaml holds empty markers
+  for real-4c and real-4d (`5400e6e`). The gate real-4 on a clean clone,
+  the final fresh-context review and the merge into main wait until
+  real-4c and real-4d are merged here (the base session, 2026-12-16);
+  their briefs went to the base session, and their start is the owner's.
+  At a merge of main: env/engines.json is written again (`specfirst
+  engines manifest --write`), never merged by hand; lessons added here
+  follow main's last; a docs-only merge's light set includes
+  tests/unit/test_reviewlist.py.
 - The gate real-4 checks at integration, with its output in the report:
   read-2a's "arm R" passes and read-2b's `not current` lines (the machine
   hash) are reported, not failed (the base session, 2026-12-11). The
