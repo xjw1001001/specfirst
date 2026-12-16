@@ -1344,3 +1344,7 @@ note after merging `5c7bef6` maps 233 and 234 to 236 and 237, now 238
 and 239. The report's
 paragraph on exam-1 now says that fix-2 reached main and track/read after
 the run on `490f749`, and that exam-1 was not run again.
+
+exam-2 then passed on `490f749` (12 of 12 checks); its log is
+docs/reports/read-3b.exam-2.gate.log, with its row in the report's table
+and its block in the output section.

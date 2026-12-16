@@ -514,7 +514,7 @@ and docs/reports/read-3b.db9f391.read-1d.gate.log for read-1d on
 | read-1d | `db9f391` | PASS | 10 of 10 |
 | read-1d | `490f749` | PASS | 10 of 10 |
 | exam-1 | `490f749` | FAIL | 10 of 11; "seen list" fails |
-| exam-2 | `490f749` | (running) | |
+| exam-2 | `490f749` | PASS | 12 of 12 |
 
 make test: 4267 passed, 109 deselected on `c5180ff` (`db9f391` and the
 report); 4316 passed, 109 deselected on `490f749`.
@@ -550,6 +550,13 @@ merge's one conflict was in docs/lessons.md (track/read's rows now 237 to
 239); no file under src/ or tests/ changed on both sides, and the base
 session's rule lets the gates above stand. exam-1 was not run again on
 `44b302b`.
+
+exam-1: 10 of 11 on 490f749; seen list fixed on main by fix-2 (0386295,
+exam-1 PASS, on the list of 16 rows); of the files that check reads
+(src/specfirst/exam/gate1.py, kits/seen.yaml, src/specfirst/gen/splits.py)
+track/read changes only kits/seen.yaml, one row added (bbb5cb3; 17 rows,
+and the check's reading of the committed list gave "seen list: ok" on
+490f749); accepted by base without a rerun.
 
 ## Limits
 
@@ -1409,7 +1416,7 @@ make test on `c5180ff` (`db9f391` and the report):
     4267 passed, 109 deselected in 10724.81s (2:58:44)
 
 On the merge `490f749`, make test (the commit from the queue's own log,
-outside the repository), then read-1d and exam-1:
+outside the repository), then read-1d, exam-1 and exam-2:
 
     4316 passed, 109 deselected in 11136.99s (3:05:36)
 
@@ -1452,3 +1459,18 @@ The check "seen list" of exam-1, from its log:
     ...
       planted, the same kit and unit again: refused (the kit is already seen for tfl-ae-summary)
     -- FAIL seen list (0.3 s)
+
+    gate exam-2 at commit 490f749b43f2ccee9de8b611e6bb3d91ae2b47f3 (clean)
+    PASS  environment          0.8 s
+    PASS  pins                 2.1 s
+    PASS  lint                 0.2 s
+    PASS  unit tests        4170.5 s
+    PASS  seeds               29.2 s
+    PASS  not run              0.0 s
+    PASS  refusals             6.8 s
+    PASS  the job            875.8 s
+    PASS  workflow             0.3 s
+    PASS  scratch removed      0.3 s
+    PASS  cache untouched      0.7 s
+    PASS  ASCII                0.1 s
+    GATE exam-2: PASS
