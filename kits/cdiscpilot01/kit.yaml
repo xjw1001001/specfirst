@@ -41,6 +41,7 @@ build:
     project: gold/adam/project.yaml
     specs:
       - gold/adam/adcm.yaml
+      - gold/adam/advseot.yaml
   # Our own files, in this folder: every difference between our results and a
   # reference, with its class and its proof (PLAN.md section 4.8, ADR-002); the
   # kit's file and one file per part of real-4 (ADR-044, decision 6). An entry
@@ -63,6 +64,7 @@ build:
     # real-4b: Tables 14-5.01, 14-5.02 and 14-7.04 (ADR-044).
     - gold/decisions/csr-real-4b.jsonl
     # real-4c: Tables 14-3.10 and 14-7.01 to 14-7.03 (ADR-044); its line follows.
+    - gold/decisions/csr-real-4c.jsonl
     # real-4d: Tables 14-6.01 to 14-6.04 (ADR-044); its line follows.
   # Our own file, in this folder: how Pilot 7's specifications take what the
   # compiled fragment of a catalog record computes (the check by result, std-2a,
@@ -330,6 +332,48 @@ results:
   # real-4b end
   # real-4c begin (ADR-044): CSR Tables 14-3.10, 14-7.01, 14-7.02 and 14-7.03, the
   # statistics by visit. real-4c writes its results entry between these two lines.
+  # ADAS-Cog (11) over time from ADQSADAS, and the vital signs and weight at baseline, Week
+  # 24 and the end of treatment from ADVSEOT, a dataset of our own that flags the end of
+  # treatment of SAP section 11.6 (build.own_project). Our own event, written from the SAP
+  # (sections 8, 8.1, 8.2, 10.1 and 11.6; templates 9, 21, 22 and 23); it embeds no result.
+  # Each page is read by the wide reader with its reading (ADR-044's amendment of
+  # 2026-12-13). The families are custom: CDISC's example holds tfl-vitals-by-visit in this
+  # kit (Out14-3-3-1a, Out14-3-3-1b) on other rows and visits. Per recommendation, pending
+  # SME review.
+  - id: csr-real-4c
+    ars: gold/events/csr-real-4c.json
+    schema: gold/spec/ars/ars_ldm.schema.json
+    subject_key: USUBJID
+    # The SAS default for quantiles, as for the other summaries of the kit (E4,
+    # tfl.quantile.definition); the medians of the tables are the same under either.
+    binding:
+      options:
+        summary.continuous: {quantile_definition: sas5}
+    outputs:
+      - id: Out14-3-10
+        layout: gold/layout/Out14-3-10.yaml
+        reference: {csr: gold/reference/csr/CSR.pdf, page: 58, table: "14-3.10",
+                    reading: {stub: 0, words: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
+                    produced_by: {engine: SAS, release: not stated}}
+        family: custom:efficacy-by-visit
+      - id: Out14-7-01
+        layout: gold/layout/Out14-7-01.yaml
+        reference: {csr: gold/reference/csr/CSR.pdf, pages: [139, 143], table: "14-7.01",
+                    reading: {stub: 5, footnotes: 2},
+                    produced_by: {engine: SAS, release: not stated}}
+        family: custom:csr-vitals-eot
+      - id: Out14-7-02
+        layout: gold/layout/Out14-7-02.yaml
+        reference: {csr: gold/reference/csr/CSR.pdf, pages: [144, 147], table: "14-7.02",
+                    reading: {stub: 5, footnotes: 2},
+                    produced_by: {engine: SAS, release: not stated}}
+        family: custom:csr-vitals-eot-change
+      - id: Out14-7-03
+        layout: gold/layout/Out14-7-03.yaml
+        reference: {csr: gold/reference/csr/CSR.pdf, page: 148, table: "14-7.03",
+                    reading: {stub: 4, footnotes: 1},
+                    produced_by: {engine: SAS, release: not stated}}
+        family: custom:csr-weight-eot
   # real-4c end
   # real-4d begin (ADR-044): CSR Tables 14-6.01, 14-6.02, 14-6.03 and 14-6.04, the
   # laboratory tables. real-4d writes its results entry between these two lines.
@@ -388,6 +432,10 @@ references:
     source: {"file":"gold/reference/csr/CSR.pdf","page":53,"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-3.05"}
     parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"4a5efd76a27311b186ff25ba4836d4d62d6752000fcf5733d28d4f5b49ff0bbf"}
     grid: 3622626110eced57a5f8cfc32d97933cd3e1055ec3db537bd572716603eab5af
+  - output: Out14-3-10
+    source: {"file":"gold/reference/csr/CSR.pdf","page":58,"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-3.10"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"4a5efd76a27311b186ff25ba4836d4d62d6752000fcf5733d28d4f5b49ff0bbf"}
+    grid: e96881cc5a524625adcf0adea9439edb75fb8d60fcb7c66f21b14ec5c8a26da9
   - output: Out14-3-11
     source: {"file":"gold/reference/csr/CSR.pdf","page":59,"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-3.11"}
     parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"4a5efd76a27311b186ff25ba4836d4d62d6752000fcf5733d28d4f5b49ff0bbf"}
@@ -408,6 +456,18 @@ references:
     source: {"file":"gold/reference/csr/CSR.pdf","page":79,"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-5.02"}
     parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"4a5efd76a27311b186ff25ba4836d4d62d6752000fcf5733d28d4f5b49ff0bbf"}
     grid: 585a7f18edd808362bff8f7e0b2ade3fc4fafa3bc6f8c6d733e60d03c6f9fed9
+  - output: Out14-7-01
+    source: {"file":"gold/reference/csr/CSR.pdf","pages":[139,143],"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-7.01"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"4a5efd76a27311b186ff25ba4836d4d62d6752000fcf5733d28d4f5b49ff0bbf"}
+    grid: 6986773cf527ba655f4f0eb38a37e68e5e5982daa590472086ca3341e8cea4ae
+  - output: Out14-7-02
+    source: {"file":"gold/reference/csr/CSR.pdf","pages":[144,147],"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-7.02"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"4a5efd76a27311b186ff25ba4836d4d62d6752000fcf5733d28d4f5b49ff0bbf"}
+    grid: 7515a5dc987170097e91ace57b37b43b3edca7a83d23e0499f950161c8fbcbd9
+  - output: Out14-7-03
+    source: {"file":"gold/reference/csr/CSR.pdf","page":148,"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-7.03"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"4a5efd76a27311b186ff25ba4836d4d62d6752000fcf5733d28d4f5b49ff0bbf"}
+    grid: 5f78cdfc7e96329dc85a64eea89f168db1cb3ffdab4420928698c45c9b1c5b30
   - output: Out14-7-04
     source: {"file":"gold/reference/csr/CSR.pdf","pages":[149,150],"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-7.04"}
     parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"4a5efd76a27311b186ff25ba4836d4d62d6752000fcf5733d28d4f5b49ff0bbf"}

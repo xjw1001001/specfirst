@@ -1,0 +1,174 @@
+# ADVSEOT: the records of ADVS with the end of treatment of SAP section 11.6, as read, flagged
+# (real-4c, ADR-044 decision 5; for CSR Tables 14-7.01, 14-7.02 and 14-7.03). Written by
+# specfirst from SAP section 11.6: vital signs "at baseline and Week 24 and end of
+# treatment (last visit on or before Week 24 visit)", and section 8.2: assessments are
+# assigned to visits as collected on the CRFs. AENTMTFL is Y on the record of the last
+# scheduled visit from Week 2 to Week 24 with a value, per subject, parameter and
+# position: the decision custom:r4c-vs-eot (gold/decisions/csr-real-4c.jsonl), asked, as
+# the SAP's words also allow the subject's last visit or a visit without a value. The flag's
+# name and meaning are those of the pilot's own ADLBC and ADLBH (define-adam.xml: the last
+# value of the treatment phase, Visit 12 or the last before it); ADVS has no such flag.
+# ADVS's own records of AVISIT "End of Treatment" also take Week 26 and are not used; ADVS
+# itself is read as it is. The reference ADaM of Pilot 7 has no ADVSEOT, so P2 compares
+# nothing for it. This file is our own (MIT).
+yamaa: "1.0"
+type: spec
+model: ADaM
+domain: ADVSEOT
+keys:
+  - STUDYID
+  - USUBJID
+  - VSSEQ
+  - AVISIT
+input:
+  ADVS:
+    path: ../data/adam/advs.parquet
+    relative_to: entry
+    empty_string: present
+base: ADVS
+
+output:
+  path: ../data/adam/advseot.parquet
+  relative_to: entry
+  columns:
+    - STUDYID
+    - USUBJID
+    - SAFFL
+    - TRTA
+    - TRTAN
+    - PARAMCD
+    - PARAM
+    - ATPTN
+    - ATPT
+    - AVISIT
+    - AVISITN
+    - ADT
+    - AVAL
+    - BASE
+    - CHG
+    - ABLFL
+    - ANL01FL
+    - VSSEQ
+    - AENTMTFL
+  order_by:
+    - variable: USUBJID
+      nulls: last
+    - variable: PARAMCD
+      nulls: last
+    - variable: ATPTN
+      nulls: last
+    - variable: VSSEQ
+      nulls: last
+    - variable: AVISIT
+      nulls: last
+
+intermediates:
+  - id: LAST24
+    dataset: ADVS
+    key: {USUBJID: USUBJID, PARAMCD: PARAMCD, ATPT: ATPT}
+    filter: "ADVS.AVISITN >= 2 AND ADVS.AVISITN <= 24 AND ADVS.AVAL IS NOT NULL"
+    order_by:
+      - variable: ADVS.AVISITN
+        direction: desc
+        nulls: last
+    keep: first
+
+columns:
+  - name: STUDYID
+    type: str
+    label: Study Identifier
+    derivation: ADVS.STUDYID
+
+  - name: USUBJID
+    type: str
+    label: Unique Subject Identifier
+    derivation: ADVS.USUBJID
+
+  - name: SAFFL
+    type: str
+    label: Safety Population Flag
+    derivation: ADVS.SAFFL
+
+  - name: TRTA
+    type: str
+    label: Actual Treatment
+    derivation: ADVS.TRTA
+
+  - name: TRTAN
+    type: float
+    label: Actual Treatment (N)
+    derivation: ADVS.TRTAN
+
+  - name: PARAMCD
+    type: str
+    label: Parameter Code
+    derivation: ADVS.PARAMCD
+
+  - name: PARAM
+    type: str
+    label: Parameter
+    derivation: ADVS.PARAM
+
+  - name: ATPTN
+    type: float
+    label: Analysis Timepoint (N)
+    derivation: ADVS.ATPTN
+
+  - name: ATPT
+    type: str
+    label: Analysis Timepoint
+    derivation: ADVS.ATPT
+
+  - name: AVISIT
+    type: str
+    label: Analysis Visit
+    derivation: ADVS.AVISIT
+
+  - name: AVISITN
+    type: float
+    label: Analysis Visit (N)
+    derivation: ADVS.AVISITN
+
+  - name: ADT
+    type: date
+    label: Analysis Date
+    derivation: ADVS.ADT
+
+  - name: AVAL
+    type: float
+    label: Analysis Value
+    derivation: ADVS.AVAL
+
+  - name: BASE
+    type: float
+    label: Baseline Value
+    derivation: ADVS.BASE
+
+  - name: CHG
+    type: float
+    label: Change from Baseline
+    derivation: ADVS.CHG
+
+  - name: ABLFL
+    type: str
+    label: Baseline Record Flag
+    derivation: ADVS.ABLFL
+
+  - name: ANL01FL
+    type: str
+    label: Analysis Record Flag 01
+    derivation: ADVS.ANL01FL
+
+  - name: VSSEQ
+    type: float
+    label: Sequence Number
+    derivation: ADVS.VSSEQ
+
+  - name: AENTMTFL
+    type: str
+    label: Analysis End of Treatment Flag
+    derivation:
+      case:
+        - when: "ADVS.AVISITN >= 2 AND ADVS.AVISITN <= 24 AND ADVS.AVISITN = LAST24.AVISITN"
+          then: "'Y'"
+        - otherwise: "''"

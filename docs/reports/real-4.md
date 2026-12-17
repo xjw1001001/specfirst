@@ -3691,7 +3691,7 @@ and gold/), docs/ and two test files. The gates:
   src/specfirst/machine/accepted.py, csr.py and build.py: named at the
   end of the package, each run or not run with its reason.
 
-### The SME points of real-4 (SME-100 to SME-116)
+### The SME points of real-4 (SME-100 to SME-120)
 
 The base session adds these to docs/state/sme-review.md at the merge of
 real-4 into main (its answer of 2026-12-15), from this list. Each text
@@ -3769,6 +3769,55 @@ proof, and statement 7"), and the base session writes its entry itself.
   label header to the CSR's stub, and no entry classes either. Whether
   the check needs a way to class a note or stub the CSR lacks is on
   real-4's list of candidates after the parts. (real-4b.)
+
+SME-117 to SME-120 are real-4c's, numbered at its merge (section "The
+merge of real-4c"), each as its report words it and its review signed
+it. real-4d's reading of the end of treatment of the laboratory tables
+joins SME-117 at real-4d's merge: one point that names both readings
+side by side, each "(Recommended, pending SME review)" (the review of
+real-4d, F2; the base session for the owner).
+
+- SME-117: the end of treatment of the vital signs and the weight
+  (custom:r4c-vs-eot, asked; ADVSEOT). Two questions. First, SME-37's
+  (custom:advs-eot-last-visit): the reference ADVS's End of Treatment
+  records repeat the latest visit, Week 26 included: 1,220 of its 2,496 such
+  records repeat Week 26 (111 subjects; 999 of the three vital signs, 333
+  per parameter; 111 of weight). With them 54 of 81, 27 of 54 and 9 of 15
+  rows of 14-7.01 to 14-7.03 equal the CSR's (every end-of-treatment row
+  differs); with the last visit on or before Week 24, as ADVSEOT flags it,
+  all 81, 54 and 15 do: the CSR follows SME-37's option B. Second, which
+  reading of SAP 11.6's "last visit": the latest visit with a value for each
+  subject, parameter and time point (the build's; the meaning of the pilot's
+  AENTMTFL in ADLBC and ADLBH, and the reading of the CSR's footnote), the
+  latest visit with or without a value (5 of 2,496 keys of the safety set
+  and the four parameters change; 79, 52 and 15 rows), or the subject's
+  latest visit (13 keys of 3 subjects; 69, 42 and 13 rows). With it goes
+  which footnote: gold prints the templates' note (the last on-treatment
+  visit), the CSR words its own per parameter. Recommended: the build's
+  reading, and ADVSEOT for the tables, ADVS left as it is; pending SME
+  review. The treatment end date is not read (three date-based variants give
+  54, 27 and 9 rows). (real-4c.)
+- SME-118: the decimals of 14-3.10 (custom:r4c-adas-display): SAP template 9
+  shows the mean and median with 2 decimals, the SD with 3, the minimum and
+  maximum with 1; the CSR prints one fewer each (231 cells, other_pattern).
+  The columns follow the CSR's form, not the template's: the template prints
+  the baseline mean (SD) in one column and an n of the change, the CSR and
+  gold the baseline mean and SD in two columns and no n of the change.
+  Recommended: the template's decimals, as earlier parts read the templates
+  literally, and the CSR's columns, so that every cell has one to compare
+  with; pending SME review. (real-4c.)
+- SME-119: the minimum and maximum of 14-7.01 to 14-7.03
+  (custom:r4c-vs-display): templates 21 to 23 show none, the CSR one decimal
+  (300 cells, other_pattern). Recommended: the templates; pending SME
+  review. (real-4c.)
+- SME-120: the rows of 14-3.10 (custom:r4c-adas-visits, stated;
+  custom:r4c-adas-baseline, asked): a windowed row reads the records of the
+  week that are not carried forward (DTYPE not LOCF), a LOCF row all of
+  them; the baseline columns of a row describe the subjects of that row, the
+  question SME-20 (custom:eff-baseline-rows) asks of the tables at Weeks 8,
+  16 and 24; template 9's layout points to it but does not say it. Every
+  cell of these rows agrees with the CSR but for its decimals. Recommended
+  as built; pending SME review. (real-4c.)
 
 ## The merge of main 5da260d (2026-12-16)
 

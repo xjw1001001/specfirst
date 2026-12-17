@@ -10,3 +10,5 @@ adam:
   specs:
     # real-4b: concomitant medications, for CSR Table 14-7.04.
     - adcm.yaml
+    # real-4c: the end of treatment of the vital signs, for CSR Tables 14-7.01 to 14-7.03.
+    - advseot.yaml
