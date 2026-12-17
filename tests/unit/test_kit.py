@@ -140,7 +140,7 @@ def test_the_pilot_kit_is_pinned_like_the_sources(root):
         ("Out14-7-04", 149, "14-7.04")]
     # real-4d: the laboratory tables, in an event of their own on ADLBC and ADLBH, with their
     # own records; each table on pages of its own.
-    lab = kit.results[5]
+    lab = next(entry for entry in kit.results if entry.id == "csr-real-4d")
     assert lab.ars == "gold/events/csr-real-4d.json" and lab.ars in kit.own_files()
     assert [(d.output, d.reference.page, d.reference.last, d.reference.table)
             for d in lab.displays] == [("Out14-6-01", 80, 94, "14-6.01"),

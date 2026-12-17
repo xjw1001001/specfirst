@@ -5,7 +5,7 @@ Part real-4d of work package real-4 (ADR-044; docs/reports/real-4.md, "Plan:
 the fan-out").
 
 DRAFT: the sections marked OPEN wait for real-4's shared piece S-lab3 and
-for the review.
+for the review's pass 2.
 
 ## Status
 
@@ -26,7 +26,11 @@ for the review.
   (182 by display.pattern.signed, 1 by half_in_floating_error). The results
   of both engines agree but one, a mean that is 0 up to floating error
   (S-lab3).
-- OPEN: S-lab3; the final check; the review (R7); `make test`; the push.
+- The check of `5a4b958`: grids pass (22 outputs), references pass (17 of
+  17 signed off); results fail only on S-lab3's case.
+- The review (R7), pass 1: docs/reports/real-4d.review.md; its findings F1
+  to F8 are done (F9 is real-4's).
+- OPEN: S-lab3; the final check; the review's pass 2; `make test`; the push.
 
 ## What was read
 
@@ -77,16 +81,22 @@ shown:
 - Every record at AVISITN 99 is a copy of the record flagged AENTMTFL, and
   every flagged record lies at Weeks 2 to 24: 4428 pairs of a subject and a
   parameter in ADLBC, 2961 in ADLBH, none a value of Week 26.
-- Against the SAP's rule (the last scheduled visit of Weeks 2 to 24 with a
-  value), ADLBH agrees in every pair. ADLBC differs in 3 pairs, all bilirubin:
-  the flagged record of Week 24 has no value, so the end of treatment has
-  none, where the SAP's rule takes Week 20. One more pair has no value on
-  treatment at all.
+- The SAP (8.3, template 15's footnote) speaks of the last value observed on
+  treatment, prior to or at Week 24; the Define-XML's AENTMTFL flags the
+  record of Visit 12 (Week 24) whatever its value. Read as the last
+  scheduled visit of Weeks 2 to 24 with a value, ADLBH agrees in every pair.
+  ADLBC differs in 3 pairs, all bilirubin: the flagged record of Week 24 has
+  no value, so the end of treatment has none, where the last value observed
+  is that of Week 20. One more pair has no value on treatment at all.
 - 14-6.01's end-of-treatment rows, built from the ADaM's records, equal the
-  CSR in every cell. The SAP's rule would add those 3 values to bilirubin's
-  N (2 placebo, 1 low dose) and differ from the CSR. 14-6.01 does not need a
-  spec of our own. The point is recorded in custom:r4d-lab-end and as an SME
-  candidate.
+  CSR in every cell. The other reading would add those 3 values to
+  bilirubin's N (2 placebo, 1 low dose) and differ from the CSR. 14-6.01
+  needs no spec of our own. custom:r4d-lab-end is a conflict (gold builds
+  the ADaM's record; a person decides), with an SME candidate.
+- real-4c read SAP 11.6's end of treatment of the vital signs as the last
+  scheduled visit with a value and built a spec of its own (ADR-044's
+  amendment of 2026-12-16). This part reads the laboratory wording the other
+  way, as the CSR counts it. The final review should see both side by side.
 
 ## The reporting event
 
@@ -115,21 +125,25 @@ Per dataset:
 | custom:r4d-lab-records | stated | scored | safety set, actual arm, ADLBC and ADLBH, the parameters shown |
 | custom:r4d-lab-baseline | stated | scored | baseline at Week -2 (ABLFL); CHG; BNRIND |
 | custom:r4d-lab-visits | stated | scored | scheduled visits only; the visits of 14-6.01 and weeks of 14-6.04 |
-| custom:r4d-lab-end | stated | scored | the end of treatment: AVISITN 99, the copy of the AENTMTFL record |
+| custom:r4d-lab-end | conflict | scored | the end of treatment: AVISITN 99, the copy of the AENTMTFL record, against the SAP's last value observed |
 | custom:r4d-lab-shift | stated | scored | 14-6.04: baseline normal or high, ANRIND by week, the row n |
 | custom:r4d-lab-display | stated | scored | 14-6.01: template 15's decimals, the sign of zero dropped |
 | custom:r4d-shift-display | asked | rule_choice | 14-6.04: count and percent, a count of 0 alone |
 | custom:r4d-lab-order | asked | rule_choice | sections, parameter orders, category orders, as the CSR |
 | custom:r4d-lab-texts | asked | rule_choice | labels, stubs, footnotes as the CSR; no column low at baseline |
-| custom:r4d-freq-normal | conflict | scored | 14-6.02: the flagged record's LBNRIND, against the SAP's "any" rule |
-| custom:r4d-freq-previous | stated | scored | 14-6.03: the flagged record's ANRIND of `_<PARAMCD>` |
+| custom:r4d-freq-normal | conflict | scored | 14-6.02: the flagged record's LBNRIND (the Define-XML's ANL01FL: largest ALBTRVAL), against the SAP's "any" rule |
+| custom:r4d-freq-previous | stated | scored | 14-6.03: the flagged record's ANRIND of `_<PARAMCD>` (the Define-XML's ANL01FL: largest absolute change) |
 | custom:r4d-freq-test | stated | scored | Fisher's exact test of the 3x3 table per parameter |
 | custom:r4d-freq-display | stated | scored | 14-6.02/03: count and percent also for 0; p-values with 3 decimals |
 
-Every quote was found in its document by the kit's own reader
-(decisions.Quotes): 0 of 33 citations not found.
-
-OPEN: the decision check of the build.
+Every quote is found in its document by the kit's own reader
+(decisions.Quotes): 37 citations, of the SAP and the Define-XML, in the
+test `test_every_quote_stands_in_its_document` (its run is in "The tests").
+The records against the event (decisions.problems, the function of the
+gates' decision check) are held by
+`test_the_decision_records_fit_their_schema_and_bind_the_event`: no problem,
+every element of the event bound. `specfirst build` and `check` do not run
+the decision check; real-4's gate does.
 
 ## The layouts
 
@@ -150,11 +164,44 @@ Layout spec v0, each file with a header that names its records.
 
 ## The tests
 
-OPEN: the final run, its command and output.
+The run after the review's fixes (2026-12-17), before S-lab3:
+
+```text
+$ python -m pytest -q --no-header -p no:cacheprovider tests/unit/test_real4_real-4d.py tests/unit/test_kit.py
+100 passed in 262.21s (0:04:22)
+$ ruff check tests/unit/test_real4_real-4d.py tests/unit/test_kit.py
+All checks passed!
+```
+
+OPEN: the final run on the tip, and `make test`.
 
 ## The build and the comparison with the CSR
 
-OPEN: the check after S-lab1 to S-lab3.
+The check of `5a4b958` (S-lab1 and S-lab2 merged, before S-lab3), its lines
+for this part:
+
+```text
+$ specfirst build cdiscpilot01
+build cdiscpilot01: 11 datasets, 36034 nodes, 48317 edges, 131 files in <checkout>/build/kits/cdiscpilot01
+$ python -m specfirst.resources hold real4d-check -- specfirst check cdiscpilot01
+results csr-real-4d, engines: 18603 results in both, 1 disagree; largest relative difference 1.9e-03 (allowed 1e-09)
+results csr-real-4d: ard:An_LBC_CHG/Mth_ContSumm_2_Mean/Grp_Pbo/Prm_LBC_CREAT/Vis_LBC_8: Python -1.9466924267400004e-16, R -1.9504424763634296e-16, relative difference 1.9e-03
+results: FAIL
+grid Out14-6-01 against CSR Table 14-6.01: 3249 cells, 2880 of them printed in the CSR; 3066 equal the CSR, 183 differ, 183 of them with one class and a proof that holds
+  counted apart: 1 cells at a half in floating error (half_in_floating_error): the value is ours, the CSR's text that of the value at 12 significant digits
+grid Out14-6-02 against CSR Table 14-6.02: 310 cells, 302 of them printed in the CSR; 265 equal the CSR, 45 differ, 45 of them with one class and a proof that holds
+grid Out14-6-03 against CSR Table 14-6.03: 310 cells, 303 of them printed in the CSR; 265 equal the CSR, 45 differ, 45 of them with one class and a proof that holds
+grid Out14-6-04 against CSR Table 14-6.04: 5418 cells, 3615 of them printed in the CSR; 5418 equal the CSR, 0 differ, 0 of them with one class and a proof that holds
+grids: 22 outputs, pass
+references: 17 records for 17 outputs with a reference; 17 of them signed off at their present grid (grid sign-offs by role: reviewer 17; by a person's role: 0); 0 cells signed off by a person's role; pass
+```
+
+Each of the four grids: "the R engine's rows give the same grid; the mock
+shell and the two pages hold; 0 problems"; their texts 0 differ; paths to
+SDTM complete (2880 of 2880, 303 of 303, 303 of 303, 3615 of 3615). The one
+disagreement of the engines is S-lab3's case.
+
+OPEN: the check of the tip after S-lab3.
 
 ## References and sign-offs
 
@@ -192,7 +239,9 @@ role `reviewer` were appended to gold/signoffs.jsonl.
   reader), though the reader takes it.
 - In the pilot the frequency tables count the record flagged ANL01FL; its
   copies at the end of treatment (AVISITN 99) are flagged too, so the window
-  of Weeks 2 to 24 is part of the selection.
+  of Weeks 2 to 24 (the Define-XML's Visits 4 to 12) is part of the
+  selection. The Define-XML's value-level comments on ANL01FL state the
+  window and the pick; read them before calling a rule undocumented.
 - A sign-off of a long table can be split over reviewers if each names the
   grid lines of every page, so the parts join without a gap.
 - A planted defect must change the invented grid: one plant of 14-6.04 (the
@@ -202,19 +251,22 @@ role `reviewer` were appended to gold/signoffs.jsonl.
 ## SME candidates (unnumbered; real-4 numbers them from SME-117)
 
 - 14-6.02 counts the category of the record flagged ANL01FL (the Define-XML's
-  analysis results metadata and the CSR), where the SAP counts a subject low
-  or high if any scheduled value during treatment is. 48 pairs of a subject and
-  a parameter differ: each flagged record is normal, with a high value (47) or
-  a low value (1) at another week (custom:r4d-freq-normal).
-- 14-6.01's end of treatment has no value where the flagged last record of
-  treatment has none (3 pairs, bilirubin), as the CSR counts it; the SAP's
-  "last observed value" could be read as the last value, of Week 20
-  (custom:r4d-lab-end).
+  analysis results metadata and derivation, and the CSR), where the SAP counts
+  a subject low or high if any scheduled value during treatment is. The flag
+  takes the record furthest beyond the threshold range (ALBTRVAL), the table
+  counts the normal range, so 48 pairs of a subject and a parameter differ:
+  each flagged record is normal, with a high value (47) or a low value (1) at
+  another week (custom:r4d-freq-normal).
+- 14-6.01's end of treatment has no value where the flagged record of Week 24
+  has none (3 pairs, bilirubin), as the Define-XML's AENTMTFL and the CSR
+  have it; the SAP's "last observed value" reads as the value of Week 20
+  (custom:r4d-lab-end, a conflict). real-4c read the vital signs' wording the
+  other way.
 - The one cell of 14-6.01 at a half in floating error, which the CSR rounds
   up: a rule_choice under SME-26 (custom:r4d-lab-display).
 - 14-6.03: for 126 pairs of a subject and a parameter with both a low and a
-  high change, the reference ADaM's flag picks one; the SAP gives no rule
-  (custom:r4d-freq-previous).
+  high change, the SAP is silent on the category; the Define-XML's flag takes
+  the largest absolute change, the first on a tie (custom:r4d-freq-previous).
 - 14-6.04 shows a count of 0 alone, as the CSR, where template 18 shows a
   count and percent; 14-6.02 and 14-6.03 show a count of 0 with its percent
   (SME-106) (custom:r4d-shift-display, custom:r4d-freq-display).

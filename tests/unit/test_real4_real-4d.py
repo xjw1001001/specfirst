@@ -1,13 +1,16 @@
-"""real-4d without R: CSR Tables 14-6.01 and 14-6.04 of the pilot, the laboratory tables, from
-the kit's own files (ADR-044); the last section also reads the pilot's data and the CSR from
-the fetch cache, and is skipped without it.
+"""real-4d without R: CSR Tables 14-6.01 to 14-6.04 of the pilot, the laboratory tables, from
+the kit's own files (ADR-044); the last section also reads the pilot's data, documents and
+CSR from the fetch cache, and is skipped without it.
 
 The files are those of kits/cdiscpilot01: the reporting event gold/events/csr-real-4d.json,
-the layouts gold/layout/Out14-6-01.yaml and Out14-6-04.yaml, the decision records
+the layouts gold/layout/Out14-6-01.yaml to Out14-6-04.yaml, the decision records
 gold/decisions/csr-real-4d.jsonl and the exceptions gold/exceptions/csr-real-4d.yaml. The
 data are invented: six subjects, two in each arm, one of them outside the safety set, a few
-laboratory records of one chemistry and one hematology parameter. The expected grids are
-worked out by hand. Every check also fails on a defect planted in a copy of a kit file (R5).
+laboratory records of one chemistry and one hematology parameter, of the change from the
+previous visit of the chemistry one (_ALT, Table 14-6.03) and of a parameter of cell
+morphology. The flags ANL01FL and the categories of the normal range (LBNRIND) of Table
+14-6.02 are set apart (FLAGS). The expected grids, the p-values too, are worked out by hand.
+Every check also fails on a defect planted in a copy of a kit file (R5).
 
     ADSL   S1, S2 Placebo; S3, S4 Xanomeline Low Dose; S5, S6 Xanomeline High Dose. S6 is
            not in the safety set: N is 2, 2 and 1. S2's planned arm is the low dose.
@@ -98,6 +101,7 @@ LBC = [
     ("S1", "_ALT", 2.0, 0.5, N, "", "N"), ("S2", "_ALT", 4.0, 1.0, N, "", "H"),
     ("S3", "_ALT", 2.0, -0.5, N, "", "L"), ("S3", "_ALT", 4.0, 2.0, N, "", "H"),
     ("S5", "_ALT", 2.0, 0.0, N, "", ""), ("S6", "_ALT", 2.0, 0.0, N, "", "H"),
+    ("S5", "_ALT", 99.0, 3.0, N, "", "H"),
 ]
 LBH = [
     ("S1", "HGB", 0.0, 8.0, N, "N", "N"), ("S3", "HGB", 0.0, 7.5, N, "N", "N"),
@@ -107,7 +111,7 @@ LBH = [
 # The records flagged ANL01FL and the category of the normal range (LBNRIND), by subject,
 # parameter and visit; every other record has neither. S1's flagged copy at the end of
 # treatment (AVISITN 99) is invented low, and so is its record of Week 4, which is not
-# flagged.
+# flagged; S5's flagged copy of _ALT at the end of treatment is invented high.
 FLAGS = {
     ("S1", "ALT", 2.0): ("Y", "NORMAL"), ("S1", "ALT", 4.0): ("", "LOW"),
     ("S1", "ALT", 99.0): ("Y", "LOW"), ("S2", "ALT", 2.0): ("Y", "HIGH"),
@@ -115,7 +119,7 @@ FLAGS = {
     ("S5", "ALT", 2.0): ("Y", "NORMAL"), ("S6", "ALT", 2.0): ("Y", "HIGH"),
     ("S1", "_ALT", 2.0): ("Y", ""), ("S2", "_ALT", 4.0): ("Y", ""),
     ("S3", "_ALT", 2.0): ("Y", ""), ("S5", "_ALT", 2.0): ("Y", ""),
-    ("S6", "_ALT", 2.0): ("Y", ""),
+    ("S6", "_ALT", 2.0): ("Y", ""), ("S5", "_ALT", 99.0): ("Y", ""),
     ("S1", "HGB", 2.0): ("Y", "NORMAL"), ("S3", "HGB", 2.0): ("Y", "LOW"),
     ("S5", "HGB", 2.0): ("Y", "NORMAL"), ("S1", "ANISO", 2.0): ("Y", "ABNORMAL"),
 }
@@ -309,15 +313,33 @@ def test_the_columns_of_the_tables(root, event_data, layout_data):
                                 for item in ("Low", "Normal", "High")] + [(None, "p-val [1]")]
 
 
+# S2 normal and S4 high: a table of ALT whose p-value is below 1.
+BELOW_ONE = {**FLAGS, ("S2", "ALT", 2.0): ("Y", "NORMAL"), ("S4", "ALT", 2.0): ("Y", "HIGH")}
+
+
 def test_a_p_value_below_one(root, event_data, layout_data):
-    """S2 normal and S4 high: the table placebo (normal 2, high 0), low dose (0, 2), high
-    dose (1, 0) has five tables with its margins, of the probabilities 0.1, 0.1, 0.4, 0.2
-    and 0.2 (placebo's high count 2, 0, 1, 1, 0); the observed one is 0.1, so p = 0.2."""
-    flags = {**FLAGS, ("S2", "ALT", 2.0): ("Y", "NORMAL"), ("S4", "ALT", 2.0): ("Y", "HIGH")}
-    found = body(made(root, event_data, layout_data["Out14-6-02"], flags))
+    """The table placebo (normal 2, high 0), low dose (0, 2), high dose (1, 0) has five
+    tables with its margins, of the probabilities 0.1, 0.1, 0.4, 0.2 and 0.2 (placebo's high
+    count 2, 0, 1, 1, 0); the observed one is 0.1, so p = 0.2."""
+    found = body(made(root, event_data, layout_data["Out14-6-02"], BELOW_ONE))
     assert found[CHEMISTRY_CODES.index(ALT)] == ("CHEMISTRY", ALT, [
         "0(0%)", "2(100%)", "0(0%)", "0(0%)", "0(0%)", "2(100%)", "0(0%)", "1(100%)",
         "0(0%)", "0.200"])
+
+
+@pytest.mark.parametrize("plant", ["the Fisher test by the category at baseline",
+                                   "the Fisher test not split by parameter"])
+def test_a_planted_defect_of_the_fisher_test_is_found(root, event_data, layout_data, plant):
+    """By the category at baseline the table is placebo (normal 1, high 1), low dose (1, 0),
+    high dose (1, 0) (S4 has none), whose p-value is 1; not split by parameter, the analysis
+    no longer gives one result per row of the block."""
+    changed, layout = plant_event(event_data, plant), layout_data["Out14-6-02"]
+    problems = layouts.problems(layouts.parse(layout), ars.index(changed))
+    if plant == "the Fisher test not split by parameter" and problems:
+        return
+    assert problems == []
+    found = body(made(root, changed, layout, BELOW_ONE))
+    assert found[CHEMISTRY_CODES.index(ALT)][2][-1] != "0.200"
 
 
 def _subset(data: dict, subset_id: str) -> dict:
@@ -372,6 +394,26 @@ def plant_event(data: dict, plant: str) -> dict:
             clauses = _clauses(_subset(changed, name))
             clauses[:] = [clause for clause in clauses
                           if clause["condition"]["variable"] != "AVISITN"]
+    elif plant == "the end of treatment of the change too":
+        for name in ("DS_LBC_PRV", "DS_LBC_PRV_Low", "DS_LBC_PRV_Normal", "DS_LBC_PRV_High"):
+            clauses = _clauses(_subset(changed, name))
+            assert any(clause["condition"]["variable"] == "AVISITN" for clause in clauses)
+            clauses[:] = [clause for clause in clauses
+                          if clause["condition"]["variable"] != "AVISITN"]
+    elif plant == "the Fisher test by the category at baseline":
+        codes = {"LOW": "L", "NORMAL": "N", "HIGH": "H"}
+        categories = next(item for item in changed["analysisGroupings"]
+                          if item["id"] == "AnlsGrouping_LBC_LBN_CAT")
+        categories["groupingVariable"] = "BNRIND"
+        for group in categories["groups"]:
+            group["condition"].update(variable="BNRIND", value=[
+                codes[value] for value in group["condition"]["value"]])
+    elif plant == "the Fisher test not split by parameter":
+        fisher = analyses["An_LBC_LBN_Fisher"]
+        fisher["orderedGroupings"] = [item for item in fisher["orderedGroupings"]
+                                      if item["groupingId"] != "AnlsGrouping_LBC_LBN_PARAM"]
+        for order, item in enumerate(fisher["orderedGroupings"], start=1):
+            item["order"] = order
     elif plant == "the threshold range for the normal range":
         codes = {"LOW": "L", "NORMAL": "N", "HIGH": "H"}
         for name in ("DS_LBC_LBN", "DS_LBC_LBN_Low", "DS_LBC_LBN_Normal", "DS_LBC_LBN_High"):
@@ -406,6 +448,7 @@ def plant_event(data: dict, plant: str) -> dict:
     ("the parameters A to Z by label", "Out14-6-02"),
     ("the percent of the safety set", "Out14-6-02"),
     ("the parameters of the normal range for the change", "Out14-6-03"),
+    ("the end of treatment of the change too", "Out14-6-03"),
     ("every subject, not only the safety set", "Out14-6-03"),
     ("every subject, not only the safety set", "Out14-6-01"),
     ("every subject, not only the safety set", "Out14-6-04"),
@@ -504,6 +547,34 @@ def record_problems(root, event_data: dict, records: list[dict]) -> list[str]:
 @pytest.fixture(scope="module")
 def records(root) -> list[dict]:
     return decisions.load(root / KIT / "gold" / "decisions" / "csr-real-4d.jsonl")
+
+
+def test_every_quote_stands_in_its_document(root, records):
+    """With the cache: each citation's quote is found in the kit's document it names (the
+    SAP by poppler's text, the Define-XML as it is), blanks aside; a quote with one word
+    added is not found."""
+    kit = kits.load_kit(root, gates.PILOT)
+    if shutil.which("pdftotext") is None:
+        _missing("pdftotext (poppler) is not installed")
+    pinned = {entry.path: entry for entry in kit.files}
+    documents = {}
+    for doc in kit.documents:
+        if doc.id in {"sap", "define-adam"}:
+            entry = pinned[doc.file]
+            documents[doc.id] = cache_dir(root) / entry.source / entry.origin
+            if not documents[doc.id].is_file():
+                _missing(f"not in the fetch cache: {entry.source}:{entry.origin}")
+    quotes = decisions.Quotes(documents)
+    cited = [(record["id"], citation) for record in records
+             for citation in record.get("citations") or []]
+    assert len(cited) == 37
+    assert {citation["doc"] for _, citation in cited} == {"sap", "define-adam"}
+    assert [(name, citation["quote"]) for name, citation in cited
+            if not quotes.found(citation["doc"], citation["quote"])] == []
+    for name, citation in cited[:1] + [item for item in cited
+                                       if item[1]["doc"] == "define-adam"][:1]:
+        first, rest = citation["quote"].split(" ", 1)
+        assert not quotes.found(citation["doc"], f"{first} not {rest}"), name
 
 
 def test_the_decision_records_fit_their_schema_and_bind_the_event(root, event_data, records):
