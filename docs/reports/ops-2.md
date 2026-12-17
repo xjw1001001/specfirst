@@ -34,16 +34,13 @@ on 2026-12-16, before the code was committed.
 
 ## 1. The new tests fail on the code before them (rule R5)
 
-The tests of the third amendment and the two updated tests (the ticket is
-the waiting note), run on the code of `7e8b40e` (the tests of the working
-tree, `src/specfirst/resources.py` not yet changed):
+The tests are committed before the code: `e3f784e` holds the new tests
+on the code of `7e8b40e`, `001e9db` the code. The whole test file at
+`e3f784e`, on a fresh clone, with the checkout's environment:
 
 ```
-$ python -m pytest -q tests/unit/test_resources.py -k "later_job or ended_holds or free_slot_with_no or in_the_order or refused_at_the_limit or writes_it_again or helper_of_the_script or waiting_by_hand_is_named or stops_a_waiting_job"
-E       assert ['later', 'older'] == ['older', 'later']
-E       AssertionError: assert (not True)
-E        +    where exists = PosixPath('/tmp/pytest-of-root/pytest-6/test_a_ticket_of_a_waiter_that0/lockdir/specfirst-waiting/q-00000000000000000001-8834.json').exists
-...
+clone at e3f784e (ops-2: tests of the waiters in order (they fail on the code before it))
+$ python -m pytest -q tests/unit/test_resources.py
 FAILED tests/unit/test_resources.py::test_a_job_waiting_by_hand_is_named_and_a_job_of_the_code_is_not
 FAILED tests/unit/test_resources.py::test_cancel_stops_a_waiting_job_of_this_checkout_and_says_so
 FAILED tests/unit/test_resources.py::test_a_later_job_does_not_take_a_slot_before_an_older_waiter
@@ -54,12 +51,22 @@ FAILED tests/unit/test_resources.py::test_waiters_take_the_slots_in_the_order_th
 FAILED tests/unit/test_resources.py::test_a_waiter_refused_at_the_limit_says_who_is_ahead_and_removes_its_ticket
 FAILED tests/unit/test_resources.py::test_a_waiter_whose_ticket_is_removed_writes_it_again
 FAILED tests/unit/test_resources.py::test_the_helper_of_the_script_waits_in_the_queue_for_the_script
-10 failed, 1 passed, 56 deselected in 93.23s (0:01:33)
+10 failed, 57 passed in 106.70s (0:01:46)
 ```
 
-The first failure is the fault itself: the later job took slot 1 first.
-The one that passed is `test_a_free_slot_with_no_waiter_is_taken_at_once_and_no_ticket_written`,
-which holds what was already so and must stay so.
+10 failed: 8 of the 9 new cases and the 2 tests that now find a waiting
+job by its ticket. An earlier run of the same tests, before the code was
+written, showed the fault itself in the first new test:
+
+```
+E       assert ['later', 'older'] == ['older', 'later']
+```
+
+the later job took slot 1 first. The new case that passes,
+`test_a_free_slot_with_no_waiter_is_taken_at_once_and_no_ticket_written`,
+holds what was already so and must stay so; the planted defect "a job
+that finds a slot free and no waiter waits in the queue first" (section
+4) shows that it can fail.
 
 ## 2. The tests on the new code
 
