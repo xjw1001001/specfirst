@@ -6,3 +6,2678 @@
 # real-4c writes this file.
 exceptions: 0
 results: {}
+
+# cells (real-5a, ADR-015; gold/exceptions.yaml): the cells of the grids of
+# Tables 14-3.10 (CSR page 58), 14-7.01 (pages 139 to 143), 14-7.02 (pages 144
+# to 147) and 14-7.03 (page 148) that differ from the CSR, all of one kind. Per
+# recommendation, pending SME review.
+# - 14-3.10: gold shows the decimals of SAP template 9 (mean 2, SD 3, median 2,
+#   minimum and maximum 1; custom:r4c-adas-display); the CSR prints one decimal
+#   fewer for each. Our results under the patterns "X.X", "X.XX" and "X" give the
+#   CSR's text (other_pattern).
+# - 14-7.01 to 14-7.03: gold shows the minimum and the maximum without decimals,
+#   as SAP templates 21 to 23 do (custom:r4c-vs-display); the CSR prints one
+#   decimal. Our results under the pattern "X.X" give the CSR's text
+#   (other_pattern).
+# The entries per output, all other_pattern: Out14-3-10 231; Out14-7-01 162;
+# Out14-7-02 108; Out14-7-03 30.
+cells:
+  Out14-3-10:
+    - cell: cell:Out14-3-10/r2/c2
+      csr: "24.1"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {mean: X.X}}
+    - cell: cell:Out14-3-10/r2/c3
+      csr: "12.19"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {sd: X.XX}}
+    - cell: cell:Out14-3-10/r2/c4
+      csr: "21.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {median: X.X}}
+    - cell: cell:Out14-3-10/r2/c5
+      csr: "5"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {min: X}}
+    - cell: cell:Out14-3-10/r2/c6
+      csr: "61"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {max: X}}
+    - cell: cell:Out14-3-10/r3/c2
+      csr: "25.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {mean: X.X}}
+    - cell: cell:Out14-3-10/r3/c3
+      csr: "13.10"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {sd: X.XX}}
+    - cell: cell:Out14-3-10/r3/c4
+      csr: "22.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {median: X.X}}
+    - cell: cell:Out14-3-10/r3/c5
+      csr: "5"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {min: X}}
+    - cell: cell:Out14-3-10/r3/c6
+      csr: "62"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {max: X}}
+    - cell: cell:Out14-3-10/r3/c7
+      csr: "24.1"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bmean: X.X}}
+    - cell: cell:Out14-3-10/r3/c8
+      csr: "12.19"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bsd: X.XX}}
+    - cell: cell:Out14-3-10/r3/c9
+      csr: "0.8"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmean: X.X}}
+    - cell: cell:Out14-3-10/r3/c10
+      csr: "4.81"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {csd: X.XX}}
+    - cell: cell:Out14-3-10/r3/c11
+      csr: "1.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmedian: X.X}}
+    - cell: cell:Out14-3-10/r3/c12
+      csr: "-12"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmin: X}}
+    - cell: cell:Out14-3-10/r3/c13
+      csr: "16"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmax: X}}
+    - cell: cell:Out14-3-10/r4/c2
+      csr: "25.1"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {mean: X.X}}
+    - cell: cell:Out14-3-10/r4/c3
+      csr: "13.42"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {sd: X.XX}}
+    - cell: cell:Out14-3-10/r4/c4
+      csr: "21.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {median: X.X}}
+    - cell: cell:Out14-3-10/r4/c5
+      csr: "5"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {min: X}}
+    - cell: cell:Out14-3-10/r4/c6
+      csr: "63"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {max: X}}
+    - cell: cell:Out14-3-10/r4/c7
+      csr: "23.4"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bmean: X.X}}
+    - cell: cell:Out14-3-10/r4/c8
+      csr: "11.32"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bsd: X.XX}}
+    - cell: cell:Out14-3-10/r4/c9
+      csr: "1.7"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmean: X.X}}
+    - cell: cell:Out14-3-10/r4/c10
+      csr: "5.92"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {csd: X.XX}}
+    - cell: cell:Out14-3-10/r4/c11
+      csr: "2.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmedian: X.X}}
+    - cell: cell:Out14-3-10/r4/c12
+      csr: "-17"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmin: X}}
+    - cell: cell:Out14-3-10/r4/c13
+      csr: "23"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmax: X}}
+    - cell: cell:Out14-3-10/r5/c2
+      csr: "25.7"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {mean: X.X}}
+    - cell: cell:Out14-3-10/r5/c3
+      csr: "13.90"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {sd: X.XX}}
+    - cell: cell:Out14-3-10/r5/c4
+      csr: "23.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {median: X.X}}
+    - cell: cell:Out14-3-10/r5/c5
+      csr: "5"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {min: X}}
+    - cell: cell:Out14-3-10/r5/c6
+      csr: "59"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {max: X}}
+    - cell: cell:Out14-3-10/r5/c7
+      csr: "23.6"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bmean: X.X}}
+    - cell: cell:Out14-3-10/r5/c8
+      csr: "12.13"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bsd: X.XX}}
+    - cell: cell:Out14-3-10/r5/c9
+      csr: "2.1"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmean: X.X}}
+    - cell: cell:Out14-3-10/r5/c10
+      csr: "5.99"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {csd: X.XX}}
+    - cell: cell:Out14-3-10/r5/c11
+      csr: "2.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmedian: X.X}}
+    - cell: cell:Out14-3-10/r5/c12
+      csr: "-11"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmin: X}}
+    - cell: cell:Out14-3-10/r5/c13
+      csr: "16"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmax: X}}
+    - cell: cell:Out14-3-10/r6/c2
+      csr: "25.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {mean: X.X}}
+    - cell: cell:Out14-3-10/r6/c3
+      csr: "13.10"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {sd: X.XX}}
+    - cell: cell:Out14-3-10/r6/c4
+      csr: "22.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {median: X.X}}
+    - cell: cell:Out14-3-10/r6/c5
+      csr: "5"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {min: X}}
+    - cell: cell:Out14-3-10/r6/c6
+      csr: "62"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {max: X}}
+    - cell: cell:Out14-3-10/r6/c7
+      csr: "24.1"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bmean: X.X}}
+    - cell: cell:Out14-3-10/r6/c8
+      csr: "12.19"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bsd: X.XX}}
+    - cell: cell:Out14-3-10/r6/c9
+      csr: "0.8"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmean: X.X}}
+    - cell: cell:Out14-3-10/r6/c10
+      csr: "4.81"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {csd: X.XX}}
+    - cell: cell:Out14-3-10/r6/c11
+      csr: "1.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmedian: X.X}}
+    - cell: cell:Out14-3-10/r6/c12
+      csr: "-12"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmin: X}}
+    - cell: cell:Out14-3-10/r6/c13
+      csr: "16"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmax: X}}
+    - cell: cell:Out14-3-10/r7/c2
+      csr: "26.1"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {mean: X.X}}
+    - cell: cell:Out14-3-10/r7/c3
+      csr: "14.16"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {sd: X.XX}}
+    - cell: cell:Out14-3-10/r7/c4
+      csr: "23.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {median: X.X}}
+    - cell: cell:Out14-3-10/r7/c5
+      csr: "5"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {min: X}}
+    - cell: cell:Out14-3-10/r7/c6
+      csr: "63"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {max: X}}
+    - cell: cell:Out14-3-10/r7/c7
+      csr: "24.1"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bmean: X.X}}
+    - cell: cell:Out14-3-10/r7/c8
+      csr: "12.19"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bsd: X.XX}}
+    - cell: cell:Out14-3-10/r7/c9
+      csr: "2.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmean: X.X}}
+    - cell: cell:Out14-3-10/r7/c10
+      csr: "5.89"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {csd: X.XX}}
+    - cell: cell:Out14-3-10/r7/c11
+      csr: "2.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmedian: X.X}}
+    - cell: cell:Out14-3-10/r7/c12
+      csr: "-17"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmin: X}}
+    - cell: cell:Out14-3-10/r7/c13
+      csr: "23"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmax: X}}
+    - cell: cell:Out14-3-10/r8/c2
+      csr: "26.7"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {mean: X.X}}
+    - cell: cell:Out14-3-10/r8/c3
+      csr: "13.79"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {sd: X.XX}}
+    - cell: cell:Out14-3-10/r8/c4
+      csr: "24.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {median: X.X}}
+    - cell: cell:Out14-3-10/r8/c5
+      csr: "5"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {min: X}}
+    - cell: cell:Out14-3-10/r8/c6
+      csr: "62"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {max: X}}
+    - cell: cell:Out14-3-10/r8/c7
+      csr: "24.1"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bmean: X.X}}
+    - cell: cell:Out14-3-10/r8/c8
+      csr: "12.19"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bsd: X.XX}}
+    - cell: cell:Out14-3-10/r8/c9
+      csr: "2.5"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmean: X.X}}
+    - cell: cell:Out14-3-10/r8/c10
+      csr: "5.80"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {csd: X.XX}}
+    - cell: cell:Out14-3-10/r8/c11
+      csr: "2.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmedian: X.X}}
+    - cell: cell:Out14-3-10/r8/c12
+      csr: "-11"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmin: X}}
+    - cell: cell:Out14-3-10/r8/c13
+      csr: "16"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmax: X}}
+    - cell: cell:Out14-3-10/r9/c2
+      csr: "24.4"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {mean: X.X}}
+    - cell: cell:Out14-3-10/r9/c3
+      csr: "12.92"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {sd: X.XX}}
+    - cell: cell:Out14-3-10/r9/c4
+      csr: "21.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {median: X.X}}
+    - cell: cell:Out14-3-10/r9/c5
+      csr: "5"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {min: X}}
+    - cell: cell:Out14-3-10/r9/c6
+      csr: "57"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {max: X}}
+    - cell: cell:Out14-3-10/r10/c2
+      csr: "26.2"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {mean: X.X}}
+    - cell: cell:Out14-3-10/r10/c3
+      csr: "12.98"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {sd: X.XX}}
+    - cell: cell:Out14-3-10/r10/c4
+      csr: "25.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {median: X.X}}
+    - cell: cell:Out14-3-10/r10/c5
+      csr: "5"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {min: X}}
+    - cell: cell:Out14-3-10/r10/c6
+      csr: "62"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {max: X}}
+    - cell: cell:Out14-3-10/r10/c7
+      csr: "24.4"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bmean: X.X}}
+    - cell: cell:Out14-3-10/r10/c8
+      csr: "12.92"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bsd: X.XX}}
+    - cell: cell:Out14-3-10/r10/c9
+      csr: "1.8"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmean: X.X}}
+    - cell: cell:Out14-3-10/r10/c10
+      csr: "4.14"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {csd: X.XX}}
+    - cell: cell:Out14-3-10/r10/c11
+      csr: "2.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmedian: X.X}}
+    - cell: cell:Out14-3-10/r10/c12
+      csr: "-12"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmin: X}}
+    - cell: cell:Out14-3-10/r10/c13
+      csr: "14"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmax: X}}
+    - cell: cell:Out14-3-10/r11/c2
+      csr: "26.2"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {mean: X.X}}
+    - cell: cell:Out14-3-10/r11/c3
+      csr: "12.23"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {sd: X.XX}}
+    - cell: cell:Out14-3-10/r11/c4
+      csr: "25.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {median: X.X}}
+    - cell: cell:Out14-3-10/r11/c5
+      csr: "8"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {min: X}}
+    - cell: cell:Out14-3-10/r11/c6
+      csr: "53"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {max: X}}
+    - cell: cell:Out14-3-10/r11/c7
+      csr: "25.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bmean: X.X}}
+    - cell: cell:Out14-3-10/r11/c8
+      csr: "12.52"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bsd: X.XX}}
+    - cell: cell:Out14-3-10/r11/c9
+      csr: "1.2"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmean: X.X}}
+    - cell: cell:Out14-3-10/r11/c10
+      csr: "4.33"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {csd: X.XX}}
+    - cell: cell:Out14-3-10/r11/c11
+      csr: "1.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmedian: X.X}}
+    - cell: cell:Out14-3-10/r11/c12
+      csr: "-8"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmin: X}}
+    - cell: cell:Out14-3-10/r11/c13
+      csr: "13"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmax: X}}
+    - cell: cell:Out14-3-10/r12/c2
+      csr: "25.6"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {mean: X.X}}
+    - cell: cell:Out14-3-10/r12/c3
+      csr: "13.81"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {sd: X.XX}}
+    - cell: cell:Out14-3-10/r12/c4
+      csr: "24.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {median: X.X}}
+    - cell: cell:Out14-3-10/r12/c5
+      csr: "7"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {min: X}}
+    - cell: cell:Out14-3-10/r12/c6
+      csr: "57"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {max: X}}
+    - cell: cell:Out14-3-10/r12/c7
+      csr: "24.4"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bmean: X.X}}
+    - cell: cell:Out14-3-10/r12/c8
+      csr: "13.76"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bsd: X.XX}}
+    - cell: cell:Out14-3-10/r12/c9
+      csr: "1.3"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmean: X.X}}
+    - cell: cell:Out14-3-10/r12/c10
+      csr: "6.05"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {csd: X.XX}}
+    - cell: cell:Out14-3-10/r12/c11
+      csr: "1.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmedian: X.X}}
+    - cell: cell:Out14-3-10/r12/c12
+      csr: "-11"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmin: X}}
+    - cell: cell:Out14-3-10/r12/c13
+      csr: "17"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmax: X}}
+    - cell: cell:Out14-3-10/r13/c2
+      csr: "26.2"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {mean: X.X}}
+    - cell: cell:Out14-3-10/r13/c3
+      csr: "12.98"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {sd: X.XX}}
+    - cell: cell:Out14-3-10/r13/c4
+      csr: "25.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {median: X.X}}
+    - cell: cell:Out14-3-10/r13/c5
+      csr: "5"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {min: X}}
+    - cell: cell:Out14-3-10/r13/c6
+      csr: "62"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {max: X}}
+    - cell: cell:Out14-3-10/r13/c7
+      csr: "24.4"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bmean: X.X}}
+    - cell: cell:Out14-3-10/r13/c8
+      csr: "12.92"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bsd: X.XX}}
+    - cell: cell:Out14-3-10/r13/c9
+      csr: "1.8"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmean: X.X}}
+    - cell: cell:Out14-3-10/r13/c10
+      csr: "4.14"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {csd: X.XX}}
+    - cell: cell:Out14-3-10/r13/c11
+      csr: "2.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmedian: X.X}}
+    - cell: cell:Out14-3-10/r13/c12
+      csr: "-12"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmin: X}}
+    - cell: cell:Out14-3-10/r13/c13
+      csr: "14"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmax: X}}
+    - cell: cell:Out14-3-10/r14/c2
+      csr: "26.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {mean: X.X}}
+    - cell: cell:Out14-3-10/r14/c3
+      csr: "13.05"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {sd: X.XX}}
+    - cell: cell:Out14-3-10/r14/c4
+      csr: "25.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {median: X.X}}
+    - cell: cell:Out14-3-10/r14/c5
+      csr: "5"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {min: X}}
+    - cell: cell:Out14-3-10/r14/c6
+      csr: "62"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {max: X}}
+    - cell: cell:Out14-3-10/r14/c7
+      csr: "24.4"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bmean: X.X}}
+    - cell: cell:Out14-3-10/r14/c8
+      csr: "12.92"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bsd: X.XX}}
+    - cell: cell:Out14-3-10/r14/c9
+      csr: "1.6"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmean: X.X}}
+    - cell: cell:Out14-3-10/r14/c10
+      csr: "4.10"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {csd: X.XX}}
+    - cell: cell:Out14-3-10/r14/c11
+      csr: "2.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmedian: X.X}}
+    - cell: cell:Out14-3-10/r14/c12
+      csr: "-9"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmin: X}}
+    - cell: cell:Out14-3-10/r14/c13
+      csr: "14"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmax: X}}
+    - cell: cell:Out14-3-10/r15/c2
+      csr: "26.4"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {mean: X.X}}
+    - cell: cell:Out14-3-10/r15/c3
+      csr: "13.18"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {sd: X.XX}}
+    - cell: cell:Out14-3-10/r15/c4
+      csr: "25.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {median: X.X}}
+    - cell: cell:Out14-3-10/r15/c5
+      csr: "6"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {min: X}}
+    - cell: cell:Out14-3-10/r15/c6
+      csr: "62"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {max: X}}
+    - cell: cell:Out14-3-10/r15/c7
+      csr: "24.4"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bmean: X.X}}
+    - cell: cell:Out14-3-10/r15/c8
+      csr: "12.92"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bsd: X.XX}}
+    - cell: cell:Out14-3-10/r15/c9
+      csr: "2.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmean: X.X}}
+    - cell: cell:Out14-3-10/r15/c10
+      csr: "5.55"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {csd: X.XX}}
+    - cell: cell:Out14-3-10/r15/c11
+      csr: "2.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmedian: X.X}}
+    - cell: cell:Out14-3-10/r15/c12
+      csr: "-11"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmin: X}}
+    - cell: cell:Out14-3-10/r15/c13
+      csr: "17"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmax: X}}
+    - cell: cell:Out14-3-10/r16/c2
+      csr: "21.3"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {mean: X.X}}
+    - cell: cell:Out14-3-10/r16/c3
+      csr: "11.74"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {sd: X.XX}}
+    - cell: cell:Out14-3-10/r16/c4
+      csr: "18.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {median: X.X}}
+    - cell: cell:Out14-3-10/r16/c5
+      csr: "3"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {min: X}}
+    - cell: cell:Out14-3-10/r16/c6
+      csr: "57"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {max: X}}
+    - cell: cell:Out14-3-10/r17/c2
+      csr: "22.3"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {mean: X.X}}
+    - cell: cell:Out14-3-10/r17/c3
+      csr: "12.41"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {sd: X.XX}}
+    - cell: cell:Out14-3-10/r17/c4
+      csr: "19.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {median: X.X}}
+    - cell: cell:Out14-3-10/r17/c5
+      csr: "2"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {min: X}}
+    - cell: cell:Out14-3-10/r17/c6
+      csr: "62"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {max: X}}
+    - cell: cell:Out14-3-10/r17/c7
+      csr: "21.3"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bmean: X.X}}
+    - cell: cell:Out14-3-10/r17/c8
+      csr: "11.74"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bsd: X.XX}}
+    - cell: cell:Out14-3-10/r17/c9
+      csr: "1.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmean: X.X}}
+    - cell: cell:Out14-3-10/r17/c10
+      csr: "3.62"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {csd: X.XX}}
+    - cell: cell:Out14-3-10/r17/c11
+      csr: "1.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmedian: X.X}}
+    - cell: cell:Out14-3-10/r17/c12
+      csr: "-8"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmin: X}}
+    - cell: cell:Out14-3-10/r17/c13
+      csr: "13"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmax: X}}
+    - cell: cell:Out14-3-10/r18/c2
+      csr: "21.9"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {mean: X.X}}
+    - cell: cell:Out14-3-10/r18/c3
+      csr: "12.39"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {sd: X.XX}}
+    - cell: cell:Out14-3-10/r18/c4
+      csr: "19.5"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {median: X.X}}
+    - cell: cell:Out14-3-10/r18/c5
+      csr: "4"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {min: X}}
+    - cell: cell:Out14-3-10/r18/c6
+      csr: "49"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {max: X}}
+    - cell: cell:Out14-3-10/r18/c7
+      csr: "21.1"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bmean: X.X}}
+    - cell: cell:Out14-3-10/r18/c8
+      csr: "11.79"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bsd: X.XX}}
+    - cell: cell:Out14-3-10/r18/c9
+      csr: "0.8"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmean: X.X}}
+    - cell: cell:Out14-3-10/r18/c10
+      csr: "4.92"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {csd: X.XX}}
+    - cell: cell:Out14-3-10/r18/c11
+      csr: "1.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmedian: X.X}}
+    - cell: cell:Out14-3-10/r18/c12
+      csr: "-11"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmin: X}}
+    - cell: cell:Out14-3-10/r18/c13
+      csr: "10"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmax: X}}
+    - cell: cell:Out14-3-10/r19/c2
+      csr: "21.8"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {mean: X.X}}
+    - cell: cell:Out14-3-10/r19/c3
+      csr: "12.38"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {sd: X.XX}}
+    - cell: cell:Out14-3-10/r19/c4
+      csr: "19.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {median: X.X}}
+    - cell: cell:Out14-3-10/r19/c5
+      csr: "3"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {min: X}}
+    - cell: cell:Out14-3-10/r19/c6
+      csr: "45"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {max: X}}
+    - cell: cell:Out14-3-10/r19/c7
+      csr: "20.1"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bmean: X.X}}
+    - cell: cell:Out14-3-10/r19/c8
+      csr: "11.13"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bsd: X.XX}}
+    - cell: cell:Out14-3-10/r19/c9
+      csr: "1.7"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmean: X.X}}
+    - cell: cell:Out14-3-10/r19/c10
+      csr: "4.74"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {csd: X.XX}}
+    - cell: cell:Out14-3-10/r19/c11
+      csr: "1.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmedian: X.X}}
+    - cell: cell:Out14-3-10/r19/c12
+      csr: "-7"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmin: X}}
+    - cell: cell:Out14-3-10/r19/c13
+      csr: "13"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmax: X}}
+    - cell: cell:Out14-3-10/r20/c2
+      csr: "22.3"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {mean: X.X}}
+    - cell: cell:Out14-3-10/r20/c3
+      csr: "12.41"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {sd: X.XX}}
+    - cell: cell:Out14-3-10/r20/c4
+      csr: "19.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {median: X.X}}
+    - cell: cell:Out14-3-10/r20/c5
+      csr: "2"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {min: X}}
+    - cell: cell:Out14-3-10/r20/c6
+      csr: "62"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {max: X}}
+    - cell: cell:Out14-3-10/r20/c7
+      csr: "21.3"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bmean: X.X}}
+    - cell: cell:Out14-3-10/r20/c8
+      csr: "11.74"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bsd: X.XX}}
+    - cell: cell:Out14-3-10/r20/c9
+      csr: "1.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmean: X.X}}
+    - cell: cell:Out14-3-10/r20/c10
+      csr: "3.62"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {csd: X.XX}}
+    - cell: cell:Out14-3-10/r20/c11
+      csr: "1.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmedian: X.X}}
+    - cell: cell:Out14-3-10/r20/c12
+      csr: "-8"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmin: X}}
+    - cell: cell:Out14-3-10/r20/c13
+      csr: "13"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmax: X}}
+    - cell: cell:Out14-3-10/r21/c2
+      csr: "22.5"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {mean: X.X}}
+    - cell: cell:Out14-3-10/r21/c3
+      csr: "12.33"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {sd: X.XX}}
+    - cell: cell:Out14-3-10/r21/c4
+      csr: "20.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {median: X.X}}
+    - cell: cell:Out14-3-10/r21/c5
+      csr: "4"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {min: X}}
+    - cell: cell:Out14-3-10/r21/c6
+      csr: "62"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {max: X}}
+    - cell: cell:Out14-3-10/r21/c7
+      csr: "21.3"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bmean: X.X}}
+    - cell: cell:Out14-3-10/r21/c8
+      csr: "11.74"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bsd: X.XX}}
+    - cell: cell:Out14-3-10/r21/c9
+      csr: "1.2"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmean: X.X}}
+    - cell: cell:Out14-3-10/r21/c10
+      csr: "4.33"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {csd: X.XX}}
+    - cell: cell:Out14-3-10/r21/c11
+      csr: "1.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmedian: X.X}}
+    - cell: cell:Out14-3-10/r21/c12
+      csr: "-11"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmin: X}}
+    - cell: cell:Out14-3-10/r21/c13
+      csr: "13"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmax: X}}
+    - cell: cell:Out14-3-10/r22/c2
+      csr: "22.8"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {mean: X.X}}
+    - cell: cell:Out14-3-10/r22/c3
+      csr: "12.48"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {sd: X.XX}}
+    - cell: cell:Out14-3-10/r22/c4
+      csr: "20.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {median: X.X}}
+    - cell: cell:Out14-3-10/r22/c5
+      csr: "3"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {min: X}}
+    - cell: cell:Out14-3-10/r22/c6
+      csr: "62"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {max: X}}
+    - cell: cell:Out14-3-10/r22/c7
+      csr: "21.3"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bmean: X.X}}
+    - cell: cell:Out14-3-10/r22/c8
+      csr: "11.74"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {bsd: X.XX}}
+    - cell: cell:Out14-3-10/r22/c9
+      csr: "1.5"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmean: X.X}}
+    - cell: cell:Out14-3-10/r22/c10
+      csr: "4.26"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {csd: X.XX}}
+    - cell: cell:Out14-3-10/r22/c11
+      csr: "1.0"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmedian: X.X}}
+    - cell: cell:Out14-3-10/r22/c12
+      csr: "-7"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmin: X}}
+    - cell: cell:Out14-3-10/r22/c13
+      csr: "13"
+      class: rule_choice
+      decision: custom:r4c-adas-display
+      proof: {kind: other_pattern, patterns: {cmax: X}}
+  Out14-7-01:
+    - cell: cell:Out14-7-01/r4/c6
+      csr: "90.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r4/c7
+      csr: "180.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r5/c6
+      csr: "100.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r5/c7
+      csr: "180.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r6/c6
+      csr: "100.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r6/c7
+      csr: "180.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r8/c6
+      csr: "100.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r8/c7
+      csr: "178.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r9/c6
+      csr: "100.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r9/c7
+      csr: "173.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r10/c6
+      csr: "100.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r10/c7
+      csr: "190.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r12/c6
+      csr: "100.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r12/c7
+      csr: "188.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r13/c6
+      csr: "101.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r13/c7
+      csr: "178.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r14/c6
+      csr: "101.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r14/c7
+      csr: "178.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r17/c6
+      csr: "90.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r17/c7
+      csr: "180.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r18/c6
+      csr: "90.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r18/c7
+      csr: "199.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r19/c6
+      csr: "90.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r19/c7
+      csr: "199.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r21/c6
+      csr: "100.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r21/c7
+      csr: "186.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r22/c6
+      csr: "92.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r22/c7
+      csr: "168.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r23/c6
+      csr: "92.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r23/c7
+      csr: "180.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r25/c6
+      csr: "100.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r25/c7
+      csr: "194.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r26/c6
+      csr: "96.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r26/c7
+      csr: "198.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r27/c6
+      csr: "90.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r27/c7
+      csr: "198.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r30/c6
+      csr: "80.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r30/c7
+      csr: "184.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r31/c6
+      csr: "100.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r31/c7
+      csr: "190.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r32/c6
+      csr: "90.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r32/c7
+      csr: "190.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r34/c6
+      csr: "104.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r34/c7
+      csr: "182.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r35/c6
+      csr: "100.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r35/c7
+      csr: "168.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r36/c6
+      csr: "98.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r36/c7
+      csr: "200.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r38/c6
+      csr: "100.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r38/c7
+      csr: "186.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r39/c6
+      csr: "90.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r39/c7
+      csr: "172.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r40/c6
+      csr: "88.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r40/c7
+      csr: "184.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r43/c6
+      csr: "40.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r43/c7
+      csr: "99.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r44/c6
+      csr: "44.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r44/c7
+      csr: "109.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r45/c6
+      csr: "44.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r45/c7
+      csr: "109.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r47/c6
+      csr: "57.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r47/c7
+      csr: "100.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r48/c6
+      csr: "60.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r48/c7
+      csr: "90.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r49/c6
+      csr: "45.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r49/c7
+      csr: "90.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r51/c6
+      csr: "51.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r51/c7
+      csr: "98.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r52/c6
+      csr: "60.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r52/c7
+      csr: "92.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r53/c6
+      csr: "56.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r53/c7
+      csr: "94.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r56/c6
+      csr: "51.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r56/c7
+      csr: "104.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r57/c6
+      csr: "45.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r57/c7
+      csr: "117.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r58/c6
+      csr: "45.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r58/c7
+      csr: "117.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r60/c6
+      csr: "54.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r60/c7
+      csr: "98.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r61/c6
+      csr: "60.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r61/c7
+      csr: "98.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r62/c6
+      csr: "51.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r62/c7
+      csr: "98.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r64/c6
+      csr: "56.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r64/c7
+      csr: "108.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r65/c6
+      csr: "50.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r65/c7
+      csr: "97.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r66/c6
+      csr: "48.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r66/c7
+      csr: "112.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r69/c6
+      csr: "46.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r69/c7
+      csr: "110.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r70/c6
+      csr: "51.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r70/c7
+      csr: "110.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r71/c6
+      csr: "51.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r71/c7
+      csr: "110.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r73/c6
+      csr: "48.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r73/c7
+      csr: "108.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r74/c6
+      csr: "57.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r74/c7
+      csr: "98.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r75/c6
+      csr: "57.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r75/c7
+      csr: "102.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r77/c6
+      csr: "51.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r77/c7
+      csr: "104.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r78/c6
+      csr: "50.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r78/c7
+      csr: "98.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r79/c6
+      csr: "50.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r79/c7
+      csr: "118.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r82/c6
+      csr: "51.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r82/c7
+      csr: "100.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r83/c6
+      csr: "50.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r83/c7
+      csr: "92.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r84/c6
+      csr: "50.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r84/c7
+      csr: "92.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r86/c6
+      csr: "50.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r86/c7
+      csr: "88.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r87/c6
+      csr: "52.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r87/c7
+      csr: "90.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r88/c6
+      csr: "48.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r88/c7
+      csr: "100.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r90/c6
+      csr: "52.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r90/c7
+      csr: "98.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r91/c6
+      csr: "47.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r91/c7
+      csr: "96.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r92/c6
+      csr: "47.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r92/c7
+      csr: "100.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r95/c6
+      csr: "56.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r95/c7
+      csr: "133.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r96/c6
+      csr: "52.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r96/c7
+      csr: "88.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r97/c6
+      csr: "52.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r97/c7
+      csr: "96.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r99/c6
+      csr: "53.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r99/c7
+      csr: "100.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r100/c6
+      csr: "52.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r100/c7
+      csr: "88.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r101/c6
+      csr: "51.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r101/c7
+      csr: "104.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r103/c6
+      csr: "56.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r103/c7
+      csr: "104.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r104/c6
+      csr: "54.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r104/c7
+      csr: "98.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r105/c6
+      csr: "52.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r105/c7
+      csr: "100.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r108/c6
+      csr: "54.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r108/c7
+      csr: "134.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r109/c6
+      csr: "56.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r109/c7
+      csr: "88.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r110/c6
+      csr: "56.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r110/c7
+      csr: "98.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r112/c6
+      csr: "51.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r112/c7
+      csr: "104.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r113/c6
+      csr: "52.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r113/c7
+      csr: "96.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r114/c6
+      csr: "52.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r114/c7
+      csr: "97.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r116/c6
+      csr: "52.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r116/c7
+      csr: "100.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r117/c6
+      csr: "54.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r117/c7
+      csr: "96.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-01/r118/c6
+      csr: "54.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-01/r118/c7
+      csr: "106.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+  Out14-7-02:
+    - cell: cell:Out14-7-02/r4/c6
+      csr: "-28.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r4/c7
+      csr: "50.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r5/c6
+      csr: "-32.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r5/c7
+      csr: "50.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r7/c6
+      csr: "-48.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r7/c7
+      csr: "30.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r8/c6
+      csr: "-48.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r8/c7
+      csr: "34.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r10/c6
+      csr: "-36.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r10/c7
+      csr: "26.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r11/c6
+      csr: "-36.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r11/c7
+      csr: "29.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r14/c6
+      csr: "-32.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r14/c7
+      csr: "40.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r15/c6
+      csr: "-46.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r15/c7
+      csr: "48.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r17/c6
+      csr: "-30.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r17/c7
+      csr: "48.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r18/c6
+      csr: "-52.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r18/c7
+      csr: "48.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r20/c6
+      csr: "-36.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r20/c7
+      csr: "42.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r21/c6
+      csr: "-44.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r21/c7
+      csr: "42.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r24/c6
+      csr: "-36.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r24/c7
+      csr: "38.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r25/c6
+      csr: "-40.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r25/c7
+      csr: "48.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r27/c6
+      csr: "-30.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r27/c7
+      csr: "30.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r28/c6
+      csr: "-52.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r28/c7
+      csr: "60.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r30/c6
+      csr: "-40.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r30/c7
+      csr: "30.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r31/c6
+      csr: "-40.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r31/c7
+      csr: "30.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r34/c6
+      csr: "-18.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r34/c7
+      csr: "41.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r35/c6
+      csr: "-34.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r35/c7
+      csr: "41.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r37/c6
+      csr: "-20.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r37/c7
+      csr: "16.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r38/c6
+      csr: "-30.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r38/c7
+      csr: "18.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r40/c6
+      csr: "-20.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r40/c7
+      csr: "21.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r41/c6
+      csr: "-24.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r41/c7
+      csr: "21.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r44/c6
+      csr: "-23.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r44/c7
+      csr: "24.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r45/c6
+      csr: "-34.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r45/c7
+      csr: "24.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r47/c6
+      csr: "-20.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r47/c7
+      csr: "18.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r48/c6
+      csr: "-30.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r48/c7
+      csr: "20.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r50/c6
+      csr: "-18.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r50/c7
+      csr: "22.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r51/c6
+      csr: "-34.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r51/c7
+      csr: "28.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r54/c6
+      csr: "-22.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r54/c7
+      csr: "20.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r55/c6
+      csr: "-30.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r55/c7
+      csr: "20.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r57/c6
+      csr: "-20.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r57/c7
+      csr: "10.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r58/c6
+      csr: "-24.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r58/c7
+      csr: "38.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r60/c6
+      csr: "-20.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r60/c7
+      csr: "16.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r61/c6
+      csr: "-40.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r61/c7
+      csr: "27.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r64/c6
+      csr: "-24.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r64/c7
+      csr: "24.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r65/c6
+      csr: "-24.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r65/c7
+      csr: "24.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r67/c6
+      csr: "-24.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r67/c7
+      csr: "25.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r68/c6
+      csr: "-24.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r68/c7
+      csr: "32.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r70/c6
+      csr: "-34.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r70/c7
+      csr: "20.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r71/c6
+      csr: "-34.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r71/c7
+      csr: "20.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r74/c6
+      csr: "-53.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r74/c7
+      csr: "18.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r75/c6
+      csr: "-53.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r75/c7
+      csr: "20.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r77/c6
+      csr: "-20.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r77/c7
+      csr: "12.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r78/c6
+      csr: "-24.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r78/c7
+      csr: "34.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r80/c6
+      csr: "-36.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r80/c7
+      csr: "20.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r81/c6
+      csr: "-36.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r81/c7
+      csr: "22.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r84/c6
+      csr: "-46.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r84/c7
+      csr: "14.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r85/c6
+      csr: "-46.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r85/c7
+      csr: "18.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r87/c6
+      csr: "-20.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r87/c7
+      csr: "16.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r88/c6
+      csr: "-22.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r88/c7
+      csr: "29.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r90/c6
+      csr: "-40.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r90/c7
+      csr: "14.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-02/r91/c6
+      csr: "-40.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-02/r91/c7
+      csr: "20.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+  Out14-7-03:
+    - cell: cell:Out14-7-03/r3/c6
+      csr: "34.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-03/r3/c7
+      csr: "86.2"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-03/r4/c6
+      csr: "34.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-03/r4/c7
+      csr: "86.6"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-03/r5/c6
+      csr: "34.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-03/r5/c7
+      csr: "86.6"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-03/r7/c6
+      csr: "45.4"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-03/r7/c7
+      csr: "106.1"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-03/r8/c6
+      csr: "45.5"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-03/r8/c7
+      csr: "106.1"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-03/r9/c6
+      csr: "41.7"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-03/r9/c7
+      csr: "106.1"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-03/r11/c6
+      csr: "41.7"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-03/r11/c7
+      csr: "108.0"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-03/r12/c6
+      csr: "49.9"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-03/r12/c7
+      csr: "105.7"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-03/r13/c6
+      csr: "42.2"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-03/r13/c7
+      csr: "105.7"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-03/r15/c6
+      csr: "-4.5"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-03/r15/c7
+      csr: "8.2"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-03/r16/c6
+      csr: "-4.5"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-03/r16/c7
+      csr: "8.2"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-03/r18/c6
+      csr: "-5.4"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-03/r18/c7
+      csr: "3.2"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-03/r19/c6
+      csr: "-14.5"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-03/r19/c7
+      csr: "5.9"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-03/r21/c6
+      csr: "-4.5"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-03/r21/c7
+      csr: "33.3"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}
+    - cell: cell:Out14-7-03/r22/c6
+      csr: "-5.5"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {min: X.X}}
+    - cell: cell:Out14-7-03/r22/c7
+      csr: "33.3"
+      class: rule_choice
+      decision: custom:r4c-vs-display
+      proof: {kind: other_pattern, patterns: {max: X.X}}

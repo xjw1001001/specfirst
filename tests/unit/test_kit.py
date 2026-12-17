@@ -105,9 +105,11 @@ def test_the_pilot_kit_is_pinned_like_the_sources(root):
     example = next(entry for entry in kit.files if entry.path.endswith("displays.json"))
     assert example.sha256 in {pin.sha256 for pin in manifest_of_sources.files}
     # The fourth entry holds the ADSL tables of the CSR (real-4a, merged into track/real4),
-    # the fifth the AE and concomitant medication tables (real-4b).
+    # the fifth the AE and concomitant medication tables (real-4b), the sixth the statistics
+    # by visit (real-4c).
     assert [spec.id for spec in kit.results] == ["common-safety-displays", "efficacy-adas",
-                                                 "efficacy-cibic", "csr-real-4a", "csr-real-4b"]
+                                                 "efficacy-cibic", "csr-real-4a", "csr-real-4b",
+                                                 "csr-real-4c"]
     assert kit.results[0].ars == example.path and kit.exceptions == (
         "gold/exceptions.yaml", *(f"gold/exceptions/csr-real-4{part}.yaml" for part in "abcd"))
     assert all((root / "kits" / "cdiscpilot01" / name).is_file() for name in kit.exceptions)
@@ -136,10 +138,19 @@ def test_the_pilot_kit_is_pinned_like_the_sources(root):
     assert [(d.output, d.reference.page, d.reference.table) for d in ae_cm.displays] == [
         ("Out14-5-01", 63, "14-5.01"), ("Out14-5-02", 79, "14-5.02"),
         ("Out14-7-04", 149, "14-7.04")]
+    # real-4c: ADAS-Cog over time, the vital signs and the weight at the end of treatment,
+    # in an event of their own on ADQSADAS and ADVSEOT, a dataset of our own, with their own
+    # records.
+    by_visit = kit.results[5]
+    assert by_visit.ars == "gold/events/csr-real-4c.json" and by_visit.ars in kit.own_files()
+    assert [(d.output, d.reference.page, d.reference.table) for d in by_visit.displays] == [
+        ("Out14-3-10", 58, "14-3.10"), ("Out14-7-01", 139, "14-7.01"),
+        ("Out14-7-02", 144, "14-7.02"), ("Out14-7-03", 148, "14-7.03")]
     # Issue #31: the records of the demographics and AE tables over the standard it names.
     assert kit.decisions == ("gold/decisions/efficacy.jsonl", "gold/decisions/safety.jsonl",
                              "gold/decisions/csr-real-4a.jsonl",
-                             "gold/decisions/csr-real-4b.jsonl")
+                             "gold/decisions/csr-real-4b.jsonl",
+                             "gold/decisions/csr-real-4c.jsonl")
     assert set(kit.decisions) <= set(kit.own_files())
     assert kit.standard == ("catalog@3", "open-default@3")
     assert all((root / "kits" / "cdiscpilot01" / name).is_file() for name in kit.own_files())
@@ -638,7 +649,7 @@ def test_the_pilot_kit_says_which_output_each_is_and_states_its_design(root):
 
     kit = kits.load_kit(root, "cdiscpilot01")
     variants = kit.variants()
-    assert len(variants) == len(kit.displays()) == 18
+    assert len(variants) == len(kit.displays()) == 22
     assert {name: one.id for name, one in variants.items()} == {
         "Out14-1-1": "tfl-demographics",
         "Out14-3-1-1": "tfl-ae-summary",
@@ -660,7 +671,13 @@ def test_the_pilot_kit_says_which_output_each_is_and_states_its_design(root):
         # tfl-ae-soc-pt), the serious events its subset; the concomitant medications.
         "Out14-5-01": "custom:csr-ae-soc-pt",
         "Out14-5-02": "custom:csr-ae-soc-pt[subset=serious]",
-        "Out14-7-04": "custom:cm-class-ingredient"}
+        "Out14-7-04": "custom:cm-class-ingredient",
+        # real-4c: ADAS-Cog over time; the CSR's vital signs and weight at the end of
+        # treatment, each a family of its own (CDISC's example holds tfl-vitals-by-visit).
+        "Out14-3-10": "custom:efficacy-by-visit",
+        "Out14-7-01": "custom:csr-vitals-eot",
+        "Out14-7-02": "custom:csr-vitals-eot-change",
+        "Out14-7-03": "custom:csr-weight-eot"}
     # A family is a table family of the catalog the kit names, or custom:<slug>.
     catalog = catalogs.load(root / "standard" / kit.standard[0])
     families = {unit for unit, record in catalog.units.items() if record.kind == "table_family"}
@@ -699,7 +716,7 @@ def test_the_cut_command_prints_the_outputs_or_refuses(root):
     assert said == [
         "kit cdiscpilot01: Out14-3-3-1a = tfl-vitals-by-visit[component=horizontal]",
         "kit cdiscpilot01: Out14-3-3-1b = tfl-vitals-by-visit[component=vertical]",
-        "kit cdiscpilot01: the cut takes 2 of 18 outputs, every component of each table it "
+        "kit cdiscpilot01: the cut takes 2 of 22 outputs, every component of each table it "
         "takes"]
     said.clear()
     assert kits.run_cut(root, "cdiscpilot01", ["Out14-3-3-1a"], said.append) == 1

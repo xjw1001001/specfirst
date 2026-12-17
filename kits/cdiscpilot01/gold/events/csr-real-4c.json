@@ -1,0 +1,1233 @@
+{
+  "id": "RE_CDISCPILOT01_CSR_REAL4C",
+  "name": "CDISCPILOT01: ADAS-Cog (11) over time, vital signs and weight at baseline and end of treatment",
+  "description": "Written by specfirst (real-4c, ADR-044) from the SAP (sections 8, 8.1, 8.2, 10.1 and 11.6; templates 9, 21, 22 and 23) for CSR Tables 14-3.10, 14-7.01, 14-7.02 and 14-7.03. The vital signs are read from ADVSEOT, a dataset of our own that flags the end of treatment as SAP section 11.6 defines it. It embeds no result. MIT license.",
+  "version": 1,
+  "mainListOfContents": {
+    "name": "Tables of real-4c",
+    "contentsList": {
+      "listItems": [
+        {
+          "name": "Table 14-3.10: ADAS Cog (11) - Mean and Mean Change from Baseline over Time",
+          "level": 1,
+          "order": 1,
+          "outputId": "Out14-3-10",
+          "sublist": {
+            "listItems": [
+              {
+                "name": "ADAS-Cog (11) by planned treatment and visit, windowed and LOCF",
+                "level": 2,
+                "order": 1,
+                "analysisId": "An_ADAS_Vis_Aval"
+              },
+              {
+                "name": "ADAS-Cog (11) at baseline, the subjects of each visit",
+                "level": 2,
+                "order": 2,
+                "analysisId": "An_ADAS_Vis_Base"
+              },
+              {
+                "name": "ADAS-Cog (11), change from baseline by visit, windowed and LOCF",
+                "level": 2,
+                "order": 3,
+                "analysisId": "An_ADAS_Vis_Chg"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Table 14-7.01: Summary of Vital Signs at Baseline and End of Treatment",
+          "level": 1,
+          "order": 2,
+          "outputId": "Out14-7-01",
+          "sublist": {
+            "listItems": [
+              {
+                "name": "Number of subjects in the safety population by actual treatment (14-7.01)",
+                "level": 2,
+                "order": 1,
+                "analysisId": "An_VS_N"
+              },
+              {
+                "name": "Vital signs at baseline, Week 24 and the end of treatment",
+                "level": 2,
+                "order": 2,
+                "analysisId": "An_VS_Aval"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Table 14-7.02: Summary of Vital Signs Change from Baseline at End of Treatment",
+          "level": 1,
+          "order": 3,
+          "outputId": "Out14-7-02",
+          "sublist": {
+            "listItems": [
+              {
+                "name": "Number of subjects in the safety population by actual treatment (14-7.02)",
+                "level": 2,
+                "order": 1,
+                "analysisId": "An_VSC_N"
+              },
+              {
+                "name": "Vital signs, change from baseline to Week 24 and the end of treatment",
+                "level": 2,
+                "order": 2,
+                "analysisId": "An_VS_Chg"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Table 14-7.03: Summary of Weight Change from Baseline at End of Treatment",
+          "level": 1,
+          "order": 4,
+          "outputId": "Out14-7-03",
+          "sublist": {
+            "listItems": [
+              {
+                "name": "Number of subjects in the safety population by actual treatment (weight)",
+                "level": 2,
+                "order": 1,
+                "analysisId": "An_WT_N"
+              },
+              {
+                "name": "Weight at baseline, Week 24 and the end of treatment",
+                "level": 2,
+                "order": 2,
+                "analysisId": "An_WT_Aval"
+              },
+              {
+                "name": "Number of subjects in the safety population by actual treatment (weight change)",
+                "level": 2,
+                "order": 3,
+                "analysisId": "An_WTC_N"
+              },
+              {
+                "name": "Weight, change from baseline to Week 24 and the end of treatment",
+                "level": 2,
+                "order": 4,
+                "analysisId": "An_WT_Chg"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "analysisSets": [
+    {
+      "id": "AnalysisSet_EFF",
+      "name": "Efficacy population",
+      "level": 1,
+      "order": 1,
+      "condition": {
+        "dataset": "ADSL",
+        "variable": "EFFFL",
+        "comparator": "EQ",
+        "value": [
+          "Y"
+        ]
+      }
+    },
+    {
+      "id": "AnalysisSet_SAF",
+      "name": "Safety population",
+      "level": 1,
+      "order": 2,
+      "condition": {
+        "dataset": "ADSL",
+        "variable": "SAFFL",
+        "comparator": "EQ",
+        "value": [
+          "Y"
+        ]
+      }
+    }
+  ],
+  "dataSubsets": [
+    {
+      "id": "DS_ADAS_ANL",
+      "name": "ADAS-Cog (11) total score, the records of the analysis",
+      "level": 1,
+      "order": 1,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADQSADAS",
+              "variable": "PARAMCD",
+              "comparator": "EQ",
+              "value": [
+                "ACTOT"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADQSADAS",
+              "variable": "ANL01FL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_VS_BP",
+      "name": "Blood pressure and pulse",
+      "level": 1,
+      "order": 2,
+      "condition": {
+        "dataset": "ADVSEOT",
+        "variable": "PARAMCD",
+        "comparator": "IN",
+        "value": [
+          "SYSBP",
+          "DIABP",
+          "PULSE"
+        ]
+      }
+    },
+    {
+      "id": "DS_VS_WT",
+      "name": "Weight",
+      "level": 1,
+      "order": 3,
+      "condition": {
+        "dataset": "ADVSEOT",
+        "variable": "PARAMCD",
+        "comparator": "EQ",
+        "value": [
+          "WEIGHT"
+        ]
+      }
+    }
+  ],
+  "analysisGroupings": [
+    {
+      "id": "AnlsGrouping_TRT01P",
+      "name": "Planned treatment",
+      "groupingDataset": "ADSL",
+      "groupingVariable": "TRT01PN",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Grp_Pbo",
+          "name": "Placebo",
+          "level": 1,
+          "order": 1,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "TRT01PN",
+            "comparator": "EQ",
+            "value": [
+              "0"
+            ]
+          }
+        },
+        {
+          "id": "Grp_Low",
+          "name": "Xanomeline Low Dose",
+          "level": 1,
+          "order": 2,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "TRT01PN",
+            "comparator": "EQ",
+            "value": [
+              "54"
+            ]
+          }
+        },
+        {
+          "id": "Grp_High",
+          "name": "Xanomeline High Dose",
+          "level": 1,
+          "order": 3,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "TRT01PN",
+            "comparator": "EQ",
+            "value": [
+              "81"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AnlsGrouping_ADASVIS",
+      "name": "Visit, windowed and LOCF",
+      "groupingDataset": "ADQSADAS",
+      "groupingVariable": "AVISIT",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Grp_Bl",
+          "name": "Baseline",
+          "level": 1,
+          "order": 1,
+          "condition": {
+            "dataset": "ADQSADAS",
+            "variable": "AVISIT",
+            "comparator": "EQ",
+            "value": [
+              "Baseline"
+            ]
+          }
+        },
+        {
+          "id": "Grp_W8W",
+          "name": "Week 8 (Windowed)",
+          "level": 1,
+          "order": 2,
+          "compoundExpression": {
+            "logicalOperator": "AND",
+            "whereClauses": [
+              {
+                "level": 2,
+                "order": 1,
+                "condition": {
+                  "dataset": "ADQSADAS",
+                  "variable": "AVISIT",
+                  "comparator": "EQ",
+                  "value": [
+                    "Week 8"
+                  ]
+                }
+              },
+              {
+                "level": 2,
+                "order": 2,
+                "condition": {
+                  "dataset": "ADQSADAS",
+                  "variable": "DTYPE",
+                  "comparator": "NE",
+                  "value": [
+                    "LOCF"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "Grp_W16W",
+          "name": "Week 16 (Windowed)",
+          "level": 1,
+          "order": 3,
+          "compoundExpression": {
+            "logicalOperator": "AND",
+            "whereClauses": [
+              {
+                "level": 2,
+                "order": 1,
+                "condition": {
+                  "dataset": "ADQSADAS",
+                  "variable": "AVISIT",
+                  "comparator": "EQ",
+                  "value": [
+                    "Week 16"
+                  ]
+                }
+              },
+              {
+                "level": 2,
+                "order": 2,
+                "condition": {
+                  "dataset": "ADQSADAS",
+                  "variable": "DTYPE",
+                  "comparator": "NE",
+                  "value": [
+                    "LOCF"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "Grp_W24W",
+          "name": "Week 24 (Windowed)",
+          "level": 1,
+          "order": 4,
+          "compoundExpression": {
+            "logicalOperator": "AND",
+            "whereClauses": [
+              {
+                "level": 2,
+                "order": 1,
+                "condition": {
+                  "dataset": "ADQSADAS",
+                  "variable": "AVISIT",
+                  "comparator": "EQ",
+                  "value": [
+                    "Week 24"
+                  ]
+                }
+              },
+              {
+                "level": 2,
+                "order": 2,
+                "condition": {
+                  "dataset": "ADQSADAS",
+                  "variable": "DTYPE",
+                  "comparator": "NE",
+                  "value": [
+                    "LOCF"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "Grp_W8L",
+          "name": "Week 8 LOCF",
+          "level": 1,
+          "order": 5,
+          "condition": {
+            "dataset": "ADQSADAS",
+            "variable": "AVISIT",
+            "comparator": "EQ",
+            "value": [
+              "Week 8"
+            ]
+          }
+        },
+        {
+          "id": "Grp_W16L",
+          "name": "Week 16 LOCF",
+          "level": 1,
+          "order": 6,
+          "condition": {
+            "dataset": "ADQSADAS",
+            "variable": "AVISIT",
+            "comparator": "EQ",
+            "value": [
+              "Week 16"
+            ]
+          }
+        },
+        {
+          "id": "Grp_W24L",
+          "name": "Week 24 LOCF",
+          "level": 1,
+          "order": 7,
+          "condition": {
+            "dataset": "ADQSADAS",
+            "variable": "AVISIT",
+            "comparator": "EQ",
+            "value": [
+              "Week 24"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AnlsGrouping_TRT01A",
+      "name": "Actual treatment",
+      "groupingDataset": "ADSL",
+      "groupingVariable": "TRT01AN",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Grp_PboA",
+          "name": "Placebo",
+          "level": 1,
+          "order": 1,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "TRT01AN",
+            "comparator": "EQ",
+            "value": [
+              "0"
+            ]
+          }
+        },
+        {
+          "id": "Grp_LowA",
+          "name": "Xanomeline Low Dose",
+          "level": 1,
+          "order": 2,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "TRT01AN",
+            "comparator": "EQ",
+            "value": [
+              "54"
+            ]
+          }
+        },
+        {
+          "id": "Grp_HighA",
+          "name": "Xanomeline High Dose",
+          "level": 1,
+          "order": 3,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "TRT01AN",
+            "comparator": "EQ",
+            "value": [
+              "81"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AnlsGrouping_VSPARAM",
+      "name": "Vital sign",
+      "groupingDataset": "ADVSEOT",
+      "groupingVariable": "PARAMCD",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Grp_SYSBP",
+          "name": "Systolic Blood Pressure (mmHg)",
+          "level": 1,
+          "order": 1,
+          "condition": {
+            "dataset": "ADVSEOT",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "SYSBP"
+            ]
+          }
+        },
+        {
+          "id": "Grp_DIABP",
+          "name": "Diastolic Blood Pressure (mmHg)",
+          "level": 1,
+          "order": 2,
+          "condition": {
+            "dataset": "ADVSEOT",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "DIABP"
+            ]
+          }
+        },
+        {
+          "id": "Grp_PULSE",
+          "name": "Pulse Rate (BEATS/MIN)",
+          "level": 1,
+          "order": 3,
+          "condition": {
+            "dataset": "ADVSEOT",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "PULSE"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AnlsGrouping_VSPOS",
+      "name": "Position",
+      "groupingDataset": "ADVSEOT",
+      "groupingVariable": "ATPTN",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Grp_Lie5",
+          "name": "AFTER LYING DOWN FOR 5 MINUTES",
+          "level": 1,
+          "order": 1,
+          "condition": {
+            "dataset": "ADVSEOT",
+            "variable": "ATPTN",
+            "comparator": "EQ",
+            "value": [
+              "815"
+            ]
+          }
+        },
+        {
+          "id": "Grp_Stand1",
+          "name": "AFTER STANDING FOR 1 MINUTE",
+          "level": 1,
+          "order": 2,
+          "condition": {
+            "dataset": "ADVSEOT",
+            "variable": "ATPTN",
+            "comparator": "EQ",
+            "value": [
+              "816"
+            ]
+          }
+        },
+        {
+          "id": "Grp_Stand3",
+          "name": "AFTER STANDING FOR 3 MINUTES",
+          "level": 1,
+          "order": 3,
+          "condition": {
+            "dataset": "ADVSEOT",
+            "variable": "ATPTN",
+            "comparator": "EQ",
+            "value": [
+              "817"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AnlsGrouping_VSTIME",
+      "name": "Planned relative time",
+      "groupingDataset": "ADVSEOT",
+      "groupingVariable": "AVISIT",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Grp_Base",
+          "name": "Baseline",
+          "level": 1,
+          "order": 1,
+          "condition": {
+            "dataset": "ADVSEOT",
+            "variable": "ABLFL",
+            "comparator": "EQ",
+            "value": [
+              "Y"
+            ]
+          }
+        },
+        {
+          "id": "Grp_Wk24",
+          "name": "Week 24",
+          "level": 1,
+          "order": 2,
+          "condition": {
+            "dataset": "ADVSEOT",
+            "variable": "AVISIT",
+            "comparator": "EQ",
+            "value": [
+              "Week 24"
+            ]
+          }
+        },
+        {
+          "id": "Grp_EOT",
+          "name": "End of treatment",
+          "level": 1,
+          "order": 3,
+          "condition": {
+            "dataset": "ADVSEOT",
+            "variable": "AENTMTFL",
+            "comparator": "EQ",
+            "value": [
+              "Y"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "id": "Mth_Count",
+      "name": "Count of subjects",
+      "label": "Count of subjects",
+      "description": "Method registry: count.subjects",
+      "operations": [
+        {
+          "id": "Mth_Count_1_n",
+          "name": "Count of subjects",
+          "order": 1,
+          "resultPattern": "X"
+        }
+      ]
+    },
+    {
+      "id": "Mth_ContSumm",
+      "name": "Summary of a continuous variable",
+      "label": "n, Mean, SD, Median, Min, Max",
+      "description": "Method registry: summary.continuous",
+      "operations": [
+        {
+          "id": "Mth_ContSumm_1_n",
+          "name": "Count of non-missing values",
+          "order": 1,
+          "resultPattern": "X"
+        },
+        {
+          "id": "Mth_ContSumm_2_Mean",
+          "name": "Mean",
+          "order": 2,
+          "resultPattern": "X.X"
+        },
+        {
+          "id": "Mth_ContSumm_3_SD",
+          "name": "Standard deviation",
+          "order": 3,
+          "resultPattern": "X.XX"
+        },
+        {
+          "id": "Mth_ContSumm_4_Median",
+          "name": "Median",
+          "order": 4,
+          "resultPattern": "X.X"
+        },
+        {
+          "id": "Mth_ContSumm_5_Min",
+          "name": "Minimum",
+          "order": 5,
+          "resultPattern": "X"
+        },
+        {
+          "id": "Mth_ContSumm_6_Max",
+          "name": "Maximum",
+          "order": 6,
+          "resultPattern": "X"
+        }
+      ]
+    }
+  ],
+  "analyses": [
+    {
+      "id": "An_ADAS_Vis_Aval",
+      "name": "ADAS-Cog (11) by planned treatment and visit, windowed and LOCF",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "SECONDARY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSADAS",
+      "variable": "AVAL",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_ADAS_ANL",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_ADASVIS",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_ADAS_Vis_Base",
+      "name": "ADAS-Cog (11) at baseline, the subjects of each visit",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "SECONDARY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSADAS",
+      "variable": "BASE",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_ADAS_ANL",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_ADASVIS",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_ADAS_Vis_Chg",
+      "name": "ADAS-Cog (11), change from baseline by visit, windowed and LOCF",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "SECONDARY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSADAS",
+      "variable": "CHG",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_ADAS_ANL",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_ADASVIS",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_VS_N",
+      "name": "Number of subjects in the safety population by actual treatment (14-7.01)",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "SECONDARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_VS_Aval",
+      "name": "Vital signs at baseline, Week 24 and the end of treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "SECONDARY OUTCOME MEASURE"
+      },
+      "dataset": "ADVSEOT",
+      "variable": "AVAL",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_VS_BP",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_VSPARAM",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_VSPOS",
+          "resultsByGroup": true
+        },
+        {
+          "order": 3,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 4,
+          "groupingId": "AnlsGrouping_VSTIME",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_VSC_N",
+      "name": "Number of subjects in the safety population by actual treatment (14-7.02)",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "SECONDARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_VS_Chg",
+      "name": "Vital signs, change from baseline to Week 24 and the end of treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "SECONDARY OUTCOME MEASURE"
+      },
+      "dataset": "ADVSEOT",
+      "variable": "CHG",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_VS_BP",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_VSPARAM",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_VSPOS",
+          "resultsByGroup": true
+        },
+        {
+          "order": 3,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 4,
+          "groupingId": "AnlsGrouping_VSTIME",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_WT_N",
+      "name": "Number of subjects in the safety population by actual treatment (weight)",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "SECONDARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_WT_Aval",
+      "name": "Weight at baseline, Week 24 and the end of treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "SECONDARY OUTCOME MEASURE"
+      },
+      "dataset": "ADVSEOT",
+      "variable": "AVAL",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_VS_WT",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_VSTIME",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_WTC_N",
+      "name": "Number of subjects in the safety population by actual treatment (weight change)",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "SECONDARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_WT_Chg",
+      "name": "Weight, change from baseline to Week 24 and the end of treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "SECONDARY OUTCOME MEASURE"
+      },
+      "dataset": "ADVSEOT",
+      "variable": "CHG",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_VS_WT",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_VSTIME",
+          "resultsByGroup": true
+        }
+      ]
+    }
+  ],
+  "globalDisplaySections": [
+    {
+      "sectionType": "Footnote",
+      "subSections": [
+        {
+          "id": "Fn_VS_EOT",
+          "text": "End of treatment is the last on-treatment visit (on or before the Week 24 visit)."
+        }
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "Out14-3-10",
+      "name": "Table 14-3.10",
+      "version": 1,
+      "displays": [
+        {
+          "order": 1,
+          "display": {
+            "id": "Disp14-3-10",
+            "name": "Table 14-3.10",
+            "version": 1,
+            "displayTitle": "ADAS Cog (11) - Mean and Mean Change from Baseline over Time",
+            "displaySections": [
+              {
+                "sectionType": "Title",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSection": {
+                      "id": "Out14-3-10_T1",
+                      "text": "Table 14-3.10"
+                    }
+                  },
+                  {
+                    "order": 2,
+                    "subSection": {
+                      "id": "Out14-3-10_T2",
+                      "text": "ADAS Cog (11) - Mean and Mean Change from Baseline over Time"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "Out14-7-01",
+      "name": "Table 14-7.01",
+      "version": 1,
+      "displays": [
+        {
+          "order": 1,
+          "display": {
+            "id": "Disp14-7-01",
+            "name": "Table 14-7.01",
+            "version": 1,
+            "displayTitle": "Summary of Vital Signs at Baseline and End of Treatment",
+            "displaySections": [
+              {
+                "sectionType": "Title",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSection": {
+                      "id": "Out14-7-01_T1",
+                      "text": "Table 14-7.01"
+                    }
+                  },
+                  {
+                    "order": 2,
+                    "subSection": {
+                      "id": "Out14-7-01_T2",
+                      "text": "Summary of Vital Signs at Baseline and End of Treatment"
+                    }
+                  }
+                ]
+              },
+              {
+                "sectionType": "Rowlabel Header",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSection": {
+                      "id": "Out14-7-01_R1",
+                      "text": "Measure Position Treatment N Planned Relative Time"
+                    }
+                  }
+                ]
+              },
+              {
+                "sectionType": "Footnote",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSectionId": "Fn_VS_EOT"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "Out14-7-02",
+      "name": "Table 14-7.02",
+      "version": 1,
+      "displays": [
+        {
+          "order": 1,
+          "display": {
+            "id": "Disp14-7-02",
+            "name": "Table 14-7.02",
+            "version": 1,
+            "displayTitle": "Summary of Vital Signs Change from Baseline at End of Treatment",
+            "displaySections": [
+              {
+                "sectionType": "Title",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSection": {
+                      "id": "Out14-7-02_T1",
+                      "text": "Table 14-7.02"
+                    }
+                  },
+                  {
+                    "order": 2,
+                    "subSection": {
+                      "id": "Out14-7-02_T2",
+                      "text": "Summary of Vital Signs Change from Baseline at End of Treatment"
+                    }
+                  }
+                ]
+              },
+              {
+                "sectionType": "Rowlabel Header",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSection": {
+                      "id": "Out14-7-02_R1",
+                      "text": "Measure Position Treatment N Planned Relative Time"
+                    }
+                  }
+                ]
+              },
+              {
+                "sectionType": "Footnote",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSectionId": "Fn_VS_EOT"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "Out14-7-03",
+      "name": "Table 14-7.03",
+      "version": 1,
+      "displays": [
+        {
+          "order": 1,
+          "display": {
+            "id": "Disp14-7-03",
+            "name": "Table 14-7.03",
+            "version": 1,
+            "displayTitle": "Summary of Weight Change from Baseline at End of Treatment",
+            "displaySections": [
+              {
+                "sectionType": "Title",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSection": {
+                      "id": "Out14-7-03_T1",
+                      "text": "Table 14-7.03"
+                    }
+                  },
+                  {
+                    "order": 2,
+                    "subSection": {
+                      "id": "Out14-7-03_T2",
+                      "text": "Summary of Weight Change from Baseline at End of Treatment"
+                    }
+                  }
+                ]
+              },
+              {
+                "sectionType": "Rowlabel Header",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSection": {
+                      "id": "Out14-7-03_R1",
+                      "text": "Measure Treatment N Planned Relative Time"
+                    }
+                  }
+                ]
+              },
+              {
+                "sectionType": "Footnote",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSectionId": "Fn_VS_EOT"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
