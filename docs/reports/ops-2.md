@@ -290,6 +290,32 @@ the two logs. No test or gate runs ops-2.mixed.sh or ops-1.planted.sh
 neither). The checks of the gates that read the whole tree were run
 again on the last commit (section 6).
 
+## 6. The whole tree, on the last commit but this one
+
+On `f70ab58d` (this report's section 5 and the two logs; this section is
+the only change after it):
+
+```
+$ ruff check .
+All checks passed!
+$ python -m specfirst.asciicheck
+ASCII check: 2192 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: 244 rows, numbered 1 to 244, and none of the new ones is on origin/main
+$ specfirst pushcheck tree HEAD
+pushcheck: the tree of HEAD: 1 commit, 2192 files, 652727 lines scanned; 0 findings
+$ specfirst pushcheck commits origin/main..HEAD
+pushcheck: origin/main..HEAD: 16 commits, 37 files, 2955 lines scanned; 0 findings
+$ python -m pytest -q tests/unit/test_release.py tests/unit/test_lessons.py tests/unit/test_layout.py tests/unit/test_progress.py tests/unit/test_pushcheck.py tests/unit/test_community.py tests/unit/test_resources.py tests/unit/test_ops_gate.py
+327 passed in 159.83s (0:02:39)
+```
+
+The review: docs/reports/ops-2.review.md, three passes by fresh-context
+agents. Pass 3 signed `bef595bd` on conditions: the Q3 plant committed
+with no other code or test change (12fb9255), the planted run 72 of 72
+(section 4), both gates PASS (section 5), and sections 4 and 5 written.
+All four hold.
+
 ## Not done, and limits
 
 - The limits the amendment lists under "Not covered": a stopped waiter
