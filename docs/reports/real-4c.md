@@ -6,7 +6,19 @@ docs/reports/real-4.md, "Plan: the fan-out").
 
 ## Status
 
-(filled in at the end)
+Done on `track/real4c`, pending the full `make test` (below, "The full test
+run"). CSR Tables 14-3.10, 14-7.01, 14-7.02 and 14-7.03 are built from our own
+reporting event, four layouts and nine decision records, with ADVSEOT, a
+dataset of our own for the end of treatment (real-4's answer of 2026-12-16).
+`specfirst check cdiscpilot01` passes (exit 0): each of the four grids has
+every cell equal to the CSR's or classed with a proof that holds (531 cells,
+all decimals, other_pattern), every text identical or accepted, the R
+engine's grid the same, 0 problems; the four reference records are locked
+and signed off by the reviewer against the page images (17 of 17). Two
+decisions are asked, with the build's value recommended: the end of
+treatment (three readings of SAP 11.6, measured) and the baseline of a row
+of 14-3.10. The fresh-context review signed in two passes (below, "The
+review"). Every domain point is "(Recommended, pending SME review)".
 
 ## What was read
 
@@ -81,7 +93,8 @@ safety set and the four parameters the tables show:
     keys whose record is not at the subject's latest visit: 13 of 3 subjects
 
 (the last line: 13 keys, of 3 subjects). The rows of the CSR each rule gives,
-the three statistics tables' end-of-treatment rows rebuilt from ADVS in
+every row of the three statistics tables rebuilt from ADVS (only the 27, 27
+and 6 end-of-treatment rows depend on the rule) in
 scratch (a row counts when all its six cells equal the CSR's, at the CSR's
 decimals; counts only):
 
@@ -379,8 +392,10 @@ the verdicts, each cell's own line left out:
     trace: complete
     ARS schema (gold/spec/ars/ars_ldm.schema.json): gold/events/csr-real-4c.json fits; gold/ars/csr-real-4c.json fits
     results csr-real-4c, Python engine: 0 embedded results, 0 reproduced as printed, 0 with another value, 0 without a result of ours
+      reproduced as printed, but not at the precision of the result pattern: 0 (each needs a class, like the others)
     results csr-real-4c, Python engine: 0 unexplained
     results csr-real-4c, R engine: 0 embedded results, 0 reproduced as printed, 0 with another value, 0 without a result of ours
+      reproduced as printed, but not at the precision of the result pattern: 0 (each needs a class, like the others)
     results csr-real-4c, R engine: 0 unexplained
     results csr-real-4c: 1470 results of ours that the reference does not list: An_ADAS_Vis_Aval 126, An_ADAS_Vis_Base 126, An_ADAS_Vis_Chg 126, An_VSC_N 3, An_VS_Aval 486, An_VS_Chg 486, An_VS_N 3, An_WTC_N 3, An_WT_Aval 54, An_WT_Chg 54, An_WT_N 3
     results csr-real-4c: gold/ars/csr-real-4c.json carries the 1470 results of the Python ARD as raw values
@@ -420,7 +435,28 @@ their present grid, since no one had yet signed off the four new grids (below,
 
 ## The review
 
-(filled in after the review)
+docs/reports/real-4c.review.md, a fresh-context reviewer (R7), two passes.
+
+- Pass 1, on `df14a53`: the four parsed grids read against the page images
+  and signed off (gold/signoffs.jsonl, four lines, role reviewer); the
+  exceptions file signed without conditions; the rest signed subject to F1
+  (the end of treatment is one reading of SAP 11.6: name the others) and F2
+  (every measurement with its command and output); F3 to F6 notes. All six
+  answered in `a19dd41`, the check output in `b24dff8`.
+- Pass 2, on `b24dff8`: F1 to F6 hold; one new finding, P2-1 (the readings'
+  rows counted against all 81, 54 and 15 rows of the three tables, where the
+  end-of-treatment rows are 27, 27 and 6), wording only, and two notes (P2-2:
+  the two zero sub-lines of the results, now in the excerpt; P2-3: this
+  section and the status). P2-1 is committed as the review words it, which
+  the review names as the last condition: signed without conditions.
+
+The last commit after the check changes the wording of one statement
+(custom:r4c-vs-eot) and this report: no value, cell, entry, grid or hash.
+
+## The full test run
+
+(the count of `python -m specfirst.resources hold real4c-maketest -- make test`
+when it ends)
 
 ## Lessons (unnumbered; real-4 numbers them)
 
@@ -493,12 +529,17 @@ their present grid, since no one had yet signed off the four new grids (below,
 
 ## Process notes
 
-- Heavy jobs: the two builds took their own slot; the scratch comparison and
-  the kit check ran under `python -m specfirst.resources hold real4c-...`, one
-  at a time; one queued comparison was cancelled by its name
+- Heavy jobs: the three builds took their own slot; the scratch comparison
+  and the two kit checks ran under `python -m specfirst.resources hold
+  real4c-...`, one at a time; one queued comparison was cancelled by its name
   (`resources cancel real4c-cmp`) when the generator replaced it. real-4 was
   told when the check ended and nothing was held.
 - The CSR's pages were read only through the wide reader into a scratch
   folder outside every checkout; the report names parts and counts, never the
   CSR's words or values.
+- A scratch run of the event's generator with a wrong argument (the generator
+  takes the vital signs dataset's name, not an output path) wrote over the
+  kit's event; it was restored from a copy taken just before, and the
+  generator then gave the committed file byte for byte. Nothing of it was
+  committed.
 - Spend: 0.

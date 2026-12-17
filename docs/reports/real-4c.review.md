@@ -366,3 +366,215 @@ is signed without conditions. The records, ADVSEOT and the report are
 signed subject to F1 and F2 being done before the part is called ready;
 neither changes a cell, an entry, a hash or a sign-off today (F1 may later,
 by the SME's answer). F3 to F6 are notes.
+
+## Pass 2
+
+Reviewer: the same fresh-context agent, 2026-12-16. Subject: `git diff
+15ba161 b24dff88` on `track/real4c`: `a19dd418` (pass 1's findings F1 to
+F6: the report, advseot.yaml's header, the records, the event's
+description, the test file) and `b24dff88` (the report: the last build, the
+check's lines, the test list). The merges `fb39c29` and `2205cf10` bring
+origin/track/real4 (`11c5f16`: PLAN.md and ADR-044; `c0da64e`: K10,
+grid.py, layout.py and their tests) and touch no file of this part. HEAD
+`b24dff88`. Line numbers are those of `b24dff88`. I ran no build, check or
+gate; the check's lines are held to its log in scratch (`$S` is the report's
+scratch folder, `<scratch>` mine).
+
+### Method
+
+    $ git diff --stat fb39c29 a19dd418
+     docs/reports/real-4c.md                            | 166 ++++++++++++++++-----
+     kits/cdiscpilot01/gold/adam/advseot.yaml           |   5 +-
+     kits/cdiscpilot01/gold/decisions/csr-real-4c.jsonl |   8 +-
+     kits/cdiscpilot01/gold/events/csr-real-4c.json     |   2 +-
+     tests/unit/test_real4_real-4c.py                   |  32 +++-
+     5 files changed, 162 insertions(+), 51 deletions(-)
+    $ git diff --stat 2205cf10 b24dff88
+     docs/reports/real-4c.md | 53 ++++++++++++++++++++++++++++++++++++++-----------
+     1 file changed, 41 insertions(+), 12 deletions(-)
+    $ git diff --stat a19dd418 b24dff88 -- kits tests
+     tests/unit/test_layout_kinds.py        |   6 +-
+     tests/unit/test_layout_within_extra.py | 390 +++++++++++++++++++++++++++++++++
+     2 files changed, 394 insertions(+), 2 deletions(-)       (K10's, by the merge)
+    $ git rev-parse b24dff88:docs/reports/real-4c.review.md b24dff88:kits/cdiscpilot01/gold/signoffs.jsonl
+    17b796610a21656607bbba0453e44adad4efbf12      (pass 1's version, as committed in 15ba161)
+    61f73d9b9afac96d0dfeb20045d866a22a605b94      (as in 15ba161: lines 14 to 17 are pass 1's)
+
+The exceptions file and the four layouts are as at `df14a53`.
+
+The tests (WSL, `. scripts/env.sh`, on the tree of `2205cf10`; `b24dff88`
+changes only the report):
+
+    $ SPECFIRST_STRICT=1 python -m pytest -q -p no:cacheprovider tests/unit/test_real4_real-4c.py
+    46 passed in 14.58s
+    $ SPECFIRST_STRICT=1 python -m pytest -q -p no:cacheprovider tests/unit/test_real4_real-4c.py tests/unit/test_kit.py
+    89 passed in 38.11s
+    $ SPECFIRST_STRICT=1 python -m pytest -q -p no:cacheprovider tests/unit/test_own_project.py
+    17 passed in 3.48s
+    $ ruff check tests/unit/test_real4_real-4c.py
+    All checks passed!
+    the 46 collected IDs equal the report's list (lines 239 to 284), in order
+
+The records:
+
+    $ python <scratch>/quotes.py kits/cdiscpilot01/gold/decisions/csr-real-4c.jsonl <scratch>/sap.txt <scratch>/define-adam.xml
+    custom:r4c-vs-eot  8.1  folded-on-pages [10]    (new; under the heading 8.1, before 8.2 on page 11)
+    every other citation on the pages of pass 1
+    9 records, 9 ids; 22 citations, 22 found (folded); mark on 9
+
+The record schema (standard/schemas/decision-record.v1.schema.json lines 105
+to 107 and 111 to 114) asks of an asked record only the source `none`; an
+asked record with a value has precedents in the kit (custom:eff-baseline-rows
+in efficacy.jsonl, the asked records of csr-real-4a and csr-real-4b).
+
+The report's five scratch scripts, run by me with the report's run.sh; each
+output equals the report's block line for line:
+
+    $ python $S/w26.py        6 lines, equal to the block at line 55
+    $ python $S/readings.py   4 lines, equal to the block at line 77
+    $ python $S/eot3.py       9 lines, equal to the block at line 88
+    $ python $S/flags.py      2 lines, equal to the block at line 145
+    $ python $S/rcheck.py     5 lines, equal to the block at line 206
+
+My own counts against them:
+
+    $ python <scratch>/eot_readings2.py      (pass 1's script, the keys with a value apart)
+    keys 2496 ; with a value in the window 2493 ; without any 3
+    keys with a value whose latest value is not at the subject's latest visit (4 parameters): 13 of 3 subjects
+    the same, the subject's latest visit over every parameter: 13 of 3 subjects
+    $ cd <scratch>/probe && SPECFIRST_STRICT=1 python -m pytest -q -s -p no:cacheprovider --rootdir=. test_probe4c_c.py
+    [last visit of the key, value or not] flags changed: 7
+       Out14-7-01: rows with a problem 2
+       Out14-7-02: rows with a problem 2
+       Out14-7-03: rows with a problem 0
+    [the subject's last visit] flags changed: 23
+       Out14-7-01: rows with a problem 12
+       Out14-7-02: rows with a problem 12
+       Out14-7-03: rows with a problem 2
+    2 passed in 7.10s
+
+Pass 1's "16 keys" counted the 3 keys with no value in the window too; the
+record's 13 keys of 3 subjects is the count of keys with a value. The probe
+compares through the event and the machine's own comparison with the CSR:
+its rows are eot3.py's 79, 52, 15 and 69, 42, 13 of 81, 54, 15, counted the
+other way.
+
+The check's lines (report lines 368 to 414) against the check's log
+(`$S/check2.log`, 1,933 lines, ending `exit 0`):
+
+    $ python <scratch>/excerpt_check.py <the report at b24dff88> $S/check2.log
+    excerpt lines 47 ; log lines 1933
+    excerpt lines not found in order in the log: 0
+    log lines naming this part and left out: 531        (every one a cell line: the 531 entries)
+    $ python <scratch>/excerpt_check2.py <the report at b24dff88> $S/check2.log
+    indented non-cell lines under this part's lines: 17 ; not in the excerpt: 2
+      (the zero sub-line under each engine's results line, see P2-2)
+    excerpt lines whose log line belongs to another output: []
+
+Hygiene:
+
+    $ specfirst pushcheck commits df14a53..b24dff88
+    pushcheck: df14a53..b24dff88: 9 commits, 17 files, 1331 lines scanned; 0 findings
+    $ python <scratch>/refchecks.py
+    references: 17 records for 17 outputs with a reference; 17 of them signed off at their present grid (grid sign-offs by role: reviewer 17; by a person's role: 0); 0 cells signed off by a person's role; pass
+    the files changed since 15ba161, at b24dff88: 0 bytes over 0x7F, 0 CR, LF at the end, no user path or e-mail
+    5-word runs of the added lines: a19dd418 2459, 6 shared with the CSR's pages, 0 of them outside the SAP;
+      b24dff88 453, 0 shared
+
+### The findings of pass 1
+
+- F1 (should fix): holds. custom:r4c-vs-eot (line 6) is asked, source none,
+  scored, the build's value recommended, with the mark. Its statement names
+  the open points (the subject's visit or that of the parameter and
+  position; a visit without a value), cites SAP 8.1 (page 10, under its
+  heading) beside 11.6, 8, template 21 and define-adam, and gives the rows of
+  the two literal readings (2, 2, 0 and 12, 12, 2), which my probe gives
+  again; the second evidence entry (2,496 keys, 5, 13 keys of 3 subjects)
+  is right. custom:r4c-footnotes (line 9) ties the footnote to the asked
+  question. The report has the readings in its table (lines 99 to 106), says
+  why the record is asked (lines 108 to 113), and the SME candidate (lines
+  455 to 473) asks both questions, SME-37's (the CSR follows its option B)
+  and the reading, with the footnote. The event's description and
+  advseot.yaml's header say "as read" and "asked", no CSR word. One slip of
+  counting: P2-1.
+- F2 (should fix): holds. Each measurement has its command and its output
+  (w26.py, readings.py, eot3.py, flags.py, rcheck.py), equal to my runs; rows
+  3 and 4 of the rules table, unchecked in pass 1, are eot3.py's lines. The
+  check excerpt (`b24dff88`) is the log's own, 47 lines in order, with the
+  heading and wrapped-label lines of all four grids and the accepted-text
+  lines; only the cell lines and two zero sub-lines are left out (P2-2).
+- F3 (note): holds. The decisions table says "accepted, footnote_reworded"
+  (line 199); the quote sentence is now rcheck.py's output, 21 SAP and 1
+  define-adam of 22.
+- F4 (note): holds. custom:r4c-adas-display (line 4) says the columns follow
+  the CSR's form and what template 9 prints instead; custom:r4c-adas-baseline
+  no longer leans on the template's second N; the SME candidate on the
+  decimals says it too.
+- F5 (note): holds. custom:r4c-adas-baseline (line 3) is asked, source none,
+  scored, names custom:eff-baseline-rows (SME-20) and recommends the build's
+  value. Residual, not this part's file: SME-20 in docs/state/sme-review.md
+  names only efficacy.jsonl line 7; when real-4 numbers the candidates it may
+  add this record to its "Where".
+- F6 (note): holds. The plant "from the baseline" drops `ADVS.AVISITN >= 2
+  AND ` from both places (advseot.yaml lines 69 and 172), so S3's baseline is
+  flagged and the flags differ from the expected (pass 1's probe, the same
+  data). `misclassed` holds each entry to its class, display record and kind
+  of proof; each of its three plants finds exactly the planted entry, and the
+  pin now reads `misclassed(cells) == []`.
+
+### New findings
+
+#### P2-1 (should fix, wording): "end-of-treatment rows" counts every row
+
+decisions/csr-real-4c.jsonl line 6 (custom:r4c-vs-eot's statement);
+real-4c.md lines 83 to 84.
+
+The statement says that with the two literal readings 2, 2 and 0, or 12, 12
+and 2, "of the 81, 54 and 15 end-of-treatment rows" of 14-7.01 to 14-7.03
+would differ. 81, 54 and 15 are all the statistics rows of the three
+tables, as eot3.py counts them (for each parameter, position and arm the
+baseline, Week 24 and end-of-treatment rows of 14-7.01 and the two change
+rows of 14-7.02; nine value rows and six change rows of 14-7.03). The
+end-of-treatment rows are 27, 27 and 6, the rows ADVS's own record makes
+differ (pass 1's probe: 27, 27 and 6). So the readings change 2 of 27, 2 of
+27 and 0 of 6, or 12 of 27, 12 of 27 and 2 of 6 end-of-treatment rows: the
+statement shows the share about three times smaller than it is. The
+report's sentence before eot3.py (lines 83 to 84, "the three statistics
+tables' end-of-treatment rows rebuilt from ADVS") has the same slip; its
+table (header "81 rows") and the SME candidate are right.
+
+Change: in the statement, "of the 27, 27 and 6 end-of-treatment rows (81, 54
+and 15 rows in all)"; in the report, "every row of the three statistics
+tables rebuilt from ADVS (only the 27, 27 and 6 end-of-treatment rows depend
+on the rule)". No value, cell, entry, hash or sign-off changes. real-4's
+ADR-044 (line 481, their file, from `11c5f16`) has the same "81, 54 and 15
+end-of-treatment rows" beside "the SAP's rule"; relay it with F1's word to
+real-4.
+
+#### P2-2 (note): two lines of this part left out of the excerpt without saying
+
+real-4c.md lines 364 to 366 and 368 to 414. The excerpt says it holds every line of this
+part, each cell's own line left out; the log also has, under each engine's
+results line, a sub-line of zero results reproduced only at another
+precision, which the excerpt leaves out. Both are zero. Optional: add them,
+or say "and the two zero sub-lines of the results". Not blocking.
+
+#### P2-3 (note): the report's Status and The review are still placeholders
+
+real-4c.md lines 7 to 9 and 421 to 423: fill them from this verdict.
+
+### Verdict (pass 2)
+
+F1 to F6 are answered and hold, so the conditions of pass 1 (F1 and F2)
+are met; F2's last item, the check excerpt, is met by `b24dff88`: its 47
+lines are the log's own, in order, exit 0, grids 22 pass, references 17 of
+17 signed off. The grids of 14-3.10, 14-7.01, 14-7.02 and 14-7.03 stay
+signed off (signoffs.jsonl lines 14 to 17, unchanged); the exceptions file
+stays signed without conditions. The records, ADVSEOT, the event, the tests
+and the report are signed subject to P2-1 only: one phrase of
+custom:r4c-vs-eot's statement and one sentence of the report, wording that
+changes no value, cell, entry, hash or sign-off. The pending check excerpt
+no longer stands between the part and "signed without conditions"; P2-1
+alone does. Once P2-1 is committed as worded above, the part is signed
+without conditions, with no further pass (its diff can be held to this
+text). P2-2 and P2-3 are notes.
