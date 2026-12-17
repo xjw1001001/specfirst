@@ -254,8 +254,14 @@ difference and its proof, every cell traced. Worktree
   gives every grid and cell line unchanged; kit.yaml holds empty markers
   for real-4c and real-4d (`5400e6e`). The gate real-4 on a clean clone,
   the final fresh-context review and the merge into main wait until
-  real-4c and real-4d are merged here (the base session, 2026-12-16);
-  their briefs went to the base session, and their start is the owner's.
+  real-4c and real-4d are merged here (the base session, 2026-12-16).
+  Both started on 2026-12-16 (the base session, for the owner), each in
+  its own worktree from `3ba519f`. ADR-044's amendment of 2026-12-16 (E28
+  after real-4d) and its PLAN.md edits are `11c5f16`. K10, extra columns
+  beside columns.within (S-lab1, for 14-6.02 and 14-6.03): tests
+  `88faed2`, code `0ee6007`; the kit check on the tip gives every grid
+  and the references unchanged (report, "Piece 3: K10, extra columns
+  beside columns.within"; ADR-003, the amendment of real-4, point 14).
   At a merge of main: env/engines.json is written again (`specfirst
   engines manifest --write`), never merged by hand; lessons added here
   follow main's last; a docs-only merge's light set includes
