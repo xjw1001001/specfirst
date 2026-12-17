@@ -735,15 +735,17 @@ def tickets(remove: bool = False, proc: Path = Path("/proc")) -> list[Ticket]:
     """The live tickets in the order of the queue.
 
     A ticket that is not live (its process has ended, is a zombie or is another
-    process now; or the ticket cannot be read) is left out; with `remove` it is
-    also removed, as every waiter does when it looks (item 4), so a waiter ended
-    by a signal holds up the queue for one look. doctor removes nothing.
+    process now; or the ticket cannot be read, or records no start where /proc
+    tells it) is left out; with `remove` it is also removed, as every waiter does
+    when it looks (item 4), so a waiter ended by a signal holds up the queue for
+    one look. doctor removes nothing.
     """
     folder = waiting_folder()
     try:
         names = os.listdir(folder)
     except OSError:
         return []
+    started_known = proc.is_dir()  # without /proc (macOS) no start is recorded
     live = []
     for name in names:
         match = _TICKET.fullmatch(name)
@@ -755,7 +757,9 @@ def tickets(remove: bool = False, proc: Path = Path("/proc")) -> list[Ticket]:
             continue  # its job has just taken a slot
         start = (note or {}).get("waiter_start")
         pid = int(match.group(2))
-        if note is not None and _waits(pid, start if isinstance(start, int) else None, proc):
+        recorded = isinstance(start, int)
+        if note is not None and (recorded or not started_known) \
+                and _waits(pid, start if recorded else None, proc):
             live.append(Ticket(int(match.group(1)), pid, path, note))
         elif remove:
             with contextlib.suppress(OSError):
@@ -795,8 +799,9 @@ class _Queue:
         self.note: dict = {}
 
     def enter(self) -> str | None:
-        """Write the ticket; why not, when it cannot be written (the job then waits without a
-        place: no other waiter sees it, and it asks the slots as code before the amendment)."""
+        """Write the ticket; why not, when it cannot be written. The job then waits without a
+        place: no other waiter, doctor or `cancel` sees it, so a later job may take a slot
+        first; it waits behind the tickets it can read (none, if it cannot read the folder)."""
         self.arrival = time.monotonic_ns()
         self.path = waiting_folder() / ticket_name(self.arrival, self.pid)
         self.note = {**_note(self.holder, self.job, self.checkout), "arrival": self.arrival,
