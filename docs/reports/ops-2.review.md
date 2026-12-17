@@ -346,3 +346,312 @@ docs/reports/ops-2.md give those runs before the merge. No finding blocks.
 Q1 to Q3 are small changes with a test each (or, for Q2 and Q3, a line in
 "Not covered"); made before the merge, they need a pass 2, otherwise a
 follow-up. Q4 to Q6 are text.
+
+## Pass 2
+
+Reviewer: a fresh-context agent, 2026-12-16. Subject: `git diff d68d720
+63db7b6` on `track/ops`: `5330dc2` (the tests), `f64fd11` (the code),
+`63db7b6` (ADR-034's third amendment after pass 1, docs/state/base.md, the
+planted defects, the mixed script, docs/reports/ops-2.md, pass 1 of this
+review). File and line numbers are those of `63db7b6`.
+
+### Scope and method
+
+Read in full: pass 1 above; the diff (code, tests, documents); the third
+amendment of docs/decisions/ADR-034.md (388-537); src/specfirst/resources.py
+562-1010 (`process_start` to `_take`), `_read_note`, `_notes`, `cancel`,
+`queue_report`; the tests of the section "waiters in order" and the helpers
+they use (`environment`, `until`, `a_holder`, `held_by_hand`, `released`,
+`ticket_of`, `tickets_left`, `ended`); the test of the acceptance names in
+tests/unit/test_ops_gate.py; the lock call of scripts/clean_clone_gate.sh
+(212-228).
+
+Commands. Windows git in the worktree, reading only:
+
+```text
+$ git rev-parse --abbrev-ref HEAD; git rev-parse HEAD; git status --short
+track/ops; 63db7b6; (clean)
+$ git diff --stat d68d720 63db7b6
+9 files changed, 625 insertions(+), 83 deletions(-)
+$ for each of the 9 files at 63db7b6: CR bytes, bytes above 0x7F, last byte
+none with a CR or a high byte; each ends in LF; ops-2.mixed.sh is 100755
+$ git diff d68d720 63db7b6 | grep '^+' | grep -E (e-mail, drive path, /home/,
+  /root/, /mnt/<d>/, Users\, forms of tokens and keys)
+3 lines, no hit: "if False:\n" (the drive-path pattern), pass 1's line that
+names the patterns, the decorator pytest.mark.parametrize
+```
+
+Under WSL (Ubuntu-24.04, `. scripts/env.sh`), load 2.9 to 3.9 on 32
+processors:
+
+```text
+$ ruff check src/specfirst/resources.py src/specfirst/gates.py tests/unit/test_resources.py
+All checks passed!
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_resources.py
+69 passed in 29.51s
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_ops_gate.py::test_every_acceptance_test_is_a_test_of_the_files_the_gate_runs
+1 passed in 2.08s
+$ bash docs/reports/ops-2.mixed.sh
+heavy lock queue 1: pid 124353: N1 in specfirst-ops, since ...
+heavy lock queue 2: pid 124535: N2 in specfirst-ops, since ...
+heavy lock waiting without a place in the queue (...): ... O1 ...; ... O2 ...
+== the order the slots were taken: O1 N1 O2 N2
+== exit codes (N1 O1 N2 O2): 0 0 0 0
+== tickets left: 0
+== PASS: every job ran and ended, N1 before N2
+exit 0; no folder ops-mixed.* left in /tmp
+```
+
+The anchors (question 5): lines 71 to 428 of docs/reports/ops-1.planted.sh
+sourced in a script of `<scratch>` whose `planted` counts the old text in
+its file as `mutate` does (`text.count(old)`) and looks for `def <name>(`
+of each test it names; nothing changed, no test run:
+
+```text
+plants: 70; anchors not exactly once: 0; old text equal to new: 0; named tests missing: 0
+```
+
+Rule R5 again: the test file of the tip on the code of 7e8b40e (before the
+amendment) and of d68d720 (before the fixes), each in a copy made with
+`git archive <rev> src PLAN.md pyproject.toml tests/conftest.py
+third_party/sources.yaml` under /tmp (removed by a trap), PYTHONPATH on the
+copy, the four tests 5330dc2 touches:
+
+```text
+code of 7e8b40e (SLOT_POLL_S 5.0, no class _Queue):
+:1055 AssertionError: the later job took slot 1 while the older one waited   (test A)
+:1102 the ticket is still there: [ended], [zombie], [pid used again], [unreadable]
+:1256 the first line is the waiting line, not "cannot write the ticket ..."
+:832  the test of the waiters by hand (as in pass 1)
+7 failed
+code of d68d720:
+:1099 [unreadable]: exit 75, refused after 10 s behind the unreadable ticket
+:1256 no line "cannot write the ticket ..."
+2 failed, 5 passed
+the tip, test A alone, five times: 1 passed in 4.75 s, 4.66 s, 4.49 s, 4.78 s, 4.77 s
+processes left with the copies' path: 0
+```
+
+After the runs: no process of theirs (`sleep 60`, `hold`, the copies,
+ops-mixed) and no folder of mine left in /tmp.
+
+Two small experiments, each in a folder of /tmp removed by a trap, with
+`SPECFIRST_HEAVY_LOCK` on a file of that folder (never the machine's slots):
+
+1. For R1: two slots, `SPECFIRST_HEAVY_WAIT=3`, both free; a ticket
+   `q-00000000000000000001-<pid>.json` of a live `sleep 60` (pid S) that
+   holds `{"pid": S}`, then `{"pid": S, "waiter_start": null}`; doctor's
+   lines, then `hold demo -- echo ran`. The same for both:
+
+   ```text
+   heavy lock queue 1: pid S: ?, since ?
+   heavy lock <tmp>/locks/heavy.lock: free; heavy lock <tmp>/locks/heavy.1.lock: free; waiting up to 3 s
+   heavy lock queue: this job is number 2; ahead of it: pid S: ?, since ?
+   refused: demo: no slot of the heavy lock (...) was free after 3 s; ...: free; ...: free; 1 job of the code ahead of it in the queue
+   exit 75
+   ```
+
+2. For R3: `f() { X=1 sleep 7.317; }; f & p=$!; kill $p`, as the mixed
+   script starts its jobs (a function in the background) and stops them:
+
+   ```text
+   background pid 135039 runs: bash
+   its child: 135040
+   left after kill: 135040 (parent 135031)
+   ```
+
+   (the sleep was then killed by the experiment).
+
+Not run (the brief): no gate, no clean clone, no `hold` on the machine's
+slots, no planted run, nothing under /run/lock.
+
+One slip: a first call of experiment 2, broken by its quoting, printed
+usage errors of ps, tr and pgrep; at most it started one `sleep 7.317`,
+which ends by itself; the second call found none left.
+
+While this pass ran, the worktree gained an uncommitted change of
+docs/reports/ops-2.md (section 4: the planted run on f64fd11, "All 70 are
+caught", the two new plants caught, "planted defects not caught: 0"), made
+by another session. I did not touch it, and it is not part of the subject;
+the condition below holds once a commit carries it, with section 5.
+
+### How the findings of pass 1 were answered
+
+- Q1, answered (5330dc2). Test A no longer races. The older job runs with
+  `SPECFIRST_SLOT_RESERVE=99999`: slot 1 is free and refused to it, so it
+  prints "free, but ..." from `ask()` (resources.py:969), writes its
+  ticket (981) and only then its waiting line (987). Once the test has
+  read the two lines (test_resources.py:1038) the ticket is in place,
+  whatever the load. The later job (reserve 0) could keep slot 1, but on
+  the new code it asks nothing while the older ticket lives, and that
+  ticket goes only in `finally` (1007-1008), once the older job holds slot
+  0. So `jumped` is False by construction, and slot 0 to the older job,
+  then slot 1 to the later one, hangs on no timing. The one bound left is
+  `until` (20 s) for the later job's first look; a start slower than that
+  fails the test further on, never passes it (R4). On 7e8b40e it fails at
+  :1055 with its own message, the right reason. It leaves nothing: the
+  release files are written in `finally`, `ended()` kills what is left,
+  and it ends with `tickets_left() == []`.
+- Q2, answered as text (pass 1's option b): a line in Not covered
+  (ADR-034:528-533) and the No lost slot sentence (489-494). Checked:
+  `gate`, `build` and `hold` open every slot (`acquire` with no `fds`,
+  resources.py:1069), and clean_clone_gate.sh:216-228 gives one `--fd` per
+  slot file.
+- Q3, answered by half (f64fd11): a ticket whose note cannot be read is
+  not live and is removed (resources.py:753-762), with the case
+  [unreadable] and a plant. A ticket that reads as an object with an
+  integer pid and no integer `waiter_start` is still live by its pid
+  alone: R1.
+- Q4, answered (f64fd11): `_write_note` returns the error (670-678),
+  `_Queue.enter` gives its strerror (797-811), and `_take` says it once
+  (980-984: `enter` runs only while `queue.path` is None, and `path` is set
+  whether the write worked or not), before the waiting line; a test, a
+  plant, a line in Not covered. How item 1 and Not covered tell it: R2.
+- Q5: the docstring (test_resources.py:817-821) and base.md (170-171,
+  186-188) are fixed; "within microseconds" is replaced by the window as
+  it is (ADR-034:523-527); No lost slot names the reserve, a stopped
+  waiter and fewer slots asked; CLAUDE.md is left to the base session at
+  the merge (the report's last section says so). Left: "so the first live
+  ticket always belongs to a process that asks" (ADR-034:487-489) still
+  says always, but a stopped waiter (Not covered) does not ask, nor R1's
+  ticket. A few words in R1's fix.
+- Q6, answered in part: the trap (ops-2.mixed.sh:18-27) lets the slots go
+  and removes the folder however the script ends; it does not end the
+  jobs: R3.
+
+### Questions of the brief
+
+Question 2 (test A): under Q1 above.
+
+Question 3 (races). A ticket of the code is written as a scratch file
+`q-...json.<pid>`, which `_TICKET.fullmatch` (699) does not match, then
+renamed over its name (673-675); on one file system (/run/lock is a tmpfs)
+the rename is atomic, so a reader that opens the name gets the old file or
+the new one, whole; the rewrite in `ahead()` (819) is the same. So a reader
+never takes a ticket being written for a broken one, and a look as root
+never removes a live ticket of the code. A ticket's name is unique to its
+process and arrival, so a reader that removes the ticket of an ended
+process cannot hit a live one written since. A live ticket reads as None
+only on an error of reading a whole file (another user's ticket under a
+umask 077, EMFILE, EIO): R2. A waiter whose own ticket cannot be read: its
+look removes it (761-762) and, finding its path gone, writes it again in
+the same look with its first arrival (818-819), so it keeps its place;
+another reader may miss it in between, the window of two jobs that arrive
+close together. A folder of a ticket's name: the read fails, the unlink
+fails (EISDIR), so it is passed over and stays, holding up nobody. The
+message of Q4 is printed once (above, and the test at :1259).
+
+Question 4 (the ADR and the code). Item 1's new sentence and Not covered:
+R2. Item 4 matches `tickets` (742-763) for every ticket the code writes;
+"has the start recorded in the ticket" is not what the code does with a
+ticket that records none: R1. Items 2, 3 and 5 are unchanged and hold as
+in pass 1. No lost slot is true as written for every ticket the code
+writes; a slot also stays free while jobs wait behind a ticket with no
+start (R1), not in its list. Tests first: each test it names exists and
+fails on 7e8b40e (above). docs/reports/ops-2.md, sections 4 and 5, at
+63db7b6 still give the planted run on d68d720 (68 plants) and no gate; the
+runs on f64fd11 and 63db7b6 go there (the condition below; section 4 is
+under way in the worktree, see above).
+
+Question 5 (anchors): 70 of 70 exactly once. The two new plants put back
+d68d720's own text (Q3: its liveness line for line) or silence the line
+(Q4: `if False:`); the R5 run on d68d720 above shows that the tests they
+name fail on that behaviour.
+
+Question 6 (rules): above; nothing found.
+
+### Findings
+
+#### R1 (not blocking): a ticket with no start recorded is live by its pid alone
+
+resources.py:756-758 with 731. `tickets` takes `waiter_start` from the
+note, and when it is not an integer passes None to `_waits`, which then
+asks only that the pid lives and is not a zombie (731). A file
+`q-00000000000000000001-<pid>.json` that holds `{"pid": <pid>}` (or
+`"waiter_start": null`), with the pid of a process that lives long (pid 1,
+a daemon, a pid used again), is first in the queue for ever: every new job
+waits behind it with the slots free and is refused at the wait limit, 6
+hours (exit 75); doctor shows `pid N: ?, since ?`. Experiment 1 above
+shows it with both slots free. The code writes `waiter_start` from
+`process_start(os.getpid())`, an integer under Linux, so such a ticket is
+hand-made or written by something else, the class of Q3; pass 1's fix for
+Q3 named this half ("or that has no integer `waiter_start` where /proc
+exists"). ADR-034:441-443 says a ticket is live while its process "has the
+start recorded in the ticket", and 487-489 that "the first live ticket
+always belongs to a process that asks"; neither holds for it, and No lost
+slot (489-494) does not list it.
+
+Fix: in `tickets`, where /proc exists, a note without an integer
+`waiter_start` is not live (for example `known = isinstance(start, int) or
+not proc.is_dir()`, and `note is not None and known and _waits(...)`),
+`_waits` left as it is for `_waiting_by_old_code`; a case "no start" in
+`test_a_ticket_of_a_waiter_that_has_ended_holds_up_nobody` (`{"pid": <the
+live sleep>}`), which fails on 63db7b6; a plant; and in the sentence on no
+deadlock "(but a stopped one, under Not covered)".
+
+#### R2 (not blocking, text): a folder the job cannot write, told from one side
+
+ADR-034:422-425 (item 1), 443-446 (item 4), 534-535 (Not covered);
+resources.py:798-799 (the docstring of `enter`). The case of Q4 was a
+folder of another user, mode 0o755 after the umask: the job cannot write
+there but can list and read. Then `ahead()` (813-820) still gives the live
+tickets older than its place (its arrival and pid exist without the file),
+so it waits behind them; it does not ask "as the code before this
+amendment did". What it loses is its place against later jobs: they do not
+see it, and once the older tickets are gone both ask. Not covered says the
+other way round ("it may take a slot before the jobs in the queue"), which
+holds only where it cannot read the folder either (0o700 after a umask
+077, or the test's file in place of the folder). Neither doctor nor
+`cancel` finds it (pass 1). In the same setting item 4's "a ticket that
+cannot be read is a broken one" does not hold: another user's ticket
+written under a umask 077 is whole and unreadable, so the looks of others
+pass it over (and remove it where the folder lets them) and its waiter
+writes it again each second; the same for a reader at EMFILE. All of it
+needs several users or a process out of descriptors; every session here
+runs as root.
+
+Fix: item 1, "... waits without a place: later jobs, doctor and `cancel`
+do not see it; it still waits behind the older tickets it can read"; Not
+covered, "... so jobs that come after it may take a slot before it, and
+where it cannot read the folder either it may take one before the jobs in
+the queue"; and "a ticket that another user's process cannot read (a
+umask 077) is not live for that process".
+
+#### R3 (not blocking, a nit): the trap of ops-2.mixed.sh does not end the jobs
+
+ops-2.mixed.sh:22 with 35-36 and 47. Each job is `"$code" hold ... &`, a
+shell function run in a background subshell, so `$!` is that subshell and
+python3 its child. `kill "$pid"` in `cleanup` ends the subshell only
+(experiment 2), and `wait` does not wait for a grandchild. Stopped while
+the jobs wait (Ctrl-C, or a SIGTERM to the script alone), the script
+writes `$W/go`, the holders end, and the four jobs, still alive, take the
+freed slots and run their command for 2 seconds after the script has
+exited, while `rm -rf` removes `$W` under them (a holder's note written
+between the listing and the rmdir can leave the folder). They end by
+themselves within seconds, and the slots are the script's own files, so
+nothing of the machine is held. The comment "the jobs ended" is not quite
+so.
+
+Fix: `exec` in the two functions (`new() { PYTHONPATH="$here/src" exec
+python3 -m specfirst.resources "$@"; }`, and the same for `old`); each is
+called only in a background job or in a pipeline, never in the main
+shell. Or `pkill -P "$pid"` before `kill "$pid"`.
+
+#### R4 (not blocking, a nit): test A does not assert that the later job has looked
+
+test_resources.py:1041. The result of `until(...)` is not asserted. If the
+later job has not written its ticket within 20 s, the test goes on and
+fails at :1059 or :1061 with a message that does not say why; it never
+passes wrongly. Fix: `assert until(...), "the later job did not look at
+the queue"`.
+
+### Verdict
+
+Verdict: SIGNED (pass 2) of 63db7b6, on the condition that the
+planted-defect run on f64fd11 (the code of 63db7b6, 70 plants) ends
+"planted defects not caught: 0", that the clean-clone gates ops-1 and
+base-0 on 63db7b6 each hold `GATE <wp>: PASS` and `clean clone gate <wp>:
+PASS`, and that sections 4 and 5 of docs/reports/ops-2.md give those runs
+before the merge. No finding blocks. R1 is a small change with a test;
+made before the merge, it needs a pass 3, otherwise a follow-up. R2 to R4
+are text and nits.

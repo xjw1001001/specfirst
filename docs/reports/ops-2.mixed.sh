@@ -19,12 +19,17 @@ pids=()
 cleanup() { # however the script ends: the slots let go, the jobs ended, the folder removed
   local status=$?
   : > "$W/go" 2>/dev/null
-  for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null; done
+  for pid in "${pids[@]}"; do  # the subshell of new() or old(), and its python3 job
+    pkill -P "$pid" 2>/dev/null
+    kill "$pid" 2>/dev/null
+  done
   wait 2>/dev/null
   case "$W" in */ops-mixed.*) rm -rf -- "$W" ;; esac
   exit "$status"
 }
 trap cleanup EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
 mkdir -p "$W/old/specfirst" "$W/locks" || exit 1
 : > "$W/old/specfirst/__init__.py"
 (cd "$here" && . scripts/env.sh >/dev/null && eval "$(python -m specfirst.paths)" &&

@@ -425,6 +425,16 @@ planted "a ticket that cannot be read is live by its pid alone (review Q3)" \
 planted "a job that cannot write its ticket says nothing (review Q4)" \
   src/specfirst/resources.py $'                if trouble is not None:\n' $'                if False:\n' \
   "$Q::test_a_waiter_that_cannot_write_its_ticket_says_so_and_waits_without_a_place"
+# Review pass 2 of the third amendment.
+planted "a ticket that records no start is live by its pid alone (review R1)" \
+  src/specfirst/resources.py $'        if note is not None and (recorded or not started_known) \\\n' \
+  $'        if note is not None \\\n' \
+  "$Q::test_a_ticket_of_a_waiter_that_has_ended_holds_up_nobody[no start]"
+planted "a ticket is written without the start of its process (base's check after pass 2)" \
+  src/specfirst/resources.py \
+  $'        if self.note.get("waiter_start") is None and Path("/proc").is_dir():\n' \
+  $'        if False:\n' \
+  "$Q::test_no_ticket_is_written_without_the_start_of_its_process"
 
 echo
 echo "planted defects not caught: $not_caught"

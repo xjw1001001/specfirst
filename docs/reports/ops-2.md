@@ -24,13 +24,13 @@ on 2026-12-16, before the code was committed.
 | Part | Where |
 | --- | --- |
 | A ticket per waiter, `q-<arrival>-<pid>.json` in `specfirst-waiting`, also the note `cancel` reads | `resources._Queue`, `ticket_name` |
-| The live tickets in order; a dead or unreadable one passed over and removed | `resources.tickets`, `_waits` (alive, not a zombie, the recorded start) |
-| A ticket that cannot be written: said once, the job waits without a place | `resources._Queue.enter`, `_write_note`, `_take` |
+| The live tickets in order; a dead, unreadable or startless one passed over and removed | `resources.tickets`, `_waits` (alive, not a zombie, the recorded start) |
+| A ticket that cannot be written, or would record no start: said once, the job waits without a place | `resources._Queue.enter`, `_write`, `_write_note`, `_take` |
 | Only the first waiter asks; the others look every second; a job that finds no ticket asks at once | `resources._take`; `SLOT_POLL_S` 5 s to 1 s |
 | doctor: the queue in order, the waiters of older code apart; the waiting line and the refusal name who is ahead | `resources.queue_report`, `_named`, `_take` |
-| Tests | `tests/unit/test_resources.py`, the section "waiters in order" (8 tests, 11 cases), and the two tests that looked for the waiting note `<pid>.json` |
-| Acceptance | `gates.OPS_ACCEPTANCE`: the 8 new tests by name, so the gate ops-1 fails when one is renamed or deleted |
-| Planted defects | `docs/reports/ops-1.planted.sh`: 5 anchors moved, 12 plants added |
+| Tests | `tests/unit/test_resources.py`, the section "waiters in order" (9 tests, 13 cases), and the two tests that looked for the waiting note `<pid>.json` |
+| Acceptance | `gates.OPS_ACCEPTANCE`: the 9 new tests by name, so the gate ops-1 fails when one is renamed or deleted |
+| Planted defects | `docs/reports/ops-1.planted.sh`: 5 anchors moved, 14 plants added |
 | Mixed versions | `docs/reports/ops-2.mixed.sh` |
 
 ## 1. The new tests fail on the code before them (rule R5)
@@ -112,6 +112,47 @@ FAILED tests/unit/test_resources.py::test_a_waiter_that_cannot_write_its_ticket_
 6 failed, 63 deselected in 8.63s
 ```
 
+### After review pass 2
+
+Pass 2 signed `63db7b6` with nothing blocking and four points. R1: a
+ticket that parses but records no start still counted as live by its
+pid, against item 4 ("has the start recorded in the ticket"); fixed so
+the code says what the approved text says. R2: the text on a job that
+cannot write its ticket told one side only (it still waits behind the
+tickets it can read; later jobs pass it); with the rest of Q5 ("unless
+it is stopped") and a line on one user, text approved by the base
+session. R3: the cleanup of the mixed script did not end the python3
+jobs (it now ends the children of each subshell). R4: an assert missing
+in test A. The two clean-clone gates running on `63db7b6` were stopped
+(my own jobs, exit 143) and run again on the tip.
+
+The tests first again: `6cd99d6` on the code of `63db7b6`, `587b604` the
+code.
+
+```
+working tree at 6cd99d6, src/specfirst/resources.py of 63db7b6
+$ python -m pytest -q tests/unit/test_resources.py
+FAILED tests/unit/test_resources.py::test_a_ticket_of_a_waiter_that_has_ended_holds_up_nobody[no start]
+1 failed, 69 passed in 40.84s
+```
+
+The base session's check after pass 2: with R1 a ticket without a start
+is not live, so a waiter whose own start could not be read would lose
+its ticket every second. A waiter reads its start from
+/proc/<its pid>/stat; where /proc is that read succeeds whenever the
+process can be found live at all, but the code did not refuse a ticket
+without it. Now `_Queue._write` writes none where /proc is: the job says
+it cannot write its ticket and waits without a place. Tests first:
+`ffc19e96` on the code of `587b604`, `d9f315f2` the code.
+
+```
+working tree at ffc19e96, src/specfirst/resources.py of 587b604
+$ python -m pytest -q tests/unit/test_resources.py
+E       AssertionError: assert None == 'the start of this process cannot be read in /proc'
+FAILED tests/unit/test_resources.py::test_no_ticket_is_written_without_the_start_of_its_process
+1 failed, 70 passed in 29.37s
+```
+
 ## 2. The tests on the new code
 
 ```
@@ -119,10 +160,10 @@ $ ruff check . && python -m specfirst.asciicheck | tail -1
 All checks passed!
 ASCII check: 2190 files checked, 0 with non-ASCII bytes
 $ python -m pytest -q tests/unit/test_resources.py tests/unit/test_gate_progress.py tests/unit/test_clean_clone.py tests/unit/test_pushcheck.py tests/unit/test_ops_gate.py tests/unit/test_gen_gate.py::test_the_core_step_holds_the_core_lock_while_core_runs tests/unit/test_gen_gate.py::test_runs_of_core_are_counted_by_the_processors_of_the_slot
-171 passed in 63.87s (0:01:03)
+173 passed in 63.32s (0:01:03)
 ```
 
-(on `f64fd11` with the documents of this pass; 169 on `d68d720`.)
+(on `d9f315f2`; 172 on `587b604`, 171 on `f64fd11`, 169 on `d68d720`.)
 
 ## 3. Mixed versions
 
@@ -144,60 +185,75 @@ heavy lock waiting without a place in the queue (code before the third amendment
 ```
 
 (run again after review pass 1, with the script's cleanup on exit; exit
-0, no folder `ops-mixed.*` left.) O1 took slot 0, where it slept in flock(2) beside N1, before N1; the new
+0, no folder `ops-mixed.*` left.) Stopped after 5 seconds, after review
+pass 2: by SIGTERM to the script alone, exit 143; by SIGTERM to its
+process group, exit 143; by SIGINT to its group (as Ctrl-C), exit 130;
+each time no folder `ops-mixed.*` and no job left, at once and 3 seconds
+later. O1 took slot 0, where it slept in flock(2) beside N1, before N1; the new
 jobs kept their order between themselves. That is what the amendment says
 of mixed versions: an old job can still come first, nothing is stuck.
 
 ## 4. The planted defects (rule R5)
 
 `python -m specfirst.resources hold "ops-2 planted defects" -- bash docs/reports/ops-1.planted.sh`
-on d68d720 (the code of 001e9db): each defect planted in a throwaway clone,
-then the tests that must fail are run. Four anchors of earlier plants moved
-with the code (the wait on slot 0, the refusal, the ticket written, the
-ticket removed); ten plants are new. All 68 are caught:
+on f64fd11 (the code of the tip; the script as committed in 63db7b6): each
+defect planted in a throwaway clone, then the tests that must fail are
+run. Five anchors of earlier plants moved with the code (the wait on
+slot 0, the refusal, the ticket written, the ticket removed; the note
+written, after review pass 1); twelve plants are new, two of them after
+review pass 1. All 70 are caught:
 
 ```
 heavy lock /run/lock/specfirst-heavy.2.lock: taken (slot 2, processors 8-11)
-clone at d68d720; python: Python 3.12.3
+clone at f64fd11; python: Python 3.12.3
+
 == nothing planted: tests/unit/test_resources.py tests/unit/test_gate_progress.py tests/unit/test_clean_clone.py tests/unit/test_pushcheck.py tests/unit/test_ops_gate.py
   tests/unit/test_gen_gate.py::test_the_core_step_holds_the_core_lock_while_core_runs
   tests/unit/test_gen_gate.py::test_runs_of_core_are_counted_by_the_processors_of_the_slot
-169 passed in 42.93s
+171 passed in 44.14s
 ...
 == planted: a waiter asks the slots while an older ticket lives (third amendment, item 2)
-1 failed in 1.75s
+1 failed in 2.88s
 caught
 == planted: a job that finds a slot free and no waiter waits in the queue first (item 3)
-1 failed in 2.89s
+1 failed in 2.88s
 caught
 == planted: the ticket of a zombie holds up the queue (item 4)
-1 failed in 30.62s
+1 failed in 10.80s
 caught
 == planted: a ticket whose pid is another process's now holds up the queue (item 4)
-1 failed in 30.67s
+1 failed in 10.86s
 caught
 == planted: a ticket that is not live is passed over but kept (item 4)
-1 failed in 0.86s
+1 failed in 0.73s
 caught
 == planted: a ticket removed while its job waits is not written again (item 4)
-1 failed in 10.75s
+1 failed in 10.78s
 caught
 == planted: the ticket of the script's helper names the helper for cancel (item 1)
-1 failed in 1.81s
+1 failed in 1.96s
 caught
 == planted: doctor lists no waiter (item 5)
-1 failed in 1.97s
+1 failed in 2.04s
 caught
 == planted: the waiting line names no one ahead (item 5)
-2 failed in 3.41s
+2 failed in 4.53s
 caught
 == planted: the refusal at the limit names no one ahead (item 5)
-1 failed in 2.39s
+1 failed in 2.45s
 caught
+== planted: a ticket that cannot be read is live by its pid alone (review Q3)
+1 failed in 11.11s
+caught
+== planted: a job that cannot write its ticket says nothing (review Q4)
+1 failed in 1.83s
+caught
+
 planted defects not caught: 0
 ```
 
-(`grep -c '^== planted'` gives 68, `grep -c '^caught'` 68.)
+(`grep -c '^== planted'` gives 70, `grep -c '^caught'` 70; exit 0. The
+run on d68d720, before review pass 1, caught all 68 it had then.)
 
 ## 5. The gates on a clean clone
 
@@ -209,7 +265,8 @@ planted defects not caught: 0
   keeps its place; the order is strict under the reserve; two jobs that
   arrive close together may both ask once; a first waiter that asks
   fewer slots leaves the others free; a job that cannot write its ticket
-  waits without a place; no zombie or start check without /proc.
+  waits without a place; all jobs are taken to run as one user; no
+  zombie or start check without /proc.
 - CLAUDE.md says `specfirst doctor` names "who waits by hand"; from this
   amendment it also lists the queue. CLAUDE.md is the base session's, to
   change at the merge if it wants.
