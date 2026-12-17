@@ -65,12 +65,14 @@ the kit's exceptions, `results.agreement` for rule R11).
                  left out, for another text, for another decision, of another
                  class, without the cells its proof rests on, and an entry
                  for a text that does not differ
-    D16-completeness  the parsed grid of each of the five CSR pages against
-                 the words of its page (issue #43): a column, a line, a
-                 footnote, the population line and the source line dropped
-                 from the grid, a title read twice
-    D17-references  the reference records and the sign-offs of the five
-                 outputs (issue #39, ADR-032): a cell of a parsed grid
+    D16-completeness  the parsed grid of each page of the CSR's reference
+                 tables, read as the check reads it, against the words of its
+                 page (issue #43): a column, a line, a footnote, the
+                 population line and the source line dropped from the grid,
+                 a title read twice, each where it changes the grid
+    D17-references  the reference records and the sign-offs of the
+                 outputs with a reference, each read as the check reads it
+                 (issue #39, ADR-032): a cell of a parsed grid
                  changed, another parser, another poppler and another source
                  behind the same grid, a record left out; a sign-off of
                  another grid, by a person's name, for no reference, and an
@@ -1758,38 +1760,51 @@ def d13_review(pilot: Pilot, tmp_path) -> list[str]:
     if not found:
         problems.append("a broken path to SDTM in the graph files: not seen")
     # In the exceptions: a difference of display that no cell shows (issue #31, formats).
+    # The kit reads several files of exceptions (ADR-044, decision 6), and an entry stands in
+    # one of them: the entry is planted in the one file that holds the result set's entries.
     extra = {"result": f"ard:{OVERVIEW}/Mth01_CatVar_Summ_ByGrp_1_n/AnlsGrouping_01_Trt_1",
              "formatted": "65.0", "class": "reference_error",
              "proof": {"kind": "not_its_own_pattern"}}
     real = results.load_formats
+    holders: set[str] = set()
 
     def more(path):
         made = real(path)
-        made.setdefault(pilot.spec.id, {})[extra["result"]] = extra
+        if pilot.spec.id in made:
+            made[pilot.spec.id][extra["result"]] = extra
+            holders.add(path.name)
         return made
 
     said: list[str] = []
     with mock.patch.object(results, "load_formats", more):
         passed, _ = build.display_checks(pilot.root, KIT, pilot.folder, said.append)
-    print(f"planted in the exceptions, a difference of display no cell shows: passes {passed}")
-    if passed or not any("no cell of a built grid" in line for line in said):
+    print(f"planted in the exceptions ({', '.join(sorted(holders))}), a difference of display "
+          f"no cell shows: passes {passed}")
+    if len(holders) != 1:
+        problems.append(f"an entry of formats that is no difference: planted in {len(holders)} "
+                        "files of the exceptions, not in one")
+    elif passed or not any("no cell of a built grid" in line for line in said):
         problems.append("an entry of formats that is no difference: not seen")
-    # In the exceptions: the entry of a difference that a cell shows, under a misspelt result
-    # set (the review of issue #31, F5).
-    shown = real(pilot.folder / "gold" / "exceptions.yaml")[pilot.spec.id]
+    # In the exceptions: the entries of differences that cells show, under a misspelt result
+    # set (the review of issue #31, F5), in the one file that holds them.
+    holders = set()
 
     def misspelt(path):
         made = real(path)
-        made.pop(pilot.spec.id, None)
-        made[pilot.spec.id[:-1]] = shown
+        if pilot.spec.id in made:
+            made[pilot.spec.id[:-1]] = made.pop(pilot.spec.id)
+            holders.add(path.name)
         return made
 
     said = []
     with mock.patch.object(results, "load_formats", misspelt):
         passed, _ = build.display_checks(pilot.root, KIT, pilot.folder, said.append)
-    print(f"planted in the exceptions, a difference of display under {pilot.spec.id[:-1]}: "
-          f"passes {passed}")
-    if passed or not any("which is no result set of the kit" in line for line in said):
+    print(f"planted in the exceptions ({', '.join(sorted(holders))}), a difference of display "
+          f"under {pilot.spec.id[:-1]}: passes {passed}")
+    if len(holders) != 1:
+        problems.append(f"an entry of formats under a misspelt result set: planted in "
+                        f"{len(holders)} files of the exceptions, not in one")
+    elif passed or not any("which is no result set of the kit" in line for line in said):
         problems.append("an entry of formats under a misspelt result set: not seen")
     return problems
 
@@ -2256,60 +2271,89 @@ def _references(pilot: Pilot) -> list[tuple[kits.Display, Path]]:
             for spec in kit.results for display in spec.displays if display.reference is not None]
 
 
-def d16_completeness(pilot: Pilot, tmp_path) -> list[str]:
-    """What a parser could drop, dropped from the parsed grid of each CSR page (issue #43):
-    the completeness check must say that the grid is not the whole page."""
+def _pages_read(display: kits.Display, pdf: Path) -> tuple[list[tuple[int, str, dict]], dict]:
+    """Each page of a reference as the check reads it (`references.read`): its text and its
+    grid, by the reader of format 1 (one page, no reading) or by the wide reader of format 2
+    (its pages, or a reading; ADR-044); and the whole grid made of them, as the check makes
+    it."""
     from specfirst.machine import csrparse
+
+    reference = display.reference
+    reading = reference.reading_dict()
+    if reference.last is None and reading is None:
+        text = csrparse.page_text(pdf, reference.page)
+        made = csrparse.parse(text, reference.table)
+        return [(reference.page, text, made)], {**made, "page": reference.page}
+    pages = []
+    for page in range(reference.page, (reference.last or reference.page) + 1):
+        text = csrparse.printed_text(csrparse.page_boxes(pdf, page))
+        pages.append((page, text, csrparse.parse_wide(text, reference.table, reading)))
+    return pages, csrparse.join([made for _, _, made in pages], reference.page,
+                                dict(reading or {}))
+
+
+def d16_completeness(pilot: Pilot, tmp_path) -> list[str]:
+    """What a parser could drop, dropped from the parsed grid of each page of a CSR table, as
+    the check reads it (issue #43): the completeness check must say that the grid is not the
+    whole page. A plant counts on the pages where it changes the grid (a page with no footnote
+    has none to drop), and each plant must change the grid of one page at least."""
+    from specfirst.machine import csrparse, references
 
     problems: list[str] = []
     found: dict[str, list[str]] = {}
+    planted_on: Counter = Counter()
 
-    def planted(name: str, text: str, made: dict, wanted: str) -> None:
-        seen = [p for p in csrparse.completeness(text, made) if wanted in p]
+    def planted(name: str, text: str, made: dict, other: dict, wanted: str) -> None:
+        if other == made:
+            return
+        planted_on[name] += 1
+        seen = [p for p in csrparse.completeness(text, other) if wanted in p]
         found.setdefault(name, [])
         found[name] += seen
         if not seen:
             problems.append(f"{name}: not seen on CSR Table {made['table']}")
 
+    def column(other: dict) -> None:
+        other["columns"].pop()
+        for line in other["lines"]:
+            if line["cells"] is not None:
+                line["cells"].pop()
+
+    plants = (
+        ("the last column dropped", column),
+        ("a line of the body dropped",
+         lambda other: other["lines"].pop(len(other["lines"]) // 2)),
+        ("a footnote dropped", lambda other: other.update(footnotes=other["footnotes"][:-1])),
+        ("the population line dropped", lambda other: other.update(population=None)),
+        ("the source line dropped", lambda other: other.update(source=None)),
+        ("a title read twice", lambda other: other["titles"].extend(other["titles"][-1:])))
     missing, twice = "are in no field of the parsed grid", "or stand in two fields"
+    count = 0
     for display, pdf in _references(pilot):
         reference = display.reference
-        text = csrparse.page_text(pdf, reference.page)
-        made = csrparse.parse(text, reference.table)
-        words = sum(csrparse.grid_words(made).values())
-        left = csrparse.completeness(text, made)
-        print(f"unchanged, CSR Table {reference.table} (page {reference.page}): {words} "
-              f"words in the fields of the parsed grid, {len(left)} problems")
-        if left or {**made, "page": reference.page} != csrparse.read_table(
-                pdf, reference.page, reference.table):
-            problems.append(f"unchanged, CSR Table {reference.table}: the parsed grid is not "
-                            "the whole page, or not the grid the check reads")
-            continue
-
-        def changed(change, made=made) -> dict:
-            other = copy.deepcopy(made)
-            change(other)
-            return other
-
-        def column(other: dict) -> None:
-            other["columns"].pop()
-            for line in other["lines"]:
-                if line["cells"] is not None:
-                    line["cells"].pop()
-
-        planted("the last column dropped", text, changed(column), missing)
-        planted("a line of the body dropped", text,
-                changed(lambda other: other["lines"].pop(len(other["lines"]) // 2)), missing)
-        planted("a footnote dropped", text, changed(lambda other: other["footnotes"].pop()),
-                missing)
-        planted("the population line dropped", text,
-                changed(lambda other: other.update(population=None)), missing)
-        planted("the source line dropped", text,
-                changed(lambda other: other.update(source=None)), missing)
-        planted("a title read twice", text,
-                changed(lambda other: other["titles"].append(other["titles"][-1])), twice)
-    for name, seen in found.items():
-        print(f"planted, {name}: seen on {len(seen)} of {len(_references(pilot))} pages")
+        pages, whole = _pages_read(display, pdf)
+        unchanged = whole == references.read(pdf, reference)
+        for page, text, made in pages:
+            count += 1
+            words = sum(csrparse.grid_words(made).values())
+            left = csrparse.completeness(text, made)
+            print(f"unchanged, CSR Table {reference.table} (page {page}): {words} words in "
+                  f"the fields of the parsed grid, {len(left)} problems")
+            if left or not unchanged:
+                problems.append(f"unchanged, CSR Table {reference.table}, page {page}: the "
+                                "parsed grid is not the whole page, or not the grid the check "
+                                "reads")
+                continue
+            for name, change in plants:
+                other = copy.deepcopy(made)
+                change(other)
+                planted(name, text, made, other, twice if name == "a title read twice"
+                        else missing)
+    for name, _ in plants:
+        print(f"planted, {name}: changes the grid of {planted_on[name]} of {count} pages, "
+              f"seen on {len(found.get(name, []))}")
+        if not planted_on[name]:
+            problems.append(f"{name}: changes the grid of no page of a reference")
     return problems
 
 
@@ -2317,8 +2361,8 @@ def d16_completeness(pilot: Pilot, tmp_path) -> list[str]:
 
 
 def d17_references(pilot: Pilot, tmp_path) -> list[str]:
-    """Defects planted in the parsed grids, the records and the sign-offs of the five
-    reference outputs (issue #39): each must fail the check of the gate."""
+    """Defects planted in the parsed grids, the records and the sign-offs of the reference
+    outputs (issue #39): each must fail the check of the gate."""
     import dataclasses
     import subprocess
 
@@ -2326,8 +2370,8 @@ def d17_references(pilot: Pilot, tmp_path) -> list[str]:
 
     kit = kits.load_kit(pilot.root, KIT)
     problems: list[str] = []
-    tables = {display.output: csrparse.read_table(pdf, display.reference.page,
-                                                  display.reference.table)
+    # Each reference read as the check reads it, by its format (references.read, ADR-044).
+    tables = {display.output: references.read(pdf, display.reference)
               for display, pdf in _references(pilot)}
     displays = {display.output: display for display, _ in _references(pilot)}
     for output, table in sorted(tables.items()):
