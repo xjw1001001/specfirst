@@ -266,8 +266,12 @@ last section reads the pilot's data and the CSR from the fetch cache.
     test_advseot_with_a_planted_defect[up to Week 26] PASSED
     test_advseot_with_a_planted_defect[a visit without a value] PASSED
     test_advseot_with_a_planted_defect[the first visit] PASSED
+    test_advseot_with_a_planted_defect[from the baseline] PASSED
     test_the_kit_builds_the_four_tables_from_their_pages PASSED
     test_the_entries_cite_the_records_of_the_part PASSED
+    test_an_entry_of_another_class_decision_or_proof_is_found[class] PASSED
+    test_an_entry_of_another_class_decision_or_proof_is_found[decision] PASSED
+    test_an_entry_of_another_class_decision_or_proof_is_found[kind] PASSED
     test_an_entry_citing_no_record_is_found PASSED
     test_the_grids_of_the_pilot_hold_against_the_csr[Out14-3-10] PASSED
     test_the_grids_of_the_pilot_hold_against_the_csr[Out14-7-01] PASSED
@@ -278,14 +282,14 @@ last section reads the pilot's data and the CSR from the fetch cache.
     test_a_planted_defect_of_the_exceptions_is_found[the template's decimals-Out14-3-10] PASSED
     test_a_planted_defect_of_the_exceptions_is_found[the minimum without a decimal-Out14-7-01] PASSED
     test_a_planted_defect_of_the_exceptions_is_found[an entry for a cell that does not differ-Out14-7-02] PASSED
-    42 passed in 14.67s
+    46 passed in 16.22s
 
 With tests/unit/test_kit.py, whose pins now name the entry (the results IDs,
 `kit.results[5]` and its four pages, the decision files, 22 outputs and their
 variants, the cut "2 of 22"):
 
     $ SPECFIRST_STRICT=1 python -m pytest -q -p no:cacheprovider tests/unit/test_real4_real-4c.py tests/unit/test_kit.py
-    85 passed in 43.79s
+    89 passed in 44.81s
 
 The grids worked out by hand matched the first run of the engine cell for
 cell. What failed first (R5): the plant "LOCF rows without the values carried
@@ -304,13 +308,15 @@ exactly that entry).
 
 ## The build and the comparison with the CSR
 
-On `track/real4c` (cut from `origin/track/real4` `3ba519f`), the build after
-the exceptions file was written:
+On `track/real4c` at `2205cf1` (review pass 1's fixes, and the merge of
+`origin/track/real4` `c0da64e`, K10, which changes no grid of this part), the
+last build; the first, on `3ba519f` after the exceptions file was written,
+gave the same lines but for the times:
 
     $ specfirst build cdiscpilot01
     built ADVSEOT    32139 rows x  19 columns from ADVS
-    results csr-real-4c: Python engine, 11 analyses, 1470 rows in 0.0 s (reading the files: 0.6 s)
-    results csr-real-4c: R engine 4.6.2, 1470 rows in 1.56 s; it read the same values of 21 columns
+    results csr-real-4c: Python engine, 11 analyses, 1470 rows in 0.0 s (reading the files: 0.5 s)
+    results csr-real-4c: R engine 4.6.2, 1470 rows in 1.25 s; it read the same values of 21 columns
     display Out14-3-10: 22 rows x 13 columns, 286 cells; its mock shell; a page for each
     display Out14-7-01: 118 rows x 7 columns, 826 cells; its mock shell; a page for each
     display Out14-7-02: 91 rows x 7 columns, 637 cells; its mock shell; a page for each
@@ -356,38 +362,61 @@ is accepted (same_analysis_set); the footnote of the three vital-sign tables
 is accepted as a rewording (footnote_reworded), so the texts section is empty.
 
 The kit's check on that build (`python -m specfirst.resources hold
-real4c-check -- specfirst check cdiscpilot01`), the lines of the four grids
-and the verdicts, each cell's own line left out:
+real4c-check2 -- specfirst check cdiscpilot01`), every line of this part and
+the verdicts, each cell's own line left out:
 
     ADVSEOT: no reference (a dataset of our own, ADR-044 decision 5)
     P2 reproduction: 10 of 10 datasets equal their reference (numeric tolerance 1e-10)
+    ADVSEOT        19      19       0       0     0
     grid Out14-3-10: 286 cells, 252 print a number; 252 of the 252 cells with results have a complete path to SDTM columns
+      through 252 ARD rows, 3 analyses, 24 ADaM columns, to 17 SDTM columns
     grid Out14-7-01: 826 cells, 513 print a number; 513 of the 513 cells with results have a complete path to SDTM columns
+      through 489 ARD rows, 2 analyses, 22 ADaM columns, to 19 SDTM columns
     grid Out14-7-02: 637 cells, 351 print a number; 351 of the 351 cells with results have a complete path to SDTM columns
+      through 327 ARD rows, 2 analyses, 24 ADaM columns, to 19 SDTM columns
     grid Out14-7-03: 154 cells, 96 print a number; 96 of the 96 cells with results have a complete path to SDTM columns
+      through 96 ARD rows, 4 analyses, 23 ADaM columns, to 19 SDTM columns
     trace: complete
+    ARS schema (gold/spec/ars/ars_ldm.schema.json): gold/events/csr-real-4c.json fits; gold/ars/csr-real-4c.json fits
+    results csr-real-4c, Python engine: 0 embedded results, 0 reproduced as printed, 0 with another value, 0 without a result of ours
+    results csr-real-4c, Python engine: 0 unexplained
+    results csr-real-4c, R engine: 0 embedded results, 0 reproduced as printed, 0 with another value, 0 without a result of ours
+    results csr-real-4c, R engine: 0 unexplained
+    results csr-real-4c: 1470 results of ours that the reference does not list: An_ADAS_Vis_Aval 126, An_ADAS_Vis_Base 126, An_ADAS_Vis_Chg 126, An_VSC_N 3, An_VS_Aval 486, An_VS_Chg 486, An_VS_N 3, An_WTC_N 3, An_WT_Aval 54, An_WT_Chg 54, An_WT_N 3
+    results csr-real-4c: gold/ars/csr-real-4c.json carries the 1470 results of the Python ARD as raw values
     results csr-real-4c, engines: 1470 results in both, 0 disagree; largest relative difference 2.1e-16 (allowed 1e-09)
     results: pass
     grid Out14-3-10 against CSR Table 14-3.10: 286 cells, 252 of them printed in the CSR; 55 equal the CSR, 231 differ, 231 of them with one class and a proof that holds
       3 section headings stand on the line of their first row in the CSR, each read as the heading and the row
     grid Out14-3-10: 17 texts (titles, column labels, population line, footnotes): 16 identical, 1 accepted (same_analysis_set 1), 0 differ, 0 of them with one class and a proof that holds
+      population: accepted, same_analysis_set
     grid Out14-3-10: the R engine's rows give the same grid; the mock shell and the two pages hold; 0 problems
     grid Out14-7-01 against CSR Table 14-7.01: 826 cells, 513 of them printed in the CSR; 664 equal the CSR, 162 differ, 162 of them with one class and a proof that holds
       39 headings and heading rows stand on the line of a row below them in the CSR, and 9 lines of the CSR go on with a label of its stub
     grid Out14-7-01: 10 texts (titles, column labels, population line, footnotes): 8 identical, 2 accepted (footnote_reworded 1, same_analysis_set 1), 0 differ, 0 of them with one class and a proof that holds
+      footnote 1: accepted, footnote_reworded
+      population: accepted, same_analysis_set
     grid Out14-7-01: the R engine's rows give the same grid; the mock shell and the two pages hold; 0 problems
     grid Out14-7-02 against CSR Table 14-7.02: 637 cells, 351 of them printed in the CSR; 529 equal the CSR, 108 differ, 108 of them with one class and a proof that holds
+      39 headings and heading rows stand on the line of a row below them in the CSR, and 9 lines of the CSR go on with a label of its stub
     grid Out14-7-02: 10 texts (titles, column labels, population line, footnotes): 8 identical, 2 accepted (footnote_reworded 1, same_analysis_set 1), 0 differ, 0 of them with one class and a proof that holds
+      footnote 1: accepted, footnote_reworded
+      population: accepted, same_analysis_set
     grid Out14-7-02: the R engine's rows give the same grid; the mock shell and the two pages hold; 0 problems
     grid Out14-7-03 against CSR Table 14-7.03: 154 cells, 96 of them printed in the CSR; 124 equal the CSR, 30 differ, 30 of them with one class and a proof that holds
+      8 headings and heading rows stand on the line of a row below them in the CSR, and 1 lines of the CSR go on with a label of its stub
     grid Out14-7-03: 10 texts (titles, column labels, population line, footnotes): 8 identical, 2 accepted (footnote_reworded 1, same_analysis_set 1), 0 differ, 0 of them with one class and a proof that holds
+      footnote 1: accepted, footnote_reworded
+      population: accepted, same_analysis_set
     grid Out14-7-03: the R engine's rows give the same grid; the mock shell and the two pages hold; 0 problems
     grids: 22 outputs, pass
-    references: 17 records for 17 outputs with a reference; 13 of them signed off at their present grid (grid sign-offs by role: reviewer 13; by a person's role: 0); 0 cells signed off by a person's role; FAIL
-    exit 1
+    references: 17 records for 17 outputs with a reference; 17 of them signed off at their present grid (grid sign-offs by role: reviewer 17; by a person's role: 0); 0 cells signed off by a person's role; pass
+    exit 0
 
-The references failed only for the four new grids, which no one had signed
-off yet (below, "The review").
+The first check, on the first build and before the reviewer's sign-offs, gave
+the same lines but one: the references failed, 13 of 17 records signed off at
+their present grid, since no one had yet signed off the four new grids (below,
+"The review").
 
 ## The review
 
