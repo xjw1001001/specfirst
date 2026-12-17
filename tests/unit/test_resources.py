@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -827,7 +828,7 @@ def test_a_job_waiting_by_hand_is_named_and_a_job_of_the_code_is_not(machine, sl
         assert until(lambda: resources.waiting_by_hand(slots[1]) == [by_hand.pid])
         job = subprocess.Popen(hold("code", "true"), env=env, stdout=subprocess.PIPE, text=True)
         first = job.stdout.readline()
-        assert until(lambda: os.path.exists(resources.waiting_folder() / f"{job.pid}.json"))
+        assert until(lambda: ticket_of(job.pid) is not None)
         assert resources.waiting_by_hand(slots[0]) == []  # the job of the code is not named
         lines = resources.report()
     finally:
@@ -844,7 +845,7 @@ def test_a_job_waiting_by_hand_is_named_and_a_job_of_the_code_is_not(machine, sl
                         f"{by_hand.pid}")
     assert lines[1].endswith("wrapped by hand")  # slot 0: none by hand
     assert job.returncode == 0
-    assert not (resources.waiting_folder() / f"{job.pid}.json").exists()  # review J2 of pass 4
+    assert ticket_of(job.pid) is None  # review J2 of pass 4; a ticket from the third amendment
 
 
 # -- cancel: a job of this checkout, by its name ------------------------------------
@@ -868,8 +869,8 @@ def test_cancel_stops_a_waiting_job_of_this_checkout_and_says_so(slots, root, tm
     try:
         job = subprocess.Popen(hold("mine", "sh", "-c", f"echo yes > '{ran}'"), env=env,
                                stdout=subprocess.PIPE, text=True)
-        note = resources.waiting_folder() / f"{job.pid}.json"
-        assert until(note.exists)
+        assert until(lambda: ticket_of(job.pid) is not None)  # the ticket is the waiting note
+        note = ticket_of(job.pid)
         recorded = json.loads(note.read_text(encoding="ascii"))
         began = resources.process_start(job.pid)  # while it lives
         done = subprocess.run([sys.executable, "-m", "specfirst.resources", "cancel", "mine"],
@@ -990,6 +991,258 @@ def test_cancel_stops_no_process_but_the_one_recorded(slots, root):
                     f"not stopped: pid {unknown.pid}: older job, waiting for a slot, in "
                     f"{root.name}: the process is not the one recorded (its start time is not "
                     "recorded)"]
+
+
+# -- waiters in order (the third amendment of ADR-034) ------------------------------
+
+SINCE = r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ"
+
+
+def ticket_of(pid: int) -> Path | None:
+    """The ticket of a job of the code that waits, `q-<arrival>-<pid>.json` (item 1)."""
+    folder = resources.waiting_folder()
+    found = sorted(folder.glob(f"q-*-{pid}.json")) if folder.is_dir() else []
+    return found[0] if found else None
+
+
+def tickets_left() -> list[str]:
+    folder = resources.waiting_folder()
+    return sorted(path.name for path in folder.glob("q-*.json")) if folder.is_dir() else []
+
+
+def ended(*jobs: subprocess.Popen | None) -> None:
+    """Kill what a failed test left running."""
+    for job in jobs:
+        if job is not None and job.poll() is None:
+            job.kill()
+            job.wait()
+
+
+def test_a_later_job_does_not_take_a_slot_before_an_older_waiter(slots, root, tmp_path):
+    """Items 2 and 3. A job waits with both slots held; slot 1 is let go and a later job arrives
+    at once. Before the amendment the later job asked every slot as it came and took slot 1,
+    while the older one, asleep on slot 0, asked slot 1 again only after 5 seconds: so three
+    jobs waited 4 to 6 hours on 2026-12-15. Now the later job finds the older one's ticket and
+    waits behind it, though a slot is free."""
+    env = environment(slots[0], root)
+    took = tmp_path / "took"
+    holders = [held_by_hand(path, tmp_path, f"slot{k}") for k, path in enumerate(slots)]
+    older = later = None
+    try:
+        older = subprocess.Popen(hold("older", "sh", "-c", f"echo older >> '{took}'"), env=env,
+                                 stdout=subprocess.PIPE, text=True)
+        waits = older.stdout.readline()
+        released(holders[1])  # slot 1 comes free ...
+        later = subprocess.Popen(hold("later", "sh", "-c", f"echo later >> '{took}'"), env=env,
+                                 stdout=subprocess.PIPE, text=True)  # ... as a later job comes
+        out_later = later.communicate(timeout=60)[0]
+        out_older = older.communicate(timeout=60)[0]
+    finally:
+        released(*holders)
+        ended(older, later)
+    assert waits.endswith("; waiting up to 360 min\n"), waits
+    assert took.read_text(encoding="ascii").split() == ["older", "later"], out_later
+    assert f"heavy lock {slots[1]}: taken after " in out_older and "queue" not in out_older
+    assert (f"heavy lock queue: this job is number 2; ahead of it: pid {older.pid}: older in "
+            f"{root.name}, since ") in out_later
+    assert f"heavy lock {slots[1]}: taken after " in out_later  # once the older one let it go
+    assert tickets_left() == []  # each removed its own
+
+
+@pytest.mark.parametrize("how", ["ended", "zombie", "pid used again"])
+def test_a_ticket_of_a_waiter_that_has_ended_holds_up_nobody(slots, root, how):
+    """Item 4. A ticket older than any other, of a waiter ended by a signal: its process is gone,
+    or is a zombie its parent has not reaped, or its pid is another process's now. A job that
+    arrives with a slot free takes it at once, as with no waiter, and removes the ticket."""
+    process = subprocess.Popen(["sleep", "60"] if how == "pid used again" else ["true"])
+    done = None
+    try:
+        if how == "ended":
+            process.wait()
+            start = 4242
+        elif how == "zombie":
+            assert until(lambda: gone(process.pid))  # ended and not reaped: a zombie
+            start = resources.process_start(process.pid)
+            assert start is not None
+        else:
+            start = resources.process_start(process.pid) + 1
+        folder = resources.waiting_folder()
+        folder.mkdir()
+        ticket = folder / f"q-{1:020d}-{process.pid}.json"
+        ticket.write_text(json.dumps({"pid": process.pid, "job": "killed",
+                                      "since": "2026-12-15T09:00:00Z", "checkout": "elsewhere",
+                                      "start": start, "arrival": 1, "waiter": process.pid,
+                                      "waiter_start": start}), encoding="ascii")
+        done = subprocess.run(hold("next", "echo", "ran"), env=environment(slots[0], root),
+                              capture_output=True, text=True, timeout=30)
+        alive = process.poll() is None
+    finally:
+        process.kill()
+        process.wait()
+    assert done.returncode == 0 and done.stdout.splitlines()[-1] == "ran", done.stdout
+    assert "waiting" not in done.stdout and "queue" not in done.stdout
+    assert f"heavy lock {slots[0]}: taken (slot 0)" in done.stdout
+    assert not ticket.exists() and tickets_left() == []
+    assert alive == (how == "pid used again")  # passed over, not stopped
+
+
+def test_a_free_slot_with_no_waiter_is_taken_at_once_and_no_ticket_written(slots, root, tmp_path):
+    """Item 3. With no ticket a job takes a free slot at once and writes none (the folder of the
+    tickets is not even made). The waiting note of a job of code before the amendment,
+    `<pid>.json`, has no place in the queue and holds up nobody."""
+    env = environment(slots[0], root)
+    holder = held_by_hand(slots[0], tmp_path, "slot0")
+    old = subprocess.Popen(["sleep", "60"])
+    folder = resources.waiting_folder()
+    try:
+        alone = subprocess.run(hold("alone", "echo", "ran"), env=env, capture_output=True,
+                               text=True, timeout=30)
+        made = folder.exists()
+        plant_waiting(old, "an old waiter", root, resources.process_start(old.pid))
+        beside = subprocess.run(hold("beside", "echo", "ran"), env=env, capture_output=True,
+                                text=True, timeout=30)
+        left = sorted(path.name for path in folder.iterdir())
+    finally:
+        released(holder)
+        old.kill()
+        old.wait()
+    assert not made
+    for done in (alone, beside):
+        assert done.returncode == 0 and done.stdout.splitlines()[-1] == "ran", done.stdout
+        assert "waiting" not in done.stdout and "queue" not in done.stdout
+        assert f"heavy lock {slots[1]}: taken (slot 1)" in done.stdout
+    assert left == [f"{old.pid}.json"]
+
+
+def test_waiters_take_the_slots_in_the_order_they_came_and_doctor_lists_them(slots, root,
+                                                                            tmp_path):
+    """Items 2 and 5. Three jobs wait, both slots held by hand. doctor lists them in the order
+    they came, and apart a waiter of code before the amendment. Each slot let go goes to the
+    first in the queue: slot 1 to the first; then slot 0 to the second, as the third asks no
+    slot while the second waits; then slot 1, let go by the first, to the third."""
+    env = environment(slots[0], root)
+    holders = [held_by_hand(path, tmp_path, f"slot{k}") for k, path in enumerate(slots)]
+    names = ("first", "second", "third")
+    scripts = {name: a_holder(tmp_path, name) for name in names}
+    jobs: dict[str, subprocess.Popen] = {}
+    old = subprocess.Popen(["sleep", "60"])
+    try:
+        for name in names:
+            jobs[name] = subprocess.Popen(hold(name, "sh", "-c", scripts[name][0]), env=env,
+                                          stdout=subprocess.PIPE, text=True)
+            assert until(lambda job=jobs[name]: ticket_of(job.pid) is not None)
+        plant_waiting(old, "an old waiter", root, resources.process_start(old.pid))
+        lines = resources.report()
+        released(holders[1])
+        assert until(scripts["first"][1].exists)  # the first took slot 1
+        released(holders[0])
+        assert until(scripts["second"][1].exists)  # the second took slot 0
+        released((jobs["first"], scripts["first"][2]))  # the first lets slot 1 go
+        assert until(scripts["third"][1].exists)
+        released(*((jobs[name], scripts[name][2]) for name in ("second", "third")))
+        outs = {name: job.communicate(timeout=30)[0] for name, job in jobs.items()}
+    finally:
+        released(*holders)
+        for name in names:
+            scripts[name][2].write_text("", encoding="ascii")
+        ended(*jobs.values(), old)
+    pids = {name: job.pid for name, job in jobs.items()}
+    queue = [line for line in lines if line.startswith("heavy lock queue ")]
+    assert [re.sub(SINCE, "T", line) for line in queue] == [
+        f"heavy lock queue {place}: pid {pids[name]}: {name} in {root.name}, since T"
+        for place, name in enumerate(names, start=1)]
+    assert lines[-1] == ("heavy lock waiting without a place in the queue (code before the third "
+                         f"amendment of ADR-034): pid {old.pid}: an old waiter in {root.name}, "
+                         "since 2026-12-09T03:31:11Z")
+    assert "queue" not in outs["first"]
+    assert f"heavy lock {slots[1]}: taken after " in outs["first"]
+    assert f"heavy lock {slots[0]}: taken after " in outs["second"]
+    assert f"heavy lock {slots[1]}: taken after " in outs["third"]
+    ahead = {name: f"pid {pids[name]}: {name} in {root.name}, since T" for name in names}
+    assert re.sub(SINCE, "T", outs["second"]).splitlines()[1] == (
+        f"heavy lock queue: this job is number 2; ahead of it: {ahead['first']}")
+    assert re.sub(SINCE, "T", outs["third"]).splitlines()[1] == (
+        f"heavy lock queue: this job is number 3; ahead of it: {ahead['first']}; "
+        f"{ahead['second']}")
+    assert tickets_left() == []
+
+
+def test_a_waiter_refused_at_the_limit_says_who_is_ahead_and_removes_its_ticket(slots, root,
+                                                                               tmp_path):
+    """Item 5: the refusal at the wait limit names the jobs ahead in the queue; item 4: the job
+    removes its own ticket, and the older one's stays."""
+    env = environment(slots[0], root)
+    holders = [held_by_hand(path, tmp_path, f"slot{k}") for k, path in enumerate(slots)]
+    older = None
+    try:
+        older = subprocess.Popen(hold("older", "true"), env=env, stdout=subprocess.PIPE,
+                                 text=True)
+        older.stdout.readline()
+        mine = tickets_left()
+        late = subprocess.run(hold("late", "true"), capture_output=True, text=True, timeout=30,
+                              env=environment(slots[0], root, SPECFIRST_HEAVY_WAIT="1.5"))
+        left = tickets_left()
+    finally:
+        released(*holders)
+        if older is not None:
+            older.communicate(timeout=30)
+        ended(older)
+    assert late.returncode == 75, late.stdout
+    refusal = late.stdout.splitlines()[-1]
+    assert refusal.startswith(f"refused: late: no slot of the heavy lock ({slots[0]}, {slots[1]}) "
+                              "was free after ")
+    assert refusal.endswith("; 1 job of the code ahead of it in the queue")
+    assert len(mine) == 1 and mine[0].endswith(f"-{older.pid}.json") and left == mine
+    assert tickets_left() == []
+
+
+def test_a_waiter_whose_ticket_is_removed_writes_it_again(slots, root, tmp_path):
+    """Item 4: a ticket removed while its job waits (by hand, say) comes back with the same
+    arrival, so the job keeps its place."""
+    env = environment(slots[0], root)
+    holders = [held_by_hand(path, tmp_path, f"slot{k}") for k, path in enumerate(slots)]
+    job = None
+    try:
+        job = subprocess.Popen(hold("waits", "true"), env=env, stdout=subprocess.PIPE, text=True)
+        job.stdout.readline()
+        ticket = ticket_of(job.pid)
+        ticket.unlink()
+        back = until(ticket.exists, 10)
+    finally:
+        released(*holders)
+        if job is not None:
+            job.communicate(timeout=30)
+        ended(job)
+    assert back and job.returncode == 0
+    assert tickets_left() == []
+
+
+def test_the_helper_of_the_script_waits_in_the_queue_for_the_script(slots, root, tmp_path):
+    """The clean-clone script's `resources lock --fd N --pid $$` (unchanged): the helper waits in
+    the queue; its ticket names the script for `cancel` and the helper as the process that
+    waits, so the ticket is live while the helper is."""
+    env = environment(slots[0], root)
+    holders = [held_by_hand(path, tmp_path, f"slot{k}") for k, path in enumerate(slots)]
+    started = tmp_path / "started"
+    script = (f': >> "{slots[0]}"; : >> "{slots[1]}"; exec 8< "{slots[0]}" 9< "{slots[1]}"; '
+              f'"{sys.executable}" -m specfirst.resources lock --fd 8 --fd 9 --job "a script" '
+              f'--pid $$ --checkout here || exit $?; echo yes > "{started}"; '
+              f'"{sys.executable}" -m specfirst.resources release --pid $$')
+    shell = subprocess.Popen(["bash", "-c", script], env=env, stdout=subprocess.PIPE, text=True)
+    try:
+        assert until(lambda: tickets_left() != [])
+        ticket = resources.waiting_folder() / tickets_left()[0]
+        note = json.loads(ticket.read_text(encoding="ascii"))
+        released(holders[1])
+        assert until(started.exists)
+    finally:
+        released(*holders)
+        shell.communicate(timeout=30)
+        ended(shell)
+    waiter = int(ticket.name[:-len(".json")].rsplit("-", 1)[1])
+    assert note["pid"] == shell.pid and note["job"] == "a script" and note["checkout"] == "here"
+    assert waiter != shell.pid and note["waiter"] == waiter  # the helper
+    assert shell.returncode == 0 and tickets_left() == []
 
 
 SHOW_CPUS = [sys.executable, "-c", "import os; print(sorted(os.sched_getaffinity(0)))"]
