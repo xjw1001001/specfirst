@@ -262,6 +262,11 @@ difference and its proof, every cell traced. Worktree
   `88faed2`, code `0ee6007`; the kit check on the tip gives every grid
   and the references unchanged (report, "Piece 3: K10, extra columns
   beside columns.within"; ADR-003, the amendment of real-4, point 14).
+  Pushed as `c0da64e`. S-lab2, a cell proof half_in_floating_error for
+  one mean of 14-6.01, and the judge's refusal of a proof kind it does
+  not know: `32c747b` to `2a29983` (report, "Piece 3: S-lab2, a cell
+  proof half_in_floating_error"; ADR-032, the amendment of 2026-12-16 by
+  real-4, S-lab2).
   At a merge of main: env/engines.json is written again (`specfirst
   engines manifest --write`), never merged by hand; lessons added here
   follow main's last; a docs-only merge's light set includes
