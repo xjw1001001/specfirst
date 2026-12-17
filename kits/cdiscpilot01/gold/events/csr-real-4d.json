@@ -42,9 +42,137 @@
           }
         },
         {
-          "name": "Table 14-6.04: Shifts of Laboratory Values During Treatment, Categorized Based on Threshold Ranges, by Visit",
+          "name": "Table 14-6.02: Frequency of Normal and Abnormal (Beyond Normal Range) Laboratory Values During Treatment",
           "level": 1,
           "order": 2,
+          "outputId": "Out14-6-02",
+          "sublist": {
+            "listItems": [
+              {
+                "name": "Number of subjects in the safety population by actual treatment",
+                "level": 2,
+                "order": 1,
+                "analysisId": "An_SAF_N"
+              },
+              {
+                "name": "Subjects with the category low of the normal range, by chemistry parameter and actual treatment: subjects and percent",
+                "level": 2,
+                "order": 2,
+                "analysisId": "An_LBC_LBN_Low"
+              },
+              {
+                "name": "Subjects with the category normal of the normal range, by chemistry parameter and actual treatment: subjects and percent",
+                "level": 2,
+                "order": 3,
+                "analysisId": "An_LBC_LBN_Normal"
+              },
+              {
+                "name": "Subjects with the category high of the normal range, by chemistry parameter and actual treatment: subjects and percent",
+                "level": 2,
+                "order": 4,
+                "analysisId": "An_LBC_LBN_High"
+              },
+              {
+                "name": "Category of the normal range by actual treatment, per chemistry parameter: Fisher's exact test",
+                "level": 2,
+                "order": 5,
+                "analysisId": "An_LBC_LBN_Fisher"
+              },
+              {
+                "name": "Subjects with the category low of the normal range, by hematology parameter and actual treatment: subjects and percent",
+                "level": 2,
+                "order": 6,
+                "analysisId": "An_LBH_LBN_Low"
+              },
+              {
+                "name": "Subjects with the category normal of the normal range, by hematology parameter and actual treatment: subjects and percent",
+                "level": 2,
+                "order": 7,
+                "analysisId": "An_LBH_LBN_Normal"
+              },
+              {
+                "name": "Subjects with the category high of the normal range, by hematology parameter and actual treatment: subjects and percent",
+                "level": 2,
+                "order": 8,
+                "analysisId": "An_LBH_LBN_High"
+              },
+              {
+                "name": "Category of the normal range by actual treatment, per hematology parameter: Fisher's exact test",
+                "level": 2,
+                "order": 9,
+                "analysisId": "An_LBH_LBN_Fisher"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Table 14-6.03: Frequency of Normal and Abnormal (Clinically Significant Change from Previous Visit) Laboratory Values During Treatment",
+          "level": 1,
+          "order": 3,
+          "outputId": "Out14-6-03",
+          "sublist": {
+            "listItems": [
+              {
+                "name": "Number of subjects in the safety population by actual treatment",
+                "level": 2,
+                "order": 1,
+                "analysisId": "An_SAF_N"
+              },
+              {
+                "name": "Subjects with the category low of the change from the previous visit, by chemistry parameter and actual treatment: subjects and percent",
+                "level": 2,
+                "order": 2,
+                "analysisId": "An_LBC_PRV_Low"
+              },
+              {
+                "name": "Subjects with the category normal of the change from the previous visit, by chemistry parameter and actual treatment: subjects and percent",
+                "level": 2,
+                "order": 3,
+                "analysisId": "An_LBC_PRV_Normal"
+              },
+              {
+                "name": "Subjects with the category high of the change from the previous visit, by chemistry parameter and actual treatment: subjects and percent",
+                "level": 2,
+                "order": 4,
+                "analysisId": "An_LBC_PRV_High"
+              },
+              {
+                "name": "Category of the change from the previous visit by actual treatment, per chemistry parameter: Fisher's exact test",
+                "level": 2,
+                "order": 5,
+                "analysisId": "An_LBC_PRV_Fisher"
+              },
+              {
+                "name": "Subjects with the category low of the change from the previous visit, by hematology parameter and actual treatment: subjects and percent",
+                "level": 2,
+                "order": 6,
+                "analysisId": "An_LBH_PRV_Low"
+              },
+              {
+                "name": "Subjects with the category normal of the change from the previous visit, by hematology parameter and actual treatment: subjects and percent",
+                "level": 2,
+                "order": 7,
+                "analysisId": "An_LBH_PRV_Normal"
+              },
+              {
+                "name": "Subjects with the category high of the change from the previous visit, by hematology parameter and actual treatment: subjects and percent",
+                "level": 2,
+                "order": 8,
+                "analysisId": "An_LBH_PRV_High"
+              },
+              {
+                "name": "Category of the change from the previous visit by actual treatment, per hematology parameter: Fisher's exact test",
+                "level": 2,
+                "order": 9,
+                "analysisId": "An_LBH_PRV_Fisher"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Table 14-6.04: Shifts of Laboratory Values During Treatment, Categorized Based on Threshold Ranges, by Visit",
+          "level": 1,
+          "order": 4,
           "outputId": "Out14-6-04",
           "sublist": {
             "listItems": [
@@ -266,6 +394,878 @@
               "value": [
                 "L",
                 "N",
+                "H"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_LBC_LBN",
+      "name": "The record of ADLBC of each subject and parameter for the table of the normal range, with a category",
+      "level": 1,
+      "order": 5,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "ANL01FL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "AVISITN",
+              "comparator": "IN",
+              "value": [
+                "2",
+                "4",
+                "6",
+                "8",
+                "12",
+                "16",
+                "20",
+                "24"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 3,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "LBNRIND",
+              "comparator": "IN",
+              "value": [
+                "LOW",
+                "NORMAL",
+                "HIGH"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_LBC_LBN_Low",
+      "name": "The record of ADLBC of each subject and parameter for the table of the normal range, category low",
+      "level": 1,
+      "order": 6,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "ANL01FL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "AVISITN",
+              "comparator": "IN",
+              "value": [
+                "2",
+                "4",
+                "6",
+                "8",
+                "12",
+                "16",
+                "20",
+                "24"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 3,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "LBNRIND",
+              "comparator": "EQ",
+              "value": [
+                "LOW"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_LBC_LBN_Normal",
+      "name": "The record of ADLBC of each subject and parameter for the table of the normal range, category normal",
+      "level": 1,
+      "order": 7,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "ANL01FL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "AVISITN",
+              "comparator": "IN",
+              "value": [
+                "2",
+                "4",
+                "6",
+                "8",
+                "12",
+                "16",
+                "20",
+                "24"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 3,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "LBNRIND",
+              "comparator": "EQ",
+              "value": [
+                "NORMAL"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_LBC_LBN_High",
+      "name": "The record of ADLBC of each subject and parameter for the table of the normal range, category high",
+      "level": 1,
+      "order": 8,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "ANL01FL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "AVISITN",
+              "comparator": "IN",
+              "value": [
+                "2",
+                "4",
+                "6",
+                "8",
+                "12",
+                "16",
+                "20",
+                "24"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 3,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "LBNRIND",
+              "comparator": "EQ",
+              "value": [
+                "HIGH"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_LBC_PRV",
+      "name": "The record of ADLBC of each subject and parameter for the table of the change from the previous visit, with a category",
+      "level": 1,
+      "order": 9,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "ANL01FL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "AVISITN",
+              "comparator": "IN",
+              "value": [
+                "2",
+                "4",
+                "6",
+                "8",
+                "12",
+                "16",
+                "20",
+                "24"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 3,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "ANRIND",
+              "comparator": "IN",
+              "value": [
+                "L",
+                "N",
+                "H"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_LBC_PRV_Low",
+      "name": "The record of ADLBC of each subject and parameter for the table of the change from the previous visit, category low",
+      "level": 1,
+      "order": 10,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "ANL01FL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "AVISITN",
+              "comparator": "IN",
+              "value": [
+                "2",
+                "4",
+                "6",
+                "8",
+                "12",
+                "16",
+                "20",
+                "24"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 3,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "ANRIND",
+              "comparator": "EQ",
+              "value": [
+                "L"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_LBC_PRV_Normal",
+      "name": "The record of ADLBC of each subject and parameter for the table of the change from the previous visit, category normal",
+      "level": 1,
+      "order": 11,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "ANL01FL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "AVISITN",
+              "comparator": "IN",
+              "value": [
+                "2",
+                "4",
+                "6",
+                "8",
+                "12",
+                "16",
+                "20",
+                "24"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 3,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "ANRIND",
+              "comparator": "EQ",
+              "value": [
+                "N"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_LBC_PRV_High",
+      "name": "The record of ADLBC of each subject and parameter for the table of the change from the previous visit, category high",
+      "level": 1,
+      "order": 12,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "ANL01FL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "AVISITN",
+              "comparator": "IN",
+              "value": [
+                "2",
+                "4",
+                "6",
+                "8",
+                "12",
+                "16",
+                "20",
+                "24"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 3,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "ANRIND",
+              "comparator": "EQ",
+              "value": [
+                "H"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_LBH_LBN",
+      "name": "The record of ADLBH of each subject and parameter for the table of the normal range, with a category",
+      "level": 1,
+      "order": 13,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "ANL01FL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "AVISITN",
+              "comparator": "IN",
+              "value": [
+                "2",
+                "4",
+                "6",
+                "8",
+                "12",
+                "16",
+                "20",
+                "24"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 3,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "LBNRIND",
+              "comparator": "IN",
+              "value": [
+                "LOW",
+                "NORMAL",
+                "HIGH"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_LBH_LBN_Low",
+      "name": "The record of ADLBH of each subject and parameter for the table of the normal range, category low",
+      "level": 1,
+      "order": 14,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "ANL01FL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "AVISITN",
+              "comparator": "IN",
+              "value": [
+                "2",
+                "4",
+                "6",
+                "8",
+                "12",
+                "16",
+                "20",
+                "24"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 3,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "LBNRIND",
+              "comparator": "EQ",
+              "value": [
+                "LOW"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_LBH_LBN_Normal",
+      "name": "The record of ADLBH of each subject and parameter for the table of the normal range, category normal",
+      "level": 1,
+      "order": 15,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "ANL01FL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "AVISITN",
+              "comparator": "IN",
+              "value": [
+                "2",
+                "4",
+                "6",
+                "8",
+                "12",
+                "16",
+                "20",
+                "24"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 3,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "LBNRIND",
+              "comparator": "EQ",
+              "value": [
+                "NORMAL"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_LBH_LBN_High",
+      "name": "The record of ADLBH of each subject and parameter for the table of the normal range, category high",
+      "level": 1,
+      "order": 16,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "ANL01FL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "AVISITN",
+              "comparator": "IN",
+              "value": [
+                "2",
+                "4",
+                "6",
+                "8",
+                "12",
+                "16",
+                "20",
+                "24"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 3,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "LBNRIND",
+              "comparator": "EQ",
+              "value": [
+                "HIGH"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_LBH_PRV",
+      "name": "The record of ADLBH of each subject and parameter for the table of the change from the previous visit, with a category",
+      "level": 1,
+      "order": 17,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "ANL01FL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "AVISITN",
+              "comparator": "IN",
+              "value": [
+                "2",
+                "4",
+                "6",
+                "8",
+                "12",
+                "16",
+                "20",
+                "24"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 3,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "ANRIND",
+              "comparator": "IN",
+              "value": [
+                "L",
+                "N",
+                "H"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_LBH_PRV_Low",
+      "name": "The record of ADLBH of each subject and parameter for the table of the change from the previous visit, category low",
+      "level": 1,
+      "order": 18,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "ANL01FL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "AVISITN",
+              "comparator": "IN",
+              "value": [
+                "2",
+                "4",
+                "6",
+                "8",
+                "12",
+                "16",
+                "20",
+                "24"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 3,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "ANRIND",
+              "comparator": "EQ",
+              "value": [
+                "L"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_LBH_PRV_Normal",
+      "name": "The record of ADLBH of each subject and parameter for the table of the change from the previous visit, category normal",
+      "level": 1,
+      "order": 19,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "ANL01FL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "AVISITN",
+              "comparator": "IN",
+              "value": [
+                "2",
+                "4",
+                "6",
+                "8",
+                "12",
+                "16",
+                "20",
+                "24"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 3,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "ANRIND",
+              "comparator": "EQ",
+              "value": [
+                "N"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_LBH_PRV_High",
+      "name": "The record of ADLBH of each subject and parameter for the table of the change from the previous visit, category high",
+      "level": 1,
+      "order": 20,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "ANL01FL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "AVISITN",
+              "comparator": "IN",
+              "value": [
+                "2",
+                "4",
+                "6",
+                "8",
+                "12",
+                "16",
+                "20",
+                "24"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 3,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "ANRIND",
+              "comparator": "EQ",
+              "value": [
                 "H"
               ]
             }
@@ -1461,6 +2461,1086 @@
           }
         }
       ]
+    },
+    {
+      "id": "AnlsGrouping_LBC_LBN_PARAM",
+      "name": "Parameter of ADLBC, the normal range, in the order of the test codes",
+      "groupingDataset": "ADLBC",
+      "groupingVariable": "PARAMCD",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Prm_LBC_LBN_ALB",
+          "name": "ALBUMIN",
+          "level": 1,
+          "order": 1,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "ALB"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_LBN_ALP",
+          "name": "ALKALINE PHOSPHATASE",
+          "level": 1,
+          "order": 2,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "ALP"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_LBN_ALT",
+          "name": "ALANINE AMINOTRANSFERASE",
+          "level": 1,
+          "order": 3,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "ALT"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_LBN_AST",
+          "name": "ASPARTATE AMINOTRANSFERASE",
+          "level": 1,
+          "order": 4,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "AST"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_LBN_BILI",
+          "name": "BILIRUBIN",
+          "level": 1,
+          "order": 5,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "BILI"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_LBN_BUN",
+          "name": "UREA NITROGEN",
+          "level": 1,
+          "order": 6,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "BUN"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_LBN_CA",
+          "name": "CALCIUM",
+          "level": 1,
+          "order": 7,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "CA"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_LBN_CHOL",
+          "name": "CHOLESTEROL",
+          "level": 1,
+          "order": 8,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "CHOL"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_LBN_CK",
+          "name": "CREATINE KINASE",
+          "level": 1,
+          "order": 9,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "CK"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_LBN_CL",
+          "name": "CHLORIDE",
+          "level": 1,
+          "order": 10,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "CL"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_LBN_CREAT",
+          "name": "CREATININE",
+          "level": 1,
+          "order": 11,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "CREAT"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_LBN_GGT",
+          "name": "GAMMA GLUTAMYL TRANSFERASE",
+          "level": 1,
+          "order": 12,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "GGT"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_LBN_GLUC",
+          "name": "GLUCOSE",
+          "level": 1,
+          "order": 13,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "GLUC"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_LBN_K",
+          "name": "POTASSIUM",
+          "level": 1,
+          "order": 14,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "K"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_LBN_SODIUM",
+          "name": "SODIUM",
+          "level": 1,
+          "order": 15,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "SODIUM"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_LBN_PHOS",
+          "name": "PHOSPHATE",
+          "level": 1,
+          "order": 16,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "PHOS"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_LBN_PROT",
+          "name": "PROTEIN",
+          "level": 1,
+          "order": 17,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "PROT"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_LBN_URATE",
+          "name": "URATE",
+          "level": 1,
+          "order": 18,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "URATE"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AnlsGrouping_LBC_LBN_CAT",
+      "name": "Category of the normal range of ADLBC",
+      "groupingDataset": "ADLBC",
+      "groupingVariable": "LBNRIND",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Cat_LBC_LBN_Low",
+          "name": "Low",
+          "level": 1,
+          "order": 1,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "LBNRIND",
+            "comparator": "EQ",
+            "value": [
+              "LOW"
+            ]
+          }
+        },
+        {
+          "id": "Cat_LBC_LBN_Normal",
+          "name": "Normal",
+          "level": 1,
+          "order": 2,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "LBNRIND",
+            "comparator": "EQ",
+            "value": [
+              "NORMAL"
+            ]
+          }
+        },
+        {
+          "id": "Cat_LBC_LBN_High",
+          "name": "High",
+          "level": 1,
+          "order": 3,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "LBNRIND",
+            "comparator": "EQ",
+            "value": [
+              "HIGH"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AnlsGrouping_LBC_PRV_PARAM",
+      "name": "Parameter of ADLBC, the change from the previous visit, in the order of the test codes",
+      "groupingDataset": "ADLBC",
+      "groupingVariable": "PARAMCD",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Prm_LBC_PRV_ALB",
+          "name": "ALBUMIN",
+          "level": 1,
+          "order": 1,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "_ALB"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_PRV_ALP",
+          "name": "ALKALINE PHOSPHATASE",
+          "level": 1,
+          "order": 2,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "_ALP"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_PRV_ALT",
+          "name": "ALANINE AMINOTRANSFERASE",
+          "level": 1,
+          "order": 3,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "_ALT"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_PRV_AST",
+          "name": "ASPARTATE AMINOTRANSFERASE",
+          "level": 1,
+          "order": 4,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "_AST"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_PRV_BILI",
+          "name": "BILIRUBIN",
+          "level": 1,
+          "order": 5,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "_BILI"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_PRV_BUN",
+          "name": "UREA NITROGEN",
+          "level": 1,
+          "order": 6,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "_BUN"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_PRV_CA",
+          "name": "CALCIUM",
+          "level": 1,
+          "order": 7,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "_CA"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_PRV_CHOL",
+          "name": "CHOLESTEROL",
+          "level": 1,
+          "order": 8,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "_CHOL"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_PRV_CK",
+          "name": "CREATINE KINASE",
+          "level": 1,
+          "order": 9,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "_CK"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_PRV_CL",
+          "name": "CHLORIDE",
+          "level": 1,
+          "order": 10,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "_CL"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_PRV_CREAT",
+          "name": "CREATININE",
+          "level": 1,
+          "order": 11,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "_CREAT"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_PRV_GGT",
+          "name": "GAMMA GLUTAMYL TRANSFERASE",
+          "level": 1,
+          "order": 12,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "_GGT"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_PRV_GLUC",
+          "name": "GLUCOSE",
+          "level": 1,
+          "order": 13,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "_GLUC"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_PRV_K",
+          "name": "POTASSIUM",
+          "level": 1,
+          "order": 14,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "_K"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_PRV_SODIUM",
+          "name": "SODIUM",
+          "level": 1,
+          "order": 15,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "_SODIUM"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_PRV_PHOS",
+          "name": "PHOSPHATE",
+          "level": 1,
+          "order": 16,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "_PHOS"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_PRV_PROT",
+          "name": "PROTEIN",
+          "level": 1,
+          "order": 17,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "_PROT"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_PRV_URATE",
+          "name": "URATE",
+          "level": 1,
+          "order": 18,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "_URATE"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AnlsGrouping_LBC_PRV_CAT",
+      "name": "Category of the change from the previous visit of ADLBC",
+      "groupingDataset": "ADLBC",
+      "groupingVariable": "ANRIND",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Cat_LBC_PRV_Low",
+          "name": "Low",
+          "level": 1,
+          "order": 1,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "ANRIND",
+            "comparator": "EQ",
+            "value": [
+              "L"
+            ]
+          }
+        },
+        {
+          "id": "Cat_LBC_PRV_Normal",
+          "name": "Normal",
+          "level": 1,
+          "order": 2,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "ANRIND",
+            "comparator": "EQ",
+            "value": [
+              "N"
+            ]
+          }
+        },
+        {
+          "id": "Cat_LBC_PRV_High",
+          "name": "High",
+          "level": 1,
+          "order": 3,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "ANRIND",
+            "comparator": "EQ",
+            "value": [
+              "H"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AnlsGrouping_LBH_LBN_PARAM",
+      "name": "Parameter of ADLBH, the normal range, in the order of the test codes",
+      "groupingDataset": "ADLBH",
+      "groupingVariable": "PARAMCD",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Prm_LBH_LBN_BASO",
+          "name": "BASOPHILS",
+          "level": 1,
+          "order": 1,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "BASO"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBH_LBN_EOS",
+          "name": "EOSINOPHILS",
+          "level": 1,
+          "order": 2,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "EOS"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBH_LBN_HCT",
+          "name": "HEMATOCRIT",
+          "level": 1,
+          "order": 3,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "HCT"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBH_LBN_HGB",
+          "name": "HEMOGLOBIN",
+          "level": 1,
+          "order": 4,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "HGB"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBH_LBN_LYM",
+          "name": "LYMPHOCYTES",
+          "level": 1,
+          "order": 5,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "LYM"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBH_LBN_MCH",
+          "name": "ERY. MEAN CORPUSCULAR HEMOGLOBIN",
+          "level": 1,
+          "order": 6,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "MCH"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBH_LBN_MCHC",
+          "name": "ERY. MEAN CORPUSCULAR HB CONCENTRATION",
+          "level": 1,
+          "order": 7,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "MCHC"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBH_LBN_MCV",
+          "name": "ERY. MEAN CORPUSCULAR VOLUME",
+          "level": 1,
+          "order": 8,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "MCV"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBH_LBN_MONO",
+          "name": "MONOCYTES",
+          "level": 1,
+          "order": 9,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "MONO"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBH_LBN_PLAT",
+          "name": "PLATELET",
+          "level": 1,
+          "order": 10,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "PLAT"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBH_LBN_RBC",
+          "name": "ERYTHROCYTES",
+          "level": 1,
+          "order": 11,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "RBC"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBH_LBN_WBC",
+          "name": "LEUKOCYTES",
+          "level": 1,
+          "order": 12,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "WBC"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AnlsGrouping_LBH_LBN_CAT",
+      "name": "Category of the normal range of ADLBH",
+      "groupingDataset": "ADLBH",
+      "groupingVariable": "LBNRIND",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Cat_LBH_LBN_Low",
+          "name": "Low",
+          "level": 1,
+          "order": 1,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "LBNRIND",
+            "comparator": "EQ",
+            "value": [
+              "LOW"
+            ]
+          }
+        },
+        {
+          "id": "Cat_LBH_LBN_Normal",
+          "name": "Normal",
+          "level": 1,
+          "order": 2,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "LBNRIND",
+            "comparator": "EQ",
+            "value": [
+              "NORMAL"
+            ]
+          }
+        },
+        {
+          "id": "Cat_LBH_LBN_High",
+          "name": "High",
+          "level": 1,
+          "order": 3,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "LBNRIND",
+            "comparator": "EQ",
+            "value": [
+              "HIGH"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AnlsGrouping_LBH_PRV_PARAM",
+      "name": "Parameter of ADLBH, the change from the previous visit, in the order of the test codes",
+      "groupingDataset": "ADLBH",
+      "groupingVariable": "PARAMCD",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Prm_LBH_PRV_BASO",
+          "name": "BASOPHILS",
+          "level": 1,
+          "order": 1,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "_BASO"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBH_PRV_EOS",
+          "name": "EOSINOPHILS",
+          "level": 1,
+          "order": 2,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "_EOS"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBH_PRV_HCT",
+          "name": "HEMATOCRIT",
+          "level": 1,
+          "order": 3,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "_HCT"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBH_PRV_HGB",
+          "name": "HEMOGLOBIN",
+          "level": 1,
+          "order": 4,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "_HGB"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBH_PRV_LYM",
+          "name": "LYMPHOCYTES",
+          "level": 1,
+          "order": 5,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "_LYM"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBH_PRV_MCH",
+          "name": "ERY. MEAN CORPUSCULAR HEMOGLOBIN",
+          "level": 1,
+          "order": 6,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "_MCH"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBH_PRV_MCHC",
+          "name": "ERY. MEAN CORPUSCULAR HB CONCENTRATION",
+          "level": 1,
+          "order": 7,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "_MCHC"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBH_PRV_MCV",
+          "name": "ERY. MEAN CORPUSCULAR VOLUME",
+          "level": 1,
+          "order": 8,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "_MCV"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBH_PRV_MONO",
+          "name": "MONOCYTES",
+          "level": 1,
+          "order": 9,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "_MONO"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBH_PRV_PLAT",
+          "name": "PLATELET",
+          "level": 1,
+          "order": 10,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "_PLAT"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBH_PRV_RBC",
+          "name": "ERYTHROCYTES",
+          "level": 1,
+          "order": 11,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "_RBC"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBH_PRV_WBC",
+          "name": "LEUKOCYTES",
+          "level": 1,
+          "order": 12,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "_WBC"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AnlsGrouping_LBH_PRV_CAT",
+      "name": "Category of the change from the previous visit of ADLBH",
+      "groupingDataset": "ADLBH",
+      "groupingVariable": "ANRIND",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Cat_LBH_PRV_Low",
+          "name": "Low",
+          "level": 1,
+          "order": 1,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "ANRIND",
+            "comparator": "EQ",
+            "value": [
+              "L"
+            ]
+          }
+        },
+        {
+          "id": "Cat_LBH_PRV_Normal",
+          "name": "Normal",
+          "level": 1,
+          "order": 2,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "ANRIND",
+            "comparator": "EQ",
+            "value": [
+              "N"
+            ]
+          }
+        },
+        {
+          "id": "Cat_LBH_PRV_High",
+          "name": "High",
+          "level": 1,
+          "order": 3,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "ANRIND",
+            "comparator": "EQ",
+            "value": [
+              "H"
+            ]
+          }
+        }
+      ]
     }
   ],
   "methods": [
@@ -1539,6 +3619,20 @@
             }
           ],
           "resultPattern": "XX"
+        }
+      ]
+    },
+    {
+      "id": "Mth_Fisher",
+      "name": "Fisher's exact test",
+      "label": "Fisher's exact test",
+      "description": "Method registry: test.fisher.exact",
+      "operations": [
+        {
+          "id": "Mth_Fisher_1_pval",
+          "name": "P-value",
+          "order": 1,
+          "resultPattern": "X.XXX"
         }
       ]
     }
@@ -2017,6 +4111,706 @@
           "analysisId": "An_LBH_BH_n"
         }
       ]
+    },
+    {
+      "id": "An_LBC_LBN_n",
+      "name": "Subjects with a category of the normal range, by chemistry parameter and actual treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBC",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBC_LBN",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_LBC_LBN_PARAM",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_LBC_LBN_Low",
+      "name": "Subjects with the category low of the normal range, by chemistry parameter and actual treatment: subjects and percent",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBC",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBC_LBN_Low",
+      "methodId": "Mth_Shift",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_LBC_LBN_PARAM",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_NUM",
+          "analysisId": "An_LBC_LBN_Low"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_DEN",
+          "analysisId": "An_LBC_LBN_n"
+        }
+      ]
+    },
+    {
+      "id": "An_LBC_LBN_Normal",
+      "name": "Subjects with the category normal of the normal range, by chemistry parameter and actual treatment: subjects and percent",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBC",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBC_LBN_Normal",
+      "methodId": "Mth_Shift",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_LBC_LBN_PARAM",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_NUM",
+          "analysisId": "An_LBC_LBN_Normal"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_DEN",
+          "analysisId": "An_LBC_LBN_n"
+        }
+      ]
+    },
+    {
+      "id": "An_LBC_LBN_High",
+      "name": "Subjects with the category high of the normal range, by chemistry parameter and actual treatment: subjects and percent",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBC",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBC_LBN_High",
+      "methodId": "Mth_Shift",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_LBC_LBN_PARAM",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_NUM",
+          "analysisId": "An_LBC_LBN_High"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_DEN",
+          "analysisId": "An_LBC_LBN_n"
+        }
+      ]
+    },
+    {
+      "id": "An_LBC_LBN_Fisher",
+      "name": "Category of the normal range by actual treatment, per chemistry parameter: Fisher's exact test",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBC",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBC_LBN",
+      "methodId": "Mth_Fisher",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_LBC_LBN_PARAM",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": false
+        },
+        {
+          "order": 3,
+          "groupingId": "AnlsGrouping_LBC_LBN_CAT",
+          "resultsByGroup": false
+        }
+      ]
+    },
+    {
+      "id": "An_LBC_PRV_n",
+      "name": "Subjects with a category of the change from the previous visit, by chemistry parameter and actual treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBC",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBC_PRV",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_LBC_PRV_PARAM",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_LBC_PRV_Low",
+      "name": "Subjects with the category low of the change from the previous visit, by chemistry parameter and actual treatment: subjects and percent",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBC",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBC_PRV_Low",
+      "methodId": "Mth_Shift",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_LBC_PRV_PARAM",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_NUM",
+          "analysisId": "An_LBC_PRV_Low"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_DEN",
+          "analysisId": "An_LBC_PRV_n"
+        }
+      ]
+    },
+    {
+      "id": "An_LBC_PRV_Normal",
+      "name": "Subjects with the category normal of the change from the previous visit, by chemistry parameter and actual treatment: subjects and percent",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBC",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBC_PRV_Normal",
+      "methodId": "Mth_Shift",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_LBC_PRV_PARAM",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_NUM",
+          "analysisId": "An_LBC_PRV_Normal"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_DEN",
+          "analysisId": "An_LBC_PRV_n"
+        }
+      ]
+    },
+    {
+      "id": "An_LBC_PRV_High",
+      "name": "Subjects with the category high of the change from the previous visit, by chemistry parameter and actual treatment: subjects and percent",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBC",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBC_PRV_High",
+      "methodId": "Mth_Shift",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_LBC_PRV_PARAM",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_NUM",
+          "analysisId": "An_LBC_PRV_High"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_DEN",
+          "analysisId": "An_LBC_PRV_n"
+        }
+      ]
+    },
+    {
+      "id": "An_LBC_PRV_Fisher",
+      "name": "Category of the change from the previous visit by actual treatment, per chemistry parameter: Fisher's exact test",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBC",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBC_PRV",
+      "methodId": "Mth_Fisher",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_LBC_PRV_PARAM",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": false
+        },
+        {
+          "order": 3,
+          "groupingId": "AnlsGrouping_LBC_PRV_CAT",
+          "resultsByGroup": false
+        }
+      ]
+    },
+    {
+      "id": "An_LBH_LBN_n",
+      "name": "Subjects with a category of the normal range, by hematology parameter and actual treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBH",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBH_LBN",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_LBH_LBN_PARAM",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_LBH_LBN_Low",
+      "name": "Subjects with the category low of the normal range, by hematology parameter and actual treatment: subjects and percent",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBH",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBH_LBN_Low",
+      "methodId": "Mth_Shift",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_LBH_LBN_PARAM",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_NUM",
+          "analysisId": "An_LBH_LBN_Low"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_DEN",
+          "analysisId": "An_LBH_LBN_n"
+        }
+      ]
+    },
+    {
+      "id": "An_LBH_LBN_Normal",
+      "name": "Subjects with the category normal of the normal range, by hematology parameter and actual treatment: subjects and percent",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBH",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBH_LBN_Normal",
+      "methodId": "Mth_Shift",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_LBH_LBN_PARAM",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_NUM",
+          "analysisId": "An_LBH_LBN_Normal"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_DEN",
+          "analysisId": "An_LBH_LBN_n"
+        }
+      ]
+    },
+    {
+      "id": "An_LBH_LBN_High",
+      "name": "Subjects with the category high of the normal range, by hematology parameter and actual treatment: subjects and percent",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBH",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBH_LBN_High",
+      "methodId": "Mth_Shift",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_LBH_LBN_PARAM",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_NUM",
+          "analysisId": "An_LBH_LBN_High"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_DEN",
+          "analysisId": "An_LBH_LBN_n"
+        }
+      ]
+    },
+    {
+      "id": "An_LBH_LBN_Fisher",
+      "name": "Category of the normal range by actual treatment, per hematology parameter: Fisher's exact test",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBH",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBH_LBN",
+      "methodId": "Mth_Fisher",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_LBH_LBN_PARAM",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": false
+        },
+        {
+          "order": 3,
+          "groupingId": "AnlsGrouping_LBH_LBN_CAT",
+          "resultsByGroup": false
+        }
+      ]
+    },
+    {
+      "id": "An_LBH_PRV_n",
+      "name": "Subjects with a category of the change from the previous visit, by hematology parameter and actual treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBH",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBH_PRV",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_LBH_PRV_PARAM",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_LBH_PRV_Low",
+      "name": "Subjects with the category low of the change from the previous visit, by hematology parameter and actual treatment: subjects and percent",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBH",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBH_PRV_Low",
+      "methodId": "Mth_Shift",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_LBH_PRV_PARAM",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_NUM",
+          "analysisId": "An_LBH_PRV_Low"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_DEN",
+          "analysisId": "An_LBH_PRV_n"
+        }
+      ]
+    },
+    {
+      "id": "An_LBH_PRV_Normal",
+      "name": "Subjects with the category normal of the change from the previous visit, by hematology parameter and actual treatment: subjects and percent",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBH",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBH_PRV_Normal",
+      "methodId": "Mth_Shift",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_LBH_PRV_PARAM",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_NUM",
+          "analysisId": "An_LBH_PRV_Normal"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_DEN",
+          "analysisId": "An_LBH_PRV_n"
+        }
+      ]
+    },
+    {
+      "id": "An_LBH_PRV_High",
+      "name": "Subjects with the category high of the change from the previous visit, by hematology parameter and actual treatment: subjects and percent",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBH",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBH_PRV_High",
+      "methodId": "Mth_Shift",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_LBH_PRV_PARAM",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_NUM",
+          "analysisId": "An_LBH_PRV_High"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_DEN",
+          "analysisId": "An_LBH_PRV_n"
+        }
+      ]
+    },
+    {
+      "id": "An_LBH_PRV_Fisher",
+      "name": "Category of the change from the previous visit by actual treatment, per hematology parameter: Fisher's exact test",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBH",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBH_PRV",
+      "methodId": "Mth_Fisher",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_LBH_PRV_PARAM",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": false
+        },
+        {
+          "order": 3,
+          "groupingId": "AnlsGrouping_LBH_PRV_CAT",
+          "resultsByGroup": false
+        }
+      ]
     }
   ],
   "globalDisplaySections": [
@@ -2030,6 +4824,10 @@
         {
           "id": "Fn_LB_Shift",
           "text": "NOTES: Only subjects with baseline results are included in the summary. There were no subjects with abnormal low values at baseline."
+        },
+        {
+          "id": "Fn_LB_Pct",
+          "text": "Note: Percentages are based on the number of subjects with non-missing assessments (i.e., the total of the subjects in the low, normal, and high categories) within each treatment group."
         }
       ]
     }
@@ -2085,6 +4883,105 @@
                   {
                     "order": 1,
                     "subSectionId": "Fn_LB_End"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "Out14-6-02",
+      "name": "Table 14-6.02",
+      "version": 1,
+      "displays": [
+        {
+          "order": 1,
+          "display": {
+            "id": "Disp14-6-02",
+            "name": "Table 14-6.02",
+            "version": 1,
+            "displayTitle": "Frequency of Normal and Abnormal (Beyond Normal Range) Laboratory Values During Treatment",
+            "displaySections": [
+              {
+                "sectionType": "Title",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSection": {
+                      "id": "Out14-6-02_T1",
+                      "text": "Table 14-6.02"
+                    }
+                  },
+                  {
+                    "order": 2,
+                    "subSection": {
+                      "id": "Out14-6-02_T2",
+                      "text": "Frequency of Normal and Abnormal (Beyond Normal Range) Laboratory Values During Treatment"
+                    }
+                  }
+                ]
+              },
+              {
+                "sectionType": "Footnote",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSectionId": "Fn_LB_Pct"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "Out14-6-03",
+      "name": "Table 14-6.03",
+      "version": 1,
+      "displays": [
+        {
+          "order": 1,
+          "display": {
+            "id": "Disp14-6-03",
+            "name": "Table 14-6.03",
+            "version": 1,
+            "displayTitle": "Frequency of Normal and Abnormal (Clinically Significant Change from Previous Visit) Laboratory Values During Treatment",
+            "displaySections": [
+              {
+                "sectionType": "Title",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSection": {
+                      "id": "Out14-6-03_T1",
+                      "text": "Table 14-6.03"
+                    }
+                  },
+                  {
+                    "order": 2,
+                    "subSection": {
+                      "id": "Out14-6-03_T2",
+                      "text": "Frequency of Normal and Abnormal (Clinically Significant Change from Previous Visit) Laboratory Values"
+                    }
+                  },
+                  {
+                    "order": 3,
+                    "subSection": {
+                      "id": "Out14-6-03_T3",
+                      "text": "During Treatment"
+                    }
+                  }
+                ]
+              },
+              {
+                "sectionType": "Footnote",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSectionId": "Fn_LB_Pct"
                   }
                 ]
               }

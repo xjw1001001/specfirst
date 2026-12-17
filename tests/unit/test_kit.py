@@ -144,6 +144,8 @@ def test_the_pilot_kit_is_pinned_like_the_sources(root):
     assert lab.ars == "gold/events/csr-real-4d.json" and lab.ars in kit.own_files()
     assert [(d.output, d.reference.page, d.reference.last, d.reference.table)
             for d in lab.displays] == [("Out14-6-01", 80, 94, "14-6.01"),
+                                       ("Out14-6-02", 95, 96, "14-6.02"),
+                                       ("Out14-6-03", 97, 98, "14-6.03"),
                                        ("Out14-6-04", 99, 131, "14-6.04")]
     # Issue #31: the records of the demographics and AE tables over the standard it names.
     assert kit.decisions == ("gold/decisions/efficacy.jsonl", "gold/decisions/safety.jsonl",
@@ -648,7 +650,7 @@ def test_the_pilot_kit_says_which_output_each_is_and_states_its_design(root):
 
     kit = kits.load_kit(root, "cdiscpilot01")
     variants = kit.variants()
-    assert len(variants) == len(kit.displays()) == 20
+    assert len(variants) == len(kit.displays()) == 22
     assert {name: one.id for name, one in variants.items()} == {
         "Out14-1-1": "tfl-demographics",
         "Out14-3-1-1": "tfl-ae-summary",
@@ -673,6 +675,8 @@ def test_the_pilot_kit_says_which_output_each_is_and_states_its_design(root):
         "Out14-7-04": "custom:cm-class-ingredient",
         # real-4d: the laboratory tables, each a family of its own.
         "Out14-6-01": "custom:csr-lab-summary",
+        "Out14-6-02": "custom:csr-lab-frequency",
+        "Out14-6-03": "custom:csr-lab-frequency[subset=change-from-previous-visit]",
         "Out14-6-04": "custom:csr-lab-shift"}
     # A family is a table family of the catalog the kit names, or custom:<slug>.
     catalog = catalogs.load(root / "standard" / kit.standard[0])
@@ -712,7 +716,7 @@ def test_the_cut_command_prints_the_outputs_or_refuses(root):
     assert said == [
         "kit cdiscpilot01: Out14-3-3-1a = tfl-vitals-by-visit[component=horizontal]",
         "kit cdiscpilot01: Out14-3-3-1b = tfl-vitals-by-visit[component=vertical]",
-        "kit cdiscpilot01: the cut takes 2 of 18 outputs, every component of each table it "
+        "kit cdiscpilot01: the cut takes 2 of 22 outputs, every component of each table it "
         "takes"]
     said.clear()
     assert kits.run_cut(root, "cdiscpilot01", ["Out14-3-3-1a"], said.append) == 1

@@ -52,6 +52,8 @@ from specfirst.paths import cache_dir
 KIT = "kits/cdiscpilot01"
 EVENT = f"{KIT}/gold/events/csr-real-4d.json"
 OUTPUTS = ("Out14-6-01", "Out14-6-04")
+FREQUENCIES = ("Out14-6-02", "Out14-6-03")
+EVERY = ("Out14-6-01", "Out14-6-02", "Out14-6-03", "Out14-6-04")
 PBO, LOW, HIGH = "Placebo", "Xanomeline Low Dose", "Xanomeline High Dose"
 ALT, HGB = "ALANINE AMINOTRANSFERASE", "HEMOGLOBIN"
 # The parameters A to Z by the label the CSR prints (custom:r4d-lab-order).
@@ -62,6 +64,16 @@ CHEMISTRY = [ALT, "ALBUMIN", "ALKALINE PHOSPHATASE", "ASPARTATE AMINOTRANSFERASE
 HEMATOLOGY = ["BASOPHILS", "EOSINOPHILS", "ERY. MEAN CORPUSCULAR HB CONCENTRATION",
               "ERY. MEAN CORPUSCULAR HEMOGLOBIN", "ERY. MEAN CORPUSCULAR VOLUME", "ERYTHROCYTES",
               "HEMATOCRIT", HGB, "LEUKOCYTES", "LYMPHOCYTES", "MONOCYTES", "PLATELET"]
+# Tables 14-6.02 and 14-6.03: the parameters in the order of their test codes (sodium's
+# is NA; custom:r4d-lab-order).
+CHEMISTRY_CODES = ["ALBUMIN", "ALKALINE PHOSPHATASE", ALT, "ASPARTATE AMINOTRANSFERASE",
+                   "BILIRUBIN", "UREA NITROGEN", "CALCIUM", "CHOLESTEROL", "CREATINE KINASE",
+                   "CHLORIDE", "CREATININE", "GAMMA GLUTAMYL TRANSFERASE", "GLUCOSE",
+                   "POTASSIUM", "SODIUM", "PHOSPHATE", "PROTEIN", "URATE"]
+HEMATOLOGY_CODES = ["BASOPHILS", "EOSINOPHILS", "HEMATOCRIT", HGB, "LYMPHOCYTES",
+                    "ERY. MEAN CORPUSCULAR HEMOGLOBIN", "ERY. MEAN CORPUSCULAR HB CONCENTRATION",
+                    "ERY. MEAN CORPUSCULAR VOLUME", "MONOCYTES", "PLATELET", "ERYTHROCYTES",
+                    "LEUKOCYTES"]
 VISITS = ["Bsln", "Wk 2", "Wk 4", "Wk 6", "Wk 8", "Wk 12", "Wk 16", "Wk 20", "Wk 24", "Wk 26",
           "End[1]"]
 WEEKS = ["2", "4", "6", "8", "12", "16", "20", "24", "26"]
@@ -84,18 +96,37 @@ LBC = [
     ("S1", "ALT", 4.0, N, N, "N", "L"), ("S1", "ALT", N, 99.0, 89.0, "N", "H"),
     ("S1", "ALT", 99.0, 12.0, 2.0, "N", "N"), ("S2", "ALT", 99.0, 17.98, -2.02, "H", "H"),
     ("S3", "ALT", 99.0, 33.0, 3.0, "N", "H"), ("S5", "ALT", 99.0, 41.0, 1.0, "N", ""),
-    ("S1", "_ALT", 2.0, 0.5, N, "", "N"),
+    ("S1", "_ALT", 2.0, 0.5, N, "", "N"), ("S2", "_ALT", 4.0, 1.0, N, "", "H"),
+    ("S3", "_ALT", 2.0, -0.5, N, "", "L"), ("S3", "_ALT", 4.0, 2.0, N, "", "H"),
+    ("S5", "_ALT", 2.0, 0.0, N, "", ""), ("S6", "_ALT", 2.0, 0.0, N, "", "H"),
 ]
 LBH = [
     ("S1", "HGB", 0.0, 8.0, N, "N", "N"), ("S3", "HGB", 0.0, 7.5, N, "N", "N"),
     ("S1", "HGB", 2.0, 8.25, 0.25, "N", "N"), ("S3", "HGB", 2.0, 7.25, -0.25, "N", "L"),
     ("S5", "HGB", 2.0, 9.0, N, "", "N"), ("S1", "ANISO", 2.0, 1.0, N, "", "N"),
 ]
-COLUMNS = ("USUBJID", "PARAMCD", "AVISITN", "AVAL", "CHG", "BNRIND", "ANRIND")
+# The records flagged ANL01FL and the category of the normal range (LBNRIND), by subject,
+# parameter and visit; every other record has neither. S1's flagged copy at the end of
+# treatment (AVISITN 99) is invented low, and so is its record of Week 4, which is not
+# flagged.
+FLAGS = {
+    ("S1", "ALT", 2.0): ("Y", "NORMAL"), ("S1", "ALT", 4.0): ("", "LOW"),
+    ("S1", "ALT", 99.0): ("Y", "LOW"), ("S2", "ALT", 2.0): ("Y", "HIGH"),
+    ("S3", "ALT", 2.0): ("Y", "HIGH"), ("S4", "ALT", 2.0): ("Y", ""),
+    ("S5", "ALT", 2.0): ("Y", "NORMAL"), ("S6", "ALT", 2.0): ("Y", "HIGH"),
+    ("S1", "_ALT", 2.0): ("Y", ""), ("S2", "_ALT", 4.0): ("Y", ""),
+    ("S3", "_ALT", 2.0): ("Y", ""), ("S5", "_ALT", 2.0): ("Y", ""),
+    ("S6", "_ALT", 2.0): ("Y", ""),
+    ("S1", "HGB", 2.0): ("Y", "NORMAL"), ("S3", "HGB", 2.0): ("Y", "LOW"),
+    ("S5", "HGB", 2.0): ("Y", "NORMAL"), ("S1", "ANISO", 2.0): ("Y", "ABNORMAL"),
+}
+COLUMNS = ("USUBJID", "PARAMCD", "AVISITN", "AVAL", "CHG", "BNRIND", "ANRIND", "ANL01FL",
+           "LBNRIND")
 
 
 def lab(records: list[tuple]) -> dict[str, list]:
-    return {name: [record[at] for record in records] for at, name in enumerate(COLUMNS)}
+    full = [(*record, *FLAGS.get(record[:3], ("", ""))) for record in records]
+    return {name: [record[at] for record in full] for at, name in enumerate(COLUMNS)}
 
 
 def tables() -> dict[str, ard.Table]:
@@ -173,9 +204,38 @@ def table_6_04() -> list[tuple[str, str, list[str]]]:
     return rows
 
 
-HEADERS = {"Out14-6-01": ("Visit", [""] * 9),
+# Tables 14-6.02 and 14-6.03, per arm the subjects low, normal and high, each count with
+# its percent of the subjects of the arm with a category, also a count of 0; a parameter
+# without a subject with a category shows no percent. 14-6.02, ALT: the category of the
+# normal range of the flagged record of Weeks 2 to 24: placebo S1 normal, S2 high; low
+# dose S3 high, S4 none; high dose S5 normal (S6 is not in the safety set). S1's record of
+# Week 4 is not flagged and its flagged copy at the end of treatment is outside the weeks.
+# HGB: S1 normal, S3 low, S5 normal. 14-6.03, ALT: the category of the change from the
+# previous visit of the flagged record of _ALT: placebo S1 normal (Week 2), S2 high (Week
+# 4); low dose S3 low (its high value of Week 4 is not flagged); high dose S5 none.
+EMPTY = ["0(%)"] * 9
+TABLE_6_02_DATA = {
+    ("CHEMISTRY", ALT): ["0(0%)", "1(50%)", "1(50%)", "0(0%)", "0(0%)", "1(100%)",
+                         "0(0%)", "1(100%)", "0(0%)"],
+    ("HEMATOLOGY", HGB): ["0(0%)", "1(100%)", "0(0%)", "1(100%)", "0(0%)", "0(0%)",
+                          "0(0%)", "1(100%)", "0(0%)"]}
+TABLE_6_03_DATA = {
+    ("CHEMISTRY", ALT): ["0(0%)", "1(50%)", "1(50%)", "1(100%)", "0(0%)", "0(0%)",
+                         "0(%)", "0(%)", "0(%)"]}
+
+
+def frequencies(given: dict) -> list[tuple[str, str, list[str]]]:
+    return [(section, param, given.get((section, param), EMPTY))
+            for section, params in (("CHEMISTRY", CHEMISTRY_CODES),
+                                    ("HEMATOLOGY", HEMATOLOGY_CODES)) for param in params]
+
+
+ARMS_N = ["(N=2)", "", "", "(N=2)", "", "", "(N=1)", "", ""]
+HEADERS = {"Out14-6-01": ("Visit", [""] * 9), "Out14-6-02": ("", ARMS_N),
+           "Out14-6-03": ("", ARMS_N),
            "Out14-6-04": ("Week Shift to", ["(N=2)", "", "(N=2)", "", "(N=1)", ""])}
-EXPECTED = {"Out14-6-01": table_6_01(), "Out14-6-04": table_6_04()}
+EXPECTED = {"Out14-6-01": table_6_01(), "Out14-6-02": frequencies(TABLE_6_02_DATA),
+            "Out14-6-03": frequencies(TABLE_6_03_DATA), "Out14-6-04": table_6_04()}
 
 
 def squeezed(text: str) -> str:
@@ -190,7 +250,7 @@ def event_data(root) -> dict:
 @pytest.fixture(scope="module")
 def layout_data(root) -> dict[str, dict]:
     return {name: yaml.safe_load((root / KIT / "gold" / "layout" / f"{name}.yaml").read_text(
-        encoding="utf-8")) for name in OUTPUTS}
+        encoding="utf-8")) for name in EVERY}
 
 
 def made(root, data: dict, layout: dict) -> dict:
@@ -219,7 +279,7 @@ def built(root, data: dict, layout: dict) -> list[tuple[str, str, list[str]]]:
     return body(made(root, data, layout))
 
 
-@pytest.mark.parametrize("output", OUTPUTS)
+@pytest.mark.parametrize("output", EVERY)
 def test_the_event_and_the_layouts_give_the_tables(root, event_data, layout_data, output):
     grid_made = made(root, event_data, layout_data[output])
     assert header(grid_made) == HEADERS[output]
@@ -231,13 +291,16 @@ def test_the_event_and_the_layouts_give_the_tables(root, event_data, layout_data
 
 def test_the_columns_of_the_tables(root, event_data, layout_data):
     labels = {name: [(column.get("spanner"), column["label"]) for column in
-                     made(root, event_data, layout_data[name])["columns"]] for name in OUTPUTS}
+                     made(root, event_data, layout_data[name])["columns"]] for name in EVERY}
     assert labels["Out14-6-01"] == [
         (arm, item) for arm in ("Placebo", "Xanomeline Low", "Xanomeline High")
         for item in ("N", "Mean (SD)", "Change from Bsln Mean (SD)")]
     assert labels["Out14-6-04"] == [
         (arm, item) for arm in ("Placebo", "Xan. Low", "Xan. High")
         for item in ("Normal at Baseline", "High at Baseline")]
+    for name in FREQUENCIES:
+        assert labels[name] == [(arm, item) for arm in ("Placebo", "Xan. Low", "Xan. High")
+                                for item in ("Low", "Normal", "High")]
 
 
 def _subset(data: dict, subset_id: str) -> dict:
@@ -282,12 +345,51 @@ def plant_event(data: dict, plant: str) -> dict:
         shifts["groupingVariable"] = "BNRIND"
         for group in shifts["groups"]:
             group["condition"]["variable"] = "BNRIND"
+    elif plant == "every record, not only the flagged one":
+        for name in ("DS_LBC_LBN", "DS_LBC_LBN_Low", "DS_LBC_LBN_Normal", "DS_LBC_LBN_High"):
+            clauses = _clauses(_subset(changed, name))
+            clauses[:] = [clause for clause in clauses
+                          if clause["condition"]["variable"] != "ANL01FL"]
+    elif plant == "the end of treatment too":
+        for name in ("DS_LBC_LBN", "DS_LBC_LBN_Low", "DS_LBC_LBN_Normal", "DS_LBC_LBN_High"):
+            clauses = _clauses(_subset(changed, name))
+            clauses[:] = [clause for clause in clauses
+                          if clause["condition"]["variable"] != "AVISITN"]
+    elif plant == "the threshold range for the normal range":
+        codes = {"LOW": "L", "NORMAL": "N", "HIGH": "H"}
+        for name in ("DS_LBC_LBN", "DS_LBC_LBN_Low", "DS_LBC_LBN_Normal", "DS_LBC_LBN_High"):
+            condition = _clauses(_subset(changed, name))[2]["condition"]
+            condition.update(variable="ANRIND",
+                             value=[codes[value] for value in condition["value"]])
+    elif plant == "the parameters A to Z by label":
+        params = next(item for item in changed["analysisGroupings"]
+                      if item["id"] == "AnlsGrouping_LBC_LBN_PARAM")
+        params["groups"].sort(key=lambda group: group["name"])
+        for order, group in enumerate(params["groups"], start=1):
+            group["order"] = order
+    elif plant == "the percent of the safety set":
+        for category in ("Low", "Normal", "High"):
+            for item in analyses[f"An_LBC_LBN_{category}"]["referencedAnalysisOperations"]:
+                if item["referencedOperationRelationshipId"].endswith("_DEN"):
+                    item["analysisId"] = "An_SAF_N"
+    elif plant == "the parameters of the normal range for the change":
+        params = next(item for item in changed["analysisGroupings"]
+                      if item["id"] == "AnlsGrouping_LBC_PRV_PARAM")
+        for group in params["groups"]:
+            group["condition"]["value"] = [group["condition"]["value"][0].lstrip("_")]
     else:
         raise AssertionError(plant)
     return changed
 
 
 @pytest.mark.parametrize("plant, output", [
+    ("every record, not only the flagged one", "Out14-6-02"),
+    ("the end of treatment too", "Out14-6-02"),
+    ("the threshold range for the normal range", "Out14-6-02"),
+    ("the parameters A to Z by label", "Out14-6-02"),
+    ("the percent of the safety set", "Out14-6-02"),
+    ("the parameters of the normal range for the change", "Out14-6-03"),
+    ("every subject, not only the safety set", "Out14-6-03"),
     ("every subject, not only the safety set", "Out14-6-01"),
     ("every subject, not only the safety set", "Out14-6-04"),
     ("the planned arm", "Out14-6-01"),
@@ -304,7 +406,7 @@ def test_a_planted_defect_of_the_event_changes_a_table(root, event_data, layout_
 
 def plant_layout(layout: dict, plant: str) -> dict:
     changed = copy.deepcopy(layout)
-    blocks = [block for block in changed["rows"] if block["kind"] == "group_rows"]
+    blocks = [block for block in changed["rows"] if block["kind"] in ("group_rows", "groups")]
     if plant == "two decimals for the mean":
         for block in blocks:
             block["cells"]["value"]["parts"]["mean"]["pattern"] = "XX.XX"
@@ -321,8 +423,11 @@ def plant_layout(layout: dict, plant: str) -> dict:
             block.pop("zero")
     elif plant == "a percent with a decimal":
         for block in blocks:
-            for item in block["cells"].values():
+            for item in block["cells"].values() if "cells" in block else [block]:
                 item["parts"]["pct"]["pattern"] = "XXX.X"
+    elif plant == "a count of 0 alone":
+        for block in blocks:
+            block["zero"] = {"part": "n", "cell": "{n}"}
     else:
         raise AssertionError(plant)
     return changed
@@ -332,7 +437,8 @@ def plant_layout(layout: dict, plant: str) -> dict:
     ("two decimals for the mean", "Out14-6-01"), ("a change at baseline", "Out14-6-01"),
     ("hematology first", "Out14-6-01"), ("every category", "Out14-6-04"),
     ("a count of 0 with its percent", "Out14-6-04"), ("a percent with a decimal", "Out14-6-04"),
-    ("hematology first", "Out14-6-04"),
+    ("hematology first", "Out14-6-04"), ("a count of 0 alone", "Out14-6-02"),
+    ("a percent with a decimal", "Out14-6-03"), ("hematology first", "Out14-6-02"),
 ])
 def test_a_planted_defect_of_a_layout_changes_a_table(root, event_data, layout_data, plant,
                                                       output):
@@ -349,7 +455,9 @@ ELEMENTS = ("analysisSets", "dataSubsets", "analysisGroupings", "methods", "anal
 # file cites (the order, the texts, the display of 14-6.04) are held here by their IDs.
 RECORDS = ("custom:r4d-lab-records", "custom:r4d-lab-baseline", "custom:r4d-lab-visits",
            "custom:r4d-lab-end", "custom:r4d-lab-shift", "custom:r4d-lab-display",
-           "custom:r4d-shift-display", "custom:r4d-lab-order", "custom:r4d-lab-texts")
+           "custom:r4d-shift-display", "custom:r4d-lab-order", "custom:r4d-lab-texts",
+           "custom:r4d-freq-normal", "custom:r4d-freq-previous", "custom:r4d-freq-test",
+           "custom:r4d-freq-display")
 
 
 def record_problems(root, event_data: dict, records: list[dict]) -> list[str]:
@@ -383,7 +491,7 @@ def test_the_decision_records_fit_their_schema_and_bind_the_event(root, event_da
     assert all(record["statement"].endswith("(Recommended, pending SME review.)")
                for record in records)
     bound = {element for record in records for element in record["binds"]}
-    assert {f"ars:{name}" for name in OUTPUTS} <= bound
+    assert {f"ars:{name}" for name in EVERY} <= bound
 
 
 @pytest.mark.parametrize("plant", ["an element the event does not have", "a record twice",
@@ -450,10 +558,12 @@ def test_the_kit_builds_the_tables_from_their_pages(root):
     spec = next(spec for spec in kit.results if spec.id == "csr-real-4d")
     assert spec.ars == "gold/events/csr-real-4d.json"
     shown = {display.output: display for display in spec.displays}
-    assert sorted(shown) == list(OUTPUTS)
+    assert sorted(shown) == list(EVERY)
     pages = {name: (display.reference.table, display.reference.page, display.reference.last,
                     display.reference.reading_dict()) for name, display in shown.items()}
     assert pages == {"Out14-6-01": ("14-6.01", 80, 94, None),
+                     "Out14-6-02": ("14-6.02", 95, 96, None),
+                     "Out14-6-03": ("14-6.03", 97, 98, None),
                      "Out14-6-04": ("14-6.04", 99, 131, None)}
     assert "gold/decisions/csr-real-4d.jsonl" in kit.decisions
     assert EXCEPTIONS in kit.exceptions
