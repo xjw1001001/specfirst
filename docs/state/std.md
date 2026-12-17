@@ -913,6 +913,19 @@ base session's word: no move of main by documents alone now).
       401,032 tokens, about USD 1.08 (USD 2.51 without the cache) of the
       cap of USD 3; m2's all_dm and exclude_screen_failures took the
       phrasing 'formal' after three rewrites that named DM before ADSL;
+    - read-2a's kept dry run made again last (the standing pre-approval, a
+      cap of USD 5 in the run's own flag): `R-task-6cfc8b16badb` in place
+      of `R-task-8a00a4d22fc4`, kit 4 of the gate seed over catalog@4
+      (generator catalog-4d2.1, 24 decisions with pop.adsl.subjects), CLI
+      2.1.327, USD 0.7926 and the isolation probe USD 0.0617; 24 of 24
+      decisions, 2 of 2 asks, 21 of 21 cells on the visible data and on
+      the twin; one command denied (a `cd ... && for ... grep` loop over
+      the catalog's entries, which no rule names; not run), the others
+      `bin/ask` twice and `bin/check`. The `core` hash is now
+      e51816dc75f7 (core-reader sections 4 and 5): records that name the
+      one before are "not current" (ADR-031), and read-3 (#40) checks its
+      canary count at its next merge (this run's scan: 41938 canaries from
+      194 files);
     - CLAUDE.md names the default pair (`catalog@3`, `open-default@3`):
       the 4d2 report's "Open points (for the base session)" gives the
       exact replacement line, which the base session applies at the merge.
