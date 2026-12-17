@@ -203,6 +203,9 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
                     spanners_of_groups.append((column, label))
                     if number == 0:
                         first.add(column)
+            # the extra columns after those of every group, the total's too (real-4, K10)
+            columns += [(f"c{len(columns) + 1}", (EXTRA, name), label)
+                        for name, label in layout.extra]
         elif layout.sets:  # set by set, every group, the set's label the spanner (K3)
             columns = []
             for _, set_label, suffix in layout.sets:
@@ -231,13 +234,16 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
         return event.analyses[analysis_id + suffix_of.get(column, "")], {layout.grouping: group}
 
     def extra_cell(column: str, cell: layouts.ExtraCell | None,
-                   groups: dict[str, results.Group], optional: bool = False) -> PlannedCell:
+                   groups: dict[str, results.Group], optional: bool = False,
+                   placeholder: bool = False) -> PlannedCell:
         """The cell of an extra column. `optional`: a result the ARD does not have leaves it
-        empty (a terms block: a comparison has no result for a value it has no record of)."""
+        empty (a terms block: a comparison has no result for a value it has no record of).
+        `placeholder`: the placeholder row of a data-driven grouping in a mock shell, which
+        names no ARD row."""
         if cell is None:
             return PlannedCell(column, ())
-        shown = tuple(_shown(event, part, ard_id(event, event.analyses[part.analysis],
-                                              part.operation, groups), part.analysis)
+        shown = tuple(_shown(event, part, "" if placeholder else ard_id(
+            event, event.analyses[part.analysis], part.operation, groups), part.analysis)
                       for part in cell.parts)
         if optional and (rows is None or any(item.ard not in rows for item in shown)):
             return PlannedCell(column, ())
@@ -334,6 +340,13 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
             row_cells = []
             own = named.get(member[1], {}) if member[0] == "id" else {}
             for column, column_group, _ in columns:
+                if column_group[0] == EXTRA and of_item:
+                    # Under columns.within the extra cells stand in every row, split by the row
+                    # grouping (real-4, K10).
+                    row_cells.append(extra_cell(
+                        column, extra.get(column_group[1]), {block.grouping: member},
+                        placeholder=rows is None and member[0] != "id"))
+                    continue
                 if column_group[0] == EXTRA:
                     # The extra cells of a groups block stand in its first row (issue #31),
                     # unless it has a lead row; a named row has its own (real-4, K5).
@@ -354,6 +367,9 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
             of_total = {item.column: item.analysis for item in block.total_row.shown}
             total_cells = []
             for column, column_group, _ in columns:
+                if column_group[0] == EXTRA:  # empty in the total row (real-4, K10)
+                    total_cells.append(PlannedCell(column, ()))
+                    continue
                 shows, groups = placed(of_total[within[column]], column_group)
                 total_cells.append(PlannedCell(column, tuple(
                     _shown(event, part, ard_id(event, shows, part.operation, groups),
@@ -529,6 +545,8 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
         placed_at = dict(block.placed)
         item_of = dict(block.items)
         lead_of = dict(block.lead_row.cells) if block.lead_row is not None else {}
+        extra_of = {cell.column: cell for cell in block.extra}  # real-4, K10
+        extra_columns = {column for column, group, _ in columns if group[0] == EXTRA}
         skipped = {name: set(groups) for name, groups in block.skips}
         listed = dict(block.only)
         own = block.section is not None or len(block.by) == 1
@@ -566,9 +584,12 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
                       for name, group in zip(block.by, combination[:depth], strict=False)}
             ids = {group["id"] for group in combination[:depth]}
             if item_of:  # real-4, K2: no cell on a heading row
-                cells = tuple(item_cell(column, group, item_of.get(within.get(column, "")),
-                                        groups, ids, block.zero)
-                              if level is None else PlannedCell(column, ())
+                # the extra columns: the row's cell of each, split by the row groupings (K10)
+                cells = tuple(PlannedCell(column, ()) if level is not None
+                              else extra_cell(column, extra_of.get(group[1]), dict(groups))
+                              if group[0] == EXTRA
+                              else item_cell(column, group, item_of.get(within.get(column, "")),
+                                             groups, ids, block.zero)
                               for column, group, _ in columns)
             else:
                 cells = tuple(cell(column, group[1], groups, ids)
@@ -595,6 +616,8 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
             if block.occurring is None or rows is None:
                 return True
             for planned_cell in planned_row.cells:
+                if planned_cell.column in extra_columns:  # a test is no count (K10)
+                    continue
                 for item in planned_cell.shown:
                     if item.name != block.occurring:
                         continue
