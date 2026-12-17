@@ -448,8 +448,10 @@ def test_the_unplanted_layout_under_within_fits():
     ({"total_row": {"analyses": TOTAL_ROW["analyses"]}}, "total_row: gives its 'label' and"),
     ({"total_row": {**TOTAL_ROW, "analyses": TOTAL_ROW["analyses"][:1]}},
      "total_row: every item of columns.within is the 'column' of one analysis"),
-    ({"lead": LEAD}, "under columns.within has no lead row and no extra cells"),
-    ({"extra": p_cell("A_SEX_P")}, "under columns.within has no lead row and no extra cells"),
+    ({"lead": LEAD}, "under columns.within has no lead row and no extra_rows"),
+    ({"extra_rows": NAMED}, "under columns.within has no lead row and no extra_rows"),
+    # its `extra` fills the extra columns beside columns.within in each row (K10, S-lab1):
+    # tests/unit/test_layout_within_extra.py
 ])
 def test_a_planted_form_under_within_is_refused(keys, message):
     with pytest.raises(layout.LayoutError, match=message):

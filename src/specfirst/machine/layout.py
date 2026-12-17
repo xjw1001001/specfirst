@@ -27,8 +27,11 @@ the pattern each result is shown by. It holds rules, no numbers (rule R6).
                                      column's, the group's label its spanner. A
                                      layout with `within` has header, groups (real-4,
                                      K6), by_groups and group_rows (real-4, K2)
-                                     blocks only, and no extra column; its header
-                                     block may have a label only (its cells empty)
+                                     blocks only; its extra columns stand after the
+                                     columns of every group, the total's too, filled
+                                     in each row of a groups or group_rows block
+                                     (real-4, K10); its header block may have a
+                                     label only (its cells empty)
       total:                         optional (amendment of std-2c): one more group
         grouping: <ARS grouping ID>  after those of the column grouping, the one
         label: text                  group of this grouping. Its cells show the
@@ -120,7 +123,12 @@ the pattern each result is shown by. It holds rules, no numbers (rule R6).
           <name>: {cell: "{p}", parts: {p: {analysis: <ID>, operation: <ID>}}}
                               first row of the block (its lead row when it has one);
                               the analysis compares the column grouping and the row
-                              grouping (a test of the table of the two)
+                              grouping (a test of the table of the two). Under
+                              columns.within (real-4, K10): the cells of extra
+                              columns in every row of a group; the analysis compares
+                              the column grouping, is split by the row grouping and
+                              by nothing else, and may compare one grouping more
+                              (the categories of the table its test reads)
         lead:                 optional (real-4, K5): a row above the rows of the groups,
           label: n            such as the count of the subjects the block counts; each
           cell: "{n}"         part names its analysis, of the dataset and analysis set
@@ -249,6 +257,11 @@ the pattern each result is shown by. It holds rules, no numbers (rule R6).
                               only where the result of this part, a part of every cell of
                               the rows, is above 0 in some column; a heading row only above
                               a row shown or a lead row; a mock shell shows every row
+        extra:                optional (real-4, K10): the cells of extra columns in each
+          <name>: {cell, parts}   row of the last grouping; the analysis compares the
+                              column grouping, is split by the row groupings of the block
+                              and by nothing else, and may compare one grouping more; a
+                              heading row and a lead row leave them empty
 
 A cell template is text with `{name}` where the part of that name goes. A
 part is one result: an ARS operation of the row's analysis (in a header
@@ -351,7 +364,11 @@ records, a twin of each analysis by its suffix (`columns.sets`) (K3); and
 group_rows blocks under columns.within, the cell of each item by its own
 template, a lead row above the rows of the last grouping (`lead`) and the
 cell of a count of zero (`zero`) (K2), with rows shown only where their
-category occurs (`occurring`) (K7). A layout without them is built as before.
+category occurs (`occurring`) (K7); and, beside columns.within, extra columns
+after those of every group, filled in each row of a groups or group_rows block
+by its `extra` (K10: the p-value of the table of arm and category of each
+parameter, CSR Tables 14-6.02 and 14-6.03). A layout without them is built as
+before.
 """
 
 from __future__ import annotations
@@ -387,7 +404,7 @@ _BLOCK_KEYS = {"header": {"kind", "label", "cell", "parts"},
                          "truncate"},
                "by_groups": {"kind", "by", "labels", "indent", "analyses", "rows"},
                "group_rows": {"kind", "by", "labels", "section", "indent", "cells", "skip",
-                              "only", "lead", "zero", "occurring"}}
+                              "only", "lead", "zero", "occurring", "extra"}}
 _NESTED_KEYS = {"analysis", "grouping", "indent", "extra", "parts", "truncate"}
 _SHOWN_KEYS = {"analysis", "column", "heading", "skip"}
 _ROW_KEYS = {"label", "indent", "cell", "parts", "extra"}
@@ -1119,12 +1136,15 @@ def _group_rows(data: dict, where: str, problems: list[str]) -> Block | None:
         problems.append(f"{where}: 'occurring' names a part of every cell of the rows: "
                         f"{occurring}")
         occurring = None
+    # Under columns.within (real-4, K10): the cells of the extra columns in each row of the
+    # last grouping.
+    extra = _extra_cells(data.get("extra"), where, problems) if "extra" in data else ()
     return Block("group_rows", "", (), section=section, indent=indent, by=tuple(by),
                  labels=tuple(sorted(labels.items())), cells=tuple(cells),
                  skips=tuple(sorted((name, tuple(groups)) for name, groups in skip.items())),
                  placed=tuple(placed),
                  only=tuple(sorted((name, tuple(groups)) for name, groups in only.items())),
-                 items=tuple(items), lead_row=lead, zero=zero, occurring=occurring)
+                 items=tuple(items), lead_row=lead, zero=zero, occurring=occurring, extra=extra)
 
 
 def _item_cell(column: object, spec: object, at: str, problems: list[str]) -> ItemCell | None:
@@ -1365,8 +1385,8 @@ def parse(data: object, where: str = "layout") -> Layout:
         within.append((item["id"], item["label"]))
     if len({name for name, _ in within}) != len(within):
         problems.append("columns.within: an id is listed twice")
-    if within and extra:
-        problems.append("columns: a layout with 'within' has no extra column")
+    # With columns.within the extra columns stand after the columns of every group, filled
+    # in each row by the `extra` of a groups or group_rows block (real-4, K10).
     sets = []  # real-4, K3
     if "sets" in columns:
         if not isinstance(columns["sets"], list) or not columns["sets"]:
@@ -1450,7 +1470,8 @@ def parse(data: object, where: str = "layout") -> Layout:
             problems += [f"{where_block}: '{key}' stands in a group_rows block under "
                          "columns.within only" for key, value in (
                              ("lead", block.lead_row), ("zero", block.zero),
-                             ("occurring", block.occurring)) if value is not None]
+                             ("occurring", block.occurring), ("extra", block.extra or None))
+                         if value is not None]
             stub = {column for column, _ in block.placed}  # real-4, K4
             late = [name for number, name in enumerate(names)
                     if name in stub and any(other not in stub for other in names[:number])]
@@ -1484,9 +1505,9 @@ def parse(data: object, where: str = "layout") -> Layout:
             if shown and sorted(item.column for item in shown) != items:
                 problems.append(f"rows[{number}]: {key}: every item of columns.within is the "
                                 "'column' of one analysis")
-        if block.lead is not None or block.extra or block.extra_rows:
+        if block.lead is not None or block.extra_rows:  # its `extra`: every row's (K10)
             problems.append(f"rows[{number}]: a groups block under columns.within has no lead "
-                            "row and no extra cells")
+                            "row and no extra_rows")
     for number, block in enumerate(blocks):
         if block is None or block.kind != "by_groups":
             continue
@@ -1595,6 +1616,7 @@ def problems(layout: Layout, event: ars.Event) -> list[str]:
             continue
         if block.kind == "group_rows":  # under columns.within (real-4, K2)
             found += _group_rows_problems(event, block, where, layout.grouping)
+            found += _row_extra_problems(layout, event, block.extra, where, block.by)  # K10
             continue
         if block.kind == "by_groups":
             found += _by_groups_problems(layout, event, block, where)
@@ -1950,6 +1972,46 @@ def _groups_within_problems(layout: Layout, event: ars.Event, block: Block,
                          f"'{item.column}' ({mine['id']})")
         for part in block.parts:
             found += _part_problems(event, analysis, part, f"{at}, part '{part.name}'")
+    found += _row_extra_problems(layout, event, block.extra, where, (block.grouping or "",))
+    return found
+
+
+def _row_extra_problems(layout: Layout, event: ars.Event, cells: tuple[ExtraCell, ...],
+                        at: str, rows: tuple[str, ...]) -> list[str]:
+    """The cells of the extra columns in each row of a groups or group_rows block under
+    columns.within (real-4, K10): each part's analysis compares the column grouping, is split
+    by the row groupings of its block and by nothing else, and compares at most one grouping
+    more (the categories of the table its test reads: arm by category, 14-6.02)."""
+    found = []
+    extra = {name for name, _ in layout.extra}
+    named = " and ".join(rows)
+    for cell in cells:
+        here = f"{at}, extra '{cell.column}'"
+        if cell.column not in extra:
+            found.append(f"{here}: not an extra column of the layout")
+        for part in cell.parts:
+            where = f"{here}, part '{part.name}'"
+            other = event.analyses.get(part.analysis or "")
+            if other is None:
+                found.append(f"{where}: the analysis '{part.analysis}' is not in the reporting "
+                             "event")
+                continue
+            has = [(entry["groupingId"], bool(entry.get("resultsByGroup")))
+                   for entry in event.groupings_of(other)]
+            if (layout.grouping, False) not in has:
+                found.append(f"{where}: the analysis '{part.analysis}' must compare the column "
+                             f"grouping {layout.grouping}")
+            if sorted(name for name, split in has if split) != sorted(rows) or any(
+                    name in rows for name, split in has if not split):
+                found.append(f"{where}: the analysis '{part.analysis}' must be split by the row "
+                             f"groupings of its block, {named}, and by nothing else")
+            more = [name for name, split in has
+                    if not split and name != layout.grouping and name not in rows]
+            if len(more) > 1:
+                found.append(f"{where}: the analysis '{part.analysis}' compares at most one "
+                             f"grouping beside the column grouping {layout.grouping}: "
+                             f"{', '.join(more)}")
+            found += _part_problems(event, other, part, where)
     return found
 
 

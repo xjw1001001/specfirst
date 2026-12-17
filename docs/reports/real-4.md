@@ -101,6 +101,15 @@ classes of the differences and the review follow in later sections.
   full (4825 passed). The other eight tables, real-4c's and real-4d's,
   are not built yet; the gate, the final review and the merge into main
   wait for them (the base session, 2026-12-16).
+- real-4c and real-4d started on 2026-12-16 (the base session, for the
+  owner), each in its own worktree from `3ba519f`. ADR-044's amendment of
+  2026-12-16 (E28 after real-4d: 14-6.03 stays in D1 with no spec of our
+  own; real-4c's spec of the SAP's end of treatment) and its PLAN.md edits
+  are `11c5f16`. K10, extra columns beside columns.within, for 14-6.02 and
+  14-6.03 (S-lab1): its tests `88faed2`, its code `0ee6007` (section
+  "Piece 3: K10, extra columns beside columns.within"; ADR-003, the
+  amendment of real-4, point 14); the kit check on the tip gives every
+  grid and the references unchanged.
 
 ## What was read, and how
 
@@ -227,6 +236,7 @@ What the 16 tables still need:
 | K7 | Rows of a group shown only when it occurs: a category reached by no subject at that week has no row | 14-6.04 |
 | K8 | The count of an arm inside its spanner label: the grid keeps it as a header cell (ADR-003, decision 4); the comparison maps the CSR's spanner to label and count | 14-6.02, 14-6.03, 14-6.04 |
 | K9 | Analyses of two datasets in one output (chemistry from ADLBC, hematology from ADLBH): an analysis names its dataset, so the ARS file allows it; the builder, the trace and the recomputation are to be verified on it | 14-6.01 to 14-6.04 |
+| K10 | Extra columns beside `within`: after the columns of every arm, one column filled in each row (the p-value of the table of arm and category of the row's parameter); found by real-4d (2026-12-16) | 14-6.02, 14-6.03 |
 
 Each kind lands with its unit tests and a planted layout that must fail
 (rule R5), in an amendment of real-4 to ADR-003, as real-5a, real-5b, issue
@@ -3953,3 +3963,170 @@ The gates:
 - The gates that build or check kits/cdiscpilot01 and those that reach
   src/specfirst/machine/accepted.py, csr.py and build.py: named at the
   end of the package, each run or not run with its reason.
+
+## Piece 3: K10, extra columns beside columns.within (2026-12-16)
+
+real-4d found, reading 14-6.02 and 14-6.03 for their shape, that each
+prints per arm a column per category (low, normal, high) and, after the
+columns of all the arms, one more: the p-value of the exact test of the
+3 x 3 table of arm and category of the row's parameter (E27, 59 p-values
+over the two tables). Layout spec v0 refused an extra column beside
+columns.within. S-lab1 was approved by the base session for the owner on
+2026-12-16, on these terms: tests first, with three plants that fail on
+the layout of before (an extra column beside within refused; an extra
+whose analysis does not compare the column grouping refused; an extra
+column placed before the columns of the groups refused); only the three
+readers change (grid; shell and page; csr.compare), no other layout; one
+kit check on the tip, whose references line keeps every record signed off
+at its present grid with 0 problems, and whose grids line keeps the
+number of outputs; the line of the ADR-003 amendment sent first. ADR-003,
+the amendment of real-4, point 14 (approved as written by the base
+session on 2026-12-16).
+
+- **The form.** `columns.extra` may stand beside `columns.within`. The
+  extra columns stand after the columns of every group, the total
+  column's too.
+- **The fill.** A groups block (K6) or a group_rows block (K2) under
+  columns.within fills them in each row with `extra`, whose analysis
+  compares the column grouping, is split by the row groupings of the
+  block and by nothing else, and compares at most one grouping more (the
+  category of the table). A heading row, a lead row, a total row and the
+  header leave them empty; a mock shell masks them; a missing result
+  shows the layout's text of a missing value and names its ARD row.
+- **What stays refused.** Under columns.within a groups block has no lead
+  row and no `extra_rows`; a group_rows block has `extra` under
+  columns.within only.
+- **The readers.** layout.py (the form, the fit, the text of the spec)
+  and grid.py change. shells.py, render.py and csr.py read the grid's
+  columns as they are and do not change: a test compares such a grid with
+  a reference of its own build (0 problems), a p-value that differs is a
+  difference of its cell, and a spanner over the extra column that the
+  grid lacks is seen. The grid schema does not change.
+- **The third plant.** A layout cannot say "before": the spec has no key
+  for the place of a column. So the test holds the grid's order (the
+  extra columns after those of every group, the total's included), and
+  the plant puts them first (the base session accepted this reading).
+
+Tests first: tests/unit/test_layout_within_extra.py (a toy event of
+tests/toy_displays.py with age groups, a subset per age group and exact
+Fisher tests of arm by age group per sex; the expected values by hand in
+the file) and the planted form under within of
+tests/unit/test_layout_kinds.py, which planted `extra` and now plants
+`lead` and `extra_rows`. The commit of the tests, `88faed2`, on a scratch
+copy of its own tree, before the code:
+
+```
+$ pytest -q tests/unit/test_layout_within_extra.py tests/unit/test_layout_kinds.py -k 'within_extra or planted_form_under_within'
+27 failed, 11 passed, 132 deselected, 3 errors in 8.21s
+```
+
+(The first run before the code counted 28 failed: one test's expected
+message was a regular expression with brackets, fixed with re.escape
+before the commit; that test passes on the code of before, as a guard.)
+After the code, `0ee6007`:
+
+```
+$ pytest -q tests/unit/test_layout_within_extra.py tests/unit/test_layout_kinds.py -k 'within_extra or planted_form_under_within'
+41 passed in 3.52s
+```
+
+The planted defects, each on a scratch copy of the code, which is K10's
+again after each (the three of the terms first):
+
+```
+$ bash k10plants.sh
+== unplanted: 41 passed in 4.15s
+== layout within-refuses-extra: 22 failed, 16 passed, 3 errors in 6.88s
+== layout column-grouping-unchecked: 2 failed, 39 passed in 3.81s
+== grid extra-first: 9 failed, 32 passed in 3.77s
+== layout split-unchecked: 5 failed, 36 passed in 3.30s
+== layout more-unchecked: 2 failed, 39 passed in 3.26s
+== layout column-unchecked: 1 failed, 40 passed in 3.41s
+== layout groups-unchecked: 6 failed, 35 passed in 3.51s
+== layout rows-unchecked: 7 failed, 34 passed in 3.87s
+== layout statistics-extra-taken: 1 failed, 40 passed in 3.91s
+== layout lead-taken: 2 failed, 39 passed in 4.52s
+== grid groups-first-row-only: 5 failed, 36 passed in 4.50s
+== grid groups-unsplit: 4 failed, 34 passed, 3 errors in 5.15s
+== grid rows-unfilled: 3 failed, 38 passed in 4.78s
+== grid heading-filled: 1 failed, 40 passed in 4.83s
+== grid total-unguarded: 1 failed, 40 passed in 4.44s
+== restored: 41 passed in 3.96s
+== the copy's layout.py and grid.py are K10's
+```
+
+The neighbours: the tests of the layouts, the grids, the shells, the
+graph, the comparison and the two merged parts, then lint and the ASCII
+check:
+
+```
+$ bash k10wider.sh
+start 2026-12-17T02:50:00Z
+$ pytest -q (22 files)
+841 passed in 84.58s (0:01:24)
+exit 0
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 2178 files checked, 0 with non-ASCII bytes
+end 2026-12-17T02:51:47Z
+```
+
+The kit was built and checked on the tip, and the kit's and the parts'
+tests ran in the same slot. The summary lines and the line of each of the
+eight tables whose counts the gate pins:
+
+```
+start 2026-12-17T03:28:05Z at 0ee6007
+$ specfirst build cdiscpilot01
+heavy lock /run/lock/specfirst-heavy.3.lock: taken (slot 3, processors 12-15)
+build exit 0 at 2026-12-17T03:29:24Z
+$ python -m specfirst.resources hold real4-checkk10 -- bash checkk10-inner.sh
+heavy lock /run/lock/specfirst-heavy.3.lock: taken (slot 3, processors 12-15)
+$ specfirst check cdiscpilot01
+TOTAL cells=9119605 mismatched=0
+P2 reproduction: 10 of 10 datasets equal their reference (numeric tolerance 1e-10)
+TOTAL         424     422      14       2     0
+results common-safety-displays, engines: 4238 results in both, 0 disagree; largest relative difference 2.4e-13 (allowed 1e-09)
+results efficacy-adas, engines: 165 results in both, 0 disagree; largest relative difference 2.1e-16 (allowed 1e-09)
+results efficacy-cibic, engines: 141 results in both, 0 disagree; largest relative difference 9.7e-16 (allowed 1e-09)
+results csr-real-4a, engines: 749 results in both, 0 disagree; largest relative difference 5.0e-13 (allowed 1e-09)
+results csr-real-4b, engines: 3015 results in both, 0 disagree; largest relative difference 2.4e-13 (allowed 1e-09)
+results: pass
+grid Out14-1-01 against CSR Table 14-1.01: 24 cells, 24 of them printed in the CSR; 24 equal the CSR, 0 differ, 0 of them with one class and a proof that holds
+grid Out14-1-02 against CSR Table 14-1.02: 70 cells, 59 of them printed in the CSR; 67 equal the CSR, 3 differ, 3 of them with one class and a proof that holds
+grid Out14-1-03 against CSR Table 14-1.03: 228 cells, 220 of them printed in the CSR; 228 equal the CSR, 0 differ, 0 of them with one class and a proof that holds
+grid Out14-2-01 against CSR Table 14-2.01: 295 cells, 248 of them printed in the CSR; 280 equal the CSR, 15 differ, 15 of them with one class and a proof that holds
+grid Out14-4-01 against CSR Table 14-4.01: 78 cells, 78 of them printed in the CSR; 78 equal the CSR, 0 differ, 0 of them with one class and a proof that holds
+grid Out14-5-01 against CSR Table 14-5.01: 1275 cells, 1178 of them printed in the CSR; 288 equal the CSR, 987 differ, 987 of them with one class and a proof that holds
+grid Out14-5-02 against CSR Table 14-5.02: 25 cells, 22 of them printed in the CSR; 12 equal the CSR, 13 differ, 13 of them with one class and a proof that holds
+grid Out14-7-04 against CSR Table 14-7.04: 138 cells, 138 of them printed in the CSR; 93 equal the CSR, 45 differ, 45 of them with one class and a proof that holds
+grids: 18 outputs, pass
+references: 13 records for 13 outputs with a reference; 13 of them signed off at their present grid (grid sign-offs by role: reviewer 13; by a person's role: 0); 0 cells signed off by a person's role; pass
+check exit 0 at 2026-12-17T03:32:03Z
+$ pytest -q tests/unit/test_kit.py tests/unit/test_gates_real4.py tests/unit/test_real4_real-4a.py tests/unit/test_real4_real-4b.py
+108 passed in 48.22s
+kit pytest exit 0 at 2026-12-17T03:32:55Z
+held job exit 0 at 2026-12-17T03:32:55Z
+```
+
+Every grid line and every line of a differing cell is held to the check
+on `eb511a5` (gridcmp2.py, in scratch; the cell lines as counts only):
+
+```
+new check: 72 lines of grids and references over 18 outputs; 1108 lines of differing cells
+grid lines: 72 in eb511a5; 72 equal in the new check, 0 missing, 0 new; the same order
+cell lines: 1108 in eb511a5, 1108 in the new check; the same lines
+new: grids: 18 outputs, pass
+new: references: 13 records for 13 outputs with a reference; 13 of them signed off at their present grid (grid sign-offs by role: reviewer 13; by a person's role: 0); 0 cells signed off by a person's role; pass
+grids and cells: all equal
+```
+
+The gates:
+
+- real-4: not run; it waits for real-4c and real-4d (the base session,
+  2026-12-16).
+- The gates that build or check kits/cdiscpilot01 and those that reach
+  src/specfirst/machine/accepted.py, csr.py and build.py: named at the end
+  of the package; this piece changes layout.py and grid.py, and the kit
+  check above holds the kit on it.
