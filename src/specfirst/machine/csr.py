@@ -440,6 +440,8 @@ def judge(found: Comparison, entries: list[dict], planned: dict[str, tuple[str, 
                                        analyses, ars_methods, signed or set())
         elif proof["kind"] == AS_PRINTED:
             reasons += _as_printed(entry, cell_id in found.header, text, theirs)
+        if proof.get("kind") not in PROOFS:  # load_exceptions refuses it too
+            reasons.append(f"no proof of a cell is called {proof.get('kind')}")
         if (entry["class"] == OTHER_METHOD) != (proof["kind"] == "printed_counts"):
             reasons.append(f"printed_counts is the proof of a {OTHER_METHOD}, and its only one")
         if reasons:
