@@ -134,3 +134,36 @@ def test_a_follow_up_of_7_days_has_two_switchers_too(pair):
     for subject in found["switch_after_treatment"]:
         last = max(row["EXENDTC"] for row in tables["EX"] if row["USUBJID"] == subject)
         assert last[:10] < ends[subject][:10]
+
+
+def test_a_design_that_doses_in_one_record_has_the_plant_too(pair):
+    """A design with two treatment visits (day 1 and the end of treatment) doses each subject
+    in one exposure record, and no subject was dosed as planned in two: the plant found none
+    and the kit writer refused the kits 1 and 6 of gen-2a's seed ("no subject switches after
+    the planned treatment", "no arm is titrated"). Now subjects dosed in one record switch,
+    and the titrated arm's have their record split at its middle day, the first half at half
+    the dose; only where no subject has two records, so the other studies keep their bytes."""
+    label = study.catalog_label(pair[0])
+    seed = next(f"one-record-{n}" for n in range(400)
+                if sum(1 for encounter in designs.encounters(pgfix.sample(f"one-record-{n}",
+                                                                          label))
+                       if encounter["epochId"] == "TREATMENT") == 2
+                and plant_design.applies(pgfix.sample(f"one-record-{n}", label), 4))
+    design = pgfix.sample(seed, label)
+    catalog, house = pair
+    values = decisions.sample(catalog, house, design, probes.Parameters.of(design).as_record(),
+                              Stream(seed, "decisions", designs.study_id(design), 0))
+    people, _ = study.simulate(design, catalog, seed, "twin", values=values)
+    tables = sdtm.build(design, people)
+    found = plant_design.planted(design, tables)
+    assert len(found["switch_after_treatment"]) == 2 and found["titrated_arm"]
+    titrated, _ = plant_design._arms(design)
+    dose = float(next(arm["dose"] for arm in designs.arms(design) if arm["name"] == titrated))
+    for subject in found["titrated_arm"]:
+        rows = sorted((row for row in tables["EX"] if row["USUBJID"] == subject),
+                      key=lambda row: row["EXSTDTC"])
+        assert [float(row["EXDOSE"]) for row in rows] == [dose * plant_design.TITRATION_SHARE,
+                                                          dose]
+        assert rows[0]["EXENDTC"][:10] < rows[1]["EXSTDTC"][:10]
+    assert plant_design.unlisted(found, kitdesign.check(stated(design),
+                                                        plant_design.as_arrow(tables))) == []

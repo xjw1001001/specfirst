@@ -888,6 +888,31 @@ base session's word: no move of main by documents alone now).
       subject (a planned arm from catalog@4) under one_decimal_always is
       "0 ", as the house's cell shows a missing percent (BACKLOG
       `i42.empty-column-cell`, a candidate for open-default@5);
+    - the plant in a study whose design doses every subject in one exposure
+      record (two treatment visits: kits 1 and 6 of gen-2a's seed, which
+      the kit writer refused over catalog@4, "no subject switches after the
+      planned treatment", "no arm is titrated"): where no subject has two
+      records dosed as planned, subjects dosed in one switch, and the
+      titrated arm's have their record split at its middle day, the first
+      half at the titration's share of the dose; a study where the first
+      rule finds a subject keeps its bytes (tests/unit/
+      test_gen_design_plant.py);
+    - the reader's rules on read-3c's TASK.md and core reader (main
+      7e8b40e merged): skills/core-reader sections 4 and 5 (ambiguous
+      wording is not silence; two documents that disagree; when to ask),
+      tests/unit/test_core_reader.py; a task over a catalog of record
+      version 2 says when to ask in `harness.task.ASK_WHEN_V2` (no default,
+      a wording the entry lists under `ambiguous`, a conflict), a task of
+      version 3 keeps its sentence and its bytes;
+    - the natural form over catalog@4: the five new templates
+      (pop.adsl.subjects' four rules, min_percent_overall) written in m1
+      and m2 and read back, the stand-in h0-test, and the filler read
+      again against catalog@4's entries: 110 of 110 templates in each
+      family, 10 of 10 filler paragraphs; 7 calls of a Sonnet 5.5
+      subagent (c4d-w-m1-0, -1, c4d-w-m2-0, -1, -2, c4d-r-0, c4d-r-1),
+      401,032 tokens, about USD 1.08 (USD 2.51 without the cache) of the
+      cap of USD 3; m2's all_dm and exclude_screen_failures took the
+      phrasing 'formal' after three rewrites that named DM before ADSL;
     - CLAUDE.md names the default pair (`catalog@3`, `open-default@3`):
       the 4d2 report's "Open points (for the base session)" gives the
       exact replacement line, which the base session applies at the merge.

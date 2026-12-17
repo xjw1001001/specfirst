@@ -1,0 +1,27 @@
+{
+ "family": "m1",
+ "rules": [
+  "Each item is the template of one statement of a clinical study protocol or statistical analysis plan. Write one paragraph per item: one to three sentences in the voice of such a document.",
+  "Keep every placeholder in curly braces, such as {days} or {output}, exactly once and spelled exactly as given; a script puts the value in its place. {output} names a table, for example 'the demographics table'. A list or a map is put in as written in the example, so write the placeholder where the whole list may stand.",
+  "Keep every number, variable name (such as DM.ARMCD), quoted value and word in capitals of the template exactly as written. Do not write any other number or word in capitals.",
+  "Say the same rule and nothing else: add no rule, no condition, no exception, no example, no value and no reason, and leave nothing of the rule out. Do not mention a standard form, a catalog, a template or a placeholder.",
+  "One line of plain ASCII text: no line breaks, no Markdown, no brackets around a placeholder other than its curly braces, no curly quotes, no dashes other than the ASCII hyphen.",
+  "Reword freely: change the sentence structure and the ordinary words; the meaning must stay exactly the same. Use the future or the present tense."
+ ],
+ "items": [
+  {
+   "key": "0abdf02c09c7271e",
+   "template": "ADSL holds every subject in DM.",
+   "slots": [],
+   "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+  }
+ ],
+ "answer": {
+  "items": [
+   {
+    "key": "<key>",
+    "text": "<paragraph with its placeholders>"
+   }
+  ]
+ }
+}

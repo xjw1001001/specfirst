@@ -113,6 +113,20 @@ ANSWERED_V1 = (
     "  no default. Ask (below) and record the answer as the value. Cite the answer:",
     "  `doc` `answers`, the anchor the answer names (`ask-<n>`), the answer as the quote.")
 MACHINE_V0 = ("- Do not write `binds` or `identifiable`: the machine fills them.",)
+# TASK.md on when to ask. From record version 2 (catalog@4) the three cases of ADR-030,
+# decision 4, as the oracle's text of no answer and the rule of a kit's oracle file name them
+# (catalog-4d, part 4d2): before it the first case only, so a task of version 3 keeps its
+# bytes.
+ASK_WHEN = (
+    "The answer comes from a person who knows the study. Ask only about a decision that",
+    "no document states and that the house standard has no default for. Every question",
+    "is recorded in `out/questions.jsonl`; do not edit that file.")
+ASK_WHEN_V2 = (
+    "The answer comes from a person who knows the study. Ask only about a decision that",
+    "no document states and that the house standard has no default for, that a document",
+    "states in a wording its catalog entry lists under `ambiguous` and nothing else in the",
+    "documents settles, or on which two documents disagree (one question that quotes",
+    "both). Every question is recorded in `out/questions.jsonl`; do not edit that file.")
 MACHINE_V1 = ("- Do not write `binds`, `identifiable`, `scoring` or `separation`: the machine",
               "  fills them.")
 
@@ -705,9 +719,7 @@ def render(catalog: Catalog, units: tuple[str, ...], keys: tuple[tuple[str, str]
         'bin/ask "<your question>" --decision <entry> --unit <unit>',
         "```",
         "",
-        "The answer comes from a person who knows the study. Ask only about a decision that",
-        "no document states and that the house standard has no default for. Every question",
-        "is recorded in `out/questions.jsonl`; do not edit that file.",
+        *(ASK_WHEN_V2 if catalog.record_schema in recordsmod.REVIEWED else ASK_WHEN),
         "",
         "## out/unmapped.jsonl",
         "",

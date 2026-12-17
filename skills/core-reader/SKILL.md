@@ -1,6 +1,6 @@
 ---
 name: core-reader
-description: The shared procedure of the reader agent. How to read a protocol and a statistical analysis plan against the decision catalog, find where each decision is stated, quote it, record it as a decision record, apply the silence rule (the house default), ask what nobody states, list what the catalog lacks, and check the output files. Read it before the reading notes of any unit.
+description: The shared procedure of the reader agent. How to read a protocol and a statistical analysis plan against the decision catalog, find where each decision is stated, quote it, record it as a decision record, apply the silence rule (the house default), ask what nobody states, what a known ambiguous wording leaves open and where two documents disagree, list what the catalog lacks, and check the output files. Read it before the reading notes of any unit.
 ---
 
 # The reader's procedure (core-reader)
@@ -73,6 +73,8 @@ Write one JSON object per line in `out/decisions.jsonl`.
   | state it | (any) | `stated` | `document_rule` | the paragraph |
   | are silent | has a default | `default` | `house_default` | the house statement |
   | are silent | has no default | as section 5 says | `study_input` | as section 5 says |
+  | state it in a wording the entry lists as ambiguous | (any) | as section 5 says | `study_input` | as section 5 says |
+  | state two different alternatives | (any) | `conflict` | no `class`; `source` `none` | both paragraphs |
 
 - `citations`: a list of `{"doc", "anchor", "quote"}`. A stated decision
   cites the paragraph that states it; a default cites the statement of the
@@ -93,24 +95,48 @@ states the decision in other words; read again before you conclude that
 the documents are silent. A statement in one document is not cancelled by
 the other document's silence.
 
-If the two documents state two different alternatives, record what the
-statistical analysis plan states, and say so in `out/unmapped.jsonl` with
-both anchors.
+A sentence that states the decision in a wording the catalog entry has
+listed under `ambiguous` is not silence either: the default does not apply.
+Section 5 says when to ask about it.
+
+If the two documents state two different alternatives, do not choose.
+Record the decision with the status `conflict`, no value (`null`) and both
+paragraphs as citations (under the schema `decision-record` it has no
+`class`; under `decision-record.v1` its `source` is `none`), and ask one
+question that quotes both (section 5). An answer takes the place of the
+conflict; without one, the conflict stands.
 
 ## 5. Ask
 
-When the documents are silent and the house standard has no default, the
-study must say. Ask once per decision:
+Ask once per decision with
 
     bin/ask "<one plain question>" --decision <entry> --unit <unit>
 
+and only in three cases:
+
+- The documents are silent and the house standard has no default: the
+  study must say.
+- A sentence states the decision in a wording the catalog entry lists under
+  `ambiguous`, and nothing else in the documents settles which reading
+  holds (a table shell's title, a worked example): name the entry, quote
+  the sentence and list the readings.
+- The two documents state two different alternatives (section 4): quote
+  both.
+
 Then record the answer as the value, `study_input`. Under the schema
-`decision-record` the status is `asked`, with no citation. Under
-`decision-record.v1` the status is `stated`, and the record cites the
-answer: `doc` `answers`, the anchor the answer names (`ask-<n>`), and the
-answer as the quote. Do not ask about a decision that a document states or
+`decision-record` the status is `asked`. Under `decision-record.v1` the
+status is `stated`, and the record cites the answer: `doc` `answers`, the
+anchor the answer names (`ask-<n>`), and the answer as the quote. After an
+ask about an ambiguous sentence or a conflict, keep the paragraphs you asked
+about as citations; after an ask about silence there is no paragraph to
+cite. Do not ask about a decision that a document states in one reading or
 that has a default: every question is counted, and a question that was not
-needed counts against you. Do not guess a value you could have asked for.
+needed counts against you. Do not guess a value you could have asked for:
+for a decision of these three cases a value given without the ask is wrong,
+also when it is the right one. When the person gives no answer, the record
+of an ambiguous sentence or of silence has the status `asked` and no value
+(`null`), its `class` `study_input` or its `source` `none`, and it cites the
+sentence when there is one.
 
 ## 6. List what is unmapped
 

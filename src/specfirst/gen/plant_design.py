@@ -51,13 +51,24 @@ def applies(design: dict, version: int) -> bool:
             and len(designs.arms(design)) >= 2)
 
 
-def _on_plan(subject: Subject, treatment: tuple[str, float]) -> bool:
-    """A randomized subject alive at the end, dosed as planned in two records or more."""
+def _on_plan(subject: Subject, treatment: tuple[str, float], least: int = 2) -> bool:
+    """A randomized subject alive at the end, dosed as planned in `least` records or more."""
     return (subject.state == "randomized" and subject.planned_arm is not None
             and subject.actual_arm == subject.planned_arm and subject.death is None
-            and subject.last_dose is not None and len(subject.doses) >= 2
+            and subject.last_dose is not None and len(subject.doses) >= least
             and all((dose.treatment, float(dose.dose)) == treatment and dose.end is not None
                     for dose in subject.doses))
+
+
+def _halves(dose: Dose) -> tuple[Dose, Dose] | None:
+    """The one record of a subject dosed in one record, split at its middle day: None when
+    it lasts under two days."""
+    days = (dose.end - dose.start) // DAY
+    if days < 1:
+        return None
+    middle = dose.start + (days // 2) * DAY
+    return (dataclasses.replace(dose, end=middle, end_text=None),
+            dataclasses.replace(dose, start=middle + DAY, start_time=None, start_text=None))
 
 
 def _arms(design: dict) -> tuple[str | None, str | None]:
@@ -87,9 +98,17 @@ def plant(ctx: Context, people: list[Subject], rng: Stream) -> dict[str, list[st
     target = ctx.treatment_of(titrated)
     if source is not None:
         own = ctx.treatment_of(source)
-        eligible = [s for s in people if s.planned_arm == source and _on_plan(s, own)
+
+        def room(least: int) -> list[Subject]:
+            return [s for s in people if s.planned_arm == source and _on_plan(s, own, least)
                     and s.end_of_study is not None and s.last_dose + SWITCH_AFTER
                     + SWITCH_LEAST + SWITCH_ROOM <= s.end_of_study]
+
+        # Subjects dosed in two records or more; where the design gives every subject one
+        # record (two treatment visits), subjects dosed in one (catalog-4d, part 4d2: two
+        # kits of gen-2a's seed planted none before). A study where the first rule finds a
+        # subject keeps its bytes.
+        eligible = room(2) or room(1)
         for subject in sorted(rng.child("switch").sample(eligible,
                                                          min(SWITCHERS, len(eligible))),
                               key=lambda s: s.key):
@@ -105,6 +124,16 @@ def plant(ctx: Context, people: list[Subject], rng: Stream) -> dict[str, list[st
             index = subject.doses.index(first)
             subject.doses[index] = dataclasses.replace(first, dose=target[1] * TITRATION_SHARE)
             found["titrated_arm"].append(subject.key)
+    if not found["titrated_arm"]:
+        # No subject of the arm dosed in two records: its subjects dosed in one record have
+        # it split at its middle day, the first half at the titration's share of the dose.
+        for subject in people:
+            if (subject.planned_arm == titrated and _on_plan(subject, target, 1)
+                    and len(subject.doses) == 1 and _halves(subject.doses[0])):
+                first, second = _halves(subject.doses[0])
+                subject.doses[:] = [dataclasses.replace(first, dose=target[1] * TITRATION_SHARE),
+                                    second]
+                found["titrated_arm"].append(subject.key)
     return found
 
 
