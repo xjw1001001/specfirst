@@ -578,3 +578,24 @@ no longer stands between the part and "signed without conditions"; P2-1
 alone does. Once P2-1 is committed as worded above, the part is signed
 without conditions, with no further pass (its diff can be held to this
 text). P2-2 and P2-3 are notes.
+
+## Final
+
+Reviewer: the same fresh-context agent, 2026-12-16. Subject: `git diff
+b24dff88 e1ec00af`. In csr-real-4c.jsonl the only field that changed is the
+statement of custom:r4c-vs-eot, and in it only the phrase P2-1 names, now
+"of the 27, 27 and 6 end-of-treatment rows (81, 54 and 15 rows in all)"; the
+report's sentence before eot3.py reads as P2-1 words it. The excerpt now has
+the two zero sub-lines (P2-2): 49 lines, all in check2.log in its order, and
+of this part's lines only the 531 cell lines are left out. Status and The
+review are filled in (P2-3). This file's pass 2 is committed unchanged. The
+event, the exceptions, the layouts and signoffs.jsonl are unchanged (lines
+14 to 17 as in pass 1). The quotes are found, 22 of 22, and every record
+carries the mark; `specfirst pushcheck commits b24dff88..e1ec00af` gives 0
+findings; the three changed files are ASCII and LF and name no user path;
+the added lines share no 5-word run with the CSR's pages that is not also in
+the SAP. I ran no pytest here (the full `make test` was running; this
+commit changes one statement's words and the report, which no test pins);
+that run is the report's to record under "The full test run", and is not a
+condition of this review. Verdict: real-4c at `e1ec00af` is signed without
+conditions.
