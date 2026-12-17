@@ -226,6 +226,16 @@ OPS_ACCEPTANCE = (
     "test_cancel_stops_a_holder_only_with_holder",
     "test_cancel_stops_no_process_but_the_one_recorded",
     "test_runs_of_core_are_counted_by_the_processors_of_the_slot",
+    # the third amendment (ops-2): the waiters take the slots in the order they came
+    "test_a_later_job_does_not_take_a_slot_before_an_older_waiter",
+    "test_a_ticket_of_a_waiter_that_has_ended_holds_up_nobody",
+    "test_a_free_slot_with_no_waiter_is_taken_at_once_and_no_ticket_written",
+    "test_waiters_take_the_slots_in_the_order_they_came_and_doctor_lists_them",
+    "test_a_waiter_refused_at_the_limit_says_who_is_ahead_and_removes_its_ticket",
+    "test_a_waiter_whose_ticket_is_removed_writes_it_again",
+    "test_a_waiter_that_cannot_write_its_ticket_says_so_and_waits_without_a_place",
+    "test_no_ticket_is_written_without_the_start_of_its_process",
+    "test_the_helper_of_the_script_waits_in_the_queue_for_the_script",
 )
 
 

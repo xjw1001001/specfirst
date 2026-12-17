@@ -167,7 +167,8 @@ section 11.5.
   process and every process under it ("SIGTERM sent to ..."); a line for
   each job it does not stop says why. A job of the code that waits for a
   slot leaves a note in `/run/lock/specfirst-waiting/`; a job killed from
-  outside leaves it until the next `cancel` of its name. A job of `hold`
+  outside leaves it until the next `cancel` of its name (code before
+  ops-2; from ops-2 the next waiter removes it). A job of `hold`
   names its checkout in doctor.
 - `specfirst doctor` and the waiting line name the jobs that wait for a
   slot by hand (`resources.waiting_by_hand`, lesson 155).
@@ -175,6 +176,18 @@ section 11.5.
   processors run from 8 processors (16 for slots 2 and 3), so the gate
   ops-1 needs 16 (H1, J1); ADR-034 says 3000 MiB (3.15 GB).
 - CI: the job `checks` checks out with `fetch-depth: 0`.
+
+### ops-2: waiters in order (ADR-034, third amendment)
+
+Asked by the base session on 2026-12-16 (lesson 244). Status: on
+`track/ops`, not merged. Each job of the code that waits for a slot holds
+a ticket `q-<arrival>-<pid>.json` in `/run/lock/specfirst-waiting/` (also
+its note for `cancel`); only the oldest live ticket asks the slots, a
+ticket of a process that has ended, or that cannot be read, is passed
+over and removed, and a job that finds a slot free and no ticket takes it
+at once. `specfirst doctor`
+lists the waiters in the order of the queue. Until a track merges main,
+its jobs still race as before (safe: no deadlock, no lost slot).
 
 ## spike-csr
 
