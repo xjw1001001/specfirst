@@ -1653,3 +1653,143 @@ The conditions:
 
 P5-3 to P5-7 are notes; P5-4 and P5-6 are text only and can go with the
 fixes of P5-1 and P5-2.
+
+## Pass 6: the fixes of pass 5 (7056bcbe)
+
+- Commit reviewed: `7056bcbe` ("review pass 5 and its fixes (tests and
+  texts)") on track/catalog4, over the gates' tip `516ba895`, read as
+  `git diff 516ba895 7056bcbe`.
+- Reviewer: the fresh context of pass 5
+- Date: 2026-12-17
+
+### What I checked and how
+
+- The diff of all 8 files: the report (item 3, the plant's item, a
+  paragraph after the R5 block, the new section "Review pass 5 and what
+  changed after it", two open points), std.md (the 4d2 list),
+  gen/plant_design.py, gen/rewrites/README.md, and the tests
+  test_default_pair_v4.py, test_gen_design_plant.py and test_pilot_v4.py;
+  the pass 5 text as committed (309 lines added, none removed; line 1409
+  now shows `<user>` where my `git grep` named the account, which no
+  pushed file may hold: my error, rightly corrected).
+- Python under WSL in a `git archive` of `7056bcbe` of my own
+  (<user>/.../scratchpad/review4d2/p6), `nice -n 19`, no slot, no build
+  or gate.
+
+```text
+$ pytest test_pilot_v4 test_default_pair_v4 test_gen_design_plant \
+    test_gen_v3 test_gen_reaches                       # p6 (7056bcbe)
+47 passed in 16.17s
+$ pytest "test_gen_v4.py::test_reaches_has_a_row_for_every_entry_of_\
+    the_slice_of_version_4"   # one test ID, split here to fit
+1 passed in 3.29s                       # pair: catalog@4, open-default@4
+$ python - <plant_design.py at 516ba895> <at 7056bcbe>   # ast.dump of each
+ast equal: True
+$ specfirst pushcheck commits 516ba895..7056bcbe
+pushcheck: 516ba895..7056bcbe: 1 commit, 8 files, 514 lines scanned;
+0 findings                                            (exit 0)
+$ python - <the 8 files at 7056bcbe>   # non-ASCII, CR, no final LF
+8 files; non-ASCII, CR or no final LF: []
+```
+
+My own plants of the new pilot test (scratchpad p6_plants.py; in memory,
+each replacing `_records` or `reviewlist.headings` and calling
+`test_the_28_points_are_the_pilots_and_every_other_heading_names_an_entry`):
+
+```text
+as committed: PASSED
+a review dropped (tfl.population, tfl-demographics): FAILED: assert
+a review given to one of the five (pop.safety.rule SME-74): FAILED: assert
+a point moved to another unit's heading (SME-15 -> SME-07): FAILED: assert
+SME-07 record given SME-15: FAILED: assert
+a new heading naming tfl.columns.arms: FAILED: assert
+a new heading naming a decision with a point (trt.date.imputation): FAILED: assert
+a new heading naming no pilot decision: PASSED
+```
+
+And a mutant of the split (scratchpad p6plug/p6_gap.py: `_halves`' second
+half one day later):
+
+```text
+$ pytest -p p6_gap "test_gen_design_plant.py::test_a_design_that_doses_\
+    in_one_record_has_the_plant_too"   # one test ID, split here to fit
+E  AssertionError: assert datetime.date(2023, 1, 11) == (datetime.date(2023, 1, 9) + datetime.timedelta(days=1))
+1 failed in 4.23s
+$ (the same mutant, 516ba895's test file)
+1 passed in 4.67s
+```
+
+Fix by fix:
+
+- P5-1: texts only, and now true. test_gen_v3.py is unchanged (its
+  computed set-aside, :78-82); test_gen_v4.py:72-73 is main's plain form
+  on the version-4 pair and passes; report item 3, std.md:845-851 and
+  test_default_pair_v4.py:10-14 say exactly that. Done.
+- P5-2: the new test pins the 28 (id, unit) to their points (`POINTS`),
+  checks each heading names its decision, and holds every other heading
+  that names a pilot decision in `NAMED_OTHERWISE`, so it is closed both
+  ways: a review dropped, added, moved, or a new heading naming any pilot
+  decision fails it; a heading naming none does not. The five records
+  are listed. No record changed (the diff touches no kit file). The rule
+  is written in the report's open points, std.md and the test's comment.
+  Done; two small inaccuracies in its text, P6-1.
+- P5-4: the report now names the dropped lines and my three runs. One
+  word is off, P6-2.
+- P5-5: the test now holds "the day after" and fails on a two-day gap,
+  which the old assertion let pass (above). plant_design.py changes in
+  comments only (equal syntax trees), and the new comments are true:
+  `room(1)` beyond `room(2)` can only add subjects with one record, since
+  a subject with two records and room is already in `room(2)`; the
+  second half starts at `middle + DAY` (`_halves`). The texts (report,
+  std.md) say the broader fallback and kit 1's 47 against 1, as I found.
+  Done.
+- P5-6: README.md:30-32 names the `<scratchpad>` of c4d-r-1's message, its
+  `message_sha256` that of the file kept (as I checked in pass 5). Done.
+- P5-3 is an open point for the next kept dry run and P5-7 is recorded
+  only, as pass 5 left them.
+
+### Findings of pass 6
+
+P6-1 (note): the rule of the 28 says "SME-01 to SME-20, SME-35 to SME-42,
+and SME-60" (test_pilot_v4.py:29-34, the report's open point at
+catalog-4d.md:1674-1685, std.md:863-870). SME-39 is in that range and
+gives no point: its heading is 'The ARS terms "HOUSE DEFAULT" and
+"SAFETY"', which names no decision; the points are 20 + 7 + 1 = 28.
+Write "SME-35 to SME-42 but SME-39". The same open point says "the other
+42 no heading names": true by the written rule (the decision and the
+table in parentheses), but 7 of the 42 are records whose decision a
+heading names for another table (tfl.columns.total in two tables, SME-06;
+tfl.output.include in two, SME-13; tfl.percent.format in the AE summary,
+SME-07 and SME-15; tfl.population in two, SME-05; scratchpad
+p6_named.py). Half a sentence saying so would leave nothing to read
+twice. POINTS already pins the units, so the test needs no change.
+
+P6-2 (note): catalog-4d.md:1608-1609, "four lines of r5_4d2.out, the
+traceback of test_gates.py's failure on main": three of the four are that
+traceback; the first is the heavy lock's line (r5_4d2.out:1, "heavy lock
+/run/lock/specfirst-heavy.lock: taken (slot 0, processors 0-3)").
+
+Neither changes a test, a computation or a gate; both can go with the
+next text commit.
+
+### Signature of pass 6
+
+Signed with conditions, by a fresh context, for `7056bcbe` over
+`516ba895`. Conditions 4 and 5 of pass 5 are met: P5-1 by the corrected
+texts, P5-2 by the rule written down and a test that holds it both ways
+and fails on its plants. The commit changes tests, texts and comments
+only, so the gates' tip `516ba895` stays the one the gates speak for.
+
+The conditions carried over from pass 5:
+
+1. The 38 gates pass on clean clones of the merged tip (`516ba895`, or a
+   later one that holds it), with std-2a and std-2d (the by-result pin
+   17, 0, 1 and A1-adsl), read-2a with arm R on the kept binding of
+   R-task-6cfc8b16badb, and the generator gates over catalog-4d2.1; the
+   logs in the report (R8).
+2. CI (pushcheck and checks, with "Lesson numbers against main") passes
+   on the pushed tip, `7056bcbe` or later.
+3. The whole unit suite under SPECFIRST_STRICT=1 passes, through a slot
+   (pass 5 lists the files I did not run).
+
+P6-1 and P6-2 are notes.

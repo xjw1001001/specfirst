@@ -1605,8 +1605,9 @@ $ pytest tests/separation/test_pilot_adsl.py   # on the worktree, 7adfcbf9
 1 passed in 55.71s
 ```
 
-Left out of the record above: four lines of r5_4d2.out, the traceback of
-test_gates.py's failure on main (its FAILED line stands). Not in it, and
+Left out of the record above: four lines of r5_4d2.out, the heavy lock's
+line and the three lines of the traceback of test_gates.py's failure on
+main (its FAILED line stands; review pass 6, P6-2). Not in it, and
 run by the review's pass 5 (P5-4; its scratch folder review4d2): the
 plant test of the one-record design fails at `2cc51455`, before its fix
 (0 switchers, not 2); the warning test of tests/unit/test_gen_gold.py fails
@@ -1655,6 +1656,16 @@ unplanted: passes
   version 2; bin/check refuses it) is left for the next kept dry run, an
   open point below; P5-7 is recorded only.
 
+Review pass 6 (the same file, "Pass 6: the fixes of pass 5 (7056bcbe)"), on
+`7056bcbe`: signed on conditions 1 to 3 of pass 5, carried over; conditions
+4 and 5 met. Its six plants of its own against the new test of the 28 each
+fail it, and a mutant of the split with a gap of two days fails the new
+assertion of the split test. Its notes P6-1 (the rule's ranges: SME-39
+names no decision; seven of the 42 have their decision named for another
+table) and P6-2 (the four lines left out of the R5 record) are fixed in the
+texts and in a comment of tests/unit/test_pilot_v4.py, whose syntax tree is
+that of `7056bcbe` (Python's `ast`).
+
 ### The merge of main and the gates
 
 To follow: main with ops-2 merged (the base session's word of 2026-12-17),
@@ -1677,12 +1688,15 @@ then the 38 gates on clean clones of the merged tip.
   (`POINTS`, `NAMED_OTHERWISE`): a record carries the point of the heading
   written about that record of the pilot (its decision and, for a table's
   decision, the table the heading names in parentheses): SME-01 to SME-20,
-  SME-35 to SME-42, and SME-60 for the new record by ruling (b). Five of
+  SME-35 to SME-38, SME-40 to SME-42 (SME-39 names no decision), and
+  SME-60 for the new record by ruling (b). Five of
   the 47 are named by a heading about the catalog's entry or the house's
   default, not about the pilot's record, and carry no point:
   pop.safety.rule (SME-74), tfl.columns.arms in its three tables (SME-72)
   and tfl.ae.socpt.threshold (SME-66 to SME-68); the other 42 no heading
-  names.
+  names as that record of the pilot (seven of them have their decision
+  named by a heading for another table: SME-05, SME-06, SME-07 and SME-15,
+  SME-13; review pass 6, P6-1).
 - The pilot's new record pop.adsl.subjects has the source none: it states
   the pilot's own specification (adsl_v1.yaml), not a document of the
   study.

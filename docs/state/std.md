@@ -863,7 +863,7 @@ base session's word: no move of main by documents alone now).
       false; the 28 records a heading of docs/state/sme-review.md is
       written about (the pilot's record: its decision and, for a table's
       decision, the table in parentheses; SME-01 to SME-20, SME-35 to
-      SME-42, SME-60) carry {state: proposed, by: clinical-sme, point:
+      SME-38, SME-40 to SME-42, SME-60) carry {state: proposed, by: clinical-sme, point:
       SME-n}, the others no review (proposed, no role or point; five of
       them are named by a heading about the catalog's entry or the house's
       default: SME-66 to SME-68, SME-72, SME-74); both ways held by
