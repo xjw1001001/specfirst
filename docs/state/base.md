@@ -176,6 +176,17 @@ section 11.5.
   ops-1 needs 16 (H1, J1); ADR-034 says 3000 MiB (3.15 GB).
 - CI: the job `checks` checks out with `fetch-depth: 0`.
 
+### ops-2: waiters in order (ADR-034, third amendment)
+
+Asked by the base session on 2026-12-16 (lesson 244). Status: on
+`track/ops`, not merged. Each job of the code that waits for a slot holds
+a ticket `q-<arrival>-<pid>.json` in `/run/lock/specfirst-waiting/` (also
+its note for `cancel`); only the oldest live ticket asks the slots, a
+ticket of a process that has ended is passed over and removed, and a job
+that finds a slot free and no ticket takes it at once. `specfirst doctor`
+lists the waiters in the order of the queue. Until a track merges main,
+its jobs still race as before (safe: no deadlock, no lost slot).
+
 ## spike-csr
 
 The owner's decision of 2026-12-14 on finding 11 of base-0 (typed-in CSR

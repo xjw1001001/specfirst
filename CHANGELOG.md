@@ -114,7 +114,9 @@ first commit.
   processors, and a run of CDISC CORE holds a lock of its own (the
   amendments of ADR-034). `python -m specfirst.resources cancel JOB`
   stops a job of one's own checkout, and `specfirst doctor` names the
-  jobs that wait for a slot by hand.
+  jobs that wait for a slot by hand. The jobs of the code that wait take
+  the slots in the order they came, and doctor lists them in that order
+  (the third amendment of ADR-034).
 - For contributors and releases: the contributor guide, issue forms, code
   owners, the security policy, the lesson numbers check, `ci_fetchable`
   for sources, this changelog, and the engine manifest with

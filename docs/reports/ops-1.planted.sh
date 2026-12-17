@@ -146,8 +146,8 @@ planted "the script hands over the descriptor of slot 0 only (amendment, item 5)
 
 planted "a job waiting on slot 0 never asks slot 1 again (amendment, item 2)" \
   src/specfirst/resources.py \
-  'if _flock_within(fds[0], left if len(fds) == 1 else min(SLOT_POLL_S, left)):' \
-  'if _flock_within(fds[0], left):' \
+  'elif _flock_within(fds[0], min(SLOT_POLL_S, left)):' \
+  'elif _flock_within(fds[0], left):' \
   "$T/test_resources.py::test_with_both_slots_held_a_job_waits_and_takes_the_first_slot_freed[1]"
 
 planted "slot 1 is kept under the reserve (amendment, item 3)" \
@@ -228,8 +228,8 @@ planted "the script closes an inherited descriptor of slot 0 only (review G2 b)"
 
 planted "a refusal says slot 1 is free, not why it was let go (review G5 b)" \
   src/specfirst/resources.py \
-  '                          f"{spent}; {_states(locks, short)}")' \
-  '                          f"{spent}; {_states(locks)}")' \
+  'f"after {spent}; {_states(locks, short)}{queued}")' \
+  'f"after {spent}; {_states(locks)}{queued}")' \
   "$T/test_resources.py::test_slot_1_asks_the_floor_of_the_job_and_4_gb_more"
 
 planted "the reserve and the floor are read only when slot 1 is asked (review G5 c)" \
@@ -274,7 +274,7 @@ planted "the waiting line does not say who comes first (second amendment, item 4
   "$T/test_resources.py::test_a_job_waiting_by_hand_is_named_and_a_job_of_the_code_is_not"
 
 planted "a job of the code that waits leaves no note (second amendment, item 5)" \
-  src/specfirst/resources.py $'            on_wait()\n' $'            pass\n' \
+  src/specfirst/resources.py $'        _write_note(self.path, self.note)\n' $'        pass\n' \
   "$T/test_resources.py::test_cancel_stops_a_waiting_job_of_this_checkout_and_says_so"
 
 planted "cancel stops a job of another checkout (second amendment, item 5)" \
@@ -308,7 +308,7 @@ planted "slots 2 and 3 run on the processors of slot 1 (review J6)" \
   "$T/test_resources.py::test_slots_2_and_3_run_on_processors_8_to_15"
 
 planted "a job of the code that took its slot leaves its waiting note (review J2)" \
-  src/specfirst/resources.py $'    finally:\n        _remove_waiting(holder)\n' \
+  src/specfirst/resources.py $'    finally:\n        queue.leave()\n' \
   $'    finally:\n        pass\n' \
   "$T/test_resources.py::test_a_job_waiting_by_hand_is_named_and_a_job_of_the_code_is_not"
 
@@ -372,6 +372,49 @@ planted "a slot taken does not say the memory was planted (L2 of pass 6)" \
   src/specfirst/resources.py $'        [f"memory from {planted}{note}"] if note else [])' \
   $'        [] if note else [])' \
   "$K2_READ"
+
+# The third amendment of ADR-034 (ops-2): the waiters take the slots in the order they came.
+Q="$T/test_resources.py"
+planted "a waiter asks the slots while an older ticket lives (third amendment, item 2)" \
+  src/specfirst/resources.py $'            if not ahead:\n                slot = ask()\n' \
+  $'            if True:\n                slot = ask()\n' \
+  "$Q::test_a_later_job_does_not_take_a_slot_before_an_older_waiter"
+planted "a job that finds a slot free and no waiter waits in the queue first (item 3)" \
+  src/specfirst/resources.py $'            if not ahead:\n                slot = ask()\n' \
+  $'            if not ahead and queue.path is not None:\n                slot = ask()\n' \
+  "$Q::test_a_free_slot_with_no_waiter_is_taken_at_once_and_no_ticket_written"
+planted "the ticket of a zombie holds up the queue (item 4)" \
+  src/specfirst/resources.py $'    if not fields or fields[0] in ("Z", "X"):\n' \
+  $'    if not fields:\n' \
+  "$Q::test_a_ticket_of_a_waiter_that_has_ended_holds_up_nobody[zombie]"
+planted "a ticket whose pid is another process's now holds up the queue (item 4)" \
+  src/specfirst/resources.py \
+  $'    return start is None or (len(fields) > 19 and fields[19] == str(start))\n' \
+  $'    return True\n' \
+  "$Q::test_a_ticket_of_a_waiter_that_has_ended_holds_up_nobody[pid used again]"
+planted "a ticket that is not live is passed over but kept (item 4)" \
+  src/specfirst/resources.py $'        elif remove:\n' $'        elif False:\n' \
+  "$Q::test_a_ticket_of_a_waiter_that_has_ended_holds_up_nobody[ended]"
+planted "a ticket removed while its job waits is not written again (item 4)" \
+  src/specfirst/resources.py $'            self._write()  # removed while the job waits' \
+  $'            pass  # removed while the job waits' \
+  "$Q::test_a_waiter_whose_ticket_is_removed_writes_it_again"
+planted "the ticket of the script's helper names the helper for cancel (item 1)" \
+  src/specfirst/resources.py $'                             _Queue(holder, job, checkout))\n' \
+  $'                             _Queue(os.getpid(), job, checkout))\n' \
+  "$Q::test_the_helper_of_the_script_waits_in_the_queue_for_the_script"
+planted "doctor lists no waiter (item 5)" \
+  src/specfirst/resources.py $'    return lines + queue_report()\n' $'    return lines\n' \
+  "$Q::test_waiters_take_the_slots_in_the_order_they_came_and_doctor_lists_them"
+planted "the waiting line names no one ahead (item 5)" \
+  src/specfirst/resources.py $'                if ahead:\n                    out(f"heavy lock queue: ' \
+  $'                if False:\n                    out(f"heavy lock queue: ' \
+  "$Q::test_a_later_job_does_not_take_a_slot_before_an_older_waiter" \
+  "$Q::test_waiters_take_the_slots_in_the_order_they_came_and_doctor_lists_them"
+planted "the refusal at the limit names no one ahead (item 5)" \
+  src/specfirst/resources.py '                queued = f"; {_jobs(len(ahead))} of the code ahead' \
+  '                queued = "" and f"; {_jobs(len(ahead))} of the code ahead' \
+  "$Q::test_a_waiter_refused_at_the_limit_says_who_is_ahead_and_removes_its_ticket"
 
 echo
 echo "planted defects not caught: $not_caught"
