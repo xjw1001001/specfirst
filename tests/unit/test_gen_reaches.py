@@ -16,13 +16,8 @@ def catalog(root):
     return catalogs.load(catalogs.default_dir(root))
 
 
-def test_every_row_fits_the_catalog(catalog, root):
-    # catalog-4d2: the row of catalog@4's pop.adsl.subjects stands before the default pair
-    # moves to version 4; until then it is the one row the default catalog lacks.
-    lacking = [line for line in reaches.problems(catalog)
-               if line.endswith("pop.adsl.subjects: no entry of the catalog")]
-    assert [line for line in reaches.problems(catalog) if line not in lacking] == []
-    assert reaches.problems(catalogs.load(root / "standard" / "catalog@4")) == []
+def test_every_row_fits_the_catalog(catalog):
+    assert reaches.problems(catalog) == []
 
 
 def test_a_row_that_does_not_fit_is_found(catalog, monkeypatch):

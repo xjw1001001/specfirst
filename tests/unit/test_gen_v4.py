@@ -298,7 +298,11 @@ def test_an_empty_set_gives_every_arm_a_column_of_zero_from_version_4(made, desi
     new = sized(reference.columns(tables, vector, arms, version=4))
     assert len(new) == len(arms) + 1 and set(new.values()) == {0}
     found = reference.table(tables, vector, arms, version=4)
-    assert found is None or all(set(cells) == {"0"} for _, cells in found.rows)
+    # A count of zero over no subject: "0", or "0 " where the percent is always shown (the
+    # house's cell shows the missing percent as ""; BACKLOG i42.empty-column-cell).
+    zero = reference.cell_text(0, 0, vector)
+    assert zero in ("0", "0 ")
+    assert found is None or all(set(cells) == {zero} for _, cells in found.rows)
 
 
 

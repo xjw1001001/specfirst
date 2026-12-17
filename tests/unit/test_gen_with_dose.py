@@ -58,21 +58,23 @@ def test_catalog_3s_rule_stays_as_it_was():
 
 
 def test_the_reference_takes_the_rule_of_the_default_pairs_catalog(monkeypatch):
-    """The reference reads the default pair: catalog@3's rule until the pair moves."""
+    """The reference reads the default pair: catalog@4's rule from catalog-4d (part 4d2),
+    catalog@3's before it."""
     from specfirst.compile import versions
 
     zeros = [ex(0, "DRUG X", seq=1), ex(0, "DRUG X", seq=2)]
-    assert versions.DEFAULT_CATALOG == "catalog@3" and reference.dosed(zeros) == []
-    monkeypatch.setattr(versions, "DEFAULT_CATALOG", "catalog@4")
-    assert reference.dosed(zeros) == zeros
+    assert versions.DEFAULT_CATALOG == "catalog@4" and reference.dosed(zeros) == zeros
+    monkeypatch.setattr(versions, "DEFAULT_CATALOG", "catalog@3")
+    assert reference.dosed(zeros) == []
 
 
 @pytest.mark.parametrize("catalog, version, found", [
-    ("specfirst-m1 4", 4, True), ("specfirst-m1 3", 3, False), (None, None, False)])
+    ("specfirst-m1 4", 4, True), ("specfirst-m1 3", 3, False), (None, None, True)])
 def test_present_reads_the_doses_by_the_rule_of_the_designs_catalog(catalog, version, found):
     """The finders read the rule of the catalog the study's design names: catalog@4's
     counts a subject whose every record has dose zero as dosed, catalog@3's does not
-    (the planted change no_dose of tests/unit/test_gen_probes.py, F9)."""
+    (the planted change no_dose of tests/unit/test_gen_probes.py, F9). A design that names
+    none takes the default pair's: catalog@4 from catalog-4d (part 4d2)."""
     rows = [ex(0, "DRUG X", seq=1), ex(0, "DRUG X", seq=2)]
     assert present.catalog_version({"catalog": catalog}) == version
     data = present.Data({"DM": [{"USUBJID": "S1", "RFXSTDTC": "2024-01-01",

@@ -44,6 +44,9 @@ VARIANTS: dict[str, list[dict]] = {
                             {"rule": "randomized_with_postbaseline", "test": "SYSBP"},
                             {"rule": "randomized_with_postbaseline", "test": "WEIGHT"}],
     "pop.safety.rule": [{"rule": "at_least_one_dose"}, {"rule": "randomized_and_dosed"}],
+    # catalog@4 (the default pair from catalog-4d): which subjects ADSL holds.
+    "pop.adsl.subjects": [{"rule": "all_dm"}, {"rule": "exclude_screen_failures"},
+                          {"rule": "disposition_or_dosed"}, {"rule": "randomized_or_dosed"}],
     "pop.safety.grouping": [{"rule": "actual"}, {"rule": "planned"}],
     "pop.efficacy.rule": [{"rule": "baseline_and_postbaseline", "test": "SYSBP"},
                           {"rule": "baseline_and_postbaseline", "test": "WEIGHT"},

@@ -122,7 +122,8 @@ def test_the_pilot_kit_is_pinned_like_the_sources(root):
     # Issue #31: the records of the demographics and AE tables over the standard it names.
     assert kit.decisions == ("gold/decisions/efficacy.jsonl", "gold/decisions/safety.jsonl")
     assert set(kit.decisions) <= set(kit.own_files())
-    assert kit.standard == ("catalog@3", "open-default@3")
+    # From catalog-4d (part 4d2) the pilot is on the default pair of version 4.
+    assert kit.standard == ("catalog@4", "open-default@4")
     assert all((root / "kits" / "cdiscpilot01" / name).is_file() for name in kit.own_files())
 
 
@@ -642,12 +643,14 @@ def test_the_pilot_kit_says_which_output_each_is_and_states_its_design(root):
     with pytest.raises(kits.KitError, match="leaves Out14-3-3-1b"):
         kits.cut(kit, ["Out14-3-3-1a"])
     # Every design feature of the catalog is stated, and no other; the values are those
-    # `PILOT_FEATURES` held in code until read-1b (main ba9e1bb, score/pilot.py).
-    assert kit.features == dict.fromkeys((
+    # `PILOT_FEATURES` held in code until read-1b (main ba9e1bb, score/pilot.py), and the two
+    # features catalog@4 adds, both false (one parallel group per arm; catalog-4d, 4d2).
+    assert kit.features == {**dict.fromkeys((
         "design.always", "design.collects_adverse_events", "design.collects_vital_signs",
         "design.fixed_visits", "design.has_bds_parameters", "design.has_efficacy_set",
         "design.has_exposure", "design.multiple_arms", "design.randomized",
-        "design.unscheduled_visits"), True)
+        "design.unscheduled_visits"), True),
+        "design.crossover": False, "design.ascending_dose_cohorts": False}
     assert pilot.feature_problems(catalog, kit.features) == []
     assert pilot.features(root) == kit.features == dict(pilot.PILOT_FEATURES)
     # No module of src/ reads `PILOT_FEATURES`: each caller reads the kit of its own root,
@@ -657,8 +660,9 @@ def test_the_pilot_kit_says_which_output_each_is_and_states_its_design(root):
                      if path.relative_to(source).as_posix() != "score/pilot.py"
                      and "PILOT_FEATURES" in path.read_text(encoding="utf-8"))
     assert readers == []
-    assert pilot.feature_problems(catalog, {**kit.features, "design.crossover": False}) == [
-        "design.crossover is no design feature of " + f"{catalog.name}@{catalog.version}"]
+    # Planted: a feature no catalog has (design.crossover was one until catalog@4).
+    assert pilot.feature_problems(catalog, {**kit.features, "design.adaptive": False}) == [
+        "design.adaptive is no design feature of " + f"{catalog.name}@{catalog.version}"]
     assert "the design feature design.randomized is not stated" in pilot.feature_problems(
         catalog, {k: v for k, v in kit.features.items() if k != "design.randomized"})
 

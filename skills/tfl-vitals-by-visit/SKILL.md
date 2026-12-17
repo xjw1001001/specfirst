@@ -1,11 +1,11 @@
 ---
 name: tfl-vitals-by-visit
-description: Reading notes v0 for the unit tfl-vitals-by-visit (Table of vital signs by visit). For each of its 8 catalog questions, where a protocol or a statistical analysis plan states the decision, the words to look for and the traps. Rendered from the decision catalog specfirst-m1 3 and the house standard open-default@3.
+description: Reading notes v0 for the unit tfl-vitals-by-visit (Table of vital signs by visit). For each of its 8 catalog questions, where a protocol or a statistical analysis plan states the decision, the words to look for and the traps. Rendered from the decision catalog specfirst-m1 4 and the house standard open-default@4.
 ---
 
 # Table of vital signs by visit (tfl-vitals-by-visit): reading notes v0
 
-Rendered from the decision catalog `specfirst-m1` version 3 and the house standard `open-default@3` by `specfirst run skills --write`; do not edit by hand. Read `core-reader` first: it says how to record a decision. Here, for every question of the unit: its alternatives with the statement each gives, the house default, and where documents state it.
+Rendered from the decision catalog `specfirst-m1` version 4 and the house standard `open-default@4` by `specfirst run skills --write`; do not edit by hand. Read `core-reader` first: it says how to record a decision. Here, for every question of the unit: its alternatives with the statement each gives, the house default, and where documents state it.
 
 Questions of this unit: `tfl.output.include`, `tfl.population`, `tfl.columns.arms`, `tfl.columns.total`, `tfl.rounding.rule`, `tfl.decimals.rule`, `tfl.vs.scope`, `tfl.vs.layout`.
 
@@ -99,7 +99,9 @@ The answer is given once per table family.
 Alternatives:
 
 - `ascending_dose_placebo_first` (the house default): "The treatment columns of {output} are in ascending order of dose, with placebo first."
+  Meaning: The columns are the planned arms of the design the protocol states, not the arms found in the data: placebo first, then the active arms by their planned dose level, the lowest first. A planned arm that no subject entered is still a column, with a count of 0.
 - `protocol_order`: "The treatment columns of {output} are in the order in which the protocol lists the arms."
+  Meaning: The columns are the planned arms of the design the protocol states, not the arms found in the data, in the order in which its design section lists them. A planned arm that no subject entered is still a column, with a count of 0.
 
 House default: `ascending_dose_placebo_first`.
 
@@ -128,6 +130,11 @@ once per table family; the counts do not change.
   same order. Pick the one the text states.
 - An active comparator has no place in a dose order. If the study has one and the text does
   not say where its column goes, report that.
+- The columns are the planned arms of the design the protocol states, headed by its names
+  of the treatments. They are not read from the data: an arm that no subject entered is
+  still a column with a count of 0, and a subject who was titrated or switched treatment
+  does not make a new column. This definition is per recommendation, pending SME review
+  (SME-72); no public source is named yet for a column of an arm that no subject entered.
 - The total column is `tfl.columns.total`, not this entry.
 - Silent documents: use the house default and cite the house standard.
 

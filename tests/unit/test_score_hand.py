@@ -52,19 +52,19 @@ def test_the_gold_decisions_build_the_table_worked_out_by_hand(machine, case, wh
     assert len(ours) == 28
 
 
-def test_the_study_states_two_decisions_of_the_slice_and_takes_20_defaults(case):
+def test_the_study_states_two_decisions_of_the_slice_and_takes_21_defaults(case):
     scoped = [r for r in case.gold if r["unit"] in case.units]
-    assert len(scoped) == 22
+    assert len(scoped) == 23  # 22 before catalog@4, which adds pop.adsl.subjects
     assert sorted(r["id"] for r in scoped if r["status"] == "stated") == [
         "ae.related.values", "tfl.columns.total"]
     assert {records.class_of(r) for r in scoped} == {"document_rule", "house_default"}
     assert tuple(r["id"] for r in scoped if r["identifiable"] == "unseparated") == (
         hand.UNSEPARATED)
-    assert len(hand.UNSEPARATED) == 11
+    assert len(hand.UNSEPARATED) == 12
     assert "[1/s1] " in case.documents.texts["sap"]
 
 
-@pytest.mark.parametrize("stage, decisions", [("C", 22), ("T", 7)])
+@pytest.mark.parametrize("stage, decisions", [("C", 23), ("T", 7)])
 def test_the_parser_control_scores_100_percent(machine, stage, decisions):
     result = scorer.control(machine, hand.case(machine.catalog, machine.house, stage))
     assert result.perfect
@@ -408,12 +408,14 @@ def test_the_candidate_and_gold_differ_only_where_the_decisions_do(machine, case
 
 def test_the_unseparated_decisions_are_those_no_other_value_shows(machine, case):
     """`identifiable` is filled by the machine, never by the author (section 4.3): the
-    first version of the study marked two decisions; mutation finds eleven under
-    open-default@3, ten under open-default@2 (catalog@3 adds ae.teae.no_start, and the
-    study has no event without a start date), nine under open-default@1 (the grouping
-    of the safety set is the tenth, as every subject of the set is dosed as planned)."""
+    first version of the study marked two decisions; mutation finds twelve under
+    open-default@4 (catalog@4 adds pop.adsl.subjects, and every rule holds every subject
+    of the study), eleven under open-default@3, ten under open-default@2 (catalog@3 adds
+    ae.teae.no_start, and the study has no event without a start date), nine under
+    open-default@1 (the grouping of the safety set is the tenth, as every subject of the
+    set is dosed as planned)."""
     found = scorer.separation(machine, case, first_only=True)
-    assert len(found) == 22
+    assert len(found) == 23
     silent = tuple(key[0] for key, values in found.items()
                    if not any(any(changed.values()) for _, changed in values))
     assert silent == hand.UNSEPARATED

@@ -28,6 +28,9 @@ BASE0_EVIDENCE = ("E1", "E2-E3", "E4", "E24", "E25-csr", "E25-single", "E26", "E
 # real-1 (PLAN.md section 13.3): the kit of the pilot study, the line P2 must
 # print for it (E1), and the tests behind ADR-001.
 PILOT = "cdiscpilot01"
+# Over catalog@4 the pilot's records and SEP01's are proposed: the gates that build them
+# pass --allow-proposed (ADR-030, decision 7; `_allowing`).
+P1_COMMAND = f"specfirst check {PILOT} --twice --allow-proposed (its first part)"
 PILOT_P2 = "TOTAL cells=9119605 mismatched=0"
 REAL1_PILOT_TESTS = ("A1-resolve", "A2-runner", "A3-lineage", "A4-unread", "A5-adapted")
 
@@ -407,6 +410,16 @@ def _kit(ctx: Context) -> bool:
     return kit.run_assemble(ctx.root, PILOT, ctx.out) == 0 and not problems
 
 
+def _allowing(ctx: Context, name: str) -> bool:
+    """ADR-030, decision 7: over catalog@4 nobody with a role of the catalog has confirmed
+    the records of the pilot or of SEP01, so they are proposed; the gates that build them
+    pass `--allow-proposed`, and the log says so (decided by the base session for the owner
+    on 2026-12-14)."""
+    ctx.out(f"{name}: its records are proposed (ADR-030, decision 7): built with "
+            "--allow-proposed")
+    return True
+
+
 def _first_build(ctx: Context) -> Path:
     return build_dir(ctx.root) / "p1" / PILOT / "first"
 
@@ -414,7 +427,7 @@ def _first_build(ctx: Context) -> Path:
 def _p1(ctx: Context) -> bool:
     from specfirst.machine import build
 
-    return build.determinism(ctx.root, PILOT, ctx.out)
+    return build.determinism(ctx.root, PILOT, ctx.out, _allowing(ctx, PILOT))
 
 
 def _p2(ctx: Context) -> bool:
@@ -1157,11 +1170,16 @@ def _review_defects(ctx: Context) -> bool:
 
 
 # std-2a (PLAN.md section 13.4, ADR-025): the pilot's decision records over catalog@2, held by
-# result; the defects planted in the records and the sockets of the kit.
+# result; the defects planted in the records and the sockets of the kit. From catalog-4d (part
+# 4d2) the section `rows` of the sockets, closed (B10-rows).
 BYRESULT_DEFECTS = ("B1-value", "B2-catalog-gap", "B3-untaken", "B4-hiding", "B5-missing",
-                    "B6-inert", "B7-outside", "B8-end-to-end", "B9-held")
+                    "B6-inert", "B7-outside", "B8-end-to-end", "B9-held", "B10-rows")
 BYRESULT_SAME = ("problems", "counts", "decisions", "groups", "joint", "others",
                  "held_by_others")
+# The pilot's counts by result over catalog@4 with the other values (catalog-4d, part 4d2;
+# ADR-025, its amendment): 16 records covered by their probe and ae.teae.no_start by its
+# other value, none not covered, pop.adsl.subjects set aside under `rows`.
+BYRESULT_COUNTS = (("adam_covered", 17), ("adam_not_covered", 0), ("rows", 1))
 
 
 def _by_result(ctx: Context) -> bool:
@@ -1182,13 +1200,19 @@ def _by_result(ctx: Context) -> bool:
     differ = [key for key in BYRESULT_SAME if first[key] != again[key]]
     ctx.out(f"by result: a second check gives the same {', '.join(BYRESULT_SAME)}: "
             f"{'yes' if not differ else 'no, ' + ', '.join(differ) + ' differ'}")
-    return code == 0 and not differ and first["counts"].get("adam_not_covered", 0) == 0
+    counts = first["counts"]
+    off = [f"{name} {counts.get(name, 0)}, not {want}" for name, want in BYRESULT_COUNTS
+           if counts.get(name, 0) != want]
+    ctx.out("by result: the counts " + ", ".join(f"{name} {want}" for name, want
+                                                  in BYRESULT_COUNTS)
+            + (": as pinned" if not off else ": no, " + "; ".join(off)))
+    return code == 0 and not differ and not off
 
 
 def _build_pilot(ctx: Context) -> bool:
     from specfirst.machine import build
 
-    return build.build(ctx.root, PILOT, out=ctx.out) == 0
+    return build.build(ctx.root, PILOT, out=ctx.out, allow_proposed=_allowing(ctx, PILOT)) == 0
 
 
 def _decisions_built(ctx: Context) -> bool:
@@ -1214,7 +1238,8 @@ def _rebuild(ctx: Context) -> bool:
     to build/rebuild/<study>/<edit>.json."""
     from specfirst.edit import rebuild
 
-    codes = [rebuild.main(ctx.root, name, ["all"], None, None, True, True, None, out=ctx.out)
+    codes = [rebuild.main(ctx.root, name, ["all"], None, None, True, True, None, out=ctx.out,
+                          allow_proposed=_allowing(ctx, name))
              for name in REBUILD_STUDIES]
     return all(code == 0 for code in codes)
 
@@ -1349,7 +1374,8 @@ def _edit_random(ctx: Context) -> bool:
     from specfirst.edit import rebuild
 
     codes = [rebuild.main(ctx.root, name, None, None, None, False, True, None, out=ctx.out,
-                          random_edits=count) for name, count in EDIT_RANDOM]
+                          random_edits=count, allow_proposed=_allowing(ctx, name))
+             for name, count in EDIT_RANDOM]
     return all(code == 0 for code in codes)
 
 
@@ -1358,8 +1384,9 @@ def _edit_defects(ctx: Context) -> bool:
 
 
 # std-2d (PLAN.md section 13.4; ADR-025, decision 1; ADR-027): the identifiability matrix of
-# the pilot's own vector on the frozen version 3.
-SEPARATION_DEFECTS = ("C1-sep01", "S1-rebuild", "S2-record", "S3-reach")
+# the pilot's own vector on the frozen version 3; from catalog-4d (part 4d2) on version 4, with
+# the pilot's rule of which subjects ADSL holds, which by result sets aside (A1-adsl).
+SEPARATION_DEFECTS = ("C1-sep01", "S1-rebuild", "S2-record", "S3-reach", "A1-adsl")
 
 
 OWN_MATRIX = "own-matrix"
@@ -1682,7 +1709,7 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("lint", "ruff check .", _lint),
         Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
         Check("kit", f"specfirst kit assemble {PILOT}", _kit),
-        Check("P1 determinism", f"specfirst check {PILOT} --twice (its first part)", _p1),
+        Check("P1 determinism", P1_COMMAND, _p1),
         Check("P2 reproduction", f"{_REAL1_CHECK} (its first part)", _p2),
         Check("trace", f"{_REAL1_CHECK} (its second part)", _trace),
         Check("pilot tests", "SPECFIRST_STRICT=1 pytest tests/pilot -m evidence -s -q",
@@ -1699,7 +1726,7 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
         Check("method vectors", "SPECFIRST_STRICT=1 pytest tests/methods -s -q", _method_vectors),
         Check("kit", f"specfirst kit assemble {PILOT}", _kit),
-        Check("P1 determinism", f"specfirst check {PILOT} --twice (its first part)", _p1),
+        Check("P1 determinism", P1_COMMAND, _p1),
         Check("P2 reproduction", f"{_REAL1_CHECK} (its second part)", _p2),
         Check("trace", f"{_REAL1_CHECK} (its third part)", _trace),
         Check("results", f"{_REAL1_CHECK} (its last part)", _results),
@@ -1721,7 +1748,7 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
         Check("method vectors", "SPECFIRST_STRICT=1 pytest tests/methods -s -q", _method_vectors),
         Check("kit", f"specfirst kit assemble {PILOT}", _kit),
-        Check("P1 determinism", f"specfirst check {PILOT} --twice (its first part)", _p1),
+        Check("P1 determinism", P1_COMMAND, _p1),
         Check("P2 reproduction", f"{_REAL1_CHECK} (its second part)", _p2),
         Check("trace", f"{_REAL1_CHECK} (its third part)", _trace),
         Check("results", f"{_REAL1_CHECK} (its fourth part)", _results),
@@ -1747,7 +1774,7 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
         Check("method vectors", "SPECFIRST_STRICT=1 pytest tests/methods -s -q", _method_vectors),
         Check("kit", f"specfirst kit assemble {PILOT}", _kit),
-        Check("P1 determinism", f"specfirst check {PILOT} --twice (its first part)", _p1),
+        Check("P1 determinism", P1_COMMAND, _p1),
         Check("P2 reproduction", f"{_REAL1_CHECK} (its second part)", _p2),
         Check("trace of the grids", f"{_REAL1_CHECK} (its third part), the five outputs",
               _trace_grids),
@@ -1781,7 +1808,7 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("method vectors", "SPECFIRST_STRICT=1 pytest tests/methods -s -q",
               _method_vectors_5a),
         Check("kit", f"specfirst kit assemble {PILOT}", _kit),
-        Check("P1 determinism", f"specfirst check {PILOT} --twice (its first part)", _p1),
+        Check("P1 determinism", P1_COMMAND, _p1),
         Check("P2 reproduction", f"{_REAL1_CHECK} (its second part)", _p2),
         Check("trace", f"{_REAL1_CHECK} (its third part)", _trace),
         Check("results", f"{_REAL1_CHECK} (its fourth part)", _results),
@@ -1810,7 +1837,7 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("method vectors", "SPECFIRST_STRICT=1 pytest tests/methods -s -q",
               _method_vectors_5a),
         Check("kit", f"specfirst kit assemble {PILOT}", _kit),
-        Check("P1 determinism", f"specfirst check {PILOT} --twice (its first part)", _p1),
+        Check("P1 determinism", P1_COMMAND, _p1),
         Check("P2 reproduction", f"{_REAL1_CHECK} (its second part)", _p2),
         Check("trace", f"{_REAL1_CHECK} (its third part)", _trace),
         Check("results", f"{_REAL1_CHECK} (its fourth part)", _results),
@@ -1883,7 +1910,7 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("lint", "ruff check .", _lint),
         Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
         Check("kit", f"specfirst kit assemble {PILOT}", _kit),
-        Check("P1 determinism", f"specfirst check {PILOT} --twice (its first part)", _p1),
+        Check("P1 determinism", P1_COMMAND, _p1),
         Check("recompute", f"specfirst recompute {PILOT} --build build/p1/{PILOT}/first",
               _recompute),
         Check("independence", "the static check of every script, the generator's imports, "
@@ -1910,7 +1937,7 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("lint", "ruff check .", _lint),
         Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
         Check("kit", f"specfirst kit assemble {PILOT}", _kit),
-        Check("P1 determinism", f"specfirst check {PILOT} --twice (its first part)", _p1),
+        Check("P1 determinism", P1_COMMAND, _p1),
         Check("trace", f"{_REAL1_CHECK} (its third part)", _trace),
         Check("grids", f"{_REAL1_CHECK} (its last part), the ARS example", _grids),
         Check("recompute", f"specfirst recompute {PILOT} --build build/p1/{PILOT}/first",
@@ -1936,7 +1963,7 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("kit", f"specfirst kit assemble {PILOT}", _kit),
         Check("by result", f"specfirst check {PILOT} --by-result --others, twice",
               _by_result),
-        Check("build", f"specfirst build {PILOT}", _build_pilot),
+        Check("build", f"specfirst build {PILOT} --allow-proposed", _build_pilot),
         Check("decisions", f"specfirst.machine.build.decision_checks on build/kits/{PILOT}",
               _decisions_built),
         Check("planted defects", "SPECFIRST_STRICT=1 pytest tests/byresult -s -q",
@@ -1954,7 +1981,8 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("pins", "specfirst fetch --verify", _pins),
         Check("lint", "ruff check .", _lint),
         Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
-        Check("rebuild", f"specfirst rebuild {PILOT}|sep01 --edit all --full --diff",
+        Check("rebuild",
+              f"specfirst rebuild {PILOT}|sep01 --edit all --full --diff --allow-proposed",
               _rebuild),
         Check("P1 of the diff", "every edit again with a new machine: the same bytes",
               _rebuild_again),
@@ -1980,7 +2008,8 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("three edits", f"bash {EDIT_DEMO} build/gates/std-3/demo-1", _edit_demo),
         Check("P1 of the loop", f"bash {EDIT_DEMO} build/gates/std-3/demo-2: the same bytes",
               _edit_demo_again),
-        Check("random edits", f"specfirst rebuild {PILOT}|sep01 --random N --full",
+        Check("random edits",
+              f"specfirst rebuild {PILOT}|sep01 --random N --full --allow-proposed",
               _edit_random),
         Check("planted defects", "SPECFIRST_STRICT=1 pytest tests/edit -s -q", _edit_defects),
         Check("cache untouched", "specfirst fetch --verify", _pins),
@@ -2024,7 +2053,7 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("catalogue", f"specfirst.machine.accepted.load: the version {PILOT} names",
               _accepted),
         Check("kit", f"specfirst kit assemble {PILOT}", _kit),
-        Check("P1 determinism", f"specfirst check {PILOT} --twice (its first part)", _p1),
+        Check("P1 determinism", P1_COMMAND, _p1),
         Check("completeness", "the words of each CSR page against its parsed grid",
               _completeness),
         Check("efficacy", f"{_REAL1_CHECK} (its last part), CSR Tables 14-3.01 to 14-3.05",
@@ -2048,7 +2077,7 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("lint", "ruff check .", _lint),
         Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
         Check("kit", f"specfirst kit assemble {PILOT}", _kit),
-        Check("P1 determinism", f"specfirst check {PILOT} --twice (its first part)", _p1),
+        Check("P1 determinism", P1_COMMAND, _p1),
         Check("references", f"{_REAL1_CHECK} (its reference records and sign-offs)",
               _references),
         Check("method class", "pytest tests/unit/test_csr_method.py -q; the pilot's cells of "

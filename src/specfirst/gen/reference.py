@@ -563,8 +563,14 @@ def cell_text(count: int, total: int, values: Values) -> str:
     show = values["tfl.percent.format"]["rule"]
     if show not in ("one_decimal_zero_blank", "one_decimal_always"):
         raise CannotCalculate(f"tfl.percent.format: {show}")
-    if total == 0 or (count == 0 and show == "one_decimal_zero_blank"):
+    if count == 0 and show == "one_decimal_zero_blank":
         return str(count)
+    if total == 0:
+        # A column without a subject (a planned arm from catalog@4) has no percentage: the
+        # house's cell "{n} {pct}" shows its missing part as "" (layout `missing`), so a
+        # count of zero shown with its percent reads "0 " (BACKLOG i42.empty-column-cell). A
+        # count above zero over no subject cannot occur; it is shown alone, as before.
+        return "0 " if count == 0 else str(count)
     decimals = values["tfl.percent.format"]["decimals"]
     percent = rounded(Fraction(100 * count, total), decimals,
                       values["tfl.rounding.rule"]["rule"])

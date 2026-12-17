@@ -320,6 +320,18 @@ def _undo_zero_count(t, r, d):
     next(row for row in t["AE"] if row["USUBJID"] in members)["AESDTH"] = "Y"
 
 
+def _undo_screen_failure(t, r, d):
+    """catalog@4: the screen failure is no longer one by DM.ARMNRS."""
+    _row(t, "DM", r["subjects"][0])["ARMNRS"] = "NOT ASSIGNED"
+
+
+def _undo_waiting(t, r, d):
+    """catalog@4: the subject still in screening gets a disposition event."""
+    first = _row(t, "DS", r["subjects"][0])
+    t["DS"].append({**first, "DSSEQ": 9, "DSCAT": "DISPOSITION EVENT",
+                    "DSDECOD": "WITHDRAWAL BY SUBJECT"})
+
+
 def _undo_rounding(t, r, d):
     arm = r["detail"]["arm"]
     members = {row["USUBJID"] for row in t["DM"] if row["ACTARMCD"] == arm}
@@ -371,6 +383,10 @@ UNDO = {
     "dosed_without_postbaseline_value": _undo_without_any,
     "category_with_zero_count": _undo_zero_count,
     "statistic_at_rounding_half": _undo_rounding,
+    # catalog@4, the default pair from catalog-4d (part 4d2): the probes of the subjects
+    # ADSL holds (test_gen_v4.py undoes each in two ways).
+    "screen_failure_never_dosed": _undo_screen_failure,
+    "subject_without_disposition_or_dose": _undo_waiting,
 }
 
 

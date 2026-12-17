@@ -28,7 +28,7 @@ def pilot_records(root) -> list[dict]:
 @pytest.fixture(scope="module")
 def catalogs(root):
     return {label: catalog_module.load(catalog_module.default_dir(root, label))
-            for label in ("catalog@1", "catalog@2", "catalog@3")}
+            for label in ("catalog@1", "catalog@2", "catalog@3", "catalog@4")}
 
 
 def test_each_catalog_version_names_its_record_schema(root, catalogs):
@@ -93,23 +93,27 @@ def test_a_record_that_does_not_map_is_refused(record, scoring):
         records.to_v1({"id": "x.y", "unit": "mod-x", "value": None, **record}, scoring=scoring)
 
 
-def test_the_pilot_is_on_version_1_and_its_conflicts_of_one_place_have_evidence(root,
+def test_the_pilot_is_on_version_2_and_its_conflicts_of_one_place_have_evidence(root,
                                                                                   catalogs):
-    """ADR-024, decision 2d: the pilot's records are of version 1 over catalog@3 (std-2c2).
-    11 of its 22 conflicts contradict the reference, not a second document: without their
-    evidence they fail the schema, with it they hold; so do the two gold quirks."""
+    """ADR-024, decision 2d: the pilot's records were of version 1 over catalog@3
+    (std-2c2); over catalog@4 they are of version 2 (catalog-4d, part 4d2), 28 of them with
+    a review, which version 1 does not have. 11 of its 22 conflicts contradict the
+    reference, not a second document: without their evidence they fail the schema, with
+    it they hold; so do the three rule choices (the two gold quirks, and from catalog@4 the
+    rule of which subjects ADSL holds)."""
     found = pilot_records(root)
-    assert [p for record in found for p in records.problems(catalogs["catalog@3"], record,
+    assert [p for record in found for p in records.problems(catalogs["catalog@4"], record,
                                                              root)] == []
+    assert sum(1 for record in found if schemas.problems(records.V1, record, root=root)) == 28
     needs_evidence = []
     for record in found:
         bare = {key: value for key, value in record.items() if key != "evidence"}
-        if schemas.problems(records.V1, bare, root=root):
+        if schemas.problems(records.V2, bare, root=root):
             needs_evidence.append(record["id"])
             assert record["evidence"] and (record["status"] == "conflict"
                                            or record["scoring"] == "rule_choice")
     assert sum(record["status"] == "conflict" for record in found) == 22
-    assert len(needs_evidence) == 13
+    assert len(needs_evidence) == 14
 
 
 def test_a_statement_that_is_not_the_rendering_of_its_value_fails(catalogs):

@@ -179,7 +179,11 @@ def test_an_element_is_ordered_within_the_planned_arm_only(design, people, catal
             # The order of TA for the planned arm; empty for the element of another arm.
             assert row["TAETORD"] == order.get((subject.planned_arm, row["ETCD"]))
     assert without_arm > 3
-    assert {s.state for s in twin if s.planned_arm is None} == {"screen_failure", "not_assigned"}
+    # catalog@4's probe subject_without_disposition_or_dose adds a subject still in
+    # screening (catalog-4a; the default pair from catalog-4d).
+    still = {"in_screening"} if "pop.adsl.subjects" in catalog.entries else set()
+    assert {s.state for s in twin if s.planned_arm is None} == {
+        "screen_failure", "not_assigned", *still}
 
 
 def test_a_record_after_the_end_of_participation_is_in_follow_up(design, catalog):
@@ -209,10 +213,17 @@ def test_a_record_after_the_end_of_participation_is_in_follow_up(design, catalog
     # without an exposure end date has the only one.
     planted = {s for r in log if r["probe"] == "no_exposure_end_date" for s in r["subjects"]}
     assert late == planted and len(planted) == 1
-    # No other record of a subject lies after the end of the participation.
+    # No other record of a subject lies after the end of the participation. A subject
+    # still in screening (catalog@4's probe subject_without_disposition_or_dose) has no
+    # end of participation yet, and only the records of the screening visit.
+    screening = {s.usubjid for s in twin if s.state == "in_screening"}
+    assert {subject for subject, end in ends.items() if end is None} == screening
     for name, variable in (("DS", "DSSTDTC"), ("VS", "VSDTC"), ("EX", "EXSTDTC")):
         for row in rows[name]:
             assert row["EPOCH"] is not None
+            if row["USUBJID"] in screening:
+                assert name != "EX" and row["EPOCH"] == "SCREENING"
+                continue
             assert row[variable][:10] <= ends[row["USUBJID"]] or len(row[variable]) < 10
 
 

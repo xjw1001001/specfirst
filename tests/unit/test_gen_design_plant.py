@@ -111,3 +111,26 @@ def test_a_study_over_catalog_3_has_no_plant(root, design):
     older = pgfix.sample(SEED, study.catalog_label(pair[0]))
     found = plant_design.planted(older, _made(pair, older)[1])
     assert found == {"switch_after_treatment": [], "titrated_arm": []}
+
+
+def test_a_follow_up_of_7_days_has_two_switchers_too(pair):
+    """A switch fits between the last planned dose and the end of the participation: two
+    days after the dose, up to a week, a day before the end at the latest. Before: it had to
+    last a week, so a design whose follow-up visit comes 7 days after the last dose planted
+    no switcher, and the kit writer refused its kits ("no subject switches after the planned
+    treatment"; the kit of seed unit-kits 13 of tests/unit/test_gen_kits.py)."""
+    seed = next(f"short-follow-up-{n}" for n in range(200)
+                if designs.follow_up_days(pgfix.sample(f"short-follow-up-{n}",
+                                                       study.catalog_label(pair[0]))) == 7)
+    design = pgfix.sample(seed, study.catalog_label(pair[0]))
+    catalog, house = pair
+    values = decisions.sample(catalog, house, design, probes.Parameters.of(design).as_record(),
+                              Stream(seed, "decisions", designs.study_id(design), 0))
+    people, _ = study.simulate(design, catalog, seed, "twin", values=values)
+    tables = sdtm.build(design, people)
+    found = plant_design.planted(design, tables)
+    assert len(found["switch_after_treatment"]) == 2
+    ends = {row["USUBJID"]: row["RFPENDTC"] for row in tables["DM"]}
+    for subject in found["switch_after_treatment"]:
+        last = max(row["EXENDTC"] for row in tables["EX"] if row["USUBJID"] == subject)
+        assert last[:10] < ends[subject][:10]

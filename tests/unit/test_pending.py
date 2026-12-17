@@ -84,20 +84,23 @@ def test_a_pending_decision_leaves_out_only_what_it_binds(machine, case, which):
 
 def test_the_compiler_keeps_its_default(machine, case):
     """`specfirst compile` and the generator compile as before: a decision without a
-    value stops the compile. Only the scorer asks for the pending mode."""
+    value stops the compile. Only the scorer asks for the pending mode. Over catalog@4
+    the gold records of HAND01 are proposed: both compiles allow them (ADR-030)."""
     records = [r for r in case.gold_vector() if (r["id"], r["unit"]) != KEY]
     with pytest.raises(CompileError, match="ADAE: no value for ae.related.values"):
-        compile_decisions(machine.catalog, machine.house, records, "../house")
+        compile_decisions(machine.catalog, machine.house, records, "../house",
+                          allow_proposed=True)
     compiled = compile_decisions(machine.catalog, machine.house, records, "../house",
-                                 pending=True)
+                                 pending=True, allow_proposed=True)
     assert compiled.pending == {KEY: BOUND}
     assert compiled.manifest()["pending"] == [
         {"id": KEY[0], "unit": KEY[1], "left_out": compiled.pending[KEY]}]
     complete = compile_decisions(machine.catalog, machine.house, case.gold_vector(), "../house",
-                                 pending=True)
+                                 pending=True, allow_proposed=True)
     assert complete.pending == {} and "pending" not in complete.manifest()
     assert complete.files == compile_decisions(machine.catalog, machine.house,
-                                               case.gold_vector(), "../house").files
+                                               case.gold_vector(), "../house",
+                                               allow_proposed=True).files
 
 
 def test_the_standard_alone_builds_the_chain_with_the_related_row_pending(machine, case):

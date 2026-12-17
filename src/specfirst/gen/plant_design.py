@@ -9,9 +9,11 @@ decision 7). A feature is what the design states, never derived from the records
 generated study over catalog@4 holds records that look like periods and are not:
 
 - two randomized subjects of the placebo arm (else of an arm whose treatment is another's)
-  who, two days after their last planned dose, take the treatment of the titrated arm for a
-  week (one more exposure record; their last dose and DM.RFXENDTC move with it, as SDTMIG
-  v3.4 defines RFXENDTC: the last exposure to study treatment);
+  who, two days after their last planned dose, take the treatment of the titrated arm for up
+  to a week, ending at least a day before the end of their participation, so that a design
+  whose follow-up visit comes 7 days after the last dose has them too (one more exposure
+  record; their last dose and DM.RFXENDTC move with it, as SDTMIG v3.4 defines RFXENDTC:
+  the last exposure to study treatment);
 - the titrated arm, the active arm of the highest dose: the first exposure record of each
   of its randomized subjects who took several records holds half the dose.
 
@@ -36,7 +38,9 @@ from specfirst.gen.subjects import DAY, Context, Dose, Subject
 
 SWITCHERS = 2
 SWITCH_AFTER = 2 * DAY    # the switch starts two days after the last planned dose
-SWITCH_DAYS = 6           # and lasts a week: start + 6 days
+SWITCH_DAYS = 6           # and lasts up to a week: start + 6 days,
+SWITCH_LEAST = 1 * DAY    # at least two days: start + 1 day,
+SWITCH_ROOM = 1 * DAY     # and ends a day before the end of the study at the latest
 TITRATION_SHARE = 0.5     # the first record of a titrated subject: half the arm's dose
 KINDS = ("switch_after_treatment", "titrated_arm")
 
@@ -84,13 +88,13 @@ def plant(ctx: Context, people: list[Subject], rng: Stream) -> dict[str, list[st
     if source is not None:
         own = ctx.treatment_of(source)
         eligible = [s for s in people if s.planned_arm == source and _on_plan(s, own)
-                    and s.end_of_study is not None
-                    and s.last_dose + SWITCH_AFTER + (SWITCH_DAYS + 1) * DAY < s.end_of_study]
+                    and s.end_of_study is not None and s.last_dose + SWITCH_AFTER
+                    + SWITCH_LEAST + SWITCH_ROOM <= s.end_of_study]
         for subject in sorted(rng.child("switch").sample(eligible,
                                                          min(SWITCHERS, len(eligible))),
                               key=lambda s: s.key):
             start = subject.last_dose + SWITCH_AFTER
-            end = start + SWITCH_DAYS * DAY
+            end = min(start + SWITCH_DAYS * DAY, subject.end_of_study - SWITCH_ROOM)
             subject.doses.append(Dose(treatment=target[0], dose=target[1], start=start,
                                       end=end))
             subject.last_dose = end

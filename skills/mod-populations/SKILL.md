@@ -1,13 +1,74 @@
 ---
 name: mod-populations
-description: Reading notes v0 for the unit mod-populations (Analysis populations and disposition). For each of its 5 catalog questions, where a protocol or a statistical analysis plan states the decision, the words to look for and the traps. Rendered from the decision catalog specfirst-m1 3 and the house standard open-default@3.
+description: Reading notes v0 for the unit mod-populations (Analysis populations and disposition). For each of its 6 catalog questions, where a protocol or a statistical analysis plan states the decision, the words to look for and the traps. Rendered from the decision catalog specfirst-m1 4 and the house standard open-default@4.
 ---
 
 # Analysis populations and disposition (mod-populations): reading notes v0
 
-Rendered from the decision catalog `specfirst-m1` version 3 and the house standard `open-default@3` by `specfirst run skills --write`; do not edit by hand. Read `core-reader` first: it says how to record a decision. Here, for every question of the unit: its alternatives with the statement each gives, the house default, and where documents state it.
+Rendered from the decision catalog `specfirst-m1` version 4 and the house standard `open-default@4` by `specfirst run skills --write`; do not edit by hand. Read `core-reader` first: it says how to record a decision. Here, for every question of the unit: its alternatives with the statement each gives, the house default, and where documents state it.
 
-Questions of this unit: `pop.randomized.rule`, `pop.safety.rule`, `pop.safety.grouping`, `pop.efficacy.rule`, `disp.status.record`.
+Questions of this unit: `pop.adsl.subjects`, `pop.randomized.rule`, `pop.safety.rule`, `pop.safety.grouping`, `pop.efficacy.rule`, `disp.status.record`.
+
+## `pop.adsl.subjects`: Which subjects does ADSL hold?
+
+Alternatives:
+
+- `all_dm` (the house default): "ADSL holds every subject in DM."
+  Meaning: One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too.
+- `exclude_screen_failures`: "ADSL holds every subject in DM except screen failures."
+  Meaning: A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized.
+- `disposition_or_dosed`: "ADSL holds every subject with a disposition event of the study and every subject with an exposure record."
+  Meaning: A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX.
+- `randomized_or_dosed`: "ADSL holds every randomized subject and every subject with an exposure record."
+  Meaning: A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX.
+
+House default: `all_dm`.
+
+The answer fixes the records of ADSL. Every flag, every later dataset and every count of
+"all subjects" starts from them. The alternatives differ for screen failures and for
+subjects in DM who never entered the study.
+
+### Where it is stated
+
+- SAP: the section on analysis datasets or on analysis populations ("all enrolled
+  subjects", "screen failures are not included in the analysis datasets").
+- Data guide or define document of the analysis data, when the kit has one: the description
+  of ADSL.
+- Protocol: rarely. The definition of "enrolled" in the statistical section can settle it.
+- Often not stated at all: many documents define the analysis sets and never say which
+  subjects the dataset holds.
+
+### Words to look for
+
+- `all_dm`: "one record per subject in DM", "all subjects in the demographics domain,
+  including screen failures", "all screened subjects".
+- `exclude_screen_failures`: "screen failures are excluded from ADSL", "all subjects except
+  screen failures", "screen failure data are listed only and are not part of the analysis
+  datasets".
+- `disposition_or_dosed`: "all subjects with a disposition record or exposure to study
+  treatment", "all subjects who entered the study".
+- `randomized_or_dosed`: "all randomized subjects and all treated subjects", "all subjects
+  randomized or dosed".
+
+### Traps
+
+- This is not a population flag. "The safety set holds all treated subjects" says who has
+  SAFFL = Y (`pop.safety.rule`), not which subjects ADSL holds. A subject can be a record
+  of ADSL with every flag N.
+- "Enrolled" is not one of the alternatives by itself. Documents use it for subjects who
+  signed consent, for subjects who passed screening and for randomized subjects. Use it only
+  where the document defines it in the words of one alternative; otherwise report the
+  passage.
+- A screen failure is known by the reason for having no arm (DM.ARMNRS = SCREEN FAILURE),
+  in an older SDTM by the arm code SCRNFAIL (also written Scrnfail or scrnfail), or by a disposition
+  event SCREEN FAILURE (a disposition record of the category DISPOSITION EVENT) without a
+  randomization. Do not decide it from the absence of a
+  dose.
+- Do not decide the rule from the number of records of a reference dataset: two rules can
+  give the same count with other subjects.
+- Silent documents: use the house default and cite the house standard. The house marks this
+  default provisional: the study statistician decides it, so the record stays proposed
+  until a person confirms it.
 
 ## `pop.randomized.rule`: Who is in the randomized set?
 

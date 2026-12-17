@@ -203,7 +203,9 @@ def pilot(tmp_path_factory) -> Pilot:
         pytest.skip(str(error))
     folder = tmp_path_factory.mktemp("defects") / KIT
     said: list[str] = []
-    assert build.build(root, KIT, into=folder, out=said.append) == 0, "\n".join(said)
+    # Over catalog@4 the pilot's records are proposed (ADR-030, decision 7).
+    assert build.build(root, KIT, into=folder, out=said.append,
+                       allow_proposed=True) == 0, "\n".join(said)
     kit = kits.load_kit(root, KIT)
     spec = kit.results[0]
     inputs = build.result_inputs(root, folder, spec)

@@ -14,6 +14,7 @@ import copy
 
 import pytest
 
+from specfirst.compile import catalog as catalogs
 from specfirst.compile import house as houses
 from specfirst.gen import decisions, gate2, pgfix, present, probes, reference, sdtm, study
 from specfirst.gen import design as designs
@@ -74,10 +75,11 @@ def test_a_generated_study_states_no_alternative_that_reads_questionnaires(pair,
         probes.needed(catalog, design))
 
 
-def test_reaches_has_a_row_for_every_entry_of_the_slice_of_version_3(pair, design):
-    # Beside them the rows of the entries a later version adds (catalog@4: pop.adsl.subjects).
-    assert set(probes.REACHES) - {"pop.adsl.subjects"} == {
-        e.id for e in probes.slice_entries(pair[0], design)}
+def test_reaches_has_a_row_for_every_entry_of_the_slice_of_version_3(pair, design, root):
+    # Beside them the rows of the entries the default catalog adds (version 4 from
+    # catalog-4d; tests/unit/test_default_pair_v4.py pins it), none named here.
+    added = set(catalogs.load(catalogs.default_dir(root)).entries) - set(pair[0].entries)
+    assert set(probes.REACHES) - added == {e.id for e in probes.slice_entries(pair[0], design)}
 
 
 def test_the_twin_carries_the_new_probes_and_covers_every_pair(pair, design, made):

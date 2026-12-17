@@ -40,6 +40,18 @@ SLICE_PROBES_GEN_2A_4 = "5cb4d8648644452d27db01ef364d0c1fe967fa2e755692294946427
 # changed the stamp and nothing else; the clean-clone gates on 0715a89).
 SLICE_STUDY_GENERATOR = "read-2b.1"
 
+# The pins above are of the pair catalog@3, open-default@3, the default pair until
+# catalog-4d; they hold with that pair made the default again. Over catalog@4, the default
+# pair from catalog-4d (part 4d2), the vectors decide pop.adsl.subjects too, and the study
+# plants its two probes (screen_failure_never_dosed, subject_without_disposition_or_dose):
+# the same pins, taken on 2026-12-16 (re-pin approved by the base session, P6).
+PAIR_3 = ("catalog@3", "open-default@3")
+PAIR_4 = ("catalog@4", "open-default@4")
+SLICE_VECTORS_GEN_2A_V4 = "c2873ae87c5a2d5e488e2f3049375392a5571a8023f44110e1cc433ad2c8a5c8"
+SLICE_STUDY_GEN_2A_4_V4 = "69caf5414385fa4ad9b20080c3fcea375c8f654503063e3a06cb0b67eb38478c"
+SLICE_STUDY_JSON_GEN_2A_4_V4 = "e7299ae5f261bb9a0ebc80118bb1009c1a0d4c124e23e8bc79cc9c4106c7667c"
+SLICE_PROBES_GEN_2A_4_V4 = "3a2a93b6762cfb6bb05d3056bc9fb15c7aea7318738b973ea773a9eb84aeadfe"
+
 # The field paths of the ten slice designs of the seed gen-2a as main drew them before
 # ADR-048 (an item of a list is "[]"), and their vital sign tests. ADR-048 decision 4:
 # a slice design draws no new field; what m1 needs is added to an m1 design only.
@@ -100,7 +112,20 @@ def _m1(catalog, house, number: int, seed: str = "gen-1b"):
     return design, scenario, vector
 
 
-def test_the_slice_vectors_of_the_seed_gen_2a_stay_as_they_were(catalog, house):
+def _default_pair(root, monkeypatch, pair: tuple[str, str]):
+    """The pair `pair` made the default (the generator samples over the default catalog)."""
+    from specfirst.compile import versions
+
+    monkeypatch.setattr(versions, "DEFAULT_CATALOG", pair[0])
+    monkeypatch.setattr(versions, "DEFAULT_HOUSE", pair[1])
+    return houses.load_pair(root, *pair)
+
+
+@pytest.mark.parametrize("pair, wanted", [(PAIR_3, SLICE_VECTORS_GEN_2A),
+                                          (PAIR_4, SLICE_VECTORS_GEN_2A_V4)])
+def test_the_slice_vectors_of_the_seed_gen_2a_stay_as_they_were(root, monkeypatch, pair,
+                                                                wanted):
+    catalog, house = _default_pair(root, monkeypatch, pair)
     found = []
     for number in range(1, 11):
         seed = kits.kit_seed("gen-2a", number)
@@ -110,7 +135,7 @@ def test_the_slice_vectors_of_the_seed_gen_2a_stay_as_they_were(catalog, house):
         found.append(kits.draw_values(catalog, house, design, seed, kits.split_of(number),
                                       scenario["values"]))
     text = json.dumps(found, sort_keys=True, separators=(",", ":"))
-    assert hashlib.sha256(text.encode("ascii")).hexdigest() == SLICE_VECTORS_GEN_2A
+    assert hashlib.sha256(text.encode("ascii")).hexdigest() == wanted
 
 
 def _paths(value: object, at: str = ""):
@@ -168,10 +193,15 @@ def test_a_kit_is_of_the_slice_unless_its_caller_names_the_scope():
         assert inspect.signature(function).parameters["scope"].default == scopes.SLICE
 
 
-def test_a_slice_study_keeps_its_sdtm_design_and_truth(root, catalog, house, tmp_path,
-                                                       monkeypatch):
+@pytest.mark.parametrize("pair, wanted", [
+    (PAIR_3, (SLICE_STUDY_GEN_2A_4, SLICE_STUDY_JSON_GEN_2A_4, SLICE_PROBES_GEN_2A_4)),
+    (PAIR_4, (SLICE_STUDY_GEN_2A_4_V4, SLICE_STUDY_JSON_GEN_2A_4_V4,
+              SLICE_PROBES_GEN_2A_4_V4))])
+def test_a_slice_study_keeps_its_sdtm_design_and_truth(root, tmp_path, monkeypatch, pair,
+                                                       wanted):
     import specfirst.gen
 
+    catalog, house = _default_pair(root, monkeypatch, pair)
     for module in (specfirst.gen, study, pgfix):
         monkeypatch.setattr(module, "GENERATOR", SLICE_STUDY_GENERATOR)
     seed, split = kits.kit_seed("gen-2a", 4), kits.split_of(4)
@@ -187,11 +217,10 @@ def test_a_slice_study_keeps_its_sdtm_design_and_truth(root, catalog, house, tmp
     for name in names:
         digest.update(name.encode("ascii") + b"\0" + (tmp_path / name).read_bytes() + b"\0")
     assert len(names) == 27
-    assert digest.hexdigest() == SLICE_STUDY_GEN_2A_4
+    assert digest.hexdigest() == wanted[0]
     assert "scope" not in study.read_manifest(tmp_path)
-    for name, wanted in (("study.json", SLICE_STUDY_JSON_GEN_2A_4),
-                         ("gold/probes.jsonl", SLICE_PROBES_GEN_2A_4)):
-        assert hashlib.sha256((tmp_path / name).read_bytes()).hexdigest() == wanted, name
+    for name, file_hash in (("study.json", wanted[1]), ("gold/probes.jsonl", wanted[2])):
+        assert hashlib.sha256((tmp_path / name).read_bytes()).hexdigest() == file_hash, name
 
 
 def test_the_slice_keeps_the_texts_of_gen_2a_and_m1_has_its_own():
@@ -230,7 +259,8 @@ def test_an_m1_vector_decides_every_unit_with_values_the_form_accepts(catalog, h
     for number in (1, 4, 7):
         design, scenario, vector = _m1(catalog, house, number)
         assert list(vector) == scopes.keys(catalog, design, tuple(catalog.units))
-        assert len(vector) in (62, 63)
+        # catalog@4 adds pop.adsl.subjects to the 62 or 63 keys of catalog@3.
+        assert len(vector) in (63, 64)
         for (entry_id, unit), value in vector.items():
             form.check_value(entry_id, unit, value)   # raises on a stray or missing slot
         for key, rule in scenario["values"].items():

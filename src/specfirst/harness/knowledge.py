@@ -93,6 +93,13 @@ NOTE_RUNS = {"catalog@3": {
     "from baseline next to each other": "standard/catalog@3/knowledge/tfl.vs.layout.md",
     "is used if two are equally": "standard/catalog@3/knowledge/bds.window.tiebreak.md",
 }}
+# catalog@4, the default pair from catalog-4d (part 4d2): its skills quote the same runs,
+# which the same files of version 4 say (its phrasings, templates and the two notes are
+# those of version 3 in these words; the notes byte for byte, so their first git date is
+# that of version 3's). Unit tests hold each run to its file.
+for _named in (CATALOG_RUNS, NOTE_RUNS):
+    _named["catalog@4"] = {run: path.replace("standard/catalog@3/", "standard/catalog@4/", 1)
+                           for run, path in _named["catalog@3"].items()}
 
 
 def _note_body(text: str) -> list[str]:

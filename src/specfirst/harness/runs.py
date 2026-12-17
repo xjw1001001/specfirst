@@ -528,8 +528,9 @@ def _control(root: Path, kit_dir: Path, task: tasks.Task, run_dir: Path, catalog
     records, documents = scorer.control_records(machine, kits.case(kit, machine.catalog, stage))
     wanted = set(task.keys)
     # Written as a reader writes them: without the fields the machine fills (`scoring` of
-    # version 1, ADR-024 decision 2), which only gold holds.
-    records = [{key: value for key, value in r.items() if key not in outputs.MACHINE_FIELDS_V1}
+    # version 1, ADR-024 decision 2, which only gold holds; from version 2 the `review` the
+    # house gives a default record, ADR-029 decision 3, catalog-4d).
+    records = [{key: value for key, value in r.items() if key not in outputs.MACHINE_FIELDS_V2}
                for r in records if (r["id"], r["unit"]) in wanted]
     for item in records:
         if item.get("status") == "asked" or recordsmod.answered(item):

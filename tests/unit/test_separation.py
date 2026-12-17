@@ -223,8 +223,8 @@ def test_every_decision_of_the_slice_has_the_class_the_study_states(matrix):
     assert sep01.check(matrix) == []
     assert matrix["problems"] == []
     assert {klass: len(names) for klass, names in matrix["summary"].items()
-            if klass in sep.CLASSES} == {"separated": 7, "unseparated": 10, "inert": 5,
-                                         "separated_at_dataset_only": 1}
+            if klass in sep.CLASSES} == {"separated": 7, "unseparated": 11, "inert": 5,
+                                         "separated_at_dataset_only": 1}  # 11: catalog@4
 
 
 def test_the_decision_record_takes_separated_only_for_the_separated_class(matrix):

@@ -841,7 +841,53 @@ base session's word: no move of main by documents alone now).
       (`test_reaches_has_a_row_for_every_entry_of_the_slice_of_version_3`
       leaves the row pop.adsl.subjects aside) and
       tests/unit/test_gen_reaches.py (`test_every_row_fits_the_catalog`
-      allows that one row the default catalog lacks, and holds catalog@4);
+      allows that one row the default catalog lacks, and holds catalog@4).
+      Restored in the switch: both plain again, pinned by
+      tests/unit/test_default_pair_v4.py (the review checks both);
+    - the switch: `versions.DEFAULT` is catalog@4/open-default@4; the
+      plant of the switchers ends a day before the end of participation
+      (`plant_design.SWITCH_LEAST`, `SWITCH_ROOM`: a follow-up of 7 days had
+      no room); the phrasings 'plain' of all_dm and exclude_screen_failures
+      stand in the tests' lists of known failures, exactly those two
+      (BACKLOG `i36.plain-phrasing-dm`; the base session checks them at
+      the merge); harness.knowledge's runs and notes of catalog@4; the
+      skills rendered again;
+    - the pilot over catalog@4 (option A for the pilot, the base session
+      for the owner, 2026-12-16): kit.yaml names the pair and the
+      features design.crossover and design.ascending_dose_cohorts, both
+      false; the 28 records a heading of docs/state/sme-review.md names
+      carry {state: proposed, by: clinical-sme, point: SME-n}, the others
+      no review (proposed, no role or point); no line goes to
+      reviews.log.jsonl. The new record pop.adsl.subjects =
+      exclude_screen_failures (SME-60, the source CDISC Pilot adsl_v1.yaml;
+      254 of DM's 306; Recommended, pending SME review);
+      tests/unit/test_pilot_v4.py and, on the data, tests/separation/
+      test_pilot_adsl.py (A1-adsl, required by std-2d: the chain's ADSL
+      holds the reference ADSL's 254 subjects by USUBJID, all_dm planted
+      DM's 306). Every build of the pilot passes `--allow-proposed` and
+      says so in the log: the gates (P1's determinism, build, rebuild,
+      random edits), `specfirst check --twice --allow-proposed`,
+      scripts/edit_demo.sh, the skill edit-decision, tests/defects and
+      tests/recompute;
+    - the check by result over catalog@4 (option A, the base session for
+      the owner, 2026-12-16): the closed section `rows` of the sockets sets
+      pop.adsl.subjects aside (its fragment writes the house's row template
+      subjects, Pilot 7 selects ADSL's rows in treated-subjects): never
+      built nor covered, counted apart and named on the line `rows: 1
+      (pop.adsl.subjects)`; an entry whose record the kit lacks, whose row
+      template the reference lacks, whose fragment writes no rows or whose
+      why is empty is refused (tests/byresult, B10-rows). A socket of rows:
+      BACKLOG `i36.byresult-rows`;
+    - std-2d's matrix of the pilot over catalog@4: unseparated 13 (with
+      pop.adsl.subjects, reproduced by randomized_or_dosed), sha256
+      eb6dfb1d... in place of c9de2262 (accepted by the base session as a
+      fact of the move); HAND01 scopes 12 unseparated of 23
+      (`score.hand.UNSEPARATED`), SEP01's class of pop.adsl.subjects
+      unseparated, `score.kit.OWNING_LAYER` puts it at L4;
+    - the generator's reference: a count of zero in a column without a
+      subject (a planned arm from catalog@4) under one_decimal_always is
+      "0 ", as the house's cell shows a missing percent (BACKLOG
+      `i42.empty-column-cell`, a candidate for open-default@5);
     - CLAUDE.md names the default pair (`catalog@3`, `open-default@3`):
       the 4d2 report's "Open points (for the base session)" gives the
       exact replacement line, which the base session applies at the merge.

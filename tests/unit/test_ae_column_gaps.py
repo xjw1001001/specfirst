@@ -10,9 +10,10 @@ goes as a whole only when every row reads it. `specfirst compile` takes the
 columns of an SDTM folder (`--sdtm-columns`, BACKLOG i25.sdtm-columns).
 
 The kit is a generated kit of the slice (kit 4 of a seed of its own, train),
-written once for the module without the R engine. Its adverse event summary is
-built with every row the catalog knows, so that each carried variable has rows
-that read it; one AE column is removed at a time.
+written once for the module without the R engine. Its records carry no review, so
+over catalog@4 `specfirst compile` takes them with `--allow-proposed` (ADR-030,
+decision 1). Its adverse event summary is built with every row the catalog knows, so
+that each carried variable has rows that read it; one AE column is removed at a time.
 """
 
 from __future__ import annotations
@@ -25,7 +26,7 @@ import pyarrow.parquet as pq
 import pytest
 
 from specfirst import cli
-from specfirst.compile import compiler
+from specfirst.compile import compiler, unconfirmed
 from specfirst.gen import display, scopes
 from specfirst.gen import kits as genkits
 from specfirst.gen import sdtm as sdtmig
@@ -118,8 +119,11 @@ def test_a_missing_column_takes_out_the_rows_that_read_it(machine, kit, records,
     kept = {key: text for key, text in display.texts(full.grids[OUTPUT]).items()
             if key[0] not in labels}
     assert display.texts(made.grids[OUTPUT]) == kept
-    assert made.grids[OUTPUT]["footnotes"] == [*full.grids[OUTPUT]["footnotes"],
-                                               footnote(labels, variable)]
+    # Over catalog@4 the stamp of the unconfirmed decisions stays the last footnote.
+    assert unconfirmed.without_stamp(made.grids[OUTPUT]["footnotes"]) == [
+        *unconfirmed.without_stamp(full.grids[OUTPUT]["footnotes"]), footnote(labels, variable)]
+    assert unconfirmed.is_stamp(made.grids[OUTPUT]["footnotes"][-1]) == unconfirmed.is_stamp(
+        full.grids[OUTPUT]["footnotes"][-1])
     assert variable not in made.adam["ADAE"].column_names
     assert any(f"AE has no {variable}" in line for line in made.warnings), made.warnings
     assert not any(analysis.startswith(tuple(gone)) for analysis in
@@ -184,11 +188,11 @@ def test_specfirst_compile_takes_the_columns_of_an_sdtm_folder(root, kit, tmp_pa
     plain, given = tmp_path / "plain", tmp_path / "given"
     _sdtm_without(kit, plain / "sdtm", "AESER")
     _sdtm_without(kit, given / "sdtm", "AESER")
-    assert cli.main(["compile", "--decisions", str(decisions), "--defaults",
+    assert cli.main(["compile", "--decisions", str(decisions), "--defaults", unconfirmed.FLAG,
                      "--out", str(plain)]) == 0
     with pytest.raises(runner.RunnerError, match="AESER"):
         _adam_run(root, plain)  # without the columns the compile reads every variable
-    assert cli.main(["compile", "--decisions", str(decisions), "--defaults",
+    assert cli.main(["compile", "--decisions", str(decisions), "--defaults", unconfirmed.FLAG,
                      "--out", str(given), "--sdtm-columns", str(given / "sdtm")]) == 0
     manifest = json.loads((given / "compile.json").read_text(encoding="ascii"))
     assert any("ADAE.AESER is left out" in line and "AE has no AESER" in line
@@ -218,9 +222,9 @@ def test_the_columns_of_an_sdtm_no_row_needs_take_out_no_row(kit, tmp_path):
     assert "VSTPT" not in pq.read_schema(sdtm / "vs.parquet").names
     assert set(READS) <= set(pq.read_schema(sdtm / "ae.parquet").names)
     plain, given = tmp_path / "plain", tmp_path / "given"
-    assert cli.main(["compile", "--decisions", str(decisions), "--defaults",
+    assert cli.main(["compile", "--decisions", str(decisions), "--defaults", unconfirmed.FLAG,
                      "--out", str(plain)]) == 0
-    assert cli.main(["compile", "--decisions", str(decisions), "--defaults",
+    assert cli.main(["compile", "--decisions", str(decisions), "--defaults", unconfirmed.FLAG,
                      "--out", str(given), "--sdtm-columns", str(sdtm)]) == 0
     manifest = json.loads((given / "compile.json").read_text(encoding="ascii"))
     assert manifest.get("warnings", []) == []

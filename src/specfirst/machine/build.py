@@ -967,11 +967,12 @@ def compare_builds(first: dict, second: dict) -> tuple[list[str], list[str]]:
     return lines, problems
 
 
-def determinism(root: Path, kit_id: str, out: Out = print) -> bool:
+def determinism(root: Path, kit_id: str, out: Out = print, allow_proposed: bool = False) -> bool:
     """P1: build twice, each in a new process and its own folder, and compare the hashes.
 
     Each build assembles the kit in its own folder, so the two share no path
-    of the kit: a built file that depends on where it was built differs.
+    of the kit: a built file that depends on where it was built differs. With
+    `allow_proposed` both builds pass `--allow-proposed` (ADR-030, decision 1).
     """
     base = build_dir(root) / "p1" / kit_id
     folders = [base / "first", base / "second"]
@@ -979,7 +980,8 @@ def determinism(root: Path, kit_id: str, out: Out = print) -> bool:
         if folder.exists():
             shutil.rmtree(folder)
         done = subprocess.run(
-            [sys.executable, "-m", "specfirst", "build", kit_id, "--into", str(folder)],
+            [sys.executable, "-m", "specfirst", "build", kit_id, "--into", str(folder),
+             *(["--allow-proposed"] if allow_proposed else [])],
             cwd=root, capture_output=True, text=True,
             env={**os.environ, "SPECFIRST_ROOT": str(root)},
         )
@@ -1109,11 +1111,12 @@ def trace(root: Path, kit_id: str, folder: Path | None = None, out: Out = print)
 
 
 def check(root: Path, kit_id: str, folder: Path | None = None, twice: bool = False,
-          out: Out = print) -> int:
-    """`specfirst check <kit>`: P2, the trace and the results on a build; with twice, P1 first."""
+          out: Out = print, allow_proposed: bool = False) -> int:
+    """`specfirst check <kit>`: P2, the trace and the results on a build; with twice, P1 first
+    (its builds with `--allow-proposed` when `allow_proposed`)."""
     passed = []
     if twice:
-        passed.append(determinism(root, kit_id, out))
+        passed.append(determinism(root, kit_id, out, allow_proposed))
         folder = folder or build_dir(root) / "p1" / kit_id / "first"
     passed.append(reproduction(root, kit_id, folder, out))
     passed.append(trace(root, kit_id, folder, out))

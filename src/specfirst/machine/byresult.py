@@ -54,6 +54,18 @@ intermediate that another writes (the treatment end date reads the
 end-of-study record), or when one socket reads the columns of two
 (treatment emergence reads the start and the end of the window).
 
+A record whose fragment writes the rows of a dataset, where the reference
+selects those rows in a row template of its own, is listed under `rows`
+with that row template and its reason (catalog-4d, part 4d2: the pilot's
+pop.adsl.subjects, whose fragment writes the house's row template
+`subjects`, and Pilot 7's `treated-subjects`). By result does not swap a
+row selection (BACKLOG `i36.byresult-rows`): such a record is set aside,
+never built nor covered, counted apart and named on a line of its own; it
+is held on the compiled chain instead (tests/separation/test_pilot_adsl.py).
+The section is closed: an entry whose record is not among the kit's
+records, whose row template the reference lacks, whose fragment writes no
+rows of its dataset, or whose `why` is empty is refused (`rows_problems`).
+
 What the sockets file may not do (`problems`): name a variable the
 reference does not have; take a variable from nothing a fragment of the
 vector writes; leave a record whose fragment writes into ADaM untaken (its
@@ -167,12 +179,27 @@ class Give:
 
 
 @dataclass(frozen=True)
+class Rows:
+    """A record whose fragment writes the rows of a dataset, where the reference selects
+    them in a row template of its own: set aside, never built (catalog-4d, part 4d2)."""
+
+    dataset: str
+    row: str  # the ID of the reference's row template the record stands for
+    why: str
+
+
+@dataclass(frozen=True)
 class Sockets:
     path: str
     takes: dict[tuple[str, str], Take]
     bring: dict[str, dict[str, tuple[str, ...]]]  # dataset -> columns, intermediates
     outside: dict[str, Outside]  # entry ID -> where the reference takes the decision
     gives: dict[tuple[str, str], Give] = field(default_factory=dict)
+    rows: dict[str, Rows] = field(default_factory=dict)  # entry ID -> the row template
+
+    def aside(self) -> set[str]:
+        """The entries never built: taken outside ADaM, or in a row template."""
+        return set(self.outside) | set(self.rows)
 
 
 def _strings(node: object) -> list[str]:
@@ -195,17 +222,18 @@ def parse_sockets(data: object, path: str) -> tuple[Sockets, list[str]]:
     problems: list[str] = []
     if not isinstance(data, dict) or data.get("sockets") != SOCKETS_VERSION:
         return Sockets(path, {}, {}, {}), [f"{path}: expected `sockets: {SOCKETS_VERSION}`"]
-    unknown = sorted(set(data) - {"sockets", "datasets", "outside"})
+    unknown = sorted(set(data) - {"sockets", "datasets", "outside", "rows"})
     if unknown:
         problems.append(f"{path}: unknown key {', '.join(unknown)}")
     takes: dict[tuple[str, str], Take] = {}
     gives: dict[tuple[str, str], Give] = {}
     bring: dict[str, dict[str, tuple[str, ...]]] = {}
-    for key in ("datasets", "outside"):
+    maps = {"datasets": "a dataset to its sockets",
+            "outside": "an entry ID to the elements of the ARS file that take it",
+            "rows": "an entry ID to the reference's row template it stands for"}
+    for key, what in maps.items():
         if not isinstance(data.get(key) or {}, dict):
-            problems.append(f"{path}: `{key}` maps "
-                            + ("a dataset to its sockets" if key == "datasets"
-                               else "an entry ID to the elements of the ARS file that take it"))
+            problems.append(f"{path}: `{key}` maps {what}")
             data = {**data, key: {}}
     for dataset, part in sorted((data.get("datasets") or {}).items()):
         if not isinstance(part, dict) or set(part) - {"bring", "take", "give"}:
@@ -285,7 +313,20 @@ def parse_sockets(data: object, path: str) -> tuple[Sockets, list[str]]:
                             "take it (`ars`) and why")
             continue
         outside[entry] = Outside(tuple(ars), why)
-    return Sockets(path, takes, bring, outside, gives), problems
+    rows: dict[str, Rows] = {}
+    for entry, spec in sorted((data.get("rows") or {}).items()):
+        where = f"{path}: rows.{entry}"
+        if (not isinstance(spec, dict) or set(spec) - {"dataset", "row", "why"}
+                or not all(isinstance(spec.get(key), str) and spec[key]
+                           for key in ("dataset", "row"))):
+            problems.append(f"{where} names the dataset, the reference's row template it "
+                            "stands for (`row`) and why, nothing else")
+            continue
+        # An entry without its reason is refused by `rows_problems` (ADR-025, amendment of
+        # catalog-4d), with the section's other refusals.
+        why = spec.get("why")
+        rows[entry] = Rows(spec["dataset"], spec["row"], why if isinstance(why, str) else "")
+    return Sockets(path, takes, bring, outside, gives, rows), problems
 
 
 def load_sockets(root: Path, kit: kits.Kit) -> Sockets:
@@ -378,6 +419,11 @@ class Reference:
     def outputs(self, dataset: str) -> set[str]:
         return set(self.plans[dataset].columns)
 
+    def rows(self, dataset: str) -> set[str]:
+        """The IDs of the row templates of the reference's specification of a dataset."""
+        spec = self.plans[dataset].specification
+        return {str(row.get("id")) for row in spec.get("rows") or []}
+
     def type_of(self, dataset: str, variable: str) -> str | None:
         """The storage type the reference's specification gives a variable."""
         if dataset not in self.plans:
@@ -426,7 +472,7 @@ def problems(decisions: list[Decision], sockets: Sockets, ref: Reference,
     custom = custom or {}
     found = []
     sockets = with_house(sockets, house)
-    checked = [d for d in decisions if d.key[0] not in sockets.outside]
+    checked = [d for d in decisions if d.key[0] not in sockets.aside()]
     away = [d for d in decisions if d.key[0] in sockets.outside]
     read: dict[str, set[str]] = {}
     for decision in [*checked, *others]:
@@ -535,6 +581,33 @@ def problems(decisions: list[Decision], sockets: Sockets, ref: Reference,
             if feeds:
                 found.append(f"{where}: it reads {dataset} {feeds}, which a checked fragment "
                              "writes")
+    return found
+
+
+def rows_problems(sockets: Sockets, decisions: list[Decision], records: list[dict],
+                  ref: Reference) -> list[str]:
+    """Each record listed under `rows` (catalog-4d, part 4d2; ADR-025, its amendment; the
+    section is closed): it is a record of the kit, the reference has the row template it
+    names in the specification of its dataset, its fragment writes rows of that dataset, and
+    the entry gives its reason."""
+    found = []
+    ids = {str(record.get("id")) for record in records}
+    by_id = {decision.key[0]: decision for decision in decisions}
+    for entry, rows in sorted(sockets.rows.items()):
+        where = f"rows {entry}"
+        if not rows.why.strip():
+            found.append(f"{where}: an entry gives its reason (`why`)")
+        if entry not in ids:
+            found.append(f"{where}: not a record of the kit")
+            continue
+        if rows.dataset not in ref.plans:
+            found.append(f"{where}: the reference does not build {rows.dataset}")
+        elif rows.row not in ref.rows(rows.dataset):
+            found.append(f"{where}: the reference's specification of {rows.dataset} has no "
+                         f"row template '{rows.row}'")
+        decision = by_id.get(entry)
+        if decision is None or not (decision.adam.get(rows.dataset) or {}).get("rows"):
+            found.append(f"{where}: its fragment writes no rows of {rows.dataset}")
     return found
 
 
@@ -895,7 +968,7 @@ def classify(records: list[dict], decisions: list[Decision], sockets: Sockets,
              ref: Reference, covered: dict[Key, bool]) -> tuple[list[dict], dict]:
     """Every record of the kit with its kind, and the counts."""
     by_key = {decision.key: decision for decision in decisions}
-    reach = reached([d for d in decisions if d.adam and d.key[0] not in sockets.outside],
+    reach = reached([d for d in decisions if d.adam and d.key[0] not in sockets.aside()],
                     sockets, ref)
     entries = []
     for record in records:
@@ -915,6 +988,11 @@ def classify(records: list[dict], decisions: list[Decision], sockets: Sockets,
             if key[0] in sockets.outside:
                 entry["kind"] = "outside"
                 entry["where"] = list(sockets.outside[key[0]].ars)
+            elif key[0] in sockets.rows:
+                # Set aside: by result does not swap a row selection (BACKLOG
+                # i36.byresult-rows); never built, never covered.
+                entry["kind"] = "rows"
+                entry["row"] = f"{sockets.rows[key[0]].dataset} {sockets.rows[key[0]].row}"
             else:
                 entry["kind"] = "adam"
                 entry["variables"] = reach[key]
@@ -998,7 +1076,7 @@ def check(root: Path, kit_id: str, others: bool = False, out: Out = print,
                                           ars_files(kit, ref))
         for problem in report.problems:
             out(f"by result: problem: {problem}")
-        checked = [d for d in with_adam if d.key[0] not in sockets.outside]
+        checked = [d for d in with_adam if d.key[0] not in sockets.aside()]
         covered: dict[Key, bool] = {}
         if not report.problems:
             covered = judge(report, checked, sockets, ref, house,
@@ -1056,11 +1134,12 @@ def vector_problems(catalog: catalogs.Catalog, records: list[dict], decisions: l
               if r["id"].startswith("custom:")}
     sockets = with_house(sockets, house)
     by_key = {(r["id"], r["unit"]): r for r in records}
-    checked = {d.key for d in decisions if d.key[0] not in sockets.outside}
+    checked = {d.key for d in decisions if d.key[0] not in sockets.aside()}
     alternatives = [decision_of(catalog, by_key[d.key], value) for d in decisions
                     if d.key in by_key and d.key in checked
                     for value in compiler.other_values(catalog, d.key[0], d.value)]
     found = problems(decisions, sockets, ref, house, custom, alternatives)
+    found += rows_problems(sockets, decisions, records, ref)
     if ars is not None:
         found += outside_problems(sockets, decisions, records, ars)
     return found
@@ -1104,6 +1183,11 @@ def lines(report: Report) -> list[str]:
             f"{counts.get('records', 0)} records"]
     for name in ("adam_covered", "adam_not_covered", "outside", "no_adam", "table", "custom"):
         said.append(f"  {name:18s} {counts.get(name, 0)}")
+    aside = [entry["id"] for entry in report.entries if entry.get("kind") == "rows"]
+    if aside:
+        # Set aside, never built nor covered: by result does not swap a row selection
+        # (BACKLOG i36.byresult-rows).
+        said.append(f"  rows: {len(aside)} ({', '.join(aside)})")
     said.append("  datasets no record reaches: "
                 + (", ".join(counts.get("datasets_without_record") or []) or "none"))
     probes = [probe for group in report.groups for probe in group.get("probes", {}).values()]

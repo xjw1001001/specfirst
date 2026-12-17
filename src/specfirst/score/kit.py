@@ -336,7 +336,8 @@ def matrix_problems(kit: Kit, catalog: Catalog,
 
 
 # The layer at which a wrong value of a decision owns its cells: what the decision
-# sets. A module decision writes ADaM columns (L4). Five decisions set elements of
+# sets. A module decision writes ADaM columns (L4; from catalog@4 pop.adsl.subjects
+# too, the column _ADSLHELD of the parent spec of ADSL). Five decisions set elements of
 # the ARS file: which output, which analysis set, which rows, the total column, and
 # the treatment variable the table groups by (L5). Three set parts of the layout
 # only (L7). gold/spec/compile.json of a kit lists the same per decision (`binds`,
@@ -344,7 +345,8 @@ def matrix_problems(kit: Kit, catalog: Catalog,
 OWNING_LAYER = {
     **dict.fromkeys(("trt.planned.source", "trt.actual.source", "trt.start.source",
                      "trt.end.source", "trt.date.imputation", "date.studyday.origin",
-                     "pop.randomized.rule", "pop.safety.rule", "pop.efficacy.rule",
+                     "pop.adsl.subjects", "pop.randomized.rule", "pop.safety.rule",
+                     "pop.efficacy.rule",
                      "disp.status.record", "ae.start.imputation", "ae.teae.start",
                      "ae.teae.end", "ae.teae.no_start", "ae.related.values"), "L4"),
     **dict.fromkeys(("pop.safety.grouping", "tfl.output.include", "tfl.population",

@@ -136,12 +136,15 @@ def test_labels_name_folders():
         catalogs.default_dir(Path("r"), "open-default@1")
 
 
-def test_the_default_pair_is_version_3(root):
-    """From std-2c2 (ADR-024: the slice moves to version 3); versions 1 and 2 by label."""
+def test_the_default_pair_is_version_4(root):
+    """From catalog-4d (ADR-029, ADR-030 decision 7: the slice moves to version 4), from
+    std-2c2 to it version 3 (ADR-024); versions 1 to 3 by label."""
     catalog, house = houses.load_pair(root)
-    assert (catalog.label, house.label) == ("catalog@3", "open-default@3")
-    assert catalog.directory.name == "catalog@3" and not catalog.has_defaults
-    assert catalog.record_schema == "decision-record.v1"
+    assert (catalog.label, house.label) == ("catalog@4", "open-default@4")
+    assert catalog.directory.name == "catalog@4" and not catalog.has_defaults
+    assert catalog.record_schema == "decision-record.v2"
+    catalog, house = houses.load_pair(root, "catalog@3", "open-default@3")
+    assert catalog.directory.name == "catalog@3" and catalog.record_schema == "decision-record.v1"
     catalog, house = houses.load_pair(root, "catalog@2", "open-default@2")
     assert catalog.directory.name == "catalog@2" and catalog.record_schema == "decision-record"
     catalog, house = houses.load_pair(root, "catalog@1", "open-default@1")
@@ -300,10 +303,10 @@ def test_a_task_and_a_kit_refuse_a_draft_version(root, tmp_path):
                                    "house": "open-default@2"}) == "catalog@2"
     assert task.kit_catalog(root, {"catalog": {"name": "specfirst-m1", "version": 1},
                                    "house": "open-default@1"}) == "catalog@1"
-    # The generator takes the default pair, version 3 from std-2c2: a draft of it is
+    # The generator takes the default pair, version 4 from catalog-4d: a draft of it is
     # refused before anything is written.
-    with pytest.raises(kits.KitError, match="catalog@3', a draft version"):
-        kits._generate(_drafted(root, tmp_path, 3), "seed-x", tmp_path / "kit", "train", False,
+    with pytest.raises(kits.KitError, match="catalog@4', a draft version"):
+        kits._generate(_drafted(root, tmp_path, 4), "seed-x", tmp_path / "kit", "train", False,
                        print, None, "full")
 
 
@@ -314,7 +317,7 @@ def test_house_write_refuses_a_frozen_house(root, capsys):
     assert cli.main(["house", "--write", "--house", "open-default@1"]) == 1
     assert "open-default@1 is frozen" in capsys.readouterr().out
     assert cli.main(["house", "--write"]) == 1
-    assert "open-default@3 is frozen" in capsys.readouterr().out
+    assert "open-default@4 is frozen" in capsys.readouterr().out  # the default house
     after = (root / "standard" / "houses" / "open-default@1" / "STANDARD.md").read_bytes()
     assert after == before
     assert cli.main(["catalog", "--catalog", "catalog@2", "--house", "open-default@1"]) == 1

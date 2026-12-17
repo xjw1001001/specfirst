@@ -466,7 +466,7 @@ def test_std2a_gate_has_the_checks_of_adr_025():
     assert names.index("build") < names.index("decisions")
     assert gates.BYRESULT_DEFECTS == ("B1-value", "B2-catalog-gap", "B3-untaken", "B4-hiding",
                                       "B5-missing", "B6-inert", "B7-outside", "B8-end-to-end",
-                                      "B9-held")
+                                      "B9-held", "B10-rows")
 
 
 def test_std2b_gate_has_the_checks_of_adr_026():
@@ -498,9 +498,13 @@ def test_the_rebuild_checks_of_the_gate_fail(tmp_path, monkeypatch):
 
     try:
         for codes, expected in (((0, 0), True), ((0, 1), False)):
-            given = iter(codes)
-            monkeypatch.setattr(rebuild, "main", lambda *args, out=print, given=given: next(given))
+            given, allowed = iter(codes), []
+            monkeypatch.setattr(rebuild, "main", lambda *args, out=print, given=given,
+                                allowed=allowed, **more: allowed.append(
+                                    more.get("allow_proposed")) or next(given))
             assert gates._rebuild(ctx) is expected
+            # Over catalog@4 the records of both studies are proposed (ADR-030, decision 7).
+            assert allowed == [True] * len(gates.REBUILD_STUDIES)
         monkeypatch.setattr(rebuild, "study", lambda root, name: Made())
         monkeypatch.setattr(rebuild, "old_build", lambda made: None)
         for written, again, expected in (({"a": 1}, {"a": 1}, True), ({"a": 1}, {"a": 2}, False),
@@ -527,7 +531,8 @@ def test_std2d_gate_has_the_checks_of_plan_13_4():
         assert needed in names
     assert names[0] == "environment"
     assert names.index("matrix") < names.index("reproducible")
-    assert gates.SEPARATION_DEFECTS == ("C1-sep01", "S1-rebuild", "S2-record", "S3-reach")
+    assert gates.SEPARATION_DEFECTS == ("C1-sep01", "S1-rebuild", "S2-record", "S3-reach",
+                                        "A1-adsl")
 
 
 def test_the_matrix_checks_of_the_gate_fail(tmp_path, monkeypatch):
@@ -568,17 +573,21 @@ def test_the_matrix_checks_of_the_gate_fail(tmp_path, monkeypatch):
     assert said[-1] == "no matrix to compare with: the check 'matrix' made none in this run"
 
 
+PINNED = {"records": 75, "adam_covered": 17, "adam_not_covered": 0, "rows": 1}
+
+
 def test_the_by_result_check_of_the_gate_fails_on_a_defect(tmp_path, monkeypatch):
     """std-2a (ADR-025, review F13): the gate's check by result fails when the check fails,
     when a record of ADaM is not covered, and when a second check differs in any part of the
-    report, the other values included (rule R4)."""
+    report, the other values included (rule R4). From catalog-4d (part 4d2) it pins the
+    pilot's counts: 17 covered, none not covered, one set aside under `rows`."""
     import json
 
     from specfirst.machine import byresult
 
     def report(**changes) -> dict:
         found = {"kit": "k", "standard": ["catalog@2", "open-default@2"], "passed": True,
-                 "problems": [], "counts": {"records": 2, "adam_covered": 2},
+                 "problems": [], "counts": dict(PINNED),
                  "decisions": [], "groups": [], "joint": {"level": "same"},
                  "others": [{"id": "x", "level": "changed", "cells": 3}],
                  "held_by_others": []}
@@ -598,8 +607,13 @@ def test_the_by_result_check_of_the_gate_fails_on_a_defect(tmp_path, monkeypatch
         for code, first, second, expected in (
                 (0, report(), report(), True),
                 (1, report(passed=False), report(passed=False), False),
-                (0, report(counts={"records": 2, "adam_covered": 1, "adam_not_covered": 1}),
-                 report(counts={"records": 2, "adam_covered": 1, "adam_not_covered": 1}), False),
+                (0, report(counts={**PINNED, "adam_covered": 16, "adam_not_covered": 1}),
+                 report(counts={**PINNED, "adam_covered": 16, "adam_not_covered": 1}), False),
+                # The set-aside record counted as covered, or not set aside.
+                (0, report(counts={**PINNED, "adam_covered": 18, "rows": 0}),
+                 report(counts={**PINNED, "adam_covered": 18, "rows": 0}), False),
+                (0, report(counts={**PINNED, "rows": 0}),
+                 report(counts={**PINNED, "rows": 0}), False),
                 (0, report(), report(others=[{"id": "x", "level": "same", "cells": 0}]), False),
                 # std-2c2: a record held by an other value in one check only.
                 (0, report(), report(held_by_others=[["x", "u"]]), False)):
@@ -619,6 +633,8 @@ def test_the_by_result_check_of_the_gate_fails_on_a_defect(tmp_path, monkeypatch
     finally:
         ctx.close()
     assert any(line.endswith("no, others differ") for line in said), said
+    assert "by result: the counts adam_covered 17, adam_not_covered 0, rows 1: as pinned" in said
+    assert any(line.endswith("no, rows 0, not 1") for line in said), said
 
 
 def junit(tmp_path, body: str):

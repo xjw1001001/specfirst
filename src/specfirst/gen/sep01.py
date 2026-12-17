@@ -133,7 +133,9 @@ EXPECTED = {
 # have one exposure record per subject with full dates and no times, every subject is
 # randomized, no percent lies on a half, the protocol order is the order of the dose, no
 # causality is PROBABLE, every event has a start date once imputed (ae.teae.no_start,
-# catalog@3), and the table counts the safety set by actual treatment. Under
+# catalog@3), every subject of DM has an arm and a dose, so every rule of which subjects
+# ADSL holds gives the same ADSL (pop.adsl.subjects, catalog@4), and the table counts the
+# safety set by actual treatment. Under
 # open-default@2 and @3 the table has no total column, so every total column changes it
 # (tfl.columns.total was unseparated under open-default@1, whose default is the total
 # over all arms: the example "Active Control" names no arm of the study, and a total over
@@ -145,6 +147,7 @@ CLASSES: dict[Key, str] = {
     ("trt.end.source", "mod-treatment"): "unseparated",
     ("trt.date.imputation", "mod-treatment"): "unseparated",
     ("date.studyday.origin", "mod-treatment"): "inert",
+    ("pop.adsl.subjects", "mod-populations"): "unseparated",  # from catalog@4
     ("pop.randomized.rule", "mod-populations"): "inert",
     ("pop.safety.rule", "mod-populations"): "unseparated",
     ("pop.safety.grouping", "mod-populations"): "separated",
