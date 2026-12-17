@@ -655,3 +655,333 @@ PASS`, and that sections 4 and 5 of docs/reports/ops-2.md give those runs
 before the merge. No finding blocks. R1 is a small change with a test;
 made before the merge, it needs a pass 3, otherwise a follow-up. R2 to R4
 are text and nits.
+
+## Pass 3
+
+Reviewer: a fresh-context agent, 2026-12-16. Subject: `git diff 63db7b6
+bef595bd` on `track/ops`: `6cd99d6` (the tests of R4 and of R1's case),
+`587b604` (R1; the docstring of R2), `ffc19e9` and `d9f315f` (the base
+session's check: no ticket without the start of its process), `bef595b`
+(ADR-034's third amendment after pass 2, the planted defects, the mixed
+script, docs/reports/ops-2.md, pass 2). Also, asked by the coordinating
+session during this pass, the uncommitted change of
+docs/reports/ops-1.planted.sh in the worktree (the anchor of the Q3
+plant). File and line numbers are those of `bef595bd` unless said.
+
+### Scope and method
+
+Read in full: passes 1 and 2; the diff; src/specfirst/resources.py 555-1017
+(`process_start` to `_take`); the third amendment (ADR-034:388-548); the
+tests the diff touches and their helpers (`environment`, `hold`, `until`,
+`slots`, `tickets_left`); docs/reports/ops-1.planted.sh (its frame, 1-70,
+and the plants of the third amendment); docs/reports/ops-2.mixed.sh; the
+diff of docs/reports/ops-2.md.
+
+Commands. Windows git in the worktree, reading only:
+
+```text
+$ git rev-parse --abbrev-ref HEAD; git rev-parse HEAD; git status --short
+track/ops; bef595bd; (clean when the pass began; later " M docs/reports/ops-1.planted.sh", see S1)
+$ git diff --stat 63db7b6 bef595bd
+8 files changed, 474 insertions(+), 55 deletions(-)
+$ for each of the 8 files at bef595bd and the worktree's ops-1.planted.sh: CR bytes, bytes above 0x7F, last byte
+none with a CR or a high byte; each ends in LF; ops-2.mixed.sh is 100755
+$ git diff 63db7b6 bef595bd; git diff (worktree) | grep '^+' | grep -E (e-mail, drive path, /home/,
+  /root/, /mnt/<d>/, Users\, forms of tokens and keys)
+4 lines, no hit: "if False:\n" (the drive-path pattern), pass 2's lines that name the
+patterns, the decorator pytest.mark.parametrize
+```
+
+Under WSL (Ubuntu-24.04, `. scripts/env.sh`), load 3.9 to 6.1 on 32
+processors:
+
+```text
+$ ruff check src/specfirst/resources.py src/specfirst/gates.py tests/unit/test_resources.py
+All checks passed!
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_resources.py
+71 passed in 29.76s
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_ops_gate.py::test_every_acceptance_test_is_a_test_of_the_files_the_gate_runs
+1 passed in 2.30s
+$ bash -n docs/reports/ops-1.planted.sh (the worktree's); bash -n docs/reports/ops-2.mixed.sh
+both pass
+```
+
+The anchors (question 5), as in pass 2: the plant lines of
+docs/reports/ops-1.planted.sh (71 to the line before the last `echo`)
+sourced in a script of `<scratch>` whose `planted` counts the old text in
+its file as `mutate` does (`text.count(old)`) and looks for `def <name>(`
+of each test it names; nothing changed, no test run:
+
+```text
+at bef595bd:   plants: 72; anchors not exactly once: 1; old text equal to new: 0; named tests missing: 0
+               anchor there 0 times: a ticket that cannot be read is live by its pid alone (review Q3)
+the worktree:  plants: 72; anchors not exactly once: 0; old text equal to new: 0; named tests missing: 0
+```
+
+Rule R5 and the plants of the reviews of this amendment: the tree of
+bef595bd (`git archive` with Windows git of src, PLAN.md, pyproject.toml,
+tests/conftest.py, tests/unit/test_resources.py, third_party/sources.yaml)
+unpacked under /tmp (removed by a trap), with src/specfirst/resources.py of
+an older commit, or with one plant of the worktree's planted script applied
+as `mutate` applies it; PYTHONPATH on the copy; the tests named:
+
+```text
+resources.py of 63db7b6:  [no start]: exit 75, "this job is number 2; ahead of it: pid ...: killed in elsewhere, ..."
+                          test_no_ticket_is_written_...: assert None == 'the start of this process cannot be read in /proc'
+                          2 failed in 10.76s
+resources.py of 587b604:  test_no_ticket_is_written_...: the same assertion; 1 failed, 1 passed in 0.64s
+the tip, test A alone:    1 passed in 2.88s
+plant Q3 (the worktree):  1 failed in 10.68s, caught      ([unreadable])
+plant Q4:                 1 failed in 1.75s, caught
+plant R1:                 1 failed in 10.67s, caught      ([no start])
+plant of the base check:  1 failed in 0.52s, caught
+processes left with the copies' path: 0
+```
+
+(The filter of my helper on "review" also ran the older plants of that
+name on resources.py, all caught; one, which names tests of
+tests/unit/test_clean_clone.py, gave "no tests ran" because my copy holds
+no such file: my copy's gap, not the script's.)
+
+Three experiments, each in a folder of /tmp removed by a trap, with
+`SPECFIRST_HEAVY_LOCK` on files of that folder, never the machine's slots:
+
+1. For question 2: `hold startless -- echo ran` in a python3 whose
+   `resources.process_start` is patched to give None; both slots held by a
+   process of mine (fcntl.flock on the folder's files); a loop looks for a
+   ticket every 0.1 s while the job runs.
+
+   ```text
+   both slots held for 8 s, SPECFIRST_HEAVY_WAIT=3:
+   heavy lock queue: cannot write the ticket of this job in <tmp>/locks/specfirst-waiting (the start of this process cannot be read in /proc); it waits without a place in the queue
+   heavy lock <tmp>/locks/heavy.lock: held by pid ... (python3), wrapped by hand; heavy lock <tmp>/locks/heavy.1.lock: held by ...; waiting up to 3 s
+   refused: startless: no slot of the heavy lock (...) was free after 3 s; ...
+   exit 75; no ticket seen; the folder never made
+   both slots held for 2.5 s, SPECFIRST_HEAVY_WAIT=20:
+   (the same first two lines)
+   heavy lock <tmp>/locks/heavy.lock: taken after 2 s (slot 0)
+   ran
+   exit 0; no ticket seen
+   ```
+
+2. For question 4: docs/reports/ops-2.mixed.sh with TMPDIR in a folder of
+   mine, run plainly, then stopped by a signal at a given second, to the
+   script alone or to its process group (started with `setsid env
+   --default-signal=INT,QUIT`: a background job of a non-interactive shell
+   ignores SIGINT); after each, its exit status, the folders `ops-mixed.*`
+   left and every process whose command line names my folder, with their
+   children, at once and 3 s later:
+
+   ```text
+   plain:                exit 0, "== PASS: every job ran and ended, N1 before N2"; nothing left
+   TERM at 3 s:          exit 143; nothing left
+   INT at 3 s:           exit 130; nothing left
+   INT (group) at 3 s:   exit 130; nothing left
+   INT (group) at 6.5 s: exit 130; nothing left
+   TERM (group) at 6.5 s: exit 143; nothing left
+   HUP at 3.6 s:         exit 129; nothing left
+   TERM at 6.5 s:        exit 143; at once: sh -c "echo O1 >> '<W>/took'; sleep 2" with its sleep 2,
+                         the same for N1 and for O2, parent the subreaper; 3 s later none
+   HUP at 3 s, run 1:    exit 129; at once: "python3 -m specfirst.resources hold N2 -- ..." (parent
+                         the subreaper); 3 s later none
+   HUP at 3 s, run 2:    exit 129; at once: sh -c "echo O1 ...; sleep 2" with its sleep; 3 s later none
+   every run:            no folder ops-mixed.* left, at once
+   ```
+
+   A first SIGINT to the script alone, started in the background without
+   `env --default-signal`, was ignored and the run went on to PASS, exit 0:
+   my setting, not the script's.
+
+3. For question 4: a toy script with the same three traps (EXIT cleanup
+   that keeps `$?` and exits with it; `exit 143` on TERM; `exit 130` on
+   INT) whose cleanup sleeps 1 s and then writes a file. One SIGINT: exit
+   130, the cleanup finished. A second SIGINT 0.3 s after the first: exit
+   130, the cleanup did not finish.
+
+Not run (the brief): no gate, no clean clone, no `hold` on the machine's
+slots, no run of the planted script itself, nothing under /run/lock.
+
+Slips of this pass, none in the checkout:
+- My first helper (the anchor count) went with the file tool straight into
+  the scratch folder this session shares with the coordinating session,
+  as anchors.sh; the tool answered "updated", so a file of that name was
+  there and was overwritten. Then `git archive -o tip.tar` and two files
+  resources.<rev>.py went to the top of that folder before I saw that it
+  held other sessions' files; any files of those names there were
+  overwritten. From then on my files went into a folder of their own,
+  removed at the end.
+- A failed in-place edit of one of my helper scripts emptied it; it was
+  written again.
+
+While this pass ran, the coordinating session said that the planted run on
+bef595bd caught 71 of 72 (the Q3 plant: its anchor found 0 times) and that
+the worktree's docs/reports/ops-1.planted.sh now takes out both checks for
+that plant; I reviewed that version (S1).
+
+### How the findings of pass 2 were answered
+
+- R1, answered (587b604, 6cd99d6). `tickets` (resources.py:748, 760-763):
+  where /proc exists, a ticket whose note has no integer `waiter_start` is
+  not live, and a look with `remove=True` removes it; `_waits` is
+  unchanged, so `_waiting_by_old_code` still judges an old note with no
+  start by its pid. The case [no start] (test_resources.py:1065-1106: the
+  note without `start` and `waiter_start`, the pid a live `sleep 60`)
+  fails on 63db7b6 for the right reason (refused at 10 s behind the
+  ticket) and passes on the tip; a plant; "unless it is stopped (Not
+  covered)" in It is safe (ADR-034:493-494). Item 4's "has the start
+  recorded in the ticket" is now what the code does. The fix moved the
+  anchor of the Q3 plant: S1.
+- R2, answered (587b604, bef595b): item 1 (ADR-034:425-430), the docstring
+  of `enter` (resources.py:802-804) and Not covered (540-546) tell both
+  sides, with a line that all jobs run as one user. They match the code:
+  `ahead()` (821-828) gives the live tickets older than the job's place
+  whether its ticket was written or not, and `tickets` gives none when it
+  cannot list the folder (744-747).
+- R3, answered in part (bef595b): `pkill -P` before `kill` ends the
+  python3 job of each subshell, and the traps make a stopped run exit 143
+  (TERM) or 130 (INT); SIGHUP, untrapped, gives 129. A job stopped while
+  it waits ends with the script; a job that runs its command, or takes a
+  slot during the cleanup, leaves its command running: S3.
+- R4, answered (6cd99d6): `assert until(...)` (test_resources.py:1041).
+
+### Questions of the brief
+
+Question 2 (the guard in `_Queue._write`, resources.py:813-815). A waiter
+on Linux hits it only when it cannot read its own /proc/<pid>/stat: out of
+descriptors (EMFILE, ENFILE) or memory, or in a PID namespace whose /proc
+is not its own (where `process_start` may also give another process's
+start, which no check of the module can tell). Neither happens on this
+machine; experiment 1 shows what the job then does: the message, the
+waiting line, never a ticket, the refusal with no count ahead, or slot 0
+when it comes free. `ahead()` still writes a ticket again when its own is
+gone (827, through `_write`, whose guard needs `waiter_start` None):
+`test_a_waiter_whose_ticket_is_removed_writes_it_again` passes. No path
+writes a ticket without a start where /proc exists: `_write` is the only
+writer of a ticket (`_write_note` elsewhere writes the holders' notes).
+The message is printed once: `enter` runs only while `queue.path` is None
+(988-992) and sets `path` before `_write` (806), and `ahead()` drops
+`_write`'s answer (827); experiment 1 shows one line over three looks. Not
+a finding: the start is read once, in `enter` (808), so a waiter whose
+read failed for a moment (EMFILE) stays without a place for its whole
+wait, where one whose folder could not be written tries again every
+second; `process_start(self.pid)` in `_write` when the note has none would
+close that. The new test (test_resources.py:1267-1279) tests what its
+docstring says, in its own process, leaving nothing; it fails on 587b604
+(above).
+
+Question 3 (the ADR and the code). Item 4 matches `tickets` and `_waits`
+(alive, not Z or X, field 22 equal to the recorded start; a ticket that
+cannot be read or records no start is not live where /proc is), and Not
+covered's sentence on no /proc matches `started_known` (748). It is safe:
+with R1 a live ticket names a process that lives with the start it had
+when it wrote the ticket, so a ticket of the code belongs to a waiter in
+`_take`, which asks when first; "unless it is stopped" names the case
+left. No lost slot holds: a job with no ticket still asks when it sees no
+older ticket. Tests first names the [no start] case; on 7e8b40e, which
+reads no ticket, it fails as the other cases did in pass 1 (the ticket
+stays; not run here). Item 1 and Tests first say nothing of the guard:
+S2. Not covered is right as far as item 1 goes.
+
+Question 4 (the cleanup of the mixed script): S3. In every stop the folder
+was removed and the exit status was 143, 130 or 129, never 0.
+
+Question 5 (anchors): at bef595bd 71 of the 72 anchors are there once, the
+Q3 plant's is gone (S1); in the worktree all 72, and every test named
+exists; the four plants of the reviews of this amendment are caught on a
+copy (above).
+
+Question 6 (rules): above; nothing found.
+
+### Findings
+
+#### S1 (blocking as committed; answered in the worktree): the Q3 plant lost its anchor with R1's code
+
+docs/reports/ops-1.planted.sh:420-424 at bef595bd. The plant's old text,
+`if note is not None and _waits(pid, start if isinstance(start, int) else
+None, proc):` with the `live.append` line after it, was the code of
+63db7b6; 587b604 rewrote those lines (resources.py:760-763), so at bef595bd
+the text is there 0 times, `mutate` exits and `planted` counts the plant
+as not caught. The planted run on bef595bd ends "planted defects not
+caught: 1" (the coordinating session's run: 71 of 72), so the condition of
+passes 1 and 2 cannot hold for bef595bd as committed.
+
+The worktree's version (docs/reports/ops-1.planted.sh:420-426,
+uncommitted) takes the three lines 760-763 as its old text, there once at
+bef595bd, and puts in `if _waits(pid, start if recorded else None, proc):`
+with `note or {"pid": pid}`. Its comment is right: since R1 an unreadable
+ticket records no start, so where /proc exists the start check refuses it
+too and taking out the note check alone cannot be caught on Linux; only
+without /proc does the note check stand alone. On a copy, [unreadable]
+fails (refused at 10 s behind the ticket): caught. The plant also takes
+out R1's check, so it holds the R1 plant within it; that is honest as
+commented. A narrower form, if wanted, plants only what its description
+says and keeps R1's refusal of a readable ticket with no start: new first
+line `if (note is None or recorded or not started_known) \`, the same
+second line, `note or {"pid": pid}`; on a copy [unreadable] fails with it
+and [no start] still passes. Either will do.
+
+Fix: commit the worktree's version (or the narrower one) and run the
+planted defects again; the verdict's conditions name it.
+
+#### S2 (not blocking, text): the guard of d9f315f is not in the ADR
+
+ADR-034:425-430 (item 1) and 508-519 (Tests first). Item 1 gives one cause
+for a job that cannot write its ticket, "(the folder cannot be written)".
+Since d9f315f there is a second where /proc exists: the job cannot read
+its own start, and then writes no ticket at all, on purpose
+(resources.py:813-815). Tests first does not name
+`test_no_ticket_is_written_without_the_start_of_its_process`, which
+`gates.OPS_ACCEPTANCE` now holds. docs/reports/ops-2.md tells it; the
+ADR, the record, does not. Also line 514 is 99 characters among lines of
+at most 74 (the reflow of "one that records no start").
+
+Fix: item 1, "(the folder cannot be written, or, where /proc is, the start
+of its own process cannot be read: a ticket without it is not live, item
+4)"; Tests first, "...; a job whose own start cannot be read writes no
+ticket, also when it looks again, and says why"; reflow 512-517. The base
+session approves the ADR's text for the owner.
+
+#### S3 (not blocking, a nit): the cleanup of ops-2.mixed.sh frees the slots before it ends the jobs
+
+docs/reports/ops-2.mixed.sh:21-26 with 40-41 and 52. `cleanup` first
+writes `$W/go`, so the two holders end within 0.05 s and both slots come
+free, and only then runs `pkill -P` and `kill` job by job (an external
+pkill each). A job still waiting can take a freed slot in between and
+start its command; killing its python3 then leaves the command running, as
+for a job that already runs one (python3 dies of SIGTERM, the child of
+`subprocess.call` lives on). Experiment 2: SIGTERM at 6.5 s left three
+commands (O1 and N1 in the two slots, then O2 in a slot freed during the
+cleanup), and SIGHUP at 3 s, before the script had written go itself, left
+O1's command; they ended within 2 s, after the script had exited. Once
+(SIGHUP at 3 s, about when the script started N2) N2's python3 itself was
+left: its subshell had not started it yet when `pkill -P` looked. And a
+second signal while `cleanup` runs (Ctrl-C twice) runs `exit 130` or `exit
+143` inside it and skips the rest (experiment 3), so jobs and the folder
+may stay; after SIGKILL the holders loop for ever. Nothing of the machine
+is held: the slots are the script's files, a command ends within 2 s, a
+job at the wait limit of 120 s. The report's stops (section 3) were all
+made while the jobs waited, where the cleanup does end everything.
+
+Fix: in `cleanup`, `trap '' INT TERM HUP` first; end the jobs before
+writing go; and give each background job (line 52, not the `new report`
+of line 57) a process group of its own and end the group, so that its
+command ends with it: for example `job() { PYTHONPATH="$1" exec setsid
+python3 -m specfirst.resources "${@:2}"; }` (a background subshell is no
+group leader, so setsid does not fork and `$!` is the job and its group),
+then `kill -- -"$pid" 2>/dev/null || kill "$pid" 2>/dev/null`.
+Optionally the holders loop `while [ ! -e "$W/go" ] && kill -0 $$` so
+that they end with the script.
+
+### Verdict
+
+Verdict: SIGNED (pass 3) of bef595bd, on the condition that the
+worktree's docs/reports/ops-1.planted.sh as reviewed here (or the narrower
+Q3 plant of S1) is committed on bef595bd with no other change of code or
+tests, that the planted-defect run on that commit ends "planted defects
+not caught: 0" with 72 plants, that the clean-clone gates ops-1 and base-0
+on bef595bd (or on that commit) each hold `GATE <wp>: PASS` and `clean
+clone gate <wp>: PASS`, and that sections 4 and 5 of docs/reports/ops-2.md
+give those runs before the merge. Without the first two conditions this is
+not signed: as committed, bef595bd's planted run ends "planted defects not
+caught: 1" (S1). S2 is text and S3 a nit, for that commit or a follow-up;
+neither needs a pass 4.

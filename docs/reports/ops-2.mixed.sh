@@ -16,13 +16,13 @@ unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY \
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 W="$(mktemp -d "${TMPDIR:-/tmp}/ops-mixed.XXXXXX")" || exit 1
 pids=()
-cleanup() { # however the script ends: the slots let go, the jobs ended, the folder removed
+cleanup() { # however the script ends: the jobs ended, then the slots let go, the folder removed
   local status=$?
-  : > "$W/go" 2>/dev/null
-  for pid in "${pids[@]}"; do  # the subshell of new() or old(), and its python3 job
-    pkill -P "$pid" 2>/dev/null
-    kill "$pid" 2>/dev/null
+  trap '' TERM INT HUP  # a second signal does not cut the cleanup short
+  for pid in "${pids[@]}"; do  # each job leads a session of its own: all of it ends
+    kill -- "-$pid" 2>/dev/null
   done
+  : > "$W/go" 2>/dev/null
   wait 2>/dev/null
   case "$W" in */ops-mixed.*) rm -rf -- "$W" ;; esac
   exit "$status"
@@ -30,6 +30,7 @@ cleanup() { # however the script ends: the slots let go, the jobs ended, the fol
 trap cleanup EXIT
 trap 'exit 143' TERM
 trap 'exit 130' INT
+trap 'exit 129' HUP
 mkdir -p "$W/old/specfirst" "$W/locks" || exit 1
 : > "$W/old/specfirst/__init__.py"
 (cd "$here" && . scripts/env.sh >/dev/null && eval "$(python -m specfirst.paths)" &&
@@ -38,19 +39,23 @@ mkdir -p "$W/old/specfirst" "$W/locks" || exit 1
 export SPECFIRST_HEAVY_LOCK="$W/locks/heavy.lock" SPECFIRST_HEAVY_SLOTS=2 SPECFIRST_HEAVY_PIN=0 \
   SPECFIRST_SLOT_RESERVE=0 SPECFIRST_HEAVY_WAIT=120 PYTHONDONTWRITEBYTECODE=1
 new() { PYTHONPATH="$here/src" python3 -m specfirst.resources "$@"; }
-old() { PYTHONPATH="$W/old" python3 -m specfirst.resources "$@"; }
 took="$W/took"
+start() { # <code folder> <name>: a job of `hold`, the leader of a session of its own
+  PYTHONPATH="$1" setsid python3 -m specfirst.resources hold "$2" -- \
+    sh -c "echo $2 >> '$took'; sleep 2" > "$W/$2.out" 2>&1 &
+  pids+=("$!")
+}
 
 : > "$W/locks/heavy.lock"
 : > "$W/locks/heavy.1.lock"
-flock "$W/locks/heavy.lock" sh -c "while [ ! -e '$W/go' ]; do sleep 0.05; done" &
-flock "$W/locks/heavy.1.lock" sh -c "while [ ! -e '$W/go' ]; do sleep 0.05; done" &
+# The holders also end when the script is gone (killed with no cleanup).
+hold_by_hand="while [ ! -e '$W/go' ] && kill -0 $$ 2>/dev/null; do sleep 0.05; done"
+flock "$W/locks/heavy.lock" sh -c "$hold_by_hand" &
+flock "$W/locks/heavy.1.lock" sh -c "$hold_by_hand" &
 sleep 0.5
 
-for job in new:N1 old:O1 new:N2 old:O2; do
-  code="${job%%:*}" name="${job#*:}"
-  "$code" hold "$name" -- sh -c "echo $name >> '$took'; sleep 2" > "$W/$name.out" 2>&1 &
-  pids+=("$!")
+for job in "$here/src:N1" "$W/old:O1" "$here/src:N2" "$W/old:O2"; do
+  start "${job%:*}" "${job##*:}"
   sleep 1
 done
 echo "== doctor's lines of the waiters (new code), both slots held by hand:"

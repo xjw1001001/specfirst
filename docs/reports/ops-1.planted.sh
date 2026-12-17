@@ -417,10 +417,12 @@ planted "the refusal at the limit names no one ahead (item 5)" \
   '                queued = "" and f"; {_jobs(len(ahead))} of the code ahead' \
   "$Q::test_a_waiter_refused_at_the_limit_says_who_is_ahead_and_removes_its_ticket"
 # Review pass 1 of the third amendment.
+# Since review R1 of pass 2 the start check would refuse an unreadable ticket too (it records
+# no start), so the plant lets an unreadable one past it as well (review S1 of pass 3).
 planted "a ticket that cannot be read is live by its pid alone (review Q3)" \
   src/specfirst/resources.py \
-  $'        if note is not None and _waits(pid, start if isinstance(start, int) else None, proc):\n            live.append(Ticket(int(match.group(1)), pid, path, note))\n' \
-  $'        if _waits(pid, start if isinstance(start, int) else None, proc):\n            live.append(Ticket(int(match.group(1)), pid, path, note or {"pid": pid}))\n' \
+  $'        if note is not None and (recorded or not started_known) \\\n                and _waits(pid, start if recorded else None, proc):\n            live.append(Ticket(int(match.group(1)), pid, path, note))\n' \
+  $'        if (note is None or recorded or not started_known) \\\n                and _waits(pid, start if recorded else None, proc):\n            live.append(Ticket(int(match.group(1)), pid, path, note or {"pid": pid}))\n' \
   "$Q::test_a_ticket_of_a_waiter_that_has_ended_holds_up_nobody[unreadable]"
 planted "a job that cannot write its ticket says nothing (review Q4)" \
   src/specfirst/resources.py $'                if trouble is not None:\n' $'                if False:\n' \
