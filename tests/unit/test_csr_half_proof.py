@@ -50,6 +50,28 @@ def test_a_mean_at_a_half_in_floating_error_is_classified_and_counted_apart():
     assert found.proofs == {CELL: "half_in_floating_error"}
 
 
+LINE = ("  counted apart: 1 cells at a half in floating error (half_in_floating_error): the "
+        "value is ours, the CSR's text that of the value at 12 significant digits")
+
+
+def test_the_check_counts_the_cells_of_this_proof_apart():
+    """The check's line of an output shows a cell of this proof as such, as it shows a cell of
+    as_printed (base, 2026-12-16)."""
+    said = judged("1.2", "1.3").lines()
+    assert said[0].endswith("1 differ, 1 of them with one class and a proof that holds")
+    assert [line for line in said if "counted apart" in line] == [LINE]
+
+
+def test_without_a_cell_of_this_proof_the_lines_are_those_of_before():
+    plain = csr.Comparison("Out1", "9-6.01", cells=4, printed=3, equal=3,
+                           differing={CELL: ("1.2", "1.3")}, classified={CELL: "rule_choice"},
+                           proofs={CELL: "other_build"})
+    assert plain.lines() == [
+        "grid Out1 against CSR Table 9-6.01: 4 cells, 3 of them printed in the CSR; 3 equal "
+        "the CSR, 1 differ, 1 of them with one class and a proof that holds",
+        "  cell:Out1/r3/c2: ours '1.2', CSR '1.3' (rule_choice)"]
+
+
 def test_a_negative_half_and_a_cell_of_two_parts_are_classified():
     # a negative mean: rounded away from zero at the half, as the CSR prints it
     assert holds(judged("-1.2", "-1.3", values={MEAN.ard: -HALF}))
