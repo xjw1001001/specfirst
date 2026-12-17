@@ -6,8 +6,8 @@ docs/reports/real-4.md, "Plan: the fan-out").
 
 ## Status
 
-Done on `track/real4c`, pending the full `make test` (below, "The full test
-run"). CSR Tables 14-3.10, 14-7.01, 14-7.02 and 14-7.03 are built from our own
+Done on `track/real4c`; the full `make test` passes (4925 passed, 109
+deselected; below, "The full test run"). CSR Tables 14-3.10, 14-7.01, 14-7.02 and 14-7.03 are built from our own
 reporting event, four layouts and nine decision records, with ADVSEOT, a
 dataset of our own for the end of treatment (real-4's answer of 2026-12-16).
 `specfirst check cdiscpilot01` passes (exit 0): each of the four grids has
@@ -455,8 +455,14 @@ The last commit after the check changes the wording of one statement
 
 ## The full test run
 
-(the count of `python -m specfirst.resources hold real4c-maketest -- make test`
-when it ends)
+On the tree of `e1ec00a` (the commits after it change only
+docs/reports/real-4c.review.md and this section), in a slot of the heavy lock:
+
+    $ python -m specfirst.resources hold real4c-maketest -- make test
+    heavy lock /run/lock/specfirst-heavy.1.lock: taken (slot 1, processors 4-7)
+    . scripts/env.sh && python -m pytest -m "not evidence" -q
+    ...
+    4925 passed, 109 deselected in 8549.24s (2:22:29)
 
 ## Lessons (unnumbered; real-4 numbers them)
 
