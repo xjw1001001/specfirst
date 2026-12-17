@@ -1187,7 +1187,7 @@ ops-2 (section "The merge of main").
      kits 1 and 6 of gen-2a's seed), subjects dosed in one switch, and the
      titrated arm's record is split at its middle day, the first half at
      the titration's share of the dose; a study where the first rule finds
-     a subject keeps its bytes (lesson 244). Per recommendation, pending
+     a subject keeps its bytes (lesson 245). Per recommendation, pending
      SME review (the dose of the step and the length of the switch);
    - the tier `ask` plants catalog@4's ambiguous wording of
      tfl.ae.socpt.threshold (`gen.documents.ambiguous_asks`), with the
