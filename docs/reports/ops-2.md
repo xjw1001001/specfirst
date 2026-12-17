@@ -196,68 +196,99 @@ of mixed versions: an old job can still come first, nothing is stuck.
 ## 4. The planted defects (rule R5)
 
 `python -m specfirst.resources hold "ops-2 planted defects" -- bash docs/reports/ops-1.planted.sh`
-on f64fd11 (the code of the tip; the script as committed in 63db7b6): each
-defect planted in a throwaway clone, then the tests that must fail are
-run. Five anchors of earlier plants moved with the code (the wait on
-slot 0, the refusal, the ticket written, the ticket removed; the note
-written, after review pass 1); twelve plants are new, two of them after
-review pass 1. All 70 are caught:
+on 97df4d49 (the code of bef595bd, which the gates ran; after it only
+documents changed): each defect planted in a throwaway clone, then the
+tests that must fail are run. Five anchors of earlier plants moved with
+the code (the wait on slot 0, the refusal, the ticket written, the
+ticket removed; the note written, after review pass 1); fourteen plants
+are new, four of them after the reviews. All 72 are caught:
 
 ```
-heavy lock /run/lock/specfirst-heavy.2.lock: taken (slot 2, processors 8-11)
-clone at f64fd11; python: Python 3.12.3
+heavy lock /run/lock/specfirst-heavy.2.lock: taken after 2 min (slot 2, processors 8-11)
+clone at 97df4d49; python: Python 3.12.3
 
 == nothing planted: tests/unit/test_resources.py tests/unit/test_gate_progress.py tests/unit/test_clean_clone.py tests/unit/test_pushcheck.py tests/unit/test_ops_gate.py
   tests/unit/test_gen_gate.py::test_the_core_step_holds_the_core_lock_while_core_runs
   tests/unit/test_gen_gate.py::test_runs_of_core_are_counted_by_the_processors_of_the_slot
-171 passed in 44.14s
+173 passed in 44.08s
 ...
 == planted: a waiter asks the slots while an older ticket lives (third amendment, item 2)
-1 failed in 2.88s
+1 failed in 2.77s
 caught
 == planted: a job that finds a slot free and no waiter waits in the queue first (item 3)
-1 failed in 2.88s
+1 failed in 2.89s
 caught
 == planted: the ticket of a zombie holds up the queue (item 4)
-1 failed in 10.80s
-caught
-== planted: a ticket whose pid is another process's now holds up the queue (item 4)
-1 failed in 10.86s
-caught
-== planted: a ticket that is not live is passed over but kept (item 4)
-1 failed in 0.73s
-caught
-== planted: a ticket removed while its job waits is not written again (item 4)
 1 failed in 10.78s
 caught
+== planted: a ticket whose pid is another process's now holds up the queue (item 4)
+1 failed in 10.67s
+caught
+== planted: a ticket that is not live is passed over but kept (item 4)
+1 failed in 0.68s
+caught
+== planted: a ticket removed while its job waits is not written again (item 4)
+1 failed in 10.79s
+caught
 == planted: the ticket of the script's helper names the helper for cancel (item 1)
-1 failed in 1.96s
+1 failed in 1.88s
 caught
 == planted: doctor lists no waiter (item 5)
-1 failed in 2.04s
+1 failed in 2.03s
 caught
 == planted: the waiting line names no one ahead (item 5)
-2 failed in 4.53s
+2 failed in 4.43s
 caught
 == planted: the refusal at the limit names no one ahead (item 5)
-1 failed in 2.45s
+1 failed in 2.40s
 caught
 == planted: a ticket that cannot be read is live by its pid alone (review Q3)
-1 failed in 11.11s
+1 failed in 10.75s
 caught
 == planted: a job that cannot write its ticket says nothing (review Q4)
-1 failed in 1.83s
+1 failed in 1.68s
 caught
-
+== planted: a ticket that records no start is live by its pid alone (review R1)
+1 failed in 10.66s
+caught
+== planted: a ticket is written without the start of its process (base's check after pass 2)
+1 failed in 0.59s
+caught
 planted defects not caught: 0
 ```
 
-(`grep -c '^== planted'` gives 70, `grep -c '^caught'` 70; exit 0. The
-run on d68d720, before review pass 1, caught all 68 it had then.)
+(`grep -c '^== planted'` gives 72, `grep -c '^caught'` 72; exit 0.) The
+run on bef595bd itself caught 71 of 72: R1's code had moved the text of
+the Q3 plant, found 0 times (review S1 of pass 3); the plant now lets an
+unreadable ticket past the start check too, and 12fb9255 changed nothing
+else. Earlier runs: 68 of 68 on d68d720, 70 of 70 on f64fd11.
+
+While it waited for a slot (2 minutes), a job of code before the
+amendment, `c4-natkits`, took slot 2 before it, as the amendment says of
+mixed versions.
 
 ## 5. The gates on a clean clone
 
-(to be run on the commit of record)
+`scripts/clean_clone_gate.sh ops-1` and `scripts/clean_clone_gate.sh base-0`
+on `bef595bd`, the last commit that changed code or tests; each took its
+slot itself (the script's helper, in the queue of this amendment).
+
+| Gate | Commit | Ran (UTC, 2026-12-17) | Checks | Result | Log |
+| --- | --- | --- | --- | --- | --- |
+| ops-1 | `bef595bd` | 03:43 to 04:50, slot 2 | environment, lint, unit tests (4442 passed, 109 deselected; 3517 s), resources, planted defects (166 passed), hook, pushed tree, ASCII | GATE ops-1: PASS; clean clone gate ops-1: PASS | docs/reports/ops-2.ops-1.gate.log |
+| base-0 | `bef595bd` | 03:56 to 05:08, slot 0 | environment, pins, lint, unit tests (4442 passed, 109 deselected; 3492 s), evidence tests (8 passed), R packages, ASCII | GATE base-0: PASS; clean clone gate base-0: PASS | docs/reports/ops-2.base-0.gate.log |
+
+The two gates first started on `d68d720` and on `63db7b6` were stopped
+by this session (its own jobs, `cancel --holder`, exit 143) when review
+findings changed the code; they are not reported.
+
+After `bef595bd` only documents changed: docs/reports/ops-1.planted.sh,
+docs/reports/ops-2.mixed.sh, docs/reports/ops-2.review.md (pass 3),
+docs/decisions/ADR-034.md (the additions after pass 3), this report and
+the two logs. No test or gate runs ops-2.mixed.sh or ops-1.planted.sh
+(`grep` over src, tests, scripts, the Makefile and .github finds
+neither). The checks of the gates that read the whole tree were run
+again on the last commit (section 6).
 
 ## Not done, and limits
 
