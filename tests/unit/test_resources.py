@@ -1264,6 +1264,21 @@ def test_a_waiter_that_cannot_write_its_ticket_says_so_and_waits_without_a_place
     assert folder.read_text(encoding="ascii") == "not a folder\n"
 
 
+def test_no_ticket_is_written_without_the_start_of_its_process(slots, monkeypatch):
+    """Item 1: a ticket records the start of the process that waits, read from /proc. One without
+    it is not live (item 4) and every waiter would remove it each second; so where /proc is, a
+    job whose start cannot be read writes no ticket, not even when it looks again, says why, and
+    waits without a place (the base session's check after review pass 2)."""
+    monkeypatch.setattr(resources, "process_start", lambda pid, proc=Path("/proc"): None)
+    queue = resources._Queue(os.getpid(), "startless", "here")
+    why = queue.enter()
+    ahead = queue.ahead()  # it looks again: no ticket either
+    left = tickets_left()
+    queue.leave()
+    assert why == "the start of this process cannot be read in /proc"
+    assert ahead == [] and left == []
+
+
 def test_the_helper_of_the_script_waits_in_the_queue_for_the_script(slots, root, tmp_path):
     """The clean-clone script's `resources lock --fd N --pid $$` (unchanged): the helper waits in
     the queue; its ticket names the script for `cancel` and the helper as the process that
