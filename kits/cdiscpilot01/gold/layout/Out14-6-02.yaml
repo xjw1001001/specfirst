@@ -5,7 +5,7 @@
 # in git.
 #
 # Layout spec v0 (specfirst.machine.layout, ADR-003 and its amendments). This file is our
-# own (MIT). What a decision governs follows the documents (decision 17 of ADR-044): the
+# own (MIT). What a decision governs follows the documents (PLAN.md decision 17): the
 # records of gold/decisions/csr-real-4d.jsonl. What no decision governs follows the CSR
 # page: the column labels, the labels of the arms and of the parameters.
 #

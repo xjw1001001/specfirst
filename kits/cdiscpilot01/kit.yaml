@@ -63,7 +63,7 @@ build:
     # real-4b: Tables 14-5.01, 14-5.02 and 14-7.04 (ADR-044).
     - gold/decisions/csr-real-4b.jsonl
     # real-4c: Tables 14-3.10 and 14-7.01 to 14-7.03 (ADR-044); its line follows.
-    # real-4d: Tables 14-6.01 to 14-6.04 (ADR-044); its line follows.
+    # real-4d: Tables 14-6.01 to 14-6.04 (ADR-044).
     - gold/decisions/csr-real-4d.jsonl
   # Our own file, in this folder: how Pilot 7's specifications take what the
   # compiled fragment of a catalog record computes (the check by result, std-2a,
