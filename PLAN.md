@@ -207,7 +207,7 @@ E24 to E27 were run in a clean Linux sandbox with the scripts in
 | E25 | CSR Table 14-5.01 (adverse events by organ class and term, 16 pages, 254 rows): all 1,175 printed cells reproduce from the public ADAE, given three display rules found by trial: terms cut at 38 or 40 characters, trailing zeros dropped from p-values, and p-values of 0.001 or more rounded to 4 decimals and then to 3. With correct single rounding, 4 p-values differ by 0.001. | CSR, ADAE | Display rules need numbered semantics too. A reference's rounding quirk is the owner's call at N2: reproduce it as a declared option, or print the exact value and record the difference. |
 | E26 | CSR Table 14-6.06 (Hy's law shifts, with CMH): the CSR's two p-values follow from its own printed counts. All 51 printed cells reproduce from the public data under two rules. First, a subject is High when any visit during treatment is high; the SAP states this rule ("the most extreme value"), though the table's footnote reads differently. Second, baseline is the last value before the first dose, unscheduled included. The SAP names Visit 1 as baseline and the reference ADaM follows it, so two subjects whose only pre-dose samples are unscheduled (visits 1.2 and 1.3) have none; with that baseline, 45 cells match and the p-values are 0.405 and 0.386, not 0.392 and 0.381. Atorus prints 0.405 and no second p-value. | CSR, SAP, ADLBHY, ADLBC | A difference from the CSR is often a decision, not an error. Two references can follow different rules. Each difference needs a class and a proof (section 4.8). A model-based table is within reach. |
 | E27 | CSR Tables 14-6.02 and 14-6.03 print 59 p-values under a footnote mark that has no footnote. The SAP names Fisher's exact test for "the incidence of abnormal (high or low) measures", which can be read two ways. On the printed counts alone, an exact test on the 3 x 3 table (low, normal, high) gives all 59; on the 3 x 2 table (normal, abnormal) it gives 10. SciPy's `fisher_exact` samples for tables larger than 2 x 2, so it is neither exact nor repeatable. | CSR, SAP | A method and its reading can be identified from the reference's own counts before any data work. The registry needs its own exact Fisher test for larger tables, checked against R's `fisher.test`. |
-| E28 | Two of the 16 descriptive tables read data outside the 10 reference ADaM datasets: Table 14-6.03 (change from the previous visit; Atorus reads ADLBCPV and ADLBHPV for it) and Table 14-7.04 (concomitant medications). Pilot 7 holds SDTM CM. A public copy of ADLBCPV and ADLBHPV is in the PHUSE repository (`data/adam/TDF_ADaM_v1.0/`), in another edition of the pilot ADaM. | Pilot 7, phuse-org/phuse-scripts, Atorus notes | real-4 writes specs for these datasets. Their only firm reference is the CSR table; the PHUSE copy is a hint. |
+| E28 | One of the 16 descriptive tables reads data outside the 10 reference ADaM datasets: Table 14-7.04 (concomitant medications). Pilot 7 holds SDTM CM. Table 14-6.03 (change from the previous visit), for which Atorus reads ADLBCPV and ADLBHPV (a public copy is in the PHUSE repository, `data/adam/TDF_ADaM_v1.0/`, in another edition of the pilot ADaM), does not: the reference ADLBC and ADLBH carry a parameter of the change from the previous visit for each laboratory parameter, and the table's 270 printed counts reproduce from them (real-4d; ADR-044, amendment of 2026-12-16). | Pilot 7, phuse-org/phuse-scripts, Atorus notes | real-4 writes a spec for the medications; its only firm reference is the CSR table. 14-6.03 is built like 14-6.02, and the PHUSE copy is not read. |
 
 ### 3.1 Reproduce E1 to E5 and E24 to E27
 
@@ -1232,8 +1232,10 @@ system with no network. The report walks one cell end to end.
   E25) are the starting point.
 - For each table: its ARS analyses and its layout, written from the SAP and
   the CSR shell; the methods and display rules it needs; and yamaa specs
-  for data the reference ADaM lacks: concomitant medications for Table
-  14-7.04 and change from the previous visit for Table 14-6.03 (E28).
+  for what the reference ADaM lacks or derives otherwise than the SAP:
+  concomitant medications for Table 14-7.04 (E28) and the end of
+  treatment of the vital signs for Tables 14-7.01 to 14-7.03 (ADR-044,
+  amendment of 2026-12-16).
 - Build with both engines. Compare every printed cell with the reference
   grid.
 - `gold/exceptions.yaml`: each difference gets one class and its proof
@@ -1414,7 +1416,7 @@ is sent. Contact with maintainers starts with D1 (decision 20).
 | Thirty tables are too many for M1 | Two batches. D1 ships without the model-based half. E24 and E25 show the descriptive half is within reach. |
 | A CSR number cannot be reached from public data | The `data_difference` class of section 4.8, approved by the owner at N2. Never force a match. |
 | The CSR and the reference ADaM follow different rules (E26) | One decision vector is gold; the other reference carries a proven `rule_choice` difference. The owner rules at N2. |
-| Two descriptive tables need datasets the reference ADaM lacks (E28) | real-4 writes their specs from the SAP; the CSR table is the reference. If one cannot be settled in time, it moves to D2 and D1 ships without it. |
+| A descriptive table needs data the reference ADaM lacks or derives otherwise than the SAP (E28) | real-4 writes a spec of our own from the SAP (the medications of 14-7.04; the end of treatment of 14-7.01 to 14-7.03); the CSR table is the reference. If one cannot be settled in time, its table moves to D2 and D1 ships without it. |
 | Parallel tracks drift apart | Shared formats fixed at base-0, the catalog frozen at N1, one gate per package on `main`, an ADR for any format change. |
 | The owner's review becomes the bottleneck | Three nodes only. Everything else passes by gate and independent review. |
 | yamaa moves fast and has one main maintainer | Pin it. Keep the adapter thin. Report issues upstream. Decisions and plain yamaa specs outlive our code. |
@@ -1620,7 +1622,7 @@ event, page 151) is out of scope for M1.
 | 14-5.02 | Incidence of Treatment Emergent Serious Adverse Events by Treatment Group | safety | as 14-5.01 | ADAE, ADSL | 79 |
 | 14-6.01 | Summary Statistics for Continuous Laboratory Values | safety | summaries of value and change by visit | ADLBC, ADLBH | 80 to 94 |
 | 14-6.02 | Frequency of Normal and Abnormal (Beyond Normal Range) Laboratory Values During Treatment | safety | counts, percents; exact Fisher on 3 x 3 tables (E27) | ADLBC, ADLBH | 95 to 96 |
-| 14-6.03 | Frequency of Normal and Abnormal (Clinically Significant Change from Previous Visit) Laboratory Values During Treatment | safety | as 14-6.02 | a new dataset (E28) | 97 to 98 |
+| 14-6.03 | Frequency of Normal and Abnormal (Clinically Significant Change from Previous Visit) Laboratory Values During Treatment | safety | as 14-6.02 | ADLBC, ADLBH (E28) | 97 to 98 |
 | 14-6.04 | Shifts of Laboratory Values During Treatment, Categorized Based on Threshold Ranges, by Visit | safety | shift counts by visit | ADLBC, ADLBH | 99 to 131 |
 | 14-7.01 | Summary of Vital Signs at Baseline and End of Treatment | safety | summaries | ADVS | 139 to 143 |
 | 14-7.02 | Summary of Vital Signs Change from Baseline at End of Treatment | safety | summaries | ADVS | 144 to 147 |
