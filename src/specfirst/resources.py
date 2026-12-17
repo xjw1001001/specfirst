@@ -667,13 +667,15 @@ def _note(pid: int, job: str, checkout: str | None) -> dict:
     return note
 
 
-def _write_note(target: Path, note: dict) -> None:
+def _write_note(target: Path, note: dict) -> OSError | None:
+    """Write a note whole, so a reader finds the old one or the new; the error, if it cannot."""
     try:
         scratch = target.with_name(f"{target.name}.{os.getpid()}")
         scratch.write_text(json.dumps(note, sort_keys=True) + "\n", encoding="utf-8")
         os.replace(scratch, target)
-    except OSError:
-        pass  # the note is for people; the lock does not depend on it
+    except OSError as error:
+        return error  # a holder's note is for people; the lock does not depend on it
+    return None
 
 
 def _write_holder(lock: Path, pid: int, job: str, checkout: str | None) -> None:
@@ -732,9 +734,10 @@ def _waits(pid: int, start: int | None, proc: Path = Path("/proc")) -> bool:
 def tickets(remove: bool = False, proc: Path = Path("/proc")) -> list[Ticket]:
     """The live tickets in the order of the queue.
 
-    A ticket that is not live is left out; with `remove` it is also removed, as
-    every waiter does when it looks (item 4), so a waiter ended by a signal holds
-    up the queue for one look. doctor removes nothing.
+    A ticket that is not live (its process has ended, is a zombie or is another
+    process now; or the ticket cannot be read) is left out; with `remove` it is
+    also removed, as every waiter does when it looks (item 4), so a waiter ended
+    by a signal holds up the queue for one look. doctor removes nothing.
     """
     folder = waiting_folder()
     try:
@@ -752,8 +755,8 @@ def tickets(remove: bool = False, proc: Path = Path("/proc")) -> list[Ticket]:
             continue  # its job has just taken a slot
         start = (note or {}).get("waiter_start")
         pid = int(match.group(2))
-        if _waits(pid, start if isinstance(start, int) else None, proc):
-            live.append(Ticket(int(match.group(1)), pid, path, note or {"pid": pid}))
+        if note is not None and _waits(pid, start if isinstance(start, int) else None, proc):
+            live.append(Ticket(int(match.group(1)), pid, path, note))
         elif remove:
             with contextlib.suppress(OSError):
                 path.unlink()
@@ -791,18 +794,21 @@ class _Queue:
         self.path: Path | None = None
         self.note: dict = {}
 
-    def enter(self) -> None:
+    def enter(self) -> str | None:
+        """Write the ticket; why not, when it cannot be written (the job then waits without a
+        place: no other waiter sees it, and it asks the slots as code before the amendment)."""
         self.arrival = time.monotonic_ns()
         self.path = waiting_folder() / ticket_name(self.arrival, self.pid)
         self.note = {**_note(self.holder, self.job, self.checkout), "arrival": self.arrival,
                      "waiter": self.pid, "waiter_start": process_start(self.pid)}
-        self._write()
+        return self._write()
 
-    def _write(self) -> None:
+    def _write(self) -> str | None:
         assert self.path is not None
         with contextlib.suppress(OSError):
             self.path.parent.mkdir(mode=0o777, exist_ok=True)
-        _write_note(self.path, self.note)
+        error = _write_note(self.path, self.note)
+        return None if error is None else (error.strerror or type(error).__name__)
 
     def ahead(self) -> list[Ticket]:
         """The live tickets ahead of this job's; all of them before it has one."""
@@ -972,7 +978,10 @@ def _take(job: str, locks: list[Path], fds: list[int], out: Callable[[str], None
                 if slot is not None:
                     return slot, (time.monotonic() - started) if told else None
             if queue.path is None:  # it waits from now: its ticket first
-                queue.enter()
+                trouble = queue.enter()
+                if trouble is not None:
+                    out(f"heavy lock queue: cannot write the ticket of this job in "
+                        f"{waiting_folder()} ({trouble}); it waits without a place in the queue")
                 ahead = queue.ahead()
             if not told:
                 out(f"{_states(locks, short)}; waiting up to {_span(limit)}")
