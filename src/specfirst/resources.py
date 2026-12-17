@@ -12,8 +12,9 @@
   floor of memory and a reserve for the job in slot 0 to grow. It then runs
   on the processors of its slot (slot k: 4k to 4k+3). A job whose caller
   already holds a slot (the wrapper is one of its ancestors) takes none. The
-  wait has a limit; who holds a slot is written beside it, and who waits for
-  one in the folder specfirst-waiting beside them.
+  wait has a limit; who holds a slot is written beside it. Who waits for one
+  holds a ticket in the folder specfirst-waiting beside them, and the waiters
+  take the slots in the order they came (the third amendment).
 - `core_lock(job)`: one run or step of CDISC CORE at a time in the machine,
   whatever slots the gates that start them hold (lesson 32); a step of a gate
   holds it around all its runs.
@@ -325,8 +326,10 @@ DEFAULT_WAIT_S = 6 * 3600.0
 SLOTS = 4
 SLOT_CPUS = 4
 SLOT_RESERVE_GB = 4.0
-# How long a job waits on slot 0 before it asks the other slots again.
-SLOT_POLL_S = 5.0
+# How long the first waiter in the queue waits on slot 0 before it asks the other slots
+# again, and how often a waiter behind it looks at the queue (5 s before the third
+# amendment).
+SLOT_POLL_S = 1.0
 
 
 def lock_file() -> Path:
@@ -582,9 +585,9 @@ def code_root() -> Path | None:
 def waiting_by_hand(lock: Path, proc: Path = Path("/proc")) -> list[int]:
     """The processes of flock(1) that wait for the lock: an open file on it carries no lock.
 
-    They sleep in flock(2) and take the lock the moment it is let go, before a job
-    of the code that asks a slot after the first every SLOT_POLL_S seconds (lesson
-    155). A job of the code is never named: its command is not flock.
+    They sleep in flock(2) and take the lock the moment it is let go, before the
+    first waiter of the code, which asks a slot after the first every SLOT_POLL_S
+    seconds (lesson 155). A job of the code is never named: its command is not flock.
     """
     try:
         wanted = os.stat(lock)
@@ -624,12 +627,18 @@ def read_holder(lock: Path) -> dict | None:
     return found if isinstance(found, dict) and isinstance(found.get("pid"), int) else None
 
 
+def _named(note: dict) -> str:
+    """A job of the code as a note names it: pid, job, checkout by its folder's name, since."""
+    where = f" in {note['checkout']}" if note.get("checkout") else ""
+    since = note.get("since", "?")
+    return f"pid {note.get('pid', '?')}: {note.get('job', '?')}{where}, since {since}"
+
+
 def describe_holder(lock: Path, proc: Path = Path("/proc")) -> str:
     """Who holds the lock, in words that carry no path and no command line."""
     note = read_holder(lock)
     if note is not None and _alive(note["pid"]) and holds_lock(note["pid"], lock, proc):
-        where = f" in {note['checkout']}" if note.get("checkout") else ""
-        return f"pid {note['pid']}: {note.get('job', '?')}{where}, since {note.get('since', '?')}"
+        return _named(note)
     pid = _locks_pid(lock, proc)
     name = _comm(pid, proc) if pid is not None and pid > 0 else None
     if name is not None:
@@ -672,20 +681,143 @@ def _write_holder(lock: Path, pid: int, job: str, checkout: str | None) -> None:
 
 
 def waiting_folder() -> Path:
-    """Where a job of the code that waits for a slot leaves its note, beside the slots."""
+    """Where a job of the code that waits for a slot holds its ticket, beside the slots."""
     return lock_file().with_name("specfirst-waiting")
 
 
-def _write_waiting(pid: int, job: str, checkout: str | None) -> None:
+# -- the queue of the waiters (the third amendment of ADR-034) ----------------------
+#
+# A job of the code that waits writes a ticket, q-<arrival>-<pid>.json: the arrival is
+# CLOCK_MONOTONIC in nanoseconds, one clock for every process of the machine that a
+# change of the wall clock does not move; the pid is the process that waits. The queue
+# is the live tickets in the order of (arrival, pid), and only the first asks the slots.
+# A ticket is also the job's waiting note (the second amendment, item 5): `cancel`
+# reads it. Code before the amendment wrote <pid>.json, a note with no place.
+
+_TICKET = re.compile(r"q-(\d+)-(\d+)\.json")
+_OLD_NOTE = re.compile(r"\d+\.json")
+
+
+def ticket_name(arrival: int, pid: int) -> str:
+    return f"q-{arrival:020d}-{pid}.json"
+
+
+@dataclass(frozen=True)
+class Ticket:
+    arrival: int  # time.monotonic_ns() when the job began to wait
+    pid: int      # the process that waits
+    path: Path
+    note: dict    # the waiting note: pid, job, checkout, root and start of the job, for cancel
+
+    @property
+    def place(self) -> tuple[int, int]:
+        return self.arrival, self.pid
+
+
+def _waits(pid: int, start: int | None, proc: Path = Path("/proc")) -> bool:
+    """Whether the process of a ticket still waits: it lives, is not a zombie, and started
+    when its ticket says (a pid is used again). Without /proc: whether the pid exists."""
+    if not proc.is_dir():  # pragma: no cover (macOS)
+        return _alive(pid)
+    try:
+        stat = (proc / str(pid) / "stat").read_text(encoding="ascii", errors="replace")
+    except OSError:
+        return False
+    fields = stat.rsplit(")", 1)[-1].split()  # from field 3, the state
+    if not fields or fields[0] in ("Z", "X"):
+        return False
+    return start is None or (len(fields) > 19 and fields[19] == str(start))
+
+
+def tickets(remove: bool = False, proc: Path = Path("/proc")) -> list[Ticket]:
+    """The live tickets in the order of the queue.
+
+    A ticket that is not live is left out; with `remove` it is also removed, as
+    every waiter does when it looks (item 4), so a waiter ended by a signal holds
+    up the queue for one look. doctor removes nothing.
+    """
     folder = waiting_folder()
-    with contextlib.suppress(OSError):
-        folder.mkdir(mode=0o777, exist_ok=True)
-    _write_note(folder / f"{pid}.json", _note(pid, job, checkout))
+    try:
+        names = os.listdir(folder)
+    except OSError:
+        return []
+    live = []
+    for name in names:
+        match = _TICKET.fullmatch(name)
+        if match is None:
+            continue
+        path = folder / name
+        note = _read_note(path)
+        if note is None and not path.exists():
+            continue  # its job has just taken a slot
+        start = (note or {}).get("waiter_start")
+        pid = int(match.group(2))
+        if _waits(pid, start if isinstance(start, int) else None, proc):
+            live.append(Ticket(int(match.group(1)), pid, path, note or {"pid": pid}))
+        elif remove:
+            with contextlib.suppress(OSError):
+                path.unlink()
+    return sorted(live, key=lambda ticket: ticket.place)
 
 
-def _remove_waiting(pid: int) -> None:
-    with contextlib.suppress(OSError):
-        (waiting_folder() / f"{pid}.json").unlink()
+def _waiting_by_old_code(proc: Path = Path("/proc")) -> list[dict]:
+    """The waiting notes, <pid>.json, of live jobs of code before the third amendment."""
+    folder = waiting_folder()
+    try:
+        names = sorted(os.listdir(folder))
+    except OSError:
+        return []
+    found = []
+    for name in names:
+        note = _read_note(folder / name) if _OLD_NOTE.fullmatch(name) else None
+        start = (note or {}).get("start")
+        if note is not None and _waits(note["pid"], start if isinstance(start, int) else None,
+                                       proc):
+            found.append(note)
+    return found
+
+
+class _Queue:
+    """A job's place in the queue: no ticket until it waits; then one, removed when it leaves.
+
+    `holder` is the process its note names for `cancel` and doctor (the clean-clone
+    script); the process that waits, and makes the ticket live, is this one.
+    """
+
+    def __init__(self, holder: int, job: str, checkout: str | None) -> None:
+        self.holder, self.job, self.checkout = holder, job, checkout
+        self.pid = os.getpid()
+        self.arrival: int | None = None
+        self.path: Path | None = None
+        self.note: dict = {}
+
+    def enter(self) -> None:
+        self.arrival = time.monotonic_ns()
+        self.path = waiting_folder() / ticket_name(self.arrival, self.pid)
+        self.note = {**_note(self.holder, self.job, self.checkout), "arrival": self.arrival,
+                     "waiter": self.pid, "waiter_start": process_start(self.pid)}
+        self._write()
+
+    def _write(self) -> None:
+        assert self.path is not None
+        with contextlib.suppress(OSError):
+            self.path.parent.mkdir(mode=0o777, exist_ok=True)
+        _write_note(self.path, self.note)
+
+    def ahead(self) -> list[Ticket]:
+        """The live tickets ahead of this job's; all of them before it has one."""
+        live = tickets(remove=True)
+        if self.path is None or self.arrival is None:
+            return live
+        if not any(ticket.path == self.path for ticket in live):
+            self._write()  # removed while the job waits: again, with its first arrival
+        return [ticket for ticket in live if ticket.place < (self.arrival, self.pid)]
+
+    def leave(self) -> None:
+        if self.path is not None:
+            with contextlib.suppress(OSError):
+                self.path.unlink()
+            self.path = None
 
 
 def remove_holder(lock: Path, pid: int) -> bool:
@@ -793,49 +925,78 @@ def _states(locks: Sequence[Path], short: dict[int, str] | None = None) -> str:
     return "; ".join(f"heavy lock {lock}: {state(slot, lock)}" for slot, lock in enumerate(locks))
 
 
+def _jobs(count: int) -> str:
+    return f"{count} job{'' if count == 1 else 's'}"
+
+
 def _take(job: str, locks: list[Path], fds: list[int], out: Callable[[str], None],
-          limit: float, floor_of: str | None,
-          on_wait: Callable[[], None] = lambda: None) -> tuple[int, float | None]:
+          limit: float, floor_of: str | None, queue: _Queue) -> tuple[int, float | None]:
     """Put the lock on the first free slot that the job may take; the slot and the wait.
 
-    Every slot is asked without waiting, in order. A slot after the first is
-    let go again when the memory is under the job's floor and the reserve.
-    With none to take, the job waits on slot 0, as `flock` by hand waits, and
-    asks the others again every SLOT_POLL_S seconds. No slot is a queue: when
-    one is freed, any of its waiters may take it (lesson 108), and a waiter by
-    hand on a slot after the first takes it first (lesson 155). `on_wait` runs
-    once, when the job starts to wait.
+    A job that finds no live ticket asks every slot without waiting, in order,
+    and takes the first free one at once. A slot after the first is let go
+    again when the memory is under the job's floor and the reserve. Otherwise
+    the job writes its ticket, says that it waits, and waits in the queue (the
+    third amendment): while a live ticket is older than its own it asks no slot
+    and looks again every SLOT_POLL_S seconds; first in the queue, it asks every
+    slot, waits on slot 0 as `flock` by hand waits, and asks again every
+    SLOT_POLL_S seconds. It leaves the queue when it takes a slot, is refused
+    at the limit, or anything else ends the wait. Jobs by hand and jobs of code
+    before the amendment have no ticket and still take a slot when they ask
+    first (lessons 108 and 155).
     """
     assert fcntl is not None
     started = time.monotonic()
     told = False
     short: dict[int, str] = {}  # slot let go: why, the last time
-    while True:
+
+    def ask() -> int | None:
+        """The first slot free that the job may keep, every slot asked without waiting."""
         for slot, fd in enumerate(fds):
             if not _flock_now(fd):
                 continue
             why = _slot_memory(slot, floor_of) if slot > 0 else None
             if why is None:
-                return slot, (time.monotonic() - started) if told else None
+                return slot
             fcntl.flock(fd, fcntl.LOCK_UN)
             if slot not in short:
                 out(f"heavy lock {locks[slot]}: free, but {why}; waiting for slot 0")
             short[slot] = why
-        if not told:
-            out(f"{_states(locks, short)}; waiting up to {_span(limit)}")
-            on_wait()
-            told = True
-        left = limit - (time.monotonic() - started)
-        if left <= 0:
-            spent = _span(time.monotonic() - started)
-            if len(locks) == 1:
-                raise Refused(f"refused: {job}: the heavy lock {locks[0]} was not free after "
-                              f"{spent}; held by {describe_holder(locks[0])}")
-            names = ", ".join(str(lock) for lock in locks)
-            raise Refused(f"refused: {job}: no slot of the heavy lock ({names}) was free after "
-                          f"{spent}; {_states(locks, short)}")
-        if _flock_within(fds[0], left if len(fds) == 1 else min(SLOT_POLL_S, left)):
-            return 0, time.monotonic() - started
+        return None
+
+    try:
+        while True:
+            ahead = queue.ahead()
+            if not ahead:
+                slot = ask()
+                if slot is not None:
+                    return slot, (time.monotonic() - started) if told else None
+            if queue.path is None:  # it waits from now: its ticket first
+                queue.enter()
+                ahead = queue.ahead()
+            if not told:
+                out(f"{_states(locks, short)}; waiting up to {_span(limit)}")
+                if ahead:
+                    out(f"heavy lock queue: this job is number {len(ahead) + 1}; ahead of it: "
+                        + "; ".join(_named(ticket.note) for ticket in ahead))
+                told = True
+            left = limit - (time.monotonic() - started)
+            if left <= 0:
+                spent = _span(time.monotonic() - started)
+                queued = f"; {_jobs(len(ahead))} of the code ahead of it in the queue" if ahead \
+                    else ""
+                if len(locks) == 1:
+                    raise Refused(f"refused: {job}: the heavy lock {locks[0]} was not free after "
+                                  f"{spent}; held by {describe_holder(locks[0])}{queued}")
+                names = ", ".join(str(lock) for lock in locks)
+                raise Refused(f"refused: {job}: no slot of the heavy lock ({names}) was free "
+                              f"after {spent}; {_states(locks, short)}{queued}")
+            if ahead:
+                time.sleep(min(SLOT_POLL_S, left))
+            elif _flock_within(fds[0], min(SLOT_POLL_S, left)):
+                return 0, time.monotonic() - started
+    finally:
+        queue.leave()
 
 
 def _settings(job: str, floor_of: str | None) -> list[Path]:
@@ -901,14 +1062,12 @@ def acquire(
     holder = os.getpid() if pid is None else pid
     try:
         slot, waited = _take(job, locks, opened, out, limit, floor_of,
-                             on_wait=lambda: _write_waiting(holder, job, checkout))
+                             _Queue(holder, job, checkout))
     except BaseException:
         if own:
             for number in opened:
                 os.close(number)
         raise
-    finally:
-        _remove_waiting(holder)
     if own:
         for other, number in enumerate(opened):
             if other != slot:
@@ -1168,6 +1327,18 @@ def report(root: Path | None = None) -> list[str]:
     core = core_lock_file()
     state = "no flock on this system" if fcntl is None else _state(core)
     lines.append(f"CORE lock {core}: {state}")
+    return lines + queue_report()
+
+
+def queue_report() -> list[str]:
+    """The waiters of the code in the order of the queue, one line each, then those of code
+    before the third amendment, which have no place in it; nothing when none waits."""
+    lines = [f"heavy lock queue {place}: {_named(ticket.note)}"
+             for place, ticket in enumerate(tickets(), start=1)]
+    old = _waiting_by_old_code()
+    if old:
+        lines.append("heavy lock waiting without a place in the queue (code before the third "
+                     "amendment of ADR-034): " + "; ".join(_named(note) for note in old))
     return lines
 
 
