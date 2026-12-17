@@ -28,8 +28,11 @@ for the review's pass 2.
   (S-lab3).
 - The check of `5a4b958`: grids pass (22 outputs), references pass (17 of
   17 signed off); results fail only on S-lab3's case.
-- The review (R7), pass 1: docs/reports/real-4d.review.md; its findings F1
-  to F8 are done (F9 is real-4's).
+- The review (R7): docs/reports/real-4d.review.md. Pass 1's findings F1 to
+  F8 are done (F9 is real-4's); pass 2 signs with only S-lab3, the final
+  check, the final test run and `make test` open. Its note F10 (the order
+  sentence of r4d-lab-order) is done; F11: the final check logs the check's
+  own exit status.
 - OPEN: S-lab3; the final check; the review's pass 2; `make test`; the push.
 
 ## What was read

@@ -376,3 +376,159 @@ the report's OPEN sections filled with their commands and output (the
 decision check, the final test run, the check). F4 to F9 are notes; F7's
 other half and F9 are for real-4. The four grids stay signed off as they
 are.
+
+## Pass 2
+
+Reviewer: the same fresh-context agent, 2026-12-17. Subject: `git diff
+56fbb89 1597f7f` on `track/real4d`: `5a4b958` (the records, the four layouts,
+the kit.yaml comment) and `1597f7f` (the tests, test_kit.py, the report, and
+this file's pass 1 as committed). HEAD `1597f7f`. Line numbers are those of
+`1597f7f`. Known state: S-lab3 has not landed; the check of `5a4b958`
+(`<scratch>/check4.log`) fails "results" on S-lab3's mean alone.
+
+### Method
+
+```text
+$ git diff --stat 56fbb89 1597f7f
+ docs/reports/real-4d.md                            | 114 +++++--
+ docs/reports/real-4d.review.md                     | 378 +++++++++++++++++++++
+ kits/cdiscpilot01/gold/decisions/csr-real-4d.jsonl |   6 +-
+ kits/cdiscpilot01/gold/layout/Out14-6-01.yaml      |   2 +-
+ kits/cdiscpilot01/gold/layout/Out14-6-02.yaml      |   2 +-
+ kits/cdiscpilot01/gold/layout/Out14-6-03.yaml      |   2 +-
+ kits/cdiscpilot01/gold/layout/Out14-6-04.yaml      |   2 +-
+ kits/cdiscpilot01/kit.yaml                         |   2 +-
+ tests/unit/test_kit.py                             |   2 +-
+ tests/unit/test_real4_real-4d.py                   |  97 +++++-
+$ git hash-object docs/reports/real-4d.review.md; git rev-parse 1597f7f:docs/reports/real-4d.review.md
+25a80693f31b9e7fb8f3d949928d96ff935d6927
+25a80693f31b9e7fb8f3d949928d96ff935d6927     (pass 1 as I left it)
+$ git diff --stat 56fbb89 1597f7f -- gold/events gold/exceptions gold/signoffs.jsonl gold/references.log.jsonl
+(nothing: the event, the exceptions, the sign-offs and the log are unchanged)
+$ git diff --stat 5a4b958 1597f7f
+docs/reports/real-4d.md, docs/reports/real-4d.review.md, tests/unit/test_kit.py,
+tests/unit/test_real4_real-4d.py   (no kit file: the check of 5a4b958 is the check of HEAD's kit)
+$ grep -o "custom:r4d-[a-z-]*" gold/exceptions/csr-real-4d.yaml | sort | uniq -c
+     91 custom:r4d-freq-display
+    185 custom:r4d-lab-display      (no entry cites a record whose status changed)
+$ python <scratch>/review/quotes.py <checkout>
+citations: 37 not found: 0
+$ python -c "count of OID=\"...\" and of the two ANL01FL comments in define-adam.xml (cp1252)"
+ADLBC.ANL01FL.ALT 2, ADLBC.ANL01FL._ALT 2, ADLBC.ALBTRVAL 2, ADLBH.ANL01FL.HGB 2, ADLBH.ANL01FL._HGB 2
+comment of the plain parameters 35 times, of the "_" parameters 35 times
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_real4_real-4d.py
+.........................................................                [100%]
+57 passed in 210.98s (0:03:30)      (53 of pass 1 and 4 new: one event plant, two Fisher
+                                     plants, the quote test; none skipped)
+$ ruff check tests/unit/test_real4_real-4d.py tests/unit/test_kit.py
+All checks passed!
+$ python <scratch>/review/hygiene.py <checkout> <the 10 changed files>
+10 files: bytes>0x7F 0, CR 0, ends LF True, user path 0, e-mail 0, token 0
+$ each line of the report's check block (lines 184 to 196, <checkout> put back) in
+  <scratch>/check4.log or <scratch>/build4.log, whole-line match
+11 of 11 found
+$ grep -n "FAIL" <scratch>/check4.log
+169:results: FAIL      (the only one; every other results entry: 0 disagree; P2 10 of 10
+                        datasets equal; trace complete; grids 22 outputs, pass; references pass)
+```
+
+The test_kit.py run of the report (100 passed, with this file) I did not
+repeat; I ran this part's file once, as allowed. I read the record diff word
+by word, the new tests in full, and the report's diff.
+
+### The findings of pass 1
+
+- F1 (should fix): holds. custom:r4d-freq-normal (line 10) cites the
+  ANL01FL comment of the plain parameters, the ALBTRVAL comment and SAP
+  13.1.3; custom:r4d-freq-previous (line 11) cites the ANL01FL comment of
+  the `_` parameters. Each quote stands in define-adam, under an OID the
+  anchor names (the comment repeats for each parameter, which the anchors
+  say). The statement of r4d-freq-normal now gives the window (Visits 4 to
+  12, Weeks 2 to 24) and the cause of the 48 pairs (the flag is chosen on the
+  threshold range, the table counts LBNRIND); r4d-freq-previous names the
+  pick for the 126 pairs. The report's lesson (lines 240 to 244), the
+  decisions table (lines 134 to 135) and both SME candidates (lines 253 to
+  259 and 267 to 269) follow.
+- F2 (should fix): holds. custom:r4d-lab-end (line 4) is `conflict`, source
+  none, scoring scored, as the record schema ties them; it names the two
+  places (SAP 8.3 and template 15's footnote against the AENTMTFL comment,
+  now cited in full with its Visit 12 clause), keeps the build ("Gold builds
+  the ADaM's record, and a person decides"), and its evidence is right (4428
+  and 2961 records; 4 without a value, 3 pairs whose Week 24 has none and 1
+  with none on treatment; the CSR's end-of-treatment rows equal the build).
+  No exception entry cites the record, so the change reaches no proof; the
+  grids and references of `5a4b958` pass. The report's end-of-treatment
+  section (lines 84 to 99) states both readings and puts real-4c's reading
+  of SAP 11.6 beside this part's for the final review; the table row (line
+  128) and the SME candidate (lines 260 to 264) say conflict.
+- F3 (should fix): holds. The report (lines 139 to 146) now points to
+  `test_every_quote_stands_in_its_document`, which loads the kit's pinned
+  SAP and Define-XML from the cache, runs `decisions.Quotes` on all 37
+  citations, finds none missing, and refuses a quote with a word added (one
+  SAP, one Define-XML); its run is the report's test block (lines 169 to
+  174). My own script agrees: 37 of 37. The report also says rightly that
+  `specfirst build` and `check` do not run the decision check
+  (`build.decision_checks` is called from gates.py alone, lines 799 and
+  1276); `test_the_decision_records_fit_their_schema_and_bind_the_event`
+  holds the records to their schema and the event meanwhile.
+- F4 (note): answered. The record says gold follows the table's own metadata
+  and derivation as the specific statement, over a template note SAP 13.1.3
+  calls an example, and names the SAP's rule as the alternative.
+- F5 (note): answered. The docstring names the four tables and layouts, the
+  `_ALT` and morphology records and FLAGS.
+- F6 (note): answered. Two Fisher plants: the category grouping read on
+  BNRIND (that grouping is used by the two Fisher analyses alone, so the
+  plant reaches nothing else; by hand the table is placebo 1 and 1, low dose
+  1 and 0, high dose 1 and 0, p = 1, as the docstring says), and the Fisher
+  analysis not split by parameter (found by the layout check or by the
+  grid). The PRV window: an invented flagged `_ALT` copy of S5 at AVISITN 99,
+  high where its Week 2 record has no category, and the plant "the end of
+  treatment of the change too" on Out14-6-03, which first asserts that the
+  subsets have the AVISITN clause.
+- F7 (note): answered for the four layouts (line 7 or 8: "PLAN.md decision
+  17"). real-4b's three layouts still carry the old wording, for real-4.
+- F8 (note): two of three answered. test_kit.py line 143 finds the entry by
+  its id; kit.yaml line 66 drops "its line follows". The third, the wording
+  of custom:r4d-lab-order (line 8, "in the same week and arm column"), is
+  unchanged; see F10.
+- F9 (note, for real-4): open, outside the subject (ADR-044 is not in this
+  diff).
+
+### New findings
+
+#### F10 (note): the report says F1 to F8 are done; F8's third point is not
+
+real-4d.md lines 31 to 32; decisions/csr-real-4d.jsonl line 8.
+
+Either change r4d-lab-order's sentence ("in the same week, in any column of
+Table 14-6.04"; the fact holds, section 3 of pass 1) or say in the report
+that the point was left as it is. With the report's next change; it does not
+block.
+
+#### F11 (note): the scratch check log ends "check exit 0"; the check returned 1
+
+`<scratch>/check4.log` line 1675, and the same line in check2.log.
+
+`specfirst check` returns 1 when a part fails (`build.check`, build.py line
+1226: `0 if all(passed) else 1`), and `resources hold` passes that status
+through (resources.py line 1283). With "results: FAIL" the check's status
+was 1; the 0 is the shell's, most likely of a pipe into the log. The report
+does not quote that line, so nothing in git is wrong. For the final check of
+the tip, show the check's own status (for example `${PIPESTATUS[0]}`), so
+that the log's last line says what the check said.
+
+Nothing else new: the new citations, plants and test hold, the layouts and
+kit.yaml change only comments, and test_kit.py only its lookup.
+
+### Verdict (pass 2)
+
+Signed, with only S-lab3, the final check, the final test run and `make
+test` still open. F1, F2 and F3 hold, so the conditions of pass 1 on them
+are met; F4 to F8 are answered but for F8's third point (F10), and F9 is
+real-4's. The four grids stay signed off (signoffs.jsonl unchanged). I sign
+the records, the event, the layouts, the exceptions, the tests and the
+report subject to: S-lab3 landing; the final check of the tip passing
+"results" with it; the final test run on the tip; and `make test`. The
+decision check of the 13 records runs at real-4's gate, as the report says;
+it is real-4's step, not a condition of this part. F10 and F11 are notes
+and do not block; F10 can go with the report's next change.
