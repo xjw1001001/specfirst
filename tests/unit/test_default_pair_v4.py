@@ -6,6 +6,12 @@ tests/unit/test_gen_v3.py set it aside from the rows of the slice. The base sess
 condition (2026-12-16): the switch commit restores both to their plain checks, and a test
 pins that. Here: the pair is the one those plain checks read, and every row of REACHES and
 of REACHES_M1 fits it with nothing set aside.
+
+test_gen_reaches.py is plain again. test_gen_v3.py cannot be: it reads the version-3 pair,
+whose slice has no entry pop.adsl.subjects, and REACHES is one table for every version, so
+it has that row for version 4. It sets aside what the default catalog adds, computed from
+the two catalogs (review of 4d2, P5-1); the plain check of the slice, REACHES equal to its
+entries with nothing set aside, is test_gen_v4.py's on version 4.
 """
 
 from __future__ import annotations

@@ -842,8 +842,13 @@ base session's word: no move of main by documents alone now).
       leaves the row pop.adsl.subjects aside) and
       tests/unit/test_gen_reaches.py (`test_every_row_fits_the_catalog`
       allows that one row the default catalog lacks, and holds catalog@4).
-      Restored in the switch: both plain again, pinned by
-      tests/unit/test_default_pair_v4.py (the review checks both);
+      Restored in the switch: test_gen_reaches.py plain again;
+      test_gen_v3.py reads the version-3 pair, and REACHES, one table for
+      every version, has the row of pop.adsl.subjects for version 4, so it
+      sets aside what the default catalog adds, computed from the two
+      catalogs; the plain check of the slice is test_gen_v4.py's on version
+      4 (review of 4d2, P5-1). tests/unit/test_default_pair_v4.py pins the
+      pair and that every row fits it with nothing set aside;
     - the switch: `versions.DEFAULT` is catalog@4/open-default@4; the
       plant of the switchers ends a day before the end of participation
       (`plant_design.SWITCH_LEAST`, `SWITCH_ROOM`: a follow-up of 7 days had
@@ -855,9 +860,14 @@ base session's word: no move of main by documents alone now).
     - the pilot over catalog@4 (option A for the pilot, the base session
       for the owner, 2026-12-16): kit.yaml names the pair and the
       features design.crossover and design.ascending_dose_cohorts, both
-      false; the 28 records a heading of docs/state/sme-review.md names
-      carry {state: proposed, by: clinical-sme, point: SME-n}, the others
-      no review (proposed, no role or point); no line goes to
+      false; the 28 records a heading of docs/state/sme-review.md is
+      written about (the pilot's record: its decision and, for a table's
+      decision, the table in parentheses; SME-01 to SME-20, SME-35 to
+      SME-42, SME-60) carry {state: proposed, by: clinical-sme, point:
+      SME-n}, the others no review (proposed, no role or point; five of
+      them are named by a heading about the catalog's entry or the house's
+      default: SME-66 to SME-68, SME-72, SME-74); both ways held by
+      tests/unit/test_pilot_v4.py (review of 4d2, P5-2); no line goes to
       reviews.log.jsonl. The new record pop.adsl.subjects =
       exclude_screen_failures (SME-60, the source CDISC Pilot adsl_v1.yaml;
       254 of DM's 306; Recommended, pending SME review);
@@ -891,12 +901,16 @@ base session's word: no move of main by documents alone now).
     - the plant in a study whose design doses every subject in one exposure
       record (two treatment visits: kits 1 and 6 of gen-2a's seed, which
       the kit writer refused over catalog@4, "no subject switches after the
-      planned treatment", "no arm is titrated"): where no subject has two
-      records dosed as planned, subjects dosed in one switch, and the
-      titrated arm's have their record split at its middle day, the first
-      half at the titration's share of the dose; a study where the first
-      rule finds a subject keeps its bytes (tests/unit/
-      test_gen_design_plant.py);
+      planned treatment", "no arm is titrated"): where no subject dosed as
+      planned in two records or more has room for the switch, subjects dosed
+      in one switch; where no subject of the titrated arm is dosed as planned
+      in two records, its subjects dosed in one have the record split at its
+      middle day, the first half at the titration's share of the dose, the
+      second from the next day; a study where the first rule finds a subject
+      keeps its bytes. The visible data and the twin are planted apart and
+      may take different rules (kit 1: the visible data split 47 subjects,
+      the twin titrated one by the first rule; review of 4d2, P5-5)
+      (tests/unit/test_gen_design_plant.py);
     - the reader's rules on read-3c's TASK.md and core reader (main
       7e8b40e merged): skills/core-reader sections 4 and 5 (ambiguous
       wording is not silence; two documents that disagree; when to ask),

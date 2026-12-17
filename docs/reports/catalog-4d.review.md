@@ -1344,3 +1344,312 @@ The conditions:
 
 P4-1 to P4-4 and P4-6 are notes; P4-2 and P4-3 can go with the next code
 commit (4d2), so that no gate has to run again for them.
+
+## Pass 5: part 4d2 (the move)
+
+- Commits reviewed: the 19 commits `7e8b40e..d4fd33fe` on track/catalog4
+  (`44ebbe09` to `06487cea`, the switch `2cc51455`, the merge of main
+  `e10378c1`, `8b32046f`, the kept dry run `7adfcbf9` and the report
+  `d4fd33fe`), read as `git diff 7e8b40e d4fd33fe`, not the working tree.
+  The merge of main `4650757e` and `516ba895` on top: one line below.
+- Reviewer: a fresh context
+- Date: 2026-12-17
+
+### What I checked and how
+
+- Read the report's section "Part 4d2: the move"
+  (docs/reports/catalog-4d.md:1110-1636), std.md's item "4d2, the move"
+  (docs/state/std.md:713-931), ADR-025's amendment and ADR-030's decision
+  7 addition, and every changed file under src/, tests/, kits/,
+  skills/, .claude/ and scripts/, with the callers of what changed
+  (gen.gold `planned_arm_warnings`/`stamped`, machine.build `arm_warnings`,
+  gen.documents `ambiguous_asks`/`design_record`, score.kit
+  `stated_design`/`features_of`, score.scorer `control_records`,
+  gen.plant_design, gen.plant_socpt/reference_socpt, gen.reference,
+  machine.byresult, harness.task/oracle/knowledge/runs, gates.py).
+- Git with Windows git, reads only. Python under WSL in `git archive`
+  copies of my own (<user>/.../scratchpad/review4d2/tree = `d4fd33fe`,
+  main = `7e8b40e`, c2cc = `2cc51455`), `SPECFIRST_ROOT` set to the copy,
+  `nice -n 19`, `-p no:cacheprovider`. No slot was taken after the base
+  session asked; no build, gate or pilot build ran.
+
+```text
+$ pytest test_default_pair_v4 test_gen_v3 test_gen_reaches \
+    test_gen_design_plant test_core_reader test_records_v2_readers \
+    test_pilot_v4 test_gates test_gen_v4 test_gen_ask_ambiguous \
+    test_gen_arm_warnings test_rebuild_warnings test_gen_design_record \
+    test_gen_socpt_v4                              # tree (d4fd33fe)
+148 passed in 87.96s
+$ pytest test_m1_notes test_versions test_records test_safety_records \
+    test_review_loaders test_pending test_kit test_score_hand ...
+  stopped by me at 147 of 316 after 6 minutes (over the light limit):
+  the first 79 (six files) passed; test_kit 41 passed, 1 failed:
+  test_the_repository_tracks_no_study_data - RuntimeError: git ls-files
+  failed in .../review4d2/tree: fatal: not a git repository   (my copy
+  has no .git: the place, not the commit); test_score_hand 26 of 53
+  passed when stopped. Not run by me: the rest of test_score_hand,
+  test_gen_scopes, test_gen_probes, test_gen_with_dose, test_gen_reference.
+$ pytest tests/unit/test_gen_design_plant.py   # c2cc: 2cc51455, the
+                                               # tip's test file copied in
+FAILED ...::test_a_design_that_doses_in_one_record_has_the_plant_too
+  - assert (0 == 2)
+1 failed, 6 passed
+$ pytest test_gen_gold.py test_gen_reference.py  # main, tip's files in
+FAILED test_gen_gold.py::test_the_kit_writers_record_carries_the_warning
+  - assert [] == ["grouping 'Grp_TRT01P': the planned arm PBO has
+    subjects in ADSL and none in the analysis set AnalysisSet_EFF: a
+    column with a count of 0"]
+FAILED test_gen_reference.py::test_from_catalog_4_every_planned_arm_has_a_column
+  - TypeError: table() takes 3 positional arguments but 4 were given
+$ specfirst pushcheck commits 7e8b40e..d4fd33fe
+pushcheck: 7e8b40e..d4fd33fe: 19 commits, 173 files, 6906 lines
+scanned; 0 findings                                    (exit 0)
+$ python - <the 134 changed text files>   # a check: non-ASCII bytes, CR
+0 problems
+$ git grep -n <user> d4fd33fe                          # the account name
+(nothing)
+```
+
+Item by item, against the brief:
+
+1. The base session's rulings, as applied.
+   - Pilot (ruling (a)): kits/cdiscpilot01 safety.jsonl and efficacy.jsonl
+     hold 75 records, 28 with `review` = {state: proposed, by:
+     clinical-sme, point: SME-n}, each point's heading naming the record's
+     ID in backticks (scratchpad pilotrev.py; test_pilot_v4.py:48-65); the
+     other 47 carry none. No reviews.log.jsonl (test_pilot_v4.py:66 and
+     `git show d4fd33fe:kits/cdiscpilot01/gold/decisions/` lists none).
+     The rule that picks the 28: P5-2.
+   - Ruling (b): the record pop.adsl.subjects = exclude_screen_failures,
+     source none, evidence adsl_v1.yaml, review SME-60;
+     tests/separation/test_pilot_adsl.py (A1-adsl) holds the chain's ADSL
+     to the reference's 254 USUBJIDs, fewer than DM's 306, and its plant
+     all_dm gives 306. open-default@4 untouched.
+   - By result: machine/byresult.py parses the closed section `rows`
+     (byresult.py:225-233, 317), `rows_problems` (:587) refuses the four
+     cases, all four planted in tests/byresult `B10-rows`, which
+     gates.py:1176 requires; `lines()` prints `  rows: 1
+     (pop.adsl.subjects)` from kits/cdiscpilot01/gold/sockets.yaml:96.
+     gates.py:1182 `BYRESULT_COUNTS = (("adam_covered", 17),
+     ("adam_not_covered", 0), ("rows", 1))`, checked by `_by_result`
+     (:1185-1207) in std-2a (:1965) and std-2d (:2031), which fails with
+     "<name> <found>, not <want>"; tests/unit/test_gates.py has cases with
+     adam_covered 18 and rows 0, and rows 0, each failing. A1-adsl is in
+     `SEPARATION_DEFECTS` (:1389), required by std-2d's junit ids.
+2. test_gen_reaches.py is main's check again, byte for byte at its
+   assertion (`assert reaches.problems(catalog) == []`). test_gen_v3.py is
+   not: P5-1. test_default_pair_v4.py pins the pair and REACHES/REACHES_M1.
+3. `git diff --stat 7e8b40e d4fd33fe -- standard/` changes only
+   standard/BACKLOG.yaml (i35.generator-stamp done; four i36/i42 items
+   new); no frozen version folder and no schema changed. PLAN.md section
+   11.3 changes in `df8cce63` with the words of ADR-030's amendment of
+   2026-12-14 (already on main), with NO_ANSWER (harness/oracle.py) and
+   ORACLE_RULE (gen/documents.py) in the same commit, as the amendment's
+   point 4 asks. CLAUDE.md is not in the diff; the report's two
+   replacement lines still match their anchors at `4650757e`.
+4. gen/__init__.py: GENERATOR = GENERATOR_M1 = "catalog-4d2.1". A slice kit
+   of version 3 (gen-2a's kit 4, without R, the default forced to
+   catalog@3; scratchpad v3kit.py) written by main and by the tip: the
+   same files; beyond the generator strings and the file hashes only
+   gold/oracle.yaml's rule differs; the 26 Parquet files hold the same
+   data. The plant: the ten kits of gen-2a's seed at `2cc51455` and at the
+   tip (scratchpad tenplant.py): SDTM identical for kits 2-5 and 7-10;
+   kits 1 and 6 (two treatment visits) change and now have two
+   switchers. Dates (splitdates.py, kits 1, 4, 6, visible and twin): the
+   titrated halves 1 day apart, no end before its start, each switch
+   starting 2 days after the last planned dose, 4 to 6 days long, ending
+   1 day or more before RFPENDTC, RFXENDTC = the switch's end. The test is
+   in test_gen_design_plant.py and fails before the fix (above). Details:
+   P5-5.
+5. src/specfirst/gen/rewrites: calls.jsonl gains 7 lines at its end
+   (c4d-*), each with request, answer and message files whose SHA-256 the
+   line holds (scratchpad calls.py: 7 of 7; tokens 401,032 as the report);
+   families m1, m2 and h0-test gain 5 lines each in sorted place (every
+   hunk `-N,0`); filler.jsonl's 10 lines change only by one appended
+   `again` read-back (c4d-r-1), as gen-3b's `c51f3b74` did. No path, user
+   name, non-ASCII or CR in the store. P5-6.
+6. harness/kept/R-task-6cfc8b16badb replaces R-task-8a00a4d22fc4 (gone);
+   test_m1_notes.py's KEPT_TASK names the new run. The run's task ID and
+   manifest hash agree across run.json and task.json, and binding.json's
+   task part is task.json's (scratchpad bindchk.py: True, True, True; 98
+   files with the registry); kit part generator catalog-4d2.1, catalog 4.
+   The transcript (76 lines): one denied Bash (`cd standard/catalog/entries
+   && for f in ...; grep ...`), then Grep, `bin/ask` twice and
+   `bin/check`; result: permission_denials 1, 20 turns, USD 0.7925936, as
+   the report says. That the binding holds against the task built now is
+   read-2a's arm R: condition 1.
+7. harness/task.py: ASK_WHEN is main's three lines byte for byte; ASK_WHEN_V2
+   (task.py:124) is chosen by `catalog.record_schema in
+   recordsmod.REVIEWED` (:722); test_a_task_of_version_3_keeps_its_
+   sentence_on_when_to_ask holds it. skills/core-reader/SKILL.md gains the
+   two table rows and sections 4 (ambiguous wording, conflict) and 5 (the
+   three cases of an ask). P5-3.
+8. R5: the report's block equals scratchpad r5_4d2.out but for four lines
+   the report drops (the heavy lock's line and three traceback lines of
+   the main-side test_gates block); the script ran 00:52-01:03, after
+   `7adfcbf9`. I reran three tests it does not show (above). P5-4.
+9. pushcheck, ASCII/LF and the account name: clean (above).
+
+The merge of main: `git diff d4fd33fe 4650757e` touches two files 4d2
+also changed. gates.py keeps 4d2's lines exactly (the diff of
+`7e8b40e..d4fd33fe` and of `b4310fac..4650757e` on gates.py are the same
+lines) and adds ops-2's nine tests to OPS_ACCEPTANCE; docs/lessons.md
+gives row 244 to ops-2 and moves 4d2's row, text unchanged, to 245, which
+`516ba895` names in the report. No other 4d2 code or test changes.
+
+### Findings of pass 5
+
+P5-1 (should fix; condition 4): tests/unit/test_gen_v3.py is not "plain
+again". Main's check (test_gen_v3.py:78 at `7e8b40e`):
+`assert set(probes.REACHES) == {e.id for e in
+probes.slice_entries(pair[0], design)}`. At `1f21d28c` it subtracted
+`{"pop.adsl.subjects"}`; at the tip (test_gen_v3.py:78-82) it subtracts
+`added = set(catalogs.load(catalogs.default_dir(root)).entries) -
+set(pair[0].entries)`, which is that same one ID, computed (catalog@4
+adds exactly pop.adsl.subjects and removes none; scratchpad added.py:
+added ['pop.adsl.subjects'], removed []). Main's form cannot pass again
+while `pair` is the version-3 pair and REACHES holds catalog@4's row, so
+the base session's condition (catalog-4d.md:1127-1129) is unmet as
+worded. The computed form is a fair check (it stays honest if a later
+default adds more), but three texts say otherwise:
+docs/reports/catalog-4d.md:1210-1213 ("The two loosened tests are plain
+again"), docs/state/std.md:845-846 ("both plain again"), and
+tests/unit/test_default_pair_v4.py:3-8 ("restores both to their plain
+checks"). Either the base session accepts the computed set-aside and the
+three texts say what it does, or the test is made plain another way (for
+example main's equality against the default catalog's slice, beside a
+version-3 check that every slice entry of catalog@3 has a row).
+
+P5-2 (should fix; condition 5): the rule that picks the 28 pilot records
+is written nowhere and tested in one direction only. Ruling (a) as quoted
+(catalog-4d.md:1130-1134): "The 28 records a heading of
+docs/state/sme-review.md names carry {...}; the others carry no review".
+Five records a heading names in backticks carry none:
+
+```text
+SME-72 | `tfl.columns.arms`: the columns are the planned arms
+SME-74 | Provisional defaults and who decides: `pop.safety.rule`, ...
+SME-66 | `tfl.ae.socpt.threshold`: three readings of a threshold ...
+SME-67 | `tfl.ae.socpt.threshold`: the alternative min_percent_overall
+SME-68 | `tfl.ae.socpt.threshold`: what settles the wording without ...
+pop.safety.rule mod-populations None
+tfl.columns.arms tfl-demographics None
+tfl.columns.arms tfl-ae-summary None
+tfl.columns.arms tfl-ae-soc-pt None
+tfl.ae.socpt.threshold tfl-ae-soc-pt None
+```
+
+(scratchpad pilotrev2.py); and the multi-unit IDs (tfl.population,
+tfl.columns.total, tfl.output.include, tfl.percent.format) get a point
+only for the unit the heading's parenthesis names. The rule actually used
+reads as "a heading about the pilot's own record; points about the
+catalog's entry or alternative left out", which is defensible, but then
+report line 1613-1614 ("the 47 no heading names") is false and
+test_pilot_v4.py:48-65 checks only that a reviewed record is named, never
+that a named record is reviewed. Write the rule (report and std.md) and
+hold the list of 28 (or the converse) in test_pilot_v4.py, or give the
+five records their points; which reading, the base session says. The
+state is proposed either way, so no build or gate changes with it.
+
+P5-3 (note; for the next change of the task text): over record version 2
+the reader is told nothing of `review`. skills/core-reader/SKILL.md names
+the schemas `decision-record` and `decision-record.v1` only (lines 68-69,
+84, 104-105, 127), and TASK.md's machine line (harness/task.py:130, used
+for version 2 at :714) lists `binds`, `identifiable`, `scoring` and
+`separation`, not `review`. Nothing wrong can pass: the v2 schema says
+"never by a reader" and bin/check refuses it (outputs.MACHINE_FIELDS_V2);
+the kept run wrote none. A reader who writes it learns it from a refusal.
+Any change of TASK.md or the skill means another kept dry run, so leave it
+for the next one.
+
+P5-4 (note): the R5 record. The report's block (catalog-4d.md:1453-1595)
+drops four lines of r5_4d2.out (the lock line and three traceback lines),
+harmless but not the output as run (R8). It names neither
+test_gen_gold.py::test_the_kit_writers_record_carries_the_warning nor
+test_gen_reference.py::test_from_catalog_4_every_planned_arm_has_a_column,
+and runs the plant test nowhere before its fix (it says the file does not
+import on main). My runs above: the plant test fails at `2cc51455` for the
+right reason (0 switchers, not 2); the warning test fails on main for the
+right reason; the column test fails on main by a signature (`table()`
+takes 3 positional arguments), not by what it holds. Add these runs to the
+report, or say why they are not needed.
+
+P5-5 (note): the plant's one-record fallback, three details.
+(a) The switch falls back by `eligible = room(2) or room(1)`
+(gen/plant_design.py:111): when no subject of the source arm has two
+records and room before the end of participation, which is broader than
+the brief's "no subject has two records dosed as planned" (a study whose
+two-record subjects all lack room switches one-record subjects). The ten
+kits keep their bytes, so nothing in a gate moves. (b) The titration
+falls back per dataset (:126-135): kit 1 splits 47 subjects in the
+visible data and titrates 1 subject by the first rule in the twin; both
+are planted and listed, so the check holds, but the two datasets plant in
+different ways. (c) test_gen_design_plant.py:167 holds
+`rows[0]["EXENDTC"][:10] < rows[1]["EXSTDTC"][:10]`, not "the next
+day"; my date check found exactly one day in kits 1, 4 and 6. Say (a) and
+(b) in the docstring or report; tighten (c) when the file is next touched.
+
+P5-6 (note): the rewrites store's README. src/specfirst/gen/rewrites/
+README.md:26-30 lists the corrections of the log; the redaction of
+calls/c4d-r-1.message.txt (the folder named `<scratchpad>`, its
+message_sha256 taken of the redacted file) is said in the report
+(catalog-4d.md:1302-1305) but not in the store, which is meant to read on
+its own. One line in the README.
+
+P5-7 (note): KNOWN_FAILING_PHRASINGS_V4 (tests/unit/test_gen_families.py)
+and PLAIN_WITHOUT_DM (test_gen_natural.py) accept, exactly, catalog@4's
+two `plain` phrasings of pop.adsl.subjects that do not name DM, with
+BACKLOG i36.plain-phrasing-dm; the tests stay exact (a third failing
+phrasing fails them). Recorded so it is seen; nothing to do in 4d2.
+
+Checked and found right, beside the items above: gen.gold's
+`planned_arm_warnings` now calls machine.build's `arm_warnings` (one
+reading for both, review F5), the kit writer's record keeps the warnings
+only when there are any (version-3 bytes kept), and the scorer and the
+rebuild pass the built ADSL; `stamped` builds the gold grids' stamp by the
+rebuild's reach, only over a reviewed catalog with something unconfirmed;
+the gold ADaM keeps its labels from catalog@4 only; the tier ask's
+ambiguous wording is planted, cited first and checked in
+documents.problems, and arm C keeps the document's sentence as the second
+citation; score.kit reads the stated design and refuses a record whose
+arms are not the design file's; min_percent_overall is computed at full
+precision in the reference and the planters; `--allow-proposed` reaches
+P1 (`check --twice`), the edit demo, the edit-decision skill and the
+gates that build the pilot, each saying so in its log.
+
+### Signature of pass 5
+
+Signed with conditions, by a fresh context, for `d4fd33fe` against main
+`7e8b40e` (and, for the merge, `4650757e` and `516ba895` as said above).
+
+The move does what the base session ruled: the pilot and the by-result
+check stand as quoted, with the counts pinned in std-2a and std-2d and a
+planted defect behind each; frozen versions and schemas are untouched;
+version-3 kits change only in their version and the oracle's rule; the
+plant's fallback fires only in the two kits that planted nothing, with
+sound dates; the store is append-only and its hashes hold; the kept run
+is the one the report describes. What I found is in texts and tests, not
+in what the generator, the compiler or the gates compute.
+
+The conditions:
+
+1. The 38 gates pass on clean clones of the merged tip (`516ba895` or
+   later), among them std-2a and std-2d with the by-result pin
+   (17, 0, 1) and A1-adsl, read-2a with arm R on the kept binding of
+   R-task-6cfc8b16badb, and the generator gates over catalog-4d2.1; the
+   logs in the report (R8). None ran during this review.
+2. CI (pushcheck and checks, with "Lesson numbers against main") passes on
+   the pushed tip. When I looked (read-only gh), runs 49986761093
+   (`7adfcbf9`), 49988829788 (`d4fd33fe`) and 49990533342 (`516ba895`)
+   were in progress; pushcheck of 49986761093 had passed.
+3. The whole unit suite under SPECFIRST_STRICT=1 passes, through a slot
+   (I ran 148 + 79 + 41 + 26 tests; the files listed above were not run).
+4. P5-1: the base session accepts the computed set-aside of
+   test_gen_v3.py and the three texts say what it is, or the test is made
+   plain.
+5. P5-2: the rule that picks the 28 is written and held by a test, and
+   catalog-4d.md:1614 corrected, or the five records get their points, as
+   the base session rules.
+
+P5-3 to P5-7 are notes; P5-4 and P5-6 are text only and can go with the
+fixes of P5-1 and P5-2.

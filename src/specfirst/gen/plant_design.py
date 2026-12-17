@@ -104,10 +104,11 @@ def plant(ctx: Context, people: list[Subject], rng: Stream) -> dict[str, list[st
                     and s.end_of_study is not None and s.last_dose + SWITCH_AFTER
                     + SWITCH_LEAST + SWITCH_ROOM <= s.end_of_study]
 
-        # Subjects dosed in two records or more; where the design gives every subject one
-        # record (two treatment visits), subjects dosed in one (catalog-4d, part 4d2: two
-        # kits of gen-2a's seed planted none before). A study where the first rule finds a
-        # subject keeps its bytes.
+        # Subjects dosed in two records or more with room for the switch; where there is
+        # none (a design that gives every subject one record, two treatment visits),
+        # subjects dosed in one (catalog-4d, part 4d2: two kits of gen-2a's seed planted
+        # none before). A study where the first rule finds a subject keeps its bytes. The
+        # visible data and the twin are planted apart, so they may take different rules.
         eligible = room(2) or room(1)
         for subject in sorted(rng.child("switch").sample(eligible,
                                                          min(SWITCHERS, len(eligible))),
@@ -125,8 +126,9 @@ def plant(ctx: Context, people: list[Subject], rng: Stream) -> dict[str, list[st
             subject.doses[index] = dataclasses.replace(first, dose=target[1] * TITRATION_SHARE)
             found["titrated_arm"].append(subject.key)
     if not found["titrated_arm"]:
-        # No subject of the arm dosed in two records: its subjects dosed in one record have
-        # it split at its middle day, the first half at the titration's share of the dose.
+        # No subject of the arm dosed as planned in two records: its subjects dosed in one
+        # record have it split at its middle day, the first half at the titration's share
+        # of the dose, the second from the next day.
         for subject in people:
             if (subject.planned_arm == titrated and _on_plan(subject, target, 1)
                     and len(subject.doses) == 1 and _halves(subject.doses[0])):

@@ -12,6 +12,8 @@ them; a study over catalog@3 or earlier has none, so its bytes stay.
 
 from __future__ import annotations
 
+import datetime
+
 import pytest
 
 from specfirst import kitdesign
@@ -164,6 +166,8 @@ def test_a_design_that_doses_in_one_record_has_the_plant_too(pair):
                       key=lambda row: row["EXSTDTC"])
         assert [float(row["EXDOSE"]) for row in rows] == [dose * plant_design.TITRATION_SHARE,
                                                           dose]
-        assert rows[0]["EXENDTC"][:10] < rows[1]["EXSTDTC"][:10]
+        first_end = datetime.date.fromisoformat(rows[0]["EXENDTC"][:10])
+        assert datetime.date.fromisoformat(rows[1]["EXSTDTC"][:10]) == (
+            first_end + datetime.timedelta(days=1))
     assert plant_design.unlisted(found, kitdesign.check(stated(design),
                                                         plant_design.as_arrow(tables))) == []

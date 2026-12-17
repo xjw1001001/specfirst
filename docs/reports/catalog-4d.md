@@ -1182,12 +1182,17 @@ ops-2 (section "The merge of main").
      treatment and a titrated arm in a parallel study over catalog@4
      (`gen.plant_design`), held by the consistency check of the stated
      design on both datasets; the switch ends a day before the end of
-     participation (`SWITCH_LEAST`, `SWITCH_ROOM`). Where no subject has two
-     exposure records dosed as planned (a design with two treatment visits:
-     kits 1 and 6 of gen-2a's seed), subjects dosed in one switch, and the
-     titrated arm's record is split at its middle day, the first half at
-     the titration's share of the dose; a study where the first rule finds
-     a subject keeps its bytes (lesson 245). Per recommendation, pending
+     participation (`SWITCH_LEAST`, `SWITCH_ROOM`). Where no subject dosed
+     as planned in two exposure records or more has room for the switch (a
+     design with two treatment visits: kits 1 and 6 of gen-2a's seed),
+     subjects dosed in one switch; where no subject of the titrated arm is
+     dosed as planned in two records, its subjects dosed in one have the
+     record split at its middle day, the first half at the titration's
+     share of the dose, the second from the next day; a study where the
+     first rule finds a subject keeps its bytes (lesson 245). The visible
+     data and the twin are planted apart and may take different rules (kit
+     1: the visible data split 47 subjects, the twin titrated one by the
+     first rule; review pass 5, P5-5). Per recommendation, pending
      SME review (the dose of the step and the length of the switch);
    - the tier `ask` plants catalog@4's ambiguous wording of
      tfl.ae.socpt.threshold (`gen.documents.ambiguous_asks`), with the
@@ -1207,10 +1212,16 @@ ops-2 (section "The merge of main").
    its properties. P4-1: the compile's warnings stand before the planned
    arms' (a case of tests/unit/test_rebuild_warnings.py); P4-6: the path is
    held by a gate line (the list).
-3. **The switch**: `versions.DEFAULT` is catalog@4/open-default@4. The two
-   loosened tests are plain again (tests/unit/test_gen_v3.py,
-   tests/unit/test_gen_reaches.py), pinned by
-   tests/unit/test_default_pair_v4.py. The phrasings 'plain' of all_dm and
+3. **The switch**: `versions.DEFAULT` is catalog@4/open-default@4. Of the
+   two loosened tests, tests/unit/test_gen_reaches.py is plain again;
+   tests/unit/test_gen_v3.py cannot be, since it reads the version-3 pair
+   and REACHES, one table for every version, has the row of
+   pop.adsl.subjects for version 4: it sets aside what the default catalog
+   adds, computed from the two catalogs, and the plain check of the slice
+   (REACHES equal to its entries, nothing set aside) is
+   tests/unit/test_gen_v4.py's on version 4 (review pass 5, P5-1).
+   tests/unit/test_default_pair_v4.py pins the default pair and that every
+   row fits it with nothing set aside. The phrasings 'plain' of all_dm and
    exclude_screen_failures stand in the tests' lists of known failures,
    exactly those two (BACKLOG `i36.plain-phrasing-dm`).
    `harness.knowledge`'s runs and notes of catalog@4; the skills rendered
@@ -1594,6 +1605,56 @@ $ pytest tests/separation/test_pilot_adsl.py   # on the worktree, 7adfcbf9
 1 passed in 55.71s
 ```
 
+Left out of the record above: four lines of r5_4d2.out, the traceback of
+test_gates.py's failure on main (its FAILED line stands). Not in it, and
+run by the review's pass 5 (P5-4; its scratch folder review4d2): the
+plant test of the one-record design fails at `2cc51455`, before its fix
+(0 switchers, not 2); the warning test of tests/unit/test_gen_gold.py fails
+on main as it should; the column test of tests/unit/test_gen_reference.py
+fails on main only on the changed signature of the function (a TypeError),
+not on what it checks.
+
+### Review pass 5 and what changed after it
+
+docs/reports/catalog-4d.review.md, "Pass 5: part 4d2 (the move)", by a
+fresh context on `d4fd33fe`: signed on conditions (1, the 38 gates; 2, CI
+on the pushed tip; 3, the whole unit suite under SPECFIRST_STRICT=1
+through a slot; 4, P5-1; 5, P5-2). The merge of main `4650757e` changes no
+code or test of 4d2 beyond keeping both tuples of gates.py and moving the
+lesson row to 245 (the review's line on it). Done in the commit after the
+gates' tip `516ba895`, which changes tests and texts only:
+
+- P5-1: test_gen_v3.py keeps its computed set-aside, since the
+  version-3 pair cannot hold REACHES's row of pop.adsl.subjects; the three
+  texts that said "plain again" say so (item 3 above, std.md, the
+  docstring of tests/unit/test_default_pair_v4.py).
+- P5-2: the rule of the 28 written down (the open points below, std.md)
+  and held both ways by a new test of tests/unit/test_pilot_v4.py: the
+  records' points are exactly `POINTS`, each heading names its decision,
+  and every other heading that names a decision of the pilot is listed in
+  `NAMED_OTHERWISE`; the five records named only by such a heading are
+  listed. The records are not changed. Two planted defects, each found
+  (scratchpad plant_p52.py):
+
+```text
+$ python <scratch>/plant_p52.py
+planted, a review dropped: found (assertion)
+planted, a new heading names a decision: found (assertion)
+unplanted: passes
+```
+
+- P5-5: the test of the split asserts that the second record starts the
+  day after the first ends; the texts of the plant say the switch falls
+  back where no subject dosed in two records has room for it, and that the
+  visible data and the twin are planted apart; the comments of
+  gen/plant_design.py say the same (comments only: the module's syntax
+  tree is that of `516ba895`, checked with Python's `ast`).
+- P5-6: src/specfirst/gen/rewrites/README.md names the `<scratchpad>` in
+  the message of c4d-r-1 (no code reads the file).
+- P5-3 (neither core-reader nor TASK.md names `review` under record
+  version 2; bin/check refuses it) is left for the next kept dry run, an
+  open point below; P5-7 is recorded only.
+
 ### The merge of main and the gates
 
 To follow: main with ops-2 merged (the base session's word of 2026-12-17),
@@ -1610,8 +1671,18 @@ then the 38 gates on clean clones of the merged tip.
     std-2c2, `catalog@2`, `open-default@2` before it;"
   - in "Gotchas": replace "the slice moves to them in catalog-4d" with
     "the slice is on them from catalog-4d".
-- `specfirst status --review` lists the pilot's records without a point
-  (the 47 no heading names): intended, under ruling (a).
+- `specfirst status --review` lists the pilot's 47 records without a
+  point: intended, under ruling (a). The rule of the 28 (review pass 5,
+  P5-2), held both ways by tests/unit/test_pilot_v4.py
+  (`POINTS`, `NAMED_OTHERWISE`): a record carries the point of the heading
+  written about that record of the pilot (its decision and, for a table's
+  decision, the table the heading names in parentheses): SME-01 to SME-20,
+  SME-35 to SME-42, and SME-60 for the new record by ruling (b). Five of
+  the 47 are named by a heading about the catalog's entry or the house's
+  default, not about the pilot's record, and carry no point:
+  pop.safety.rule (SME-74), tfl.columns.arms in its three tables (SME-72)
+  and tfl.ae.socpt.threshold (SME-66 to SME-68); the other 42 no heading
+  names.
 - The pilot's new record pop.adsl.subjects has the source none: it states
   the pilot's own specification (adsl_v1.yaml), not a document of the
   study.
@@ -1630,6 +1701,10 @@ then the 38 gates on clean clones of the merged tip.
   are "not current" (ADR-031); read-3 (#40) checks its canary count at its
   next merge (the remake's scan: 41938 canaries from 194 files). The base
   session relays it.
+- Review pass 5, P5-3: core-reader and TASK.md's line of what the machine
+  fills do not name `review` under record version 2; `bin/check` refuses a
+  reader's record that carries one. A change of either changes the core
+  hash or the task's bytes, so it waits for the next kept dry run.
 - Model spend in 4d2: the natural form about USD 1.08 (USD 2.51 without the
   cache) of the cap of USD 3; the kept dry run USD 0.8543 under the
   pre-approval of USD 5.
