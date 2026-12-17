@@ -121,7 +121,10 @@ classes of the differences and the review follow in later sections.
   BACKLOG i32.engine-floor-generator). Pushed as `a99953d`. The plants of
   D13, D16 and D17 of tests/defects, which real-4's references and files
   of exceptions had broken, fixed in the tests alone: `c086701` (section
-  "Piece 3: the planted defects D13, D16 and D17"; lesson 253).
+  "Piece 3: the planted defects D13, D16 and D17"; lesson 253). Pushed
+  as `20bb112`. real-4c is merged as `54eeb22` (section "The merge of
+  real-4c"); the counts of its four tables are pinned for the gate
+  (`759fb35`, `b4cdaf1`).
 
 ## What was read, and how
 
@@ -4716,3 +4719,107 @@ pytest's summary names failed and skipped tests only when there are any:
 116 passed, 0 failed, 0 skipped, in tests/defects's five files (17 cases
 of test_defects.py and the checkers of the standard). Under
 SPECFIRST_STRICT=1 a skip would have been a failure.
+
+## The merge of real-4c (2026-12-17)
+
+real-4c, CSR Tables 14-3.10, 14-7.01, 14-7.02 and 14-7.03, said it was
+ready at `ac8dd0c`, after its review's second pass signed without
+conditions at `e1ec00a` (docs/reports/real-4c.review.md, rule R7) and
+the reviewer signed its four parsed grids against the page images
+(gold/signoffs.jsonl); its kit check gave exit 0 and its full make test
+4925 passed (its report, "The full test run"). As the base session's
+plan has it (the parts merge here when ready), it was merged into
+`track/real4` as `54eeb22` (parents `20bb112` and `ac8dd0c`), without a
+conflict: it adds its report and review, ADVSEOT (a dataset of our own,
+gold/adam/advseot.yaml and project.yaml), its reporting event,
+decisions, layouts and exceptions (gold/exceptions/csr-real-4c.yaml),
+the four reference records and their sign-offs, its entry of kit.yaml,
+the pins of tests/unit/test_kit.py for its entry and
+tests/unit/test_real4_real-4c.py. This side had changed no file of
+kits/ since the merge base `c0da64e`.
+
+Its branch held this work up to K10 (`c0da64e`). S-lab2 (the proof
+half_in_floating_error, and the judge's refusal of a proof kind it does
+not know), S-lab3 (rule R11 near zero for summary.continuous) and the
+fixed plants of tests/defects meet its tables first here. The kit check
+on the merge holds them: every grid and every reference passes, the
+counts of real-4c's grids are those of its report, and its two engines
+agree on its 1470 results by the relative rule.
+
+In the merge commit, as the part asked: its seven lessons are rows 254
+to 260 of docs/lessons.md, after this work's 253, and the heading of its
+report's lessons says so. Its four SME candidates are SME-117 to
+SME-120, numbered in its report and in the list of section "The SME
+points of real-4"; real-4d's reading of the end of treatment of the
+laboratory tables joins SME-117 at real-4d's merge, the two readings
+side by side (the review of real-4d, F2).
+
+After the merge, the counts of its four tables are pinned for the gate's
+check "descriptive", tests first: `759fb35` adds them to BUILT_COUNTS of
+tests/unit/test_gates_real4.py (1 failed, 8 passed), `b4cdaf1` to
+REAL4_COUNTS of src/specfirst/gates.py (9 passed; with
+tests/unit/test_gates.py, 42 passed). real-4d's four tables are pinned
+at its merge; until then the gate real-4 fails on them, as before.
+
+The build and the kit check on the merge, in a slot of the heavy lock
+(the lines of the engines, of real-4c's grids and of the verdicts; the
+lines of single cells are left out):
+
+```
+start 2026-12-17T10:19:54Z at 54eeb223
+$ specfirst build cdiscpilot01
+heavy lock /run/lock/specfirst-heavy.3.lock: taken (slot 3, processors 12-15)
+build exit 0 at 2026-12-17T10:21:09Z
+$ python -m specfirst.resources hold real4-check4c -- bash check4c-inner.sh
+heavy lock /run/lock/specfirst-heavy.3.lock: taken (slot 3, processors 12-15)
+$ specfirst check cdiscpilot01
+P2 reproduction: 10 of 10 datasets equal their reference (numeric tolerance 1e-10)
+trace: complete
+results common-safety-displays, engines: 4238 results in both, 0 disagree; largest relative difference 2.4e-13 (allowed 1e-09)
+results efficacy-adas, engines: 165 results in both, 0 disagree; largest relative difference 2.1e-16 (allowed 1e-09)
+results efficacy-cibic, engines: 141 results in both, 0 disagree; largest relative difference 9.7e-16 (allowed 1e-09)
+results csr-real-4a, engines: 749 results in both, 0 disagree; largest relative difference 5.0e-13 (allowed 1e-09)
+results csr-real-4b, engines: 3015 results in both, 0 disagree; largest relative difference 2.4e-13 (allowed 1e-09)
+results csr-real-4c, engines: 1470 results in both, 0 disagree; largest relative difference 2.1e-16 (allowed 1e-09)
+grid Out14-3-10 against CSR Table 14-3.10: 286 cells, 252 of them printed in the CSR; 55 equal the CSR, 231 differ, 231 of them with one class and a proof that holds
+grid Out14-3-10: 17 texts (titles, column labels, population line, footnotes): 16 identical, 1 accepted (same_analysis_set 1), 0 differ, 0 of them with one class and a proof that holds
+grid Out14-7-01 against CSR Table 14-7.01: 826 cells, 513 of them printed in the CSR; 664 equal the CSR, 162 differ, 162 of them with one class and a proof that holds
+grid Out14-7-01: 10 texts (titles, column labels, population line, footnotes): 8 identical, 2 accepted (footnote_reworded 1, same_analysis_set 1), 0 differ, 0 of them with one class and a proof that holds
+grid Out14-7-02 against CSR Table 14-7.02: 637 cells, 351 of them printed in the CSR; 529 equal the CSR, 108 differ, 108 of them with one class and a proof that holds
+grid Out14-7-02: 10 texts (titles, column labels, population line, footnotes): 8 identical, 2 accepted (footnote_reworded 1, same_analysis_set 1), 0 differ, 0 of them with one class and a proof that holds
+grid Out14-7-03 against CSR Table 14-7.03: 154 cells, 96 of them printed in the CSR; 124 equal the CSR, 30 differ, 30 of them with one class and a proof that holds
+grid Out14-7-03: 10 texts (titles, column labels, population line, footnotes): 8 identical, 2 accepted (footnote_reworded 1, same_analysis_set 1), 0 differ, 0 of them with one class and a proof that holds
+grids: 22 outputs, pass
+references: 17 records for 17 outputs with a reference; 17 of them signed off at their present grid (grid sign-offs by role: reviewer 17; by a person's role: 0); 0 cells signed off by a person's role; pass
+check exit 0 at 2026-12-17T10:23:36Z
+$ pytest -q tests/unit/test_kit.py tests/unit/test_gates_real4.py tests/unit/test_real4_real-4a.py tests/unit/test_real4_real-4b.py tests/unit/test_real4_real-4c.py
+154 passed in 55.55s
+kit pytest exit 0 at 2026-12-17T10:24:39Z
+$ make lint; make ascii; python -m specfirst.lessons
+All checks passed!
+ASCII check: 2191 files checked, 0 with non-ASCII bytes
+lessons: 260 rows, numbered 1 to 260
+held job exit 0 at 2026-12-17T10:24:52Z
+```
+
+The pins, on `759fb35` (the test), then with gates.py's change:
+
+```
+$ pytest -q tests/unit/test_gates_real4.py
+E         Use -v to get more diff
+
+tests/unit/test_gates_real4.py:244: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/test_gates_real4.py::test_the_counts_of_the_built_tables_are_pinned_and_no_other
+1 failed, 8 passed in 3.30s
+exit 1
+$ pytest -q tests/unit/test_gates_real4.py
+.........                                                                [100%]
+9 passed in 3.47s
+exit 0
+$ make lint
+All checks passed!
+$ pytest -q tests/unit/test_gates.py tests/unit/test_gates_real4.py
+42 passed in 4.49s
+exit 0
+```

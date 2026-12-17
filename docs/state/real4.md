@@ -277,6 +277,13 @@ difference and its proof, every cell traced. Worktree
   only (`c086701`; report, "Piece 3: the planted defects D13, D16 and D17";
   lesson 253): tests/defects passes, 116 passed. real-2 runs again on the
   package's final tip, with the other gates, after the merge of main.
+  Pushed as `20bb112`. real-4c merged as `54eeb22` (report, "The merge of
+  real-4c"): its lessons are 254 to 260, its SME candidates SME-117 to
+  SME-120; the kit check on the merge exits 0 (22 grids, 17 references
+  signed off); its four tables' counts are pinned (`759fb35`,
+  `b4cdaf1`). real-4d's merge follows when it is ready: its lessons from
+  261, its end-of-treatment reading joined to SME-117, its counts pinned,
+  and F7's comment fix in real-4b's layouts under the kit lock.
   At a merge of main: env/engines.json is written again (`specfirst
   engines manifest --write`), never merged by hand; lessons added here
   follow main's last; a docs-only merge's light set includes
