@@ -30,8 +30,9 @@ KEY = ("pop.adsl.subjects", "mod-populations")
 # heading written about that record of the pilot, its decision and, for a decision a table
 # makes, the table the heading names in parentheses; SME-01 to SME-20, SME-35 to SME-38 and
 # SME-40 to SME-42 (tracks real and std on the pilot's own records; SME-39 names no
-# decision), and SME-60 for its new record by ruling (b). A heading that names the decision about a catalog entry, a house default, a generated
-# kit or another kit gives the pilot's record no point (NAMED_OTHERWISE).
+# decision), and SME-60 for its new record by ruling (b). A heading that names the decision
+# about a catalog entry, a house default, a generated kit or another kit gives the pilot's
+# record no point (NAMED_OTHERWISE).
 POINTS = {
     ("trt.start.source", "mod-treatment"): "SME-01",
     ("trt.end.source", "mod-treatment"): "SME-35",
