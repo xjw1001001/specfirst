@@ -266,7 +266,14 @@ difference and its proof, every cell traced. Worktree
   one mean of 14-6.01, and the judge's refusal of a proof kind it does
   not know: `32c747b` to `2a29983` (report, "Piece 3: S-lab2, a cell
   proof half_in_floating_error"; ADR-032, the amendment of 2026-12-16 by
-  real-4, S-lab2).
+  real-4, S-lab2). Pushed as `692854c`. S-lab3, rule R11 near zero for
+  summary.continuous, in the build only: tests `378f147`, code `1360e4d`
+  (report, "Piece 3: S-lab3, rule R11 near zero for summary.continuous";
+  ADR-002, the amendment of 2026-12-16 by real-4). The generator gives no
+  counts yet: BACKLOG i32.engine-floor-generator, waits for catalog-4d2.
+  Gates on `1360e4d`: gen-2a passes; real-2 fails only on three planted
+  cases of tests/defects that predate S-lab3 (D13, D16, D17), to be rerun
+  at the package end after their fix.
   At a merge of main: env/engines.json is written again (`specfirst
   engines manifest --write`), never merged by hand; lessons added here
   follow main's last; a docs-only merge's light set includes

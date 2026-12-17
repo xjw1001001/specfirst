@@ -104,16 +104,21 @@ classes of the differences and the review follow in later sections.
 - real-4c and real-4d started on 2026-12-16 (the base session, for the
   owner), each in its own worktree from `3ba519f`. ADR-044's amendment of
   2026-12-16 (E28 after real-4d: 14-6.03 stays in D1 with no spec of our
-  own; real-4c's spec of the SAP's end of treatment) and its PLAN.md edits
-  are `11c5f16`. K10, extra columns beside columns.within, for 14-6.02 and
-  14-6.03 (S-lab1): its tests `88faed2`, its code `0ee6007` (section
+  own; real-4c's spec of a reading of the SAP's end of treatment) and its
+  PLAN.md edits are `11c5f16`. K10, extra columns beside columns.within,
+  for 14-6.02 and 14-6.03 (S-lab1): its tests `88faed2`, its code
+  `0ee6007` (section
   "Piece 3: K10, extra columns beside columns.within"; ADR-003, the
   amendment of real-4, point 14); the kit check on the tip gives every
   grid and the references unchanged. S-lab2, a cell proof
   half_in_floating_error for one mean of 14-6.01, with a gap of the judge
   closed on the way: `32c747b` to `2a29983` (section "Piece 3: S-lab2, a
   cell proof half_in_floating_error"; ADR-032, the amendment of
-  2026-12-16 by real-4, S-lab2).
+  2026-12-16 by real-4, S-lab2). Pushed as `692854c`. S-lab3, rule R11
+  near zero for summary.continuous, in the build only: tests `378f147`,
+  code `1360e4d` (section "Piece 3: S-lab3, rule R11 near zero for
+  summary.continuous"; ADR-002, the amendment of 2026-12-16 by real-4;
+  BACKLOG i32.engine-floor-generator).
 
 ## What was read, and how
 
@@ -4309,3 +4314,234 @@ The gates:
   line refuses only what load_exceptions refuses already. The full
   STRICT `make test` of S-lab3, the next piece, runs on a tip that holds
   this one.
+
+## Piece 3: S-lab3, rule R11 near zero for summary.continuous (2026-12-16)
+
+real-4d found one result of 14-6.01 on which the two engines disagree
+under rule R11: a mean of the change from baseline that is 0 in exact
+arithmetic (a chemistry parameter, placebo, one week). Python and R give
+two values near -1.95e-16, the floating error of two correct sums, a
+relative difference of 1.9e-03 against the allowed 1e-9. The base
+session approved, for the owner on 2026-12-16, a floor scaled by the
+cell, not a flat one, on these terms: a result of summary.continuous
+agrees when its relative difference is within 1e-9 or its absolute
+difference within 1e-9 times the scale of its cell; the scale is the
+largest absolute value among the results of the same analysis, groups
+and method, over both engines' rows; the results the registry declares
+integer never enter it (decided by the registry, not by how an engine
+writes a number); every other method stays relative only; tests first,
+with plants; the build only (the generator is being rewritten by
+catalog-4d2); the gates a full STRICT make test, real-2 and gen-2a.
+ADR-002, the amendment of 2026-12-16 (real-4, S-lab3); PLAN.md, the gate
+of real-2.
+
+- **The counts.** An ARD row names its method, not the registry's
+  operation, so `results.agreement` takes the counts from its caller:
+  `results.counts_of(binding, registry)`, the ARS operations bound to a
+  registry operation the registry declares integer (`n` of
+  summary.continuous and of the two count methods, and the survival
+  entry's `n_events` and `n_censored`). Without them no result has a
+  floor.
+- **The callers.** The build gives the counts from the kit's binding
+  (build.py). The generator's four calls (gen.gold, gen.kits twice,
+  gen.gate2) give none, so a generated kit keeps the relative rule,
+  which is stricter; the BACKLOG record i32.engine-floor-generator (waits
+  for catalog-4d2) holds the rest. No file under src/specfirst/gen/
+  changes.
+- **The line.** results.agreement's line is unchanged when no result
+  needs the floor; otherwise it adds "N near zero within 1e-09 of the
+  scale of its cell (largest X of it)", and the largest relative
+  difference leaves those results out.
+- **The case.** The test holds real-4d's two engine values (our engines'
+  results; the CSR prints neither) with an invented SD: the CSR prints
+  the SD of that cell (rule 4).
+
+`378f147`, the tests (tests/unit/test_results_agreement_floor.py, 12
+tests), before the code:
+
+```
+$ pytest -q tests/unit/test_results_agreement_floor.py
+FAILED tests/unit/test_results_agreement_floor.py::test_a_mean_of_zero_agrees_within_the_floor_of_its_cell
+FAILED tests/unit/test_results_agreement_floor.py::test_the_line_is_unchanged_when_no_result_needs_the_floor
+FAILED tests/unit/test_results_agreement_floor.py::test_without_the_counts_no_result_has_a_floor
+FAILED tests/unit/test_results_agreement_floor.py::test_a_statistic_off_by_more_than_the_floor_disagrees
+FAILED tests/unit/test_results_agreement_floor.py::test_p_values_stay_relative_only
+FAILED tests/unit/test_results_agreement_floor.py::test_a_large_count_does_not_widen_the_floor
+FAILED tests/unit/test_results_agreement_floor.py::test_whole_valued_results_keep_their_place_in_the_scale
+FAILED tests/unit/test_results_agreement_floor.py::test_a_cell_of_the_statistic_alone_gets_no_wider_than_relative
+FAILED tests/unit/test_results_agreement_floor.py::test_the_scale_is_taken_over_both_engines
+FAILED tests/unit/test_results_agreement_floor.py::test_another_method_near_zero_stays_relative_only
+FAILED tests/unit/test_results_agreement_floor.py::test_the_counts_are_the_operations_the_registry_declares_integer
+FAILED tests/unit/test_results_agreement_floor.py::test_an_integer_result_by_another_name_is_a_count_too
+12 failed in 3.82s
+$ ruff check tests/unit/test_results_agreement_floor.py
+All checks passed!
+```
+
+All 12 fail on it: results.agreement takes no counts and results has no
+counts_of. What each test catches is shown by the planted defects below.
+`1360e4d`, the code (results.py; build.py gives the counts):
+
+```
+$ pytest -q tests/unit/test_results_agreement_floor.py tests/unit/test_results.py tests/unit/test_ard.py tests/unit/test_build.py
+91 passed in 53.87s
+$ ruff check src/specfirst/machine/results.py src/specfirst/machine/build.py
+All checks passed!
+$ make ascii
+ASCII check: 2181 files checked, 0 with non-ASCII bytes
+$ make lint
+All checks passed!
+```
+
+The planted defects, each on a scratch copy of the code, which is
+S-lab3's again after each:
+
+- every-method: the floor for every method;
+- counts-in-scale: the counts in the scale;
+- floats-only: only floats in the scale (the way an engine writes a
+  number, not the registry);
+- floor-without-counts: a floor without the counts;
+- counts-by-name: the counts by the name `n`, not the registry's
+  declaration;
+- first-engine-only: the scale of the first engine's rows only;
+- wider-floor: a floor of 1e-6;
+- own-scale: the result's own scale;
+- no-clause: no clause in the line;
+- floored-in-largest: the floored results counted in the largest
+  relative difference.
+
+```
+== unplanted: 12 passed in 2.37s
+== results every-method: 2 failed, 10 passed in 2.27s
+== results counts-in-scale: 3 failed, 9 passed in 2.40s
+== results floats-only: 1 failed, 11 passed in 2.30s
+== results floor-without-counts: 2 failed, 10 passed in 2.28s
+== results counts-by-name: 1 failed, 11 passed in 2.29s
+== results first-engine-only: 1 failed, 11 passed in 2.38s
+== results wider-floor: 2 failed, 10 passed in 2.42s
+== results own-scale: 4 failed, 8 passed in 2.64s
+== results no-clause: 1 failed, 11 passed in 2.51s
+== results floored-in-largest: 1 failed, 11 passed in 3.07s
+== restored: 12 passed in 2.57s
+```
+
+The gates on `1360e4d`, one at a time. real-4d's case is not in the
+pilot kit, whose agreement lines are unchanged, and real-2's planted
+engine defects (D5) stay caught.
+
+- gen-2a: PASS, 13 checks.
+- real-2: FAIL, 14 of 15 checks; to be rerun at the package end. Its
+  planted defects (tests/defects) fail in three cases, and 113 pass:
+  - D13-review: its two plants of the formats section patch
+    results.load_formats, so the planted entry goes into every
+    exceptions file of the kit. Since shared piece 2 (ADR-044 decision
+    1) the kit has several, so the entry stands twice, and kitexceptions
+    refuses it before the message the plant expects.
+  - D16-completeness: its plant "a footnote dropped" takes a footnote of
+    every reference table, and 14-1.01, a reference since real-4a, has
+    none.
+  - D17-references: it reads each reference with csrparse.read_table,
+    which does not read 14-1.03, a reference since real-4a; the check
+    reads that table otherwise.
+
+  None of the three reaches results.agreement, the only code S-lab3
+  changes. The plants are wrong, not the checks; the next piece fixes
+  them.
+- The full STRICT `make test` was not run: the gates' unit-test check
+  runs the same command as `make test`, SPECFIRST_STRICT changes only
+  skips (a skip becomes a failure), and real-2's unit tests on `1360e4d`
+  skipped none ("4909 passed, 109 deselected"; the base session for the
+  owner, 2026-12-17). The job queued for it was stopped as it started
+  (exit 143).
+
+The lines of the logs that give the checks, the verdicts and the
+engines' agreement:
+
+```
+start 2026-12-17T04:03:58Z at 1360e4d1
+$ specfirst gate real-2
+gate real-2 at commit 1360e4d1080fa089d379ef871ee6990a78353ded (clean)
+== [1/15] environment: specfirst doctor
+== [2/15] pins: specfirst fetch --verify
+== [3/15] lint: ruff check .
+== [4/15] registry: specfirst methods
+== [5/15] unit tests: pytest -m "not evidence" -q
+== [6/15] method vectors: SPECFIRST_STRICT=1 pytest tests/methods -s -q
+== [7/15] kit: specfirst kit assemble cdiscpilot01
+== [8/15] P1 determinism: specfirst check cdiscpilot01 --twice (its first part)
+== [9/15] P2 reproduction: specfirst check cdiscpilot01 --build build/p1/cdiscpilot01/first (its second part)
+== [10/15] trace: specfirst check cdiscpilot01 --build build/p1/cdiscpilot01/first (its third part)
+== [11/15] results: specfirst check cdiscpilot01 --build build/p1/cdiscpilot01/first (its last part)
+== [12/15] pilot tests: SPECFIRST_STRICT=1 pytest tests/pilot -s -q
+== [13/15] planted defects: SPECFIRST_STRICT=1 pytest tests/defects -s -q
+== [14/15] cache untouched: specfirst fetch --verify
+== [15/15] ASCII: python -m specfirst.asciicheck
+4909 passed, 109 deselected in 8488.10s (2:21:28)
+results common-safety-displays, engines: 4238 results in both, 0 disagree; largest relative difference 2.4e-13 (allowed 1e-09)
+results efficacy-adas, engines: 165 results in both, 0 disagree; largest relative difference 2.1e-16 (allowed 1e-09)
+results efficacy-cibic, engines: 141 results in both, 0 disagree; largest relative difference 9.7e-16 (allowed 1e-09)
+results csr-real-4a, engines: 749 results in both, 0 disagree; largest relative difference 5.0e-13 (allowed 1e-09)
+results csr-real-4b, engines: 3015 results in both, 0 disagree; largest relative difference 2.4e-13 (allowed 1e-09)
+--- D5-engines
+unchanged: engines: 4238 results in both, 0 disagree; largest relative difference 2.4e-13 (allowed 1e-09)
+R engine alone, low and high dose exchanged: 1930 results disagree
+R engine alone, safety set read from EFFFL: 1287 results disagree
+R engine alone, quantile definition r7: 2160 results disagree
+R engine alone, An07_01_TEAE_Summ_ByTrt without its data subset: 4 results disagree
+FAILED tests/defects/test_defects.py::test_defects[D13-review] - AssertionErr...
+FAILED tests/defects/test_defects.py::test_defects[D16-completeness] - IndexE...
+FAILED tests/defects/test_defects.py::test_defects[D17-references] - specfirs...
+3 failed, 113 passed in 660.78s (0:11:00)
+PASS  environment          0.6 s
+PASS  pins                 0.5 s
+PASS  lint                 0.4 s
+PASS  registry             0.6 s
+PASS  unit tests        8490.8 s
+PASS  method vectors      37.4 s
+PASS  kit                 20.9 s
+PASS  P1 determinism     139.5 s
+PASS  P2 reproduction      5.5 s
+PASS  trace               14.1 s
+PASS  results             13.6 s
+PASS  pilot tests         83.6 s
+FAIL  planted defects    661.7 s
+PASS  cache untouched      0.4 s
+PASS  ASCII               14.2 s
+GATE real-2: FAIL
+gate real-2 exit 1 at 2026-12-17T06:53:52Z
+$ specfirst gate gen-2a
+heavy lock /run/lock/specfirst-heavy.1.lock: taken (slot 1, processors 4-7)
+gate gen-2a at commit 1360e4d1080fa089d379ef871ee6990a78353ded (clean)
+4909 passed, 109 deselected in 8158.60s (2:15:58)
+PASS  environment          0.7 s
+PASS  pins                 0.3 s
+PASS  lint                 0.4 s
+PASS  registry             0.5 s
+PASS  unit tests        8160.9 s
+PASS  method vectors      40.3 s
+PASS  pilot tests         75.6 s
+PASS  kits               736.9 s
+PASS  separation         154.1 s
+PASS  engines              0.2 s
+PASS  splits               1.5 s
+PASS  cache untouched      0.5 s
+PASS  ASCII               13.4 s
+GATE gen-2a: PASS
+gate gen-2a exit 0 at 2026-12-17T09:38:52Z
+$ python -m specfirst.resources hold real4-slab3-mt -- env SPECFIRST_STRICT=1 make test
+heavy lock /run/lock/specfirst-heavy.1.lock: taken (slot 1, processors 4-7)
+make test exit 143 at 2026-12-17T09:39:14Z
+make: *** [Makefile:35: test] Terminated
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 2181 files checked, 0 with non-ASCII bytes
+$ python -m specfirst.lessons --against origin/main
+lessons: lesson 251 then follows as 256
+lessons: lesson 252 then follows as 257
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ specfirst engines manifest --check
+engines: env/engines.json is the manifest of the checkout
+all done 2026-12-17T09:39:32Z
+```
