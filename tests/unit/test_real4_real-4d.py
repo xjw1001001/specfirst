@@ -560,6 +560,8 @@ def test_the_entries_cite_the_records_of_the_part(root, exceptions, records):
     cells = kitexceptions.cells(folder, files)
     assert sorted(cells) == ["Out14-6-01", "Out14-6-02", "Out14-6-03"]  # 14-6.04: none
     assert {entry["decision"] for entry in cells["Out14-6-01"]} == {"custom:r4d-lab-display"}
+    kinds = [entry["proof"]["kind"] for entry in cells["Out14-6-01"]]
+    assert (kinds.count("other_build"), kinds.count("half_in_floating_error")) == (182, 1)
     for name in FREQUENCIES:
         assert {entry["decision"] for entry in cells[name]} == {"custom:r4d-freq-display"}
         assert {entry["proof"]["template"] for entry in cells[name]} == {"{n}"}
@@ -696,12 +698,21 @@ def test_a_list_of_contents_in_another_order_is_found(pilot, event_data, layout_
 
 
 @pytest.mark.parametrize("plant", ["a cell entry dropped", "the signed display dropped",
-                                   "another decision"])
+                                   "another decision", "the half entry dropped",
+                                   "the half proof with a key", "the half proof on a sign"])
 def test_a_planted_defect_of_the_exceptions_is_found(pilot, layout_data, plant):
     cells = copy.deepcopy(pilot["cells"])
     entries = cells["Out14-6-01"]
+    halves = [entry for entry in entries if entry["proof"]["kind"] == "half_in_floating_error"]
+    assert len(halves) == 1
     if plant == "a cell entry dropped":
-        entries.pop()
+        entries.pop(0)
+    elif plant == "the half entry dropped":
+        entries.remove(halves[0])
+    elif plant == "the half proof with a key":
+        halves[0]["proof"] = {"kind": "half_in_floating_error", "digits": 12}
+    elif plant == "the half proof on a sign":  # a mean of -0.0: 12 digits change nothing
+        entries[0]["proof"] = {"kind": "half_in_floating_error"}
     elif plant == "the signed display dropped":
         entries[0]["proof"] = {"kind": "other_pattern", "patterns": {"mean": "XX.X"}}
     else:  # a record that binds no analysis of the cell nor its method

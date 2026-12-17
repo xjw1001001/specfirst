@@ -15,6 +15,10 @@ results: {}
 #   rule, display.pattern, drops its sign, and the CSR prints "-0.0"
 #   (custom:r4d-lab-display). The cell shown by display.pattern.signed gives the
 #   CSR's text (other_build, `display`).
+# - A mean that is a half at its last decimal in exact arithmetic and a hair
+#   under it in floating point (14-6.01, one cell): display.pattern rounds it
+#   toward zero, the CSR away from it (custom:r4d-lab-display; SME-26). The
+#   proof half_in_floating_error (ADR-032, amendment of S-lab2) holds it.
 # - A count of 0 printed alone (14-6.02, 14-6.03): gold shows it with its
 #   percent, as templates 16 and 17 do (custom:r4d-freq-display; SME-106); the
 #   cell built with the template "{n}" gives the CSR's text (other_build).
@@ -826,6 +830,11 @@ cells:
       class: rule_choice
       decision: custom:r4d-lab-display
       proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r322/c2
+      csr: "6.5 ( 1.77)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: half_in_floating_error}
     - cell: cell:Out14-6-01/r329/c3
       csr: "-0.0 ( 0.38)"
       class: rule_choice
