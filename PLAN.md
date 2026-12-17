@@ -1208,8 +1208,11 @@ inputs through `derives_from`; any gap is listed with its reason.
 
 Gate: both engines reproduce at least 3,711 of the 3,735 embedded results,
 with 0 unexplained. The engines agree on every result (relative tolerance
-1e-9). P1 passes. Planted defects are caught: exchanged arm labels, a wrong
-analysis set, a changed quantile definition, a dropped data subset.
+1e-9; a statistic of summary.continuous also agrees within 1e-9 times the
+largest absolute value among its cell's results that are not counts,
+ADR-002's amendment of 2026-12-16). P1 passes. Planted defects are caught:
+exchanged arm labels, a wrong analysis set, a changed quantile definition,
+a dropped data subset.
 
 #### real-3 Grid, trace, viewer
 
@@ -1232,9 +1235,9 @@ system with no network. The report walks one cell end to end.
   E25) are the starting point.
 - For each table: its ARS analyses and its layout, written from the SAP and
   the CSR shell; the methods and display rules it needs; and yamaa specs
-  for what the reference ADaM lacks or derives otherwise than the SAP:
-  concomitant medications for Table 14-7.04 (E28) and the end of
-  treatment of the vital signs for Tables 14-7.01 to 14-7.03 (ADR-044,
+  for what the reference ADaM lacks or derives otherwise than our reading
+  of the SAP: concomitant medications for Table 14-7.04 (E28) and the end
+  of treatment of the vital signs for Tables 14-7.01 to 14-7.03 (ADR-044,
   amendment of 2026-12-16).
 - Build with both engines. Compare every printed cell with the reference
   grid.
@@ -1416,7 +1419,7 @@ is sent. Contact with maintainers starts with D1 (decision 20).
 | Thirty tables are too many for M1 | Two batches. D1 ships without the model-based half. E24 and E25 show the descriptive half is within reach. |
 | A CSR number cannot be reached from public data | The `data_difference` class of section 4.8, approved by the owner at N2. Never force a match. |
 | The CSR and the reference ADaM follow different rules (E26) | One decision vector is gold; the other reference carries a proven `rule_choice` difference. The owner rules at N2. |
-| A descriptive table needs data the reference ADaM lacks or derives otherwise than the SAP (E28) | real-4 writes a spec of our own from the SAP (the medications of 14-7.04; the end of treatment of 14-7.01 to 14-7.03); the CSR table is the reference. If one cannot be settled in time, its table moves to D2 and D1 ships without it. |
+| A descriptive table needs data the reference ADaM lacks or derives otherwise than our reading of the SAP (E28) | real-4 writes a spec of our own from the SAP (the medications of 14-7.04; the end of treatment of 14-7.01 to 14-7.03); the CSR table is the reference. If one cannot be settled in time, its table moves to D2 and D1 ships without it. |
 | Parallel tracks drift apart | Shared formats fixed at base-0, the catalog frozen at N1, one gate per package on `main`, an ADR for any format change. |
 | The owner's review becomes the bottleneck | Three nodes only. Everything else passes by gate and independent review. |
 | yamaa moves fast and has one main maintainer | Pin it. Keep the adapter thin. Report issues upstream. Decisions and plain yamaa specs outlive our code. |
