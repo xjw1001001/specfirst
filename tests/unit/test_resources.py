@@ -815,9 +815,10 @@ def test_with_no_slot_free_in_time_the_job_is_refused(slots, root, tmp_path):
 def test_a_job_waiting_by_hand_is_named_and_a_job_of_the_code_is_not(machine, slots, root,
                                                                       tmp_path, monkeypatch):
     """Item 4 of the second amendment. A waiter by hand sleeps in flock(2) and takes a slot the
-    moment it is let go; a job of the code asks a slot after the first every 5 seconds, so it
-    comes after (lesson 155). doctor names the waiters by hand, and the waiting line says that
-    they come first. A job of the code waits on slot 0 asleep in flock(2) too, and is not one."""
+    moment it is let go; a job of the code asks a slot after the first every second (5 seconds
+    before the third amendment), so it comes after (lesson 155). doctor names the waiters by
+    hand, and the waiting line says that they come first. A job of the code waits on slot 0
+    asleep in flock(2) too, and is not one."""
     # The report names slot 1's processors only on a machine that has them; CI has 4 (lesson 157).
     monkeypatch.setattr(resources.os, "cpu_count", lambda: 32)
     env = environment(slots[0], root)
@@ -1019,42 +1020,56 @@ def ended(*jobs: subprocess.Popen | None) -> None:
 
 
 def test_a_later_job_does_not_take_a_slot_before_an_older_waiter(slots, root, tmp_path):
-    """Items 2 and 3. A job waits with both slots held; slot 1 is let go and a later job arrives
-    at once. Before the amendment the later job asked every slot as it came and took slot 1,
-    while the older one, asleep on slot 0, asked slot 1 again only after 5 seconds: so three
-    jobs waited 4 to 6 hours on 2026-12-15. Now the later job finds the older one's ticket and
-    waits behind it, though a slot is free."""
+    """Items 2 and 3. Slot 0 is held and slot 1 is free, but the reserve keeps the older job from
+    slot 1, so it waits for slot 0. A later job comes that slot 1 would let in. Before the
+    amendment it asked every slot as it came and took slot 1 before the older one: a job that
+    waited lost the slots to later ones, and three jobs waited 4 to 6 hours on 2026-12-15. Now
+    the later job finds the older one's ticket and waits behind it, though a slot is free that
+    it could keep (the order is strict, not covered). When slot 0 is let go the older job takes
+    it, and then the later job slot 1. Nothing here hangs on how fast a process starts."""
     env = environment(slots[0], root)
-    took = tmp_path / "took"
-    holders = [held_by_hand(path, tmp_path, f"slot{k}") for k, path in enumerate(slots)]
+    holder = held_by_hand(slots[0], tmp_path, "slot0")
+    scripts = {name: a_holder(tmp_path, name) for name in ("older", "later")}
     older = later = None
     try:
-        older = subprocess.Popen(hold("older", "sh", "-c", f"echo older >> '{took}'"), env=env,
+        older = subprocess.Popen(hold("older", "sh", "-c", scripts["older"][0]),
+                                 env={**env, "SPECFIRST_SLOT_RESERVE": "99999"},
                                  stdout=subprocess.PIPE, text=True)
-        waits = older.stdout.readline()
-        released(holders[1])  # slot 1 comes free ...
-        later = subprocess.Popen(hold("later", "sh", "-c", f"echo later >> '{took}'"), env=env,
-                                 stdout=subprocess.PIPE, text=True)  # ... as a later job comes
-        out_later = later.communicate(timeout=60)[0]
-        out_older = older.communicate(timeout=60)[0]
+        waits = [older.stdout.readline(), older.stdout.readline()]  # its ticket is written
+        later = subprocess.Popen(hold("later", "sh", "-c", scripts["later"][0]), env=env,
+                                 stdout=subprocess.PIPE, text=True)
+        until(lambda: ticket_of(later.pid) is not None or scripts["later"][1].exists())
+        time.sleep(2.0)  # two looks of the later job at the queue
+        jumped = scripts["later"][1].exists()
+        released(holder)
+        assert until(scripts["older"][1].exists)  # the older job took slot 0
+        assert until(scripts["later"][1].exists)  # then the later one took slot 1
+        released((older, scripts["older"][2]), (later, scripts["later"][2]))
+        out_older = older.communicate(timeout=30)[0]
+        out_later = later.communicate(timeout=30)[0]
     finally:
-        released(*holders)
+        released(holder)
+        for name in scripts:
+            scripts[name][2].write_text("", encoding="ascii")
         ended(older, later)
-    assert waits.endswith("; waiting up to 360 min\n"), waits
-    assert took.read_text(encoding="ascii").split() == ["older", "later"], out_later
-    assert f"heavy lock {slots[1]}: taken after " in out_older and "queue" not in out_older
+    assert not jumped, "the later job took slot 1 while the older one waited"
+    assert waits[0].startswith(f"heavy lock {slots[1]}: free, but "), waits
+    assert waits[1].endswith("; waiting up to 360 min\n"), waits
+    assert f"heavy lock {slots[0]}: taken after " in out_older and "queue" not in out_older
     assert (f"heavy lock queue: this job is number 2; ahead of it: pid {older.pid}: older in "
             f"{root.name}, since ") in out_later
-    assert f"heavy lock {slots[1]}: taken after " in out_later  # once the older one let it go
+    assert f"heavy lock {slots[1]}: taken after " in out_later  # once the older one had a slot
     assert tickets_left() == []  # each removed its own
 
 
-@pytest.mark.parametrize("how", ["ended", "zombie", "pid used again"])
+@pytest.mark.parametrize("how", ["ended", "zombie", "pid used again", "unreadable"])
 def test_a_ticket_of_a_waiter_that_has_ended_holds_up_nobody(slots, root, how):
     """Item 4. A ticket older than any other, of a waiter ended by a signal: its process is gone,
-    or is a zombie its parent has not reaped, or its pid is another process's now. A job that
-    arrives with a slot free takes it at once, as with no waiter, and removes the ticket."""
-    process = subprocess.Popen(["sleep", "60"] if how == "pid used again" else ["true"])
+    or is a zombie its parent has not reaped, or its pid is another process's now; or a ticket
+    that cannot be read, whose pid is a live process (review Q3 of pass 1). A job that arrives
+    with a slot free takes it at once, as with no waiter, and removes the ticket."""
+    live = how in ("pid used again", "unreadable")
+    process = subprocess.Popen(["sleep", "60"] if live else ["true"])
     done = None
     try:
         if how == "ended":
@@ -1065,16 +1080,18 @@ def test_a_ticket_of_a_waiter_that_has_ended_holds_up_nobody(slots, root, how):
             start = resources.process_start(process.pid)
             assert start is not None
         else:
-            start = resources.process_start(process.pid) + 1
+            start = resources.process_start(process.pid) + (how == "pid used again")
         folder = resources.waiting_folder()
         folder.mkdir()
         ticket = folder / f"q-{1:020d}-{process.pid}.json"
-        ticket.write_text(json.dumps({"pid": process.pid, "job": "killed",
+        ticket.write_text("{\"pid\": " if how == "unreadable" else
+                          json.dumps({"pid": process.pid, "job": "killed",
                                       "since": "2026-12-15T09:00:00Z", "checkout": "elsewhere",
                                       "start": start, "arrival": 1, "waiter": process.pid,
                                       "waiter_start": start}), encoding="ascii")
-        done = subprocess.run(hold("next", "echo", "ran"), env=environment(slots[0], root),
-                              capture_output=True, text=True, timeout=30)
+        done = subprocess.run(hold("next", "echo", "ran"), capture_output=True, text=True,
+                              timeout=60,
+                              env=environment(slots[0], root, SPECFIRST_HEAVY_WAIT="10"))
         alive = process.poll() is None
     finally:
         process.kill()
@@ -1083,7 +1100,7 @@ def test_a_ticket_of_a_waiter_that_has_ended_holds_up_nobody(slots, root, how):
     assert "waiting" not in done.stdout and "queue" not in done.stdout
     assert f"heavy lock {slots[0]}: taken (slot 0)" in done.stdout
     assert not ticket.exists() and tickets_left() == []
-    assert alive == (how == "pid used again")  # passed over, not stopped
+    assert alive == live  # passed over, not stopped
 
 
 def test_a_free_slot_with_no_waiter_is_taken_at_once_and_no_ticket_written(slots, root, tmp_path):
@@ -1215,6 +1232,33 @@ def test_a_waiter_whose_ticket_is_removed_writes_it_again(slots, root, tmp_path)
         ended(job)
     assert back and job.returncode == 0
     assert tickets_left() == []
+
+
+def test_a_waiter_that_cannot_write_its_ticket_says_so_and_waits_without_a_place(slots, root,
+                                                                                tmp_path):
+    """Item 1 (review Q4 of pass 1): where the ticket cannot be written (here a file stands in
+    place of the folder of the tickets) the job says so once, before it says that it waits, and
+    waits without a place: it asks the slots as the code before the amendment did."""
+    env = environment(slots[0], root)
+    folder = resources.waiting_folder()
+    folder.write_text("not a folder\n", encoding="ascii")
+    holders = [held_by_hand(path, tmp_path, f"slot{k}") for k, path in enumerate(slots)]
+    job = None
+    try:
+        job = subprocess.Popen(hold("homeless", "true"), env=env, stdout=subprocess.PIPE,
+                               text=True)
+        first = job.stdout.readline()
+        released(holders[1])
+        out = job.communicate(timeout=30)[0]
+    finally:
+        released(*holders)
+        ended(job)
+    assert first == (f"heavy lock queue: cannot write the ticket of this job in {folder} (Not a "
+                     "directory); it waits without a place in the queue\n")
+    assert out.splitlines()[0].endswith("; waiting up to 360 min"), out
+    assert "cannot write" not in out  # once
+    assert f"heavy lock {slots[1]}: taken after " in out and job.returncode == 0
+    assert folder.read_text(encoding="ascii") == "not a folder\n"
 
 
 def test_the_helper_of_the_script_waits_in_the_queue_for_the_script(slots, root, tmp_path):
