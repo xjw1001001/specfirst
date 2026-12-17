@@ -1038,7 +1038,7 @@ def test_a_later_job_does_not_take_a_slot_before_an_older_waiter(slots, root, tm
         waits = [older.stdout.readline(), older.stdout.readline()]  # its ticket is written
         later = subprocess.Popen(hold("later", "sh", "-c", scripts["later"][0]), env=env,
                                  stdout=subprocess.PIPE, text=True)
-        until(lambda: ticket_of(later.pid) is not None or scripts["later"][1].exists())
+        assert until(lambda: ticket_of(later.pid) is not None or scripts["later"][1].exists())
         time.sleep(2.0)  # two looks of the later job at the queue
         jumped = scripts["later"][1].exists()
         released(holder)
@@ -1062,13 +1062,14 @@ def test_a_later_job_does_not_take_a_slot_before_an_older_waiter(slots, root, tm
     assert tickets_left() == []  # each removed its own
 
 
-@pytest.mark.parametrize("how", ["ended", "zombie", "pid used again", "unreadable"])
+@pytest.mark.parametrize("how", ["ended", "zombie", "pid used again", "unreadable", "no start"])
 def test_a_ticket_of_a_waiter_that_has_ended_holds_up_nobody(slots, root, how):
     """Item 4. A ticket older than any other, of a waiter ended by a signal: its process is gone,
     or is a zombie its parent has not reaped, or its pid is another process's now; or a ticket
-    that cannot be read, whose pid is a live process (review Q3 of pass 1). A job that arrives
-    with a slot free takes it at once, as with no waiter, and removes the ticket."""
-    live = how in ("pid used again", "unreadable")
+    that cannot be read, or one that records no start, whose pid is a live process (review Q3 of
+    pass 1, R1 of pass 2). A job that arrives with a slot free takes it at once, as with no
+    waiter, and removes the ticket."""
+    live = how in ("pid used again", "unreadable", "no start")
     process = subprocess.Popen(["sleep", "60"] if live else ["true"])
     done = None
     try:
@@ -1084,11 +1085,13 @@ def test_a_ticket_of_a_waiter_that_has_ended_holds_up_nobody(slots, root, how):
         folder = resources.waiting_folder()
         folder.mkdir()
         ticket = folder / f"q-{1:020d}-{process.pid}.json"
-        ticket.write_text("{\"pid\": " if how == "unreadable" else
-                          json.dumps({"pid": process.pid, "job": "killed",
-                                      "since": "2026-12-15T09:00:00Z", "checkout": "elsewhere",
-                                      "start": start, "arrival": 1, "waiter": process.pid,
-                                      "waiter_start": start}), encoding="ascii")
+        note = {"pid": process.pid, "job": "killed", "since": "2026-12-15T09:00:00Z",
+                "checkout": "elsewhere", "start": start, "arrival": 1, "waiter": process.pid,
+                "waiter_start": start}
+        if how == "no start":
+            del note["start"], note["waiter_start"]
+        ticket.write_text("{\"pid\": " if how == "unreadable" else json.dumps(note),
+                          encoding="ascii")
         done = subprocess.run(hold("next", "echo", "ran"), capture_output=True, text=True,
                               timeout=60,
                               env=environment(slots[0], root, SPECFIRST_HEAVY_WAIT="10"))
