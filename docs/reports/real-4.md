@@ -118,7 +118,10 @@ classes of the differences and the review follow in later sections.
   near zero for summary.continuous, in the build only: tests `378f147`,
   code `1360e4d` (section "Piece 3: S-lab3, rule R11 near zero for
   summary.continuous"; ADR-002, the amendment of 2026-12-16 by real-4;
-  BACKLOG i32.engine-floor-generator).
+  BACKLOG i32.engine-floor-generator). Pushed as `a99953d`. The plants of
+  D13, D16 and D17 of tests/defects, which real-4's references and files
+  of exceptions had broken, fixed in the tests alone: `c086701` (section
+  "Piece 3: the planted defects D13, D16 and D17"; lesson 253).
 
 ## What was read, and how
 
@@ -4545,3 +4548,122 @@ $ specfirst engines manifest --check
 engines: env/engines.json is the manifest of the checkout
 all done 2026-12-17T09:39:32Z
 ```
+
+## Piece 3: the planted defects D13, D16 and D17 (2026-12-17)
+
+S-lab3's gate real-2 on `1360e4d` failed at its check "planted
+defects" (`SPECFIRST_STRICT=1 pytest tests/defects -s -q`): 3 failed and
+113 passed (section "Piece 3: S-lab3", its gate log). That log is the
+record before the fix. tests/defects runs only in gates, not in `make
+test`, so nothing earlier showed it. The three plants were wrong, not
+the checks: none of the three reaches results.agreement, and the fix
+changes no file of src/ and nothing any check accepts (the base session
+for the owner, 2026-12-17). Each fixed plant shows that it planted
+something:
+
+- D13-review, its two plants in the section `formats` of the exceptions.
+  Since shared piece 2 the kit reads its exceptions from five files
+  (ADR-044, decision 6), and an entry stands in one of them. The plants
+  patched results.load_formats so that every file gave the planted
+  entry; it stood five times, and kitexceptions refused it before the
+  message each plant waits for. Now each plant changes only the file that
+  holds the result set's entries (gold/exceptions.yaml), fails when that
+  is not exactly one file, and waits for the same message as before.
+- D16-completeness. It read every reference with the reader of format 1
+  and dropped a footnote from each: 14-1.01, a reference since real-4a,
+  has none (IndexError), and 14-1.03 is read by the wide reader only. Now
+  each page of each reference is read as the check reads it
+  (`references.read`: format 1 for one page without a reading, the wide
+  reader for the pages or the reading of format 2), and the pages' grid,
+  joined, must be the grid the check reads. A plant counts on the pages
+  where it changes the grid, it must be seen on each of them, and each
+  plant must change the grid of one page at least: the footnote is
+  dropped on the 29 of the 31 pages that have one.
+- D17-references. It read every reference with csrparse.read_table, which
+  does not read 14-1.03 (CsrError). Now it reads each as the check does
+  (`references.read`, as build.py does); its plants are those of before,
+  on 14-3.13, and each is seen.
+
+The lines of the run, after the fix, on `c086701` (`resources hold`, the
+cases' lines with their counts; the lines of single cells are left out):
+
+```
+start 2026-12-17T09:58:22Z at c0867018 0 changed
+$ python -m specfirst.resources hold real4-defects -- env SPECFIRST_STRICT=1 python -m pytest tests/defects -s -q
+heavy lock /run/lock/specfirst-heavy.3.lock: taken (slot 3, processors 12-15)
+--- D13-review
+planted in the exceptions (exceptions.yaml), a difference of display no cell shows: passes False
+planted in the exceptions (exceptions.yaml), a difference of display under common-safety-display: passes False
+--- D16-completeness
+unchanged, CSR Table 14-3.01 (page 49): 196 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-3.03 (page 51): 194 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-3.05 (page 53): 194 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-3.11 (page 59): 128 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-3.13 (page 61): 260 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-1.01 (page 43): 157 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-1.02 (page 44): 255 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-1.03 (page 45): 332 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-2.01 (page 46): 268 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-2.01 (page 47): 220 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-2.01 (page 48): 186 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-4.01 (page 62): 168 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-5.01 (page 63): 339 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-5.01 (page 64): 301 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-5.01 (page 65): 348 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-5.01 (page 66): 331 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-5.01 (page 67): 325 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-5.01 (page 68): 319 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-5.01 (page 69): 343 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-5.01 (page 70): 306 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-5.01 (page 71): 338 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-5.01 (page 72): 328 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-5.01 (page 73): 323 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-5.01 (page 74): 356 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-5.01 (page 75): 325 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-5.01 (page 76): 349 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-5.01 (page 77): 323 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-5.01 (page 78): 192 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-5.02 (page 79): 192 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-7.04 (page 149): 211 words in the fields of the parsed grid, 0 problems
+unchanged, CSR Table 14-7.04 (page 150): 178 words in the fields of the parsed grid, 0 problems
+planted, the last column dropped: changes the grid of 31 of 31 pages, seen on 31
+planted, a line of the body dropped: changes the grid of 31 of 31 pages, seen on 31
+planted, a footnote dropped: changes the grid of 29 of 31 pages, seen on 29
+planted, the population line dropped: changes the grid of 31 of 31 pages, seen on 31
+planted, the source line dropped: changes the grid of 31 of 31 pages, seen on 31
+planted, a title read twice: changes the grid of 31 of 31 pages, seen on 31
+--- D17-references
+unchanged, Out14-1-01: grid 524c38603446, 0 problems
+unchanged, Out14-1-02: grid cfaf6987b6a9, 0 problems
+unchanged, Out14-1-03: grid 80fa5bcfdac1, 0 problems
+unchanged, Out14-2-01: grid b500778f800e, 0 problems
+unchanged, Out14-3-01: grid bb796f877f7e, 0 problems
+unchanged, Out14-3-03: grid eab44485ab6d, 0 problems
+unchanged, Out14-3-05: grid 3622626110ec, 0 problems
+unchanged, Out14-3-11: grid d08558c106ab, 0 problems
+unchanged, Out14-3-13: grid 3417b204c4ce, 0 problems
+unchanged, Out14-4-01: grid a44aae8dfc67, 0 problems
+unchanged, Out14-5-01: grid 1b145d8d14cf, 0 problems
+unchanged, Out14-5-02: grid 585a7f18edd8, 0 problems
+unchanged, Out14-7-04: grid 0b2cf374c8c4, 0 problems
+unchanged: 13 records, 13 signed off at their present grid, by role {'reviewer': 13}; 0 problems
+planted, a cell of the parsed grid changed: 1 problems
+planted, another parser behind the same grid: 1 problems
+planted, another poppler behind the same grid: 1 problems
+planted, another source behind the same grid: 1 problems
+planted, a record of another page: 1 problems
+planted, the record left out: 1 problems
+planted, an earlier sign-off changed: 1 problems
+planted, an earlier sign-off removed: 1 problems
+planted, a sign-off by a person's name: 1 problems
+planted, a sign-off for no reference: 1 problems
+planted, a re-pinned grid without a new sign-off: 1 problems
+planted, the sign-offs moved to another file: 1 problems
+116 passed in 710.69s (0:11:50)
+exit 0 at 2026-12-17T10:11:35Z
+```
+
+pytest's summary names failed and skipped tests only when there are any:
+116 passed, 0 failed, 0 skipped, in tests/defects's five files (17 cases
+of test_defects.py and the checkers of the standard). Under
+SPECFIRST_STRICT=1 a skip would have been a failure.

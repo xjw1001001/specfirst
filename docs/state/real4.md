@@ -273,7 +273,10 @@ difference and its proof, every cell traced. Worktree
   counts yet: BACKLOG i32.engine-floor-generator, waits for catalog-4d2.
   Gates on `1360e4d`: gen-2a passes; real-2 fails only on three planted
   cases of tests/defects that predate S-lab3 (D13, D16, D17), to be rerun
-  at the package end after their fix.
+  at the package end. Pushed as `a99953d`. The three plants fixed, tests
+  only (`c086701`; report, "Piece 3: the planted defects D13, D16 and D17";
+  lesson 253): tests/defects passes, 116 passed. real-2 runs again on the
+  package's final tip, with the other gates, after the merge of main.
   At a merge of main: env/engines.json is written again (`specfirst
   engines manifest --write`), never merged by hand; lessons added here
   follow main's last; a docs-only merge's light set includes
