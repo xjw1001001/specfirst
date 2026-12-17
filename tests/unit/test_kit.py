@@ -105,9 +105,11 @@ def test_the_pilot_kit_is_pinned_like_the_sources(root):
     example = next(entry for entry in kit.files if entry.path.endswith("displays.json"))
     assert example.sha256 in {pin.sha256 for pin in manifest_of_sources.files}
     # The fourth entry holds the ADSL tables of the CSR (real-4a, merged into track/real4),
-    # the fifth the AE and concomitant medication tables (real-4b).
+    # the fifth the AE and concomitant medication tables (real-4b), the sixth the laboratory
+    # tables (real-4d).
     assert [spec.id for spec in kit.results] == ["common-safety-displays", "efficacy-adas",
-                                                 "efficacy-cibic", "csr-real-4a", "csr-real-4b"]
+                                                 "efficacy-cibic", "csr-real-4a", "csr-real-4b",
+                                                 "csr-real-4d"]
     assert kit.results[0].ars == example.path and kit.exceptions == (
         "gold/exceptions.yaml", *(f"gold/exceptions/csr-real-4{part}.yaml" for part in "abcd"))
     assert all((root / "kits" / "cdiscpilot01" / name).is_file() for name in kit.exceptions)
@@ -136,10 +138,18 @@ def test_the_pilot_kit_is_pinned_like_the_sources(root):
     assert [(d.output, d.reference.page, d.reference.table) for d in ae_cm.displays] == [
         ("Out14-5-01", 63, "14-5.01"), ("Out14-5-02", 79, "14-5.02"),
         ("Out14-7-04", 149, "14-7.04")]
+    # real-4d: the laboratory tables, in an event of their own on ADLBC and ADLBH, with their
+    # own records; each table on pages of its own.
+    lab = kit.results[5]
+    assert lab.ars == "gold/events/csr-real-4d.json" and lab.ars in kit.own_files()
+    assert [(d.output, d.reference.page, d.reference.last, d.reference.table)
+            for d in lab.displays] == [("Out14-6-01", 80, 94, "14-6.01"),
+                                       ("Out14-6-04", 99, 131, "14-6.04")]
     # Issue #31: the records of the demographics and AE tables over the standard it names.
     assert kit.decisions == ("gold/decisions/efficacy.jsonl", "gold/decisions/safety.jsonl",
                              "gold/decisions/csr-real-4a.jsonl",
-                             "gold/decisions/csr-real-4b.jsonl")
+                             "gold/decisions/csr-real-4b.jsonl",
+                             "gold/decisions/csr-real-4d.jsonl")
     assert set(kit.decisions) <= set(kit.own_files())
     assert kit.standard == ("catalog@3", "open-default@3")
     assert all((root / "kits" / "cdiscpilot01" / name).is_file() for name in kit.own_files())
@@ -638,7 +648,7 @@ def test_the_pilot_kit_says_which_output_each_is_and_states_its_design(root):
 
     kit = kits.load_kit(root, "cdiscpilot01")
     variants = kit.variants()
-    assert len(variants) == len(kit.displays()) == 18
+    assert len(variants) == len(kit.displays()) == 20
     assert {name: one.id for name, one in variants.items()} == {
         "Out14-1-1": "tfl-demographics",
         "Out14-3-1-1": "tfl-ae-summary",
@@ -660,7 +670,10 @@ def test_the_pilot_kit_says_which_output_each_is_and_states_its_design(root):
         # tfl-ae-soc-pt), the serious events its subset; the concomitant medications.
         "Out14-5-01": "custom:csr-ae-soc-pt",
         "Out14-5-02": "custom:csr-ae-soc-pt[subset=serious]",
-        "Out14-7-04": "custom:cm-class-ingredient"}
+        "Out14-7-04": "custom:cm-class-ingredient",
+        # real-4d: the laboratory tables, each a family of its own.
+        "Out14-6-01": "custom:csr-lab-summary",
+        "Out14-6-04": "custom:csr-lab-shift"}
     # A family is a table family of the catalog the kit names, or custom:<slug>.
     catalog = catalogs.load(root / "standard" / kit.standard[0])
     families = {unit for unit, record in catalog.units.items() if record.kind == "table_family"}

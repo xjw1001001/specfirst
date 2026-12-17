@@ -6,3 +6,924 @@
 # real-4d writes this file.
 exceptions: 0
 results: {}
+
+# cells (real-5a, ADR-015; gold/exceptions.yaml): the cells of the grids of
+# Tables 14-6.01 (CSR pages 80 to 94) and 14-6.04 (pages 99 to 131) that differ
+# from the CSR, by kind. Per recommendation, pending SME review.
+# - A mean change that rounds to zero and is negative (14-6.01): gold's display
+#   rule, display.pattern, drops its sign, and the CSR prints "-0.0"
+#   (custom:r4d-lab-display). The cell shown by display.pattern.signed gives the
+#   CSR's text (other_build, `display`).
+# Table 14-6.04 equals the CSR in every cell.
+cells:
+  Out14-6-01:
+    - cell: cell:Out14-6-01/r31/c3
+      csr: "-0.0 ( 10.67)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r52/c6
+      csr: "-0.0 ( 3.08)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r54/c6
+      csr: "-0.0 ( 2.99)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r61/c9
+      csr: "-0.0 ( 3.16)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r64/c3
+      csr: "-0.0 ( 0.10)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r64/c6
+      csr: "-0.0 ( 0.10)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r64/c9
+      csr: "-0.0 ( 0.11)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r65/c3
+      csr: "-0.0 ( 0.09)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r65/c6
+      csr: "-0.0 ( 0.08)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r65/c9
+      csr: "-0.0 ( 0.10)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r66/c3
+      csr: "-0.0 ( 0.10)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r66/c6
+      csr: "-0.0 ( 0.08)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r66/c9
+      csr: "-0.0 ( 0.10)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r67/c3
+      csr: "-0.0 ( 0.09)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r67/c6
+      csr: "-0.0 ( 0.09)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r67/c9
+      csr: "-0.0 ( 0.11)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r68/c3
+      csr: "-0.0 ( 0.08)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r68/c6
+      csr: "-0.0 ( 0.07)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r68/c9
+      csr: "-0.0 ( 0.09)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r69/c3
+      csr: "-0.0 ( 0.11)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r69/c6
+      csr: "-0.0 ( 0.08)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r69/c9
+      csr: "-0.0 ( 0.12)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r70/c3
+      csr: "-0.0 ( 0.09)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r70/c6
+      csr: "-0.0 ( 0.09)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r70/c9
+      csr: "-0.0 ( 0.09)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r71/c6
+      csr: "-0.0 ( 0.12)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r72/c3
+      csr: "-0.0 ( 0.10)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r72/c6
+      csr: "-0.0 ( 0.08)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r72/c9
+      csr: "-0.0 ( 0.10)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r73/c3
+      csr: "-0.0 ( 0.10)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r73/c6
+      csr: "-0.0 ( 0.10)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r73/c9
+      csr: "-0.0 ( 0.11)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r76/c6
+      csr: "-0.0 ( 3.44)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r81/c3
+      csr: "-0.0 ( 3.57)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r115/c3
+      csr: "-0.0 ( 9.88)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r136/c3
+      csr: "-0.0 ( 1.37)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r137/c3
+      csr: "-0.0 ( 1.55)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r144/c3
+      csr: "-0.0 ( 1.60)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r148/c6
+      csr: "-0.0 ( 0.16)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r149/c3
+      csr: "-0.0 ( 0.17)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r149/c6
+      csr: "-0.0 ( 0.14)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r149/c9
+      csr: "-0.0 ( 0.16)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r150/c9
+      csr: "-0.0 ( 0.16)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r151/c6
+      csr: "-0.0 ( 0.16)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r151/c9
+      csr: "-0.0 ( 0.18)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r152/c6
+      csr: "-0.0 ( 0.18)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r152/c9
+      csr: "-0.0 ( 0.17)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r153/c3
+      csr: "-0.0 ( 0.15)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r153/c6
+      csr: "-0.0 ( 0.19)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r154/c9
+      csr: "-0.0 ( 0.16)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r155/c9
+      csr: "-0.0 ( 0.17)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r160/c3
+      csr: "-0.0 ( 0.37)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r160/c6
+      csr: "-0.0 ( 0.38)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r160/c9
+      csr: "-0.0 ( 0.46)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r163/c6
+      csr: "-0.0 ( 0.38)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r163/c9
+      csr: "-0.0 ( 0.50)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r164/c3
+      csr: "-0.0 ( 0.46)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r165/c3
+      csr: "-0.0 ( 0.46)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r166/c6
+      csr: "-0.0 ( 0.44)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r167/c6
+      csr: "-0.0 ( 0.35)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r167/c9
+      csr: "-0.0 ( 0.50)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r168/c6
+      csr: "-0.0 ( 0.36)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r184/c3
+      csr: "-0.0 ( 3.35)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r211/c3
+      csr: "-0.0 ( 1.22)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r211/c6
+      csr: "-0.0 ( 0.95)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r212/c6
+      csr: "-0.0 ( 1.45)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r215/c6
+      csr: "-0.0 ( 1.37)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r217/c9
+      csr: "-0.0 ( 1.57)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r220/c3
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r220/c6
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r220/c9
+      csr: "-0.0 ( 0.02)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r221/c3
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r221/c6
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r221/c9
+      csr: "-0.0 ( 0.02)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r222/c3
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r222/c6
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r223/c3
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r223/c6
+      csr: "-0.0 ( 0.04)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r224/c3
+      csr: "-0.0 ( 0.04)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r224/c6
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r224/c9
+      csr: "-0.0 ( 0.02)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r225/c3
+      csr: "-0.0 ( 0.04)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r225/c6
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r225/c9
+      csr: "-0.0 ( 0.02)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r226/c3
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r226/c6
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r226/c9
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r227/c3
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r227/c6
+      csr: "-0.0 ( 0.02)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r227/c9
+      csr: "-0.0 ( 0.02)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r228/c3
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r228/c6
+      csr: "-0.0 ( 0.02)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r228/c9
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r229/c3
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r229/c6
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r229/c9
+      csr: "-0.0 ( 0.02)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r232/c3
+      csr: "-0.0 ( 0.09)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r232/c9
+      csr: "-0.0 ( 0.07)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r233/c3
+      csr: "-0.0 ( 0.09)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r234/c3
+      csr: "-0.0 ( 0.11)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r235/c3
+      csr: "-0.0 ( 0.10)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r236/c3
+      csr: "-0.0 ( 0.11)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r237/c3
+      csr: "-0.0 ( 0.10)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r238/c3
+      csr: "-0.0 ( 0.10)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r239/c3
+      csr: "-0.0 ( 0.09)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r240/c3
+      csr: "-0.0 ( 0.11)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r241/c3
+      csr: "-0.0 ( 0.10)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r244/c9
+      csr: "-0.0 ( 0.98)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r245/c6
+      csr: "-0.0 ( 0.94)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r247/c6
+      csr: "-0.0 ( 0.92)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r248/c6
+      csr: "-0.0 ( 0.99)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r253/c6
+      csr: "-0.0 ( 0.98)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r256/c3
+      csr: "-0.0 ( 0.07)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r256/c9
+      csr: "-0.0 ( 0.07)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r257/c3
+      csr: "-0.0 ( 0.07)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r257/c9
+      csr: "-0.0 ( 0.06)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r258/c9
+      csr: "-0.0 ( 0.08)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r259/c9
+      csr: "-0.0 ( 0.07)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r260/c9
+      csr: "-0.0 ( 0.07)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r261/c3
+      csr: "-0.0 ( 0.05)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r261/c6
+      csr: "-0.0 ( 0.07)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r261/c9
+      csr: "-0.0 ( 0.08)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r262/c3
+      csr: "-0.0 ( 0.06)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r262/c9
+      csr: "-0.0 ( 0.08)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r263/c3
+      csr: "-0.0 ( 0.06)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r263/c6
+      csr: "-0.0 ( 0.06)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r263/c9
+      csr: "-0.0 ( 0.09)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r264/c3
+      csr: "-0.0 ( 0.07)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r264/c6
+      csr: "-0.0 ( 0.08)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r264/c9
+      csr: "-0.0 ( 0.08)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r265/c3
+      csr: "-0.0 ( 0.07)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r285/c3
+      csr: "-0.0 ( 0.27)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r288/c3
+      csr: "-0.0 ( 0.25)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r292/c3
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r292/c6
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r292/c9
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r293/c3
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r293/c6
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r293/c9
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r294/c3
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r294/c6
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r294/c9
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r295/c3
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r295/c6
+      csr: "-0.0 ( 0.02)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r295/c9
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r296/c3
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r296/c6
+      csr: "-0.0 ( 0.02)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r296/c9
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r297/c6
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r297/c9
+      csr: "-0.0 ( 0.04)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r298/c3
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r298/c6
+      csr: "-0.0 ( 0.02)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r298/c9
+      csr: "-0.0 ( 0.04)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r299/c6
+      csr: "-0.0 ( 0.02)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r299/c9
+      csr: "-0.0 ( 0.04)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r300/c6
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r300/c9
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r301/c3
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r301/c6
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r301/c9
+      csr: "-0.0 ( 0.03)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r320/c9
+      csr: "-0.0 ( 1.21)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r329/c3
+      csr: "-0.0 ( 0.38)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r329/c9
+      csr: "-0.0 ( 0.44)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r330/c3
+      csr: "-0.0 ( 0.41)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r330/c9
+      csr: "-0.0 ( 0.44)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r331/c3
+      csr: "-0.0 ( 0.44)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r331/c9
+      csr: "-0.0 ( 0.36)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r332/c9
+      csr: "-0.0 ( 0.37)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r334/c9
+      csr: "-0.0 ( 0.36)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r335/c3
+      csr: "-0.0 ( 0.48)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r335/c9
+      csr: "-0.0 ( 0.37)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r336/c3
+      csr: "-0.0 ( 0.43)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r337/c3
+      csr: "-0.0 ( 0.46)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r337/c6
+      csr: "-0.0 ( 0.46)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r337/c9
+      csr: "-0.0 ( 0.38)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r340/c3
+      csr: "-0.0 ( 0.14)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r341/c6
+      csr: "-0.0 ( 0.15)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r342/c3
+      csr: "-0.0 ( 0.13)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r344/c9
+      csr: "-0.0 ( 0.11)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r347/c9
+      csr: "-0.0 ( 0.12)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r348/c6
+      csr: "-0.0 ( 0.12)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}
+    - cell: cell:Out14-6-01/r348/c9
+      csr: "-0.0 ( 0.13)"
+      class: rule_choice
+      decision: custom:r4d-lab-display
+      proof: {kind: other_build, display: display.pattern.signed}

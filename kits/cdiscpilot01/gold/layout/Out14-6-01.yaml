@@ -1,0 +1,106 @@
+# Layout of CSR Table 14-6.01 of the pilot: Summary Statistics for Continuous Laboratory
+# Values (real-4d, ADR-044). The reporting event is our own file,
+# gold/events/csr-real-4d.json, on the reference ADLBC and ADLBH; the reference is the
+# table on pages 80 to 94 of the CSR, parsed on every check, never kept in git.
+#
+# Layout spec v0 (specfirst.machine.layout, ADR-003 and its amendments). This file is our
+# own (MIT). What a decision governs follows the documents (decision 17 of ADR-044): the
+# records of gold/decisions/csr-real-4d.jsonl. What no decision governs follows the CSR
+# page: the column labels, the labels of the arms, of the parameters and of the visits.
+#
+# - Statistics in columns within each arm (layout kind K2): N, the mean (SD) of the value
+#   and of the change from baseline, one row per visit under a heading row per parameter
+#   (SAP template 15; custom:r4d-lab-visits). The baseline row has no change.
+# - Chemistry from ADLBC, then hematology from ADLBH, each a section (K9;
+#   custom:r4d-lab-order); the parameters A to Z by the label the CSR prints.
+# - The mean with one decimal, the SD with two: template 15, "x.x(x.xx)"
+#   (custom:r4d-lab-display).
+# - The row "End[1]" is the last value on treatment, prior to or at Week 24
+#   (custom:r4d-lab-end).
+#
+# Per recommendation, pending SME review.
+layout: 0
+output: Out14-6-01
+columns:
+  grouping: AnlsGrouping_TRT01A
+  labels:
+    Grp_Pbo: Placebo
+    Grp_Low: Xanomeline Low
+    Grp_High: Xanomeline High
+  within:
+    - {id: n, label: N}
+    - {id: value, label: Mean (SD)}
+    - {id: change, label: Change from Bsln Mean (SD)}
+rounding: half_away_from_zero
+rows:
+  - kind: header
+  - kind: group_rows
+    section: CHEMISTRY
+    by: [AnlsGrouping_LBC_PARAM, AnlsGrouping_LBC_AVISIT]
+    labels:
+      Vis_LBC_0: Bsln
+      Vis_LBC_2: Wk 2
+      Vis_LBC_4: Wk 4
+      Vis_LBC_6: Wk 6
+      Vis_LBC_8: Wk 8
+      Vis_LBC_12: Wk 12
+      Vis_LBC_16: Wk 16
+      Vis_LBC_20: Wk 20
+      Vis_LBC_24: Wk 24
+      Vis_LBC_26: Wk 26
+      Vis_LBC_99: End[1]
+    cells:
+      n:
+        analysis: An_LBC_AVAL
+        cell: "{n}"
+        parts:
+          n: {operation: Mth_ContSumm_1_n, pattern: "XX"}
+      value:
+        analysis: An_LBC_AVAL
+        cell: "{mean} ({sd})"
+        parts:
+          mean: {operation: Mth_ContSumm_2_Mean, pattern: "XX.X"}
+          sd: {operation: Mth_ContSumm_3_SD, pattern: "XX.XX"}
+      change:
+        analysis: An_LBC_CHG
+        cell: "{mean} ({sd})"
+        parts:
+          mean: {operation: Mth_ContSumm_2_Mean, pattern: "XX.X"}
+          sd: {operation: Mth_ContSumm_3_SD, pattern: "XX.XX"}
+    skip:
+      An_LBC_CHG: [Vis_LBC_0]
+  - kind: group_rows
+    section: HEMATOLOGY
+    by: [AnlsGrouping_LBH_PARAM, AnlsGrouping_LBH_AVISIT]
+    labels:
+      Vis_LBH_0: Bsln
+      Vis_LBH_2: Wk 2
+      Vis_LBH_4: Wk 4
+      Vis_LBH_6: Wk 6
+      Vis_LBH_8: Wk 8
+      Vis_LBH_12: Wk 12
+      Vis_LBH_16: Wk 16
+      Vis_LBH_20: Wk 20
+      Vis_LBH_24: Wk 24
+      Vis_LBH_26: Wk 26
+      Vis_LBH_99: End[1]
+    cells:
+      n:
+        analysis: An_LBH_AVAL
+        cell: "{n}"
+        parts:
+          n: {operation: Mth_ContSumm_1_n, pattern: "XX"}
+      value:
+        analysis: An_LBH_AVAL
+        cell: "{mean} ({sd})"
+        parts:
+          mean: {operation: Mth_ContSumm_2_Mean, pattern: "XX.X"}
+          sd: {operation: Mth_ContSumm_3_SD, pattern: "XX.XX"}
+      change:
+        analysis: An_LBH_CHG
+        cell: "{mean} ({sd})"
+        parts:
+          mean: {operation: Mth_ContSumm_2_Mean, pattern: "XX.X"}
+          sd: {operation: Mth_ContSumm_3_SD, pattern: "XX.XX"}
+    skip:
+      An_LBH_CHG: [Vis_LBH_0]
