@@ -263,6 +263,11 @@ class Comparison:
             said.append(f"  counted apart: {printed} cells of the line of counts as the CSR "
                         f"printed them ({AS_PRINTED}): the count is ours, its text a typing "
                         "error of the CSR")
+        halves = sum(1 for kind in self.proofs.values() if kind == HALF)
+        if halves:
+            said.append(f"  counted apart: {halves} cells at a half in floating error ({HALF}): "
+                        "the value is ours, the CSR's text that of the value at 12 significant "
+                        "digits")
         if self.texts:
             status = self.by_status()
             entries = ", ".join(f"{entry} {number}" for entry, number in self.by_entry().items())
