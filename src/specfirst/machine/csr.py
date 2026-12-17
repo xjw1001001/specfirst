@@ -103,6 +103,19 @@ numbers, marks and words as ours in the same order (`accepted.marks_of`) and
 is the same text without blanks and the punctuation that carries no value; a
 cell so classified is counted apart in the comparison's lines.
 
+A fifth proof kind, for the class `rule_choice` (ADR-032, amendment of
+2026-12-16 by real-4, S-lab2). `half_in_floating_error`: a result that is a
+half at its pattern's decimals only up to floating error, which binary
+floating point holds a hair nearer zero, so that display.pattern rounds it
+the other way from the CSR (a mean of the laboratory data; SME-26). It is
+built on real-3's proof of the same name in the results section: every part
+of the cell is shown by display.pattern; the cell built again by real-3's
+other rule (`grid.other_rule_text`: each value rounded first to 12
+significant digits) gives the CSR's text and differs from ours; and every
+part whose text the other rule changes passes real-3's check
+(`grid.half_problem`), with the value so written as the reference's raw
+value.
+
 The texts (issue #43, ADR-032). The titles, the column labels, the population
 line and the footnotes each get a verdict under the catalogue of accepted
 text differences (`specfirst.machine.accepted`, `standard/accepted@<n>/`):
@@ -250,6 +263,11 @@ class Comparison:
             said.append(f"  counted apart: {printed} cells of the line of counts as the CSR "
                         f"printed them ({AS_PRINTED}): the count is ours, its text a typing "
                         "error of the CSR")
+        halves = sum(1 for kind in self.proofs.values() if kind == HALF)
+        if halves:
+            said.append(f"  counted apart: {halves} cells at a half in floating error ({HALF}): "
+                        "the value is ours, the CSR's text that of the value at 12 significant "
+                        "digits")
         if self.texts:
             status = self.by_status()
             entries = ", ".join(f"{entry} {number}" for entry, number in self.by_entry().items())
@@ -276,7 +294,10 @@ CLASSES = ("rule_choice", "reference_error", "data_difference", "method_not_in_r
 # as_printed (ADR-032, amendment of 2026-12-13 by real-4): a count of the line of counts
 # that the CSR prints with a typing error, read as `_as_printed` says.
 AS_PRINTED = "as_printed"
-PROOFS = ("other_pattern", "other_build", "printed_counts", AS_PRINTED)
+# half_in_floating_error (ADR-032, amendment of 2026-12-16 by real-4, S-lab2): a result at a
+# half of its pattern only up to floating error, shown as the CSR does by real-3's other rule.
+HALF = "half_in_floating_error"
+PROOFS = ("other_pattern", "other_build", "printed_counts", AS_PRINTED, HALF)
 # The proof of an entry of the `rows` section (ADR-032, amendment of 2026-12-14 by real-4,
 # S2): the rows stand in the order of another sort of the layout's terms blocks, whose
 # keys it gives.
@@ -352,6 +373,10 @@ def load_exceptions(path: Path) -> dict[str, list[dict]]:
                                                   or entry["class"] != "reference_error"):
                 problems.append(f"{where}: {AS_PRINTED} proves a reference_error and takes "
                                 "no key besides its kind")
+            elif proof["kind"] == HALF and (proof != {"kind": HALF}
+                                            or entry["class"] != "rule_choice"):
+                problems.append(f"{where}: {HALF} proves a rule_choice and takes no key "
+                                "besides its kind")
     if problems:
         raise CsrError(f"{path.name}: " + "; ".join(problems))
     return {str(output): list(entries) for output, entries in sets.items()}
@@ -440,6 +465,10 @@ def judge(found: Comparison, entries: list[dict], planned: dict[str, tuple[str, 
                                        analyses, ars_methods, signed or set())
         elif proof["kind"] == AS_PRINTED:
             reasons += _as_printed(entry, cell_id in found.header, text, theirs)
+        elif proof["kind"] == HALF:
+            reasons += _half(entry, proof, template, shown, ours, text, theirs)
+        if proof.get("kind") not in PROOFS:  # load_exceptions refuses it too
+            reasons.append(f"no proof of a cell is called {proof.get('kind')}")
         if (entry["class"] == OTHER_METHOD) != (proof["kind"] == "printed_counts"):
             reasons.append(f"printed_counts is the proof of a {OTHER_METHOD}, and its only one")
         if reasons:
@@ -467,6 +496,57 @@ def _as_printed(entry: dict, of_counts: bool, text: str, theirs: str) -> list[st
     elif accepted.without_neutral(text) != accepted.without_neutral(theirs):
         reasons.append(f"{AS_PRINTED}: the texts differ by more than blanks and punctuation "
                        "that carries no value")
+    return reasons
+
+
+def _half(entry: dict, proof: dict, template: str, shown: tuple,
+          ours: dict[str, float | int | None], text: str, theirs: str) -> list[str]:
+    """Why a half_in_floating_error proof does not hold; nothing when it does (S-lab2).
+
+    Built on real-3's proof: its other rule (`grid.other_rule_text`) and its check
+    (`grid.half_problem`), which also holds the class. The CSR prints no raw value, so a
+    part's value written to 12 significant digits, as the reference writes its raw values,
+    stands for it, and the other rule's text for its formatted value; real-3's check then
+    asks that it lie on a half at the pattern's decimals and ours within the relative 1e-9
+    of R11 on the other side of it. A part of more than 12 significant digits changes under
+    the other rule without a half, and fails it.
+    """
+    import math
+
+    from specfirst.machine import grid, methods, results
+
+    if proof != {"kind": HALF}:
+        return [f"{HALF} takes no key besides its kind"]
+    other = [item.name for item in shown if item.pvalue is not None
+             or item.relative is not None or item.below is not None]
+    if other or not shown:
+        return ["a part shown otherwise than by display.pattern: "
+                f"{', '.join(other) or 'none shown'}"]
+    reasons, texts = [], {}
+    for item in shown:
+        value = ours.get(item.ard)
+        try:
+            texts[item.name] = methods.pattern_text(value, item.pattern) or ""
+            if not isinstance(value, float) or not math.isfinite(value):
+                continue
+            again = grid.other_rule_text(value, item.pattern) or ""
+        except methods.MethodError as error:
+            return reasons + [f"part '{item.name}' cannot be shown: {error}"]
+        if again == texts[item.name]:
+            continue
+        written = results.Embedded(f"{value:.12g}", 0, item.analysis, "", frozenset(), again)
+        problem = grid.half_problem(written, value, item.pattern, entry["class"])
+        if problem is not None:
+            reasons.append(f"part '{item.name}' written to 12 significant digits: {problem}")
+        texts[item.name] = again
+    try:
+        rebuilt = template.format(**texts)
+    except (KeyError, IndexError, ValueError) as error:
+        return reasons + [f"the cell cannot be built again: {error}"]
+    if squeeze(rebuilt) != squeeze(theirs):
+        reasons.append(f"with each value at 12 significant digits the cell is {rebuilt!r}")
+    if squeeze(rebuilt) == squeeze(text):
+        reasons.append("the values at 12 significant digits change nothing")
     return reasons
 
 

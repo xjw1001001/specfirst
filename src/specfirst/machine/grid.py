@@ -938,6 +938,13 @@ def reference_text(item: results.Embedded, pattern: str) -> str | None:
         return None
 
 
+def other_rule_text(ours: float, pattern: str) -> str | None:
+    """real-3's other rule: the value rounded first to 12 significant digits, as the
+    reference writes its raw values, then shown by the pattern (half_problem; the cell proof
+    of the same name of the CSR comparison, real-4's S-lab2)."""
+    return methods.pattern_text(float(f"{ours:.12g}"), pattern)
+
+
 def half_problem(item: results.Embedded, ours: object, pattern: str, cls: str) -> str | None:
     """Why the proof `half_in_floating_error` does not hold; None when it does (real-3).
 
@@ -972,7 +979,7 @@ def half_problem(item: results.Embedded, ours: object, pattern: str, cls: str) -
     if reference_text(item, pattern) != item.formatted:
         return (f"the reference's formatted value {item.formatted!r} is not its raw value "
                 f"{item.printed} under the pattern {pattern!r}")
-    other = methods.pattern_text(float(f"{ours:.12g}"), pattern)
+    other = other_rule_text(ours, pattern)
     if other != item.formatted:
         return (f"our value rounded to 12 significant digits under the pattern is {other!r}, "
                 f"not the reference's {item.formatted!r}")

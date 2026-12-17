@@ -109,7 +109,11 @@ classes of the differences and the review follow in later sections.
   14-6.03 (S-lab1): its tests `88faed2`, its code `0ee6007` (section
   "Piece 3: K10, extra columns beside columns.within"; ADR-003, the
   amendment of real-4, point 14); the kit check on the tip gives every
-  grid and the references unchanged.
+  grid and the references unchanged. S-lab2, a cell proof
+  half_in_floating_error for one mean of 14-6.01, with a gap of the judge
+  closed on the way: `32c747b` to `2a29983` (section "Piece 3: S-lab2, a
+  cell proof half_in_floating_error"; ADR-032, the amendment of
+  2026-12-16 by real-4, S-lab2).
 
 ## What was read, and how
 
@@ -4130,3 +4134,178 @@ The gates:
   src/specfirst/machine/accepted.py, csr.py and build.py: named at the end
   of the package; this piece changes layout.py and grid.py, and the kit
   check above holds the kit on it.
+
+## Piece 3: S-lab2, a cell proof half_in_floating_error (2026-12-16)
+
+real-4d found one cell of 14-6.01, a mean of the hematology data, that
+differs from the CSR in its last digit: the mean is a half at its
+pattern's decimals only up to floating error, held a hair nearer zero,
+so display.pattern rounds it the other way from the CSR. It is SME-26's
+question, which real-3 answered for the results section with the proof
+half_in_floating_error (grid.half_problem). real-4d asked for a display
+rule; the base session approved, for the owner on 2026-12-16, a cell
+proof instead, on these terms: reuse real-3's grid.half_problem; tests
+first, with the plant "equal texts refused"; the ADR-032 amendment sent
+first (approved as written); one entry uses it, real-4d's cell, which
+real-4d's kit check holds. ADR-032, the amendment of 2026-12-16 (real-4,
+S-lab2).
+
+- **The proof.** `{kind: half_in_floating_error}`, class rule_choice, no
+  other key. It holds when every part of the cell is shown by
+  display.pattern, the cell built again with each value rounded first to
+  12 significant digits gives the CSR's text and differs from ours, and
+  every part so changed passes real-3's check with the value so written
+  standing for the reference's raw value. load_exceptions refuses it
+  with another class or another key.
+- **Reuse.** real-3's other rule is taken out of grid.half_problem
+  unchanged as grid.other_rule_text; half_problem calls it, and the proof
+  calls both. A test gives the same verdict from both checks on real-3's
+  four medians, which hold, and on two values off the half, which both
+  refuse. real-3's tests of grid.half_problem pass unchanged
+  (test_grid.py, in the runs below).
+- **A gap closed on the way.** Found while writing S-lab2: csr.judge,
+  called directly, classified a differing cell whose proof names no kind
+  of csr.PROOFS. It is an existing gap, and no kit was affected, because
+  real runs go through load_exceptions, which refuses such an entry. The
+  judge now refuses it too ("no proof of a cell is called <kind>"). Its
+  test came first, in its own commit, so S-lab2's tests fail before the
+  code but for two guards.
+- **Counted apart.** The check's line of an output counts the cells of
+  this proof apart, as it counts those of as_printed: "counted apart: N
+  cells at a half in floating error (half_in_floating_error): ...". A
+  cell explained by floating error is seen as such, not folded into
+  rule_choice (the base session for the owner, 2026-12-16). With no such
+  cell the lines are byte for byte those of before; no output of
+  track/real4 has one.
+- **real-4d's cell.** Both checks hold on it, run in scratch only: the
+  CSR's text and the value stay out of git (rule 4). real-4d's entry is
+  `{cell, csr, class: rule_choice, decision: custom:r4d-lab-display,
+  proof: {kind: half_in_floating_error}}`, held by real-4d's kit check.
+
+The six commits, each run on its own tree. `32c747b`, the gap's test
+(tests/unit/test_csr_proof_kinds.py), before the line:
+
+```
+$ pytest -q tests/unit/test_csr_proof_kinds.py
+FAILED tests/unit/test_csr_proof_kinds.py::test_judge_refuses_a_proof_kind_it_does_not_know
+1 failed in 2.21s
+$ ruff check tests/unit/test_csr_proof_kinds.py
+All checks passed!
+```
+
+`51f0a44`, the gap's line in csr.judge:
+
+```
+$ pytest -q tests/unit/test_csr_proof_kinds.py tests/unit/test_csr_method.py tests/unit/test_csr_pvalue_proof.py tests/unit/test_csr_as_printed.py
+81 passed in 6.58s
+$ ruff check src/specfirst/machine/csr.py
+All checks passed!
+```
+
+`1aa6bb3`, S-lab2's tests (tests/unit/test_csr_half_proof.py, 15 tests;
+the values invented but real-3's four medians, which test_grid.py holds
+already), before the code. The two that pass are guards: real-3's check
+and the cell proof give the same verdict on a value 0.04999999999, which
+is not at a half at 12 digits, and on a value 0.0499; the judge refuses
+those cells already, as it knows no proof of that kind.
+
+```
+$ pytest -q tests/unit/test_csr_half_proof.py
+PASSED tests/unit/test_csr_half_proof.py::test_real_3s_check_and_the_cell_proof_give_the_same_verdict[0.05-0.04999999999- 0.1]
+PASSED tests/unit/test_csr_half_proof.py::test_real_3s_check_and_the_cell_proof_give_the_same_verdict[0.05-0.0499- 0.1]
+13 failed, 2 passed in 2.73s
+$ ruff check tests/unit/test_csr_half_proof.py
+All checks passed!
+```
+
+`61b4297`, the code (csr.py; grid.py's extraction), then every csr and
+grid test file, ascii and lint:
+
+```
+$ pytest -q tests/unit/test_csr_half_proof.py tests/unit/test_csr_proof_kinds.py tests/unit/test_grid.py tests/unit/test_csr_method.py tests/unit/test_csr_pvalue_proof.py tests/unit/test_csr_as_printed.py
+205 passed in 9.79s
+$ ruff check src/specfirst/machine/csr.py src/specfirst/machine/grid.py
+All checks passed!
+$ pytest -q tests/unit/test_csr_as_printed.py tests/unit/test_csr_efficacy_grids.py tests/unit/test_csr_half_proof.py tests/unit/test_csr_hylaw_spike.py tests/unit/test_csr_method.py tests/unit/test_csr_proof_kinds.py tests/unit/test_csr_pvalue_proof.py tests/unit/test_csr_rows_order.py tests/unit/test_csr_texts.py tests/unit/test_csr_texts_flag.py tests/unit/test_csr_texts_flag_unmarked.py tests/unit/test_csr_texts_quoted.py tests/unit/test_csr_wide.py tests/unit/test_csr_wide_pages.py tests/unit/test_csrparse.py tests/unit/test_grid.py
+484 passed in 32.12s
+exit 0
+$ make ascii
+ASCII check: 2180 files checked, 0 with non-ASCII bytes
+$ make lint
+All checks passed!
+```
+
+`4ad4194`, the test of the line that counts the proof apart (one test
+fails; the other, a guard, holds the lines without such a cell byte for
+byte):
+
+```
+$ pytest -q tests/unit/test_csr_half_proof.py
+FAILED tests/unit/test_csr_half_proof.py::test_the_check_counts_the_cells_of_this_proof_apart
+1 failed, 16 passed in 2.79s
+$ ruff check tests/unit/test_csr_half_proof.py
+All checks passed!
+```
+
+`2a29983`, the line, then every csr and grid test file, ascii and lint:
+
+```
+$ pytest -q tests/unit/test_csr_half_proof.py
+17 passed in 2.66s
+$ ruff check src/specfirst/machine/csr.py
+All checks passed!
+$ pytest -q tests/unit/test_csr_as_printed.py tests/unit/test_csr_efficacy_grids.py tests/unit/test_csr_half_proof.py tests/unit/test_csr_hylaw_spike.py tests/unit/test_csr_method.py tests/unit/test_csr_proof_kinds.py tests/unit/test_csr_pvalue_proof.py tests/unit/test_csr_rows_order.py tests/unit/test_csr_texts.py tests/unit/test_csr_texts_flag.py tests/unit/test_csr_texts_flag_unmarked.py tests/unit/test_csr_texts_quoted.py tests/unit/test_csr_wide.py tests/unit/test_csr_wide_pages.py tests/unit/test_csrparse.py tests/unit/test_grid.py
+486 passed in 39.14s
+exit 0
+$ make ascii
+ASCII check: 2180 files checked, 0 with non-ASCII bytes
+$ make lint
+All checks passed!
+```
+
+The planted defects, each on a scratch copy of the code, which is
+S-lab2's again after each; the 17 tests and the gap's test:
+
+- gap-open: the gap's line in csr.judge made empty;
+- any-keys: the proof takes another key;
+- any-display: a part by display.pvalue, `relative` or `below` is taken;
+- real-3-unasked: real-3's check is not called;
+- csr-unchecked: the cell built again is not held to the CSR's text;
+- equal-taken: equal texts are taken;
+- file-any-class, file-any-keys: load_exceptions takes another class,
+  or another key;
+- not-a-kind: the kind left out of csr.PROOFS;
+- not-judged: the judge does not call the proof;
+- half-uncounted, half-counted-always: the line counts no cell of the
+  proof, or stands with none;
+- grid other-rule-unrounded: grid.other_rule_text without the rounding
+  to 12 significant digits.
+
+```
+== unplanted: 18 passed in 4.03s
+== csr gap-open: 1 failed, 17 passed in 4.63s
+== csr any-keys: 1 failed, 17 passed in 4.42s
+== csr any-display: 2 failed, 16 passed in 4.25s
+== csr real-3-unasked: 2 failed, 16 passed in 5.06s
+== csr csr-unchecked: 3 failed, 15 passed in 5.32s
+== csr equal-taken: 1 failed, 17 passed in 4.49s
+== csr file-any-class: 1 failed, 17 passed in 4.04s
+== csr file-any-keys: 1 failed, 17 passed in 4.04s
+== csr not-a-kind: 6 failed, 12 passed in 4.29s
+== csr not-judged: 10 failed, 8 passed in 4.95s
+== csr half-uncounted: 1 failed, 17 passed in 3.86s
+== csr half-counted-always: 1 failed, 17 passed in 4.16s
+== grid other-rule-unrounded: 6 failed, 12 passed in 4.73s
+== restored: 18 passed in 3.80s
+```
+
+The gates:
+
+- real-4: not run; it waits for real-4c and real-4d (the base session,
+  2026-12-16).
+- The gates that build or check kits/cdiscpilot01 and those that reach
+  src/specfirst/machine/csr.py and grid.py: named at the end of the
+  package. No entry of the pilot kit uses the new proof, and the gap's
+  line refuses only what load_exceptions refuses already. The full
+  STRICT `make test` of S-lab3, the next piece, runs on a tip that holds
+  this one.
