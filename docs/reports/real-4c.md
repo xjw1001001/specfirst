@@ -43,26 +43,74 @@ The wide reader reads 14-3.10 with `{stub: 0, words: [1] * 13}`, 14-7.01 and
 
 ## ADVSEOT, a dataset of our own
 
-The SAP's end of treatment (section 11.6: the last visit on or before Week 24;
-section 8: the Week 24 visit or the early termination visit) is not in the
-reference ADVS: its End of Treatment records (AVISIT End of Treatment, AVISITN
-99) repeat the latest visit, Week 26 included (custom:advs-eot-last-visit,
-gold/decisions/safety.jsonl). Measured in scratch on the reference ADVS:
+SAP section 11.6 makes the end of treatment the last visit on or before the
+Week 24 visit, section 8 the Week 24 visit or the early termination visit, and
+the note of templates 21 to 23 the last on-treatment visit. The reference ADVS
+has its own End of Treatment records (AVISIT End of Treatment, AVISITN 99),
+which repeat the latest visit, Week 26 included (custom:advs-eot-last-visit,
+gold/decisions/safety.jsonl, status conflict; SME-37). Measured in scratch on
+the reference ADVS from the fetch cache, by scripts outside every checkout
+(`$S` is the scratch folder):
+
+    $ python $S/w26.py
+    EOT records 2496 matched 2496
+    {4.0: 199, 6.0: 218, 8.0: 187, 12.0: 275, 16.0: 208, 20.0: 133, 24.0: 56, 26.0: 1220}
+    vitals SYSBP DIABP PULSE EOT 2043 from Week 26 999 subjects 111
+    WEIGHT EOT 226 from Week 26 111 subjects 111
+    all EOT 2496 from Week 26 1220 subjects 111
+    params ['DIABP', 'HEIGHT', 'PULSE', 'SYSBP', 'TEMP', 'WEIGHT']
+
+Each End of Treatment record matched the record of an analysis visit with the
+same subject, parameter, time point and date; the dictionary counts them by
+that visit. In a table:
 
 | ADVS's End of Treatment records | All | SYSBP, DIABP, PULSE | WEIGHT |
 | --- | --- | --- | --- |
 | records | 2,496 | 2,043 | 226 |
 | of them a repeat of Week 26 | 1,220 (111 subjects) | 999 (333 per parameter) | 111 |
 
-The rows of the CSR each rule gives (all six cells of a row equal, the CSR's
+The SAP's words leave two things open: whether the last visit is the
+subject's or that of the parameter and time point, and whether a visit
+without a value counts (section 8.1 imputes no missing safety data). On the
+safety set and the four parameters the tables show:
+
+    $ python $S/readings.py
+    keys with a record from Week 2 to Week 24: 2496
+    keys with a value (ours, the flagged records): 2493
+    keys whose latest record has no value: 5
+    keys whose record is not at the subject's latest visit: 13 of 3 subjects
+
+(the last line: 13 keys, of 3 subjects). The rows of the CSR each rule gives,
+the three statistics tables' end-of-treatment rows rebuilt from ADVS in
+scratch (a row counts when all its six cells equal the CSR's, at the CSR's
 decimals; counts only):
 
-| Rule of the end of treatment | 14-7.01 (81 rows) | 14-7.02 (54) | 14-7.03 (15) |
+    $ python $S/eot3.py
+    advs_eot {'14-7.01': 54, '14-7.02': 27, '14-7.03': 9} of 81, 54, 15
+    last_sched_le24 {'14-7.01': 81, '14-7.02': 54, '14-7.03': 15} of 81, 54, 15
+    last_visitnum_3_12 {'14-7.01': 56, '14-7.02': 29, '14-7.03': 15} of 81, 54, 15
+    last_visitnum_3_12_or_201 {'14-7.01': 55, '14-7.02': 27, '14-7.03': 15} of 81, 54, 15
+    last_ontrt {'14-7.01': 54, '14-7.02': 27, '14-7.03': 9} of 81, 54, 15
+    last_ontrt_le12 {'14-7.01': 54, '14-7.02': 27, '14-7.03': 9} of 81, 54, 15
+    last_sched_le24_ontrt {'14-7.01': 54, '14-7.02': 27, '14-7.03': 9} of 81, 54, 15
+    key_last_visit_value_or_not {'14-7.01': 79, '14-7.02': 52, '14-7.03': 15} of 81, 54, 15
+    subject_last_visit {'14-7.01': 69, '14-7.02': 42, '14-7.03': 13} of 81, 54, 15
+
+| Rule of the end of treatment (script's name) | 14-7.01 (81 rows) | 14-7.02 (54) | 14-7.03 (15) |
 | --- | --- | --- | --- |
-| ADVS's End of Treatment record | 54 (every end-of-treatment row differs) | 27 (the same) | 9 (the same) |
-| the latest visit from Week 2 to Week 24 with a value | 81 | 54 | 15 |
-| the latest by VISITNUM after 3 up to 12 (with or without 201, retrieval) | 56, 55 | 29, 27 | 15, 15 |
-| the latest on or before the treatment end date (three variants, by date, by date up to VISITNUM 12, by visit up to Week 24) | 54 each | 27 each | 9 each |
+| ADVS's End of Treatment record (advs_eot) | 54 (every end-of-treatment row differs) | 27 (the same) | 9 (the same) |
+| the latest visit from Week 2 to Week 24 with a value, per subject, parameter and time point (last_sched_le24; the build's) | 81 | 54 | 15 |
+| the same, the latest visit with a value or not (key_last_visit_value_or_not) | 79 | 52 | 15 |
+| the subject's latest visit from Week 2 to Week 24 (subject_last_visit) | 69 | 42 | 13 |
+| the latest by VISITNUM after 3 up to 12, with or without 201, retrieval (last_visitnum_3_12, _or_201) | 56, 55 | 29, 27 | 15, 15 |
+| the latest on or before the treatment end date: by date, by date up to VISITNUM 12, by visit up to Week 24 (last_ontrt, _le12, last_sched_le24_ontrt) | 54 each | 27 each | 9 each |
+
+So the build's rule is one reading of SAP 11.6, the one the pilot's own
+AENTMTFL of ADLBC and ADLBH means and the CSR's footnote words (it names the
+parameter); the SAP's words alone also allow the other two. custom:r4c-vs-eot
+is therefore `asked` (source none), the build's value recommended, pending SME
+review (review pass 1, F1); its statement names the two other readings and
+their rows.
 
 So the part asked real-4 for a dataset of its own, outside the brief. real-4's
 answer of 2026-12-16, with base's acceptance the same day ("(Recommended,
@@ -92,9 +140,15 @@ The full build (below) runs it after the pinned project:
 
     built ADVSEOT    32139 rows x  19 columns from ADVS
 
-and flags 2,743 records, one per subject, parameter and time point with a
-value after baseline up to Week 24 (the rule measured on ADVS directly gives
-the same 2,743 records).
+and on the dataset it built (build/kits/cdiscpilot01/gold/data/adam/advseot.parquet):
+
+    $ python $S/flags.py
+    ADVSEOT 32139 records, 2743 flagged; 0 keys flagged twice; AVISITN of the flagged 2 to 24 ; without a value 0
+    the rule on ADVS: 2743 records; 2743 of them flagged in ADVSEOT; 0 flagged and not by the rule
+
+2,743 flags, one per subject, parameter and time point (of every parameter of
+ADVS and every subject) with a value from Week 2 to Week 24, the same records
+as the rule computed on the reference ADVS directly (by USUBJID and VSSEQ).
 
 ## The reporting event
 
@@ -128,23 +182,35 @@ no decision governs follows the CSR page: the column labels, the composition of
 a cell and the row labels. The four domain points of the brief (the end of
 treatment, the LOCF rows, the visit windows, which subjects the baseline of a
 row counts) are decided by recommendation, each "(Recommended, pending SME
-review)".
+review)"; two of them, which no document settles (the end of treatment and the
+baseline of a row), are `asked`, with the build's value recommended, as the
+pilot's custom:eff-baseline-rows is.
 
 | Record | Value | Status, source, scoring | The CSR |
 | --- | --- | --- | --- |
 | custom:r4c-adas-records | ACTOT, ANL01FL = Y, efficacy set, TRT01P | stated, document_rule, scored | the same |
 | custom:r4c-adas-visits | Baseline; Weeks 8, 16, 24 windowed (not carried forward); the same weeks LOCF (template 9) | stated, document_rule, scored | the same |
-| custom:r4c-adas-baseline | the baseline and change columns of a row on the row's own records; none on the baseline row | stated, document_rule, scored | the same |
-| custom:r4c-adas-display | template 9: n 0, mean 2, SD 3, median 2, min and max 1 | stated, document_rule, scored | one decimal fewer each: rule_choice |
+| custom:r4c-adas-baseline | the baseline and change columns of a row on the row's own records; none on the baseline row (as custom:eff-baseline-rows, SME-20) | asked, none, scored | the same |
+| custom:r4c-adas-display | template 9: n 0, mean 2, SD 3, median 2, min and max 1; the columns in the CSR's form (template 9 has the baseline mean (SD) in one column and an n of the change) | stated, document_rule, scored | one decimal fewer each: rule_choice |
 | custom:r4c-vs-records | SYSBP, DIABP, PULSE by ATPT; safety set, TRT01A; baseline ABLFL, Week 24 AVISIT; N the safety set by arm | stated, document_rule, scored | the same |
-| custom:r4c-vs-eot | the latest visit from Week 2 to Week 24 with a value, flagged by ADVSEOT.AENTMTFL; not ADVS's End of Treatment record | stated, document_rule, scored | the same |
+| custom:r4c-vs-eot | the latest visit from Week 2 to Week 24 with a value, per subject, parameter and time point, flagged by ADVSEOT.AENTMTFL; not ADVS's End of Treatment record | asked, none, scored | the same |
 | custom:r4c-wt-records | WEIGHT; safety set, TRT01A; Baseline, Week 24, end of treatment; change at the last two | stated, document_rule, scored | the same |
 | custom:r4c-vs-display | templates 21 to 23: n 0, mean 1, SD 2, median 1, min and max 0 | stated, document_rule, scored | min and max with 1 decimal: rule_choice |
-| custom:r4c-footnotes | the note of templates 21 to 23, word for word; no footnote on 14-3.10 | stated, document_rule, scored | worded otherwise: rule_choice |
+| custom:r4c-footnotes | the note of templates 21 to 23, word for word; no footnote on 14-3.10 | stated, document_rule, scored | worded otherwise: accepted, footnote_reworded |
 
-The quotes of all nine records stand in the SAP's text (`Quotes.found`, in
-scratch); the records fit the record schema of catalog@3 and bind every element
-of the event (the test below).
+The records against the record schema of catalog@3, the event and the texts
+of the documents they cite (`decisions.problems` and `decisions.Quotes`, the
+check's own, run by a scratch script; poppler's text of the SAP and the text
+of define-adam.xml):
+
+    $ python $S/rcheck.py
+    problems: []
+    unbound: []
+    records 9 by status {'asked': 2, 'stated': 7}
+    quotes found on their document: {'sap': 21, 'define-adam': 1} of 22
+    pending-SME mark on 9 of 9
+
+The test file holds the first two lines (below).
 
 ## The layouts
 
@@ -231,7 +297,10 @@ null, which yamaa refuses, SCHEMA-12) until they were typed. real-4's two
 plants of the end of treatment are "up to Week 26" (S1 has Weeks 24 and 26)
 and "a visit without a value" (S1's weight has no value at Week 24): on each
 planted specification the flags are not the expected ones, which is the
-failure of the first test.
+failure of the first test. Review pass 1 (F6) added two plants: "from the
+baseline" (the bound Week 2 dropped: S3, with a baseline only, gets a flag)
+and an entry of another class, decision or kind of proof (`misclassed` names
+exactly that entry).
 
 ## The build and the comparison with the CSR
 
@@ -343,36 +412,55 @@ off yet (below, "The review").
   twins on ADSL.
 - When a reference ADaM's derived record and the SAP disagree (ADVS's End of
   Treatment record against SAP 11.6), measure each candidate rule against the
-  printed rows, counts only, before choosing; here 7 rules, one of them
+  printed rows, counts only, before choosing; here 9 rules, one of them
   reproducing every row.
+- A rule that reproduces every printed row is still one reading of the
+  document: measure the literal readings too (here the subject's last visit,
+  and a visit without a value), and when the words allow more than one, the
+  record is `asked`, with the build's value recommended (review pass 1, F1).
 - Invented data handed to yamaa need typed columns: a column of nulls only has
   Arrow's type null, which yamaa refuses (SCHEMA-12).
 
 ## SME candidates (unnumbered; real-4 numbers them from SME-117)
 
 - The end of treatment of the vital signs and the weight (custom:r4c-vs-eot,
-  ADVSEOT). The reference ADVS's End of Treatment records repeat the latest
-  visit, Week 26 included: 1,220 of its 2,496 such records repeat Week 26
-  (111 subjects; 999 of the three vital signs, 333 per parameter; 111 of
-  weight). SAP 11.6 says the last visit on or before Week 24. With ADVS's
-  record 54 of 81, 27 of 54 and 9 of 15 rows of 14-7.01 to 14-7.03 equal the
-  CSR's (every end-of-treatment row differs); with the SAP's rule, as ADVSEOT
-  flags it, all 81, 54 and 15 do. Recommended: the SAP's rule; pending SME
+  asked; ADVSEOT). Two questions. First, SME-37's (custom:advs-eot-last-visit):
+  the reference ADVS's End of Treatment records repeat the latest visit, Week
+  26 included: 1,220 of its 2,496 such records repeat Week 26 (111 subjects;
+  999 of the three vital signs, 333 per parameter; 111 of weight). With them
+  54 of 81, 27 of 54 and 9 of 15 rows of 14-7.01 to 14-7.03 equal the CSR's
+  (every end-of-treatment row differs); with the last visit on or before Week
+  24, as ADVSEOT flags it, all 81, 54 and 15 do: the CSR follows SME-37's
+  option B. Second, which reading of SAP 11.6's "last visit": the latest
+  visit with a value for each subject, parameter and time point (the build's;
+  the meaning of the pilot's AENTMTFL in ADLBC and ADLBH, and the reading of
+  the CSR's footnote), the latest visit with or without a value (5 of 2,496
+  keys of the safety set and the four parameters change; 79, 52 and 15 rows),
+  or the subject's latest visit (13 keys of 3 subjects; 69, 42 and 13 rows).
+  With it goes which footnote: gold prints the templates' note (the last
+  on-treatment visit), the CSR words its own per parameter. Recommended: the
+  build's reading, and ADVSEOT for the tables, ADVS left as it is; pending SME
   review. The treatment end date is not read (three date-based variants give
   54, 27 and 9 rows).
 - The decimals of 14-3.10 (custom:r4c-adas-display): SAP template 9 shows the
   mean and median with 2 decimals, the SD with 3, the minimum and maximum
-  with 1; the CSR prints one fewer each (231 cells, other_pattern).
-  Recommended: the template, as earlier parts read the templates literally;
-  pending SME review.
+  with 1; the CSR prints one fewer each (231 cells, other_pattern). The
+  columns follow the CSR's form, not the template's: the template prints the
+  baseline mean (SD) in one column and an n of the change, the CSR and gold
+  the baseline mean and SD in two columns and no n of the change.
+  Recommended: the template's decimals, as earlier parts read the templates
+  literally, and the CSR's columns, so that every cell has one to compare
+  with; pending SME review.
 - The minimum and maximum of 14-7.01 to 14-7.03 (custom:r4c-vs-display):
   templates 21 to 23 show none, the CSR one decimal (300 cells,
   other_pattern). Recommended: the templates; pending SME review.
-- The rows of 14-3.10 (custom:r4c-adas-visits, custom:r4c-adas-baseline): a
-  windowed row reads the records of the week that are not carried forward
-  (DTYPE not LOCF), a LOCF row all of them; the baseline columns of a row
-  describe the subjects of that row. Every cell of these rows agrees with the
-  CSR but for its decimals. Recommended as stated; pending SME review.
+- The rows of 14-3.10 (custom:r4c-adas-visits, stated; custom:r4c-adas-baseline,
+  asked): a windowed row reads the records of the week that are not carried
+  forward (DTYPE not LOCF), a LOCF row all of them; the baseline columns of a
+  row describe the subjects of that row, the question SME-20
+  (custom:eff-baseline-rows) asks of the tables at Weeks 8, 16 and 24; template
+  9's layout points to it but does not say it. Every cell of these rows agrees
+  with the CSR but for its decimals. Recommended as built; pending SME review.
 
 ## Process notes
 

@@ -1,7 +1,7 @@
 {
   "id": "RE_CDISCPILOT01_CSR_REAL4C",
   "name": "CDISCPILOT01: ADAS-Cog (11) over time, vital signs and weight at baseline and end of treatment",
-  "description": "Written by specfirst (real-4c, ADR-044) from the SAP (sections 8, 8.1, 8.2, 10.1 and 11.6; templates 9, 21, 22 and 23) for CSR Tables 14-3.10, 14-7.01, 14-7.02 and 14-7.03. The vital signs are read from ADVSEOT, a dataset of our own that flags the end of treatment as SAP section 11.6 defines it. It embeds no result. MIT license.",
+  "description": "Written by specfirst (real-4c, ADR-044) from the SAP (sections 8, 8.1, 8.2, 10.1 and 11.6; templates 9, 21, 22 and 23) for CSR Tables 14-3.10, 14-7.01, 14-7.02 and 14-7.03. The vital signs are read from ADVSEOT, a dataset of our own that flags the end of treatment as the build reads SAP section 11.6 (custom:r4c-vs-eot, asked). It embeds no result. MIT license.",
   "version": 1,
   "mainListOfContents": {
     "name": "Tables of real-4c",

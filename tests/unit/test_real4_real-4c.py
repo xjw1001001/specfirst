@@ -579,15 +579,18 @@ def test_advseot_flags_the_last_visit_on_or_before_week_24(root, tmp_path):
 
 
 @pytest.mark.parametrize("plant", ["up to Week 26", "a visit without a value",
-                                   "the first visit"])
+                                   "the first visit", "from the baseline"])
 def test_advseot_with_a_planted_defect(root, tmp_path, plant):
     """S1's lying blood pressure at Week 26 (it must stay on Week 24); S1's weight without
-    a value at Week 24 (it must go to Week 16); the first visit in place of the last."""
+    a value at Week 24 (it must go to Week 16); the first visit in place of the last; the
+    baseline taken too (S3, with a baseline only, must have no end of treatment)."""
     spec = (root / KIT / "gold" / "adam" / "advseot.yaml").read_text(encoding="ascii")
     if plant == "up to Week 26":
         planted = spec.replace("ADVS.AVISITN <= 24", "ADVS.AVISITN <= 26")
     elif plant == "a visit without a value":
         planted = spec.replace(" AND ADVS.AVAL IS NOT NULL", "")
+    elif plant == "from the baseline":
+        planted = spec.replace("ADVS.AVISITN >= 2 AND ", "")
     else:
         planted = spec.replace("        direction: desc\n", "")
     assert planted != spec
@@ -635,15 +638,34 @@ def uncited(exceptions: dict, records: list[dict]) -> list[str]:
     return sorted(set(named) - known)
 
 
+def misclassed(cells: dict) -> list[str]:
+    """The cell entries whose class, decision or kind of proof is not rule_choice, the
+    display decision of their output and other_pattern."""
+    return [entry["cell"] for output, entries in cells.items() for entry in entries
+            if (entry["class"], entry["decision"], entry["proof"]["kind"]) != (
+                "rule_choice", DISPLAYS[output], "other_pattern")]
+
+
 def test_the_entries_cite_the_records_of_the_part(root, exceptions, records):
     folder, files = root / KIT, [EXCEPTIONS]
     cells = kitexceptions.cells(folder, files)
     assert sorted(cells) == list(OUTPUTS)
     assert kitexceptions.rows(folder, files) == {}
-    assert all((entry["class"], entry["decision"], entry["proof"]["kind"]) == (
-        "rule_choice", DISPLAYS[output], "other_pattern")
-        for output, entries in cells.items() for entry in entries)
+    assert misclassed(cells) == []
     assert uncited(exceptions, records) == []
+
+
+@pytest.mark.parametrize("plant", ["class", "decision", "kind"])
+def test_an_entry_of_another_class_decision_or_proof_is_found(root, plant):
+    cells = copy.deepcopy(kitexceptions.cells(root / KIT, [EXCEPTIONS]))
+    entry = cells["Out14-7-02"][0]
+    if plant == "class":
+        entry["class"] = "method_not_in_registry"
+    elif plant == "decision":
+        entry["decision"] = "custom:r4c-adas-display"
+    else:
+        entry["proof"]["kind"] = "quoted"
+    assert misclassed(cells) == [entry["cell"]]
 
 
 def test_an_entry_citing_no_record_is_found(exceptions, records):
