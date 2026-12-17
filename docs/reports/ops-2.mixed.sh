@@ -15,6 +15,16 @@ unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY \
   GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_NAMESPACE GIT_PREFIX GIT_CONFIG GIT_CONFIG_PARAMETERS
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 W="$(mktemp -d "${TMPDIR:-/tmp}/ops-mixed.XXXXXX")" || exit 1
+pids=()
+cleanup() { # however the script ends: the slots let go, the jobs ended, the folder removed
+  local status=$?
+  : > "$W/go" 2>/dev/null
+  for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null; done
+  wait 2>/dev/null
+  case "$W" in */ops-mixed.*) rm -rf -- "$W" ;; esac
+  exit "$status"
+}
+trap cleanup EXIT
 mkdir -p "$W/old/specfirst" "$W/locks" || exit 1
 : > "$W/old/specfirst/__init__.py"
 (cd "$here" && . scripts/env.sh >/dev/null && eval "$(python -m specfirst.paths)" &&
@@ -32,7 +42,6 @@ flock "$W/locks/heavy.lock" sh -c "while [ ! -e '$W/go' ]; do sleep 0.05; done" 
 flock "$W/locks/heavy.1.lock" sh -c "while [ ! -e '$W/go' ]; do sleep 0.05; done" &
 sleep 0.5
 
-pids=()
 for job in new:N1 old:O1 new:N2 old:O2; do
   code="${job%%:*}" name="${job#*:}"
   "$code" hold "$name" -- sh -c "echo $name >> '$took'; sleep 2" > "$W/$name.out" 2>&1 &
@@ -59,5 +68,4 @@ ok=1
 first_new="$(grep -n '^N' "$took" | head -n 1 | cut -d: -f2)"
 [ "$first_new" = "N1" ] || ok=0
 echo "== $([ "$ok" -eq 1 ] && echo "PASS: every job ran and ended, N1 before N2" || echo FAIL)"
-case "$W" in */ops-mixed.*) rm -rf -- "$W" ;; esac
 [ "$ok" -eq 1 ]
