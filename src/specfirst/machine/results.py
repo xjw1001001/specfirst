@@ -71,6 +71,7 @@ that does not hold all fail the check.
 from __future__ import annotations
 
 import copy
+import math
 import re
 from collections import Counter
 from collections.abc import Callable
@@ -87,6 +88,9 @@ from specfirst.machine.canonical import write_jsonl
 from specfirst.machine.registry import Registry
 
 RELATIVE = 1e-9  # rule R11, and the allowance of the comparison with a reference
+# Rule R11 near zero (ADR-002, amendment of 2026-12-16 by real-4, S-lab3): a result of this
+# method also agrees within RELATIVE times the scale of its cell.
+SCALED = "summary.continuous"
 NOISE = 1e-12  # a relative difference below this is rounding of the last digits, not an edge
 CLASSES = ("rule_choice", "reference_error", "data_difference")
 PROOFS = ("value_of_other_result", "same_under_every", "no_alternative", "alternative",
@@ -690,14 +694,55 @@ def r_only_methods(registry: Registry) -> set[str]:
             if "python" not in method.implementations}
 
 
+def counts_of(binding: ars.Binding, registry: Registry) -> frozenset[str]:
+    """The ARS operations bound to a registry operation the registry declares integer (the
+    count `n` of summary.continuous): they never enter the scale of a cell (S-lab3)."""
+    return frozenset(operation_id for operation_id, (method_id, operation)
+                     in binding.operations.items()
+                     if registry.operation(method_id, operation)["result"] == "integer")
+
+
+def _cell(row: dict) -> tuple:
+    """The cell of an ARD row: its analysis, its method and its groups."""
+    return (row.get("analysis_id"), row.get("method_id"),
+            tuple(sorted(row_groups(row).items(), key=repr)))
+
+
+def _scales(first: Rows, second: Rows, counts: frozenset[str]) -> dict[tuple, float]:
+    """The scale of each cell of summary.continuous: the largest absolute value among its
+    results but its counts, over both engines' rows."""
+    found: dict[tuple, float] = {}
+    for rows in (first, second):
+        for row in rows.values():
+            value = row.get("raw_value")
+            if (row.get("method_id") == SCALED and row.get("operation_id") not in counts
+                    and isinstance(value, int | float) and not isinstance(value, bool)
+                    and math.isfinite(value)):
+                cell = _cell(row)
+                found[cell] = max(found.get(cell, 0.0), abs(value))
+    return found
+
+
 def agreement(first: Rows, second: Rows, names: tuple[str, str] = ("Python", "R"),
-              tolerance: float = RELATIVE) -> tuple[list[str], list[str]]:
-    """Rule R11: the same rows, the same stamps, and values within the relative tolerance."""
+              tolerance: float = RELATIVE, counts: frozenset[str] | None = None
+              ) -> tuple[list[str], list[str]]:
+    """Rule R11: the same rows, the same stamps, and values within the relative tolerance.
+
+    With the counts of the event (`counts_of`), a result of summary.continuous also agrees
+    within the tolerance times the scale of its cell (`_scales`): a statistic that is 0 in
+    exact arithmetic has no relative scale, and the floating error of a sum of n values is
+    at most about n * eps * max|x| (ADR-002, amendment of 2026-12-16 by real-4, S-lab3).
+    Every other method is held to the relative tolerance only, and so is every result when
+    no counts are given. The line counts the results the floor accepts, apart from the
+    largest relative difference.
+    """
     problems = [f"{key}: only the {names[0]} engine has it"
                 for key in sorted(set(first) - set(second))]
     problems += [f"{key}: only the {names[1]} engine has it"
                  for key in sorted(set(second) - set(first))]
     largest, compared = 0.0, 0
+    scales = {} if counts is None else _scales(first, second, counts)
+    floored, share = 0, 0.0
     for key in sorted(set(first) & set(second)):
         one, two = first[key], second[key]
         if ({k: v for k, v in one.items() if k != "raw_value"}
@@ -712,12 +757,19 @@ def agreement(first: Rows, second: Rows, names: tuple[str, str] = ("Python", "R"
             continue
         scale = max(abs(a), abs(b))
         relative = abs(a - b) / scale if scale else 0.0
+        cell = scales.get(_cell(one), 0.0)  # a cell of summary.continuous only
+        if relative > tolerance and abs(a - b) <= tolerance * cell:  # near zero (S-lab3)
+            floored += 1
+            share = max(share, abs(a - b) / cell)
+            continue
         largest = max(largest, relative)
         if relative > tolerance:
             problems.append(f"{key}: {names[0]} {a!r}, {names[1]} {b!r}, relative difference "
                             f"{relative:.1e}")
     lines = [f"engines: {compared} results in both, {len(problems)} disagree; largest relative "
-             f"difference {largest:.1e} (allowed {tolerance:g})"]
+             f"difference {largest:.1e} (allowed {tolerance:g})"
+             + (f"; {floored} near zero within {tolerance:g} of the scale of its cell (largest "
+                f"{share:.1e} of it)" if floored else "")]
     return lines, problems
 
 

@@ -540,7 +540,9 @@ def result_checks(root: Path, kit_id: str, folder: Path | None = None,
                            if row["method_id"] not in r_only} for name, found in rows.items()}
             modelled = {name: {key: row for key, row in results.by_id(found).items()
                                if row["method_id"] in r_only} for name, found in rows.items()}
-            lines, disagreements = results.agreement(both["Python"], both["R"])
+            lines, disagreements = results.agreement(
+                both["Python"], both["R"],
+                counts=results.counts_of(inputs.binding, inputs.registry))
             # Only R stamps these rows: their options hash is held against the registry's.
             stamps = [
                 f"{key}: the R engine stamps the options hash {row['method_options_hash']}, "
