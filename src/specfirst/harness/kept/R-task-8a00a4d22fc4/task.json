@@ -1,6 +1,6 @@
 {
  "condition": "notes",
- "id": "task-6cf99148646a",
+ "id": "task-8a00a4d22fc4",
  "inputs": {
   "items": [],
   "selection": "docs",
@@ -101,7 +101,7 @@
   ]
  ],
  "manifest": {
-  "TASK.md": "d328664335ad868fc5af40b5f17dc771fdccadd84ea22f0ac1df46b0560c60fc",
+  "TASK.md": "6f72affda62104979353668766c5ee26633fc129fdbffc8f5ac0159a4f130bcd",
   "inputs/data/sdtm/ae.json": "3b96012f92f53207bbd30c1ebdb285d32ac6fc13fa48b9e58a97833b4773f6e1",
   "inputs/data/sdtm/ae.parquet": "2d4e4bc8cb1f7021d12466600268625d9be3bbcae52a4256bfe59aa08941810d",
   "inputs/data/sdtm/define.xml": "a5b2ba9ae1c4d364b27b0f4b9039b0a4fcb2cf1c84c8d2a99fefbfef44970d4d",
@@ -144,7 +144,7 @@
   "inputs/house/layout/ae-summary.yaml": "267964ce06dff857b84ab8cdbde3896f00bda29a51e7d877f8e610fe0182ec78",
   "inputs/house/layout/demographics.yaml": "1145b30c60f35d2f9e8aa6995d33034a9b12c7f42ec39f4cda5156b08744e9cb",
   "inputs/house/layout/vitals-by-visit.yaml": "842199913a3911e18a200f2d2be5ca1ce44fdcfbf6635a5d31e9e23a5b2b5788",
-  "knowledge/core-reader/SKILL.md": "72dc98a791d80744b027e23f1d1739c831b9ca32b942ef7ec529375cad9bb9d5",
+  "knowledge/core-reader/SKILL.md": "8b575a2de1c68a2d09282a5d63852f94800be97cc8a0bb28f1c9e037233b1aaf",
   "knowledge/mod-ae-emergence/SKILL.md": "e7791954c07c844e9751e3c18a82f32cdb4648eea21cf2c120947f4b0929c38d",
   "knowledge/mod-populations/SKILL.md": "4547b0ce44bcbd13173dfcda9f5407b1b77e4b0e2b6cb1edbb8d2fb5a4086e30",
   "knowledge/mod-treatment/SKILL.md": "4ac512ac3a53fd2783980705702a6c2d3c22c5c7354a632089ee996728c0b081",
@@ -195,7 +195,7 @@
   "standard/catalog/entries/trt.end.source.yaml": "deff359c1987f6688fa32b57d752308cf0dae175aeb0b0fb8a062296557255c1",
   "standard/catalog/entries/trt.planned.source.yaml": "0f0de2ed88d8c62ad0f7bd55ef1685975f845563cc3656c323961fce2bfb70d0",
   "standard/catalog/entries/trt.start.source.yaml": "522f5ff3d364414f5abebdffd280819c85584d6f0eefe655c40d12600dc6daa2",
-  "standard/methods/registry.json": "6e0b3af7c3f4d9c1255a6da929c25adbeb296c3d8483ec3184149683543def9b",
+  "standard/methods/registry.json": "c803841ee369f1903a317c21e3e17d3ae9980a1be74a67c3f4f7709b507110b6",
   "standard/schemas/decision-record.v1.schema.json": "d8e8f13e5be06dd4d02dda61f35c08668d8e981776b993dd7cc42cd8515198b6"
  },
  "stage": "C",

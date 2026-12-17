@@ -36,7 +36,7 @@ NUMBER = 4
 SLICE = ("mod-treatment", "mod-populations", "mod-ae-emergence", "tfl-ae-summary")
 NEW = ("mod-demographics", "mod-bds-visits", "tfl-demographics", "tfl-ae-soc-pt",
        "tfl-vitals-by-visit")
-KEPT_TASK = "src/specfirst/harness/kept/R-task-6cf99148646a/task.json"
+KEPT_TASK = "src/specfirst/harness/kept/R-task-8a00a4d22fc4/task.json"
 # The items of the new units' entries that catalog@1 to @3 learned from Tier C pilot
 # evidence alone: listed to prune, not failed (ADR-041). catalog@4, frozen on 2026-12-14,
 # keeps them; a later version drops them (point D).

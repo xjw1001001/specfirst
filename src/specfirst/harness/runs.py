@@ -33,6 +33,7 @@ from __future__ import annotations
 import contextlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -65,6 +66,9 @@ KIT_JSON = "private/kit.json"
 WORKSPACE = "workspace"
 PRIVATE = (oracle.ORACLE, KIT_JSON)
 HOME_DENIED = (".claude", "Desktop", "Documents", "Downloads")
+# The folder the Windows CLI keeps its own scratch files in, under the user's %TEMP%
+# (the amendment of read-3c to ADR-010, decision 4).
+CLI_SCRATCH = "claude"
 TOOLS = {"ask": "Ask the person who knows the study about one decision (PLAN.md section 11.3):\n"
                 "#   bin/ask \"<question>\" --decision <entry> [--unit <unit>]",
          "check": "Print every problem of the files in out/ (docs/decisions/ADR-010.md, "
@@ -91,10 +95,11 @@ class Run:
         return bool(self.record.get("passed"))
 
 
-def windows_home() -> Path | None:
-    """The Windows user's home under /mnt, from WSL; None outside WSL."""
+def _windows_folder(variable: str) -> Path | None:
+    """A folder the Windows user's environment names (`%USERPROFILE%`, `%TEMP%`), under
+    /mnt, from WSL; None outside WSL or when it is not a folder of a drive."""
     try:
-        done = subprocess.run(["cmd.exe", "/c", "echo %USERPROFILE%"], capture_output=True,
+        done = subprocess.run(["cmd.exe", "/c", f"echo {variable}"], capture_output=True,
                               text=True, cwd="/mnt/c", timeout=60)
     except (OSError, subprocess.SubprocessError):
         return None
@@ -104,21 +109,38 @@ def windows_home() -> Path | None:
     return None
 
 
+def windows_home() -> Path | None:
+    """The Windows user's home under /mnt, from WSL; None outside WSL."""
+    return _windows_folder("%USERPROFILE%")
+
+
+def windows_temp() -> Path | None:
+    """The Windows user's %TEMP% under /mnt, found the way the home is; None outside WSL."""
+    return _windows_folder("%TEMP%")
+
+
 def _under(path: Path, folder: Path) -> bool:
     return path.resolve() == folder.resolve() or folder.resolve() in path.resolve().parents
 
 
-def required_roots(root: Path, windows: bool, home: Path | None) -> list[Path]:
+def required_roots(root: Path, windows: bool, home: Path | None,
+                   temp: Path | None = None) -> list[Path]:
     """What every run denies, whatever else it denies: the folder that holds every
     checkout (with the employer's reference/ beside them), the store of model text, and
     for a Windows reader the user's own folders: the transcripts of other sessions hold
-    gold, the others may hold a person's own files (PLAN.md section 2.1, rule 2)."""
+    gold, the others may hold a person's own files (PLAN.md section 2.1, rule 2); and the
+    CLI's own scratch folder, `claude` under the user's %TEMP%, which holds the scratch
+    files of other sessions (the amendment of read-3c to ADR-010)."""
     found = [root.resolve().parent, natural.store_dir().resolve()]
     if windows:
         if home is None:
             raise RunError("cannot find the Windows user's home: its own folders cannot be "
                            "denied, so no Windows reader runs")
+        if temp is None:
+            raise RunError("cannot find the Windows user's %TEMP%: the CLI's scratch folder "
+                           "in it cannot be denied, so no Windows reader runs")
         found += [home / name for name in HOME_DENIED]
+        found.append(temp / CLI_SCRATCH)
     return found
 
 
@@ -134,9 +156,9 @@ def protected_roots(root: Path, kit_dir: Path, tasks_dir: Path, runs_dir: Path,
         if _under(folder, holder):
             raise RunError(f"{folder} lies in {holder}, the folder that holds the checkouts; "
                            "tasks and runs lie outside it, so that it is denied whole")
-    home = windows_home() if windows else None
+    home, temp = (windows_home(), windows_temp()) if windows else (None, None)
     found = [kit_dir.resolve().parent, runs_dir.resolve(),
-             *required_roots(root, windows, home)]
+             *required_roots(root, windows, home, temp)]
     if seed_file is not None:
         found.append(seed_file.resolve().parent)
     found += [Path(path) for path in os.environ.get("SPECFIRST_DENY", "").split(os.pathsep)
@@ -607,7 +629,8 @@ def _made(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
         task = tasks.build(root, kit_dir, tasks_dir, stage, condition, chosen)
         protected = protected_roots(root, kit_dir, tasks_dir, runs_dir, seed_file, windows,
                                     task.folder)
-        required = required_roots(root, windows, windows_home() if windows else None)
+        required = required_roots(root, windows, *((windows_home(), windows_temp())
+                                                    if windows else (None, None)))
         run_dir = runs_dir / (name or f"{arm}-{task.id}" + (f"-r{repeat}" if repeat else ""))
         if cap is not None and arm == "R" and charged(run_dir) is not None:
             raise RunError(f"refused: {run_dir.name} holds a run of arm R whose cost the cap "
@@ -937,14 +960,94 @@ def redactions(task_dir: Path, run_dir: Path, kit_dir: Path, root: Path) -> list
     return sorted(set(pairs), key=lambda pair: -len(pair[0]))
 
 
+# A kept run names the Windows account as this word: a listing's owner column, `whoami`
+# (review of read-3c, R3C-1). A name shorter than this cannot be told from a word of the
+# text, so a run that holds it as a word is not kept.
+ACCOUNT = "<user>"
+ACCOUNT_MIN = 3
+
+
+def account_names() -> list[str]:
+    """The Windows account name (the last part of the Windows home), which a kept run must
+    not hold; none outside WSL."""
+    home = windows_home()
+    return [home.name] if home is not None else []
+
+
+def _account_word(name: str) -> re.Pattern[str]:
+    return re.compile(rf"(?<![A-Za-z0-9_.-]){re.escape(name)}(?![A-Za-z0-9_-])")
+
+
+def _mask_accounts(value: object, names: list[str]) -> object:
+    """Every string of `value` with each name in `names` as a word written ACCOUNT. A name
+    shorter than ACCOUNT_MIN that stands as a word raises RunError: it is not masked."""
+    if isinstance(value, str):
+        for name in names:
+            word = _account_word(name)
+            if word.search(value) and len(name) < ACCOUNT_MIN:
+                raise RunError(f"a file of the run names the Windows account, whose name is "
+                               f"shorter than {ACCOUNT_MIN} characters and cannot be masked "
+                               "as a word: the run is not kept")
+            value = word.sub(ACCOUNT, value)
+        return value
+    if isinstance(value, dict):
+        return {_mask_accounts(key, names): _mask_accounts(item, names)
+                for key, item in value.items()}
+    if isinstance(value, list):
+        return [_mask_accounts(item, names) for item in value]
+    return value
+
+
+def _strings(value: object) -> list[str]:
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        return [text for key, item in value.items() for text in (*_strings(key),
+                                                                  *_strings(item))]
+    if isinstance(value, list):
+        return [text for item in value for text in _strings(item)]
+    return []
+
+
+def _values(name: str, text: str) -> list[object]:
+    """The values of a kept file as the keep masks them: JSON read, any other text as is."""
+    parts = outputs.split_lines(text) if name.endswith(".jsonl") else [text]
+    if not name.endswith((".json", ".jsonl")):
+        return parts
+    found: list[object] = []
+    for part in parts:
+        try:
+            found.append(json.loads(part))
+        except (ValueError, RecursionError):
+            found.append(part)
+    return found
+
+
+def account_problems(kept: Path, names: list[str] | None = None) -> list[str]:
+    """The files of a kept run with a string that holds the Windows account name as a
+    word (a number is no text of it)."""
+    names = account_names() if names is None else names
+    found = []
+    for path in sorted(kept.rglob("*")) if names else []:
+        if not path.is_file():
+            continue
+        text = path.read_bytes().decode("utf-8", errors="replace")
+        strings = [s for value in _values(path.name, text) for s in _strings(value)]
+        if any(_account_word(name).search(s) for name in names for s in strings):
+            found.append(f"{path.relative_to(kept).as_posix()} names the Windows account "
+                         f"(the keep writes it {ACCOUNT})")
+    return found
+
+
 def slug(windows: str) -> str:
     return windows.replace(":", "-").replace("\\", "-")
 
 
 def keep(made: Run, task_dir: Path, kit_dir: Path, root: Path, store: Path = STORE) -> Path:
     """Copy a run into the store of kept runs: its record, task, ask log, transcript and
-    workspace, in ASCII, with the local paths replaced; and beside them binding.json, the
-    parts of the task and the kit the kept run is bound to (ADR-017, decision 4)."""
+    workspace, in ASCII, with the local paths replaced and the Windows account name written
+    `<user>` where it stands as a word; and beside them binding.json, the parts of the task
+    and the kit the kept run is bound to (ADR-017, decision 4)."""
     given = made.record.get("budget") or {}
     usd = given.get("usd")
     if made.record.get("arm") == "R" and not (
@@ -961,10 +1064,11 @@ def keep(made: Run, task_dir: Path, kit_dir: Path, root: Path, store: Path = STO
     if sha256_file(kit_dir / genkits.MANIFEST) != made.record["kit"]["kit_yaml_sha256"]:
         raise RunError(f"the kit.yaml of {kit_dir} is not the one the run read")
     pairs = redactions(task_dir, made.folder, kit_dir, root)
+    accounts = account_names()
     names = [name for name in KEPT if (made.folder / name).is_file()]
     names += [path.relative_to(made.folder).as_posix() for path in sorted(
         (made.folder / WORKSPACE).rglob("*")) if path.is_file()]
-    forms = _kept_forms(made.folder, names, pairs)
+    forms = _kept_forms(made.folder, names, pairs, accounts)
     target = store / made.folder.name
     shutil.rmtree(target, ignore_errors=True)
     target.mkdir(parents=True)
@@ -976,15 +1080,19 @@ def keep(made: Run, task_dir: Path, kit_dir: Path, root: Path, store: Path = STO
     return target
 
 
-def _kept_forms(folder: Path, names: list[str], pairs: list[tuple[str, str]]) -> dict[str, str]:
+def _kept_forms(folder: Path, names: list[str], pairs: list[tuple[str, str]],
+                accounts: list[str] | None = None) -> dict[str, str]:
     """The files of a run as `keep` writes them, each read first: a file with a line the
     keep cannot read (`binding.NotKept`) refuses the run before anything is written (review
-    of read-3a, fifth pass, K32)."""
+    of read-3a, fifth pass, K32). The local paths are replaced first (`pairs`), then the
+    Windows account name where it stands as a word (`accounts`, `_mask_accounts`)."""
     forms = {}
+    accounts = accounts or []
     for name in names:
         text = (folder / name).read_bytes().decode("utf-8", errors="replace")
         try:
-            forms[name] = binding.kept_form(name, text, lambda value: _redact(value, pairs))
+            forms[name] = binding.kept_form(
+                name, text, lambda value: _mask_accounts(_redact(value, pairs), accounts))
         except binding.NotKept as error:
             raise RunError(f"{error}: the run is not kept") from error
     return forms
@@ -1015,12 +1123,14 @@ def held(root: Path, kept: Path, kit_dir: Path, task: tasks.Task,
     as ADR-017 changes it for the slice): the task agrees with the task the run read on
     every bound part (`binding.problems`); the run ended within budget; its output files
     are valid and are the run's own, written again from its transcript; no canary of the
-    kit as written now is in its transcript or workspace."""
+    kit as written now is in its transcript or workspace; no file names the Windows account
+    of this machine (none is known outside WSL)."""
     made = json.loads((kept / RUN_JSON).read_text(encoding="ascii"))
     told = json.loads((kept / TASK_JSON).read_text(encoding="ascii"))
     catalog = catalogs.load(catalogs.default_dir(root))
     found = binding.problems(binding.read(kept), made, told, task, kit_dir, kept)
     found += kept_problems(made, kept)
+    found += [f"kept: {problem}" for problem in account_problems(kept)]
     asks = oracle.read_asks(kept)
     found += [f"outputs: {problem}" for problem in outputs.problems(
         kept / WORKSPACE / tasks.OUT, catalog, task.keys, outputs.task_documents(task.folder),
@@ -1132,8 +1242,9 @@ def kept_problems(made: dict, kept: Path) -> list[str]:
             found.append("budget: the CLI's own duration is over the budget")
     reader = made.get("reader") or {}
     if arm == "R" and reader.get("adapter") == "claude-code":
+        # The run's own task folder as its CLI got it (`<task>` in a kept run).
         found += [f"command: {problem}" for problem in adapter.flag_problems(
-            list(reader.get("argv") or []), budget)]
+            list(reader.get("argv") or []), budget, str(init.get("cwd") or ""))]
         if init.get("model") != record.MODEL or record.MODEL not in spent["tokens_by_model"]:
             found.append(f"reader: the init event names {init.get('model')}, the tokens "
                          f"{sorted(spent['tokens_by_model'])}; the reader is {record.MODEL}")
