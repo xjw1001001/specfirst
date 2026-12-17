@@ -51,7 +51,6 @@ from specfirst.paths import cache_dir
 
 KIT = "kits/cdiscpilot01"
 EVENT = f"{KIT}/gold/events/csr-real-4d.json"
-OUTPUTS = ("Out14-6-01", "Out14-6-04")
 FREQUENCIES = ("Out14-6-02", "Out14-6-03")
 EVERY = ("Out14-6-01", "Out14-6-02", "Out14-6-03", "Out14-6-04")
 PBO, LOW, HIGH = "Placebo", "Xanomeline Low Dose", "Xanomeline High Dose"
@@ -124,14 +123,15 @@ COLUMNS = ("USUBJID", "PARAMCD", "AVISITN", "AVAL", "CHG", "BNRIND", "ANRIND", "
            "LBNRIND")
 
 
-def lab(records: list[tuple]) -> dict[str, list]:
-    full = [(*record, *FLAGS.get(record[:3], ("", ""))) for record in records]
+def lab(records: list[tuple], flags: dict) -> dict[str, list]:
+    full = [(*record, *flags.get(record[:3], ("", ""))) for record in records]
     return {name: [record[at] for record in full] for at, name in enumerate(COLUMNS)}
 
 
-def tables() -> dict[str, ard.Table]:
+def tables(flags: dict = FLAGS) -> dict[str, ard.Table]:
     return {name: ard.table_from_arrow(name, pa.table(data))
-            for name, data in (("ADSL", ADSL), ("ADLBC", lab(LBC)), ("ADLBH", lab(LBH)))}
+            for name, data in (("ADSL", ADSL), ("ADLBC", lab(LBC, flags)),
+                               ("ADLBH", lab(LBH, flags)))}
 
 
 # The grids, worked out by hand: (section, label, cells) of every body row, each cell
@@ -213,15 +213,21 @@ def table_6_04() -> list[tuple[str, str, list[str]]]:
 # HGB: S1 normal, S3 low, S5 normal. 14-6.03, ALT: the category of the change from the
 # previous visit of the flagged record of _ALT: placebo S1 normal (Week 2), S2 high (Week
 # 4); low dose S3 low (its high value of Week 4 is not flagged); high dose S5 none.
-EMPTY = ["0(%)"] * 9
+# The last column, Fisher's exact test of the arms by the category, of the arms and
+# categories with subjects. ALT of 14-6.02, the table placebo (normal 1, high 1), low dose
+# (0, 1), high dose (1, 0): its four tables with these margins have the probabilities 1/6,
+# 1/3, 1/3 and 1/6, the observed one 1/3, so p = 1. HGB of 14-6.02 (three tables of 1/3)
+# and ALT of 14-6.03 (three tables of 1/3) give 1 too. A parameter without subjects has
+# no p-value: the cell is empty.
+EMPTY = ["0(%)"] * 9 + [""]
 TABLE_6_02_DATA = {
     ("CHEMISTRY", ALT): ["0(0%)", "1(50%)", "1(50%)", "0(0%)", "0(0%)", "1(100%)",
-                         "0(0%)", "1(100%)", "0(0%)"],
+                         "0(0%)", "1(100%)", "0(0%)", "1.000"],
     ("HEMATOLOGY", HGB): ["0(0%)", "1(100%)", "0(0%)", "1(100%)", "0(0%)", "0(0%)",
-                          "0(0%)", "1(100%)", "0(0%)"]}
+                          "0(0%)", "1(100%)", "0(0%)", "1.000"]}
 TABLE_6_03_DATA = {
     ("CHEMISTRY", ALT): ["0(0%)", "1(50%)", "1(50%)", "1(100%)", "0(0%)", "0(0%)",
-                         "0(%)", "0(%)", "0(%)"]}
+                         "0(%)", "0(%)", "0(%)", "1.000"]}
 
 
 def frequencies(given: dict) -> list[tuple[str, str, list[str]]]:
@@ -230,7 +236,7 @@ def frequencies(given: dict) -> list[tuple[str, str, list[str]]]:
                                     ("HEMATOLOGY", HEMATOLOGY_CODES)) for param in params]
 
 
-ARMS_N = ["(N=2)", "", "", "(N=2)", "", "", "(N=1)", "", ""]
+ARMS_N = ["(N=2)", "", "", "(N=2)", "", "", "(N=1)", "", "", ""]
 HEADERS = {"Out14-6-01": ("Visit", [""] * 9), "Out14-6-02": ("", ARMS_N),
            "Out14-6-03": ("", ARMS_N),
            "Out14-6-04": ("Week Shift to", ["(N=2)", "", "(N=2)", "", "(N=1)", ""])}
@@ -253,13 +259,13 @@ def layout_data(root) -> dict[str, dict]:
         encoding="utf-8")) for name in EVERY}
 
 
-def made(root, data: dict, layout: dict) -> dict:
+def made(root, data: dict, layout: dict, flags: dict = FLAGS) -> dict:
     """A layout's grid, the Python engine run on the invented data."""
     event = ars.index(data)
     assert event.problems == [], event.problems
     known = registries.load(root)
     rows = {row["id"]: row for row in ard.run(event, known, ars.bind(event, known, {}),
-                                              tables())}
+                                              tables(flags))}
     parsed = layouts.parse(layout)
     assert layouts.problems(parsed, event) == []
     return grid.build(event, parsed, rows)
@@ -300,7 +306,18 @@ def test_the_columns_of_the_tables(root, event_data, layout_data):
         for item in ("Normal at Baseline", "High at Baseline")]
     for name in FREQUENCIES:
         assert labels[name] == [(arm, item) for arm in ("Placebo", "Xan. Low", "Xan. High")
-                                for item in ("Low", "Normal", "High")]
+                                for item in ("Low", "Normal", "High")] + [(None, "p-val [1]")]
+
+
+def test_a_p_value_below_one(root, event_data, layout_data):
+    """S2 normal and S4 high: the table placebo (normal 2, high 0), low dose (0, 2), high
+    dose (1, 0) has five tables with its margins, of the probabilities 0.1, 0.1, 0.4, 0.2
+    and 0.2 (placebo's high count 2, 0, 1, 1, 0); the observed one is 0.1, so p = 0.2."""
+    flags = {**FLAGS, ("S2", "ALT", 2.0): ("Y", "NORMAL"), ("S4", "ALT", 2.0): ("Y", "HIGH")}
+    found = body(made(root, event_data, layout_data["Out14-6-02"], flags))
+    assert found[CHEMISTRY_CODES.index(ALT)] == ("CHEMISTRY", ALT, [
+        "0(0%)", "2(100%)", "0(0%)", "0(0%)", "0(0%)", "2(100%)", "0(0%)", "1(100%)",
+        "0(0%)", "0.200"])
 
 
 def _subset(data: dict, subset_id: str) -> dict:
@@ -428,6 +445,9 @@ def plant_layout(layout: dict, plant: str) -> dict:
     elif plant == "a count of 0 alone":
         for block in blocks:
             block["zero"] = {"part": "n", "cell": "{n}"}
+    elif plant == "p-values with two decimals":
+        for block in blocks:
+            block["extra"]["p"]["parts"]["p"]["pattern"] = "X.XX"
     else:
         raise AssertionError(plant)
     return changed
@@ -439,6 +459,7 @@ def plant_layout(layout: dict, plant: str) -> dict:
     ("a count of 0 with its percent", "Out14-6-04"), ("a percent with a decimal", "Out14-6-04"),
     ("hematology first", "Out14-6-04"), ("a count of 0 alone", "Out14-6-02"),
     ("a percent with a decimal", "Out14-6-03"), ("hematology first", "Out14-6-02"),
+    ("p-values with two decimals", "Out14-6-02"), ("p-values with two decimals", "Out14-6-03"),
 ])
 def test_a_planted_defect_of_a_layout_changes_a_table(root, event_data, layout_data, plant,
                                                       output):
@@ -537,8 +558,11 @@ def uncited(exceptions: dict, records: list[dict]) -> list[str]:
 def test_the_entries_cite_the_records_of_the_part(root, exceptions, records):
     folder, files = root / KIT, [EXCEPTIONS]
     cells = kitexceptions.cells(folder, files)
-    assert sorted(cells) == ["Out14-6-01"]  # 14-6.04 equals the CSR in every cell
+    assert sorted(cells) == ["Out14-6-01", "Out14-6-02", "Out14-6-03"]  # 14-6.04: none
     assert {entry["decision"] for entry in cells["Out14-6-01"]} == {"custom:r4d-lab-display"}
+    for name in FREQUENCIES:
+        assert {entry["decision"] for entry in cells[name]} == {"custom:r4d-freq-display"}
+        assert {entry["proof"]["template"] for entry in cells[name]} == {"{n}"}
     assert kitexceptions.rows(folder, files) == {}
     assert kitexceptions.texts(folder, files) == {}
     assert uncited(exceptions, records) == []
@@ -586,6 +610,7 @@ PILOT_FILES = {"ADSL": "gold/reference/adam/adsl.parquet",
 # lines of the CSR that go on with a label, the grid's lines read on the line of a row
 # below them, rules under section headings.
 COMPARED = {"Out14-6-01": (3249, 183, 0, 0, 0, 0, 0),
+            "Out14-6-02": (310, 45, 0, 0, 9, 0, 2), "Out14-6-03": (310, 45, 0, 0, 9, 0, 2),
             "Out14-6-04": (5418, 0, 0, 0, 5, 300, 2)}
 
 
@@ -648,7 +673,7 @@ def compared(pilot: dict, layout: dict, output: str, event: ars.Event | None = N
     return listed, against
 
 
-@pytest.mark.parametrize("output", OUTPUTS)
+@pytest.mark.parametrize("output", EVERY)
 def test_the_grids_of_the_pilot_hold_against_the_csr(pilot, layout_data, output):
     listed, against = compared(pilot, layout_data[output], output)
     assert listed == []

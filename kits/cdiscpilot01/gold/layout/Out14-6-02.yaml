@@ -16,6 +16,10 @@
 #   section (K9); the parameters in the order of their test codes (custom:r4d-lab-order).
 # - Each count with its percent of the subjects of the arm with a category, also a count
 #   of 0 (custom:r4d-freq-display; SME-106).
+# - Per parameter the p-value of Fisher's exact test of the arms by the category, in a
+#   column after the arms (layout kind K10; custom:r4d-freq-test), with three decimals
+#   (custom:r4d-freq-display); a table with one category or one arm has no p-value, and
+#   the cell is empty.
 #
 # Per recommendation, pending SME review.
 layout: 0
@@ -30,6 +34,8 @@ columns:
     - {id: low, label: Low}
     - {id: normal, label: Normal}
     - {id: high, label: High}
+  extra:
+    - {id: p, label: "p-val [1]"}
 rounding: half_away_from_zero
 rows:
   - kind: header
@@ -47,6 +53,11 @@ rows:
     parts:
       n: {operation: Mth_Shift_1_n, pattern: "XX"}
       pct: {operation: Mth_Shift_2_pct, pattern: "XXX"}
+    extra:
+      p:
+        cell: "{p}"
+        parts:
+          p: {analysis: An_LBC_LBN_Fisher, operation: Mth_Fisher_1_pval, pattern: "X.XXX"}
   - kind: groups
     section: HEMATOLOGY
     grouping: AnlsGrouping_LBH_LBN_PARAM
@@ -58,3 +69,8 @@ rows:
     parts:
       n: {operation: Mth_Shift_1_n, pattern: "XX"}
       pct: {operation: Mth_Shift_2_pct, pattern: "XXX"}
+    extra:
+      p:
+        cell: "{p}"
+        parts:
+          p: {analysis: An_LBH_LBN_Fisher, operation: Mth_Fisher_1_pval, pattern: "X.XXX"}

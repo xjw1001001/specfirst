@@ -8,12 +8,16 @@ exceptions: 0
 results: {}
 
 # cells (real-5a, ADR-015; gold/exceptions.yaml): the cells of the grids of
-# Tables 14-6.01 (CSR pages 80 to 94) and 14-6.04 (pages 99 to 131) that differ
-# from the CSR, by kind. Per recommendation, pending SME review.
+# Tables 14-6.01 (CSR pages 80 to 94), 14-6.02 (pages 95 and 96), 14-6.03
+# (pages 97 and 98) and 14-6.04 (pages 99 to 131) that differ from the CSR, by
+# kind. Per recommendation, pending SME review.
 # - A mean change that rounds to zero and is negative (14-6.01): gold's display
 #   rule, display.pattern, drops its sign, and the CSR prints "-0.0"
 #   (custom:r4d-lab-display). The cell shown by display.pattern.signed gives the
 #   CSR's text (other_build, `display`).
+# - A count of 0 printed alone (14-6.02, 14-6.03): gold shows it with its
+#   percent, as templates 16 and 17 do (custom:r4d-freq-display; SME-106); the
+#   cell built with the template "{n}" gives the CSR's text (other_build).
 # Table 14-6.04 equals the CSR in every cell.
 cells:
   Out14-6-01:
@@ -927,3 +931,455 @@ cells:
       class: rule_choice
       decision: custom:r4d-lab-display
       proof: {kind: other_build, display: display.pattern.signed}
+  Out14-6-02:
+    - cell: cell:Out14-6-02/r4/c7
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r5/c1
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r5/c4
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r5/c7
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r6/c1
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r6/c4
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r6/c7
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r7/c1
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r7/c4
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r7/c7
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r10/c7
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r11/c1
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r11/c4
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r11/c7
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r12/c1
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r12/c4
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r12/c7
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r14/c1
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r14/c4
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r14/c7
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r15/c6
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r15/c9
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r17/c3
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r17/c4
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r20/c1
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r20/c3
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r20/c4
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r20/c6
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r20/c7
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r20/c9
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r21/c1
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r21/c3
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r21/c4
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r21/c7
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r23/c6
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r25/c1
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r25/c4
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r26/c3
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r26/c6
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r26/c9
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r27/c4
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r28/c7
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r29/c1
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r30/c3
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-02/r30/c6
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+  Out14-6-03:
+    - cell: cell:Out14-6-03/r3/c4
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r3/c7
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r6/c1
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r7/c1
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r8/c7
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r9/c4
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r9/c6
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r9/c9
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r11/c4
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r12/c1
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r12/c4
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r12/c7
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r12/c9
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r14/c6
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r15/c3
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r17/c4
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r19/c4
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r19/c6
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r19/c7
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r19/c9
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r20/c6
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r20/c9
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r21/c3
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r22/c6
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r23/c1
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r23/c3
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r23/c6
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r23/c7
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r23/c9
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r25/c3
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r25/c4
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r25/c7
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r25/c9
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r26/c3
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r26/c4
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r26/c7
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r26/c9
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r27/c1
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r29/c1
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r29/c3
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r29/c7
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r30/c1
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r30/c6
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r30/c7
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
+    - cell: cell:Out14-6-03/r30/c9
+      csr: "0"
+      class: rule_choice
+      decision: custom:r4d-freq-display
+      proof: {kind: other_build, template: '{n}'}
