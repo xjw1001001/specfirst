@@ -231,6 +231,7 @@ OPS_ACCEPTANCE = (
     "test_a_waiter_refused_at_the_limit_says_who_is_ahead_and_removes_its_ticket",
     "test_a_waiter_whose_ticket_is_removed_writes_it_again",
     "test_a_waiter_that_cannot_write_its_ticket_says_so_and_waits_without_a_place",
+    "test_no_ticket_is_written_without_the_start_of_its_process",
     "test_the_helper_of_the_script_waits_in_the_queue_for_the_script",
 )
 

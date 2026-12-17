@@ -810,6 +810,9 @@ class _Queue:
 
     def _write(self) -> str | None:
         assert self.path is not None
+        if self.note.get("waiter_start") is None and Path("/proc").is_dir():
+            # Not live without it (item 4): every waiter would remove it each second.
+            return "the start of this process cannot be read in /proc"
         with contextlib.suppress(OSError):
             self.path.parent.mkdir(mode=0o777, exist_ok=True)
         error = _write_note(self.path, self.note)
