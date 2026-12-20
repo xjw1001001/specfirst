@@ -140,7 +140,12 @@ classes of the differences and the review follow in later sections.
   amendment of 2026-12-20, and paragraphs in ADR-002, ADR-003 and
   ADR-044). The kit is re-locked for R1 with every grid unchanged; STRICT
   tests/defects (116) and the unit suite (5101) pass on it. The second
-  pass of the areas C, M and R, then the lead reviewer, follow.
+  pass (section "The final review, second pass"): M and R pass, C passes
+  with one condition, C2-1, fixed failing closed (plant `1d2ad622`, fix
+  `fa8d2c3a`, with the notes the base session approved); the scan of
+  gold's texts against the CSR for rule 4 (scripts/real4_rule4_scan.py)
+  finds no passage of the CSR alone in gold, and one statement is
+  reworded (`1c40b509`). The lead reviewer follows.
 
 ## What was read, and how
 
@@ -5459,3 +5464,263 @@ exit 0 at 2026-12-20T17:50:05Z
 CI on `26c236a5`, the tip before these commits: `ci` and `reader`
 succeed (read through the GraphQL API). CI on the pushed tip is read
 after the push and quoted with the second pass.
+
+## The final review, second pass (2026-12-20)
+
+Three fresh reviewers (rule R7) read the fixes of their areas at
+`ea1996f5`, each limited to its first pass's findings: whether each is
+fixed as this report and the ADR texts say, whether its test fails
+without it (they took each fix out of a scratch copy of src/ and ran
+the tests against the copy), and what a fix itself brings. Their files
+go into docs/reports/real-4.review.md verbatim. Verdicts: M pass (two
+notes), R pass (one note), C pass with one condition (C2-1, should fix;
+six notes). CI on `ea1996f5`: `ci` and `reader` succeed (read through
+the GraphQL API).
+
+The base session ruled for the owner on 2026-12-20:
+
+- C2-1, fixed, failing closed. Since C6 a cell entry of the output whose
+  flag fires nowhere left the footnote to S7, which could hold it by
+  another output's flag when the entry stood over a p-value the decision
+  does not bind (the reviewer's run 7, a toy). Now such an entry bars
+  both ways (csr._display_flag); ADR-032's amendment of 2026-12-20 says
+  so, in the texts the base session approved. No verdict of the pilot
+  changes.
+- The notes C2-2 (ADR-003 item 11: each text begun on the row's line),
+  C2-3 (two docstrings of csr.py, a comment of a test), M2-1 (the
+  comment over results.SCALED, the floor test's docstring), M2-2 (ADR-002
+  names the scale 2e9 its test holds; the test renamed
+  ..._of_scale_2e9_disagrees) and R2-1 (the gate's comment, and the
+  label of its check "descriptive", which the gate prints) are made in
+  the code commit. C2-5, C2-7, the other half of M2-2 (no cell of the
+  toy build needs the floor: its test changes the rows on their way),
+  and D16 and D17, which run in no check of the gate real-4, wait in the
+  review file; the gate list of the package end includes a gate that
+  runs the whole of tests/defects strictly on the final tip.
+- C2-6, rule 4: see "Rule 4: gold's texts against the CSR" below.
+- f852fa32, the tree the pilot of the first pass was built from, still
+  holds a four-word comment the push range rewrote: it stays unpushed and
+  untagged, and no branch is based on it.
+
+Two commits, plants first: `1d2ad622` holds the plant alone (tests only,
+on the code of `ea1996f5`), `fa8d2c3a` the code, the ADR texts and the
+notes. The plant on `1d2ad622`:
+
+```
+$ python -m pytest -q -rf --tb=short tests/unit/test_csr_texts_flag_unmarked.py
+FAILED tests/unit/test_csr_texts_flag_unmarked.py::test_a_flag_that_fires_in_no_cell_of_its_own_bars_both_ways
+FAILED tests/unit/test_csr_texts_flag_unmarked.py::test_a_flag_of_the_output_over_a_p_value_the_decision_does_not_bind_bars_s7
+2 failed, 22 passed in 10.32s
+```
+
+The same file with the others the base session named, on the tree
+committed as `fa8d2c3a` (`1d2ad622` with its 9 files changed), and lint:
+
+```
+start 2026-12-20T20:44:52Z at 1d2ad622, 9 changed
+$ python -m specfirst.resources hold real4-c21 -- python -m pytest -q -rf --tb=short <every tests/unit/test_csr*.py, test_results_agreement_floor.py, test_gates_real4.py, test_layout_kinds.py>
+heavy lock /run/lock/specfirst-heavy.2.lock: taken (slot 2, processors 8-11)
+628 passed in 43.04s
+exit 0 at 2026-12-20T20:45:51Z
+$ make lint; make ascii
+All checks passed!
+ASCII check: 2200 files checked, 0 with non-ASCII bytes
+```
+
+The build and the check in a slot, on `fa8d2c3a` (the lines of each cell
+left out). With timings and free space set aside, its 386 lines of
+verdicts are those of the check of `f852fa32` (the first pass) but for
+the job's name; every grid and page hash is compared with the build at
+`26c236a5`:
+
+```
+start 2026-12-20T20:46:47Z at fa8d2c3a
+$ specfirst build cdiscpilot01
+build exit 0 at 2026-12-20T20:48:50Z
+$ python -m specfirst.resources hold real4-c21check -- bash check4d-inner.sh
+$ specfirst check cdiscpilot01
+P2 reproduction: 10 of 10 datasets equal their reference (numeric tolerance 1e-10)
+trace: complete
+results common-safety-displays, engines: 4238 results in both, 0 disagree; largest relative difference 2.4e-13 (allowed 1e-09)
+results efficacy-adas, engines: 165 results in both, 0 disagree; largest relative difference 2.1e-16 (allowed 1e-09)
+results efficacy-cibic, engines: 141 results in both, 0 disagree; largest relative difference 9.7e-16 (allowed 1e-09)
+results csr-real-4a, engines: 749 results in both, 0 disagree; largest relative difference 5.0e-13 (allowed 1e-09)
+results csr-real-4b, engines: 3015 results in both, 0 disagree; largest relative difference 2.4e-13 (allowed 1e-09)
+results csr-real-4c, engines: 1470 results in both, 0 disagree; largest relative difference 2.1e-16 (allowed 1e-09)
+results csr-real-4d, engines: 18603 results in both, 0 disagree; largest relative difference 7.0e-13 (allowed 1e-09); 1 near zero within 1e-09 of the scale of its cell (largest 3.8e-20 of it)
+grids: 26 outputs, pass
+references: 21 records for 21 outputs with a reference; 21 of them signed off at their present grid (grid sign-offs by role: reviewer 21; by a person's role: 0); 0 cells signed off by a person's role; pass
+check exit 0 at 2026-12-20T20:52:10Z
+$ pytest -q tests/unit/test_kit.py tests/unit/test_gates_real4.py tests/unit/test_real4_real-4a.py tests/unit/test_real4_real-4b.py tests/unit/test_real4_real-4c.py tests/unit/test_real4_real-4d.py tests/unit/test_gates.py
+245 passed in 272.61s (0:04:32)
+$ make lint; make ascii; python -m specfirst.lessons
+held job exit 0 at 2026-12-20T20:56:57Z
+$ sha256sum gold/grid/*.json gold/out/*.html, against the hashes at 26c236a5
+grids and pages: 104 files, every hash unchanged
+```
+
+STRICT tests/defects on `fa8d2c3a`, in slot 3:
+
+```
+start 2026-12-20T20:46:47Z at fa8d2c3a 0 changed
+$ python -m specfirst.resources hold real4-defects4 -- env SPECFIRST_STRICT=1 python -m pytest tests/defects -s -q
+heavy lock /run/lock/specfirst-heavy.3.lock: taken (slot 3, processors 12-15)
+116 passed in 830.83s (0:13:50)
+exit 0 at 2026-12-20T21:00:55Z
+```
+
+### Rule 4: gold's texts against the CSR
+
+The base session's ruling (2026-12-20): gold's texts are the spec the
+build prints and come from the kit's documents or our own words, never
+from the CSR; the guard of C3 covers what we write about the CSR (code,
+comments, tests, reports, ADRs, commit messages, the `texts` entries by
+hash), not gold's own texts. Our footnote 5 of 14-5.01 and 14-5.02 is the
+SAP's, as the quoted proof requires, and stays.
+
+The test sentences of S5 (test_csr_texts_quoted.py, from `bdaa9d6c`) are
+reworded in the code commit into words of their own. Against footnote 5
+of 14-5.01 and 14-5.02, as the CSR prints it and as ours prints it (a
+script that prints line numbers and counts, no word):
+
+```
+$ python fn5check.py tests/unit/test_csr_texts_quoted.py 206 336   (at fa8d2c3a)
+footnote 5 words: CSR 14-5.01 14, ours Out14-5-01 17, CSR 14-5.02 14, ours Out14-5-02 17
+lines 206-336: 0 with a shared run of two or more (longest 0); 18 with a content word of footnote 5
+$ python fn5check.py <the same file at ea1996f5> 206 336
+footnote 5 words: CSR 14-5.01 14, ours Out14-5-01 17, CSR 14-5.02 14, ours Out14-5-02 17
+  line 212: runs 1, longest 2, content words 4
+  line 227: runs 1, longest 2, content words 3
+  line 229: runs 1, longest 2, content words 3
+  line 254: runs 1, longest 2, content words 3
+lines 206-336: 4 with a shared run of two or more (longest 2); 33 with a content word of footnote 5
+```
+
+The content words they still share with it are "within", the word S5
+tests, and one word of the code's own vocabulary that stands in names
+and comments, in no test sentence (lines 206 to 336 hold 10 such lines
+when "within" is set aside, all of them code). fn5check.py is a scratch
+helper: it reads footnote 5 from the parsed and the built grid and
+prints line numbers and counts.
+
+The scan of gold's texts, once for the package, by a script that writes
+counts only: every string of the kit's decision records and of the
+layouts of the 21 outputs with a reference, against the CSR's text of
+the same output (its parsed grid: titles, column labels, the population
+line, footnotes, row labels); each run of 4 words or more they share is
+sought in the documents the kit pins (sap, dataguide, define-adam,
+define-sdtm), with the quoted proof's folding (accepted.typeset_folded),
+case and the marks between words set aside. A run in a field the build
+does not print is reworded; one in printed text goes to the base session
+first, because of the sign-offs.
+
+```
+start 2026-12-20T21:13:36Z at 1c40b509
+$ python scripts/real4_rule4_scan.py
+documents: sap 13169 words, dataguide 1996 words, define-adam 3446 words, define-sdtm 1594 words
+gold strings: 4005 of 27 files; 1628 with 4 words or more
+built texts: 174391 ; data values: 12140
+runs of 4 words or more shared with the CSR's text of the same output, by part:
+  title: runs 99, also in a kit document 83, CSR only 16 (of them the table's number alone, a name of the part: 16)
+  column label: runs 14, also in a kit document 2, CSR only 12 (of them the table's number alone, a name of the part: 0)
+  population: runs 0, also in a kit document 0, CSR only 0 (of them the table's number alone, a name of the part: 0)
+  footnote: runs 64, also in a kit document 64, CSR only 0 (of them the table's number alone, a name of the part: 0)
+  row label: runs 36, also in a kit document 35, CSR only 1 (of them the table's number alone, a name of the part: 0)
+CSR-only runs besides the table's number: 13
+  Out14-5-01.yaml; Out14-5-01; columns.extra[0].label; column label; 4 words; field printed; run not in the data; its longest part in a document or the data 2 words (words 3-4, in sap, define-adam)
+  Out14-5-01.yaml; Out14-5-01; columns.extra[0].spanner; column label; 5 words; field printed; run not in the data; its longest part in a document or the data 3 words (words 1-3, in sap, define-adam)
+  Out14-5-01.yaml; Out14-5-01; columns.extra[1].label; column label; 4 words; field printed; run not in the data; its longest part in a document or the data 2 words (words 3-4, in sap, define-adam)
+  Out14-5-01.yaml; Out14-5-01; columns.extra[1].spanner; column label; 5 words; field printed; run not in the data; its longest part in a document or the data 3 words (words 1-3, in sap, define-adam)
+  Out14-5-01.yaml; Out14-5-01; columns.labels.Grp_High; column label; 4 words; field printed; run not in the data; its longest part in a document or the data 2 words (words 1-2, in sap, define-adam)
+  Out14-5-01.yaml; Out14-5-01; columns.labels.Grp_Low; column label; 4 words; field printed; run not in the data; its longest part in a document or the data 2 words (words 1-2, in sap, define-adam)
+  Out14-5-02.yaml; Out14-5-02; columns.extra[0].label; column label; 4 words; field printed; run not in the data; its longest part in a document or the data 2 words (words 3-4, in sap, define-adam)
+  Out14-5-02.yaml; Out14-5-02; columns.extra[0].spanner; column label; 5 words; field printed; run not in the data; its longest part in a document or the data 3 words (words 1-3, in sap, define-adam)
+  Out14-5-02.yaml; Out14-5-02; columns.extra[1].label; column label; 4 words; field printed; run not in the data; its longest part in a document or the data 2 words (words 3-4, in sap, define-adam)
+  Out14-5-02.yaml; Out14-5-02; columns.extra[1].spanner; column label; 5 words; field printed; run not in the data; its longest part in a document or the data 3 words (words 1-3, in sap, define-adam)
+  Out14-5-02.yaml; Out14-5-02; columns.labels.Grp_Low; column label; 4 words; field printed; run not in the data; its longest part in a document or the data 2 words (words 1-2, in sap, define-adam)
+  Out14-6-01.yaml; Out14-6-01; columns.within[2].label; column label; 5 words; field printed; run not in the data; its longest part in a document or the data 3 words (words 1-3, in sap)
+  Out14-7-04.yaml; Out14-7-04; rows[1].rows[0].label; row label; 7 words; field printed; run not in the data; its longest part in a document or the data 3 words (words 3-5, in sap)
+runs of 8 words or more: 28
+  Out14-1-02.yaml; Out14-1-02; rows[2].section; row label; 8 words; in sap
+  Out14-3-01.yaml; Out14-3-01; rows[6].rows[0].label; row label; 8 words; in sap
+  Out14-3-03.yaml; Out14-3-03; rows[6].rows[0].label; row label; 8 words; in sap
+  Out14-3-05.yaml; Out14-3-05; rows[6].rows[0].label; row label; 8 words; in sap
+  csr-real-4a.jsonl; custom:real4a-exposure; citations[6].quote; footnote; 10 words; in sap
+  csr-real-4a.jsonl; custom:real4a-footnotes; citations[0].quote; footnote; 10 words; in sap
+  csr-real-4a.jsonl; custom:real4a-footnotes; citations[1].quote; footnote; 24 words; in sap
+  csr-real-4a.jsonl; custom:real4a-populations; citations[0].quote; footnote; 11 words; in sap
+  csr-real-4a.jsonl; custom:real4a-sites; citations[0].quote; footnote; 8 words; in sap
+  csr-real-4b.jsonl; custom:r4b-ae-cells; citations[0].quote; footnote; 8 words; in sap
+  csr-real-4b.jsonl; custom:r4b-ae-cells; citations[0].quote; footnote; 16 words; in sap
+  csr-real-4b.jsonl; custom:r4b-ae-cells; citations[1].quote; footnote; 9 words; in sap
+  csr-real-4b.jsonl; custom:r4b-ae-records; citations[2].quote; title; 10 words; in sap, dataguide
+  csr-real-4b.jsonl; custom:r4b-footnotes; citations[0].quote; footnote; 9 words; in sap
+  csr-real-4c.jsonl; custom:r4c-footnotes; citations[0].quote; footnote; 8 words; in sap
+  csr-real-4c.jsonl; custom:r4c-vs-eot; citations[1].quote; footnote; 8 words; in sap
+  csr-real-4d.jsonl; custom:r4d-lab-end; citations[1].quote; footnote; 8 words; in sap
+  csr-real-4d.jsonl; custom:r4d-lab-end; citations[2].quote; footnote; 13 words; in sap
+  csr-real-4d.jsonl; custom:r4d-lab-end; statement; footnote; 8 words; in sap
+  efficacy.jsonl; custom:eff-cmh; citations[1].quote; footnote; 13 words; in sap
+  efficacy.jsonl; custom:eff-mmrm-records; citations[2].quote; title; 10 words; in sap
+  efficacy.jsonl; custom:eff-mmrm-terms; citations[2].quote; footnote; 8 words; in sap
+  efficacy.jsonl; custom:eff-mmrm-visit; citations[1].quote; title; 10 words; in sap
+  safety.jsonl; pop.safety.rule; citations[0].quote; footnote; 10 words; in sap
+  safety.jsonl; tfl.ae.socpt.counts; citations[1].quote; footnote; 9 words; in sap
+  safety.jsonl; tfl.output.include; citations[1].quote; title; 9 words; in sap
+  safety.jsonl; tfl.output.include; citations[1].quote; title; 10 words; in sap, dataguide
+  safety.jsonl; tfl.population; citations[0].quote; title; 9 words; in sap
+exit 0 at 2026-12-20T21:13:45Z
+```
+
+The one run of the first scan in a field the build does not print, 5
+words of the statement of custom:real4a-sites shared with footnote 1 of
+14-6.02 and of 14-6.03, is broken by one word in `1c40b509` (text only).
+The build and check on it give the same lines of verdicts as on
+`fa8d2c3a`, and every grid and page hash unchanged:
+
+```
+start 2026-12-20T21:03:44Z at 1c40b509
+$ specfirst build cdiscpilot01
+build exit 0 at 2026-12-20T21:05:37Z
+$ python -m specfirst.resources hold real4-c21check2 -- bash check4d-inner.sh
+$ specfirst check cdiscpilot01
+P2 reproduction: 10 of 10 datasets equal their reference (numeric tolerance 1e-10)
+trace: complete
+results common-safety-displays, engines: 4238 results in both, 0 disagree; largest relative difference 2.4e-13 (allowed 1e-09)
+results efficacy-adas, engines: 165 results in both, 0 disagree; largest relative difference 2.1e-16 (allowed 1e-09)
+results efficacy-cibic, engines: 141 results in both, 0 disagree; largest relative difference 9.7e-16 (allowed 1e-09)
+results csr-real-4a, engines: 749 results in both, 0 disagree; largest relative difference 5.0e-13 (allowed 1e-09)
+results csr-real-4b, engines: 3015 results in both, 0 disagree; largest relative difference 2.4e-13 (allowed 1e-09)
+results csr-real-4c, engines: 1470 results in both, 0 disagree; largest relative difference 2.1e-16 (allowed 1e-09)
+results csr-real-4d, engines: 18603 results in both, 0 disagree; largest relative difference 7.0e-13 (allowed 1e-09); 1 near zero within 1e-09 of the scale of its cell (largest 3.8e-20 of it)
+grids: 26 outputs, pass
+references: 21 records for 21 outputs with a reference; 21 of them signed off at their present grid (grid sign-offs by role: reviewer 21; by a person's role: 0); 0 cells signed off by a person's role; pass
+check exit 0 at 2026-12-20T21:08:44Z
+$ pytest -q tests/unit/test_kit.py tests/unit/test_gates_real4.py tests/unit/test_real4_real-4a.py tests/unit/test_real4_real-4b.py tests/unit/test_real4_real-4c.py tests/unit/test_real4_real-4d.py tests/unit/test_gates.py
+245 passed in 255.54s (0:04:15)
+$ make lint; make ascii; python -m specfirst.lessons
+held job exit 0 at 2026-12-20T21:13:15Z
+$ sha256sum gold/grid/*.json gold/out/*.html, against the hashes at 26c236a5
+grids and pages: 104 files, every hash unchanged
+```
+
+The base session's ruling on the 13 runs in printed text (2026-12-20):
+they stay. Each is a printed label that the comparison holds to the CSR
+(the column labels of Out14-5-01, 6, and of Out14-5-02, 5: the arms'
+labels and the labels and spanners of the extra columns of p-values; a
+column label of Out14-6-01; a row label of Out14-7-04), short, and made
+of words each of which stands in a document of the kit or the data; it
+matches the CSR's because the comparison asks that of a reproduction.
+The line rule 4 draws for gold is a passage that stands in the CSR alone
+(a title's text, a footnote, the population line), and the scan finds
+none: every footnote's run stands in a document of the kit, and so does
+every title's but for the table's own number. The runs of
+csr-real-4b.jsonl that the review named (C2-6) are `citations[].quote`
+of the SAP, and stand in it; so do all 28 runs of 8 words or more.
+
+The scan is scripts/real4_rule4_scan.py, evidence rather than a checker
+(no plant; the base session, 2026-12-20). Its first run, by a scratch
+version of the same script on `fa8d2c3a`, before its clean-up, gave the
+footnotes 65 runs, 64 in a document of the kit and 1 CSR only: the
+statement of custom:real4a-sites, 5 words, a field the build does not
+print; that is the run `1c40b509` breaks.

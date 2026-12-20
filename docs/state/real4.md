@@ -300,9 +300,15 @@ difference and its proof, every cell traced. Worktree
   findings fixed tests first, plants `5e90ee24`, fixes `68ce6549` (report,
   "The final review, first pass: the fixes"); the kit re-locked for R1,
   every grid unchanged (references.log.jsonl 57 lines); STRICT
-  tests/defects and the unit suite (5101) pass on it. Next: the second
-  pass of C, M and R on the pushed tip, then the lead reviewer, who
-  writes docs/reports/real-4.review.md.
+  tests/defects and the unit suite (5101) pass on it. The second pass on
+  `ea1996f5` (report, "The final review, second pass"): M and R pass, C
+  with C2-1, fixed failing closed (`1d2ad622`, `fa8d2c3a`); the rule-4
+  scan of gold's texts (scripts/real4_rule4_scan.py, evidence): no
+  passage of the CSR alone in gold, the 13 printed labels the comparison
+  holds to the CSR stay (base, 2026-12-20), custom:real4a-sites reworded
+  (`1c40b509`). Next: the lead reviewer, who checks C2-1 against run 7
+  and writes docs/reports/real-4.review.md; at the package end the gate
+  list includes a gate that runs all of tests/defects strictly.
   The package end waits for catalog-4d2 on main:
   one merge of main, then the gates on a clean clone, the final fresh
   review (the two end-of-treatment readings side by side), A5, "ready".
