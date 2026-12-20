@@ -5136,9 +5136,58 @@ rows: in the vital signs the CSR's rows follow the last scheduled visit
 with a value (real-4c: with or without a value they give 79, 52 and 15 of
 the 81, 54 and 15 rows), in the laboratory tables the record AENTMTFL
 flags, whatever its value (real-4d: the other reading adds 3 values to
-bilirubin's N and differs from the CSR). real-4c's point names its
-reading the meaning of AENTMTFL in ADLBC and ADLBH; real-4d found that
-AENTMTFL flags the record of Week 24 even where it has no value, so the
-two meanings part in those 3 pairs. SME-117 holds the two readings side by
+bilirubin's N and differs from the CSR). real-4c's point named its
+reading the meaning of AENTMTFL in the pilot's own ADLBC and ADLBH;
+real-4d found that the pilot's records flag the record of Week 24 even
+where it has no value, so the two part in those 3 pairs. The point now
+says the meaning the Define-XML gives the flag, and that the pilot's own
+laboratory records flag Week 24 even without a value (section "The
+wording of custom:r4c-vs-eot"). SME-117 holds the two readings side by
 side, each by recommendation, pending SME review; the final fresh review
 is to see them so (F2 of real-4d's review).
+
+## The wording of custom:r4c-vs-eot (2026-12-20)
+
+The statement of custom:r4c-vs-eot (gold/decisions/csr-real-4c.jsonl)
+and the comment of gold/adam/advseot.yaml called the build's reading
+the meaning of AENTMTFL of the pilot's own ADLBC and ADLBH. It is the
+meaning the Define-XML gives the flag (the record cites its label); the
+pilot's own laboratory records flag the record of Week 24 even without a
+value, in 3 pairs of bilirubin (real-4d). Both now say the meaning the
+Define-XML gives AENTMTFL of ADLBC and ADLBH, and the statement adds
+that the pilot's own laboratory records flag the record of Week 24 even
+without a value (3 pairs, bilirubin; real-4d, SME-117). Decided by the
+base session for the owner, 2026-12-20. Text only: the record's value,
+status, source, scoring, citations, evidence and binds are unchanged
+(held by the edit's own script); kit.yaml pins neither file by a hash,
+and no test pins the statement's words. real-4c's report keeps its
+words of the time (its section on ADVSEOT).
+
+The build and check after the fix, in a slot of the heavy lock, and the
+hashes of the built grids and pages against those before the fix:
+
+```
+start 2026-12-20T15:37:47Z at a1597349
+$ specfirst build cdiscpilot01
+heavy lock /run/lock/specfirst-heavy.3.lock: taken (slot 3, processors 12-15)
+build cdiscpilot01: 12 datasets, 39131 nodes, 50796 edges, 152 files in /mnt/d/trial_work/specfirst-real4/build/kits/cdiscpilot01
+build exit 0 at 2026-12-20T15:40:00Z
+$ specfirst check cdiscpilot01
+P2 reproduction: 10 of 10 datasets equal their reference (numeric tolerance 1e-10)
+trace: complete
+results common-safety-displays, engines: 4238 results in both, 0 disagree; largest relative difference 2.4e-13 (allowed 1e-09)
+results efficacy-adas, engines: 165 results in both, 0 disagree; largest relative difference 2.1e-16 (allowed 1e-09)
+results efficacy-cibic, engines: 141 results in both, 0 disagree; largest relative difference 9.7e-16 (allowed 1e-09)
+results csr-real-4a, engines: 749 results in both, 0 disagree; largest relative difference 5.0e-13 (allowed 1e-09)
+results csr-real-4b, engines: 3015 results in both, 0 disagree; largest relative difference 2.4e-13 (allowed 1e-09)
+results csr-real-4c, engines: 1470 results in both, 0 disagree; largest relative difference 2.1e-16 (allowed 1e-09)
+results csr-real-4d, engines: 18603 results in both, 0 disagree; largest relative difference 7.0e-13 (allowed 1e-09); 1 near zero within 1e-09 of the scale of its cell (largest 3.8e-20 of it)
+grids: 26 outputs, pass
+references: 21 records for 21 outputs with a reference; 21 of them signed off at their present grid (grid sign-offs by role: reviewer 21; by a person's role: 0); 0 cells signed off by a person's role; pass
+check exit 0 at 2026-12-20T15:43:44Z
+$ pytest -q tests/unit/test_kit.py tests/unit/test_gates_real4.py tests/unit/test_real4_real-4a.py tests/unit/test_real4_real-4b.py tests/unit/test_real4_real-4c.py tests/unit/test_real4_real-4d.py tests/unit/test_gates.py
+244 passed in 319.40s (0:05:19)
+kit pytest exit 0 at 2026-12-20T15:49:18Z
+$ sha256sum gold/grid/*.json gold/out/*.html, against the hashes before the fix
+grids and pages: 104 files, every hash unchanged
+```

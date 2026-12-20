@@ -293,6 +293,8 @@ difference and its proof, every cell traced. Worktree
   tests/defects passes on `c4bb552`: 116 passed (D16 94 pages, D17 21
   records). SME-116's question: no change to the check; BACKLOG
   i43.text-the-csr-lacks waits for an SME's answer (base, 2026-12-20).
+  custom:r4c-vs-eot and advseot.yaml now name the meaning the Define-XML
+  gives AENTMTFL (text only; every grid's hash unchanged).
   The package end waits for catalog-4d2 on main:
   one merge of main, then the gates on a clean clone, the final fresh
   review (the two end-of-treatment readings side by side), A5, "ready".

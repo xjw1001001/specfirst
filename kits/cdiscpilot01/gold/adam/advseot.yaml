@@ -6,8 +6,9 @@
 # scheduled visit from Week 2 to Week 24 with a value, per subject, parameter and
 # position: the decision custom:r4c-vs-eot (gold/decisions/csr-real-4c.jsonl), asked, as
 # the SAP's words also allow the subject's last visit or a visit without a value. The flag's
-# name and meaning are those of the pilot's own ADLBC and ADLBH (define-adam.xml: the last
-# value of the treatment phase, Visit 12 or the last before it); ADVS has no such flag.
+# name is that of ADLBC and ADLBH, its meaning the meaning the Define-XML gives AENTMTFL of
+# ADLBC and ADLBH (define-adam.xml: the last value of the treatment phase, Visit 12 or the
+# last before it); ADVS has no such flag.
 # ADVS's own records of AVISIT "End of Treatment" also take Week 26 and are not used; ADVS
 # itself is read as it is. The reference ADaM of Pilot 7 has no ADVSEOT, so P2 compares
 # nothing for it. This file is our own (MIT).
