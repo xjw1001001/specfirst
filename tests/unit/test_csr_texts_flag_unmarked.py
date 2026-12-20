@@ -10,8 +10,9 @@ other_build proof; (3) every p-value of the output that the decision binds, unde
 flag is given to, is at or above the flag's number, compared as display.pvalue compares it
 (statement 6 by statement 4: the number itself, not a rounded one: (3')); (5) every such
 cell equals ours with no cell entry, and no cell the CSR prints carries the flag's text; and
-the sentence as S6 reads it. The footnotes and numbers are invented (rule 4). Every check is
-planted (R5).
+the sentence as S6 reads it. A cell entry of the output with a flag of the decision that
+fires in no cell of its own bars S7's way as well as S6's (the final review of real-4, C2-1).
+The footnotes and numbers are invented (rule 4). Every check is planted (R5).
 """
 
 from __future__ import annotations
@@ -158,12 +159,15 @@ def test_a_flag_that_marks_nothing_does_not_hold_otherwise(arguments, message):
         assert S6 in problems[0] and "(S7)" in problems[0]
 
 
-def test_a_flag_that_fires_in_no_cell_of_its_own_leaves_the_footnote_to_s7():
-    """The final review of real-4, C6: a cell entry of the output whose flag does not fire
-    in its own cell (its number 0.3102 is not below 0.15; the CSR prints it with its zeros
-    dropped, no flag) does not hold the footnote by S6's way, while another p-value of the
-    page, 0.01, is below the flag's number and printed without it. S7 is asked, and refuses
-    it (point 5: the entry stands over a p-value the decision binds)."""
+BARRED = "a flag of the output's own that fires nowhere bars S7's way too"
+
+
+def test_a_flag_that_fires_in_no_cell_of_its_own_bars_both_ways():
+    """The final review of real-4, C6 and C2-1: a cell entry of the output whose flag does
+    not fire in its own cell (its number 0.3102 is not below 0.15; the CSR prints it with its
+    zeros dropped, no flag) does not hold the footnote by S6's way, while another p-value of
+    the page, 0.01, is below the flag's number and printed without it. Nor is S7 asked: the
+    output's own flag bars its way too."""
     own = dict(FLAGGED, cell=P1, csr="0.31", proof={"kind": "other_build", "pvalue": {
         "p": {"flag": {"below": 0.15, "text": "*"}, "trailing_zeros": "dropped"}}})
     seen = dict(SEEN, **{P1: ("0.310", "0.31"), P2: ("0.010", "0.010")})
@@ -176,10 +180,45 @@ def test_a_flag_that_fires_in_no_cell_of_its_own_leaves_the_footnote_to_s7():
     csr.judge_texts(found, [entry], PLANNED, [own], {DECISION: RECORD}, ANALYSES,
                     values=dict(VALUES, **{"ard:A_P/2": 0.01}), kit_cells=KIT)
     problems = [problem for problem in found.problems if problem.startswith("footnote 4")]
-    assert len(problems) == 1 and "(S7) does not hold" in problems[0], found.problems
+    assert len(problems) == 1 and BARRED in problems[0], found.problems
     assert S6 in problems[0] and "that fires in its own cell" in problems[0]
-    assert f"{P1}: a cell entry stands over a p-value the decision binds" in problems[0]
+    assert P1 in problems[0] and "(S7) does not hold" not in problems[0]
     assert found.texts_classified == {}
+
+
+def test_a_flag_of_the_output_over_a_p_value_the_decision_does_not_bind_bars_s7():
+    """The final review of real-4, C2-1 (the second pass's run 7): a cell entry of the output
+    whose flag (below 0.05) fires nowhere, over a p-value of an analysis the decision does not
+    bind, so S7's point 5 does not see it; another output of the kit gives the flag of the
+    sentence (below 0.15), and no p-value of the page the decision binds is below it. S6
+    refused such a footnote before C6 (the sentence's number is no cell entry's flag); S7
+    must not hold it now."""
+    planned = dict(PLANNED, **{P1: ("{p}", (grid.Shown("p", "ard:A_Q/1", "X.XXX", "A_Q"),))})
+    analyses = dict(ANALYSES, A_Q={"id": "A_Q", "methodId": "Mth_Other"})
+    record = {"id": DECISION, "binds": ["ars:A_P", f"ars:{OTHER}", f"ars:{OUTPUT}"]}
+    values = {"ard:A_Q/1": 0.3102, "ard:A_P/2": 0.52, "ard:A_N/1": 12}
+    own = dict(FLAGGED, cell=P1, csr="0.31", proof={"kind": "other_build", "pvalue": {
+        "p": {"flag": {"below": 0.05, "text": "*"}, "trailing_zeros": "dropped"}}})
+    seen = dict(SEEN, **{P1: ("0.310", "0.31")})
+    found = csr.Comparison(OUTPUT, "9-1.02", seen=seen, differing={P1: seen[P1]},
+                           classified={P1: "rule_choice"})
+    theirs = OURS + FLAG
+    found.texts.append(csr.Text("footnote 4", "footnote", OURS, theirs, accepted.verdict(
+        accepted.load(), "footnote", theirs, OURS)))
+    entry = dict(ENTRY, csr_sha256=csr.text_sha256(theirs), ours_sha256=csr.text_sha256(OURS))
+    csr.judge_texts(found, [entry], planned, [own], {DECISION: record}, analyses,
+                    values=values, kit_cells=KIT)
+    problems = [problem for problem in found.problems if problem.startswith("footnote 4")]
+    assert len(problems) == 1 and BARRED in problems[0], found.problems
+    assert P1 in problems[0]
+    assert found.texts_classified == {}
+    # control: without the output's own entry, S7 holds the same footnote
+    found = csr.Comparison(OUTPUT, "9-1.02", seen=dict(SEEN))
+    found.texts.append(csr.Text("footnote 4", "footnote", OURS, theirs, accepted.verdict(
+        accepted.load(), "footnote", theirs, OURS)))
+    csr.judge_texts(found, [entry], planned, [], {DECISION: record}, analyses,
+                    values=values, kit_cells=KIT)
+    assert found.problems == [] and found.texts_classified == {"footnote 4": "rule_choice"}
 
 
 @pytest.fixture(scope="module")
