@@ -304,8 +304,8 @@ The cells, by proof (per recommendation, pending SME review):
 - as_printed, a reference_error: 14-5.02's "((N=86)" (custom:r4b-ae-cells).
 
 The rows (S2): one entry per output, the proof other_order with
-descending_in_column by n in the column "Xanomeline High n(%) [AEs]"
-(14-5.01, 14-5.02; custom:r4b-ae-sort) and "Placebo" (14-7.04;
+descending_in_column by n in the third column, the high dose's
+(14-5.01, 14-5.02; custom:r4b-ae-sort), and in the placebo's (14-7.04;
 custom:r4b-cm-sort; SME-105). 14-5.02's SYNCOPE and PARTIAL SEIZURES, one
 count each, stand in the CSR's order as a tie. The wrapped labels (S1) are
 woven as real-4 measured them: 41 continued lines on 14-5.01, 1 on 14-5.02.

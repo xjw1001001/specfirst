@@ -9,7 +9,7 @@
 # records of gold/decisions/csr-real-4d.jsonl. What no decision governs follows the CSR
 # page: the column labels, the labels of the arms and of the parameters.
 #
-# - Per arm the subjects low, normal and high, each a column (layout kind K6): the
+# - Per arm a column for each category of the range (low, normal, high; layout kind K6): the
 #   category of the normal range of the record flagged ANL01FL at Weeks 2 to 24
 #   (custom:r4d-freq-normal).
 # - Per parameter one row; chemistry from ADLBC, then hematology from ADLBH, each a

@@ -208,8 +208,9 @@ def table_6_04() -> list[tuple[str, str, list[str]]]:
     return rows
 
 
-# Tables 14-6.02 and 14-6.03, per arm the subjects low, normal and high, each count with
-# its percent of the subjects of the arm with a category, also a count of 0; a parameter
+# Tables 14-6.02 and 14-6.03, per arm the subjects of each category of the range (low,
+# normal, high), each count with its percent of the subjects of the arm with a category,
+# also a count of 0; a parameter
 # without a subject with a category shows no percent. 14-6.02, ALT: the category of the
 # normal range of the flagged record of Weeks 2 to 24: placebo S1 normal, S2 high; low
 # dose S3 high, S4 none; high dose S5 normal (S6 is not in the safety set). S1's record of
