@@ -134,7 +134,13 @@ classes of the differences and the review follow in later sections.
   or derives otherwise". The gate real-4 passes as a dry run on a clean
   clone of `c4bb552`, 13 of 13 checks (section "The gate real-4 on a clean
   clone, a dry run"); all gates run again on the merged tip at the package
-  end.
+  end. The final fresh review's first pass read four areas at `26c236a5`;
+  its findings are fixed tests first: the plants `5e90ee24`, the fixes
+  `68ce6549` (section "The final review, first pass: the fixes"; ADR-032's
+  amendment of 2026-12-20, and paragraphs in ADR-002, ADR-003 and
+  ADR-044). The kit is re-locked for R1 with every grid unchanged; STRICT
+  tests/defects (116) and the unit suite (5101) pass on it. The second
+  pass of the areas C, M and R, then the lead reviewer, follow.
 
 ## What was read, and how
 
@@ -5260,3 +5266,196 @@ lock; `specfirst doctor`, the gate's first check, passes with them. CI
 on the tip: `ci` and `reader` succeed on `c4bb552` and on `a1597349`
 (read through the GraphQL API: the REST limit of the account was used
 up).
+
+## The final review, first pass: the fixes (2026-12-20)
+
+The final fresh-context review (rule R7) read the track's shared code in
+four areas at `26c236a5`: R, the reader and the kit; C, the comparison and
+the proofs; L, layout and grid; M, methods, results and the build. Verdicts
+of the first pass: R pass with conditions (one must fix, R2), C fail (C1 to
+C5 must fix), L and M pass with conditions. Their files go into
+docs/reports/real-4.review.md verbatim, with the lead reviewer's verdict.
+The base session for the owner approved the plan of fixes on 2026-12-20,
+with edits to the ADR texts. It ordered every finding fixed on the track,
+tests first. The notes M4, M6 and R7 become comment or doc lines; the other
+notes wait in the review file. R4 (CLAUDE.md's kit-folder sentence) is the
+base session's at the package merge.
+
+Two commits, so the order can be checked: `5e90ee24` holds the plants alone
+(tests only, on the code of `26c236a5`), `68ce6549` the code, the ADR texts,
+the re-lock and the notes.
+
+| Finding | What changes | Plants |
+| --- | --- | --- |
+| C1 | csr._pvalue_text_problems: a `below` is "<" before the pattern's smallest number, an `above` ">" before one number, only the pattern's own text around either; a flag's text holds no digit | 7 cases, and the old `<.001` case under its new message; the pilot's forms hold |
+| C2 | csr._display_flag: a negation in the flag's sentence fails, by either way | 3 cases (S6), 1 case (S7) |
+| C3 | csr.S5_RELATION_WORDS = ("within",): S5 takes an extra relation word only from its own list | sign (4), "less" read as minus, direction (8), comparison ("higher"), every relation word of accepted@1 outside the list on either side (38), and the list itself |
+| C4 | csr._woven: a text of the stub begins on the line of its cells | format 1 (2 cases and a control), the wide reader (1 test, 2 plants) |
+| C5 | build.in_other_order: keys that are every terms block's own fail | the layout's own sort against ties the CSR breaks otherwise |
+| C6 | S6 counts only a cell entry whose flag fires in its own cell (`_Unmarked.fires`); otherwise S7 | 3 cases (S6), 1 test (S7) |
+| M1 | results.agreement: a count takes no floor | a count off by one in a cell of scale 2e9 |
+| M2 | none (the build gave the counts) | test_build holds the whole engines line and the counts the build gives; the plant build-no-counts in the test |
+| R1 | csrparse.printed_text refuses a page with a `<word>` it cannot read; the records re-pinned | 3 cases |
+| R2 | gates._descriptive also calls references.checks | a failing references check fails the descriptive check |
+| R3 | none (the rule held) | `rows` in two files |
+| L1 | layout.problems: a column set's twin of another method fails | 1 case |
+| L2 | layout.parse: `labels`, `values`, `order` beside `statistics` fail | 3 cases |
+| L3, L4, L5 | none (the rules held) | `extra` beside statistics; a lead row leaves the extra column empty; an item cell under statistics |
+
+ADR-032 gains the amendment of 2026-12-20 ("five proofs narrowed"). ADR-002
+gains a paragraph after the final review (M1, M2), and its "three tests pin
+it" becomes "its tests are named below". ADR-003 gains a paragraph on its
+points 10 and 12 (L2, L1), and ADR-044 one sentence in its item 2 (R1).
+These are the texts the base session approved. The S5 list was checked
+before it was written. A probe of every quoted footnote of the pilot finds
+S5 holding only footnote 5 of Out14-5-01 and of Out14-5-02, each by the one
+extra word "within", which states membership there: no sign, direction or
+comparison.
+
+The plants on `5e90ee24` (the code of `26c236a5`), by test:
+
+```
+$ python -m pytest -q -rf --tb=no <the 12 changed test files>
+83 failed, 400 passed in 48.70s
+   7 test_csr_pvalue_proof.py::test_a_text_of_display_pvalue_that_is_not_its_meaning_fails
+   1 test_csr_pvalue_proof.py::test_an_other_build_by_display_pvalue_that_proves_nothing
+   1 test_csr_rows_order.py::test_the_layouts_own_sort_fails_when_the_csr_breaks_ties_otherwise
+   6 test_csr_texts_flag.py::test_a_display_flag_proof_that_does_not_hold_is_a_problem
+   1 test_csr_texts_flag_unmarked.py::test_a_flag_that_fires_in_no_cell_of_its_own_leaves_the_footnote_to_s7
+   1 test_csr_texts_flag_unmarked.py::test_a_flag_that_marks_nothing_does_not_hold_otherwise
+   1 test_csr_texts_quoted.py::test_a_comparison_word_one_footnote_lacks_fails
+   8 test_csr_texts_quoted.py::test_a_direction_word_one_footnote_lacks_fails
+   4 test_csr_texts_quoted.py::test_a_sign_word_one_footnote_lacks_fails
+  38 test_csr_texts_quoted.py::test_every_relation_word_outside_s5s_list_fails
+   1 test_csr_texts_quoted.py::test_less_read_as_minus_one_footnote_lacks_fails
+   1 test_csr_texts_quoted.py::test_s5s_own_list_is_the_words_the_pilot_needs
+   3 test_csr_wide.py::test_a_word_of_poppler_whose_box_the_reader_cannot_read_refuses_the_page
+   1 test_gates_real4.py::test_the_descriptive_check_holds_the_pinned_tables_and_fails_on_planted_defects
+   1 test_gates_real4.py::test_the_descriptive_check_holds_the_sign_offs_and_the_change_log
+   1 test_layout_kinds.py::test_a_heading_printed_below_its_first_row_on_a_page_of_the_wide_reader
+   3 test_layout_kinds.py::test_a_planted_form_of_statistics_as_columns_is_refused
+   1 test_layout_kinds.py::test_a_sets_twin_of_another_method_is_refused
+   2 test_layout_kinds.py::test_a_stub_text_that_begins_below_its_line_of_cells_on_a_page_of_format_1
+   1 test_results_agreement_floor.py::test_a_count_off_by_one_in_a_cell_of_scale_1e9_disagrees
+```
+
+The same files on `68ce6549`, and lint:
+
+```
+$ python -m pytest -q -rf --tb=no <the 12 changed test files>
+483 passed in 51.09s
+$ make lint; make ascii
+All checks passed!
+ASCII check: 2200 files checked, 0 with non-ASCII bytes
+```
+
+The findings whose rule held (M2 aside) have tests that pass on both
+commits. Each was seen failing on a scratch copy of src/ with its guard
+removed, the first pass's own plants (never in the checkout):
+
+```
+$ python plants_held.py   (each plant on its own copy of src/)
+== control: 23 passed in 4.71s
+== rows-in-two-files-taken: 1 failed, 4 passed in 3.29s
+    FAILED test_exceptions_parts.py::test_an_entry_for_the_same_thing_in_two_files_fails[rows-first4-second4-CsrError]
+== statistics-extra-taken: 1 failed, 16 passed in 3.16s
+    FAILED test_layout_kinds.py::test_a_planted_form_of_statistics_as_columns_is_refused[<lambda>-columns: a layout with
+== lead-fills-extra: 1 failed in 4.02s
+    FAILED test_layout_within_extra.py::test_a_lead_row_leaves_the_extra_column_empty
+== item-cell-under-statistics: 1 failed, 16 passed in 3.09s
+    FAILED test_layout_kinds.py::test_a_planted_form_of_statistics_as_columns_is_refused[<lambda>-message9]
+```
+
+The re-lock after R1. The parser's hash moves in the 21 records of
+kit.yaml. gold/references.log.jsonl gains exactly 21 lines, each with the
+reason below; gold/signoffs.jsonl keeps its 21 lines:
+
+```
+$ specfirst kit lock cdiscpilot01 --references --reason "The final review of real-4, R1: the wide reader refuses a page with a word whose box it cannot read (csrparse.printed_text); no parsed grid changes."
+kit cdiscpilot01: Out14-3-01: grid bb796f877f7e -> bb796f877f7e (the grid is unchanged)
+kit cdiscpilot01: Out14-3-03: grid eab44485ab6d -> eab44485ab6d (the grid is unchanged)
+kit cdiscpilot01: Out14-3-05: grid 3622626110ec -> 3622626110ec (the grid is unchanged)
+...
+kit cdiscpilot01: Out14-6-02: grid c799a5cf1d6f -> c799a5cf1d6f (the grid is unchanged)
+kit cdiscpilot01: Out14-6-03: grid 2574704d3a61 -> 2574704d3a61 (the grid is unchanged)
+kit cdiscpilot01: Out14-6-04: grid 8bb56aa28fb7 -> 8bb56aa28fb7 (the grid is unchanged)
+kit cdiscpilot01: reference records rewritten from a parse of the fetch cache; 21 changed; a changed grid needs a new sign-off
+exit 0
+log lines before 36, after 57; sign-off lines 21
+appended 21 grid unchanged 21 outputs 21
+```
+
+The build and the check in slot 1, on `f852fa32`. That is the tree of
+`68ce6549` but for one comment of csr.py and the parametrize of one test,
+since the two commits were split from one after the run. Every grid and
+page hash is compared with the build at `26c236a5` (the lines of each
+cell are left out):
+
+```
+$ specfirst build cdiscpilot01
+build exit 0 at 2026-12-20T17:23:00Z
+$ specfirst check cdiscpilot01
+P2 reproduction: 10 of 10 datasets equal their reference (numeric tolerance 1e-10)
+trace: complete
+results common-safety-displays, engines: 4238 results in both, 0 disagree; largest relative difference 2.4e-13 (allowed 1e-09)
+results efficacy-adas, engines: 165 results in both, 0 disagree; largest relative difference 2.1e-16 (allowed 1e-09)
+results efficacy-cibic, engines: 141 results in both, 0 disagree; largest relative difference 9.7e-16 (allowed 1e-09)
+results csr-real-4a, engines: 749 results in both, 0 disagree; largest relative difference 5.0e-13 (allowed 1e-09)
+results csr-real-4b, engines: 3015 results in both, 0 disagree; largest relative difference 2.4e-13 (allowed 1e-09)
+results csr-real-4c, engines: 1470 results in both, 0 disagree; largest relative difference 2.1e-16 (allowed 1e-09)
+results csr-real-4d, engines: 18603 results in both, 0 disagree; largest relative difference 7.0e-13 (allowed 1e-09); 1 near zero within 1e-09 of the scale o...
+grids: 26 outputs, pass
+references: 21 records for 21 outputs with a reference; 21 of them signed off at their present grid (grid sign-offs by role: reviewer 21; by a person's role:...
+check exit 0 at 2026-12-20T17:26:16Z
+$ pytest -q tests/unit/test_kit.py test_gates_real4.py test_real4_real-4a.py
+  test_real4_real-4b.py test_real4_real-4c.py test_real4_real-4d.py test_gates.py
+245 passed in 265.54s (0:04:25)
+held job exit 0 at 2026-12-20T17:31:05Z
+$ sha256sum gold/grid/*.json gold/out/*.html, against the build at 26c236a5
+grids and pages: 104 files, every hash unchanged
+```
+
+The unit suite as the gate runs it, on `68ce6549`, under a slot of the
+heavy lock (the script keeps the last 40 lines; lines of progress left
+out here):
+
+```
+start 2026-12-20T17:36:31Z at 68ce6549 0 changed
+$ python -m specfirst.resources hold real4-units -- python -m pytest -m "not evidence" -q
+...
+5101 passed, 109 deselected in 8885.00s (2:28:04)
+exit 0 at 2026-12-20T20:05:41Z
+```
+
+It ran beside the STRICT run below, so it took longer than the gate's
+own run on `c4bb552` (1:04:56); 89 tests more than there.
+
+STRICT tests/defects on `68ce6549`, in slot 1. D17 reads the change log
+on its new history (57 lines): its 21 records are unchanged with 0 problems
+each, and each of its 12 plants gives 1 problem. D16's 94 pages are
+unchanged with 0 problems, and its six plants change 94, 94, 91, 94, 94
+and 94 pages, as before the fixes:
+
+```
+start 2026-12-20T17:36:31Z at 68ce6549 0 changed
+$ python -m specfirst.resources hold real4-defects3 -- env SPECFIRST_STRICT=1 python -m pytest tests/defects -s -q
+heavy lock /run/lock/specfirst-heavy.1.lock: taken (slot 1, processors 4-7)
+...
+--- D16-completeness
+unchanged, CSR Table 14-3.01 (page 49): 196 words in the fields of the parsed grid, 0 problems
+... (94 pages unchanged, 0 problems each)
+planted, the last column dropped: changes the grid of 94 of 94 pages, seen on 94
+planted, a footnote dropped: changes the grid of 91 of 94 pages, seen on 91
+...
+--- D17-references
+unchanged, Out14-1-01: grid 524c38603446, 0 problems
+... (21 records unchanged, 0 problems each)
+planted, a re-pinned grid without a new sign-off: 1 problems, ...
+... (12 plants, 1 problem each)
+116 passed in 789.36s (0:13:09)
+exit 0 at 2026-12-20T17:50:05Z
+```
+
+CI on `26c236a5`, the tip before these commits: `ci` and `reader`
+succeed (read through the GraphQL API). CI on the pushed tip is read
+after the push and quoted with the second pass.

@@ -296,7 +296,13 @@ difference and its proof, every cell traced. Worktree
   custom:r4c-vs-eot and advseot.yaml now name the meaning the Define-XML
   gives AENTMTFL (text only; every grid's hash unchanged).
   The gate real-4 passes on a clean clone of `c4bb552` as a dry run, 13
-  of 13 (5012 unit tests). Next: the final fresh review of the package.
+  of 13 (5012 unit tests). The final fresh review's first pass: its
+  findings fixed tests first, plants `5e90ee24`, fixes `68ce6549` (report,
+  "The final review, first pass: the fixes"); the kit re-locked for R1,
+  every grid unchanged (references.log.jsonl 57 lines); STRICT
+  tests/defects and the unit suite (5101) pass on it. Next: the second
+  pass of C, M and R on the pushed tip, then the lead reviewer, who
+  writes docs/reports/real-4.review.md.
   The package end waits for catalog-4d2 on main:
   one merge of main, then the gates on a clean clone, the final fresh
   review (the two end-of-treatment readings side by side), A5, "ready".
