@@ -231,15 +231,18 @@ python -m venv .venv   # Python 3.12 or later
   p7/cdiscpilot01/data/adam sas5
 # E4: the same command with r7 gives 3662 matches
 
-# E24, E25: needs pdftotext from poppler (24.02 was used)
+# E24, E25 and E27 read csr.txt, made by pdftotext from poppler (24.02 was used);
+# E26 reads its page itself (below, ADR-050)
 pdftotext -layout p6/documents/CSR.pdf csr.txt
 .venv/bin/python evidence/csr_demog_spike.py csr.txt p7/cdiscpilot01/data/adam/adsl.parquet   # 244 of 244
 .venv/bin/python evidence/csr_ae_spike.py csr.txt p7/cdiscpilot01/data/adam csr               # 1175 of 1175
 .venv/bin/python evidence/csr_ae_spike.py csr.txt p7/cdiscpilot01/data/adam single            # 1171 of 1175
 
-# E26: expect 38, 45 and 51 of 51 for the three variants.
+# E26: expect 38, 45 and 51 of 51 for the three variants. It imports specfirst and
+# reads page 138 of p6's CSR.pdf from the fetch cache with pdftotext, so it runs in
+# this repository's environment: `make install`, `. scripts/env.sh`, `specfirst fetch`
+(. scripts/env.sh && python evidence/csr_hylaw_spike.py p7/cdiscpilot01/data/adam)
 # E27: expect "equal 59 of 59" for the 3 x 3 reading and "equal 10 of 59" for the 3 x 2 reading
-.venv/bin/python evidence/csr_hylaw_spike.py p7/cdiscpilot01/data/adam
 .venv/bin/python evidence/csr_fisher_rxc_spike.py csr.txt
 ```
 

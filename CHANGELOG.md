@@ -221,6 +221,7 @@ first commit.
 - ADR-047: Members of a zip as a pinned source, and the reproduction kit mrna-1273-p201-d57 (phmpt-1)
 - ADR-048: Every M1 table family in a generated kit (gen-1b and gen-2c)
 - ADR-049: Phrasing families written by a model, the documents of every M1 family, and a stand-in for the family held out for the exam (gen-3b)
+- ADR-050: What E26 needs in PLAN.md section 3.1 (spike-csr)
 
 ### Standard versions frozen
 

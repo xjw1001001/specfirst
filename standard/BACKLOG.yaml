@@ -692,3 +692,19 @@ records:
   - {id: i57.test-only-guard-ast, issue: 57, layer: code, target: "specfirst.exam.workflow (test_only_problems: every call of write_kits and refusals in the package)",
      kind: extend a check, status: open, adr: ADR-041,
      reason: "test_only_problems holds the text of src/specfirst/exam/command.py and of the scripts of exam.yml, and the value the gate's driver gives allow_test_only; it misses write_kits called under another name or through functools.partial (in command.py or elsewhere), a helper of job.py that passes the keyword itself, and a driver that chooses between two constant calls as an input says (reviews T3 and T11 of exam-testonly). Hold by AST that the driver has one call of write_kits and every other call of write_kits and refusals in the package passes no allow_test_only and no **, but write_kits' own call of refusals, which hands its keyword on, and the gate's in-process refusals check"}
+  # #59 (fix-1): two runs of one task share its task folder (review F2 of fix-1; the base session, 2026-12-20)
+  - {id: i59.task-folder-per-run, issue: 59, layer: code, target: "specfirst.harness.task (build) and the tasks folder of a run",
+     kind: fix a gap, status: open, adr: ADR-010,
+     reason: "two runs of the same task at once in one tasks folder still share one task folder: a build of the second run after the first run's reader has started replaces the folder, and both readers can start in one folder (docs/reports/fix-1.md, Choices). A tasks folder per run, or a copy of the task per run, ends it; it changes where a run's task lies, which records and gates name. Until then: one run of a task at a time in one tasks folder"}
+  # #59 (fix-1): a killed build leaves its .building-* folder (review F3 of fix-1; the base session, 2026-12-20)
+  - {id: i59.building-left, issue: 59, layer: code, target: "specfirst.harness.task (build: the staging folder <tasks>/.building-XXXXXXXX)",
+     kind: fix a gap, status: open, adr: ADR-010,
+     reason: "nothing removes the staging folder of a build that was killed, and later runs list it in the reader's deny list, which only denies more; before fix-1 the next build removed the one .building. Clear such folders under the build lock (docs/reports/fix-1.md, Choices)"}
+  # #61 (fix-1): the API path scans the kit after the model has answered (the base session, 2026-12-20)
+  - {id: i61.api-kit-before, issue: 61, layer: code, target: "specfirst.harness.api (run: runs.kit_canaries after the answer)",
+     kind: fix a gap, status: open, adr: ADR-037,
+     reason: "api.run (read-2c, exam-2) builds its task with task.build and calls runs.kit_canaries after the model has answered, so a kit the scan cannot read stops the run after it was paid for: the gap fix-1 closed for the CLI run under --cap (ADR-016, ADR-038). runs.kit_problems is ready for a check before the call (docs/reports/fix-1.md, Choices)"}
+  # #70 (read-3c): pushcheck and the local account name as a word (review R3C-1 of read-3c; the base session, 2026-12-20)
+  - {id: i70.account-name-word, issue: 70, layer: code, target: "specfirst.pushcheck",
+     kind: extend a check, status: open, adr: ADR-034,
+     reason: "pushcheck refuses a home folder that names a user, not the local account name standing alone as a word; read-3c's kept run writes it as <user> where it stands as a word (the amendment of ADR-010 of read-3c). Read the name from the machine at run time, never write it in the repository, and refuse it as a word in what a push sends"}

@@ -179,8 +179,11 @@ section 11.5.
 
 ### ops-2: waiters in order (ADR-034, third amendment)
 
-Asked by the base session on 2026-12-16 (lesson 244). Status: on
-`track/ops`, not merged. Each job of the code that waits for a slot holds
+Asked by the base session on 2026-12-16 (lesson 244). Merged into `main`
+as `fc4d7cd3` on 2026-12-17, with `b4310fac` (the line of CLAUDE.md):
+the gates ops-1 and base-0 on a clean clone of `bef595bd`, planted
+defects 72 of 72, the review signed in its third pass, ci, reader and
+pages green (docs/reports/ops-2.md). Each job of the code that waits for a slot holds
 a ticket `q-<arrival>-<pid>.json` in `/run/lock/specfirst-waiting/` (also
 its note for `cancel`); only the oldest live ticket asks the slots, a
 ticket of a process that has ended, or that cannot be read, is passed
@@ -202,8 +205,8 @@ docs/reports/spike-csr.md. Review: docs/reports/spike-csr.review.md.
   is unchanged: `main`'s parser refuses this page (arm label and N on one
   line), so no kit is re-locked (base's option A).
 - E26 now needs p6 and pdftotext (`tests/evidence_cases.py`). PLAN.md
-  section 3.1 still says "E24, E25: needs pdftotext": changing it needs an
-  ADR.
+  section 3.1 said "E24, E25: needs pdftotext" and ran E26 in a bare
+  environment; ADR-050 (2026-12-20) says what E26 needs there.
 - Later: the spike can move to real-4's wide reader once it is on `main`
   (it read this page with `{stub: 0}`: 36 cells and both p-values right,
   the column labels shifted by one).
@@ -244,7 +247,8 @@ docs/reports/spike-csr.md. Review: docs/reports/spike-csr.review.md.
   copy waits in refcheck's worktree. Rewriting the public branch (a push
   with lease) is the owner's act; until then nothing goes on top of it,
   and main never takes it.
-- For the owner: the branch track/methods (`80f6b22`), to delete or keep.
+- The branch track/methods (`80f6b22`) was deleted on origin on
+  2026-12-10; a local branch still holds it and is never pushed.
 - Merged on 2026-12-09 (-0500; 2026-12-10 UTC), checked by the base
   session: issue #32 (methods, ADR-045) as one squash commit, `8ee14f0`,
   of track/methods at `b1f9dc8` (tree equal, `git diff` empty; the commit
