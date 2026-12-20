@@ -209,11 +209,11 @@ def test_the_check_of_a_build_reads_the_pages_from_the_build(toy_grid, tmp_path,
 PAGE7 = "\n".join([
     "Statistical Analysis Plan" + " " * 40 + "Page 7",
     "",
-    "    Events are counted within each group. Each event is counted in each group.",
-    "    Events within 30 days are counted. Events are counted once in each group.",
-    "    Each subject" + chr(0x2019) + "s events are speci" + chr(0xFB01) + "ed in each group "
-    + chr(0x2013) + " row by row.",
-    "    Each patient's records are listed by visit - one per row.",
+    "    Tablets are packed within a blister. One tablet is packed in a blister.",
+    "    Tablets within 30 days are packed. Tablets are packed once in a blister.",
+    "    A nurse" + chr(0x2019) + "s vials are classi" + chr(0xFB01) + "ed in a tray "
+    + chr(0x2013) + " shelf by shelf.",
+    "    A pharmacist's cartons are sorted by date - one per shelf.",
     "",
 ])
 ENTRY5 = dict(ENTRY, part="footnote 5", proof={"kind": "quoted", "doc": "sap", "page": 7})
@@ -224,10 +224,10 @@ def pages7(doc: str, number: int) -> str:
 
 
 @pytest.mark.parametrize(("ours", "theirs"), [
-    ("[5] Events are counted within each group.", "[5] Events are counted in each group."),
+    ("[5] Tablets are packed within a blister.", "[5] Tablets are packed in a blister."),
     # the word on their side
-    ("[5] Each event is counted in each group.", "[5] Each event is counted within each "
-                                                 "group."),
+    ("[5] One tablet is packed in a blister.", "[5] One tablet is packed within a "
+                                               "blister."),
 ])
 def test_a_relation_word_one_footnote_lacks_with_no_number_is_a_wording(ours, theirs):
     assert accepted.verdict(accepted.load(), "footnote", theirs, ours).facts == ("mark",)
@@ -237,11 +237,11 @@ def test_a_relation_word_one_footnote_lacks_with_no_number_is_a_wording(ours, th
 
 @pytest.mark.parametrize(("ours", "theirs"), [
     # the page sets a typographic apostrophe, a ligature and an en dash where ours has none
-    ("[5] Each subject's events are specified in each group - row by row.",
-     "[5] A subject's events count in each group - row by row."),
+    ("[5] A nurse's vials are classified in a tray - shelf by shelf.",
+     "[5] Her vials sort in a tray - shelf by shelf."),
     # ours has them, the page the plain forms
-    ("[5] Each patient" + chr(0x2019) + "s records are listed by visit " + chr(0x2013)
-     + " one per row.", "[5] A patient's records list by visit - one per row."),
+    ("[5] A pharmacist" + chr(0x2019) + "s cartons are sorted by date " + chr(0x2013)
+     + " one per shelf.", "[5] His cartons sort by date - one per shelf."),
 ])
 def test_quotes_dashes_and_ligatures_are_read_as_the_catalogue_reads_them(ours, theirs):
     assert ours[4:] not in " ".join(PAGE7.split())
@@ -251,13 +251,13 @@ def test_quotes_dashes_and_ligatures_are_read_as_the_catalogue_reads_them(ours, 
 
 @pytest.mark.parametrize(("ours", "theirs", "message"), [
     # another relation word in its place: another claim
-    ("[5] Events are counted within each group.", "[5] Events are counted beyond each group.",
+    ("[5] Tablets are packed within a blister.", "[5] Tablets are packed beyond a blister.",
      "the footnotes differ in mark"),
     # a relation word dropped beside a number
-    ("[5] Events within 30 days are counted.", "[5] Events in 30 days are counted.",
+    ("[5] Tablets within 30 days are packed.", "[5] Tablets in 30 days are packed.",
      "a footnote that holds a fact keeps the catalogue's rules (number)"),
     # a word of a number is no relation word
-    ("[5] Events are counted once in each group.", "[5] Events are counted in each group.",
+    ("[5] Tablets are packed once in a blister.", "[5] Tablets are packed in a blister.",
      "the footnotes differ in mark"),
 ])
 def test_another_mark_than_a_relation_word_one_footnote_lacks_fails(ours, theirs, message):
@@ -294,28 +294,28 @@ def test_s5s_own_list_is_the_words_the_pilot_needs():
 
 @pytest.mark.parametrize("word", ["negative", "positive", "minus", "plus"])
 def test_a_sign_word_one_footnote_lacks_fails(word):
-    found = quoted_alone(f"[5] A {word} change is counted in each group.",
-                         "[5] A change is counted in each group.")
+    found = quoted_alone(f"[5] A {word} reading is logged in a ledger.",
+                         "[5] A reading is logged in a ledger.")
     assert refused_as_a_mark(found), found.problems
 
 
 def test_less_read_as_minus_one_footnote_lacks_fails():
-    found = quoted_alone("[5] Each change less the baseline is counted in each group.",
-                         "[5] Each change the baseline is counted in each group.")
+    found = quoted_alone("[5] A reading less the tare is logged in a ledger.",
+                         "[5] A reading the tare is logged in a ledger.")
     assert refused_as_a_mark(found), found.problems
 
 
 @pytest.mark.parametrize("word", ["increase", "increased", "decrease", "decreased",
                                   "improvement", "improved", "worsening", "worsened"])
 def test_a_direction_word_one_footnote_lacks_fails(word):
-    found = quoted_alone(f"[5] A value {word} is counted in each group.",
-                         "[5] A value is counted in each group.")
+    found = quoted_alone(f"[5] A weight {word} is logged in a ledger.",
+                         "[5] A weight is logged in a ledger.")
     assert refused_as_a_mark(found), found.problems
 
 
 def test_a_comparison_word_one_footnote_lacks_fails():
-    found = quoted_alone("[5] A higher score is counted in each group.",
-                         "[5] A score is counted in each group.")
+    found = quoted_alone("[5] A higher weight is logged in a ledger.",
+                         "[5] A weight is logged in a ledger.")
     assert refused_as_a_mark(found), found.problems
 
 
@@ -328,8 +328,8 @@ S5_LIST = {"within"}
 def test_every_relation_word_outside_s5s_list_fails(word):
     """Base's plant for C3: every relation word of accepted@1 outside S5's list fails as an
     extra, on either side ("less" with no "than" after it is read as "minus")."""
-    ours, theirs = f"[5] Events are counted {word} each group.", "[5] Events are counted " \
-        "each group."
+    ours, theirs = f"[5] Tablets are packed {word} a blister.", "[5] Tablets are packed " \
+        "a blister."
     assert accepted.verdict(accepted.load(), "footnote", theirs, ours).facts == ("mark",)
     assert refused_as_a_mark(quoted_alone(ours, theirs))
     # the word on their side

@@ -1673,7 +1673,8 @@ def _display_flag(entry: dict, text: Text, catalogue: accepted.Catalogue | None,
                   cell_entries: list[dict], classified: dict[str, str],
                   unmarked: _Unmarked | None = None) -> list[str]:
     """Why a display_flag proof does not hold for a footnote that differs ([] when it
-    holds; TEXT_PROOFS): S6's way, or with no cell entry of the output that gives the flag,
+    holds; TEXT_PROOFS): S6's way, by the cell entries of the output whose flag fires in its
+    own cell, or with no cell entry of the output that gives the decision a flag at all,
     S7's (`unmarked`). The reasons name the part, never its words (rule 4)."""
     reasons = []
     if entry["class"] != "rule_choice":
@@ -1712,6 +1713,17 @@ def _display_flag(entry: dict, text: Text, catalogue: accepted.Catalogue | None,
     other = False
     given = (f"no cell entry of the output cites {entry['decision']} with a flag of "
              "display.pvalue that fires in its own cell, in a proof that holds")
+    # a flag of the output's own that fires nowhere bars S7's way too (the final review,
+    # C2-1): S7 is for an output whose cell entries give the decision no flag
+    barred = sorted({cell["cell"] for cell in cell_entries
+                     if cell["decision"] == entry["decision"]
+                     and cell["proof"]["kind"] == "other_build"
+                     and isinstance(cell["proof"].get("pvalue"), dict)
+                     and any(isinstance(keys, dict) and isinstance(keys.get("flag"), dict)
+                             for keys in cell["proof"]["pvalue"].values())})
+    if not named and barred:
+        return reasons + [given + ", and a flag of the output's own that fires nowhere bars "
+                          "S7's way too: " + ", ".join(barred)]
     if not named:
         why = ["the check gave no results"] if unmarked is None else []
         if unmarked is not None:
@@ -1760,8 +1772,10 @@ def judge_texts(found: Comparison, entries: list[dict], planned: dict[str, tuple
     output's cells; `catalogue` as for `compare`; `pages`: the text of a page of a
     document of the kit by its ID and number, which a quoted proof reads (it raises a
     CsrError for a document or a page it cannot give; `build.document_pages`);
-    `values`: ARD row ID -> raw value, and `kit_cells`: output -> the entries of its cells,
-    for every output of the kit, which a display_flag proof of S7 reads. A
+    `values`: ARD row ID -> raw value, which a display_flag proof reads by both ways (S6
+    counts a flag only where it fires in its own cell: without values, none does), and
+    `kit_cells`: output -> the entries of its cells, for every output of the kit, which a
+    display_flag proof of S7 reads. A
     differing text without an entry, an entry whose proof does not hold, and an entry
     for a text that does not differ are problems.
     """

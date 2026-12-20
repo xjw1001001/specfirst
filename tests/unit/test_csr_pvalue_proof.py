@@ -122,7 +122,7 @@ def test_the_pilots_forms_of_display_pvalue_hold():
     # a below of another number than the pattern's smallest
     ({"below": "<0.01"}, {"p": "X.XXXX"}, 0.00003, "<0.01",
      "pvalue, p: a 'below' is '<' before the smallest number its pattern shows (0.0001)"),
-    # a text of its own around the bound, with another number beside it
+    # a text of its own after the bound
     ({"below": "<0.001 (n.s.)"}, None, 0.00003, "<0.001 (n.s.)",
      "pvalue, p: a 'below' is '<' before the smallest number its pattern shows (0.001)"),
     ({"above": ">0.99 n.s."}, None, 0.995, ">0.99 n.s.",

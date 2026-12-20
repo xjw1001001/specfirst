@@ -1921,11 +1921,9 @@ GATES: dict[str, tuple[Check, ...]] = {
     # it follows (reproduce); a second run writes the same report (P1); the checks fail on
     # defects planted for them (planted defects).
     # real-4 (ADR-044): the 16 descriptive tables of the CSR (delivery D1), built by the four
-    # parts of real-4 and held to their pages of the CSR. A skeleton of the shared pieces:
-    # at integration it gains the texts, the completeness and the records of the 16, the
-    # reader's kept run (arm R) and the currency of its record, the counts of the other
-    # gates, the review page and its planted defects; the counts of each table are pinned
-    # then.
+    # parts of real-4 and held to their pages of the CSR. The check "descriptive" pins the
+    # counts of each of the 16 tables (REAL4_COUNTS) and holds the sign-offs and the change
+    # log of the kit's reference records (references.checks; the final review, R2).
     "real-4": (
         Check("environment", "specfirst doctor", _environment),
         Check("pins", "specfirst fetch --verify", _pins),
@@ -1937,8 +1935,8 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("P2 reproduction", f"{_REAL1_CHECK} (its second part)", _p2),
         Check("trace", f"{_REAL1_CHECK} (its third part)", _trace),
         Check("results", f"{_REAL1_CHECK} (its fourth part)", _results),
-        Check("descriptive", f"{_REAL1_CHECK} (its last part), the 16 tables of the CSR",
-              _descriptive),
+        Check("descriptive", f"{_REAL1_CHECK} (its last part), the 16 tables of the CSR "
+              "and the kit's reference records", _descriptive),
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),

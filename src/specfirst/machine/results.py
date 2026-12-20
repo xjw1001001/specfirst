@@ -89,7 +89,8 @@ from specfirst.machine.registry import Registry
 
 RELATIVE = 1e-9  # rule R11, and the allowance of the comparison with a reference
 # Rule R11 near zero (ADR-002, amendment of 2026-12-16 by real-4, S-lab3): a result of this
-# method also agrees within RELATIVE times the scale of its cell.
+# method that is not a count also agrees within RELATIVE times the scale of its cell, the
+# largest of its cell's values but the counts; a count takes no floor (the final review, M1).
 SCALED = "summary.continuous"
 NOISE = 1e-12  # a relative difference below this is rounding of the last digits, not an edge
 CLASSES = ("rule_choice", "reference_error", "data_difference")

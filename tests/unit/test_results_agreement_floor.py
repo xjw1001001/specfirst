@@ -6,8 +6,10 @@ gives two values near 1e-16 whose relative difference is large. A result of
 summary.continuous now also agrees when its absolute difference is within 1e-9 times the
 scale of its cell: the largest absolute value among the results of the same analysis,
 groups and method, over both engines' rows, but those the registry declares integer (the
-count `n`; `results.counts_of`, which the caller gives). Every other method stays relative
-only, and without the counts no result has a floor. The two values of the mean are those
+count `n`; `results.counts_of`, which the caller gives). A count itself takes no floor (the
+final review of real-4, M1): it agrees within the relative allowance only. Every other
+method stays relative only, and without the counts no result has a floor. The two values
+of the mean are those
 of real-4d's case (14-6.01, our two engines; the CSR prints neither); every other value is
 invented, the SD of that case's cell too (rule 4: the CSR prints it).
 """
@@ -141,7 +143,7 @@ def test_an_integer_result_by_another_name_is_a_count_too(root):
     assert results.counts_of(binding, known) == {"OP_N", "OP_EVENTS"}
 
 
-def test_a_count_off_by_one_in_a_cell_of_scale_1e9_disagrees():
+def test_a_count_off_by_one_in_a_cell_of_scale_2e9_disagrees():
     """The final review of real-4, M1 (ADR-002, after the final review): a count takes no
     floor. In a cell whose largest non-count value is 2e9 the floor is 2; a count `n` of 12
     in one engine and 13 in the other would fall within it, and a count carries no floating
