@@ -188,11 +188,21 @@ def descriptive_count(output, cells=10, printed=8, equal=9, classified=1, proble
             "classes": {"rule_choice": classified} if classified else {}}
 
 
-def run_descriptive(monkeypatch, tmp_path, kit, counts, pinned):
+def run_descriptive(monkeypatch, tmp_path, kit, counts, pinned, signed=True, asked=None):
+    """The descriptive check of the gate real-4 on a stand-in build; `signed` is what the
+    check of the reference records' sign-offs and change log gives, `asked` collects how it
+    is called."""
     monkeypatch.setattr(gates, "_first_build", lambda ctx: tmp_path)
     monkeypatch.setattr(kits, "load_kit", lambda root, name: kit)
     monkeypatch.setattr(build, "display_checks", lambda *args: (True, counts))
     monkeypatch.setattr(gates, "REAL4_COUNTS", pinned)
+
+    def checks(root, kit_id, out):
+        (asked if asked is not None else []).append((root, kit_id))
+        out("references: 21 records ...; " + ("pass" if signed else "FAIL"))
+        return signed
+
+    monkeypatch.setattr(references, "checks", checks)
     ctx = Ctx(tmp_path)
     return gates._descriptive(ctx), ctx.lines
 
@@ -204,8 +214,8 @@ def test_the_descriptive_check_holds_the_pinned_tables_and_fails_on_planted_defe
     good = [descriptive_count(f"Out{table}") for table in tables]
     passed, lines = run_descriptive(monkeypatch, tmp_path, descriptive_kit(tables), good, pinned)
     assert passed, lines
-    assert lines[-1] == "descriptive: 16 tables built against the CSR; classified differences: " \
-        "16 rule_choice"
+    assert lines[-2:] == ["descriptive: 16 tables built against the CSR; classified "
+                          "differences: 16 rule_choice", "references: 21 records ...; pass"]
     first = f"Out{tables[0]}"
     for name, kit, counts, pins, said in (
         ("a table without an output", descriptive_kit(tables[1:]), good[1:], pinned,
@@ -224,6 +234,24 @@ def test_the_descriptive_check_holds_the_pinned_tables_and_fails_on_planted_defe
         passed, lines = run_descriptive(monkeypatch, tmp_path, kit, counts, pins)
         assert not passed, name
         assert any(said in line for line in lines), (name, lines)
+
+
+def test_the_descriptive_check_holds_the_sign_offs_and_the_change_log(monkeypatch, tmp_path):
+    """The final review of real-4, R2: the gate real-4 holds the sign-offs of the reference
+    records and their append-only change log (references.checks), as `specfirst check`
+    does, so a grid whose hash changed without a sign-off, or a log line rewritten, fails
+    the gate too."""
+    tables = sorted(gates.REAL4_TABLES)
+    pinned = {table: (10, 8) for table in tables}
+    good = [descriptive_count(f"Out{table}") for table in tables]
+    asked: list = []
+    passed, lines = run_descriptive(monkeypatch, tmp_path, descriptive_kit(tables), good, pinned,
+                                    asked=asked)
+    assert passed and asked == [(tmp_path, gates.PILOT)], (lines, asked)
+    assert "references: 21 records ...; pass" in lines
+    passed, lines = run_descriptive(monkeypatch, tmp_path, descriptive_kit(tables), good, pinned,
+                                    signed=False)
+    assert not passed and "references: 21 records ...; FAIL" in lines, lines
 
 
 # The counts of the 16 tables (real-4a's five, real-4b's three, real-4c's four, real-4d's

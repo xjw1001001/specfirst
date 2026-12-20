@@ -388,3 +388,19 @@ def test_a_spanner_over_the_extra_column_that_the_grid_lacks_is_seen(built):
     found = csr.compare(built, reference)
     assert any("spanner 3: the CSR's spans the columns 5 to 7" in problem
                for problem in found.problems), found.problems
+
+
+def test_a_lead_row_leaves_the_extra_column_empty(event, rows):
+    """The final review of real-4, L4 (ADR-003, point 14): a lead row of a group_rows block
+    (K2) leaves the extra columns (K10) empty, as a heading row, a total row and the header
+    do; the rows under it have their p-value."""
+    built = grid.build(event, layout.parse(rows_layout(lead={
+        "label": "n", "cells": {"lo": item_cell("A_N_LO"), "hi": item_cell("A_N_HI")}})), rows)
+    found = body(built)
+    assert [label for label, _ in found] == ["n", "Sex_F", "Sex_M"]
+    assert found[1:] == [("Sex_F", WOMEN), ("Sex_M", MEN)]
+    cells = [row["cells"][-1] for row in built["rows"]
+             if row.get("section") != layout.HEADER_SECTION]
+    assert (cells[0]["text"], cells[0]["ard"]) == ("", [])
+    assert cells[1]["ard"] == [ard_of(event, "A_P", "M_FISHER_p", SEX=("id", "Sex_F"))]
+    assert found[0][1][-1] == "" and any(found[0][1][:-1])

@@ -264,3 +264,73 @@ def test_another_mark_than_a_relation_word_one_footnote_lacks_fails(ours, theirs
     found = judged(ENTRY5, ours=ours, theirs=theirs, reader=pages7)
     assert len(found.problems) == 1 and message in found.problems[0], found.problems
     assert found.texts_classified == {}
+
+
+# The final review of real-4, C3 (ADR-032, amendment of 2026-12-20): S5's premise, that a
+# relation word relates nothing in a footnote without a number, does not hold for every
+# word: a word can state a sign, a direction or a comparison without one. S5 accepts an
+# extra relation word only from its own list, the words the pilot's quoted footnotes need.
+# In each case our footnote stands on the page, so only the rule refuses it.
+
+
+def quoted_alone(ours: str, theirs: str) -> csr.Comparison:
+    """`judge_texts` on footnote 5, with a page that holds our footnote."""
+    page = "Statistical Analysis Plan    Page 7\n\n    " + ours[4:] + "\n"
+    return judged(ENTRY5, ours=ours, theirs=theirs,
+                  reader=lambda doc, number: page if (doc, number) == ("sap", 7) else
+                  pages(doc, number))
+
+
+def refused_as_a_mark(found: csr.Comparison) -> bool:
+    return (len(found.problems) == 1 and "the footnotes differ in mark" in found.problems[0]
+            and found.texts_classified == {})
+
+
+def test_s5s_own_list_is_the_words_the_pilot_needs():
+    """Footnote 5 of Out14-5-01 and of Out14-5-02 (the kit check holds them)."""
+    assert csr.S5_RELATION_WORDS == ("within",) and set(csr.S5_RELATION_WORDS) == S5_LIST
+    assert set(csr.S5_RELATION_WORDS) <= set(accepted.load().relation_words)
+
+
+@pytest.mark.parametrize("word", ["negative", "positive", "minus", "plus"])
+def test_a_sign_word_one_footnote_lacks_fails(word):
+    found = quoted_alone(f"[5] A {word} change is counted in each group.",
+                         "[5] A change is counted in each group.")
+    assert refused_as_a_mark(found), found.problems
+
+
+def test_less_read_as_minus_one_footnote_lacks_fails():
+    found = quoted_alone("[5] Each change less the baseline is counted in each group.",
+                         "[5] Each change the baseline is counted in each group.")
+    assert refused_as_a_mark(found), found.problems
+
+
+@pytest.mark.parametrize("word", ["increase", "increased", "decrease", "decreased",
+                                  "improvement", "improved", "worsening", "worsened"])
+def test_a_direction_word_one_footnote_lacks_fails(word):
+    found = quoted_alone(f"[5] A value {word} is counted in each group.",
+                         "[5] A value is counted in each group.")
+    assert refused_as_a_mark(found), found.problems
+
+
+def test_a_comparison_word_one_footnote_lacks_fails():
+    found = quoted_alone("[5] A higher score is counted in each group.",
+                         "[5] A score is counted in each group.")
+    assert refused_as_a_mark(found), found.problems
+
+
+# S5's list as ADR-032 names it (the amendment of 2026-12-20); the test above holds the code
+# to it.
+S5_LIST = {"within"}
+
+
+@pytest.mark.parametrize("word", sorted(set(accepted.load().relation_words) - S5_LIST))
+def test_every_relation_word_outside_s5s_list_fails(word):
+    """Base's plant for C3: every relation word of accepted@1 outside S5's list fails as an
+    extra, on either side ("less" with no "than" after it is read as "minus")."""
+    ours, theirs = f"[5] Events are counted {word} each group.", "[5] Events are counted " \
+        "each group."
+    assert accepted.verdict(accepted.load(), "footnote", theirs, ours).facts == ("mark",)
+    assert refused_as_a_mark(quoted_alone(ours, theirs))
+    # the word on their side
+    assert refused_as_a_mark(quoted_alone(theirs, ours))

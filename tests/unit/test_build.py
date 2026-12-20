@@ -320,7 +320,9 @@ def test_results_are_built_by_both_engines_checked_and_part_of_p1(make):
     assert "  explained:   2 reference_error, proof value_of_other_result" in text
     assert "results event, R engine: 0 unexplained" in text
     assert "gold/ars/event.json carries the 8 results of the Python ARD as raw values" in text
-    assert "results event, engines: 8 results in both, 0 disagree" in text
+    # the whole line (the final review of real-4, M2)
+    assert ("results event, engines: 8 results in both, 0 disagree; largest relative "
+            "difference 0.0e+00 (allowed 1e-09)") in text.splitlines()
     assert counts == [
         {"set": "event", "engine": engine, "total": 8, "reproduced": 6, "not_reproduced": 2,
          "explained": True} for engine in ("Python", "R")]
@@ -329,6 +331,49 @@ def test_results_are_built_by_both_engines_checked_and_part_of_p1(make):
     passed, text = run(build.determinism, toy, "toy")
     assert passed, text
     assert "P1 determinism: 10 of 10 files have the same SHA-256 in both builds" in text
+
+
+PY_MEAN, R_MEAN = -1.9466924267400004e-16, -1.9504424763634296e-16  # real-4d's case
+
+
+def test_the_build_gives_rule_r11_the_counts_of_the_registry(make, monkeypatch):
+    """The final review of real-4, M2 (ADR-002, after the final review): the build hands
+    results.agreement the operations the registry declares integer, so a cell of
+    summary.continuous that needs the floor agrees, and its count stays out of the scale.
+    The toy's cells are too small to need the floor, so the rows the build hands rule R11
+    are changed on the way: the mean of A_AGE in Young is near zero in both engines, with
+    real-4d's two values, beside a result of 10.0 of the same cell. The plant
+    build-no-counts: a build that gives no counts fails the check."""
+    need_r()
+    from specfirst.machine import results
+
+    toy = make(results=True)
+    code, text = run(build.build, toy, "toy")
+    assert code == 0, text
+    real, given = results.agreement, []
+
+    def agreement(python, r, counts=None):
+        given.append(counts)
+        python, r = dict(python), dict(r)
+        for rows, mean in ((python, PY_MEAN), (r, R_MEAN)):
+            key = "ard:A_AGE/M_AGE_mean/Young"
+            rows[key] = dict(rows[key], raw_value=mean)
+            rows["ard:A_AGE/M_AGE_sd/Young"] = dict(
+                rows[key], id="ard:A_AGE/M_AGE_sd/Young", operation_id="M_AGE_sd",
+                raw_value=10.0)
+        return real(python, r, counts=counts)
+
+    monkeypatch.setattr(build.results, "agreement", agreement)
+    (passed, _), text = run(build.result_checks, toy, "toy")
+    assert given == [frozenset({"M_AGE_n", "M_N_n"})], given
+    assert passed, text
+    assert ("results event, engines: 9 results in both, 0 disagree; largest relative "
+            "difference 0.0e+00 (allowed 1e-09); 1 near zero within 1e-09 of the scale of its "
+            "cell (largest 3.8e-20 of it)") in text.splitlines(), text
+    # the plant build-no-counts
+    monkeypatch.setattr(build.results, "counts_of", lambda binding, registry: None)
+    (passed, _), text = run(build.result_checks, toy, "toy")
+    assert not passed and "relative difference 1.9e-03" in text, text
 
 
 def test_a_difference_without_a_class_fails_the_check(make):

@@ -77,8 +77,10 @@ def test_a_percent_under_one_is_proved_by_a_bound_of_its_part_alone():
      "p: 'rounding_steps' must be one of once, twice"),
     ({"kind": "other_build", "pvalue": {"p": {"below": "<0.001"}}},
      "with the other build the cell is '<0.001'"),
+    # a below whose number is not the smallest the part's pattern shows (the final review,
+    # C1)
     ({"kind": "other_build", "patterns": {"p": "X.XXXX"}, "pvalue": {"p": {"below": "<.001"}}},
-     "with the other build the cell is '<.001'"),
+     "pvalue, p: a 'below' is '<' before the smallest number its pattern shows (0.0001)"),
 ])
 def test_an_other_build_by_display_pvalue_that_proves_nothing(proof, message):
     found = judged(proof, "<0.001", "<.0001")
@@ -89,6 +91,57 @@ def test_display_pvalue_by_the_proof_changes_something():
     proof = {"kind": "other_build", "pvalue": {"p": {"below": "<0.001"}}}
     found = judged(proof, "<0.001", "<0.001 ")
     assert any("the other build changes nothing" in problem for problem in found.problems)
+
+
+def test_the_pilots_forms_of_display_pvalue_hold():
+    """The final review of real-4, C1: the forms the pilot's proofs use hold under the
+    narrower rule: a bound of the pattern's smallest number, its zero written or not, a
+    percent's bound with the pattern's own text after its mask ("XX%"), an above and a flag
+    "*" (the other cases above)."""
+    proof = {"kind": "other_build", "pvalue": {"pct": {"below": "<1%"}}}
+    shown = (PCT[0], grid.Shown("pct", "ard:A_N/M_pct/G_2", "XX%", "A_N"))
+    found = judged(proof, "1 (0%)", "1 (<1%)", shown=shown, template="{n} ({pct})")
+    assert found.problems == [] and found.classified == {CELL: "rule_choice"}
+    proof = {"kind": "other_build", "pvalue": {"p": {"below": "<0.001"}}}
+    found = judged(proof, "0.000", "<0.001")
+    assert found.problems == [] and found.classified == {CELL: "rule_choice"}
+
+
+# The final review of real-4, C1 (ADR-032, amendment of 2026-12-20): the texts a proof's
+# keys add are held to what display.pvalue means by them, under the part's pattern. Each
+# case shows the CSR's own text by the key, so it would hold without the rule (the review's
+# runs P1 to P4 among them).
+@pytest.mark.parametrize(("keys", "patterns", "value", "theirs", "message"), [
+    # an above without its relation: any CSR text above a number (P1)
+    ({"above": "0.123"}, None, 0.95, "0.123",
+     "pvalue, p: an 'above' is '>' before its one number"),
+    # a below without its relation, under a mask of no decimals, so any p-value is under it
+    # (P2)
+    ({"below": "0.5"}, {"p": "X"}, 0.95, "0.5",
+     "pvalue, p: a 'below' is '<' before the smallest number its pattern shows (1)"),
+    # a below of another number than the pattern's smallest
+    ({"below": "<0.01"}, {"p": "X.XXXX"}, 0.00003, "<0.01",
+     "pvalue, p: a 'below' is '<' before the smallest number its pattern shows (0.0001)"),
+    # a text of its own around the bound, with another number beside it
+    ({"below": "<0.001 (n.s.)"}, None, 0.00003, "<0.001 (n.s.)",
+     "pvalue, p: a 'below' is '<' before the smallest number its pattern shows (0.001)"),
+    ({"above": ">0.99 n.s."}, None, 0.995, ">0.99 n.s.",
+     "pvalue, p: an 'above' is '>' before its one number"),
+    # a mean shown by an above of its own number (P3)
+    ({"above": "11.9"}, {"p": "XX.X"}, 12.3, "11.9",
+     "pvalue, p: an 'above' is '>' before its one number"),
+    # a flag's text with a digit: a second number added to the cell (P4)
+    ({"flag": {"below": 0.5, "text": " (0.2)"}}, None, 0.123, "0.123 (0.2)",
+     "pvalue, p: a flag's text holds no digit"),
+])
+def test_a_text_of_display_pvalue_that_is_not_its_meaning_fails(keys, patterns, value, theirs,
+                                                                message):
+    proof = {"kind": "other_build", "pvalue": {"p": keys}}
+    if patterns:
+        proof["patterns"] = patterns
+    found = judged(proof, "0.950", theirs, values={"ard:A_P/M_p/G_2": value})
+    assert any(message in problem for problem in found.problems), found.problems
+    assert found.classified == {}
 
 
 @pytest.mark.parametrize(("value", "steps", "text"), [

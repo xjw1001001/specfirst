@@ -234,3 +234,23 @@ def test_a_rows_entry_of_another_shape_is_refused(tmp_path, text, message):
     write(tmp_path / "a.yaml", text)
     with pytest.raises(csr.CsrError, match=message.replace("(", r"\(").replace(")", r"\)")):
         csr.load_row_exceptions(tmp_path / "a.yaml")
+
+
+def test_the_layouts_own_sort_fails_when_the_csr_breaks_ties_otherwise(event, rows):
+    """The final review of real-4, C5 (ADR-032, amendment of 2026-12-20): an entry whose
+    keys are those of every terms block of the layout is the grid's own order, whatever
+    order the CSR gives its ties. The layout sorted descending by n (the build's order CARD,
+    AF, MI, SKIN, RASH, ties A to Z); the CSR's runs of equal rank stand otherwise (SKIN,
+    RASH; MI, AF), which an entry of the same keys would otherwise take."""
+    own = layout_data()
+    own["rows"][1]["sort"], own["rows"][1]["by"] = "descending", "n"
+    sorted_spec = layout.parse(own)
+    assert layout.problems(sorted_spec, event) == []
+    built = grid.build(event, sorted_spec, rows)
+    assert [row["label"] for row in built["rows"][1:]] == ["CARD", "AF", "MI", "SKIN", "RASH"]
+    table = printed(built, event, sorted_spec, rows, ["SKIN", "RASH", "CARD", "MI", "AF"])
+    found = against(built, table, event, sorted_spec, rows, entry(sort="descending", by="n"))
+    said = [p for p in found.problems if p.startswith(f"rows of {displays.OUTPUT}: ")]
+    assert any("the other order is the build's own: it changes nothing" in p for p in said), \
+        found.problems
+    assert found.reordered == 0

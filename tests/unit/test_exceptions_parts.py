@@ -1,8 +1,9 @@
 """The exceptions of a kit in several files, one per part (ADR-044, decision 6).
 
 `build.exceptions` may be a list of files, as `build.decisions` is. Every section
-(`results`, `formats`, `cells`, `texts`) is read from every file, and an entry for the
-same thing in two files fails the check.
+(`results`, `formats`, `cells`, `rows`, `texts`) is read from every file, and an entry for
+the same thing in two files fails the check (`rows` planted after the final review of
+real-4, R3).
 """
 
 from __future__ import annotations
@@ -110,6 +111,17 @@ def test_every_section_is_read_from_every_file(tmp_path):
     assert kitexceptions.texts(tmp_path, ()) == {}
 
 
+# An entry of the section `rows`: the order of an output's rows (ADR-032, S2).
+ROWS_ENTRY = {"class": "rule_choice", "decision": "custom:d",
+              "proof": {"kind": "other_order", "sort": "alphabetical"}}
+
+
+def test_the_rows_of_two_outputs_in_two_files_are_read(tmp_path):
+    files = [write(tmp_path, "exceptions.yaml", rows={"Out1": ROWS_ENTRY}),
+             write(tmp_path, "exceptions/csr-real-4a.yaml", rows={"Out2": ROWS_ENTRY})]
+    assert kitexceptions.rows(tmp_path, files) == {"Out1": ROWS_ENTRY, "Out2": ROWS_ENTRY}
+
+
 @pytest.mark.parametrize("section, first, second, error", [
     ("results", {"set": [result_entry(RESULT)]}, {"set": [result_entry(RESULT)]},
      results.ResultsError),
@@ -118,11 +130,13 @@ def test_every_section_is_read_from_every_file(tmp_path):
     ("cells", {"Out1": [cell_entry("cell:Out1/r1/c1")]}, {"Out1": [cell_entry("cell:Out1/r1/c1")]},
      csr.CsrError),
     ("texts", {"Out1": [text_entry("title 1")]}, {"Out1": [text_entry("title 1")]}, csr.CsrError),
+    ("rows", {"Out1": ROWS_ENTRY}, {"Out1": ROWS_ENTRY}, csr.CsrError),
 ])
 def test_an_entry_for_the_same_thing_in_two_files_fails(tmp_path, section, first, second, error):
     files = [write(tmp_path, "exceptions.yaml", **{section: first}),
              write(tmp_path, "exceptions/csr-real-4a.yaml", **{section: second})]
     reader = {"results": kitexceptions.results_entries, "formats": kitexceptions.formats,
-              "cells": kitexceptions.cells, "texts": kitexceptions.texts}[section]
+              "cells": kitexceptions.cells, "rows": kitexceptions.rows,
+              "texts": kitexceptions.texts}[section]
     with pytest.raises(error, match="exceptions/csr-real-4a.yaml.*also in gold/exceptions.yaml"):
         reader(tmp_path, files)

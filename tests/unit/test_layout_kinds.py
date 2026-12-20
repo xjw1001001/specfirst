@@ -838,6 +838,24 @@ def test_the_analyses_of_statistics_as_columns_belong_to_their_block(stats_event
     (lambda d: d["columns"]["statistics"].clear(), "columns.statistics: lists no column"),
     (lambda d: d["columns"].update(total=dict(TOTAL)),
      "columns: a layout with 'statistics' has no total, extra or within columns"),
+    # an extra column beside the statistics (the final review of real-4, L3)
+    (lambda d: d["columns"].update(extra=[{"id": "p", "label": "p-value"}]),
+     "columns: a layout with 'statistics' has no total, extra or within columns"),
+    # the keys of a column grouping beside the statistics (the final review, L2)
+    (lambda d: d["columns"].update(labels={"Arm_A": "A"}),
+     "columns: a layout with 'statistics' has no labels, values or order, the keys of a "
+     "column grouping"),
+    (lambda d: d["columns"].update(values=["Arm_A", "Arm_B"]),
+     "columns: a layout with 'statistics' has no labels, values or order, the keys of a "
+     "column grouping"),
+    (lambda d: d["columns"].update(order="alphabetical"),
+     "columns: a layout with 'statistics' has no labels, values or order, the keys of a "
+     "column grouping"),
+    # a cell of an item (K2's form) under the statistics (the final review, L5)
+    (lambda d: d["rows"][1]["cells"].update(n={"analysis": "A_AGE_AS", "cell": "{n}", "parts": {
+        "n": {"operation": "M_CONT_n", "pattern": "XX"}}}),
+     "rows[1], cell 'n': under columns.statistics a cell names its 'analysis' and "
+     "'operation', and may have a 'pattern' and a row grouping 'at'"),
     (lambda d: d["rows"].append({"kind": "analyses", **copy.deepcopy(CELL),
                                  "analyses": ["A_TEAE"]}),
      "a layout with 'statistics' columns has header and group_rows blocks only"),
@@ -1238,6 +1256,56 @@ def test_a_planted_page_of_stub_levels_is_seen(levels_grid, change, message):
     assert any(message in problem for problem in found.problems), found.problems
 
 
+# The final review of real-4, C4 (ADR-003, item 11, K4): each level of the stub stands on
+# the line of the first row under it. A text of the stub begins on the line of its cells;
+# only a label too long for its column goes on to the next line. A heading printed below its
+# first row, or a level under its row's label, is another structure, on any page.
+def _format1_grid(lines: list[tuple[str, str, str]]) -> dict:
+    rows = [{"section": layout.HEADER_SECTION, "label": "",
+             "cells": [{"id": "h1", "text": "(N=10)"}]}]
+    rows += [{"section": section, "label": label, "cells": [{"id": f"x{number}", "text": text}]}
+             for number, (section, label, text) in enumerate(lines, start=1)]
+    return {"output_id": "Out1", "titles": ["T"], "footnotes": [],
+            "columns": [{"label": "Placebo"}], "rows": rows}
+
+
+def _format1_page(lines: list[tuple[str, list | None]]) -> dict:
+    return {"table": "9-9.99", "titles": ["T"], "footnotes": [], "stub": "",
+            "columns": [{"label": "Placebo", "count": "(N=10)"}],
+            "lines": [{"label": label, "cells": cells} for label, cells in lines]}
+
+
+@pytest.mark.parametrize(("rows", "lines", "fails"), [
+    # a heading printed below the first row under it
+    ([("A", "r1", "1"), ("A", "r2", "2")], [("r1", ["1"]), ("A", None), ("r2", ["2"])], True),
+    # a level printed under its row's label
+    ([("Systolic", "Standing", "1")], [("Standing", ["1"]), ("Systolic", None)], True),
+    # the same structure (the control)
+    ([("A", "r1", "1"), ("A", "r2", "2")], [("A", None), ("r1", ["1"]), ("r2", ["2"])],
+     False),
+])
+def test_a_stub_text_that_begins_below_its_line_of_cells_on_a_page_of_format_1(rows, lines,
+                                                                              fails):
+    from specfirst.machine import csr
+
+    found = csr.compare(_format1_grid(rows), _format1_page(lines))
+    assert bool(found.problems) == fails, found.problems
+
+
+def test_a_heading_printed_below_its_first_row_on_a_page_of_the_wide_reader(levels_grid):
+    from specfirst.machine import csr
+
+    lines = printed(levels_grid)
+    assert lines[0][0] == "Sex_F Arm_A 4 Age_Lo"
+    lines[0:1] = [("Age_Lo", lines[0][1]), ("Sex_F Arm_A 4", None)]
+    found = csr.compare(levels_grid, levels_reference(levels_grid, lines))
+    assert found.problems, "a heading printed below its first row was taken"
+    lines = printed(levels_grid)
+    lines[0:1] = [("Sex_F Age_Lo", lines[0][1]), ("Arm_A 4", None)]
+    found = csr.compare(levels_grid, levels_reference(levels_grid, lines))
+    assert found.problems, "a level printed under its row's label was taken"
+
+
 def test_a_count_column_not_in_the_stub_of_the_page_is_refused(levels_grid):
     from specfirst.machine import csr
 
@@ -1308,6 +1376,22 @@ def sets_layout(sets: list | None = None, **columns) -> dict:
                         "sets": copy.deepcopy(SETS if sets is None else sets), **columns},
             "rows": [copy.deepcopy(HEADER), {"kind": "statistics", "analysis": "A_AGE",
                                              "section": "Age", "rows": copy.deepcopy(AGE_ROWS)}]}
+
+
+def test_a_sets_twin_of_another_method_is_refused():
+    """The final review of real-4, L1 (ADR-003, point 12): a column set's twin is the
+    analysis shown, split the same way on the set's records, so of its method too, as the
+    total column's twin is. A_AGE_M is split as A_AGE is, but counts subjects."""
+    event_data = sets_event_data()
+    event_data["analyses"] += [
+        toy.analysis("A_N_M", "M_N", "ADSL", "USUBJID", [("ARM", True)], analysisSetId="FEM"),
+        toy.analysis("A_AGE_M", "M_N", "ADSL", "USUBJID", [("ARM", True)],
+                     analysisSetId="FEM")]
+    parsed = layout.parse(sets_layout([{"id": "m", "label": "M", "suffix": "_M"},
+                                       {"id": "saf", "label": "Safety", "suffix": ""}]))
+    assert layout.problems(parsed, ars.index(event_data)) == [
+        "columns.sets: the set 'm' shows 'A_AGE_M' in place of 'A_AGE', which is of another "
+        "method (M_N, not M_CONT)"]
 
 
 def test_column_sets(sets_event, sets_rows, root):

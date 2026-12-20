@@ -88,6 +88,26 @@ def test_the_printed_text_keeps_every_word_in_its_place():
     assert csrparse.printed_text(boxes(lines)) == "\n".join(lines) + "\n"
 
 
+@pytest.mark.parametrize(("before", "after"), [
+    # a box left of the page's edge: a sign the reader's pattern does not take
+    ('<word xMin="72.000000" yMin="70.000000"', '<word xMin="-0.500000" yMin="70.000000"'),
+    # a box without its lower edge
+    (' yMax="78.000000">Study:', ">Study:"),
+    # a number in another form
+    ('yMin="70.000000" xMax="108.000000" yMax="78.000000">Study:',
+     'yMin="7e1" xMax="108.000000" yMax="78.000000">Study:'),
+])
+def test_a_word_of_poppler_whose_box_the_reader_cannot_read_refuses_the_page(before, after):
+    """The final review of real-4, R1 (ADR-044, amendment (2), item 2): completeness counts
+    every word poppler gives, so a word the reader drops is a problem of the page, not a
+    word less in the CSR's cells."""
+    made = boxes(page())
+    assert made.count(before) == 1 and made.count("<word ") == 58
+    with pytest.raises(csrparse.CsrError, match="of poppler's 58 words on the page the "
+                                                "reader reads 57"):
+        csrparse.printed_text(made.replace(before, after))
+
+
 def test_a_page_of_two_pitches_is_refused():
     with pytest.raises(csrparse.CsrError, match="not set in one pitch: 1 words"):
         csrparse.printed_text(boxes(page(), widths={"Everyone": 7.0}))

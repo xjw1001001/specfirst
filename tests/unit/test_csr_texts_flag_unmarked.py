@@ -145,6 +145,9 @@ S6 = "no cell entry of the output cites custom:pvalue-display with a flag of dis
     # the check gives the judge no results or no cell entries of the kit
     ({"given": False}, "the results and the cell entries of the kit, which the check was "
                        "not given"),
+    # a negation in the flag's sentence, by S7's way too (the final review, C2)
+    ({"theirs": OURS + " An asterisk is never appended to p-values below 0.15."},
+     "the CSR's last sentence holds a negation"),
 ])
 def test_a_flag_that_marks_nothing_does_not_hold_otherwise(arguments, message):
     found = judged(**arguments)
@@ -153,6 +156,30 @@ def test_a_flag_that_marks_nothing_does_not_hold_otherwise(arguments, message):
     assert found.texts_classified == {}
     if "theirs" not in arguments:
         assert S6 in problems[0] and "(S7)" in problems[0]
+
+
+def test_a_flag_that_fires_in_no_cell_of_its_own_leaves_the_footnote_to_s7():
+    """The final review of real-4, C6: a cell entry of the output whose flag does not fire
+    in its own cell (its number 0.3102 is not below 0.15; the CSR prints it with its zeros
+    dropped, no flag) does not hold the footnote by S6's way, while another p-value of the
+    page, 0.01, is below the flag's number and printed without it. S7 is asked, and refuses
+    it (point 5: the entry stands over a p-value the decision binds)."""
+    own = dict(FLAGGED, cell=P1, csr="0.31", proof={"kind": "other_build", "pvalue": {
+        "p": {"flag": {"below": 0.15, "text": "*"}, "trailing_zeros": "dropped"}}})
+    seen = dict(SEEN, **{P1: ("0.310", "0.31"), P2: ("0.010", "0.010")})
+    found = csr.Comparison(OUTPUT, "9-1.02", seen=seen, differing={P1: seen[P1]},
+                           classified={P1: "rule_choice"})
+    theirs = OURS + FLAG
+    found.texts.append(csr.Text("footnote 4", "footnote", OURS, theirs, accepted.verdict(
+        accepted.load(), "footnote", theirs, OURS)))
+    entry = dict(ENTRY, csr_sha256=csr.text_sha256(theirs), ours_sha256=csr.text_sha256(OURS))
+    csr.judge_texts(found, [entry], PLANNED, [own], {DECISION: RECORD}, ANALYSES,
+                    values=dict(VALUES, **{"ard:A_P/2": 0.01}), kit_cells=KIT)
+    problems = [problem for problem in found.problems if problem.startswith("footnote 4")]
+    assert len(problems) == 1 and "(S7) does not hold" in problems[0], found.problems
+    assert S6 in problems[0] and "that fires in its own cell" in problems[0]
+    assert f"{P1}: a cell entry stands over a p-value the decision binds" in problems[0]
+    assert found.texts_classified == {}
 
 
 @pytest.fixture(scope="module")

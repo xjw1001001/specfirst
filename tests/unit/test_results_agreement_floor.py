@@ -139,3 +139,17 @@ def test_an_integer_result_by_another_name_is_a_count_too(root):
                                       "OP_EVENTS": ("estimate.km_product_limit", "n_events")},
                           options={})
     assert results.counts_of(binding, known) == {"OP_N", "OP_EVENTS"}
+
+
+def test_a_count_off_by_one_in_a_cell_of_scale_1e9_disagrees():
+    """The final review of real-4, M1 (ADR-002, after the final review): a count takes no
+    floor. In a cell whose largest non-count value is 2e9 the floor is 2; a count `n` of 12
+    in one engine and 13 in the other would fall within it, and a count carries no floating
+    error. The mean and the SD are equal in both engines here."""
+    cell = {"sd": 2e9}
+    python = {r["id"]: r for r in [row("n", 12), row("sd", 2e9), row("mean", 1.0)]}
+    r = {r["id"]: r for r in [row("n", 13), row("sd", 2e9), row("mean", 1.0)]}
+    assert cell["sd"] * 1e-9 >= 1  # the floor would take the difference of the counts
+    lines, problems = agree(python, r)
+    assert len(problems) == 1 and "ard:A_CHG/M_n/Arm_P" in problems[0], (lines, problems)
+    assert "near zero" not in " ".join(lines)

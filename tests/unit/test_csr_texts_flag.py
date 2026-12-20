@@ -16,7 +16,7 @@ from __future__ import annotations
 import pytest
 import yaml
 
-from specfirst.machine import accepted, csr
+from specfirst.machine import accepted, csr, grid
 
 OURS = "[4] Each p-value is from a two-sided test."
 FLAG = " An asterisk is appended to p-values that are less than 0.15."
@@ -27,19 +27,26 @@ CELL_ENTRY = {"cell": CELL, "csr": "0.123*", "class": "rule_choice", "decision":
                         "pvalue": {"p": {"flag": {"below": 0.15, "text": "*"}}}}}
 ENTRY = {"part": "footnote 4", "class": "rule_choice", "decision": DECISION,
          "proof": {"kind": "display_flag"}}
+# The cell of the cell entry: its p-value, below the flag's number, and the CSR's text of it
+# with the flag at its end (the flag fires in its own cell: the final review, C6).
+PLANNED = {CELL: ("{p}", (grid.Shown("p", "ard:A_P/1", "X.XXX", "A_P"),))}
+VALUES = {"ard:A_P/1": 0.123}
 
 
 def judged(theirs=OURS + FLAG, ours=OURS, entry=ENTRY, cells=(CELL_ENTRY,),
-           classified=(CELL,), kind="footnote", records=(DECISION,)) -> csr.Comparison:
-    """`judge_texts` on one footnote, after `judge` held the cells in `classified`."""
+           classified=(CELL,), kind="footnote", records=(DECISION,), printed="0.123*",
+           values=VALUES) -> csr.Comparison:
+    """`judge_texts` on one footnote, after `judge` held the cells in `classified`; the CSR
+    prints the cell as `printed`."""
     part = entry["part"] if kind == "footnote" else "title 1"
     found = csr.Comparison("Out1", "9-1.01", classified={cell: "rule_choice"
-                                                          for cell in classified})
+                                                          for cell in classified},
+                           seen={CELL: ("0.123", printed)})
     found.texts.append(csr.Text(part, kind, ours, theirs, accepted.verdict(
         accepted.load(), kind, theirs, ours)))
     entry = dict(entry, part=part, csr_sha256=csr.text_sha256(theirs),
                  ours_sha256=csr.text_sha256(ours))
-    csr.judge_texts(found, [entry], {}, list(cells), set(records))
+    csr.judge_texts(found, [entry], PLANNED, list(cells), set(records), values=values)
     return found
 
 
@@ -64,7 +71,7 @@ DAGGER_ENTRY = dict(CELL_ENTRY, proof={"kind": "other_build", "pvalue": {
 
 def test_a_flag_named_by_its_name_in_the_unicode_standard():
     found = judged(theirs=OURS + FLAG.replace("An asterisk", "A dagger"),
-                   cells=(DAGGER_ENTRY,))
+                   cells=(DAGGER_ENTRY,), printed="0.123" + chr(0x2020))
     assert found.problems == [] and found.texts_classified == {"footnote 4": "rule_choice"}
 
 
@@ -77,7 +84,21 @@ def test_a_flag_named_by_its_name_in_the_unicode_standard():
     ({"theirs": OURS + FLAG.replace("An asterisk", "A dagger")}, "names no flag's text"),
     # a name that is part of the name of another mark: the dagger is not the double dagger
     ({"theirs": OURS + FLAG.replace("An asterisk", "A double dagger"),
-      "cells": (DAGGER_ENTRY,)}, "names no flag's text"),
+      "cells": (DAGGER_ENTRY,), "printed": "0.123" + chr(0x2020)}, "names no flag's text"),
+    # a negation in the flag's sentence states another flag, or none (the final review, C2)
+    ({"theirs": OURS + FLAG.replace("are less", "are not less")},
+     "the CSR's last sentence holds a negation"),
+    ({"theirs": OURS + " An asterisk is never appended to p-values below 0.15."},
+     "the CSR's last sentence holds a negation"),
+    ({"theirs": OURS + " An asterisk is appended to no p-value below 0.15."},
+     "the CSR's last sentence holds a negation"),
+    # a cell entry whose flag fires in no cell of its own does not count (the final review,
+    # C6): the CSR prints the cell without the flag, or the cell's number is not below the
+    # flag's; the footnote then goes to S7, which this judge is not given the kit for
+    ({"printed": "0.123"}, "with a flag of display.pvalue that fires in its own cell"),
+    ({"values": {"ard:A_P/1": 0.2}}, "with a flag of display.pvalue that fires in its own "
+                                     "cell"),
+    ({"values": None}, "with a flag of display.pvalue that fires in its own cell"),
     # a second number
     ({"theirs": OURS + FLAG.replace("0.15.", "0.15 or 0.05.")},
      "holds one number, not 2"),
