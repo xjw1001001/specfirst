@@ -34,12 +34,17 @@ Total column, and an edit no alternative fits. Each plant works on a copy of tha
   Decisions view that is not the vector or the custom edits of the log; a cell printing
   another text.
 
+Over catalog@4 the records of SEP01 count as proposed (ADR-030, decision 7): every edit
+passes --allow-proposed, and the first, without it, is refused, naming exactly the records
+of SEP01 whose review is not confirmed (catalog-4d2; base, 2026-12-20).
+
 These tests carry the marker `evidence` and are run by the gate std-3.
 """
 
 from __future__ import annotations
 
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -58,8 +63,19 @@ STATEMENT = "Treatment emergence ends at the end of the study."
 FRAGMENT = repo_root() / "scripts" / "edit_demo.fragment.yaml"
 
 
+REFUSED = re.compile(r"([\w.:-]+) \(([\w-]+)\): unconfirmed, ")
+
+
+def unconfirmed_of(records: list[dict]) -> set[tuple[str, str]]:
+    """The records a build of record version 2 refuses without --allow-proposed, by the
+    rule of ADR-030 decision 1: a value whose review is missing or proposed."""
+    return {(r["id"], r["unit"]) for r in records if r.get("value") is not None
+            and (r.get("review") or {}).get("state", "proposed") == "proposed"}
+
+
 def _edit(folder: Path, sets: list[str], number: int, **more) -> tuple[int, list[str]]:
     said: list[str] = []
+    more.setdefault("allow_proposed", True)
     code = loop.main(repo_root(), "sep01", folder, sets, more.pop("reason", f"reason {number}"),
                      full=more.pop("full", True), time=f"2026-12-07T00:00:{number:02d}Z",
                      out=said.append, **more)
@@ -69,6 +85,11 @@ def _edit(folder: Path, sets: list[str], number: int, **more) -> tuple[int, list
 
 
 def _write(folder: Path) -> None:
+    code, said = _edit(folder, WINDOW, 1, allow_proposed=False)
+    expected = unconfirmed_of(rebuild.study(repo_root(), "sep01").records)
+    assert code == 1 and said[-1].startswith("edit: FAIL (") and expected
+    assert set(REFUSED.findall(said[-1])) == expected
+    assert not (folder / loop.LOG).exists()
     assert _edit(folder, WINDOW, 1)[0] == 0
     assert _edit(folder, TOTAL, 2)[0] == 0
     assert _edit(folder, CUSTOM, 3, statement=STATEMENT, fragment=FRAGMENT)[0] == 0

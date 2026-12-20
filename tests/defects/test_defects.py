@@ -76,6 +76,11 @@ the kit's exceptions, `results.agreement` for rule R11).
                  another grid, by a person's name, for no reference, and an
                  earlier line of the file changed or removed in a checkout
                  with history
+    D18-unconfirmed  the unconfirmed decisions the build lists in its manifest
+                 (ADR-030, decisions 1 and 7: 75 records and 1 provisional
+                 rule) against the pinned list: a decision added, and one
+                 that gained a confirmed review, each named (catalog-4d2;
+                 base, 2026-12-20)
 
 Every case first shows that the unchanged inputs pass. A defect that the
 pilot data cannot show is reported as such, not counted as caught: on these
@@ -129,6 +134,91 @@ HEIGHT_MEAN_HIGH = f"ard:An03_06_Height_Summ_ByTrt/{_SUMMARY}_2_Mean/AnlsGroupin
 HEIGHT_MEDIAN_LOW = f"ard:An03_06_Height_Summ_ByTrt/{_SUMMARY}_4_Median/AnlsGrouping_01_Trt_2"
 NO_P_VALUE = ("ard:An07_10_SocPt_Comp_ByTrt_PlacLow/Mth03_CatVar_Comp_FishEx_1_pval/*/"
               "=VASCULAR%20DISORDERS/=WOUND%20HAEMORRHAGE")
+
+
+# D18: the decisions of the pilot nobody confirmed, as its build lists them in the manifest
+# (`unconfirmed`), each "<id> (<unit>)" or "rule <id>" for a provisional rule of the house
+# whose columns the build writes: the 75 records of the pilot over catalog@4 (ADR-030,
+# decision 7, option A for the pilot) and adae.population-flags. A record that gains a
+# confirmed review, or a new record or rule nobody confirmed, changes this list on purpose.
+PILOT_UNCONFIRMED = (
+    "ae.related.values (mod-ae-emergence)",
+    "ae.start.imputation (mod-ae-emergence)",
+    "ae.teae.end (mod-ae-emergence)",
+    "ae.teae.no_start (mod-ae-emergence)",
+    "ae.teae.start (mod-ae-emergence)",
+    "bds.timepoint.handling (mod-bds-visits)",
+    "custom:advs-baseline-visit (mod-bds-visits)",
+    "custom:advs-eot-last-visit (mod-bds-visits)",
+    "custom:advs-nominal-visits (mod-bds-visits)",
+    "custom:demog-age-display (tfl-demographics)",
+    "custom:demog-baseline-visits (mod-demographics)",
+    "custom:demog-decimals (tfl-demographics)",
+    "custom:eff-analysis-set (tfl-efficacy-ancova)",
+    "custom:eff-baseline-rows (tfl-efficacy-ancova)",
+    "custom:eff-cibic-categories (tfl-efficacy-categorical)",
+    "custom:eff-cibic-display (tfl-efficacy-categorical)",
+    "custom:eff-cibic-records (mod-bds-visits)",
+    "custom:eff-cmh (tfl-efficacy-categorical)",
+    "custom:eff-display-decimals (tfl-efficacy-ancova)",
+    "custom:eff-dose-response (tfl-efficacy-ancova)",
+    "custom:eff-lsmeans-weights (tfl-efficacy-ancova)",
+    "custom:eff-mmrm-covariance (tfl-efficacy-ancova)",
+    "custom:eff-mmrm-df (tfl-efficacy-ancova)",
+    "custom:eff-mmrm-display (tfl-efficacy-ancova)",
+    "custom:eff-mmrm-records (mod-bds-visits)",
+    "custom:eff-mmrm-terms (tfl-efficacy-ancova)",
+    "custom:eff-mmrm-visit (tfl-efficacy-ancova)",
+    "custom:eff-model-terms (tfl-efficacy-ancova)",
+    "custom:eff-pairwise (tfl-efficacy-ancova)",
+    "custom:eff-visit-record (mod-bds-visits)",
+    "custom:socpt-fisher (tfl-ae-soc-pt)",
+    "custom:socpt-pvalue-format (tfl-ae-soc-pt)",
+    "date.studyday.origin (mod-treatment)",
+    "demo.age.groups (mod-demographics)",
+    "demo.bmi.rule (mod-demographics)",
+    "demo.race.pooling (mod-demographics)",
+    "disp.status.record (mod-populations)",
+    "pop.adsl.subjects (mod-populations)",
+    "pop.efficacy.rule (mod-populations)",
+    "pop.randomized.rule (mod-populations)",
+    "pop.safety.grouping (mod-populations)",
+    "pop.safety.rule (mod-populations)",
+    "tfl.ae.socpt.counts (tfl-ae-soc-pt)",
+    "tfl.ae.socpt.sort (tfl-ae-soc-pt)",
+    "tfl.ae.socpt.threshold (tfl-ae-soc-pt)",
+    "tfl.ae.summary.rows (tfl-ae-summary)",
+    "tfl.columns.arms (tfl-ae-soc-pt)",
+    "tfl.columns.arms (tfl-ae-summary)",
+    "tfl.columns.arms (tfl-demographics)",
+    "tfl.columns.total (tfl-ae-soc-pt)",
+    "tfl.columns.total (tfl-ae-summary)",
+    "tfl.columns.total (tfl-demographics)",
+    "tfl.demog.rows (tfl-demographics)",
+    "tfl.demog.stats (tfl-demographics)",
+    "tfl.denominator (tfl-demographics)",
+    "tfl.output.include (tfl-ae-soc-pt)",
+    "tfl.output.include (tfl-ae-summary)",
+    "tfl.output.include (tfl-demographics)",
+    "tfl.percent.format (tfl-ae-soc-pt)",
+    "tfl.percent.format (tfl-ae-summary)",
+    "tfl.percent.format (tfl-demographics)",
+    "tfl.population (tfl-ae-soc-pt)",
+    "tfl.population (tfl-ae-summary)",
+    "tfl.population (tfl-demographics)",
+    "tfl.pvalue.format (tfl-demographics)",
+    "tfl.quantile.definition (tfl-demographics)",
+    "tfl.rounding.rule (tfl-ae-soc-pt)",
+    "tfl.rounding.rule (tfl-ae-summary)",
+    "tfl.rounding.rule (tfl-demographics)",
+    "tfl.tests.include (tfl-demographics)",
+    "trt.actual.source (mod-treatment)",
+    "trt.date.imputation (mod-treatment)",
+    "trt.end.source (mod-treatment)",
+    "trt.planned.source (mod-treatment)",
+    "trt.start.source (mod-treatment)",
+    "rule adae.population-flags",
+)
 
 
 class Missing(RuntimeError):
@@ -2429,13 +2519,81 @@ def _gate_counts(output: str) -> tuple[int, int]:
     return cells, results_shown
 
 
+def _unconfirmed_name(item: dict) -> str:
+    return f"rule {item['id']}" if item["kind"] == "rule" else f"{item['id']} ({item['unit']})"
+
+
+def unconfirmed_changes(found: list[str], pinned: tuple[str, ...] = PILOT_UNCONFIRMED,
+                        ) -> list[str]:
+    """What the unconfirmed decisions of a build add to the pinned list, and what they
+    remove from it, each named."""
+    problems = []
+    if len(found) != len(set(found)):
+        problems.append("the build lists an unconfirmed decision twice: "
+                        + ", ".join(sorted(n for n, k in Counter(found).items() if k > 1)))
+    added, removed = sorted(set(found) - set(pinned)), sorted(set(pinned) - set(found))
+    if added:
+        problems.append(f"unconfirmed decisions added, not in the pinned list: "
+                        f"{', '.join(added)}")
+    if removed:
+        problems.append(f"unconfirmed decisions removed, in the pinned list and no longer "
+                        f"listed by the build: {', '.join(removed)}")
+    return problems
+
+
+def d18_unconfirmed(pilot: Pilot, tmp_path) -> list[str]:
+    """The pilot's unconfirmed decisions, as its build lists them, against the pinned list;
+    planted (rule R5): a record nobody confirmed added to the kit's records, and a record
+    with a confirmed review, each through the functions the build calls."""
+    from specfirst.compile import catalog as catalogs
+    from specfirst.compile import unconfirmed
+
+    manifest = json.loads((pilot.folder / build.MANIFEST).read_text(encoding="ascii"))
+    listed = manifest.get("unconfirmed", [])
+    found = [_unconfirmed_name(item) for item in listed]
+    problems = unconfirmed_changes(found)
+    print(f"unchanged: the build lists {len(found)} unconfirmed decisions "
+          f"({sum(1 for i in listed if i['kind'] == 'decision')} records, "
+          f"{sum(1 for i in listed if i['kind'] == 'rule')} rules); "
+          f"{len(problems)} problems")
+    kit = kits.load_kit(pilot.root, KIT)
+    catalog = catalogs.load(catalogs.default_dir(pilot.root, kit.standard[0]))
+    records = [json.loads(line) for name in ("safety", "efficacy") for line in (
+        pilot.root / "kits" / KIT / "gold" / "decisions" / f"{name}.jsonl").read_text(
+            encoding="ascii").splitlines()]
+    rules = [name for name in found if name.startswith("rule ")]
+
+    def through_the_build(changed: list[dict]) -> list[str]:
+        proposed, _ = unconfirmed.screen(catalog, changed)
+        return [_unconfirmed_name(item) for item in unconfirmed.listed(proposed)] + rules
+
+    if sorted(through_the_build(records)) != sorted(found):
+        problems.append("the records of the kit, screened as the build screens them, are not "
+                        "the list of its manifest")
+    added = dict(records[0], id="tfl.planted.decision", unit="tfl-ae-summary")
+    added.pop("review", None)
+    confirmed = dict(records[1], review={"state": "confirmed", "by": "clinical-sme"})
+    for what, changed, name in (
+            ("a record nobody confirmed added", [*records, added],
+             "tfl.planted.decision (tfl-ae-summary)"),
+            ("a record with a confirmed review", [records[0], confirmed, *records[2:]],
+             f"{records[1]['id']} ({records[1]['unit']})")):
+        said = unconfirmed_changes(through_the_build(changed))
+        print(f"planted, {what}: {len(said)} problems, for example: "
+              f"{said[0] if said else 'none'}")
+        if not any(name in line for line in said):
+            problems.append(f"planted, {what}: the check does not name {name}")
+    return problems
+
+
 CASES = {"D1-arms": d1_arms, "D2-set": d2_set, "D3-quantile": d3_quantile,
          "D4-subset": d4_subset, "D5-engines": d5_engines, "D6-proofs": d6_proofs,
          "D7-display": d7_display, "D8-trace": d8_trace, "D9-efficacy": d9_efficacy,
          "D10-trace-model": d10_trace_model, "D11-efficacy-5b": d11_efficacy_5b,
          "D12-cmh-engines": d12_cmh_engines, "D13-review": d13_review,
          "D14-vital-signs": d14_vital_signs, "D15-texts": d15_texts,
-         "D16-completeness": d16_completeness, "D17-references": d17_references}
+         "D16-completeness": d16_completeness, "D17-references": d17_references,
+         "D18-unconfirmed": d18_unconfirmed}
 
 
 @pytest.mark.parametrize("case", list(CASES), ids=list(CASES))
