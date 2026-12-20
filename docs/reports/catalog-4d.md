@@ -1668,8 +1668,161 @@ that of `7056bcbe` (Python's `ast`).
 
 ### The merge of main and the gates
 
-To follow: main with ops-2 merged (the base session's word of 2026-12-17),
-then the 38 gates on clean clones of the merged tip.
+Main with ops-2 merged in `4650757e` (the base session's word of
+2026-12-17). The 38 gates ran on clean clones of `516ba895`
+(scripts/clean_clone_gate.sh, two chains, 2026-12-17 to 2026-12-18): 21
+passed, 17 failed. Passed: std-2a, std-2d, catalog-4c, gen-1a, gen-1b,
+gen-3a, gen-3b, read-1b, read-1c, read-2b, read-3a, exam-1, exam-2,
+issue-29, issue-32, real-6, std-2c1, site-1, site-2, repo-1, base-0.
+
+The 17, gate by gate (the first line that says why, from each gate.log):
+
+| gate | failed checks | why | cause |
+| --- | --- | --- | --- |
+| real-3, real-3a, issue-31 | grids; planted defects (D7, D8) | "grid Out14-1-1: the rows of the second engine give another grid: a value at the edge of a rounding, or a result one engine lacks" (all 10 grids) | A |
+| real-5a | grids; efficacy; planted defects (D7, D8) | the same lines (efficacy reads them through display_checks) | A |
+| real-5b | efficacy; E22 hint; planted defects (D7, D8) | the same | A |
+| issue-43 | efficacy; efficacy 5b; texts; planted defects (D7, D8) | the same | A |
+| issue-39 | planted defects (D7, D8) | D7: "the grid of the build is not what the layout and the ARD give"; D8: "with every result that no cell shows changed, the grid is another one" | A |
+| gen-2a, gen-2b | separation | "HOLE pop.adsl.subjects: the log says the output never reads it, and a kit reads or separates it" | B |
+| gen-2c | separation | "HOLE pop.adsl.subjects@mod-populations: read in kits [1, ..., 10], separated in no kit", and its 6 pairs | B |
+| std-2b | planted defects (C3-kit) | "rebuild: FAIL (trt.planned.source (mod-treatment): unconfirmed, it has no review; --allow-proposed compiles it (ADR-030, decision 1); ..." | C |
+| std-3 | planted defects (L1 to L12) | "edit: FAIL (pop.adsl.subjects (mod-populations): unconfirmed, the study-statistician decides it; --allow-proposed compiles it ..." | C |
+| read-2c | conversion | "record 3 (trt.start.source, mod-treatment): the fields review are neither an answer's nor the machine's" (20 records) | D |
+| read-1a, read-1d, read-1e, read-2a | the kits' scores; arm S | "IndexError: list index out of range" | E |
+
+The causes:
+
+- A. Over catalog@4 the pilot is built with `--allow-proposed` and every
+  grid carries the stamp "Unconfirmed decisions (76): ..." as its last
+  footnote; `machine.build.display_problems` compared it with the grid the
+  second engine's rows give, which has none, and D7 and D8 made the same
+  comparison. ADR-030 decision 1 already leaves the stamp out where two
+  builds are compared.
+- B. SME-131 made the row of pop.adsl.subjects in REACHES "never" (its
+  rules are told apart in ADSL, not in the table), and every output reads
+  it through ADSL's row template; neither coverage rule foresaw a decision
+  read and never separable in a table.
+- C. std-2b's C3-kit (a generated kit) and std-3's L1 to L12 (SEP01) build
+  studies whose records are all proposed (ADR-030 decision 7) without the
+  flag. Both are marked `evidence`, so CI never ran them (lesson 246).
+- D. `harness.answers.MACHINE_FIELDS` lacked `review`.
+- E. Arm S takes the house default all_dm; a gold of
+  exclude_screen_failures then gives an ADSL of other subjects, every ADSL
+  column on a cell's path differs, and the row template `subjects` makes
+  them lie upstream of each other: `score.attribute._other_data` found no
+  column free of differing columns upstream and raised at `roots[0]`
+  (reproduced on kit 4 of gen-2a's seed, read-2a's kit; for read-1d and
+  read-1e inferred from the same line).
+
+### The fixes (the base session for the owner, 2026-12-20)
+
+All five approved on conditions; every fix tests first. The commits:
+`727e6540` and `9fbed532` (tests), `bbd81197` (code), `f2e8c8c8` (the
+ADR texts and lesson 246).
+
+- A: `unconfirmed.without_stamp` on both sides in `display_problems`, and
+  in D7 and D8; no new function. tests/unit/test_grid.py: a stamped grid
+  passes, and another footnote (after or before the stamp), the stamp
+  moved first, or a changed cell still fails.
+- B: `probes.READ_NEVER_SEPARATED = {"pop.adsl.subjects": "SME-131"}`;
+  gen-2a, gen-2b and gen-2c take it for no hole while no kit separates it
+  and print "read, never separated, pinned: pop.adsl.subjects (SME-131)";
+  separated in a kit, it is a hole, and another never-and-read decision
+  stays one (tests/unit/test_gen_coverage_pinned.py plants both). Its
+  evidence, tests/unit/test_score_kit.py,
+  test_gold_with_the_house_rule_of_adsl_differs_in_adsl_alone, on kit 4 of
+  gen-2a's seed (kit 7's gold is all_dm), as a probe printed it:
+
+```text
+gold {'rule': 'exclude_screen_failures'} default {'rule': 'all_dm'}
+wrong [('pop.adsl.subjects', 'mod-populations')] silent [('pop.adsl.subjects', 'mod-populations')] {'visible': True, 'twin': True}
+visible ADSL values {'printed': 847, 'used': 1617, 'conformance': 0} wrong values {'printed': 847, 'used': 1617, 'conformance': 0} ... ard {'right': 39, 'of': 39, 'extra': 0}
+twin ADSL values {'printed': 1056, 'used': 2016, 'conformance': 0} wrong values {'printed': 1056, 'used': 2016, 'conformance': 0} ... ard {'right': 39, 'of': 39, 'extra': 0}
+```
+
+- C: tests/rebuild C3-kit and tests/edit (SEP01) first assert the refusal
+  without the flag, its refused set equal to the computed one, then pass
+  `allow_proposed=True`. tests/defects D18-unconfirmed holds the pilot's
+  76 unconfirmed decisions (75 records, the rule adae.population-flags)
+  to `PILOT_UNCONFIRMED` and names what is added and removed; it plants a
+  record added, a record confirmed, and both at once (whose message names
+  both). D18 is in the required lists of real-3a, real-3, real-5a,
+  real-5b, issue-31, issue-43 and issue-39; not in real-2's
+  (`REAL2_DEFECTS`), a gate that is not among the 38. real-4 updates
+  `PILOT_UNCONFIRMED` when it merges main.
+- D: `answers.MACHINE_FIELDS_V2` (with `review`) under record version 2
+  only; a version-1 record with a review still fails.
+- E: one branch, `if not roots:`, before `roots[0]`; the rest of
+  `_other_data` is unchanged (`git diff 97e20cbc bbd81197 --
+  src/specfirst/score/attribute.py`: the branch and the docstring), so
+  read-1b, read-1c and read-2b, which passed, need no rerun.
+  tests/unit/test_attribute_cycle.py holds the rule on a cycle and the
+  old path; tests/unit/test_score_kit.py,
+  test_arm_s_at_stage_c_scores_with_pop_adsl_subjects_silent, holds that
+  arm S scores, every wrong cell has a confirmed owner and
+  pop.adsl.subjects is silent. Arm S on read-2a's kit with the fix:
+
+```text
+arm S, stage C: 9 of 24 decisions to change (trt.date.imputation, pop.adsl.subjects, pop.efficacy.rule, ae.teae.start, ae.related.values, tfl.population, tfl.columns.total, tfl.percent.format, tfl.rounding.rule); visible: produced 1 of 1; cells correct 0 of 15, 17 and 17; ...
+  silent: ['pop.adsl.subjects']
+  visible: 2 cells, layer L5, decisions ['pop.efficacy.rule', 'tfl.population'], far end ars:An_AESUM_N
+```
+
+  The wrong cells are owned at L5 and L7 by the table's decisions:
+  pop.adsl.subjects, put back to gold, changes no cell (the table is on
+  the efficacy set, and the screen failures it removes are never dosed),
+  so under ADR-008 it owns none. The base session's first condition (its
+  cells owned by pop.adsl.subjects) came from my message and was replaced.
+
+Tests first, the new tests on the code before the fixes:
+
+```text
+$ pytest <the new tests of 727e6540>                       # on 727e6540
+9 failed, 2 passed in 7.65s
+$ pytest <the new tests of 9fbed532>          # on a tree of 727e6540
+FAILED tests/unit/test_score_kit.py::test_arm_s_at_stage_c_scores_with_pop_adsl_subjects_silent
+  (IndexError at src/specfirst/score/attribute.py:330)
+FAILED tests/unit/test_gates.py::test_real3a_gate_has_the_checks_of_adr_005
+FAILED tests/unit/test_gates.py::test_issue43_gate_holds_the_texts
+FAILED tests/unit/test_gates.py::test_issue39_gate_holds_the_reference_records
+FAILED tests/unit/test_viewer.py::test_the_gate_of_issue_31
+5 failed, 1 passed in 36.34s
+```
+
+The one that passed before is B's evidence, not a fix. After the code:
+181 passed (the new unit tests and their neighbours), and 6 passed
+(9fbed532's). The evidence-marked tests (tests/defects,
+tests/rebuild, tests/edit) run in the gates below.
+
+The generator is unchanged: kit 4 of gen-2a's seed and kit 1 of gen-2c's
+(m1), written with a tree of `727e6540` and with the fixed code, are
+byte-identical (135 files, sha256 of the list `1ac472f4...cc85`; 179
+files, `94d77b65...8049`); GENERATOR stays catalog-4d2.1 and read-2a's
+kept dry run stands.
+
+No change beyond comments touches code that a passing gate ran:
+`display_checks` runs in real-3a, real-3, real-5a, real-5b, issue-31
+(through the check "grids"; review pass 7), issue-43 and issue-39; the
+two coverage rules in gen-2a, gen-2b and gen-2c; the answer
+conversion in read-2c; the attribution's new branch only where it raised.
+
+Review pass 7 (docs/reports/catalog-4d.review.md, "Pass 7: the fixes of
+the 17 gates"), by the fresh context of passes 5 and 6, on `f2e8c8c8` over
+`97e20cbc`: signed on conditions (1, the 17 gates on clean clones of
+`f2e8c8c8`; 2, the strict unit suite and CI on the pushed tip; 3, P7-1,
+this section). It reran the new tests, C3-kit and the edit loop's L1 on an
+archive of `f2e8c8c8`, and found the tests-first counts as the commits give
+them. Notes: P7-2, ADR-008's approved sentence read literally excludes
+every column of a cycle ("with no other differing column above it" means
+outside the cycle; the base session decides whether to add those words);
+P7-3, `gate2c.coverage` would pin a decision of `READ_NEVER_SEPARATED`
+that no family of REACHES_M1 names (harmless while the pin names
+pop.adsl.subjects alone, whose rows are there).
+
+### The 17 gates again, on clean clones of `f2e8c8c8`
+
+To follow.
 
 ### Open points (for the base session)
 

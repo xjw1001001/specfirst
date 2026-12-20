@@ -1793,3 +1793,233 @@ The conditions carried over from pass 5:
    (pass 5 lists the files I did not run).
 
 P6-1 and P6-2 are notes.
+
+## Pass 7: the fixes of the 17 gates (97e20cbc..f2e8c8c8)
+
+- Commits reviewed: `727e6540` and `9fbed532` (the tests first),
+  `bbd81197` (the fixes A to E) and `f2e8c8c8` (ADR-030 and ADR-008
+  amendments, lesson 246) on track/catalog4, read as `git diff 97e20cbc
+  f2e8c8c8`; held to what base approved for the owner on 2026-12-20, as
+  the base session relayed it.
+- Reviewer: the fresh context of passes 5 and 6
+- Date: 2026-12-20
+
+### What I checked and how
+
+- Every changed file: src/specfirst/gates.py, gen/gate2.py, gen/gate2c.py,
+  gen/probes.py, harness/answers.py, machine/build.py, score/attribute.py,
+  tests/defects, tests/edit, tests/rebuild and seven unit test files, the
+  two ADR sections and lesson 246; the callers of every changed function
+  (`git grep` at `f2e8c8c8`), gates.py's GATES table, the base session's
+  diagnosis of the 17 failures (scratchpad diag_4d2.md) and its gate lists
+  (scratchpad chain14.sh: the 38; chain15.sh: the 17).
+- Python under WSL in `git archive` copies of `727e6540`, `9fbed532` and
+  `f2e8c8c8` of my own (<user>/.../scratchpad/review4d2/p7_*), `nice -n
+  19`, `-p no:cacheprovider`, no slot, no gate, no pilot build; every run
+  under five minutes.
+
+```text
+$ pytest <the 11 new unit tests>                 # 727e6540 (tests only)
+9 failed, 2 passed in 13.52s
+  attribute cycle: IndexError: list index out of range (attribute.py:330)
+  coverage pinned: AttributeError: ... no attribute 'READ_NEVER_SEPARATED';
+    ['pop.adsl.su...separates it'] == []; 'read, never separated, pinned:
+    none' in [...] (twice); ['pop.adsl.su... no kit', ...] == [];
+    ['pop.adsl.su...ed in no kit'] == ['pop.adsl.su... separate it']
+  grid: ['the rows of...engine lacks'] == []
+  answers: assert (False)                    # review not a field there
+  passed: the free-column case of attribute; gen-2a "separated in a kit
+    is a hole" (the hole existed before)
+$ pytest test_score_kit.py::<the 2 new cases> test_gates.py::<3 changed> \
+    test_viewer.py::test_the_gate_of_issue_31           # 9fbed532
+5 failed, 1 passed in 93.95s
+  arm S: IndexError: list index out of range (attribute.py:330)
+  test_gates x3, test_viewer: the tuples without D18-unconfirmed
+  passed: gold with pop.adsl.subjects alone at all_dm (B's evidence)
+$ pytest test_attribute_cycle test_gen_coverage_pinned test_grid \
+    test_answers test_gates test_viewer                 # f2e8c8c8
+239 passed in 21.18s
+$ pytest test_score_kit.py::<the 2 new cases>           # f2e8c8c8
+2 passed in 203.25s
+$ pytest "tests/rebuild/test_rebuild_planted.py::test_rebuild_defects[C3-kit]"
+1 passed in 75.27s                                      # f2e8c8c8
+$ pytest "tests/edit/test_edit_loop.py::test_edit_loop[L1-loop]"
+1 passed in 184.46s               # f2e8c8c8; runs _write, the refusal first
+$ python p7_d18.py   # D18 without a build: the pin against the pilot's
+                     # records screened by unconfirmed.screen and listed
+pinned: 76 unique: 76 rules: ['rule adae.population-flags']
+records: 75 screened unconfirmed: 75 rejected: []
+pinned minus screened: ['rule adae.population-flags']
+screened minus pinned: []
+checker, one added one removed: ['unconfirmed decisions added, not in the
+  pinned list: x.y (z)', 'unconfirmed decisions removed, in the pinned
+  list and no longer listed by the build: trt.end.source (mod-treatment)']
+checker, a duplicate: ['the build lists an unconfirmed decision twice:
+  trt.planned.source (mod-treatment)']
+$ ruff check <the 17 changed Python files>              # f2e8c8c8
+All checks passed!
+$ specfirst pushcheck commits 97e20cbc..f2e8c8c8
+pushcheck: 97e20cbc..f2e8c8c8: 4 commits, 21 files, 612 lines scanned;
+0 findings                                              (exit 0)
+$ python - <the 20 files at f2e8c8c8>   # non-ASCII, CR, no final LF
+20 files; non-ASCII, CR or no final LF: []
+$ diff <(tail -n +2 kithash_before.out) <(tail -n +2 kithash_after.out)
+(nothing)          # slice-4: 135 files, m1-1: 179; GENERATOR catalog-4d2.1
+```
+
+The counts of the commit messages are the ones I got: 9 failed and 2
+passed at `727e6540`, 5 failed and 1 passed at `9fbed532`, and each
+failure for the reason its fix addresses. Two of the gen-2a/gen-2c cases
+("another decision read whose row says never is a hole") failed before
+only on the new line "read, never separated, pinned: none", as the hole
+was there already; their use is to stop a pin wider than one decision,
+and after the fix they still find the hole.
+
+Fix by fix, against what base approved:
+
+- A: machine/build.py:657-663 compares the second engine's grid and the
+  build's with `unconfirmed.without_stamp` on both sides; D7 and D8 of
+  tests/defects the same (test_defects.py:698-702, 878-881); no new
+  stripping function. `without_stamp` drops only a last footnote that
+  starts "Unconfirmed decisions (" (compile/unconfirmed.py:117-129). The
+  new grid test holds that a stamped grid passes, and that a footnote
+  added at the end or before the stamp, the stamp's words moved first,
+  and a changed cell each still give the second engine's problem. Holds.
+- B: probes.py:232-242 `READ_NEVER_SEPARATED = {"pop.adsl.subjects":
+  "SME-131"}`, its comment naming SME-131, the ADaM layer (ADR-046, with
+  the test case named) and A1-adsl of std-2d. gate2.coverage pins only
+  where the row of REACHES says never (gate2.py:537, 564-570) and gate2c
+  only where every family's row says never (gate2c.py:364-373); a kit
+  that separates it is a hole in both; any other read-and-never decision
+  stays a hole; both print "read, never separated, pinned:
+  pop.adsl.subjects (SME-131)". All planted (above). Holds.
+- C: C3-kit and tests/edit pass allow_proposed=True after asserting the
+  refusal (code 1, "FAIL (", no log written for the edit) with the refused
+  set, read from the message, equal to the set computed by ADR-030
+  decision 1's rule (a value whose review is missing or proposed, as
+  `unconfirmed.screen` reads it); both pass (above). D18-unconfirmed holds
+  the manifest's list to `PILOT_UNCONFIRMED` (76: the 75 records and
+  `rule adae.population-flags`), checks that the kit's records screened as
+  the build screens them give the manifest's list, and plants one added,
+  one removed, and both at once, each named; its plants go through
+  `unconfirmed.screen` and `listed`, the functions the build calls, not
+  through a build. D18 is required by REAL3A_DEFECTS (so REAL3, REAL5A and
+  REAL5B), REVIEW_DEFECTS (issue-31), ISSUE43_DEFECTS and ISSUE39_DEFECTS
+  (gates.py:592, 856-859, 1153). REAL2_DEFECTS left out: that holds. Of
+  the 38 (chain14.sh) the gates that run tests/defects are real-3a,
+  real-3, real-5a, real-5b, issue-31, issue-43 and issue-39, all with D18
+  required; real-2 is not among them, and since `_pytest` runs the whole
+  folder strictly (gates.py:497-509: none may fail, be skipped or be
+  missing), D18 must pass in real-2 too; only its presence is not
+  required there.
+- D: answers.py:78-81 and 550-551: `review` is the machine's field only
+  when `catalog.record_schema in recordsmod.REVIEWED`; the test holds a
+  version-1 record that carries it to the failure "the fields review are
+  neither an answer's nor the machine's". Holds.
+- E: attribute.py: one branch (`if not roots:`, four lines) before
+  `roots[0]` and the docstring; the rest of `_other_data` is textually
+  unchanged (the diff has no other line). The branch can never be empty
+  when it runs: if no differing column is free, a set of differing
+  columns with no differing column upstream outside it holds at least two
+  that lie upstream of each other, and each of them qualifies. `other_data`
+  is sorted, so the far end is deterministic. Both kit cases of
+  tests/unit/test_score_kit.py, on kit 4 of gen-2a's seed (the fixture
+  asserts its gold is not the house default all_dm), pass and say what
+  base asked: arm S at stage C scores, pop.adsl.subjects wrong and silent,
+  every wrong cell an owner, every owner confirmed, none of them
+  pop.adsl.subjects; and gold with pop.adsl.subjects alone at all_dm gives
+  every cell, the decision silent, the ARD all right, and the ADaM layer
+  counts as wrong exactly every value of ADSL (the ADaM layer gives all
+  of a dataset's values as wrong when the two tables do not hold the same
+  records, score/layers.py:23-27, 157-180).
+- The generator: nothing in the diff under src/specfirst/gen changes what
+  a kit writes. gate2.py and gate2c.py change only `coverage`, which the
+  gates' separation checks call; probes.py adds a module constant that
+  only those two read; gen/__init__.py's GENERATOR is untouched. The two
+  hash lists agree line for line (above).
+- The gates that passed on 516ba895: no change beyond comments reaches
+  them. `display_problems` is reached through `display_checks` by
+  `_grids`, `_efficacy_of`, `_e22_hint`, `_texts` and `_method_class`:
+  real-3a, real-3, real-5a, real-5b, issue-31, issue-43 and issue-39 (the
+  CLI's `specfirst check` also calls it; no gate does). The base session's
+  list leaves out issue-31, which reaches it through `_grids`; issue-31
+  is one of the 17, so the conclusion holds. `gate2.coverage` and
+  `gate2c.coverage`: gen-2a, gen-2b, gen-2c. `answers.conversion`: through
+  harness/apigate.py, read-2c only. The new branch of `_other_data` runs
+  only where the old code raised IndexError, and no handler on a passing
+  gate's path swallowed one: of the two `except Exception` near scoring,
+  harness/runs.py:338 wraps the canary scan, and score/kit.py:745 wraps
+  arm C in `score.kit.planted`, reached through `score_set` by read-1a
+  alone (one of the 17); there, with the fix, a stated decision taken out
+  still leaves the control not perfect, since `Result.perfect` needs the
+  reading perfect too (scorer.py:133-134). The tuples changed in gates.py
+  belong to gates among the 17.
+- The ADR texts. ADR-030's new section (ADR-030.md:337-359): point 1 says
+  what probes, gate2 and gate2c do, and where a wrong value is scored
+  instead (the test case and A1-adsl exist and pass where I ran them);
+  point 2 says what D18 does (75 records and 1 rule). ADR-008's amendment
+  (ADR-008.md:356-371): one word off, P7-2. Lesson 246 is true of the
+  logs of 516ba895 (std-2b C3-kit and std-3 L1 to L12, refused).
+
+### Findings of pass 7
+
+P7-1 (should fix; condition 3): the record of the gates. ADR-030's new
+section cites docs/reports/catalog-4d.md for the 17 failures and their
+five causes (ADR-030.md:339-341), but at `f2e8c8c8` the report has
+neither: its section "The merge of main and the gates" still says "To
+follow" and nothing names 516ba895's failures, the fixes A to E or their
+tests-first runs. The report should carry the failures gate by gate (the
+base session's diag_4d2.md has them), the fixes, the counts of the tests
+first with their commands and outputs (R8), and the logs of the rerun. The
+working tree holds an uncommitted change to the report (141 lines added)
+that I did not review; this is met when that change, with those parts,
+is committed.
+
+P7-2 (note): ADR-008.md:367-368 says the far end is "the first, in sorted
+order, of the differing columns that lie in such a cycle with no other
+differing column above it". Read word for word, "no other differing
+column above it" leaves out every member of a cycle, since each has the
+others above it. The code (attribute.py:333-336) takes a column whose
+every differing column upstream has it upstream too: no differing column
+above it outside its cycle, as the docstring and test_attribute_cycle.py's
+docstring put it. "Outside the cycle" after "above it" makes the sentence
+what the code does. The rest matches: sorted order of the column IDs; a
+free column as before; the claim's decisions are those of every such
+column, as they were of every free column (attribute.py:337-341).
+
+P7-3 (note): gate2c.py:364-366 pins a decision of READ_NEVER_SEPARATED
+when `all(...)` over the families of REACHES_M1 whose table names it; with
+no such family the `all` is vacuously true. Harmless today:
+pop.adsl.subjects has its rows in REACHES_M1, and a decision that no kit
+reads takes the branch before. Worth a word if the pin ever names a
+second decision.
+
+### Signature of pass 7
+
+Signed with conditions, by a fresh context, for `f2e8c8c8` over
+`97e20cbc`.
+
+Each fix does what base approved and no more: A strips only the stamp,
+B pins one decision with a line and two planted holes, C passes the flag
+after asserting the refusal of the computed set and adds D18 with its
+plants, D counts `review` under record version 2 only, and E adds one
+branch on a path that used to crash. The tests come first, with the
+counts the commits give. Nothing changes what a kit writes, and nothing
+beyond comments reaches a gate that passed on 516ba895, so the 21 gates
+that passed need no rerun.
+
+The conditions:
+
+1. The 17 gates pass on clean clones of `f2e8c8c8` (running now): among
+   them real-3a, real-3, real-5a, real-5b, issue-31, issue-43 and
+   issue-39 with D18-unconfirmed required and passing; gen-2a, gen-2b and
+   gen-2c printing the pinned line with no hole; std-2b's C3-kit and
+   std-3's L1 to L12; read-2c's conversion; read-1a, read-1d, read-1e and
+   read-2a scoring.
+2. The strict unit suite and CI (with "Lesson numbers against main", for
+   row 246) pass on the pushed tip.
+3. P7-1: the report records the failures, the fixes, the tests-first runs
+   and the rerun's logs.
+
+P7-2 and P7-3 are notes; P7-2 is one phrase of an approved text, which
+base may change or leave.
