@@ -143,9 +143,19 @@ classes of the differences and the review follow in later sections.
   pass (section "The final review, second pass"): M and R pass, C passes
   with one condition, C2-1, fixed failing closed (plant `1d2ad622`, fix
   `fa8d2c3a`, with the notes the base session approved); the scan of
-  gold's texts against the CSR for rule 4 (scripts/real4_rule4_scan.py)
-  finds no passage of the CSR alone in gold, and one statement is
-  reworded (`1c40b509`). The lead reviewer follows.
+  gold's decision records and layouts against the CSR for rule 4
+  (scripts/real4_rule4_scan.py) rewords one statement (`1c40b509`). The
+  lead review (docs/reports/real-4.review.md, `865755ea`): pass with
+  conditions; I1 to I5 are fixed or ruled (section "The lead review and
+  its fixes"): the recomputation keeps the pilot's three events and names
+  those it leaves out (I5), the flag tests are in invented words (I2),
+  SME-117 and the two end-of-treatment records say which half of the
+  Define-XML's comment each reads (I3, I4), and two footnotes of
+  csr-real-4d stand in gold as the CSR prints them, the one exception to
+  rule 4's line for gold, with the owner's say before the merge into main
+  (I1). The scan now reads every tracked text file. A fresh delta review
+  follows. At the package end the gates real-3, issue-29 and issue-31 run
+  with the others.
 
 ## What was read, and how
 
@@ -5718,8 +5728,11 @@ of words each of which stands in a document of the kit or the data; it
 matches the CSR's because the comparison asks that of a reproduction.
 The line rule 4 draws for gold is a passage that stands in the CSR alone
 (a title's text, a footnote, the population line), and the scan finds
-none: every footnote's run stands in a document of the kit, and so does
-every title's but for the table's own number. The runs of
+none in what it reads: every footnote's run stands in a document of the
+kit, and so does every title's but for the table's own number. (It read
+the decision records and the layouts, not gold/events/, where two
+footnotes of the CSR alone stand; the lead review's I1, section "The lead
+review and its fixes".) The runs of
 csr-real-4b.jsonl that the review named (C2-6) are `citations[].quote`
 of the SAP, and stand in it; so do all 28 runs of 8 words or more.
 
@@ -5729,3 +5742,386 @@ version of the same script on `fa8d2c3a`, before its clean-up, gave the
 footnotes 65 runs, 64 in a document of the kit and 1 CSR only: the
 statement of custom:real4a-sites, 5 words, a field the build does not
 print; that is the run `1c40b509` breaks.
+
+## The lead review and its fixes (2026-12-20)
+
+The lead reviewer, a fresh-context agent (rule R7), read the package at
+`ca4e3875`, the work of the two passes of the areas and this report, and
+wrote docs/reports/real-4.review.md (`865755ea`): its findings I1 to
+I12, the seven area files of the two passes copied whole (six lines
+withheld under rule 4, each with a placeholder), and its verdict: pass
+with conditions, not ready to merge into main until I1, I2, I3 and I5
+are fixed; I4 should be fixed with them; I6 to I12 are notes. Before the
+commit the file was searched: the tree scan finds no CSR-only run of 4
+words in it, and no line holds the earlier fragment. CI on
+`ca4e3875`, read through the GraphQL API (the REST limit is shared):
+
+```
+$ gh api graphql -f query=<the check suites of the commit> -f sha=ca4e38750e108c9800befa22286180033059ef0a   (scratch ci.sh)
+ca4e3875
+reader run 50681143661: COMPLETED SUCCESS
+ci run 50681143674: COMPLETED SUCCESS
+```
+
+The base session ruled for the owner on 2026-12-20:
+
+- I5: the recomputation keeps ADR-021's scope (decision 2, the owner's
+  answer to Q1): the kit's three reporting events, 69 analyses; the
+  report names each result set it leaves out with its number of
+  analyses; a BACKLOG record for real-4's four events; the gates real-3,
+  issue-29 and issue-31 join the package end's, and the review page of
+  issue #31 is measured.
+- I2: the sentences reworded into invented words, the tests seen failing
+  on their plants again; public history is not rewritten (the owner's
+  call, which the base session puts to the owner).
+- I3: approved, text only. I4: the texts the base session approved (text
+  1 with an edit), text only.
+- I1: option (a), with the owner's say before the merge into main: the
+  two footnotes stay, the one exception to rule 4's line for gold (below).
+  No proof kind is added: a proof whose only job is to accept unsourced
+  words would weaken the check, which ADR-032 avoids on purpose. If the
+  owner wants our own words, an amendment of ADR-032 and accepted@2 come
+  first, tests first. SME-128 keeps its ruling.
+- The scan is made complete (`--tree`, every tracked text file), and its
+  findings ruled: a passage that stands in the CSR alone is reworded in
+  code, tests, docs and reports and comes to the base session in gold;
+  labels that gold prints and the comparison holds, the tests that pin
+  them and generic forms stay, counted below without words. The places
+  from before the package change on no track (rule R9; frozen versions,
+  evidence, files bound by hash); those on main that can move are the
+  base session's, after the owner's answer on rule 4.
+- I6 to I12 wait in the review file. I8: the CI results here show their
+  command.
+
+### I5: the recomputation keeps its scope
+
+`generate.COVERED_EVENTS` names the pilot's three events;
+`generate.covered_results` refuses a scope that names an event the kit
+lacks, and a kit it does not name is covered whole. The four events of
+real-4 are left out, each named with its number of analyses in plan.json
+("left_out"), README.txt, the generator's output and compare.py's report.
+`run.analysis_numbers` reads the covered analyses only.
+`gates.RECOMPUTE_ANALYSES` stays 69. standard/BACKLOG.yaml:
+i29.recompute-real4 (waits for the owner's answer on the scope): the 145
+analyses of real-4's four events, which read ADCM and ADVSEOT, datasets
+of our own the reference ADaM lacks. The plants (`30fdba55`, tests only),
+then the fix (`9723de09`):
+
+```
+start 2026-12-20T22:15:14Z at 865755ea
+$ python -m pytest -q -rf --tb=line tests/unit/test_recompute.py
+E   AttributeError: module 'specfirst.recompute.generate' has no attribute 'COVERED_EVENTS'
+/mnt/d/trial_work/specfirst-real4/tests/unit/test_recompute.py:482: AttributeError: module 'specfirst.recompute.generate' has no attribute 'COVERED_EVENTS'
+E   AttributeError: module 'specfirst.recompute.generate' has no attribute 'covered_results'
+/mnt/d/trial_work/specfirst-real4/tests/unit/test_recompute.py:490: AttributeError: module 'specfirst.recompute.generate' has no attribute 'covered_results'
+E   KeyError: 'left_out'
+/mnt/d/trial_work/specfirst-real4/tests/unit/test_recompute.py:516: KeyError: 'left_out'
+=========================== short test summary info ============================
+FAILED tests/unit/test_recompute.py::test_the_pilot_recomputes_its_three_reporting_events_only
+FAILED tests/unit/test_recompute.py::test_a_scope_that_names_an_event_the_kit_lacks_is_refused
+FAILED tests/unit/test_recompute.py::test_a_kit_the_scope_does_not_name_is_covered_whole
+FAILED tests/unit/test_recompute.py::test_compare_names_the_events_left_out
+4 failed, 16 passed in 9.08s
+```
+
+```
+start 2026-12-20T22:16:04Z at 30fdba55
+$ python -m pytest -q -rf --tb=line tests/unit/test_recompute.py tests/unit/test_gates*.py
+...............................................................          [100%]
+63 passed in 12.65s
+```
+
+The recomputation on the pilot's build and the review page of issue #31,
+in a slot (the lines of each reproduced analysis left out):
+
+```
+start 2026-12-20T22:19:18Z at 9723de09
+$ python -m specfirst.resources hold real4-i5rc -- bash rc_inner.sh
+heavy lock /run/lock/specfirst-heavy.2.lock: taken (slot 2, processors 8-11)
+$ specfirst recompute cdiscpilot01
+recompute cdiscpilot01: 69 scripts of 69 analyses written to /mnt/d/trial_work/specfirst-real4/build/recompute/cdiscpilot01/bundle
+recompute cdiscpilot01: left out: csr-real-4a, 79 analyses: not in the recomputation's scope, the kit's three reporting events of ADR-021, decision 2 (BACKLOG i29.recompute-real4)
+recompute cdiscpilot01: left out: csr-real-4b, 22 analyses: not in the recomputation's scope, the kit's three reporting events of ADR-021, decision 2 (BACKLOG i29.recompute-real4)
+recompute cdiscpilot01: left out: csr-real-4c, 11 analyses: not in the recomputation's scope, the kit's three reporting events of ADR-021, decision 2 (BACKLOG i29.recompute-real4)
+recompute cdiscpilot01: left out: csr-real-4d, 33 analyses: not in the recomputation's scope, the kit's three reporting events of ADR-021, decision 2 (BACKLOG i29.recompute-real4)
+cdiscpilot01: 69 analyses: reproduced 69
+left out: csr-real-4a, 79 analyses: not in the recomputation's scope, the kit's three reporting events of ADR-021, decision 2 (BACKLOG i29.recompute-real4)
+left out: csr-real-4b, 22 analyses: not in the recomputation's scope, the kit's three reporting events of ADR-021, decision 2 (BACKLOG i29.recompute-real4)
+left out: csr-real-4c, 11 analyses: not in the recomputation's scope, the kit's three reporting events of ADR-021, decision 2 (BACKLOG i29.recompute-real4)
+left out: csr-real-4d, 33 analyses: not in the recomputation's scope, the kit's three reporting events of ADR-021, decision 2 (BACKLOG i29.recompute-real4)
+E24 CSR 14-2.01 (demographics): not built as a CSR table (real-4); covered in part: its rows of age, age group, sex, race and height are recomputed by the demographics analyses of CDISC's example (Out14-1-1), on the safety population and race by another grouping; its ITT population and its rows of MMSE, duration of disease, education, weight and BMI are not
+E25 CSR 14-5.01 (adverse events by organ class and term): not built as a CSR table (real-4); its content is recomputed by the analyses of CDISC's example Out14-3-2-1, on ADAE (AESOC, equal to AEBODSYS on every record)
+E26 CSR 14-6.06 (Hy's law shifts, CMH): not built: no ARS analysis in the kit (real-5); its method, test.cmh, is recomputed for CSR 14-3.13
+static check: 69 of 69 scripts pass it (imports, calls, reads, texts and numbers; ADR-021, decision 5)
+recompute cdiscpilot01: PASS
+recompute exit 0 at 2026-12-20T22:20:05Z
+$ specfirst view cdiscpilot01
+Out14-6-02: 302 printed numbers; 302 open a panel; 302 reach SDTM; 302 reach a citation or a house default; 302 draw every decision behind them
+Out14-6-03: 303 printed numbers; 303 open a panel; 303 reach SDTM; 303 reach a citation or a house default; 303 draw every decision behind them
+Out14-6-04: 3615 printed numbers; 3615 open a panel; 3615 reach SDTM; 3615 reach a citation or a house default; 3615 draw every decision behind them
+sheet: 15 catalog entry, 3 kit binding, 26 layout, 124 record; 124 of 124 records listed
+view cdiscpilot01: /mnt/d/trial_work/specfirst-real4/build/kits/cdiscpilot01/viewer/index.html (16092776 bytes), 208 analyses, 14308 cells with a panel, 168 lines on the sheet; 0 problems
+view exit 0 at 2026-12-20T22:20:19Z
+review page bytes: 16092776
+held job exit 0 at 2026-12-20T22:20:19Z
+```
+
+The review page has 16,092,776 bytes with real-4's outputs, 14,308 cells with a panel and no problem; the check
+"review" of the gate issue-31 holds what the page shows, not its size.
+
+### I2: the flag tests in invented words
+
+`FLAG` of tests/unit/test_csr_texts_flag.py and the sentences built on it
+held the last sentence of a CSR footnote, in runs of 4 to 13 words; they,
+the negation case of test_csr_texts_flag_unmarked.py and ADR-032's
+example in its point on the flag are reworded (`0071556b`; the example
+again in `4d08264f`, as the base session asked: an invented one, which
+shares 1 word at most with the footnote). Each case is the case it was.
+The tests, then each guard of the flag's sentence taken out of a scratch
+copy of src/ in turn (csr._display_flag):
+
+```
+start 2026-12-20T22:23:15Z at 9723de09, 3 files changed
+$ python -m pytest -q -rf --tb=short tests/unit/test_csr_texts_flag.py tests/unit/test_csr_texts_flag_unmarked.py
+....................................................                     [100%]
+52 passed in 11.06s
+$ python scripts/real4_rule4_scan.py --tree tests/unit/test_csr_texts_flag.py tests/unit/test_csr_texts_flag_unmarked.py docs/decisions/ADR-032.md
+CSR texts: 2213 of 21 tables; documents: sap 13169 words, dataguide 1996 words, define-adam 3446 words, define-sdtm 1594 words
+files read: 3; runs of 4 words or more shared with a text of the CSR, by area:
+  docs: runs 11, also in a kit document 1, in the kit's data 0, the table's number alone 10, CSR only 0
+CSR-only runs: 0
+start 2026-12-20T22:23:58Z
+$ python i2_plants.py   (a scratch copy of src/ per plant; the two flag test files)
+== control: 52 passed in 9.07s
+== negation-taken: 4 failed, 48 passed in 9.11s
+    FAILED test_csr_texts_flag.py::test_a_display_flag_proof_that_does_not_hold_is_a_problem[arguments4-the CSR's last sentence holds a negation]
+    FAILED test_csr_texts_flag.py::test_a_display_flag_proof_that_does_not_hold_is_a_problem[arguments5-the CSR's last sentence holds a negation]
+    FAILED test_csr_texts_flag.py::test_a_display_flag_proof_that_does_not_hold_is_a_problem[arguments6-the CSR's last sentence holds a negation]
+    FAILED test_csr_texts_flag_unmarked.py::test_a_flag_that_marks_nothing_does_not_hold_otherwise[arguments17-the CSR's last sentence holds a negation]
+== fact-besides-taken: 1 failed, 51 passed in 9.10s
+    FAILED test_csr_texts_flag.py::test_a_display_flag_proof_that_does_not_hold_is_a_problem[arguments12-holds a fact besides its number (analysis_set)]
+== second-number-taken: 1 failed, 51 passed in 9.21s
+    FAILED test_csr_texts_flag.py::test_a_display_flag_proof_that_does_not_hold_is_a_problem[arguments10-holds one number, not 2]
+== relation-taken: 1 failed, 51 passed in 9.06s
+    FAILED test_csr_texts_flag.py::test_a_display_flag_proof_that_does_not_hold_is_a_problem[arguments11-no relation of below]
+== flag-number-taken: 2 failed, 50 passed in 9.30s
+    FAILED test_csr_texts_flag.py::test_a_display_flag_proof_that_does_not_hold_is_a_problem[arguments0-no flag of a cell entry]
+    FAILED test_csr_texts_flag_unmarked.py::test_a_flag_that_marks_nothing_does_not_hold_otherwise[arguments14-no flag of a cell entry]
+== flag-text-taken: 4 failed, 48 passed in 9.02s
+    FAILED test_csr_texts_flag.py::test_a_display_flag_proof_that_does_not_hold_is_a_problem[arguments1-names no flag's text]
+    FAILED test_csr_texts_flag.py::test_a_display_flag_proof_that_does_not_hold_is_a_problem[arguments2-names no flag's text]
+    FAILED test_csr_texts_flag.py::test_a_display_flag_proof_that_does_not_hold_is_a_problem[arguments3-names no flag's text]
+    FAILED test_csr_texts_flag_unmarked.py::test_a_flag_that_marks_nothing_does_not_hold_otherwise[arguments15-names no flag's text]
+```
+
+```
+$ python adr_ex.py
+ADR-032's example (7 words) against footnote 4 of 14-5.01 (33 words): longest shared run 1 words
+```
+
+### I3 and I4: SME-117 and the two end-of-treatment records
+
+I3 (`3916bbff`): SME-117's bullet of the vital signs says what the record
+says. I4 (`8c5d5ab8`): in define-adam, AENTMTFL of ADLBC and ADLBH has a
+comment that opens with a description (the last observed value of the
+treatment phase) and then gives a rule (the record of Visit 12 whatever
+its value or, for a subject who discontinues before Visit 12, the last
+assessment); neither record cites the variable's label. custom:r4c-vs-eot
+(the vital signs) reads the description, custom:r4d-lab-end (the
+laboratory tables) the rule, which the pilot's own laboratory records
+follow; the two part where the record of Week 24 has no value. Both
+statements, SME-117's two bullets and the comment of
+gold/adam/advseot.yaml say so, each (Recommended, pending SME review).
+Text only: the edit's script held every other field of every record and
+the serialization of every line, and every grid and page hash is
+unchanged (the build and check below). The section "The wording of
+custom:r4c-vs-eot" stays as the record of its day.
+
+### I1: two footnotes, the one exception to rule 4's line for gold
+
+Two footnotes of the event csr-real-4d stand in gold as the CSR prints
+them: Fn_LB_Pct, footnote 1 of 14-6.02 and of 14-6.03, printed in
+Out14-6-02 and Out14-6-03, and Fn_LB_Shift, footnote 1 of 14-6.04,
+printed in Out14-6-04. Each states what a table's numbers are of, which
+the reproduction must print and no kit document states:
+
+```
+$ python fn_docs.py
+Fn_LB_Pct: 31 words; longest run in each kit document: sap 9, dataguide 4, define-adam 6, define-sdtm 2
+Fn_LB_Shift: 21 words; longest run in each kit document: sap 3, dataguide 4, define-adam 2, define-sdtm 2
+```
+
+Neither route of the base session's ruling holds another text (counts
+from accepted.facts, accepted.verdict and csr.QUOTED_FACTS, no words):
+
+- Fn_LB_Pct holds the facts marker, mark and negation. The notes of SAP
+  templates 16 and 17 (pages 35 and 36, 33 and 36 words) stand on their
+  pages and hold marker and mark: the verdict differs in mark and
+  negation, and the quoted proof (S4) holds only footnotes that differ in
+  their words alone. Fn_LB_Shift holds marker and negation; template
+  18's one note (page 37, 16 words) is an instruction to the programmer
+  that holds numbers: the verdict differs in number, mark and negation,
+  and a note with a number keeps the catalogue's rules.
+- Neither footnote holds a fact the catalogue's footnote_reworded can
+  hold (an analysis set, a method, an arm, a dose or a number), so no
+  wording of our own is accepted.
+
+So they stay (option (a)), recorded here, in the state file and in
+BACKLOG i43.text-the-csr-lacks (`4a00f9b8`), as cases whose CSR words gold
+drops once there is a way to hold our own words. Their agreement with the
+CSR proves nothing about the reproduction: gold took their words from the
+CSR. The owner has the say before the merge into main.
+
+The section "Rule 4: gold's texts against the CSR" above said the scan
+found no passage of the CSR alone in gold. That held for what it read,
+the decision records and the layouts, not for gold: the footnotes and
+labels of the four real-4 events stand in gold/events/, which it did not
+read (lesson 267). The tree scan below reads them.
+
+### The scan of the whole tree
+
+`scripts/real4_rule4_scan.py --tree` (`24e1497d`) reads every tracked
+text file of the checkout, gold's events and ADaM specs among them, each
+as one run of words, against the CSR's text of every output with a
+reference, and counts each run of 4 words or more it shares with one text
+of the CSR: also in a kit document, in a value of the kit's data, the
+table's number alone, or the CSR's only, listed by file and line. On the
+tip of the fixes:
+
+```
+start 2026-12-20T22:48:10Z at 4a00f9b8
+$ python scripts/real4_rule4_scan.py --tree
+CSR texts: 2213 of 21 tables; documents: sap 13169 words, dataguide 1996 words, define-adam 3446 words, define-sdtm 1594 words
+files read: 2202; runs of 4 words or more shared with a text of the CSR, by area:
+  .github: runs 1, also in a kit document 1, in the kit's data 0, the table's number alone 0, CSR only 0
+  docs: runs 1401, also in a kit document 686, in the kit's data 0, the table's number alone 655, CSR only 60
+  evidence: runs 7, also in a kit document 1, in the kit's data 0, the table's number alone 6, CSR only 0
+  kits: runs 850, also in a kit document 444, in the kit's data 0, the table's number alone 349, CSR only 57
+  skills: runs 70, also in a kit document 58, in the kit's data 0, the table's number alone 10, CSR only 2
+  src: runs 1882, also in a kit document 1755, in the kit's data 0, the table's number alone 61, CSR only 66
+  standard: runs 835, also in a kit document 673, in the kit's data 0, the table's number alone 139, CSR only 23
+  tests: runs 133, also in a kit document 83, in the kit's data 5, the table's number alone 26, CSR only 19
+  top level: runs 47, also in a kit document 35, in the kit's data 0, the table's number alone 9, CSR only 3
+CSR-only runs: 230
+  src/specfirst/gen/rewrites/families/h0-test.jsonl:4 (None); 8 words; 14-6.02, footnotes[0]; its longest part in a document 7 words; printed by the build
+  src/specfirst/gen/rewrites/families/m1.jsonl:4 (None); 8 words; 14-6.02, footnotes[0]; its longest part in a document 7 words; printed by the build
+  src/specfirst/gen/rewrites/families/m2.jsonl:4 (None); 8 words; 14-6.02, footnotes[0]; its longest part in a document 7 words; printed by the build
+  src/specfirst/gen/rewrites/families/m2.jsonl:78 (None); 4 words; 14-5.01, stub; its longest part in a document 3 words; printed by the build
+  src/specfirst/harness/kept/R-task-6cf99148646a/transcript.jsonl:28 (None); 4 words; 14-5.01, footnotes[0]; its longest part in a document 3 words; not printed
+  src/specfirst/harness/kept/R-task-6cf99148646a/transcript.jsonl:28 (None); 4 words; 14-5.01, footnotes[0]; its longest part in a document 3 words; not printed
+exit 0
+```
+
+The CSR-only places, sorted as the base session ruled:
+
+- On lines the package added (`5da260d..HEAD`): 66.
+  - I1's two footnotes, the one exception (above), 2: kits/cdiscpilot01/gold/events/csr-real-4d.json 4826, 4830.
+  - labels that gold prints and the comparison holds (they stay), 48: kits/cdiscpilot01/gold/events/csr-real-4a.json 4603; kits/cdiscpilot01/gold/events/csr-real-4b.json 30, 36, 48, 54, 66, 72, 100, 106, 118, 124, 136, 142, 674, 697, 758, 786, 857, 890, 956, 979, 1040, 1068, 1139, 1172, 1382, 1456; kits/cdiscpilot01/gold/events/csr-real-4c.json 1097, 1155; kits/cdiscpilot01/gold/events/csr-real-4d.json 1976, 3182, 3410; kits/cdiscpilot01/gold/exceptions/csr-real-4b.yaml 5270, 5274; kits/cdiscpilot01/gold/layout/Out14-5-01.yaml 32, 33, 35, 36; kits/cdiscpilot01/gold/layout/Out14-5-02.yaml 32, 33, 35, 36; kits/cdiscpilot01/gold/layout/Out14-6-01.yaml 33; kits/cdiscpilot01/gold/layout/Out14-7-04.yaml 41.
+  - Fn_DEM_1, a run of 5 words, 4 of them in the SAP, not a passage (it stays), 1: kits/cdiscpilot01/gold/events/csr-real-4a.json 4450.
+  - tests that pin a label gold prints (they stay), 6: tests/unit/test_real4_real-4b.py 112, 323, 378; tests/unit/test_real4_real-4d.py 66, 76, 308.
+  - the generic page-header form "Page k of n" (it stays; csrparse.py is not touched), 9: docs/decisions/ADR-044.md 385, 392; src/specfirst/machine/csrparse.py 796; tests/unit/test_csr_wide.py 178, 235, 340, 440, 504.
+- On lines from before the package: 164, by folder: PLAN.md 3, docs/decisions 2, docs/reports 9, docs/reports (gate logs) 46, docs/state 1, kits/cdiscpilot01 6, skills/tfl-demographics 2, src/specfirst 65, standard/catalog@1 3, standard/catalog@2 6, standard/catalog@3 6, standard/catalog@4 5, standard/houses 3, tests/unit 7.
+
+The 46 places of the gate logs are one string: the ID of an alternative
+of the catalog entry ae.teae.start (catalog@1 to @4, frozen), the
+standard wording of a rule of when an adverse event starts, which
+main's generator gates print in their planted defects and the gates
+std-2c1, std-2c2 and std-2d in their migration lines. No real-4 code
+prints it, and no check prints a text of the CSR into a log; they are
+counted and stay (the base session, 2026-12-20).
+
+### The checks before the push
+
+The build and `specfirst check cdiscpilot01` on `4a00f9b8`, the kit's
+tests and the light set in the same slot, then the hashes of the 104
+grids and pages against those of `26c236a5` (the lines of `grep -E` for
+the verdicts; every other line is equal to the check of the section
+"The final review, second pass" but for the free memory and the counts
+of files and lessons):
+
+```
+start 2026-12-20T22:35:25Z at 4a00f9b8
+$ specfirst build cdiscpilot01
+build exit 0 at 2026-12-20T22:38:04Z
+$ python -m specfirst.resources hold real4-icheck -- bash check4d-inner.sh
+$ specfirst check cdiscpilot01
+P2 reproduction: 10 of 10 datasets equal their reference (numeric tolerance 1e-10)
+trace: complete
+  explained:   1 reference_error, proof between_equal_values
+  explained:   1 reference_error, proof no_alternative
+  explained:   1 reference_error, proof no_records
+  explained:  22 reference_error, proof value_of_other_result
+  explained:   1 reference_error, proof between_equal_values
+  explained:   1 reference_error, proof no_alternative
+  explained:   1 reference_error, proof no_records
+  explained:  22 reference_error, proof value_of_other_result
+results common-safety-displays, engines: 4238 results in both, 0 disagree; largest relative difference 2.4e-13 (allowed 1e-09)
+results efficacy-adas, engines: 165 results in both, 0 disagree; largest relative difference 2.1e-16 (allowed 1e-09)
+results efficacy-cibic, engines: 141 results in both, 0 disagree; largest relative difference 9.7e-16 (allowed 1e-09)
+results csr-real-4a, engines: 749 results in both, 0 disagree; largest relative difference 5.0e-13 (allowed 1e-09)
+results csr-real-4b, engines: 3015 results in both, 0 disagree; largest relative difference 2.4e-13 (allowed 1e-09)
+results csr-real-4c, engines: 1470 results in both, 0 disagree; largest relative difference 2.1e-16 (allowed 1e-09)
+results csr-real-4d, engines: 18603 results in both, 0 disagree; largest relative difference 7.0e-13 (allowed 1e-09); 1 near zero within 1e-09 of the scale of its cell (largest 3.8e-20 of it)
+  14 cells differ by a result classed reference_error
+  1 cells differ by a result classed reference_error
+  63 cells differ by a result classed reference_error
+  63 cells differ by a result classed reference_error
+  footnote 1: differs (method) (reference_error)
+  counted apart: 1 cells of the line of counts as the CSR printed them (as_printed): the count is ours, its text a typing error of the CSR
+  counted apart: 1 cells at a half in floating error (half_in_floating_error): the value is ours, the CSR's text that of the value at 12 significant digits
+grids: 26 outputs, pass
+references: 21 records for 21 outputs with a reference; 21 of them signed off at their present grid (grid sign-offs by role: reviewer 21; by a person's role: 0); 0 cells signed off by a person's role; pass
+check exit 0 at 2026-12-20T22:41:59Z
+$ pytest -q tests/unit/test_kit.py tests/unit/test_gates_real4.py tests/unit/test_real4_real-4a.py tests/unit/test_real4_real-4b.py tests/unit/test_real4_real-4c.py tests/unit/test_real4_real-4d.py tests/unit/test_gates.py
+245 passed in 324.82s (0:05:24)
+kit pytest exit 0 at 2026-12-20T22:47:28Z
+$ make lint; make ascii; python -m specfirst.lessons
+All checks passed!
+ASCII check: 2202 files checked, 0 with non-ASCII bytes
+lessons: 268 rows, numbered 1 to 268
+held job exit 0 at 2026-12-20T22:47:44Z
+$ sha256sum gold/grid/*.json gold/out/*.html, against the hashes at 26c236a5
+grids and pages: 104 files, every hash unchanged
+```
+
+STRICT tests/defects in a second slot:
+
+```
+start 2026-12-20T22:35:24Z at 4a00f9b8 0 changed
+$ python -m specfirst.resources hold real4-defects5 -- env SPECFIRST_STRICT=1 python -m pytest tests/defects -s -q
+116 passed in 965.09s (0:16:05)
+exit 0 at 2026-12-20T22:52:02Z
+```
+
+The changed test files:
+
+```
+start 2026-12-20T22:49:13Z at 4a00f9b8
+$ python -m pytest -q -rf --tb=short tests/unit/test_recompute.py tests/unit/test_gates*.py tests/unit/test_csr_texts_flag.py tests/unit/test_csr_texts_flag_unmarked.py tests/unit/test_versions.py
+........................................................................ [ 53%]
+..............................................................           [100%]
+134 passed in 70.73s (0:01:10)
+exit 0
+```
+
+pushcheck, and the searches over the commits not yet pushed: the
+earlier fragment (its 3 lines are context lines of neighbouring
+records in the diff of `8c5d5ab8`, the SAP's phrase quoted in
+`citations[].quote`), and the scan of the lines the range adds and of
+its commit messages:
+
+```
+start 2026-12-20T22:50:40Z at 4a00f9b8; 9 commits in origin/track/real4..HEAD
+$ specfirst pushcheck commits origin/main..HEAD
+pushcheck: origin/main..HEAD: 148 commits, 512 files, 53818 lines scanned; 0 findings
+$ git log -p origin/track/real4..HEAD | grep -ciE "<the earlier fragment>"
+3
+$ git log -p origin/track/real4..HEAD | grep "^+" | python scripts/real4_rule4_scan.py --tree -   (the lines the range adds)
+files read: 1; runs of 4 words or more shared with a text of the CSR, by area:
+  standard input: runs 11, also in a kit document 9, in the kit's data 0, the table's number alone 2, CSR only 0
+CSR-only runs: 0
+
+$ git log --format=%B origin/track/real4..HEAD | python scripts/real4_rule4_scan.py --tree -   (the commit messages)
+files read: 1; runs of 4 words or more shared with a text of the CSR, by area:
+CSR-only runs: 0
+```

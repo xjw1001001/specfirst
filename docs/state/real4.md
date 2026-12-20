@@ -303,12 +303,26 @@ difference and its proof, every cell traced. Worktree
   tests/defects and the unit suite (5101) pass on it. The second pass on
   `ea1996f5` (report, "The final review, second pass"): M and R pass, C
   with C2-1, fixed failing closed (`1d2ad622`, `fa8d2c3a`); the rule-4
-  scan of gold's texts (scripts/real4_rule4_scan.py, evidence): no
-  passage of the CSR alone in gold, the 13 printed labels the comparison
-  holds to the CSR stay (base, 2026-12-20), custom:real4a-sites reworded
-  (`1c40b509`). Next: the lead reviewer, who checks C2-1 against run 7
-  and writes docs/reports/real-4.review.md; at the package end the gate
-  list includes a gate that runs all of tests/defects strictly.
+  scan of gold's decision records and layouts
+  (scripts/real4_rule4_scan.py, evidence): the 13 printed labels the
+  comparison holds to the CSR stay (base, 2026-12-20), custom:real4a-sites
+  reworded (`1c40b509`). The lead review at `ca4e3875`
+  (docs/reports/real-4.review.md, `865755ea`): pass with conditions, I1
+  to I5 fixed or ruled (report, "The lead review and its fixes"; base for
+  the owner, 2026-12-20): I5 the recomputation keeps the three reporting
+  events, 69 analyses, and names real-4's four events, 145 analyses, as
+  left out (BACKLOG i29.recompute-real4); I2 the flag tests in invented
+  words; I3 and I4 text only; I1 Fn_LB_Pct (Out14-6-02, Out14-6-03) and
+  Fn_LB_Shift (Out14-6-04) of csr-real-4d stand in gold as the CSR prints
+  them, the one exception to rule 4's line for gold, recorded in BACKLOG
+  i43.text-the-csr-lacks; their agreement with the CSR proves nothing
+  about the reproduction; the owner has the say before the merge into
+  main. The scan reads the whole tree (`--tree`): 230 CSR-only places, 66
+  on lines the package added (labels gold prints, their pins, the page
+  form, I1's two), 164 from before it, which change on no track. Next: a
+  fresh delta review appended to real-4.review.md; at the package end the
+  gate list includes real-3, issue-29, issue-31 and a gate that runs all
+  of tests/defects strictly.
   The package end waits for catalog-4d2 on main:
   one merge of main, then the gates on a clean clone, the final fresh
   review (the two end-of-treatment readings side by side), A5, "ready".
