@@ -733,8 +733,9 @@ def agreement(first: Rows, second: Rows, names: tuple[str, str] = ("Python", "R"
     exact arithmetic has no relative scale, and the floating error of a sum of n values is
     at most about n * eps * max|x| (ADR-002, amendment of 2026-12-16 by real-4, S-lab3).
     Every other method is held to the relative tolerance only, and so is every result when
-    no counts are given. The line counts the results the floor accepts, apart from the
-    largest relative difference.
+    no counts are given, and every count: a count carries no floating error (the final
+    review of real-4, M1; ADR-002, after the final review). The line counts the results the
+    floor accepts, apart from the largest relative difference.
     """
     problems = [f"{key}: only the {names[0]} engine has it"
                 for key in sorted(set(first) - set(second))]
@@ -757,7 +758,8 @@ def agreement(first: Rows, second: Rows, names: tuple[str, str] = ("Python", "R"
             continue
         scale = max(abs(a), abs(b))
         relative = abs(a - b) / scale if scale else 0.0
-        cell = scales.get(_cell(one), 0.0)  # a cell of summary.continuous only
+        # a cell of summary.continuous only, and never a count (M1)
+        cell = 0.0 if one.get("operation_id") in (counts or ()) else scales.get(_cell(one), 0.0)
         if relative > tolerance and abs(a - b) <= tolerance * cell:  # near zero (S-lab3)
             floored += 1
             share = max(share, abs(a - b) / cell)

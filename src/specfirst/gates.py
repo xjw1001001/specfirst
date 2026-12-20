@@ -697,9 +697,11 @@ def real4_outputs(kit) -> tuple[dict[str, list[str]], list[str]]:
 def _descriptive(ctx: Context) -> bool:
     """Each of the 16 tables is one output of the kit with its CSR reference; every printed
     cell equals the CSR or has exactly one class with a proof that holds, with no problem;
-    its counts are those the gate pins."""
+    its counts are those the gate pins. And the sign-offs of the kit's reference records and
+    their append-only change log hold, as `specfirst check` holds them (the final review of
+    real-4, R2)."""
     from specfirst import kit as kits
-    from specfirst.machine import build
+    from specfirst.machine import build, references
 
     by_table, missing = real4_outputs(kits.load_kit(ctx.root, PILOT))
     twice = sorted(table for table, outputs in by_table.items() if len(outputs) > 1)
@@ -729,7 +731,7 @@ def _descriptive(ctx: Context) -> bool:
     ctx.out(f"descriptive: {len(found)} tables built against the CSR; classified "
             "differences: " + (", ".join(f"{number} {name}" for name, number
                                          in sorted(classes.items())) or "none"))
-    return passed
+    return references.checks(ctx.root, PILOT, ctx.out) and passed
 
 
 def _e22_hint(ctx: Context) -> bool:

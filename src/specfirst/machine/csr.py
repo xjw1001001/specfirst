@@ -846,6 +846,9 @@ def _other_build(entry: dict, proof: dict, template: str, shown: tuple,
                            "the cell's template has not")
     if reasons:
         return reasons
+    reasons = _pvalue_text_problems(shown_by, shown, patterns)
+    if reasons:
+        return reasons
     # "A build with that alternative": an other analysis differs from the cell's only in
     # the options the entry's decisions set (review of real-5b, F1).
     if analyses:
@@ -921,6 +924,51 @@ def _pvalue_parts(given: object, names: set[str]) -> tuple[dict[str, dict], list
     return shown, problems
 
 
+_ONE_NUMBER = re.compile(r"[0-9]+(?:\.[0-9]+)?|\.[0-9]+")
+
+
+def _pvalue_text_problems(shown_by: dict[str, dict], shown: tuple,
+                          patterns: dict[str, str]) -> list[str]:
+    """Why the texts the keys of display.pvalue add are not what display.pvalue means by
+    them, under the part's pattern (the final review of real-4, C1; ADR-032, amendment of
+    2026-12-20): a `below` is "<" before the smallest number the pattern shows (one unit of
+    its last decimal, its zero before the point written or not); an `above` is ">" before
+    its one number; around either stands only the pattern's own text before and after its
+    mask; a flag's `text` holds no digit. The rule goes by the pattern, not by the
+    operation."""
+    from specfirst.machine import methods
+
+    problems = []
+    for item in shown:
+        keys = shown_by.get(item.name)
+        if keys is None:
+            continue
+        where = f"pvalue, {item.name}"
+        try:
+            before, mask, after = methods.pattern_mask(patterns.get(item.name, item.pattern))
+        except methods.MethodError as error:
+            problems.append(f"{where}: {error}")
+            continue
+        decimals = len(mask.partition(".")[2])
+        smallest = "0." + "0" * (decimals - 1) + "1" if decimals else "1"
+        cores = {smallest, smallest[1:]} if decimals else {smallest}
+        below = keys.get("below")
+        if below is not None and below not in {before + "<" + core + after for core in cores}:
+            problems.append(f"{where}: a 'below' is '<' before the smallest number its pattern "
+                            f"shows ({smallest}), with the pattern's own text around it")
+        above = keys.get("above")
+        if above is not None and not (
+                above.startswith(before + ">") and above.endswith(after)
+                and len(above) > len(before) + 1 + len(after)
+                and _ONE_NUMBER.fullmatch(above[len(before) + 1:len(above) - len(after)])):
+            problems.append(f"{where}: an 'above' is '>' before its one number, with the "
+                            "pattern's own text around it")
+        flag = keys.get("flag")  # (its number, its text), as pvalue_keys gives it
+        if flag is not None and any(char.isdigit() for char in str(flag[1])):
+            problems.append(f"{where}: a flag's text holds no digit")
+    return problems
+
+
 def _body(grid: dict) -> list[tuple[str, object]]:
     """The lines of a grid's body: ("heading", section) before a new section, ("row", row)."""
     found: list[tuple[str, object]] = []
@@ -946,8 +994,11 @@ RULED = "ruled"
 def _woven(lines: list[str], fields: list[str | None]) -> tuple[str, ...] | None:
     """Whether the lines of the CSR's stub hold the texts of `fields` in their order, each
     broken over the lines at any place (a label that wraps): every line is the next part
-    of each field in turn. A field None is a cell printed in the stub, a number read whole
-    on one line. The texts the cells read, or None. Blanks are not compared."""
+    of each field in turn, and every text begins on the first line, the line of the cells
+    (ADR-003, item 11: a level stands on the line of the first row under it; only a label
+    too long for its column goes on below; the final review of real-4, C4). A field None
+    is a cell printed in the stub, a number read whole on one line. The texts the cells
+    read, or None. Blanks are not compared."""
     texts = [squeeze(line) for line in lines]
     wanted = [None if text is None else squeeze(text) for text in fields]
     failed: set[tuple] = set()
@@ -983,7 +1034,9 @@ def _woven(lines: list[str], fields: list[str | None]) -> tuple[str, ...] | None
                     return found
         else:
             rest = whole[part:]
-            for size in range(len(rest), -1, -1):
+            # a text that has not begun begins on the line of the cells, or not at all
+            sizes = [0] if line and not part else range(len(rest), -1, -1)
+            for size in sizes:
                 if text.startswith(rest[:size], at):
                     found = go(line, field + 1, at + size,
                                (*done[:field], part + size, *done[field + 1:]))
@@ -1406,13 +1459,23 @@ def _display_only(entry: dict | None) -> bool:
         proof["kind"] == "other_build" and not proof.get("analyses"))
 
 
+# The relation words one quoted footnote may have and the other lack (the final review of
+# real-4, C3; ADR-032, amendment of 2026-12-20): the words the pilot's quoted footnotes
+# need, none of which states a sign, a direction or a comparison there. "within" is the
+# one word of footnote 5 of Out14-5-01 and of Out14-5-02, where it states membership. The
+# list is the proof's own, since accepted@1 is frozen; a kit that needs another adds it
+# with an ADR.
+S5_RELATION_WORDS = ("within",)
+
+
 def _relation_words_apart(catalogue: accepted.Catalogue, text: Text) -> bool:
-    """Whether the marks of two footnotes differ only by words of the catalogue's
-    `relation_words` that one footnote has and the other lacks (real-4, S5): the marks of
-    one, in their order, are those of the other without them. A relation word in the place
-    of another is another claim, and a word of a number or a sign is no relation word. A
-    quoted proof also finds no number in either footnote, so no such word relates one.
-    Asked only when the verdict names the marks as differing."""
+    """Whether the marks of two footnotes differ only by relation words that one footnote
+    has and the other lacks (real-4, S5), each of S5's own list (S5_RELATION_WORDS, the
+    final review, C3): the marks of one, in their order, are those of the other without
+    them. A relation word in the place of another is another claim, and a word of a number
+    or a sign is no relation word. A quoted proof also finds no number in either footnote,
+    so no such word relates one. Asked only when the verdict names the marks as
+    differing."""
     one, other = sorted((accepted.marks_of(catalogue, accepted.footnote_body(words))
                          for words in (text.theirs, text.ours)), key=len)
     extra, at = [], 0
@@ -1421,7 +1484,8 @@ def _relation_words_apart(catalogue: accepted.Catalogue, text: Text) -> bool:
             at += 1
         else:
             extra.append(mark)
-    return at == len(one) and all(mark in catalogue.relation_words for mark in extra)
+    return at == len(one) and all(mark in catalogue.relation_words
+                                  and mark in S5_RELATION_WORDS for mark in extra)
 
 
 def _quoted(entry: dict, text: Text, catalogue: accepted.Catalogue | None,
@@ -1532,6 +1596,34 @@ class _Unmarked:
                 reasons.append(f"{cell_id}: a p-value the decision binds differs from the CSR")
         return flags, reasons
 
+    def fires(self, cell: dict, part: str, flag: dict) -> bool:
+        """Whether a cell entry's flag fires in its own cell (the final review of real-4,
+        C6): the part's number, of the proof's other analysis where it names one, is below
+        the flag's number, and the CSR prints the cell with the flag's text at its end."""
+        cell_id = cell["cell"]
+        if self.values is None or cell_id not in self.found.seen or cell_id not in self.planned:
+            return False
+        mark = flag.get("text")
+        if not isinstance(mark, str) or not mark or not self.found.seen[cell_id][1].rstrip(
+                ).endswith(mark):
+            return False
+        others = cell["proof"].get("analyses") or {}
+        numbers = []
+        for item in self.planned[cell_id][1]:
+            if item.name != part:
+                continue
+            ard = item.ard
+            if item.analysis in others:
+                head = "ard:" + item.analysis + "/"
+                ard = "ard:" + str(others[item.analysis]) + "/" + ard[len(head):]
+            numbers.append(self.values.get(ard))
+        try:
+            return bool(numbers) and all(
+                isinstance(number, (int, float)) and not isinstance(number, bool)
+                and float(number) < float(flag["below"]) for number in numbers)
+        except (TypeError, ValueError):
+            return False
+
     def bound(self, name: str, parts: set[str]) -> dict[str, list]:
         """The cells of the grid with parts of these names that the decision record binds
         (an analysis of the record or its method), each with those parts."""
@@ -1605,16 +1697,22 @@ def _display_flag(entry: dict, text: Text, catalogue: accepted.Catalogue | None,
                           + ", ".join(held) + ")"]
     if len(found["number"]) != 1:
         return reasons + [f"a flag's sentence holds one number, not {len(found['number'])}"]
+    # a negation states another flag, or none, by either way (the final review, C2)
+    if found["negation"]:
+        return reasons + ["the CSR's last sentence holds a negation"]
+    # S6's way counts only a cell entry whose flag fires in its own cell (the final review,
+    # C6); otherwise S7's way, with all its points
     named = [(part, keys["flag"]) for cell in cell_entries
              if cell["decision"] == entry["decision"] and cell["cell"] in classified
              and cell["proof"]["kind"] == "other_build"
              and isinstance(cell["proof"].get("pvalue"), dict)
              for part, keys in cell["proof"]["pvalue"].items()
-             if isinstance(keys, dict) and isinstance(keys.get("flag"), dict)]
+             if isinstance(keys, dict) and isinstance(keys.get("flag"), dict)
+             and unmarked is not None and unmarked.fires(cell, part, keys["flag"])]
     other = False
+    given = (f"no cell entry of the output cites {entry['decision']} with a flag of "
+             "display.pvalue that fires in its own cell, in a proof that holds")
     if not named:
-        given = (f"no cell entry of the output cites {entry['decision']} with a flag of "
-                 "display.pvalue in a proof that holds")
         why = ["the check gave no results"] if unmarked is None else []
         if unmarked is not None:
             named, why = unmarked.flags(entry["decision"])
@@ -1643,9 +1741,8 @@ def _display_flag(entry: dict, text: Text, catalogue: accepted.Catalogue | None,
         why = unmarked.marks(entry["decision"], [(part, flag) for part, flag in named
                                                  if flag in flags])
         if why:
-            reasons.append(f"no cell entry of the output cites {entry['decision']} with a "
-                           "flag of display.pvalue in a proof that holds, and a flag that "
-                           "marks nothing on its page (S7) does not hold: " + "; ".join(why))
+            reasons.append(given + ", and a flag that marks nothing on its page (S7) does "
+                           "not hold: " + "; ".join(why))
     return reasons
 
 

@@ -438,87 +438,87 @@ trace_gaps: {}
 references:
   - output: Out14-1-01
     source: {"file":"gold/reference/csr/CSR.pdf","page":43,"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-1.01"}
-    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"4a5efd76a27311b186ff25ba4836d4d62d6752000fcf5733d28d4f5b49ff0bbf"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"1e05b54ecfb333e92fd8b58b38dad637fce436d55660fa8088d698cbfaeb5468"}
     grid: 524c38603446856394d69537481d18b0d0b40bb41a3e0dec3e9b3ea19f64ad7f
   - output: Out14-1-02
     source: {"file":"gold/reference/csr/CSR.pdf","page":44,"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-1.02"}
-    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"4a5efd76a27311b186ff25ba4836d4d62d6752000fcf5733d28d4f5b49ff0bbf"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"1e05b54ecfb333e92fd8b58b38dad637fce436d55660fa8088d698cbfaeb5468"}
     grid: cfaf6987b6a98e53e30af31e38f39996c25e29d6f58a1813e70c46c8130521ad
   - output: Out14-1-03
     source: {"file":"gold/reference/csr/CSR.pdf","page":45,"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-1.03"}
-    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"4a5efd76a27311b186ff25ba4836d4d62d6752000fcf5733d28d4f5b49ff0bbf"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"1e05b54ecfb333e92fd8b58b38dad637fce436d55660fa8088d698cbfaeb5468"}
     grid: 80fa5bcfdac169719fee96d091d48e3e29ce24499d1d5eedd0eddbd3da4a458c
   - output: Out14-2-01
     source: {"file":"gold/reference/csr/CSR.pdf","pages":[46,48],"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-2.01"}
-    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"4a5efd76a27311b186ff25ba4836d4d62d6752000fcf5733d28d4f5b49ff0bbf"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"1e05b54ecfb333e92fd8b58b38dad637fce436d55660fa8088d698cbfaeb5468"}
     grid: b500778f800e6d53ffa8fdde026c5dc314d995ab89069a68f6e0c25a0170e4d5
   - output: Out14-3-01
     source: {"file":"gold/reference/csr/CSR.pdf","page":49,"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-3.01"}
-    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"4a5efd76a27311b186ff25ba4836d4d62d6752000fcf5733d28d4f5b49ff0bbf"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"1e05b54ecfb333e92fd8b58b38dad637fce436d55660fa8088d698cbfaeb5468"}
     grid: bb796f877f7ea1434f02e7c086cf5b3f2fa35f625cc8ad5404b68d7f6d333a09
   - output: Out14-3-03
     source: {"file":"gold/reference/csr/CSR.pdf","page":51,"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-3.03"}
-    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"4a5efd76a27311b186ff25ba4836d4d62d6752000fcf5733d28d4f5b49ff0bbf"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"1e05b54ecfb333e92fd8b58b38dad637fce436d55660fa8088d698cbfaeb5468"}
     grid: eab44485ab6d1e50d4b83a6485008c703f86639daffcbdd6e0691cf69b14b50c
   - output: Out14-3-05
     source: {"file":"gold/reference/csr/CSR.pdf","page":53,"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-3.05"}
-    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"4a5efd76a27311b186ff25ba4836d4d62d6752000fcf5733d28d4f5b49ff0bbf"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"1e05b54ecfb333e92fd8b58b38dad637fce436d55660fa8088d698cbfaeb5468"}
     grid: 3622626110eced57a5f8cfc32d97933cd3e1055ec3db537bd572716603eab5af
   - output: Out14-3-10
     source: {"file":"gold/reference/csr/CSR.pdf","page":58,"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-3.10"}
-    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"4a5efd76a27311b186ff25ba4836d4d62d6752000fcf5733d28d4f5b49ff0bbf"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"1e05b54ecfb333e92fd8b58b38dad637fce436d55660fa8088d698cbfaeb5468"}
     grid: e96881cc5a524625adcf0adea9439edb75fb8d60fcb7c66f21b14ec5c8a26da9
   - output: Out14-3-11
     source: {"file":"gold/reference/csr/CSR.pdf","page":59,"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-3.11"}
-    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"4a5efd76a27311b186ff25ba4836d4d62d6752000fcf5733d28d4f5b49ff0bbf"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"1e05b54ecfb333e92fd8b58b38dad637fce436d55660fa8088d698cbfaeb5468"}
     grid: d08558c106ab4f94fd6ebd090b95a62731d1aec7089d7b3bb4427d1021af8659
   - output: Out14-3-13
     source: {"file":"gold/reference/csr/CSR.pdf","page":61,"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-3.13"}
-    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"4a5efd76a27311b186ff25ba4836d4d62d6752000fcf5733d28d4f5b49ff0bbf"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"1e05b54ecfb333e92fd8b58b38dad637fce436d55660fa8088d698cbfaeb5468"}
     grid: 3417b204c4ce11e45645b674ab7faf28d51589b8f87128368ea735082a0e7b84
   - output: Out14-4-01
     source: {"file":"gold/reference/csr/CSR.pdf","page":62,"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-4.01"}
-    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"4a5efd76a27311b186ff25ba4836d4d62d6752000fcf5733d28d4f5b49ff0bbf"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"1e05b54ecfb333e92fd8b58b38dad637fce436d55660fa8088d698cbfaeb5468"}
     grid: a44aae8dfc6757959a76f6d2591fee3c8c00df21c9b84e7c9e95b87b954722de
   - output: Out14-5-01
     source: {"file":"gold/reference/csr/CSR.pdf","pages":[63,78],"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-5.01"}
-    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"4a5efd76a27311b186ff25ba4836d4d62d6752000fcf5733d28d4f5b49ff0bbf"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"1e05b54ecfb333e92fd8b58b38dad637fce436d55660fa8088d698cbfaeb5468"}
     grid: 1b145d8d14cf57f6b324c22e4a4c1dc28a38d6dd458b1e37f1636c9a6768d4b8
   - output: Out14-5-02
     source: {"file":"gold/reference/csr/CSR.pdf","page":79,"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-5.02"}
-    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"4a5efd76a27311b186ff25ba4836d4d62d6752000fcf5733d28d4f5b49ff0bbf"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"1e05b54ecfb333e92fd8b58b38dad637fce436d55660fa8088d698cbfaeb5468"}
     grid: 585a7f18edd808362bff8f7e0b2ade3fc4fafa3bc6f8c6d733e60d03c6f9fed9
   - output: Out14-6-01
     source: {"file":"gold/reference/csr/CSR.pdf","pages":[80,94],"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-6.01"}
-    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"4a5efd76a27311b186ff25ba4836d4d62d6752000fcf5733d28d4f5b49ff0bbf"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"1e05b54ecfb333e92fd8b58b38dad637fce436d55660fa8088d698cbfaeb5468"}
     grid: 3132e4891c2ff4987e7ca9c02d2379e3d76996f3957b2b474209d5942747675e
   - output: Out14-6-02
     source: {"file":"gold/reference/csr/CSR.pdf","pages":[95,96],"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-6.02"}
-    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"4a5efd76a27311b186ff25ba4836d4d62d6752000fcf5733d28d4f5b49ff0bbf"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"1e05b54ecfb333e92fd8b58b38dad637fce436d55660fa8088d698cbfaeb5468"}
     grid: c799a5cf1d6f0b08e0e75c6897aa3adbbb0333a71df258f500aadd54aae82925
   - output: Out14-6-03
     source: {"file":"gold/reference/csr/CSR.pdf","pages":[97,98],"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-6.03"}
-    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"4a5efd76a27311b186ff25ba4836d4d62d6752000fcf5733d28d4f5b49ff0bbf"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"1e05b54ecfb333e92fd8b58b38dad637fce436d55660fa8088d698cbfaeb5468"}
     grid: 2574704d3a611dc04d12662b5e61719dd88703c473117da395753b5d0972f45f
   - output: Out14-6-04
     source: {"file":"gold/reference/csr/CSR.pdf","pages":[99,131],"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-6.04"}
-    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"4a5efd76a27311b186ff25ba4836d4d62d6752000fcf5733d28d4f5b49ff0bbf"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"1e05b54ecfb333e92fd8b58b38dad637fce436d55660fa8088d698cbfaeb5468"}
     grid: 8bb56aa28fb7387360d1c7e89a7fe7d6f8f64166b60013e57f4ba654b38327ae
   - output: Out14-7-01
     source: {"file":"gold/reference/csr/CSR.pdf","pages":[139,143],"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-7.01"}
-    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"4a5efd76a27311b186ff25ba4836d4d62d6752000fcf5733d28d4f5b49ff0bbf"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"1e05b54ecfb333e92fd8b58b38dad637fce436d55660fa8088d698cbfaeb5468"}
     grid: 6986773cf527ba655f4f0eb38a37e68e5e5982daa590472086ca3341e8cea4ae
   - output: Out14-7-02
     source: {"file":"gold/reference/csr/CSR.pdf","pages":[144,147],"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-7.02"}
-    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"4a5efd76a27311b186ff25ba4836d4d62d6752000fcf5733d28d4f5b49ff0bbf"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"1e05b54ecfb333e92fd8b58b38dad637fce436d55660fa8088d698cbfaeb5468"}
     grid: 7515a5dc987170097e91ace57b37b43b3edca7a83d23e0499f950161c8fbcbd9
   - output: Out14-7-03
     source: {"file":"gold/reference/csr/CSR.pdf","page":148,"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-7.03"}
-    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"4a5efd76a27311b186ff25ba4836d4d62d6752000fcf5733d28d4f5b49ff0bbf"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"1e05b54ecfb333e92fd8b58b38dad637fce436d55660fa8088d698cbfaeb5468"}
     grid: 5f78cdfc7e96329dc85a64eea89f168db1cb3ffdab4420928698c45c9b1c5b30
   - output: Out14-7-04
     source: {"file":"gold/reference/csr/CSR.pdf","pages":[149,150],"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-7.04"}
-    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"4a5efd76a27311b186ff25ba4836d4d62d6752000fcf5733d28d4f5b49ff0bbf"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"1e05b54ecfb333e92fd8b58b38dad637fce436d55660fa8088d698cbfaeb5468"}
     grid: 0b2cf374c8c4117ee65b3efd81b77c174007ff7a81932b220cd137ec946f7e57
 
 files:

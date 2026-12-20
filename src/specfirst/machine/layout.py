@@ -1347,6 +1347,9 @@ def parse(data: object, where: str = "layout") -> Layout:
         if {"total", "extra", "within"} & set(columns):
             problems.append("columns: a layout with 'statistics' has no total, extra or within "
                             "columns")
+        if {"labels", "values", "order"} & set(columns):  # the final review of real-4, L2
+            problems.append("columns: a layout with 'statistics' has no labels, values or "
+                            "order, the keys of a column grouping")
     elif not isinstance(columns, dict) or not isinstance(columns.get("grouping"), str):
         problems.append("'columns' must name its 'grouping'")
         columns = {}
@@ -1585,6 +1588,14 @@ def problems(layout: Layout, event: ars.Event) -> list[str]:
                     found.append(f"columns.sets: the set '{name}' shows '{analysis_id}{suffix}' "
                                  f"in place of '{analysis_id}', which is not split as "
                                  f"'{analysis_id}' is")
+                elif analysis_id in event.analyses and twin.get("methodId") != (
+                        event.analyses[analysis_id].get("methodId")):
+                    # of the analysis's method too, as the total column's twin is (the final
+                    # review of real-4, L1; ADR-003, point 12)
+                    found.append(f"columns.sets: the set '{name}' shows '{analysis_id}{suffix}' "
+                                 f"in place of '{analysis_id}', which is of another method "
+                                 f"({twin.get('methodId')}, not "
+                                 f"{event.analyses[analysis_id].get('methodId')})")
     if layout.statistics:  # real-4, K1: no column grouping
         for number, block in enumerate(layout.blocks):
             if block.kind == "group_rows":

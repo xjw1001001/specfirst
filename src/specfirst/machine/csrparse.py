@@ -371,12 +371,18 @@ def printed_text(boxes: str) -> str:
     more (a step between `_NEXT_LINE` and `_GAP` times refuses the page), and a word
     starts at its distance from the page's left edge in characters, one blank after
     the word before it at least. The words are poppler's own; completeness counts
-    them."""
+    them, so a word whose box the reader cannot read refuses the page (the final review of
+    real-4, R1; ADR-044, amendment (2), item 2)."""
     import html
     import statistics
 
+    read = _BOX.findall(boxes)
+    given = boxes.count("<word ")
+    if len(read) != given:
+        raise CsrError(f"of poppler's {given} words on the page the reader reads {len(read)}: "
+                       "a word whose box it cannot read is a problem of the page")
     words = [(float(x0), float(y0), float(x1), html.unescape(word))
-             for x0, y0, x1, word in _BOX.findall(boxes)]
+             for x0, y0, x1, word in read]
     words = [word for word in words if word[3]]
     if not words:
         return ""

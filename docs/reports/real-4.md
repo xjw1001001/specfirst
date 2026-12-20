@@ -551,6 +551,10 @@ Methods (issue #32) merged to main as `8ee14f0`; main was merged into
 | `display.pvalue` | display, Python | 6 | 22 cases | 14-1.02, 14-2.01, 14-5.0x, 14-6.02, 14-6.03 |
 | `display.truncate` | display, Python | 2 | 5 cases | 14-5.0x, 14-7.04 |
 
+(A record of 2026-12-10. Later sections correct it: `count.records` is main's entry,
+with 4 statements, from the merge of 27b8869; `display.pvalue` has 7 statements and 24
+cases from S3. The final review of real-4, M6.)
+
 - `count.records`: the records of the cell whose value of the analysis
   variable is not missing, each counted once; a cell without records gives
   0. In `specfirst.machine.methods`, `r/specfirstr/R/methods.R`, both

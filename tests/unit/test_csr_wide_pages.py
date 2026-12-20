@@ -1,5 +1,8 @@
-"""The wide reader on the CSR's own pages (ADR-044, decisions 2 and 3): the thirteen tables
-of real-4 that refcheck's parse does not read, each from its pages and its reading.
+"""The wide reader on the CSR's own pages (ADR-044, decisions 2 and 3): thirteen tables of
+real-4, each from its pages and its reading. Since the amendment of 2026-12-14 the wide
+reader reads all 16; the other three (14-1.01, 14-1.02, 14-4.01) are read from the CSR in
+test_real4_real-4a.py. TABLES is not held to kit.yaml's pages and readings; the kit's own
+check reads those (the final review of real-4, R7).
 
 Each table is read from the pinned CSR in the fetch cache, every page whole
 (completeness), the pages joined; the test holds how many columns, spanners and lines

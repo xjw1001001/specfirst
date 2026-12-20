@@ -93,7 +93,9 @@ def test_the_house_counts_events_by_term(machine, records):
     assert build.failure is None, build.failure
     pairs = sorted({(soc, pt) for _, soc, pt in events})
     counted = _by_arm_and_term(build, EVENTS, "count.records")
-    # count.records, statement 1: every record, a subject's second record of a term too.
+    # count.records, statements 1 and 4: every record whose variable is not missing, and two
+    # records of the same value count twice, so a subject's second record of a term too
+    # (statement numbers as in main's entry; the final review of real-4, M4).
     assert counted == {(arm, soc, pt): sum(1 for s, c, p in events
                                            if (c, p) == (soc, pt) and arm_of[s] == arm)
                        for arm in ARMS for soc, pt in pairs}

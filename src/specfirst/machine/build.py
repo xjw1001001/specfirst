@@ -769,6 +769,12 @@ def in_other_order(made: dict, table: dict, event: ars.Event, layout: layouts.La
     reasons += problems
     if reasons:
         return made, reasons, 0, 0
+    # Keys that are those of every terms block are the grid's own order, whatever order the
+    # CSR gives its ties (the final review of real-4, C5; ADR-032, amendment of 2026-12-20).
+    keys = (entry["proof"].get("sort"), entry["proof"].get("by"), entry["proof"].get("column"))
+    if all((block.sort, block.sort_by, block.sort_column) == keys
+           for block in layout.blocks if block.kind == "terms"):
+        return made, ["the other order is the build's own: it changes nothing"], 0, 0
     try:
         ours = list(grid.plan(event, layout, rows).rows)
         other = list(grid.plan(event, other_layout, rows).rows)
