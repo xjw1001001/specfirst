@@ -1813,12 +1813,18 @@ the 17 gates"), by the fresh context of passes 5 and 6, on `f2e8c8c8` over
 `f2e8c8c8`; 2, the strict unit suite and CI on the pushed tip; 3, P7-1,
 this section). It reran the new tests, C3-kit and the edit loop's L1 on an
 archive of `f2e8c8c8`, and found the tests-first counts as the commits give
-them. Notes: P7-2, ADR-008's approved sentence read literally excludes
-every column of a cycle ("with no other differing column above it" means
-outside the cycle; the base session decides whether to add those words);
-P7-3, `gate2c.coverage` would pin a decision of `READ_NEVER_SEPARATED`
-that no family of REACHES_M1 names (harmless while the pin names
-pop.adsl.subjects alone, whose rows are there).
+them. Notes, both settled by the base session for the owner on
+2026-12-20: P7-2, ADR-008's approved sentence read literally excluded
+every column of a cycle, and now says "with no other differing column
+above it outside the cycle" (text only); P7-3, `gate2c.coverage` would
+pin a decision of `READ_NEVER_SEPARATED` that no table of REACHES_M1
+names (`all` over none), so a unit test, tests only,
+tests/unit/test_gen_coverage_pinned.py,
+test_every_pinned_decision_says_never_in_the_slice_and_in_m1, holds that
+every pinned decision's row of REACHES says never and that at least one
+table of REACHES_M1 names it, each with a row of never, and fails on
+three plants. pop.adsl.subjects passes (_M1_ROWS, _SETS_AND_GROUPS and
+_AE_SOC_PT name it); no code changes, so no gate reruns.
 
 ### The 17 gates again, on clean clones of `f2e8c8c8`
 

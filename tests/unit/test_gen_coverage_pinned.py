@@ -15,7 +15,7 @@ from __future__ import annotations
 import pytest
 
 from specfirst.compile import catalog as catalogs
-from specfirst.gen import gate2, gate2c, kits, probes
+from specfirst.gen import gate2, gate2c, kits, probes, reaches
 from specfirst.machine.canonical import write_json
 
 SUBJECTS = "pop.adsl.subjects"
@@ -106,3 +106,41 @@ def test_gen_2c_another_decision_read_whose_row_says_never_is_a_hole(catalog, tm
     assert holes[0] == "date.studyday.origin@mod-ae-emergence: read in kits [1, 2], " \
         "separated in no kit"
     assert "read, never separated, pinned: none" in lines
+
+
+NEVER = {"never": True}
+
+
+def pin_problems(pins, slice_rows, m1_tables) -> list[str]:
+    """What keeps a pinned decision from saying "never" everywhere it is read: its row of
+    REACHES for the slice, and at least one table of REACHES_M1 that names it, each with a
+    row that says "never" (review pass 7, P7-3: `gate2c.coverage` takes `all` over the
+    tables that name it, true over none)."""
+    problems = []
+    for entry_id in pins:
+        if (slice_rows.get(entry_id) or {}).get("when") != NEVER:
+            problems.append(f"{entry_id}: its row of REACHES does not say never")
+        naming = sorted(family for family, table in m1_tables.items() if entry_id in table)
+        if not naming:
+            problems.append(f"{entry_id}: no table of REACHES_M1 names it")
+        problems += [f"{entry_id}: its row in {family} of REACHES_M1 does not say never"
+                     for family in naming if m1_tables[family][entry_id].get("when") != NEVER]
+    return problems
+
+
+def test_every_pinned_decision_says_never_in_the_slice_and_in_m1():
+    """P7-3 (base, 2026-12-20): every decision of READ_NEVER_SEPARATED is named by a table
+    of REACHES_M1 with a row of "never" in each table that names it, and its row of REACHES
+    says never; planted (rule R5), each way of failing is named."""
+    assert pin_problems(probes.READ_NEVER_SEPARATED, probes.REACHES, reaches.REACHES_M1) == []
+    assert [family for family, table in reaches.REACHES_M1.items() if SUBJECTS in table]
+    other = "date.studyday.origin"
+    assert pin_problems({other: "planted"}, {other: {"when": NEVER}}, {}) == [
+        f"{other}: no table of REACHES_M1 names it"]
+    assert pin_problems({SUBJECTS: "SME-131"}, {SUBJECTS: {"when": {"decision": "x"}}},
+                        {"family": {SUBJECTS: {"when": NEVER}}}) == [
+        f"{SUBJECTS}: its row of REACHES does not say never"]
+    assert pin_problems({SUBJECTS: "SME-131"}, {SUBJECTS: {"when": NEVER}},
+                        {"a": {SUBJECTS: {"when": NEVER}},
+                         "b": {SUBJECTS: {"when": {"decision": "x"}}}}) == [
+        f"{SUBJECTS}: its row in b of REACHES_M1 does not say never"]
