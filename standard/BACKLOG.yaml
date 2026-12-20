@@ -699,11 +699,11 @@ records:
   # #59 (fix-1): a killed build leaves its .building-* folder (review F3 of fix-1; the base session, 2026-12-20)
   - {id: i59.building-left, issue: 59, layer: code, target: "specfirst.harness.task (build: the staging folder <tasks>/.building-XXXXXXXX)",
      kind: fix a gap, status: open, adr: ADR-010,
-     reason: "nothing removes the staging folder of a build that was killed, and later runs list it in the reader's deny list, which only denies more; before fix-1 the next build removed the one .building. Clear such folders under the build lock (docs/reports/fix-1.md, Choices)"}
+     reason: "nothing removes the staging folder of a build that was killed, and later runs list it in the reader's deny list, which only denies more; before fix-1 the next build removed the one .building. Clear them, telling the folder of a dead build from one whose build is still copying: build_lock covers only the step that keeps or replaces <tasks>/<task ID>, not the copy, so the lock alone does not tell them apart (docs/reports/fix-1.md, Choices)"}
   # #61 (fix-1): the API path scans the kit after the model has answered (the base session, 2026-12-20)
   - {id: i61.api-kit-before, issue: 61, layer: code, target: "specfirst.harness.api (run: runs.kit_canaries after the answer)",
      kind: fix a gap, status: open, adr: ADR-037,
-     reason: "api.run (read-2c, exam-2) builds its task with task.build and calls runs.kit_canaries after the model has answered, so a kit the scan cannot read stops the run after it was paid for: the gap fix-1 closed for the CLI run under --cap (ADR-016, ADR-038). runs.kit_problems is ready for a check before the call (docs/reports/fix-1.md, Choices)"}
+     reason: "api.run (read-2c, exam-2) builds its task with task.build and calls runs.kit_canaries after the model has answered, so a kit the scan cannot read stops the run after it was paid for: the gap fix-1 closed for every CLI run, whose runs._made checks runs.kit_problems before the reader, for every arm (the issue named the run under --cap, ADR-016, ADR-038). runs.kit_problems is ready for a check before the call (docs/reports/fix-1.md, Choices)"}
   # #70 (read-3c): pushcheck and the local account name as a word (review R3C-1 of read-3c; the base session, 2026-12-20)
   - {id: i70.account-name-word, issue: 70, layer: code, target: "specfirst.pushcheck",
      kind: extend a check, status: open, adr: ADR-034,

@@ -182,8 +182,9 @@ section 11.5.
 Asked by the base session on 2026-12-16 (lesson 244). Merged into `main`
 as `fc4d7cd3` on 2026-12-17, with `b4310fac` (the line of CLAUDE.md):
 the gates ops-1 and base-0 on a clean clone of `bef595bd`, planted
-defects 72 of 72, the review signed in its third pass, ci, reader and
-pages green (docs/reports/ops-2.md). Each job of the code that waits for a slot holds
+defects 72 of 72 and the review signed in its third pass
+(docs/reports/ops-2.md); ci, reader and pages green on `b4310fac`.
+Each job of the code that waits for a slot holds
 a ticket `q-<arrival>-<pid>.json` in `/run/lock/specfirst-waiting/` (also
 its note for `cancel`); only the oldest live ticket asks the slots, a
 ticket of a process that has ended, or that cannot be read, is passed
@@ -316,7 +317,7 @@ with ADR numbers reserved so that none collide:
   for the exam; specfirst-gen3, track/gen3). ADR-048 and ADR-049 were
   approved by the base session for the owner. The held-out family is
   written only once the exam's recipient exists, encrypted to it (gen-3c).
-  Next free numbers: ADR-050. SME-85 is rounds' (ADR-046, decision 1),
+  Next free numbers: ADR-051. SME-85 is rounds' (ADR-046, decision 1),
   SME-86 to SME-90 are phmpt's points P1 to P5 (in the list, checked at
   `1fa0db4` of track/phmpt), SME-91 and SME-92 are gen-docs', SME-93 to
   SME-99 are held for gen-rest (SME-93: the columns kept for conformance

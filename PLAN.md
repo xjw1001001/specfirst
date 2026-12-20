@@ -239,8 +239,9 @@ pdftotext -layout p6/documents/CSR.pdf csr.txt
 .venv/bin/python evidence/csr_ae_spike.py csr.txt p7/cdiscpilot01/data/adam single            # 1171 of 1175
 
 # E26: expect 38, 45 and 51 of 51 for the three variants. It imports specfirst and
-# reads page 138 of p6's CSR.pdf from the fetch cache with pdftotext, so it runs in
-# this repository's environment: `make install`, `. scripts/env.sh`, `specfirst fetch`
+# reads page 138 of p6's CSR.pdf from the fetch cache with pdftotext, so it needs this
+# repository's environment (ADR-050): `sudo bash env/system.sh`, `make install`,
+# then `. scripts/env.sh` and `specfirst fetch --only p6`
 (. scripts/env.sh && python evidence/csr_hylaw_spike.py p7/cdiscpilot01/data/adam)
 # E27: expect "equal 59 of 59" for the 3 x 3 reading and "equal 10 of 59" for the 3 x 2 reading
 .venv/bin/python evidence/csr_fisher_rxc_spike.py csr.txt
