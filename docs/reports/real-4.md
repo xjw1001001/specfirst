@@ -3821,9 +3821,11 @@ session for the owner).
     row differs); with the last visit on or before Week 24, as ADVSEOT flags
     it, all 81, 54 and 15 do: the CSR follows SME-37's option B. Second,
     which reading of SAP 11.6's "last visit": the latest visit with a value
-    for each subject, parameter and time point (the build's; the meaning of
-    the pilot's AENTMTFL in ADLBC and ADLBH, and the reading of the CSR's
-    footnote), the latest visit with or without a value (5 of 2,496 keys of
+    for each subject, parameter and time point (the build's; the meaning the
+    Define-XML gives AENTMTFL of ADLBC and ADLBH, and the reading of the
+    CSR's footnote; the pilot's own laboratory records flag the record of
+    Week 24 even without a value, 3 pairs of bilirubin, real-4d), the latest
+    visit with or without a value (5 of 2,496 keys of
     the safety set and the four parameters change; 79, 52 and 15 rows), or
     the subject's latest visit (13 keys of 3 subjects; 69, 42 and 13 rows).
     With it goes which footnote: gold prints the templates' note (the last
