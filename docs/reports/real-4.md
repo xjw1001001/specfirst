@@ -3694,7 +3694,7 @@ and gold/), docs/ and two test files. The gates:
   src/specfirst/machine/accepted.py, csr.py and build.py: named at the
   end of the package, each run or not run with its reason.
 
-### The SME points of real-4 (SME-100 to SME-120)
+### The SME points of real-4 (SME-100 to SME-129)
 
 The base session adds these to docs/state/sme-review.md at the merge of
 real-4 into main (its answer of 2026-12-15), from this list. Each text
@@ -3774,32 +3774,44 @@ proof, and statement 7"), and the base session writes its entry itself.
   real-4's list of candidates after the parts. (real-4b.)
 
 SME-117 to SME-120 are real-4c's, numbered at its merge (section "The
-merge of real-4c"), each as its report words it and its review signed
-it. real-4d's reading of the end of treatment of the laboratory tables
-joins SME-117 at real-4d's merge: one point that names both readings
-side by side, each "(Recommended, pending SME review)" (the review of
-real-4d, F2; the base session for the owner).
+merge of real-4c"), and SME-121 to SME-129 real-4d's, numbered at its
+merge (section "The merge of real-4d"), each as its report words it and
+its review signed it. SME-117 is one point for both parts: the end of
+treatment, read two ways, the two readings side by side, each
+"(Recommended, pending SME review)" (the review of real-4d, F2; the base
+session for the owner).
 
-- SME-117: the end of treatment of the vital signs and the weight
-  (custom:r4c-vs-eot, asked; ADVSEOT). Two questions. First, SME-37's
-  (custom:advs-eot-last-visit): the reference ADVS's End of Treatment
-  records repeat the latest visit, Week 26 included: 1,220 of its 2,496 such
-  records repeat Week 26 (111 subjects; 999 of the three vital signs, 333
-  per parameter; 111 of weight). With them 54 of 81, 27 of 54 and 9 of 15
-  rows of 14-7.01 to 14-7.03 equal the CSR's (every end-of-treatment row
-  differs); with the last visit on or before Week 24, as ADVSEOT flags it,
-  all 81, 54 and 15 do: the CSR follows SME-37's option B. Second, which
-  reading of SAP 11.6's "last visit": the latest visit with a value for each
-  subject, parameter and time point (the build's; the meaning of the pilot's
-  AENTMTFL in ADLBC and ADLBH, and the reading of the CSR's footnote), the
-  latest visit with or without a value (5 of 2,496 keys of the safety set
-  and the four parameters change; 79, 52 and 15 rows), or the subject's
-  latest visit (13 keys of 3 subjects; 69, 42 and 13 rows). With it goes
-  which footnote: gold prints the templates' note (the last on-treatment
-  visit), the CSR words its own per parameter. Recommended: the build's
-  reading, and ADVSEOT for the tables, ADVS left as it is; pending SME
-  review. The treatment end date is not read (three date-based variants give
-  54, 27 and 9 rows). (real-4c.)
+- SME-117, the end of treatment, read two ways (SAP 11.6 for the vital
+  signs, 8.3 and template 15's footnote for the laboratory tables); the
+  parts read it each by the CSR's rows, and the two readings stand side by
+  side:
+  - The vital signs and the weight, 14-7.01 to 14-7.03 (Recommended, pending
+    SME review): the end of treatment of the vital signs and the weight
+    (custom:r4c-vs-eot, asked; ADVSEOT). Two questions. First, SME-37's
+    (custom:advs-eot-last-visit): the reference ADVS's End of Treatment
+    records repeat the latest visit, Week 26 included: 1,220 of its 2,496
+    such records repeat Week 26 (111 subjects; 999 of the three vital signs,
+    333 per parameter; 111 of weight). With them 54 of 81, 27 of 54 and 9 of
+    15 rows of 14-7.01 to 14-7.03 equal the CSR's (every end-of-treatment
+    row differs); with the last visit on or before Week 24, as ADVSEOT flags
+    it, all 81, 54 and 15 do: the CSR follows SME-37's option B. Second,
+    which reading of SAP 11.6's "last visit": the latest visit with a value
+    for each subject, parameter and time point (the build's; the meaning of
+    the pilot's AENTMTFL in ADLBC and ADLBH, and the reading of the CSR's
+    footnote), the latest visit with or without a value (5 of 2,496 keys of
+    the safety set and the four parameters change; 79, 52 and 15 rows), or
+    the subject's latest visit (13 keys of 3 subjects; 69, 42 and 13 rows).
+    With it goes which footnote: gold prints the templates' note (the last
+    on-treatment visit), the CSR words its own per parameter. Recommended:
+    the build's reading, and ADVSEOT for the tables, ADVS left as it is;
+    pending SME review. The treatment end date is not read (three date-based
+    variants give 54, 27 and 9 rows). (real-4c.)
+  - The laboratory tables, 14-6.01 (Recommended, pending SME review):
+    14-6.01's end of treatment has no value where the flagged record of Week
+    24 has none (3 pairs, bilirubin), as the Define-XML's AENTMTFL and the
+    CSR have it; the SAP's "last observed value" reads as the value of Week
+    20 (custom:r4d-lab-end, a conflict). real-4c read the vital signs'
+    wording the other way. (real-4d.)
 - SME-118: the decimals of 14-3.10 (custom:r4c-adas-display): SAP template 9
   shows the mean and median with 2 decimals, the SD with 3, the minimum and
   maximum with 1; the CSR prints one fewer each (231 cells, other_pattern).
@@ -3821,6 +3833,38 @@ real-4d, F2; the base session for the owner).
   16 and 24; template 9's layout points to it but does not say it. Every
   cell of these rows agrees with the CSR but for its decimals. Recommended
   as built; pending SME review. (real-4c.)
+- SME-121: 14-6.02 counts the category of the record flagged ANL01FL (the
+  Define-XML's analysis results metadata and derivation, and the CSR), where
+  the SAP counts a subject low or high if any scheduled value during
+  treatment is. The flag takes the record furthest beyond the threshold
+  range (ALBTRVAL), the table counts the normal range, so 48 pairs of a
+  subject and a parameter differ: each flagged record is normal, with a high
+  value (47) or a low value (1) at another week (custom:r4d-freq-normal).
+  (real-4d.)
+- SME-122: the one cell of 14-6.01 at a half in floating error, which the
+  CSR rounds up: a rule_choice under SME-26 (custom:r4d-lab-display).
+  (real-4d.)
+- SME-123: 14-6.03: for 126 pairs of a subject and a parameter with both a
+  low and a high change, the SAP is silent on the category; the Define-XML's
+  flag takes the largest absolute change, the first on a tie
+  (custom:r4d-freq-previous). (real-4d.)
+- SME-124: 14-6.04 shows a count of 0 alone, as the CSR, where template 18
+  shows a count and percent; 14-6.02 and 14-6.03 show a count of 0 with its
+  percent (SME-106) (custom:r4d-shift-display, custom:r4d-freq-display).
+  (real-4d.)
+- SME-125: 14-6.01 drops the sign of a mean change that rounds to zero; the
+  CSR keeps it (custom:r4d-lab-display). (real-4d.)
+- SME-126: the percents of 14-6.02 and 14-6.03 are of the subjects with a
+  category, as the CSR's footnote says; the templates do not say. (real-4d.)
+- SME-127: the order of the parameters: A to Z by label in 14-6.01 and
+  14-6.04, by test code in 14-6.02 and 14-6.03, copied from the CSR
+  (custom:r4d-lab-order). (real-4d.)
+- SME-128: the footnotes of 14-6.02 and 14-6.03 are the CSR's note on the
+  percents, not the templates' notes; the label of the p-values names a
+  footnote the CSR does not print (custom:r4d-lab-texts). (real-4d.)
+- SME-129: 14-6.04 has no column of the subjects low at baseline, which
+  template 18 has; no subject of the pilot is (custom:r4d-lab-texts).
+  (real-4d.)
 
 ## The merge of main 5da260d (2026-12-16)
 
