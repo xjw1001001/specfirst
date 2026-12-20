@@ -3821,11 +3821,12 @@ session for the owner).
     row differs); with the last visit on or before Week 24, as ADVSEOT flags
     it, all 81, 54 and 15 do: the CSR follows SME-37's option B. Second,
     which reading of SAP 11.6's "last visit": the latest visit with a value
-    for each subject, parameter and time point (the build's; the meaning the
-    Define-XML gives AENTMTFL of ADLBC and ADLBH, and the reading of the
-    CSR's footnote; the pilot's own laboratory records flag the record of
-    Week 24 even without a value, 3 pairs of bilirubin, real-4d), the latest
-    visit with or without a value (5 of 2,496 keys of
+    for each subject, parameter and time point (the build's; the reading of
+    the description that opens the Define-XML's comment on AENTMTFL of
+    ADLBC and ADLBH, and of the CSR's footnote; the rule that follows in the
+    same comment, which the pilot's own laboratory records follow, flags the
+    record of Week 24 even without a value, 3 pairs of bilirubin, real-4d),
+    the latest visit with or without a value (5 of 2,496 keys of
     the safety set and the four parameters change; 79, 52 and 15 rows), or
     the subject's latest visit (13 keys of 3 subjects; 69, 42 and 13 rows).
     With it goes which footnote: gold prints the templates' note (the last
@@ -3835,10 +3836,12 @@ session for the owner).
     variants give 54, 27 and 9 rows). (real-4c.)
   - The laboratory tables, 14-6.01 (Recommended, pending SME review):
     14-6.01's end of treatment has no value where the flagged record of Week
-    24 has none (3 pairs, bilirubin), as the Define-XML's AENTMTFL and the
-    CSR have it; the SAP's "last observed value" reads as the value of Week
-    20 (custom:r4d-lab-end, a conflict). real-4c read the vital signs'
-    wording the other way. (real-4d.)
+    24 has none (3 pairs, bilirubin), as the rule in the Define-XML's comment
+    on AENTMTFL, the pilot's own records and the CSR have it; the SAP's "last
+    observed value", and the description that opens the same comment, read
+    as the value of Week 20 (custom:r4d-lab-end, a conflict). The vital
+    signs (real-4c) follow the description; the two readings part where the
+    record of Week 24 has no value. (real-4d.)
 - SME-118: the decimals of 14-3.10 (custom:r4c-adas-display): SAP template 9
   shows the mean and median with 2 decimals, the SD with 3, the minimum and
   maximum with 1; the CSR prints one fewer each (231 cells, other_pattern).
