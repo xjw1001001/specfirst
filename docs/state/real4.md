@@ -281,9 +281,15 @@ difference and its proof, every cell traced. Worktree
   real-4c"): its lessons are 254 to 260, its SME candidates SME-117 to
   SME-120; the kit check on the merge exits 0 (22 grids, 17 references
   signed off); its four tables' counts are pinned (`759fb35`,
-  `b4cdaf1`). real-4d's merge follows when it is ready: its lessons from
-  261, its end-of-treatment reading joined to SME-117, its counts pinned,
-  and F7's comment fix in real-4b's layouts under the kit lock.
+  `b4cdaf1`). Pushed as `8f812ab`. real-4d merged as `ccdf64d` (report,
+  "The merge of real-4d"): its lessons are 261 to 266; its end-of-treatment
+  reading joins SME-117 beside real-4c's, its other SME candidates are
+  SME-121 to SME-129; F7's comment fix in real-4b's three layouts (no lock
+  changed: no hash pins our own layouts); the kit check on the merge exits
+  0; its four tables' counts are pinned (`1531b65`, `aae1cda`), all 16 now.
+  Both parts are merged. The package end waits for catalog-4d2 on main:
+  one merge of main, then the gates on a clean clone, the final fresh
+  review (the two end-of-treatment readings side by side), A5, "ready".
   At a merge of main: env/engines.json is written again (`specfirst
   engines manifest --write`), never merged by hand; lessons added here
   follow main's last; a docs-only merge's light set includes

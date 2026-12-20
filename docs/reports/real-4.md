@@ -124,7 +124,11 @@ classes of the differences and the review follow in later sections.
   "Piece 3: the planted defects D13, D16 and D17"; lesson 253). Pushed
   as `20bb112`. real-4c is merged as `54eeb22` (section "The merge of
   real-4c"); the counts of its four tables are pinned for the gate
-  (`759fb35`, `b4cdaf1`).
+  (`759fb35`, `b4cdaf1`). Pushed as `8f812ab`. real-4d is merged as
+  `ccdf64d` (section "The merge of real-4d"); the counts of its four tables
+  are pinned (`1531b65`, `aae1cda`), so the gate's check "descriptive" pins
+  all 16 tables. Both parts are merged: the package end waits for the
+  merge of main after catalog-4d2.
 
 ## What was read, and how
 
@@ -4865,5 +4869,159 @@ $ make lint
 All checks passed!
 $ pytest -q tests/unit/test_gates.py tests/unit/test_gates_real4.py
 42 passed in 4.49s
+exit 0
+```
+
+## The merge of real-4d (2026-12-20)
+
+real-4d, CSR Tables 14-6.01, 14-6.02, 14-6.03 and 14-6.04, said it was
+ready at `6d8a7f1`, after its review signed in pass 2
+(docs/reports/real-4d.review.md, rule R7) and the reviewer signed its
+four parsed grids (gold/signoffs.jsonl); its final check of `2806d19`
+gave exit 0 and its full make test 4966 passed (its report). Its branch
+held this work up to S-lab3 (`a99953d`), not real-4c. As the base
+session's plan has it (and its word of 2026-12-20), it was merged into
+`track/real4` as `ccdf64d` (parents `8f812ab` and `6d8a7f1`). It adds its
+report and review, its reporting event, decisions, layouts and
+exceptions (gold/exceptions/csr-real-4d.yaml), the four reference
+records and their sign-offs, its entry of kit.yaml and
+tests/unit/test_real4_real-4d.py.
+
+Four files conflicted, each where both parts added lines, and each is
+resolved by keeping both:
+
+- gold/references.log.jsonl and gold/signoffs.jsonl, the append-only
+  files: real-4c's four lines, then real-4d's four. The check holds that
+  every earlier version of such a file is a subsequence of it
+  (references.append_only_problems), which both parts' versions are.
+- kit.yaml: build.decisions lists real-4c's file, then real-4d's; the 21
+  reference records stand in the order of their outputs (14-6.01 to
+  14-6.04 before 14-7.01 to 14-7.03).
+- tests/unit/test_kit.py: both parts' entries (seven result sets, seven
+  decision files, the variants of both). Both sides had raised the same
+  two pins from 18 to 22 outputs, which git merged without a conflict;
+  with both parts there are 26, so the merge commit sets the variants'
+  count and the cut's "2 of 26".
+
+In the merge commit, as the part asked: its six lessons are rows 261 to
+266 of docs/lessons.md, and the heading of its report's lessons says so.
+Its end-of-treatment point joins SME-117, which now names real-4c's
+reading of the vital signs and real-4d's of the laboratory tables side
+by side, each "(Recommended, pending SME review)"; its nine other SME
+candidates are SME-121 to SME-129, numbered in its report and in the
+list of section "The SME points of real-4" (F2 of real-4d's review, the
+base session for the owner). The final fresh review is to see the two
+readings side by side.
+
+F7 of real-4d's review, in the merge commit: real-4b's three layouts
+(Out14-5-01, Out14-5-02, Out14-7-04) cited "decision 17 of ADR-044";
+they now cite "PLAN.md decision 17", as real-4d's four do. A comment
+only. No lock changed: the layouts are our own files, which no hash of
+kit.yaml pins (`specfirst kit lock` rewrites the hashes of the fetched
+files only), and no reference record was re-pinned. The kit check below
+gives every grid as before.
+
+After the merge, the counts of real-4d's four tables are pinned for the
+gate's check "descriptive", tests first: `1531b65` adds them to
+BUILT_COUNTS of tests/unit/test_gates_real4.py and holds REAL4_COUNTS to
+all 16 tables of REAL4_TABLES (1 failed, 8 passed), `aae1cda` to
+REAL4_COUNTS of src/specfirst/gates.py (9 passed; with
+tests/unit/test_gates.py, 42 passed).
+
+The build and the kit check on the merge, in a slot of the heavy lock
+(the lines of the engines, of the four parts' grids and of the verdicts;
+the lines of single cells are left out):
+
+```
+start 2026-12-20T14:57:02Z at ccdf64d0
+$ specfirst build cdiscpilot01
+heavy lock /run/lock/specfirst-heavy.lock: taken (slot 0, processors 0-3)
+build exit 0 at 2026-12-20T14:58:51Z
+$ python -m specfirst.resources hold real4-check4d -- bash check4d-inner.sh
+heavy lock /run/lock/specfirst-heavy.lock: taken (slot 0, processors 0-3)
+$ specfirst check cdiscpilot01
+P2 reproduction: 10 of 10 datasets equal their reference (numeric tolerance 1e-10)
+trace: complete
+results common-safety-displays, engines: 4238 results in both, 0 disagree; largest relative difference 2.4e-13 (allowed 1e-09)
+results efficacy-adas, engines: 165 results in both, 0 disagree; largest relative difference 2.1e-16 (allowed 1e-09)
+results efficacy-cibic, engines: 141 results in both, 0 disagree; largest relative difference 9.7e-16 (allowed 1e-09)
+results csr-real-4a, engines: 749 results in both, 0 disagree; largest relative difference 5.0e-13 (allowed 1e-09)
+results csr-real-4b, engines: 3015 results in both, 0 disagree; largest relative difference 2.4e-13 (allowed 1e-09)
+results csr-real-4c, engines: 1470 results in both, 0 disagree; largest relative difference 2.1e-16 (allowed 1e-09)
+results csr-real-4d, engines: 18603 results in both, 0 disagree; largest relative difference 7.0e-13 (allowed 1e-09); 1 near zero within 1e-09 of the scale of its cell (largest 3.8e-20 of it)
+grid Out14-3-01 against CSR Table 14-3.01: 51 cells, 40 of them printed in the CSR; 48 equal the CSR, 3 differ, 3 of them with one class and a proof that holds
+grid Out14-3-01: 9 texts (titles, column labels, population line, footnotes): 5 identical, 4 accepted (footnote_reworded 3, same_analysis_set 1), 0 differ, 0 of them with one class and a proof that holds
+grid Out14-3-03 against CSR Table 14-3.03: 51 cells, 40 of them printed in the CSR; 48 equal the CSR, 3 differ, 3 of them with one class and a proof that holds
+grid Out14-3-03: 9 texts (titles, column labels, population line, footnotes): 5 identical, 4 accepted (footnote_reworded 3, same_analysis_set 1), 0 differ, 0 of them with one class and a proof that holds
+grid Out14-3-05 against CSR Table 14-3.05: 51 cells, 40 of them printed in the CSR; 48 equal the CSR, 3 differ, 3 of them with one class and a proof that holds
+grid Out14-3-05: 9 texts (titles, column labels, population line, footnotes): 5 identical, 4 accepted (footnote_reworded 3, same_analysis_set 1), 0 differ, 0 of them with one class and a proof that holds
+grid Out14-3-11 against CSR Table 14-3.11: 24 cells, 15 of them printed in the CSR; 12 equal the CSR, 12 differ, 12 of them with one class and a proof that holds
+grid Out14-3-11: 7 texts (titles, column labels, population line, footnotes): 5 identical, 2 accepted (footnote_reworded 1, same_analysis_set 1), 0 differ, 0 of them with one class and a proof that holds
+grid Out14-3-13 against CSR Table 14-3.13: 100 cells, 78 of them printed in the CSR; 76 equal the CSR, 24 differ, 24 of them with one class and a proof that holds
+grid Out14-3-13: 8 texts (titles, column labels, population line, footnotes): 6 identical, 1 accepted (same_analysis_set 1), 1 differ, 1 of them with one class and a proof that holds
+grid Out14-1-01 against CSR Table 14-1.01: 24 cells, 24 of them printed in the CSR; 24 equal the CSR, 0 differ, 0 of them with one class and a proof that holds
+grid Out14-1-01: 8 texts (titles, column labels, population line, footnotes): 7 identical, 1 accepted (footnote_reworded 1), 0 differ, 0 of them with one class and a proof that holds
+grid Out14-1-02 against CSR Table 14-1.02: 70 cells, 59 of them printed in the CSR; 67 equal the CSR, 3 differ, 3 of them with one class and a proof that holds
+grid Out14-1-02: 10 texts (titles, column labels, population line, footnotes): 9 identical, 1 accepted (footnote_reworded 1), 0 differ, 0 of them with one class and a proof that holds
+grid Out14-1-03 against CSR Table 14-1.03: 228 cells, 220 of them printed in the CSR; 228 equal the CSR, 0 differ, 0 of them with one class and a proof that holds
+grid Out14-1-03: 20 texts (titles, column labels, population line, footnotes): 19 identical, 1 accepted (footnote_reworded 1), 0 differ, 0 of them with one class and a proof that holds
+grid Out14-2-01 against CSR Table 14-2.01: 295 cells, 248 of them printed in the CSR; 280 equal the CSR, 15 differ, 15 of them with one class and a proof that holds
+grid Out14-2-01: 10 texts (titles, column labels, population line, footnotes): 9 identical, 1 accepted (footnote_reworded 1), 0 differ, 0 of them with one class and a proof that holds
+grid Out14-4-01 against CSR Table 14-4.01: 78 cells, 78 of them printed in the CSR; 78 equal the CSR, 0 differ, 0 of them with one class and a proof that holds
+grid Out14-4-01: 13 texts (titles, column labels, population line, footnotes): 11 identical, 2 accepted (footnote_reworded 2), 0 differ, 0 of them with one class and a proof that holds
+grid Out14-5-01 against CSR Table 14-5.01: 1275 cells, 1178 of them printed in the CSR; 288 equal the CSR, 987 differ, 987 of them with one class and a proof that holds
+grid Out14-5-01: 14 texts (titles, column labels, population line, footnotes): 10 identical, 1 accepted (same_analysis_set 1), 3 differ, 3 of them with one class and a proof that holds
+grid Out14-5-02 against CSR Table 14-5.02: 25 cells, 22 of them printed in the CSR; 12 equal the CSR, 13 differ, 13 of them with one class and a proof that holds
+grid Out14-5-02: 14 texts (titles, column labels, population line, footnotes): 10 identical, 1 accepted (same_analysis_set 1), 3 differ, 3 of them with one class and a proof that holds
+grid Out14-7-04 against CSR Table 14-7.04: 138 cells, 138 of them printed in the CSR; 93 equal the CSR, 45 differ, 45 of them with one class and a proof that holds
+grid Out14-7-04: 6 texts (titles, column labels, population line, footnotes): 5 identical, 1 accepted (same_analysis_set 1), 0 differ, 0 of them with one class and a proof that holds
+grid Out14-3-10 against CSR Table 14-3.10: 286 cells, 252 of them printed in the CSR; 55 equal the CSR, 231 differ, 231 of them with one class and a proof that holds
+grid Out14-3-10: 17 texts (titles, column labels, population line, footnotes): 16 identical, 1 accepted (same_analysis_set 1), 0 differ, 0 of them with one class and a proof that holds
+grid Out14-7-01 against CSR Table 14-7.01: 826 cells, 513 of them printed in the CSR; 664 equal the CSR, 162 differ, 162 of them with one class and a proof that holds
+grid Out14-7-01: 10 texts (titles, column labels, population line, footnotes): 8 identical, 2 accepted (footnote_reworded 1, same_analysis_set 1), 0 differ, 0 of them with one class and a proof that holds
+grid Out14-7-02 against CSR Table 14-7.02: 637 cells, 351 of them printed in the CSR; 529 equal the CSR, 108 differ, 108 of them with one class and a proof that holds
+grid Out14-7-02: 10 texts (titles, column labels, population line, footnotes): 8 identical, 2 accepted (footnote_reworded 1, same_analysis_set 1), 0 differ, 0 of them with one class and a proof that holds
+grid Out14-7-03 against CSR Table 14-7.03: 154 cells, 96 of them printed in the CSR; 124 equal the CSR, 30 differ, 30 of them with one class and a proof that holds
+grid Out14-7-03: 10 texts (titles, column labels, population line, footnotes): 8 identical, 2 accepted (footnote_reworded 1, same_analysis_set 1), 0 differ, 0 of them with one class and a proof that holds
+grid Out14-6-01 against CSR Table 14-6.01: 3249 cells, 2880 of them printed in the CSR; 3066 equal the CSR, 183 differ, 183 of them with one class and a proof that holds
+grid Out14-6-01: 16 texts (titles, column labels, population line, footnotes): 14 identical, 2 accepted (footnote_reworded 1, same_analysis_set 1), 0 differ, 0 of them with one class and a proof that holds
+grid Out14-6-02 against CSR Table 14-6.02: 310 cells, 302 of them printed in the CSR; 265 equal the CSR, 45 differ, 45 of them with one class and a proof that holds
+grid Out14-6-02: 17 texts (titles, column labels, population line, footnotes): 16 identical, 1 accepted (same_analysis_set 1), 0 differ, 0 of them with one class and a proof that holds
+grid Out14-6-03 against CSR Table 14-6.03: 310 cells, 303 of them printed in the CSR; 265 equal the CSR, 45 differ, 45 of them with one class and a proof that holds
+grid Out14-6-03: 18 texts (titles, column labels, population line, footnotes): 17 identical, 1 accepted (same_analysis_set 1), 0 differ, 0 of them with one class and a proof that holds
+grid Out14-6-04 against CSR Table 14-6.04: 5418 cells, 3615 of them printed in the CSR; 5418 equal the CSR, 0 differ, 0 of them with one class and a proof that holds
+grid Out14-6-04: 13 texts (titles, column labels, population line, footnotes): 12 identical, 1 accepted (same_analysis_set 1), 0 differ, 0 of them with one class and a proof that holds
+grids: 26 outputs, pass
+references: 21 records for 21 outputs with a reference; 21 of them signed off at their present grid (grid sign-offs by role: reviewer 21; by a person's role: 0); 0 cells signed off by a person's role; pass
+check exit 0 at 2026-12-20T15:01:49Z
+$ pytest -q tests/unit/test_kit.py tests/unit/test_gates_real4.py tests/unit/test_real4_real-4a.py tests/unit/test_real4_real-4b.py tests/unit/test_real4_real-4c.py tests/unit/test_real4_real-4d.py tests/unit/test_gates.py
+244 passed in 239.35s (0:03:59)
+kit pytest exit 0 at 2026-12-20T15:05:56Z
+$ make lint; make ascii; python -m specfirst.lessons
+All checks passed!
+ASCII check: 2200 files checked, 0 with non-ASCII bytes
+lessons: 266 rows, numbered 1 to 266
+held job exit 0 at 2026-12-20T15:06:10Z
+```
+
+The pins, on `1531b65` (the test), then with gates.py's change:
+
+```
+$ pytest -q tests/unit/test_gates_real4.py
+E         Use -v to get more diff
+
+tests/unit/test_gates_real4.py:245: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/test_gates_real4.py::test_the_counts_of_the_built_tables_are_pinned_and_no_other
+1 failed, 8 passed in 3.47s
+exit 1
+$ pytest -q tests/unit/test_gates_real4.py
+.........                                                                [100%]
+9 passed in 2.60s
+exit 0
+$ make lint
+All checks passed!
+$ pytest -q tests/unit/test_gates.py tests/unit/test_gates_real4.py
+42 passed in 4.27s
 exit 0
 ```
