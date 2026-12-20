@@ -128,7 +128,10 @@ classes of the differences and the review follow in later sections.
   `ccdf64d` (section "The merge of real-4d"); the counts of its four tables
   are pinned (`1531b65`, `aae1cda`), so the gate's check "descriptive" pins
   all 16 tables. Both parts are merged: the package end waits for the
-  merge of main after catalog-4d2.
+  merge of main after catalog-4d2. Pushed as `c4bb552`; tests/defects
+  passes on it, 116 passed (section "tests/defects on the merged tip").
+  How each case of E28 ended: section "E28: what the reference ADaM lacks
+  or derives otherwise".
 
 ## What was read, and how
 
@@ -3870,6 +3873,15 @@ session for the owner).
   template 18 has; no subject of the pilot is (custom:r4d-lab-texts).
   (real-4d.)
 
+SME-116, SME-128 and SME-129 ask one question of three tables: whether
+gold prints a SAP template's text that the CSR does not print. The check
+cannot class such a text, so gold follows the CSR's printed texts and
+each place stays a recorded quirk; what the check accepts does not change
+(the base session for the owner, 2026-12-20; recommended, pending SME
+review). An answer of "the template's" to any of the three leads to the
+BACKLOG record i43.text-the-csr-lacks, which names what the check would
+then need.
+
 ## The merge of main 5da260d (2026-12-16)
 
 Main moved to `5da260d` while the make test of the last section ran. On
@@ -5025,3 +5037,108 @@ $ pytest -q tests/unit/test_gates.py tests/unit/test_gates_real4.py
 42 passed in 4.27s
 exit 0
 ```
+
+## tests/defects on the merged tip (2026-12-20)
+
+The merges of real-4c and real-4d add eight references, so D16 and D17
+read 21 of them now (lesson 253: a piece that changes a kit's references
+runs tests/defects before "ready"). The STRICT run on `c4bb552`, in a
+slot of the heavy lock (the lines of D13, D16 and D17 with their counts;
+the lines of each page and of each record unchanged are left out):
+
+```
+start 2026-12-20T15:12:29Z at c4bb5520 0 changed
+$ python -m specfirst.resources hold real4-defects2 -- env SPECFIRST_STRICT=1 python -m pytest tests/defects -s -q
+heavy lock /run/lock/specfirst-heavy.lock: taken (slot 0, processors 0-3)
+--- D13-review
+planted in the exceptions (exceptions.yaml), a difference of display no cell shows: passes False
+planted in the exceptions (exceptions.yaml), a difference of display under common-safety-display: passes False
+--- D16-completeness
+planted, the last column dropped: changes the grid of 94 of 94 pages, seen on 94
+planted, a line of the body dropped: changes the grid of 94 of 94 pages, seen on 94
+planted, a footnote dropped: changes the grid of 91 of 94 pages, seen on 91
+planted, the population line dropped: changes the grid of 94 of 94 pages, seen on 94
+planted, the source line dropped: changes the grid of 94 of 94 pages, seen on 94
+planted, a title read twice: changes the grid of 94 of 94 pages, seen on 94
+--- D17-references
+unchanged: 21 records, 21 signed off at their present grid, by role {'reviewer': 21}; 0 problems
+planted, a cell of the parsed grid changed: 1 problems
+planted, another parser behind the same grid: 1 problems
+planted, another poppler behind the same grid: 1 problems
+planted, another source behind the same grid: 1 problems
+planted, a record of another page: 1 problems
+planted, the record left out: 1 problems
+planted, an earlier sign-off changed: 1 problems
+planted, an earlier sign-off removed: 1 problems
+planted, a sign-off by a person's name: 1 problems
+planted, a sign-off for no reference: 1 problems
+planted, a re-pinned grid without a new sign-off: 1 problems
+planted, the sign-offs moved to another file: 1 problems
+116 passed in 777.81s (0:12:57)
+exit 0 at 2026-12-20T15:26:08Z
+```
+
+pytest's summary names failed and skipped tests only when there are any:
+116 passed, 0 failed, 0 skipped. D16 plants on 94 pages now and drops a
+footnote on the 91 that have one; D17 holds the 21 records and their
+sign-offs.
+
+## E28: what the reference ADaM lacks or derives otherwise (2026-12-20)
+
+PLAN.md's E28, as ADR-044's amendment of 2026-12-16 leaves it: a
+descriptive table that needs data the reference ADaM lacks, or derives
+otherwise than our reading of the SAP, gets a spec of our own written
+from the SAP, and the CSR table is its reference (ADR-044, decision 5); a
+table that cannot be settled in time moves to D2 (PLAN.md section 15).
+With both parts merged (`c4bb552`), each case stands as follows; the
+counts are those of the kit check on the merge of real-4d (section "The
+merge of real-4d").
+
+- **14-7.04, concomitant medications (real-4b).** The reference ADaM has
+  no dataset of them; SDTM CM is in the kit. ADCM, a dataset of our own
+  (gold/adam/adcm.yaml, build.own_project): every record of CM, keyed by
+  STUDYID, USUBJID and CMSEQ, with ADSL's arm and SAFFL, 7510 rows; the
+  safety set is the event's analysis set, not a filter of the dataset
+  (custom:cm-concomitant-records; SME-115). The grid: 138 cells, 93 equal
+  the CSR, 45 with one class and a proof.
+- **14-7.01 to 14-7.03, the vital signs and the weight at the end of
+  treatment (real-4c).** The reference ADVS derives the end of treatment
+  otherwise than our reading of SAP section 11.6: its End of Treatment
+  records repeat the latest visit, Week 26 included (1,220 of its 2,496
+  such records). ADVSEOT, a dataset of our own over ADVS
+  (gold/adam/advseot.yaml), flags for each subject, parameter and position
+  the last scheduled visit from Week 2 to Week 24 with a value
+  (custom:r4c-vs-eot, asked; SME-117). The grids: 826, 637 and 154 cells,
+  each equal to the CSR or with one class and a proof.
+- **14-6.03, the change from the previous visit (real-4d).** No case of
+  E28 after all: the reference ADLBC and ADLBH carry a parameter of the
+  change from the previous visit for each laboratory parameter, and the
+  table is built like 14-6.02 from them, with no spec of our own; the
+  PHUSE copy of ADLBCPV and ADLBHPV is not read (ADR-044's amendment of
+  2026-12-16). The grid: 310 cells, 265 equal the CSR, 45 with one class
+  and a proof.
+- **14-6.01's end of treatment (real-4d), measured after real-4c.** The
+  reference ADLBC and ADLBH keep their end of treatment within Weeks 2 to
+  24, so the build reads the ADaM's records, with no spec of our own. In
+  3 pairs of a subject and a parameter (bilirubin) the flagged record of
+  Week 24 has no value, where SAP section 8.3's "last observed value"
+  reads as that of Week 20; the CSR has no value there, as the ADaM
+  (custom:r4d-lab-end, a conflict; SME-117). The grid: 3249 cells, 3066
+  equal the CSR, 183 with one class and a proof.
+
+The outcome: every table of E28 stays in D1, none moved to D2, and the
+risk of E28 in PLAN.md section 15 did not come true. Two specs of our own
+carry it (ADCM, ADVSEOT), each with its only reference the CSR table; no
+dataset of Pilot 7's project is changed or replaced.
+
+The end of treatment is read two ways, and each part follows the CSR's
+rows: in the vital signs the CSR's rows follow the last scheduled visit
+with a value (real-4c: with or without a value they give 79, 52 and 15 of
+the 81, 54 and 15 rows), in the laboratory tables the record AENTMTFL
+flags, whatever its value (real-4d: the other reading adds 3 values to
+bilirubin's N and differs from the CSR). real-4c's point names its
+reading the meaning of AENTMTFL in ADLBC and ADLBH; real-4d found that
+AENTMTFL flags the record of Week 24 even where it has no value, so the
+two meanings part in those 3 pairs. SME-117 holds the two readings side by
+side, each by recommendation, pending SME review; the final fresh review
+is to see them so (F2 of real-4d's review).

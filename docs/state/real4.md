@@ -287,7 +287,13 @@ difference and its proof, every cell traced. Worktree
   SME-121 to SME-129; F7's comment fix in real-4b's three layouts (no lock
   changed: no hash pins our own layouts); the kit check on the merge exits
   0; its four tables' counts are pinned (`1531b65`, `aae1cda`), all 16 now.
-  Both parts are merged. The package end waits for catalog-4d2 on main:
+  Both parts are merged; pushed as `c4bb552`. E28's cases are recorded
+  in the report (section "E28: what the reference ADaM lacks or derives
+  otherwise"): all in D1, two specs of our own (ADCM, ADVSEOT).
+  tests/defects passes on `c4bb552`: 116 passed (D16 94 pages, D17 21
+  records). SME-116's question: no change to the check; BACKLOG
+  i43.text-the-csr-lacks waits for an SME's answer (base, 2026-12-20).
+  The package end waits for catalog-4d2 on main:
   one merge of main, then the gates on a clean clone, the final fresh
   review (the two end-of-treatment readings side by side), A5, "ready".
   At a merge of main: env/engines.json is written again (`specfirst
