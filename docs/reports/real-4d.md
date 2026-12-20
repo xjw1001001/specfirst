@@ -4,9 +4,6 @@ Date: 2026-12-16. Branch: `track/real4d`, cut from `track/real4` `3ba519f`.
 Part real-4d of work package real-4 (ADR-044; docs/reports/real-4.md, "Plan:
 the fan-out").
 
-DRAFT: the sections marked OPEN wait for real-4's shared piece S-lab3 and
-for the review's pass 2.
-
 ## Status
 
 - Built: the reporting event gold/events/csr-real-4d.json (33 analyses, 17
@@ -24,16 +21,17 @@ for the review's pass 2.
   and every p-value equals the CSR's but the counts of 0, each classed (45 a
   table). 14-6.01: every differing cell is classed with a proof that holds
   (182 by display.pattern.signed, 1 by half_in_floating_error). The results
-  of both engines agree but one, a mean that is 0 up to floating error
-  (S-lab3).
-- The check of `5a4b958`: grids pass (22 outputs), references pass (17 of
-  17 signed off); results fail only on S-lab3's case.
+  of both engines agree; one mean that is 0 up to floating error agrees
+  within the scale of its cell (S-lab3).
+- The final check, of `2806d19` (S-lab1 to S-lab3 merged): results, grids
+  (22 outputs) and references (17 of 17 signed off) pass; exit 0.
 - The review (R7): docs/reports/real-4d.review.md. Pass 1's findings F1 to
   F8 are done (F9 is real-4's); pass 2 signs with only S-lab3, the final
-  check, the final test run and `make test` open. Its note F10 (the order
-  sentence of r4d-lab-order) is done; F11: the final check logs the check's
-  own exit status.
-- OPEN: S-lab3; the final check; the review's pass 2; `make test`; the push.
+  check, the final test run and `make test` open, all now done. Its note
+  F10 (the order sentence of r4d-lab-order) is done; F11: the final check
+  logs the check's own exit status.
+- `make test` on `2806d19`: 4966 passed, 109 deselected. Pushcheck of the
+  commits a push sends: 0 findings.
 
 ## What was read
 
@@ -167,29 +165,49 @@ Layout spec v0, each file with a header that names its records.
 
 ## The tests
 
-The run after the review's fixes (2026-12-17), before S-lab3:
+The final run, on `2806d19` (S-lab1 to S-lab3 merged):
 
 ```text
-$ python -m pytest -q --no-header -p no:cacheprovider tests/unit/test_real4_real-4d.py tests/unit/test_kit.py
-100 passed in 262.21s (0:04:22)
 $ ruff check tests/unit/test_real4_real-4d.py tests/unit/test_kit.py
 All checks passed!
+$ python -m pytest -q --no-header -p no:cacheprovider tests/unit/test_real4_real-4d.py tests/unit/test_kit.py
+100 passed in 242.06s (0:04:02)
 ```
 
-OPEN: the final run on the tip, and `make test`.
+57 of them are this part's (tests/unit/test_real4_real-4d.py), none skipped
+with the fetch cache present: the event and layouts on invented data with
+the grids and p-values worked out by hand, the records against the event
+and their quotes, the exceptions, the references, the pilot's four grids
+against the CSR, and the planted defects of each.
+
+The full unit suite, once, on `2806d19`, under a slot of the heavy lock:
+
+```text
+$ python -m specfirst.resources hold real4d-maketest -- make test
+4966 passed, 109 deselected in 8805.42s (2:26:45)
+make test exit 0
+```
+
+Before the push, the scan of the commits it sends (on `2806d19`; the
+pre-push hook runs it again on the tip):
+
+```text
+$ specfirst pushcheck commits origin/main..HEAD
+pushcheck: origin/main..HEAD: 109 commits, 385 files, 41928 lines scanned; 0 findings
+```
 
 ## The build and the comparison with the CSR
 
-The check of `5a4b958` (S-lab1 and S-lab2 merged, before S-lab3), its lines
-for this part:
+The final check, of `2806d19` (S-lab1 to S-lab3 merged), its lines for this
+part; each log ends with the command's own exit status (review, F11):
 
 ```text
 $ specfirst build cdiscpilot01
 build cdiscpilot01: 11 datasets, 36034 nodes, 48317 edges, 131 files in <checkout>/build/kits/cdiscpilot01
+build exit 0
 $ python -m specfirst.resources hold real4d-check -- specfirst check cdiscpilot01
-results csr-real-4d, engines: 18603 results in both, 1 disagree; largest relative difference 1.9e-03 (allowed 1e-09)
-results csr-real-4d: ard:An_LBC_CHG/Mth_ContSumm_2_Mean/Grp_Pbo/Prm_LBC_CREAT/Vis_LBC_8: Python -1.9466924267400004e-16, R -1.9504424763634296e-16, relative difference 1.9e-03
-results: FAIL
+results csr-real-4d, engines: 18603 results in both, 0 disagree; largest relative difference 7.0e-13 (allowed 1e-09); 1 near zero within 1e-09 of the scale of its cell (largest 3.8e-20 of it)
+results: pass
 grid Out14-6-01 against CSR Table 14-6.01: 3249 cells, 2880 of them printed in the CSR; 3066 equal the CSR, 183 differ, 183 of them with one class and a proof that holds
   counted apart: 1 cells at a half in floating error (half_in_floating_error): the value is ours, the CSR's text that of the value at 12 significant digits
 grid Out14-6-02 against CSR Table 14-6.02: 310 cells, 302 of them printed in the CSR; 265 equal the CSR, 45 differ, 45 of them with one class and a proof that holds
@@ -197,14 +215,17 @@ grid Out14-6-03 against CSR Table 14-6.03: 310 cells, 303 of them printed in the
 grid Out14-6-04 against CSR Table 14-6.04: 5418 cells, 3615 of them printed in the CSR; 5418 equal the CSR, 0 differ, 0 of them with one class and a proof that holds
 grids: 22 outputs, pass
 references: 17 records for 17 outputs with a reference; 17 of them signed off at their present grid (grid sign-offs by role: reviewer 17; by a person's role: 0); 0 cells signed off by a person's role; pass
+check exit 0
 ```
 
 Each of the four grids: "the R engine's rows give the same grid; the mock
 shell and the two pages hold; 0 problems"; their texts 0 differ; paths to
 SDTM complete (2880 of 2880, 303 of 303, 303 of 303, 3615 of 3615). The one
-disagreement of the engines is S-lab3's case.
+result near zero is S-lab3's case: the mean of the change of creatinine,
+placebo, Week 8, within 1e-9 of its cell's SD.
 
-OPEN: the check of the tip after S-lab3.
+The check before S-lab3, of `5a4b958`, gave the same grids and references;
+results failed only on that mean.
 
 ## References and sign-offs
 
