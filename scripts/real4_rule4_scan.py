@@ -10,21 +10,34 @@ documents the kit pins, with the quoted proof's folding (accepted.typeset_folded
 the marks between words set aside. The output names counts, files, record IDs, field paths,
 parts and run lengths, never a word of any text (rule 4).
 
+With --tree (the base session's ruling on the lead review's I1 and I2, 2026-12-20) it reads
+every tracked file of the checkout that is text, gold's events and ADaM specs among them, or
+the files it is given ("-" reads standard input, as the lines a diff adds), as one run of
+words a file, against the CSR's text of every output with a reference. Each run of 4 words
+or more that a file shares with one text of the CSR is counted as also in a kit document, in
+a value of the kit's data, the table's number alone, or the CSR's only; the CSR's only are
+listed by file and line (and record ID in a JSONL file), with the table and part, never a
+word.
+
 Run from the checkout under WSL after `specfirst build cdiscpilot01` and `specfirst check
-cdiscpilot01`: python scripts/real4_rule4_scan.py
+cdiscpilot01`: python scripts/real4_rule4_scan.py [--tree [FILE...]]
 """
 
 from __future__ import annotations
 
 import html
 import json
+import os
 import re
+import subprocess
+import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
 import pyarrow.parquet as pq
 import yaml
 
+from specfirst import paths
 from specfirst.machine import accepted, csrparse
 
 KIT = Path("kits/cdiscpilot01")
@@ -83,7 +96,139 @@ def unmarked(text: str) -> str:
     return html.unescape(re.sub(r"<[^>]+>", " ", text))
 
 
+def kit_documents(kit: dict) -> dict[str, str]:
+    """The documents the kit pins, one folded run of words each."""
+    documents = {}
+    for document in kit["documents"]:
+        path = BUILT / document["file"]
+        if path.suffix.lower() == ".pdf":
+            text = csrparse.page_text(path, None)
+        else:
+            text = unmarked(path.read_bytes().decode("cp1252", errors="replace"))
+        documents[document["id"]] = joined(words(text))
+    return documents
+
+
+def data_values() -> set[str]:
+    """The distinct text values of the kit's SDTM datasets."""
+    values = set()
+    for path in sorted((BUILT / "inputs" / "data" / "sdtm").glob("*.parquet")):
+        data = pq.read_table(path)
+        for name in data.column_names:
+            column = data.column(name)
+            if str(column.type) in ("string", "large_string"):
+                values |= {value for value in column.to_pylist() if isinstance(value, str)}
+    return values
+
+
+def printed_texts() -> list[str]:
+    """What the build prints: every string of its grids, and the text of its pages."""
+    built = []
+    for path in sorted((BUILT / "gold" / "grid").glob("*.json")):
+        built += [joined(words(text)) for _, text in strings(json.loads(path.read_text(
+            encoding="utf-8")))]
+    for path in sorted((BUILT / "gold" / "out").glob("*.html")):
+        built.append(joined(words(unmarked(path.read_text(encoding="utf-8")))))
+    return built
+
+
+def tracked_files() -> list[str]:
+    """Every file git tracks in the checkout, none under a folder named reference."""
+    env = {**os.environ, **paths.git_env(Path(".").resolve())}
+    out = subprocess.run(["git", "ls-files", "-z"], env=env, check=True,
+                         capture_output=True).stdout.decode("utf-8")
+    return sorted(name for name in out.split("\0")
+                  if name and "reference" not in Path(name).parts)
+
+
+def tree(names: list[str]) -> None:
+    """Every text file against the CSR's text of every output (--tree)."""
+    kit = yaml.safe_load((KIT / "kit.yaml").read_text(encoding="utf-8"))
+    tables = sorted({ref["source"]["table"] for ref in kit["references"]})
+    csr_texts = []  # (table, part, words)
+    for table in tables:
+        grid = json.loads((PARSED / f"{table}.json").read_text(encoding="utf-8"))
+        for key in PARTS:
+            for field, text in strings(grid.get(key), key):
+                csr_texts.append((table, field, words(text)))
+        for at, line in enumerate(grid.get("lines") or []):
+            if isinstance(line.get("label"), str):
+                csr_texts.append((table, f"lines[{at}].label", words(line["label"])))
+    grams = {tuple(found[i:i + LEAST]) for _, _, found in csr_texts
+             for i in range(len(found) - LEAST + 1)}
+    every = "\0".join(joined(found) for _, _, found in csr_texts)
+    numbers = {("table", *re.split(r"[-.]", table)) for table in tables}
+    documents = kit_documents(kit)
+    data = "\0".join(joined(words(value)) for value in data_values())
+    printed = "\0".join(printed_texts())
+    print(f"CSR texts: {len(csr_texts)} of {len(tables)} tables; documents: "
+          + ", ".join(f"{doc} {len(text.split())} words" for doc, text in documents.items()))
+    counts = Counter()
+    listed = []
+    files = 0
+    for name in names or tracked_files():
+        raw = sys.stdin.buffer.read() if name == "-" else Path(name).read_bytes()
+        if b"\0" in raw:
+            continue
+        files += 1
+        area = "standard input" if name == "-" else (
+            name.split("/")[0] if "/" in name else "top level")
+        found, line_of, record = [], [], {}
+        for number, line in enumerate(raw.decode("utf-8", errors="replace").splitlines(), 1):
+            if name.endswith(".jsonl") and line.strip():
+                try:
+                    record[number] = json.loads(line).get("id")
+                except (ValueError, AttributeError):
+                    pass
+            for word in words(line):
+                found.append(word)
+                line_of.append(number)
+        end = 0
+        for i in range(len(found) - LEAST + 1):
+            if tuple(found[i:i + LEAST]) not in grams:
+                continue
+            k = LEAST
+            while i + k < len(found) and joined(found[i:i + k + 1]) in every:
+                k += 1
+            if i + k <= end:
+                continue  # inside the run before
+            end = i + k
+            run = tuple(found[i:i + k])
+            counts[area, "runs"] += 1
+            if run in numbers:
+                counts[area, NUMBER] += 1
+            elif any(joined(run) in text for text in documents.values()):
+                counts[area, "in a document"] += 1
+            elif joined(run) in data:
+                counts[area, "in the data"] += 1
+            else:
+                counts[area, "CSR only"] += 1
+                where = next((table, part) for table, part, theirs in csr_texts
+                             if joined(run) in joined(theirs))
+                part_in_doc = max((size for size in range(1, k) for at in range(k - size + 1)
+                                   if any(joined(run[at:at + size]) in text
+                                          for text in documents.values())), default=0)
+                at = line_of[i]
+                listed.append(f"  {name}:{at}" + (f" ({record[at]})" if at in record else "")
+                              + f"; {k} words; {where[0]}, {where[1]}; its longest part in a "
+                              f"document {part_in_doc} words; "
+                              + ("printed by the build" if joined(run) in printed
+                                 else "not printed"))
+    print(f"files read: {files}; runs of {LEAST} words or more shared with a text of the CSR, "
+          "by area:")
+    for area in sorted({area for area, _ in counts}):
+        print(f"  {area}: runs {counts[area, 'runs']}, also in a kit document "
+              f"{counts[area, 'in a document']}, in the kit's data {counts[area, 'in the data']}, "
+              f"the table's number alone {counts[area, NUMBER]}, CSR only "
+              f"{counts[area, 'CSR only']}")
+    print(f"CSR-only runs: {len(listed)}")
+    print("\n".join(listed))
+
+
 def main() -> None:
+    if sys.argv[1:2] == ["--tree"]:
+        tree(sys.argv[2:])
+        return
     kit = yaml.safe_load((KIT / "kit.yaml").read_text(encoding="utf-8"))
     tables = {ref["output"]: ref["source"]["table"] for ref in kit["references"]}
     # the CSR's texts of each output, by part
@@ -98,15 +243,7 @@ def main() -> None:
             if isinstance(line.get("label"), str):
                 parts["row label"].append(words(line["label"]))
         csr_parts[output] = parts
-    # the documents the kit pins, one folded run of words each
-    documents = {}
-    for document in kit["documents"]:
-        path = BUILT / document["file"]
-        if path.suffix.lower() == ".pdf":
-            text = csrparse.page_text(path, None)
-        else:
-            text = unmarked(path.read_bytes().decode("cp1252", errors="replace"))
-        documents[document["id"]] = joined(words(text))
+    documents = kit_documents(kit)
     print("documents:", ", ".join(f"{doc} {len(text.split())} words"
                                   for doc, text in documents.items()))
     # the texts of gold: every string of a decision record and of a layout of an output
@@ -126,22 +263,8 @@ def main() -> None:
                 gold.append((path.name, path.stem, field, [path.stem], words(text)))
     print("gold strings:", len(gold), "of", len({item[0] for item in gold}), "files;",
           sum(len(item[4]) >= LEAST for item in gold), f"with {LEAST} words or more")
-    # what the build prints: every string of its grids, and the text of its pages
-    built = []
-    for path in sorted((BUILT / "gold" / "grid").glob("*.json")):
-        built += [joined(words(text)) for _, text in strings(json.loads(path.read_text(
-            encoding="utf-8")))]
-    for path in sorted((BUILT / "gold" / "out").glob("*.html")):
-        built.append(joined(words(unmarked(path.read_text(encoding="utf-8")))))
-    # the kit's data: the distinct text values of its SDTM datasets
-    values = set()
-    for path in sorted((BUILT / "inputs" / "data" / "sdtm").glob("*.parquet")):
-        data = pq.read_table(path)
-        for name in data.column_names:
-            column = data.column(name)
-            if str(column.type) in ("string", "large_string"):
-                values |= {value for value in column.to_pylist() if isinstance(value, str)}
-    data_texts = [joined(words(value)) for value in values]
+    built = printed_texts()
+    data_texts = [joined(words(value)) for value in data_values()]
     print("built texts:", len(built), "; data values:", len(data_texts))
 
     def longest_part(run: tuple[str, ...]) -> str:
