@@ -671,14 +671,16 @@ REAL4_TABLES: dict[str, tuple[str, int, int]] = {
     "14-6.03": ("real-4d", 97, 98), "14-6.04": ("real-4d", 99, 131),
 }
 # CSR table -> (cells, printed), from `specfirst check cdiscpilot01`: real-4a's and
-# real-4b's tables on the merge of main 5da260d, real-4c's on its merge (54eeb22);
-# real-4d's when merged.
+# real-4b's tables on the merge of main 5da260d, real-4c's on its merge (54eeb22),
+# real-4d's on its merge (ccdf64d).
 REAL4_COUNTS: dict[str, tuple[int, int]] = {
     "14-1.01": (24, 24), "14-1.02": (70, 59), "14-1.03": (228, 220),
     "14-2.01": (295, 248), "14-4.01": (78, 78),
     "14-5.01": (1275, 1178), "14-5.02": (25, 22), "14-7.04": (138, 138),
     "14-3.10": (286, 252), "14-7.01": (826, 513),
     "14-7.02": (637, 351), "14-7.03": (154, 96),
+    "14-6.01": (3249, 2880), "14-6.02": (310, 302),
+    "14-6.03": (310, 303), "14-6.04": (5418, 3615),
 }
 
 
