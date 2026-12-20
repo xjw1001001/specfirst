@@ -34,7 +34,7 @@ from itertools import combinations
 from pathlib import Path
 
 from specfirst.compile import catalog as catalogs
-from specfirst.gen import decisions, gate2, gold, kits, reaches, scopes, study, verify
+from specfirst.gen import decisions, gate2, gold, kits, probes, reaches, scopes, study, verify
 from specfirst.gen import design as designs
 from specfirst.machine.canonical import write_json
 
@@ -326,9 +326,12 @@ def coverage(catalog: catalogs.Catalog, folder: Path, count: int) -> tuple[list[
     A hole: a decision that some kit's output reads and no kit separates; a pair of
     alternatives that no kit separates although some kit reads the decision. A decision
     that no kit reads is listed, with the families whose conditions say it never differs.
+    A decision of `probes.READ_NEVER_SEPARATED` whose rows say "never" in every family is
+    no hole while no kit separates it, and a line names it; a kit that separates it is a
+    hole (catalog-4d2: pop.adsl.subjects).
     """
     matrices = gate2._matrices(folder, count)
-    lines, holes, unread = [], [], []
+    lines, holes, unread, pinned = [], [], [], []
     names: dict[str, list[tuple[int, dict]]] = {}
     for number, matrix in matrices.items():
         for item in matrix["decisions"]:
@@ -358,12 +361,23 @@ def coverage(catalog: catalogs.Catalog, folder: Path, count: int) -> tuple[list[
                            if (table.get(entry.id) or {}).get("when") == {"never": True})
             unread.append(f"{name} (never in: {', '.join(never) or '-'})")
             continue
+        if entry.id in probes.READ_NEVER_SEPARATED and all(
+                (table.get(entry.id) or {}).get("when") == {"never": True}
+                for table in reaches.REACHES_M1.values() if entry.id in table):
+            point = probes.READ_NEVER_SEPARATED[entry.id]
+            if separated:
+                holes.append(f"{name}: pinned as never separated in a table ({point}), and "
+                             f"kits {separated} separate it")
+            else:
+                pinned.append(f"{entry.id} ({point})")
+            continue
         if not separated:
             holes.append(f"{name}: read in kits {read}, separated in no kit")
         holes += [f"{name}: {a} and {b} are separated in no kit"
                   for (a, b), k in where.items() if not k]
         if not wanted and not slots:
             holes.append(f"{name}: no kit separates two values of its slot")
+    lines.append(f"read, never separated, pinned: {', '.join(pinned) or 'none'}")
     lines.append(f"read by no output in any kit: {'; '.join(unread) or 'none'}")
     return lines, holes
 

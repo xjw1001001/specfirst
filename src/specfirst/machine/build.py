@@ -645,6 +645,8 @@ def display_problems(root: Path, event: ars.Event, layout: layouts.Layout, made:
     the table shell the kit pins for the output (specfirst.machine.shells, the
     review of real-3a, F1), which the mock shell is held against.
     """
+    from specfirst.compile import unconfirmed
+
     problems = [f"grid: {p}" for p in grid.grid_problems(made, root)]
     problems += [f"shell: {p}" for p in grid.grid_problems(shell, root)]
     if problems:
@@ -652,7 +654,11 @@ def display_problems(root: Path, event: ars.Event, layout: layouts.Layout, made:
     compared = grid.compare_reference(event, layout, made, rows, classes, formats)
     problems += compared.problems
     try:
-        if grid.build(event, layout, other_rows) != made:
+        # The stamp of unconfirmed decisions is the build's last footnote, not what the
+        # rows give: left out on both sides (ADR-030, decision 1).
+        again = grid.build(event, layout, other_rows)
+        if {**again, "footnotes": unconfirmed.without_stamp(again.get("footnotes"))} != {
+                **made, "footnotes": unconfirmed.without_stamp(made.get("footnotes"))}:
             problems.append("the rows of the second engine give another grid: a value at "
                             "the edge of a rounding, or a result one engine lacks")
         if grid.shell(event, layout) != shell:

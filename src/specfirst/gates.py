@@ -589,7 +589,7 @@ def _gen3b(name: str) -> Callable[[Context], bool]:
 PILOT_GRIDS = {"Out14-1-1": (104, 147, 0), "Out14-3-1-1": (27, 51, 0),
                "Out14-3-2-1": (1275, 1940, 408), "Out14-3-3-1a": (1590, 2019, 0),
                "Out14-3-3-1b": (1515, 2019, 0)}
-REAL3A_DEFECTS = (*REAL2_DEFECTS, "D6-proofs", "D7-display", "D8-trace")
+REAL3A_DEFECTS = (*REAL2_DEFECTS, "D6-proofs", "D7-display", "D8-trace", "D18-unconfirmed")
 
 
 def _grids(ctx: Context) -> bool:
@@ -853,9 +853,10 @@ TEXTS = {
     "Out14-3-11": (7, 5, {"same_analysis_set": 1, "footnote_reworded": 1}, 0, 128),
     "Out14-3-13": (8, 6, {"same_analysis_set": 1}, 1, 260),
 }
-ISSUE43_DEFECTS = ("D9-efficacy", "D11-efficacy-5b", "D15-texts", "D16-completeness")
+ISSUE43_DEFECTS = ("D9-efficacy", "D11-efficacy-5b", "D15-texts", "D16-completeness",
+                   "D18-unconfirmed")
 # Issue #39, items 1, 2 and 4 (ADR-032): a record per reference output, the sign-offs.
-ISSUE39_DEFECTS = ("D17-references",)
+ISSUE39_DEFECTS = ("D17-references", "D18-unconfirmed")
 
 
 def _accepted(ctx: Context) -> bool:
@@ -1149,7 +1150,7 @@ def _recompute_plants(ctx: Context) -> bool:
 # demographics and AE tables of CDISC's example), and the planted defects of the display, the
 # trace and the page.
 REVIEW_OUTPUTS = ("Out14-1-1", "Out14-3-1-1", "Out14-3-2-1")
-REVIEW_DEFECTS = ("D7-display", "D8-trace", "D13-review")
+REVIEW_DEFECTS = ("D7-display", "D8-trace", "D13-review", "D18-unconfirmed")
 
 
 def _review(ctx: Context) -> bool:

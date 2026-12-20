@@ -315,7 +315,13 @@ def _other_data(walk: _Walk, read: set[str]) -> tuple[str, tuple[Key, ...], tupl
     """Of the ADaM columns that are read and of those they derive from: the ones with
     other values in the candidate. Returns the first column that no other differing
     column lies upstream of, the differing decisions that decide such columns, and
-    the other differing columns; None when the data on the path are the same."""
+    the other differing columns; None when the data on the path are the same.
+
+    Where every differing column has another upstream (columns that lie upstream of
+    each other: catalog@4's row template `subjects` selects ADSL's rows by columns that
+    derive from its keys), the columns taken are those that lie upstream of every
+    differing column upstream of them, and the first of them, sorted, is returned
+    (catalog-4d2; base, 2026-12-20)."""
     on_path = set(read)
     for column in read:
         on_path |= {node for node in walk.reach.get(column, set()) if node.startswith("adam:")}
@@ -324,6 +330,10 @@ def _other_data(walk: _Walk, read: set[str]) -> tuple[str, tuple[Key, ...], tupl
         return None
     roots = [column for column in other_data
              if not walk.reach.get(column, set()) & set(other_data)]
+    if not roots:
+        roots = [column for column in other_data
+                 if all(column in walk.reach.get(upstream, set())
+                        for upstream in walk.reach.get(column, set()) & set(other_data))]
     decided: set[str] = set()
     for column in roots:
         decided |= walk.through.get(column, {column})

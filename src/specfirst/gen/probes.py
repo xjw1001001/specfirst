@@ -229,6 +229,19 @@ def holds(condition: dict, values: dict[str, dict], parameters: dict) -> bool:
     raise ValueError(f"not a condition of REACHES: {condition}")
 
 
+# Decisions every output reads whose rows of REACHES (and of REACHES_M1) say "never": the
+# coverage of gen-2a, gen-2b and gen-2c takes such a decision for no hole while no kit
+# separates it, and says so in a line (base, 2026-12-20, catalog-4d2). pop.adsl.subjects
+# (SME-131, Recommended, pending SME review): ADSL's row template reads it, and its rules
+# hold the same dosed subjects, so no table of the slice or of m1 tells them apart on the
+# studies the generator writes. A wrong value of it is scored instead in the ADaM layer of
+# the score (ADR-046), where the records of ADSL differ (tests/unit/test_score_kit.py,
+# test_gold_with_the_house_rule_of_adsl_differs_in_adsl_alone), and on the pilot by the
+# planted defect A1-adsl of the gate std-2d (gates.SEPARATION_DEFECTS). Any other decision
+# of the kind stays a hole until it is named here.
+READ_NEVER_SEPARATED = {"pop.adsl.subjects": "SME-131"}
+
+
 def reaches(entry_id: str, first: str, second: str, values: dict[str, dict],
             parameters: dict, table: dict[str, dict] | None = None) -> bool:
     """Whether a difference between two alternatives of a decision can reach the output:
