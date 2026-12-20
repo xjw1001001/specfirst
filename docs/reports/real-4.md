@@ -131,7 +131,10 @@ classes of the differences and the review follow in later sections.
   merge of main after catalog-4d2. Pushed as `c4bb552`; tests/defects
   passes on it, 116 passed (section "tests/defects on the merged tip").
   How each case of E28 ended: section "E28: what the reference ADaM lacks
-  or derives otherwise".
+  or derives otherwise". The gate real-4 passes as a dry run on a clean
+  clone of `c4bb552`, 13 of 13 checks (section "The gate real-4 on a clean
+  clone, a dry run"); all gates run again on the merged tip at the package
+  end.
 
 ## What was read, and how
 
@@ -5191,3 +5194,65 @@ kit pytest exit 0 at 2026-12-20T15:49:18Z
 $ sha256sum gold/grid/*.json gold/out/*.html, against the hashes before the fix
 grids and pages: 104 files, every hash unchanged
 ```
+
+## The gate real-4 on a clean clone, a dry run (2026-12-20)
+
+Before the merge of main, so that the gate's problems show early (the
+base session for the owner, 2026-12-20): `scripts/clean_clone_gate.sh
+real-4` on `c4bb552`, the merged tip of both parts, in slot 1 of the
+heavy lock, with a fresh install and fetch in a new folder. The gate's
+check "descriptive" pins the counts of all 16 tables (REAL4_COUNTS).
+The commits after `c4bb552` change docs, the statement of one decision
+and a comment of a spec (sections "tests/defects on the merged tip" to
+"The wording of custom:r4c-vs-eot"); every gate runs again on the merged
+tip at the package end. The log's own lines and the gate's summary (the
+lines of each cell are left out; the full log is build/gates/real-4/
+clean-clone.log and clone/gate.log, not in git):
+
+```
+start 2026-12-20T15:16:53Z at c4bb5520
+$ scripts/clean_clone_gate.sh real-4
+heavy lock /run/lock/specfirst-heavy.1.lock: taken (slot 1, processors 4-7)
+repository: /mnt/d/trial_work/specfirst/.git
+commit:     c4bb5520c40b704255f8d87c6838c1a475851af2
+$ bash env/install.sh
+R library matches the lock: 99 packages in /tmp/specfirst-clean-vzqBRU/env/r-lib
+python lock: 24 packages pinned, 0 differ
+R lock: 99 packages pinned, 0 differ
+system lock: 32 packages recorded, 3 differ
+note: system package ca-certificates: installed 20261130ubuntu0.24.04.1, lock has 20260816ubuntu0.24.04.2
+note: system package git: installed 1:2.43.0-1ubuntu7.5, lock has 1:2.43.0-1ubuntu7.4
+note: system package libssl-dev: installed 3.0.13-0ubuntu3.18, lock has 3.0.13-0ubuntu3.16
+heavy lock /run/lock/specfirst-heavy.1.lock: held by the caller (pid 1754); not taken again
+...
+gate real-4 at commit c4bb5520c40b704255f8d87c6838c1a475851af2 (clean)
+...
+5012 passed, 109 deselected in 3896.88s (1:04:56)
+...
+grids: 26 outputs, pass
+descriptive: 16 tables built against the CSR; classified differences: 1 reference_error, 1866 rule_choice
+...
+PASS  environment          0.6 s
+PASS  pins                 1.7 s
+PASS  lint                 0.1 s
+PASS  registry             0.1 s
+PASS  unit tests        3898.8 s
+PASS  kit                  0.6 s
+PASS  P1 determinism     148.6 s
+PASS  P2 reproduction      0.7 s
+PASS  trace               24.5 s
+PASS  results             14.2 s
+PASS  descriptive         15.8 s
+PASS  cache untouched      0.5 s
+PASS  ASCII                0.1 s
+GATE real-4: PASS
+copied: the clone's build/gates/real-4/ to build/gates/real-4/clone/ here
+clone deleted: /tmp/specfirst-clean-vzqBRU
+clean-clone exit 0 at 2026-12-20T16:30:12Z
+```
+
+The three notes of the system lock are packages of Ubuntu newer than the
+lock; `specfirst doctor`, the gate's first check, passes with them. CI
+on the tip: `ci` and `reader` succeed on `c4bb552` and on `a1597349`
+(read through the GraphQL API: the REST limit of the account was used
+up).

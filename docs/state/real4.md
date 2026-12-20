@@ -295,6 +295,8 @@ difference and its proof, every cell traced. Worktree
   i43.text-the-csr-lacks waits for an SME's answer (base, 2026-12-20).
   custom:r4c-vs-eot and advseot.yaml now name the meaning the Define-XML
   gives AENTMTFL (text only; every grid's hash unchanged).
+  The gate real-4 passes on a clean clone of `c4bb552` as a dry run, 13
+  of 13 (5012 unit tests). Next: the final fresh review of the package.
   The package end waits for catalog-4d2 on main:
   one merge of main, then the gates on a clean clone, the final fresh
   review (the two end-of-treatment readings side by side), A5, "ready".
