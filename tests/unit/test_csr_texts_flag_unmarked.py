@@ -147,7 +147,7 @@ S6 = "no cell entry of the output cites custom:pvalue-display with a flag of dis
     ({"given": False}, "the results and the cell entries of the kit, which the check was "
                        "not given"),
     # a negation in the flag's sentence, by S7's way too (the final review, C2)
-    ({"theirs": OURS + " An asterisk is never appended to p-values below 0.15."},
+    ({"theirs": OURS + " An asterisk is never put beside a p-value below 0.15."},
      "the CSR's last sentence holds a negation"),
 ])
 def test_a_flag_that_marks_nothing_does_not_hold_otherwise(arguments, message):

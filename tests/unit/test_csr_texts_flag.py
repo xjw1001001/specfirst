@@ -19,7 +19,7 @@ import yaml
 from specfirst.machine import accepted, csr, grid
 
 OURS = "[4] Each p-value is from a two-sided test."
-FLAG = " An asterisk is appended to p-values that are less than 0.15."
+FLAG = " An asterisk flags each p-value below 0.15."
 DECISION = "custom:pvalue-display"
 CELL = "cell:Out1/r3/c3"
 CELL_ENTRY = {"cell": CELL, "csr": "0.123*", "class": "rule_choice", "decision": DECISION,
@@ -79,18 +79,17 @@ def test_a_flag_named_by_its_name_in_the_unicode_standard():
     # the number is not the flag's
     ({"theirs": OURS + FLAG.replace("0.15", "0.10")}, "no flag of a cell entry"),
     # a sentence without the flag's text, or naming another mark
-    ({"theirs": OURS + " P-values that are less than 0.15 are marked."},
-     "names no flag's text"),
+    ({"theirs": OURS + " P-values below 0.15 are marked."}, "names no flag's text"),
     ({"theirs": OURS + FLAG.replace("An asterisk", "A dagger")}, "names no flag's text"),
     # a name that is part of the name of another mark: the dagger is not the double dagger
     ({"theirs": OURS + FLAG.replace("An asterisk", "A double dagger"),
       "cells": (DAGGER_ENTRY,), "printed": "0.123" + chr(0x2020)}, "names no flag's text"),
     # a negation in the flag's sentence states another flag, or none (the final review, C2)
-    ({"theirs": OURS + FLAG.replace("are less", "are not less")},
+    ({"theirs": OURS + FLAG.replace("flags", "never flags")},
      "the CSR's last sentence holds a negation"),
-    ({"theirs": OURS + " An asterisk is never appended to p-values below 0.15."},
+    ({"theirs": OURS + " An asterisk is never put beside a p-value below 0.15."},
      "the CSR's last sentence holds a negation"),
-    ({"theirs": OURS + " An asterisk is appended to no p-value below 0.15."},
+    ({"theirs": OURS + " An asterisk goes beside no p-value below 0.15."},
      "the CSR's last sentence holds a negation"),
     # a cell entry whose flag fires in no cell of its own does not count (the final review,
     # C6): the CSR prints the cell without the flag, or the cell's number is not below the
@@ -103,9 +102,9 @@ def test_a_flag_named_by_its_name_in_the_unicode_standard():
     ({"theirs": OURS + FLAG.replace("0.15.", "0.15 or 0.05.")},
      "holds one number, not 2"),
     # the flag above its number
-    ({"theirs": OURS + FLAG.replace("less", "greater")}, "no relation of below"),
+    ({"theirs": OURS + FLAG.replace("below", "above")}, "no relation of below"),
     # a fact besides the number
-    ({"theirs": OURS + FLAG.replace("p-values", "p-values of the safety population")},
+    ({"theirs": OURS + FLAG.replace("p-value", "p-value of the safety population")},
      "holds a fact besides its number (analysis_set)"),
     # the sentence is not the last
     ({"ours": OURS + " Values are rounded.", "theirs": OURS + FLAG + " Values are rounded."},
