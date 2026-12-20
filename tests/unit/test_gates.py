@@ -176,8 +176,9 @@ def test_real3a_gate_has_the_checks_of_adr_005(root, tmp_path, monkeypatch):
     assert all(after[name] is run for name, run in before.items() if name != "planted defects")
     assert names.index("P1 determinism") < names.index("trace") < names.index("grids")
     assert names.index("grids") < names.index("planted defects") < names.index("cache untouched")
+    # catalog-4d2: D18-unconfirmed, the pilot's unconfirmed decisions held to a pinned list.
     assert set(gates.REAL3A_DEFECTS) == {*gates.REAL2_DEFECTS, "D6-proofs", "D7-display",
-                                         "D8-trace"}
+                                         "D8-trace", "D18-unconfirmed"}
     # Issue #31 adds the demographics and the table by organ class and term; real-3 the
     # vital signs.
     assert gates.PILOT_GRIDS == {"Out14-1-1": (104, 147, 0), "Out14-3-1-1": (27, 51, 0),
@@ -692,7 +693,7 @@ def test_issue43_gate_holds_the_texts(tmp_path, monkeypatch):
             "planted defects"} <= set(names)
     assert names.index("P1 determinism") < names.index("completeness") < names.index(
         "texts") < names.index("planted defects")
-    assert {"D15-texts", "D16-completeness"} <= set(gates.ISSUE43_DEFECTS)
+    assert {"D15-texts", "D16-completeness", "D18-unconfirmed"} <= set(gates.ISSUE43_DEFECTS)
     assert set(gates.TEXTS) == {*gates.EFFICACY_GRIDS, *gates.REAL5B_GRIDS}
 
     from specfirst.machine import build
@@ -745,4 +746,4 @@ def test_issue39_gate_holds_the_reference_records():
     assert names[0] == "environment" and names[-2:] == ["cache untouched", "ASCII"]
     assert names.index("P1 determinism") < names.index("references") < names.index(
         "method class") < names.index("planted defects")
-    assert gates.ISSUE39_DEFECTS == ("D17-references",)
+    assert gates.ISSUE39_DEFECTS == ("D17-references", "D18-unconfirmed")

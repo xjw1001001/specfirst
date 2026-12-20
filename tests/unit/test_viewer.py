@@ -85,7 +85,7 @@ def test_the_gate_of_issue_31():
                            ("planted defects", "cache untouched")):
         assert names.index(earlier) < names.index(later)
     assert gates.REVIEW_OUTPUTS == ("Out14-1-1", "Out14-3-1-1", "Out14-3-2-1")
-    assert gates.REVIEW_DEFECTS == ("D7-display", "D8-trace", "D13-review")
+    assert gates.REVIEW_DEFECTS == ("D7-display", "D8-trace", "D13-review", "D18-unconfirmed")
 
 
 def test_a_kit_binding_is_found_in_the_catalog_by_the_parameters_it_sets(root):

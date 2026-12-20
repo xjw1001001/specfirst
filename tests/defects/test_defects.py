@@ -110,6 +110,7 @@ import r_engine
 import yaml
 
 from specfirst import kit as kits
+from specfirst.compile import unconfirmed
 from specfirst.machine import ard, ars, build, graph, grid, methods, registry, rengine, results
 from specfirst.machine import layout as layouts
 from specfirst.paths import cache_dir, repo_root
@@ -694,7 +695,10 @@ def d7_display(pilot: Pilot, tmp_path) -> list[str]:
     found = grid.compare_reference(event, spec, made, rows, classes)
     print(found.lines()[0])
     problems = [f"the unchanged grid does not pass: {p}" for p in found.problems[:3]]
-    if made != grid.build(event, spec, rows):
+    # The build's stamp of unconfirmed decisions is left out (ADR-030, decision 1).
+    again = grid.build(event, spec, rows)
+    if {**made, "footnotes": unconfirmed.without_stamp(made.get("footnotes"))} != {
+            **again, "footnotes": unconfirmed.without_stamp(again.get("footnotes"))}:
         problems.append("the grid of the build is not what the layout and the ARD give")
     if (found.cells, found.results, found.equal) != (27, 51, 27) or found.no_reference:
         problems.append(f"expected 27 cells that show 51 results, all equal: {found.lines()[0]}")
@@ -871,7 +875,9 @@ def shows_problems(pilot: Pilot, edges: list[dict]) -> list[str]:
     others = {key: (row if key in cells_of else dict(
         row, raw_value=None if row["raw_value"] is None else row["raw_value"] + 1))
         for key, row in rows.items()}
-    if grid.build(event, spec, others) != made:
+    again = grid.build(event, spec, others)
+    if {**again, "footnotes": unconfirmed.without_stamp(again.get("footnotes"))} != {
+            **made, "footnotes": unconfirmed.without_stamp(made.get("footnotes"))}:
         problems.append("with every result that no cell shows changed, the grid is another one")
     print(f"shows: {len(used)} results changed one at a time, {len(rows) - len(cells_of)} "
           f"results without a shows edge changed at once; {len(problems)} problems")
@@ -2543,10 +2549,10 @@ def unconfirmed_changes(found: list[str], pinned: tuple[str, ...] = PILOT_UNCONF
 
 def d18_unconfirmed(pilot: Pilot, tmp_path) -> list[str]:
     """The pilot's unconfirmed decisions, as its build lists them, against the pinned list;
-    planted (rule R5): a record nobody confirmed added to the kit's records, and a record
-    with a confirmed review, each through the functions the build calls."""
+    planted (rule R5), through the functions the build calls: a record nobody confirmed
+    added to the kit's records; a record with a confirmed review; both at once, whose
+    message names the one added and the one removed."""
     from specfirst.compile import catalog as catalogs
-    from specfirst.compile import unconfirmed
 
     manifest = json.loads((pilot.folder / build.MANIFEST).read_text(encoding="ascii"))
     listed = manifest.get("unconfirmed", [])
@@ -2573,16 +2579,23 @@ def d18_unconfirmed(pilot: Pilot, tmp_path) -> list[str]:
     added = dict(records[0], id="tfl.planted.decision", unit="tfl-ae-summary")
     added.pop("review", None)
     confirmed = dict(records[1], review={"state": "confirmed", "by": "clinical-sme"})
-    for what, changed, name in (
+    new_name = "tfl.planted.decision (tfl-ae-summary)"
+    gone_name = f"{records[1]['id']} ({records[1]['unit']})"
+    for what, changed, named in (
             ("a record nobody confirmed added", [*records, added],
-             "tfl.planted.decision (tfl-ae-summary)"),
+             {"added": new_name}),
             ("a record with a confirmed review", [records[0], confirmed, *records[2:]],
-             f"{records[1]['id']} ({records[1]['unit']})")):
+             {"removed": gone_name}),
+            ("one added and one removed", [records[0], confirmed, *records[2:], added],
+             {"added": new_name, "removed": gone_name})):
         said = unconfirmed_changes(through_the_build(changed))
-        print(f"planted, {what}: {len(said)} problems, for example: "
-              f"{said[0] if said else 'none'}")
-        if not any(name in line for line in said):
-            problems.append(f"planted, {what}: the check does not name {name}")
+        print(f"planted, {what}: {len(said)} problems: {' / '.join(said) or 'none'}")
+        for kind, name in named.items():
+            if not any(line.startswith(f"unconfirmed decisions {kind}") and name in line
+                       for line in said):
+                problems.append(f"planted, {what}: the check does not name {name} as {kind}")
+        if len(said) != len(named):
+            problems.append(f"planted, {what}: {len(said)} problems, not {len(named)}")
     return problems
 
 
