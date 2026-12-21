@@ -36,7 +36,7 @@ NUMBER = 4
 SLICE = ("mod-treatment", "mod-populations", "mod-ae-emergence", "tfl-ae-summary")
 NEW = ("mod-demographics", "mod-bds-visits", "tfl-demographics", "tfl-ae-soc-pt",
        "tfl-vitals-by-visit")
-KEPT_TASK = "src/specfirst/harness/kept/R-task-6cf99148646a/task.json"
+KEPT_TASK = "src/specfirst/harness/kept/R-task-6cfc8b16badb/task.json"
 # The items of the new units' entries that catalog@1 to @3 learned from Tier C pilot
 # evidence alone: listed to prune, not failed (ADR-041). catalog@4, frozen on 2026-12-14,
 # keeps them; a later version drops them (point D).
@@ -165,8 +165,8 @@ def test_a_run_only_a_note_of_a_frozen_version_said_is_named_with_that_note(root
     """ADR-049, decision 10 as amended by fix-2: a run of a family's template that a skill
     quotes and that only a reading note of the catalog said, before the family was written,
     is no leak only when `NOTE_RUNS` names it, one by one with its note, for a frozen
-    version. Planted twice: the runs named for another version, and catalog@3 read as a
-    draft; each time the skills' quotes of them are leaks again."""
+    version. Planted twice: the runs named for another version, and the default catalog
+    read as a draft; each time the skills' quotes of them are leaks again."""
     import dataclasses
     from types import SimpleNamespace
 
@@ -174,9 +174,14 @@ def test_a_run_only_a_note_of_a_frozen_version_said_is_named_with_that_note(root
     from specfirst.gen import natural
 
     known = versions.load(root)
-    assert knowledge.NOTE_RUNS == {"catalog@3": {
-        "from baseline next to each other": "standard/catalog@3/knowledge/tfl.vs.layout.md",
-        "is used if two are equally": "standard/catalog@3/knowledge/bds.window.tiebreak.md"}}
+    assert knowledge.NOTE_RUNS == {label: {
+        "from baseline next to each other": f"standard/{label}/knowledge/tfl.vs.layout.md",
+        "is used if two are equally": f"standard/{label}/knowledge/bds.window.tiebreak.md"}
+        for label in ("catalog@3", "catalog@4")}
+    # Version 4's notes are those of version 3 byte for byte (catalog-4d, part 4d2).
+    for path in knowledge.NOTE_RUNS["catalog@4"].values():
+        assert (root / path).read_bytes() == (
+            root / path.replace("catalog@4", "catalog@3", 1)).read_bytes()
     for label, named in knowledge.NOTE_RUNS.items():
         assert known[label].status == "frozen", label
         for run, path in named.items():
@@ -187,7 +192,8 @@ def test_a_run_only_a_note_of_a_frozen_version_said_is_named_with_that_note(root
             assert run not in knowledge.CATALOG_RUNS.get(label, {})
     paragraphs = knowledge.store_paragraphs(natural.store_dir())
     assert knowledge.problems(root, [], paragraphs) == []
-    named = knowledge.NOTE_RUNS["catalog@3"]
+    label = versions.DEFAULT_CATALOG  # the skills are rendered over the default pair
+    named = knowledge.NOTE_RUNS[label]
 
     def leaks_again(found):
         return all(any(f": quotes the paragraph '{run}...'" in line for line in found)
@@ -195,7 +201,7 @@ def test_a_run_only_a_note_of_a_frozen_version_said_is_named_with_that_note(root
 
     monkeypatch.setattr(knowledge, "NOTE_RUNS", {"catalog@99": named})
     assert leaks_again(knowledge.problems(root, [], paragraphs))
-    monkeypatch.setattr(knowledge, "NOTE_RUNS", {"catalog@3": named})
-    drafted = {**known, "catalog@3": dataclasses.replace(known["catalog@3"], status="draft")}
+    monkeypatch.setattr(knowledge, "NOTE_RUNS", {label: named})
+    drafted = {**known, label: dataclasses.replace(known[label], status="draft")}
     monkeypatch.setattr(knowledge, "versions", SimpleNamespace(load=lambda root: drafted))
     assert leaks_again(knowledge.problems(root, [], paragraphs))

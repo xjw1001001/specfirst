@@ -81,7 +81,7 @@ def _assembled(
 
 
 def build(root: Path, kit_id: str, into: Path | None = None, out: Out = print,
-          allow_proposed: bool = False) -> int:
+          allow_proposed: bool = False, strict: bool = False) -> int:
     """`specfirst build <kit>`: assemble, check the pins, run, write. Returns 0 or 1.
 
     The kit is assembled in the folder it is built in, so a build stands on
@@ -91,6 +91,10 @@ def build(root: Path, kit_id: str, into: Path | None = None, out: Out = print,
     a rejected record of the kit stops the build, and so does an unconfirmed one unless
     `allow_proposed`; the manifest lists the unconfirmed records and the provisional house
     rules the build reaches (`unconfirmed`), and each grid they reach carries the stamp.
+
+    A planned arm of the kit's stated design with subjects in ADSL and none in an
+    analysis set is a warning of the build, listed in the manifest (`warnings`), and with
+    `strict` it fails the build (`planned_arm_warnings`; catalog-4d).
     """
     import pyarrow
 
@@ -173,6 +177,9 @@ def build(root: Path, kit_id: str, into: Path | None = None, out: Out = print,
     write_json(into / MANIFEST, {**record, "files": files})
     out(f"build {kit_id}: {len(plans)} datasets, {len(trace.nodes)} nodes, "
         f"{len(trace.edges)} edges, {len(files)} files in {into}")
+    if strict_failure(record, strict):
+        out(f"build {kit_id}: FAIL under --strict ({len(record['warnings'])} warnings)")
+        return 1
     return 0
 
 
@@ -189,6 +196,11 @@ def run_own_project(kit: kits.Kit, dest: Path, first: list) -> list:
         raise runner.RunnerError(f"{kit.own_project.project} does not run {', '.join(unused)}, "
                                  "which build.own_project lists")
     return own
+
+
+def strict_failure(record: dict, strict: bool) -> bool:
+    """Whether `specfirst build --strict` fails on the build's record: a warning listed."""
+    return bool(strict and record.get("warnings"))
 
 
 def reviewed_records(root: Path, kit: kits.Kit, folder: Path) -> tuple | None:
@@ -371,6 +383,9 @@ def build_results(root: Path, kit: kits.Kit, into: Path, record: dict, out: Out,
     for spec in kit.results:
         started = time.monotonic()
         inputs = result_inputs(root, into, spec)
+        for warning in planned_arm_warnings(kit, into, inputs.event, spec.subject_key):
+            out(f"build {kit.id}: warning: {spec.id}: {warning}")
+            record.setdefault("warnings", []).append(f"{spec.id}: {warning}")
         read = time.monotonic()
         rows = ard.run(inputs.event, inputs.registry, inputs.binding, inputs.tables,
                        spec.subject_key)
@@ -408,6 +423,64 @@ def build_results(root: Path, kit: kits.Kit, into: Path, record: dict, out: Out,
         if displays is not None:
             written += build_displays(root, into, spec, inputs.event, rows, displays, out)
     return written
+
+
+def planned_arm_warnings(kit: kits.Kit, folder: Path, event: ars.Event,
+                         subject_key: str) -> list[str]:
+    """The planned arms of a kit's stated design that have subjects in ADSL and none in an
+    analysis set the analyses of the event use (the base session's answer of 2026-12-14,
+    with the fix of the zero-dose control): what a person looks at, which changes no
+    result. A set no analysis uses is not read (the pilot's safety event defines an ITT
+    set on a column its build does not load; review F1 of catalog-4d1). A subject's arm
+    is ADSL.ARMCD, or ADSL.ARM by the arm's name where ADSL has no ARMCD. None without
+    planned arms."""
+    arms = kit.design.arms if kit.design is not None else ()
+    if not arms:
+        return []
+    import pyarrow.parquet as pq
+
+    adsl = folder / ADAM / "adsl.parquet"
+    columns = set(pq.read_schema(adsl).names) if adsl.is_file() else set()
+    by_code = "ARMCD" in columns
+    if not by_code and "ARM" not in columns:
+        return []
+    column = "ARMCD" if by_code else "ARM"
+    wanted: dict[str, set[str]] = {"ADSL": {subject_key, column}}
+    for clause in used_sets(event).values():
+        for condition in ars.conditions(clause):
+            wanted.setdefault(condition["dataset"], {subject_key}).add(condition["variable"])
+    tables = ard.load_tables(folder / ADAM, {name: sorted(names)
+                                             for name, names in sorted(wanted.items())})
+    return arm_warnings(event, tables, subject_key, column,
+                        [(arm.code, arm.code if by_code else arm.name) for arm in arms])
+
+
+def used_sets(event: ars.Event) -> dict[str, dict]:
+    """The analysis sets the analyses of the event use, by name, sorted."""
+    used = {analysis.get("analysisSetId") for analysis in event.analyses.values()}
+    return {name: clause for name, clause in sorted(event.sets.items()) if name in used}
+
+
+def arm_warnings(event: ars.Event, tables: dict[str, ard.Table], subject_key: str,
+                 column: str, arms: list[tuple[str, str]]) -> list[str]:
+    """For each analysis set the analyses use, the planned arms with subjects in ADSL and
+    none in the set: `column` of ADSL (ARMCD or ARM) names a subject's arm, `arms` are
+    (code, the value of `column` that names the arm). `tables` hold ADSL with `column`
+    and what the sets read. The one reading of the warning, for a kit of real data
+    (`planned_arm_warnings`) and a compiled build (`gen.gold.planned_arm_warnings`;
+    review F5 of catalog-4d1)."""
+    engine = ard.Engine(event, None, None, tables, subject_key)
+    shown = engine.text("ADSL", column).tolist()
+    found = []
+    for name, analysis_set in used_sets(event).items():
+        within = engine.where("ADSL", analysis_set).tolist()
+        for code, key in arms:
+            entered = sum(1 for value in shown if value == key)
+            if entered and not any(value == key and inside
+                                   for value, inside in zip(shown, within, strict=True)):
+                found.append(f"the planned arm {code} has {entered} subjects in ADSL "
+                             f"and none in the analysis set {name}")
+    return found
 
 
 def proof_evidence(root: Path, folder: Path, spec: kits.ResultSet) -> results.Evidence:
@@ -595,6 +668,8 @@ def display_problems(root: Path, event: ars.Event, layout: layouts.Layout, made:
     the table shell the kit pins for the output (specfirst.machine.shells, the
     review of real-3a, F1), which the mock shell is held against.
     """
+    from specfirst.compile import unconfirmed
+
     problems = [f"grid: {p}" for p in grid.grid_problems(made, root)]
     problems += [f"shell: {p}" for p in grid.grid_problems(shell, root)]
     if problems:
@@ -602,7 +677,11 @@ def display_problems(root: Path, event: ars.Event, layout: layouts.Layout, made:
     compared = grid.compare_reference(event, layout, made, rows, classes, formats)
     problems += compared.problems
     try:
-        if grid.build(event, layout, other_rows) != made:
+        # The stamp of unconfirmed decisions is the build's last footnote, not what the
+        # rows give: left out on both sides (ADR-030, decision 1).
+        again = grid.build(event, layout, other_rows)
+        if {**again, "footnotes": unconfirmed.without_stamp(again.get("footnotes"))} != {
+                **made, "footnotes": unconfirmed.without_stamp(made.get("footnotes"))}:
             problems.append("the rows of the second engine give another grid: a value at "
                             "the edge of a rounding, or a result one engine lacks")
         if grid.shell(event, layout) != shell:
@@ -644,7 +723,7 @@ def csr_comparison(root: Path, kit: kits.Kit, folder: Path, display: kits.Displa
         decisions.update({record["id"]: record for record in read_jsonl(folder / name)})
     compared = csr_against(made, table, event, layout, rows, entries, decisions, texts,
                            catalogue, references.cell_signoffs(root, kit), order,
-                           document_pages(kit, folder), kit_cells)
+                           document_pages(kit, folder), kit_cells, arm_map(kit))
     # The parse made now against the kit's record of the reference (issue #39, ADR-032):
     # a reference that moved with the parser fails here, before its cells count.
     compared.problems[:0] = references.problems(kit, display, table)
@@ -672,6 +751,13 @@ def document_pages(kit: kits.Kit, folder: Path) -> Callable[[str, int], str]:
     return page
 
 
+def arm_map(kit: kits.Kit) -> tuple[accepted.Arm, ...]:
+    """The arm map of a kit for its column labels: the planned arms of its stated design
+    by code and name (ADR-030, decision 5; BACKLOG i43.arm-map), none without a design."""
+    design = getattr(kit, "design", None)
+    return tuple(accepted.Arm(arm.code, arm.name) for arm in (design.arms if design else ()))
+
+
 def csr_against(made: dict, table: dict, event: ars.Event, layout: layouts.Layout,
                 rows: results.Rows, entries: list[dict],
                 decisions: set[str] | dict[str, dict], texts: list[dict] | None = None,
@@ -679,7 +765,8 @@ def csr_against(made: dict, table: dict, event: ars.Event, layout: layouts.Layou
                 signed: set[tuple[str, str]] | None = None,
                 order: dict | None = None,
                 pages: Callable[[str, int], str] | None = None,
-                kit_cells: dict[str, list[dict]] | None = None) -> csr.Comparison:
+                kit_cells: dict[str, list[dict]] | None = None,
+                arms: tuple[accepted.Arm, ...] = ()) -> csr.Comparison:
     """A grid against a parsed CSR table, each difference held against its entry.
 
     `decisions`: the kit's decision records by ID (or their IDs alone, which
@@ -692,7 +779,8 @@ def csr_against(made: dict, table: dict, event: ars.Event, layout: layouts.Layou
     holds, sets the order the grid's rows are compared in (`in_other_order`); `pages`: the
     pages of the kit's documents a quoted proof reads (`document_pages`); `kit_cells`: the
     entries of the cells of every output of the kit, which a display_flag proof reads when
-    the flag marks nothing on the page (real-4, S7)."""
+    the flag marks nothing on the page (real-4, S7); `arms`: the kit's arm map
+    (`arm_map`), which the entry arm_code_vs_name reads."""
     planned = grid.plan(event, layout, rows)
     cells = {f"cell:{made['output_id']}/r{number}/{cell.column}":
              (grid.template_of(row, cell, rows), cell.shown)
@@ -703,7 +791,8 @@ def csr_against(made: dict, table: dict, event: ars.Event, layout: layouts.Layou
     if order is not None:
         target, reasons, moved, tied = in_other_order(made, table, event, layout, rows, order,
                                                       decisions)
-    compared = csr.compare(made if reasons else target, table, catalogue, population)
+    compared = csr.compare(made if reasons else target, table, catalogue, population,
+                           arms)
     if order is not None and reasons:
         compared.problems.append(f"rows of {made['output_id']}: the proof does not hold: "
                                  + "; ".join(reasons))
@@ -1072,11 +1161,12 @@ def compare_builds(first: dict, second: dict) -> tuple[list[str], list[str]]:
     return lines, problems
 
 
-def determinism(root: Path, kit_id: str, out: Out = print) -> bool:
+def determinism(root: Path, kit_id: str, out: Out = print, allow_proposed: bool = False) -> bool:
     """P1: build twice, each in a new process and its own folder, and compare the hashes.
 
     Each build assembles the kit in its own folder, so the two share no path
-    of the kit: a built file that depends on where it was built differs.
+    of the kit: a built file that depends on where it was built differs. With
+    `allow_proposed` both builds pass `--allow-proposed` (ADR-030, decision 1).
     """
     base = build_dir(root) / "p1" / kit_id
     folders = [base / "first", base / "second"]
@@ -1084,7 +1174,8 @@ def determinism(root: Path, kit_id: str, out: Out = print) -> bool:
         if folder.exists():
             shutil.rmtree(folder)
         done = subprocess.run(
-            [sys.executable, "-m", "specfirst", "build", kit_id, "--into", str(folder)],
+            [sys.executable, "-m", "specfirst", "build", kit_id, "--into", str(folder),
+             *(["--allow-proposed"] if allow_proposed else [])],
             cwd=root, capture_output=True, text=True,
             env={**os.environ, "SPECFIRST_ROOT": str(root)},
         )
@@ -1220,11 +1311,12 @@ def trace(root: Path, kit_id: str, folder: Path | None = None, out: Out = print)
 
 
 def check(root: Path, kit_id: str, folder: Path | None = None, twice: bool = False,
-          out: Out = print) -> int:
-    """`specfirst check <kit>`: P2, the trace and the results on a build; with twice, P1 first."""
+          out: Out = print, allow_proposed: bool = False) -> int:
+    """`specfirst check <kit>`: P2, the trace and the results on a build; with twice, P1 first
+    (its builds with `--allow-proposed` when `allow_proposed`)."""
     passed = []
     if twice:
-        passed.append(determinism(root, kit_id, out))
+        passed.append(determinism(root, kit_id, out, allow_proposed))
         folder = folder or build_dir(root) / "p1" / kit_id / "first"
     passed.append(reproduction(root, kit_id, folder, out))
     passed.append(trace(root, kit_id, folder, out))

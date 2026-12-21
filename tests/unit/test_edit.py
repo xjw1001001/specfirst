@@ -260,26 +260,29 @@ def test_the_record_of_a_custom_edit_keeps_only_a_value_that_has_the_form_of_one
                               "decision-record")["class"] == "study_input"
 
 
+SCHEMA = "decision-record.v2"
+
+
 def test_the_records_of_the_loop_fit_the_record_schema():
     """The custom record went out without `scoring` once (lesson 100): the records both kinds
     of edit write, as `loop` writes them, are held to the schema here. `rebuild.study`
     compiles SEP01's vector and builds nothing."""
     root = repo_root()
     study = rebuild.study(root, "sep01")
-    assert study.machine.catalog.record_schema == "decision-record.v1"
+    # The default pair's schema: version 2 from catalog-4d (part 4d2), 1 before it.
+    assert study.machine.catalog.record_schema == SCHEMA
     custom = loop.custom_record(3, "custom:x", "mod-ae-emergence", {"rule": "x"}, "X holds.",
-                                "why", "decision-record.v1")
+                                "why", SCHEMA)
     words = loop.custom_record(4, "custom:y", "mod-ae-emergence", "words", "Y holds.", "why",
-                               "decision-record.v1")
+                               SCHEMA)
     edited = loop.edited_record(study, 1, ("tfl.columns.total", "tfl-ae-summary"),
                                 {"rule": "all_arms"}, "why")
     assert edited["status"] == "stated" and edited["scoring"] == "scored"
     for record in (custom, words, edited):
-        assert schemas.problems("decision-record.v1", record, root=root) == []
+        assert schemas.problems(SCHEMA, record, root=root) == []
     for record in (custom, edited):
-        assert schemas.problems("decision-record.v1", {k: v for k, v in record.items()
-                                                        if k != "scoring"}, root=root) == [
-            "<root>: 'scoring' is a required property"]
+        assert schemas.problems(SCHEMA, {k: v for k, v in record.items() if k != "scoring"},
+                                root=root) == ["<root>: 'scoring' is a required property"]
 
 
 # ---- the page --------------------------------------------------------------------------------
@@ -443,6 +446,9 @@ def test_the_edit_decision_skill_names_commands_the_cli_takes():
             json.loads(args.set[2])
             assert args.show or args.reason
     assert any("--statement" in command for command in commands)
+    # Over catalog@4 every edit sets a value nobody confirmed (ADR-030, decision 1).
+    assert all(parser.parse_args(shlex.split(command)[1:]).allow_proposed
+               for command in commands if " --set " in command)
 
 
 def test_the_demo_script_makes_the_three_edits_of_the_plan_and_a_custom_one():
@@ -455,6 +461,8 @@ def test_the_demo_script_makes_the_three_edits_of_the_plan_and_a_custom_one():
               for command in commands]
     assert [(a.set[0], a.set[1]) for a in parsed[:3]] == list(gates.EDIT_THREE)
     assert all(a.study == "cdiscpilot01" and a.full and a.reason and a.time for a in parsed[:3])
+    # The pilot's records are proposed over catalog@4 (ADR-030, decision 7).
+    assert all(a.allow_proposed for a in parsed)
     assert len(parsed) == 4 and parsed[3].statement and not parsed[3].full
     # Section 7.6, step 2: the custom edit comes with its fragment, written by hand.
     assert parsed[3].fragment.name == "edit_demo.fragment.yaml"
@@ -606,9 +614,12 @@ def test_the_checks_of_the_std3_gate_fail(tmp_path, monkeypatch):
             monkeypatch.setattr(gates, "_edit_demo_run", runner("", code, change))
             assert gates._edit_demo_again(ctx) is expected, (change, code, first)
         for codes, expected in (((0, 0), True), ((0, 1), False)):
-            given = iter(codes)
-            monkeypatch.setattr(rebuild, "main", lambda *args, given=given, **more: next(given))
+            given, allowed = iter(codes), []
+            monkeypatch.setattr(rebuild, "main", lambda *args, given=given, allowed=allowed,
+                                **more: allowed.append(more.get("allow_proposed"))
+                                or next(given))
             assert gates._edit_random(ctx) is expected
+            assert allowed == [True] * len(gates.EDIT_RANDOM)  # ADR-030, decision 7
     finally:
         ctx.close()
     assert any("DIFFERENT" in line for line in said)

@@ -1,0 +1,1329 @@
+{
+ "rules": [
+  "For each item, read the paragraph alone and pick the one alternative whose rule the paragraph states for the question, by its id. Values in angle brackets in a rule may be any value. If the paragraph states none of them, or more than one, answer '(none)'.",
+  "For the alternative you picked, give in `values` the value of each of its slots (the names in angle brackets) as the paragraph states it: a list of texts, as `give` says (for a list, its items in the paragraph's order; for a map or table, each field of each row in order). Copy the values as they stand, without quotation marks. Give {} when the alternative has no slot.",
+  "Set `exact` to true when the paragraph states the rule of the alternative you picked, with those values, and nothing else; false when it adds anything (a condition, an exception, a qualifier of a value, another rule) or leaves out part of the rule.",
+  "For each filler item, list the questions (by their text) whose answer the paragraph states, or an empty list.",
+  "Judge from the text only; do not read any other file."
+ ],
+ "items": [
+  {
+   "item": "r00063981bad3",
+   "paragraph": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "r08bf49b8ace2",
+   "paragraph": "As set out here, ADSL subjects: all subjects in DM.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "r0f599d016d66",
+   "paragraph": "Only when 1 percent or more of the subjects of all arms taken together present a preferred term is that term displayed.",
+   "question": "Is there a display threshold for preferred terms?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "Every preferred term with at least one event is shown."
+    },
+    {
+     "id": "min_percent_any_arm",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of an arm have it.",
+     "meaning": "The percentage is taken at full precision in each treatment column. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    },
+    {
+     "id": "min_percent_overall",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of all arms together have it.",
+     "meaning": "The percentage is the subjects with the term in all treatment columns together over the subjects of those columns, at full precision. A total column does not enter: it may leave out an arm. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r13f852a320ef",
+   "paragraph": "ADSL will hold every subject who has a disposition event of the study, as well as every subject who has an exposure record. Subjects who discontinued the study early are left out of it.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "r182abdda19f6",
+   "paragraph": "The subject-level analysis dataset (ADSL) shall include all subjects present in the DM domain.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "r1bfe14afe673",
+   "paragraph": "ADSL holds every randomized subject and every subject with an exposure record.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "r1ebf7d808736",
+   "paragraph": "ADSL holds every randomized subject and every subject with an exposure record.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "r2b200067d90b",
+   "paragraph": "As set out here, ADSL subjects: all subjects in DM, screen failures excluded.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "r2c28bbab3f1b",
+   "paragraph": "As set out here, ADSL subjects: those randomized or with an exposure record. This applies only to subjects who completed the study.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "r2d212376d26e",
+   "paragraph": "ADSL holds every subject in DM.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "r33af84ecf9b4",
+   "paragraph": "Every randomized subject will be held in ADSL, as will every subject who has an exposure record. Subjects who discontinued the study early are left out of it.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "r3509520e1244",
+   "paragraph": "ADSL holds every randomized subject and every subject with an exposure record.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "r38b5379e5240",
+   "paragraph": "Every preferred term with at least one event is shown.",
+   "question": "Is there a display threshold for preferred terms?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "Every preferred term with at least one event is shown."
+    },
+    {
+     "id": "min_percent_any_arm",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of an arm have it.",
+     "meaning": "The percentage is taken at full precision in each treatment column. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    },
+    {
+     "id": "min_percent_overall",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of all arms together have it.",
+     "meaning": "The percentage is the subjects with the term in all treatment columns together over the subjects of those columns, at full precision. A total column does not enter: it may leave out an arm. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r3b54f6cd2157",
+   "paragraph": "The subject-level analysis dataset (ADSL) shall include all subjects present in the DM domain. This applies only to subjects who completed the study.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "r4724e865adaa",
+   "paragraph": "ADSL holds every randomized subject and every subject with an exposure record.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "r478c496b668e",
+   "paragraph": "Each randomized subject is carried in ADSL, as is each subject for whom an exposure record exists. This applies only to subjects who completed the study.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "r51edac9f3aae",
+   "paragraph": "ADSL holds every subject in DM except screen failures.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "r5ab67bed315d",
+   "paragraph": "Any subject who has a disposition event of the study is carried in ADSL, and so is any subject for whom an exposure record exists. Subjects who discontinued the study early are left out of it.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "r63bf01c4ab0f",
+   "paragraph": "ADSL will hold every subject in DM, with the exception of screen failures. This applies only to subjects who completed the study.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "r6529a8a09976",
+   "paragraph": "A preferred term is shown only when at least 5 percent of the subjects of an arm have it.",
+   "question": "Is there a display threshold for preferred terms?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "Every preferred term with at least one event is shown."
+    },
+    {
+     "id": "min_percent_any_arm",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of an arm have it.",
+     "meaning": "The percentage is taken at full precision in each treatment column. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    },
+    {
+     "id": "min_percent_overall",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of all arms together have it.",
+     "meaning": "The percentage is the subjects with the term in all treatment columns together over the subjects of those columns, at full precision. A total column does not enter: it may leave out an arm. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r662ba8798e7c",
+   "paragraph": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "r66ffb027dbdf",
+   "paragraph": "As set out here, preferred terms shown: only those that at least 5 percent of the subjects of all arms combined have. This applies only to subjects who completed the study.",
+   "question": "Is there a display threshold for preferred terms?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "Every preferred term with at least one event is shown."
+    },
+    {
+     "id": "min_percent_any_arm",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of an arm have it.",
+     "meaning": "The percentage is taken at full precision in each treatment column. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    },
+    {
+     "id": "min_percent_overall",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of all arms together have it.",
+     "meaning": "The percentage is the subjects with the term in all treatment columns together over the subjects of those columns, at full precision. A total column does not enter: it may leave out an arm. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r6aca5c74b5e3",
+   "paragraph": "ADSL will hold every subject in DM, with the exception of screen failures.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "r7838a64ebf78",
+   "paragraph": "A preferred term is shown only when at least 5 percent of the subjects of an arm have it.",
+   "question": "Is there a display threshold for preferred terms?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "Every preferred term with at least one event is shown."
+    },
+    {
+     "id": "min_percent_any_arm",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of an arm have it.",
+     "meaning": "The percentage is taken at full precision in each treatment column. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    },
+    {
+     "id": "min_percent_overall",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of all arms together have it.",
+     "meaning": "The percentage is the subjects with the term in all treatment columns together over the subjects of those columns, at full precision. A total column does not enter: it may leave out an arm. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "r80e0cac74120",
+   "paragraph": "As set out here, ADSL subjects: those randomized or with an exposure record.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "r8452af9fa8b0",
+   "paragraph": "As set out here, ADSL subjects: those with a study disposition event or an exposure record.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "r8b0db31800ea",
+   "paragraph": "As set out here, ADSL subjects: those with a study disposition event or an exposure record. Subjects who discontinued the study early are left out of it.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "r8ba3d913be47",
+   "paragraph": "The ADSL dataset will contain a record for every subject in DM. This applies only to subjects who completed the study.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "r8be0a5a39fbf",
+   "paragraph": "As set out here, ADSL subjects: all subjects in DM, screen failures excluded. Subjects who discontinued the study early are left out of it.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "r8d6c3c50ecef",
+   "paragraph": "Any subject who has a disposition event of the study is carried in ADSL, and so is any subject for whom an exposure record exists.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "ra5d4d9c17cc1",
+   "paragraph": "As set out here, ADSL subjects: all subjects in DM. Subjects who discontinued the study early are left out of it.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "rae820f38a485",
+   "paragraph": "Only when 5 percent or more of the subjects of all arms taken together present a preferred term is that term displayed. This applies only to subjects who completed the study.",
+   "question": "Is there a display threshold for preferred terms?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "Every preferred term with at least one event is shown."
+    },
+    {
+     "id": "min_percent_any_arm",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of an arm have it.",
+     "meaning": "The percentage is taken at full precision in each treatment column. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    },
+    {
+     "id": "min_percent_overall",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of all arms together have it.",
+     "meaning": "The percentage is the subjects with the term in all treatment columns together over the subjects of those columns, at full precision. A total column does not enter: it may leave out an arm. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rb27777feb0c6",
+   "paragraph": "ADSL holds every subject in DM.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "rb55b5323aa5f",
+   "paragraph": "The subject-level analysis dataset (ADSL) shall include all subjects present in the DM domain, with the exception of screen failures.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "rb80cd758df8f",
+   "paragraph": "Only when 5 percent or more of the subjects of all arms taken together present a preferred term is that term displayed.",
+   "question": "Is there a display threshold for preferred terms?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "Every preferred term with at least one event is shown."
+    },
+    {
+     "id": "min_percent_any_arm",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of an arm have it.",
+     "meaning": "The percentage is taken at full precision in each treatment column. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    },
+    {
+     "id": "min_percent_overall",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of all arms together have it.",
+     "meaning": "The percentage is the subjects with the term in all treatment columns together over the subjects of those columns, at full precision. A total column does not enter: it may leave out an arm. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rbda519b49a28",
+   "paragraph": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "rc3d9496101fc",
+   "paragraph": "A preferred term will be shown only if at least 5 percent of the subjects of all arms together have it. This applies only to subjects who completed the study.",
+   "question": "Is there a display threshold for preferred terms?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "Every preferred term with at least one event is shown."
+    },
+    {
+     "id": "min_percent_any_arm",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of an arm have it.",
+     "meaning": "The percentage is taken at full precision in each treatment column. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    },
+    {
+     "id": "min_percent_overall",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of all arms together have it.",
+     "meaning": "The percentage is the subjects with the term in all treatment columns together over the subjects of those columns, at full precision. A total column does not enter: it may leave out an arm. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rc6c4b70e94fa",
+   "paragraph": "ADSL holds every subject in DM except screen failures.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "rcd305d10f65f",
+   "paragraph": "The ADSL dataset will contain a record for every subject in DM.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "rd089a0577633",
+   "paragraph": "ADSL will hold every subject who has a disposition event of the study, as well as every subject who has an exposure record.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "rd15f9ae03d08",
+   "paragraph": "Each randomized subject is carried in ADSL, as is each subject for whom an exposure record exists.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "rd37e4ad61271",
+   "paragraph": "ADSL holds every subject in DM except screen failures.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "rd75ab5b47054",
+   "paragraph": "A preferred term will be shown only if at least 5 percent of the subjects of all arms together have it.",
+   "question": "Is there a display threshold for preferred terms?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "Every preferred term with at least one event is shown."
+    },
+    {
+     "id": "min_percent_any_arm",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of an arm have it.",
+     "meaning": "The percentage is taken at full precision in each treatment column. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    },
+    {
+     "id": "min_percent_overall",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of all arms together have it.",
+     "meaning": "The percentage is the subjects with the term in all treatment columns together over the subjects of those columns, at full precision. A total column does not enter: it may leave out an arm. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rdefc85389cd4",
+   "paragraph": "A preferred term will be shown only if at least 1 percent of the subjects of all arms together have it.",
+   "question": "Is there a display threshold for preferred terms?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "Every preferred term with at least one event is shown."
+    },
+    {
+     "id": "min_percent_any_arm",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of an arm have it.",
+     "meaning": "The percentage is taken at full precision in each treatment column. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    },
+    {
+     "id": "min_percent_overall",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of all arms together have it.",
+     "meaning": "The percentage is the subjects with the term in all treatment columns together over the subjects of those columns, at full precision. A total column does not enter: it may leave out an arm. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "re803f3fa36d1",
+   "paragraph": "Every randomized subject will be held in ADSL, as will every subject who has an exposure record.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "rf8fdc0488f49",
+   "paragraph": "The subject-level analysis dataset (ADSL) shall include all subjects present in the DM domain, with the exception of screen failures. Subjects who discontinued the study early are left out of it.",
+   "question": "Which subjects does ADSL hold?",
+   "alternatives": [
+    {
+     "id": "all_dm",
+     "rule": "ADSL holds every subject in DM.",
+     "meaning": "One record per subject of the demographics domain: a screen failure and a subject who was never assigned to an arm are records of ADSL too."
+    },
+    {
+     "id": "exclude_screen_failures",
+     "rule": "ADSL holds every subject in DM except screen failures.",
+     "meaning": "A screen failure is a subject whose reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a subject who has a disposition event (a disposition record of the category DISPOSITION EVENT) whose standardized term is SCREEN FAILURE and who is not randomized."
+    },
+    {
+     "id": "disposition_or_dosed",
+     "rule": "ADSL holds every subject with a disposition event of the study and every subject with an exposure record.",
+     "meaning": "A disposition event of the study is a disposition record of the category DISPOSITION EVENT, the one of a screen failure included. An exposure record is any record of the subject in EX."
+    },
+    {
+     "id": "randomized_or_dosed",
+     "rule": "ADSL holds every randomized subject and every subject with an exposure record.",
+     "meaning": "A subject is randomized as the fixed rule of pop.randomized.rule says. An exposure record is any record of the subject in EX."
+    }
+   ]
+  },
+  {
+   "item": "rfeef9d67b58c",
+   "paragraph": "As set out here, preferred terms shown: only those that at least 1 percent of the subjects of all arms combined have.",
+   "question": "Is there a display threshold for preferred terms?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "Every preferred term with at least one event is shown."
+    },
+    {
+     "id": "min_percent_any_arm",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of an arm have it.",
+     "meaning": "The percentage is taken at full precision in each treatment column. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    },
+    {
+     "id": "min_percent_overall",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of all arms together have it.",
+     "meaning": "The percentage is the subjects with the term in all treatment columns together over the subjects of those columns, at full precision. A total column does not enter: it may leave out an arm. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    }
+   ]
+  },
+  {
+   "item": "rfefb635292d2",
+   "paragraph": "As set out here, preferred terms shown: only those that at least 5 percent of the subjects of all arms combined have.",
+   "question": "Is there a display threshold for preferred terms?",
+   "alternatives": [
+    {
+     "id": "none",
+     "rule": "Every preferred term with at least one event is shown."
+    },
+    {
+     "id": "min_percent_any_arm",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of an arm have it.",
+     "meaning": "The percentage is taken at full precision in each treatment column. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    },
+    {
+     "id": "min_percent_overall",
+     "rule": "A preferred term is shown only when at least <percent> percent of the subjects of all arms together have it.",
+     "meaning": "The percentage is the subjects with the term in all treatment columns together over the subjects of those columns, at full precision. A total column does not enter: it may leave out an arm. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.",
+     "give": {
+      "percent": "the value"
+     }
+    }
+   ]
+  }
+ ],
+ "filler": [],
+ "filler_questions": [],
+ "answer": {
+  "items": [
+   {
+    "item": "<id>",
+    "pick": "<alternative id, or (none)>",
+    "values": {
+     "<slot>": [
+      "<text>"
+     ]
+    },
+    "exact": true
+   }
+  ],
+  "filler": [
+   {
+    "item": "<id>",
+    "states": []
+   }
+  ]
+ }
+}

@@ -14,7 +14,7 @@ from collections.abc import Callable
 
 from specfirst.compile import catalog as catalogs
 from specfirst.gen import design as designs
-from specfirst.gen import probes, sdtm
+from specfirst.gen import probes, reference, sdtm
 
 Date = datetime.date
 Tables = dict[str, list[dict]]
@@ -32,8 +32,8 @@ def _date(text: object) -> Date | None:
 class Data:
     """The datasets of one study, by subject."""
 
-    def __init__(self, tables: Tables):
-        self.tables = tables
+    def __init__(self, tables: Tables, version: int | None = None):
+        self.tables, self.version = tables, version
         self.dm = {row["USUBJID"]: row for row in tables.get("DM", [])}
         self._by_subject: dict[str, dict[str, list[dict]]] = {}
         for name, rows in tables.items():
@@ -61,8 +61,11 @@ class Data:
         return sorted(self.rows("EX", subject), key=lambda r: r["EXSEQ"])
 
     def dosed(self, subject: str) -> list[dict]:
-        """Exposure records with a dose, as the catalog defines one, and a complete start."""
-        return [r for r in self.exposure(subject) if with_dose(r) and _date(r["EXSTDTC"])]
+        """Exposure records with a dose, as the study's catalog defines one for the
+        subject (`reference.dosed`; `version`, None for the default pair's), and a
+        complete start."""
+        return [r for r in reference.dosed(self.exposure(subject), self.version)
+                if _date(r["EXSTDTC"])]
 
     def event_starts(self, subject: str) -> list[tuple[Date, dict]]:
         """Adverse events with a complete start date, as (date, record)."""
@@ -73,7 +76,11 @@ class Data:
 
 
 def with_dose(row: dict) -> bool:
-    """trt.start.source: EXDOSE above zero, or zero with an EXTRT that contains PLACEBO."""
+    """A record with a dose by catalog@3's rule: EXDOSE above zero, or zero with an EXTRT
+    that contains PLACEBO. The finders that read it one record at a time look at records
+    planted beside a dose, where catalog@4's rule (`reference.dosed`) takes the same
+    records; on a generated study the two take the same records of every subject
+    (tests/unit/test_gen_with_dose.py)."""
     dose = row["EXDOSE"]
     return dose is not None and (dose > 0 or (dose == 0 and "PLACEBO" in (row["EXTRT"] or "")))
 
@@ -312,6 +319,38 @@ def _never_dosed(record: dict, data: Data, design: dict) -> list[str]:
     def check(subject: str) -> str | None:
         if not data.dm[subject]["ARMCD"]:
             return "ARMCD is missing"
+        return "an exposure record" if data.exposure(subject) else None
+    return _each(record, check)
+
+
+def _randomized(data: Data, subject: str) -> bool:
+    return any(r["DSDECOD"] == "RANDOMIZED" for r in data.rows("DS", subject))
+
+
+def _events(data: Data, subject: str) -> list[dict]:
+    return [r for r in data.rows("DS", subject) if r["DSCAT"] == "DISPOSITION EVENT"]
+
+
+def _screen_failure(record: dict, data: Data, design: dict) -> list[str]:
+    def check(subject: str) -> str | None:
+        if data.dm[subject]["ARMNRS"] != "SCREEN FAILURE":
+            return "ARMNRS is not SCREEN FAILURE"
+        if not any(r["DSDECOD"] == "SCREEN FAILURE" for r in _events(data, subject)):
+            return "no disposition event SCREEN FAILURE"
+        if _randomized(data, subject):
+            return "a randomization record"
+        return "an exposure record" if data.exposure(subject) else None
+    return _each(record, check)
+
+
+def _without_disposition(record: dict, data: Data, design: dict) -> list[str]:
+    def check(subject: str) -> str | None:
+        if data.dm[subject]["ARMNRS"] == "SCREEN FAILURE":
+            return "ARMNRS is SCREEN FAILURE"
+        if _events(data, subject):
+            return "a disposition event"
+        if _randomized(data, subject):
+            return "a randomization record"
         return "an exposure record" if data.exposure(subject) else None
     return _each(record, check)
 
@@ -584,6 +623,8 @@ FINDERS: dict[str, Finder] = {
     "randomized_without_postbaseline_value": _without_postbaseline,
     "dosed_but_not_randomized": _not_randomized,
     "randomized_never_dosed": _never_dosed,
+    "screen_failure_never_dosed": _screen_failure,
+    "subject_without_disposition_or_dose": _without_disposition,
     "postbaseline_value_but_visit_missed": _visit_missed,
     "baseline_value_of_other_test_only": _other_test_only,
     "two_disposition_events": _two_dispositions,
@@ -607,13 +648,19 @@ def finders() -> dict[str, Finder]:
     return {**FINDERS, **plant_demog.FINDERS, **plant_vitals.FINDERS, **plant_socpt.FINDERS}
 
 
+def catalog_version(design: dict) -> int | None:
+    """The version of the catalog a design names ("specfirst-m1 3"), or None."""
+    words = str(design.get("catalog") or "").split()
+    return int(words[-1]) if words and words[-1].isdigit() else None
+
+
 def find(record: dict, tables: Tables, design: dict) -> list[str]:
     """Why a logged probe is not in the data. An empty list means it is there."""
     finder = finders().get(part_name(record))
     if finder is None:
         return [f"no check for the probe '{record['probe']}'"]
     try:
-        return finder(record, Data(tables), design)
+        return finder(record, Data(tables, catalog_version(design)), design)
     except (KeyError, TypeError, IndexError) as error:
         return [f"the data cannot be read for this probe: {type(error).__name__}: {error}"]
 

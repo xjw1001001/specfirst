@@ -25,13 +25,17 @@ the vector's own value (nothing predicted, nothing run again), and a generated k
 folder with three decisions changed at once (C3-kit).
 
 SEP01 is data in memory (`specfirst.gen.sep01`); a build takes seconds. The kit is written
-to a temporary folder (about a minute). These tests carry the marker `evidence` and are
-run by the gate std-2b.
+to a temporary folder (about a minute). Over catalog@4 a generated kit's records carry no
+review and count as proposed (ADR-030, decision 7): C3-kit passes --allow-proposed, and
+first, without it, the rebuild is refused, naming exactly every record of the kit
+(catalog-4d2; base, 2026-12-20). These tests carry the marker `evidence` and are run by
+the gate std-2b.
 """
 
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 
 import pytest
@@ -122,8 +126,16 @@ def c3_kit(request) -> None:
     sets = [["ae.teae.end", "mod-ae-emergence", json.dumps({"rule": "no_end"})],
             ["tfl.columns.total", "tfl-ae-summary", json.dumps({"rule": "none"})],
             ["demo.age.groups", "mod-demographics", json.dumps({"rule": "lt65_65to80_gt80"})]]
+    refused: list[str] = []
     code = rebuild.main(repo_root(), str(folder), None, sets, None, True, True, out,
-                        out=said.append)
+                        out=refused.append)
+    records = rebuild.study(repo_root(), str(folder)).records
+    every = {(r["id"], r["unit"]) for r in records if r.get("value") is not None}
+    assert code == 1 and refused[-1].startswith("rebuild: FAIL (") and every
+    assert not any(r.get("review") for r in records)
+    assert set(re.findall(r"([\w.:-]+) \(([\w-]+)\): unconfirmed, ", refused[-1])) == every
+    code = rebuild.main(repo_root(), str(folder), None, sets, None, True, True, out,
+                        out=said.append, allow_proposed=True)
     for line in said:
         print(line)
     assert code == 0 and said[-1] == "rebuild: PASS"

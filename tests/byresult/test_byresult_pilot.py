@@ -35,6 +35,11 @@ check must name it, by a problem (before any build) or by the cells that change:
   ae.teae.no_start (not_emergent, what a missing value means) changes no cell, its other
   value (emergent) changes TRTEMFL, so the record is held by that value and the report
   passes.
+- B10-rows: the section `rows` of the sockets (catalog-4d, part 4d2) is closed. The kit's
+  own entry (pop.adsl.subjects, Pilot 7's row template treated-subjects) has no problem,
+  is never checked, and is counted apart, never covered. Planted: an entry whose record is
+  not among the kit's records, one whose row template the reference lacks, one whose
+  fragment writes no rows (demo.age.groups), and one with an empty reason: each refused.
 
 These tests need `specfirst fetch` and carry the marker `evidence`. Without the cache they
 are skipped, except under SPECFIRST_STRICT=1 (a gate), where they fail.
@@ -279,6 +284,32 @@ def b7_outside(pilot: Pilot) -> None:
                for p in found)
 
 
+def b10_rows(pilot: Pilot) -> None:
+    sockets = pilot.sockets_of()
+    assert sorted(sockets.rows) == ["pop.adsl.subjects"]
+    assert pilot.problems([], sockets) == []
+    vector = [byresult.decision_of(pilot.catalog, r)
+              for r in byresult.module_records(pilot.records)]
+    entries, counts = byresult.classify(pilot.records, vector, sockets, pilot.ref, {})
+    entry = next(e for e in entries if e["id"] == "pop.adsl.subjects")
+    assert entry["kind"] == "rows" and entry["row"] == "ADSL treated-subjects"
+    assert "covered" not in entry and counts["rows"] == 1
+
+    def rows(entry: str, **spec) -> byresult.Sockets:
+        body = {"dataset": "ADSL", "row": "treated-subjects", "why": "w", **spec}
+        return pilot.sockets_of(lambda d: d.setdefault("rows", {}).update({entry: body}))
+
+    found = pilot.problems([], rows("pop.adsl.nobody"))
+    assert "rows pop.adsl.nobody: not a record of the kit" in found
+    found = pilot.problems([], rows("pop.adsl.subjects", row="all-subjects"))
+    assert ("rows pop.adsl.subjects: the reference's specification of ADSL has no row "
+            "template 'all-subjects'") in found
+    found = pilot.problems([], rows("demo.age.groups"))
+    assert "rows demo.age.groups: its fragment writes no rows of ADSL" in found
+    found = pilot.problems([], rows("pop.adsl.subjects", why=" "))
+    assert found == ["rows pop.adsl.subjects: an entry gives its reason (`why`)"]
+
+
 def b8_end_to_end(pilot: Pilot) -> None:
     records = copy.deepcopy(pilot.records)
     record = next(r for r in records if r["id"] == "ae.teae.end")
@@ -296,7 +327,8 @@ def b8_end_to_end(pilot: Pilot) -> None:
 
 CASES = {"B1-value": b1_value, "B2-catalog-gap": b2_catalog_gap, "B3-untaken": b3_untaken,
          "B4-hiding": b4_hiding, "B5-missing": b5_missing, "B6-inert": b6_inert,
-         "B7-outside": b7_outside, "B8-end-to-end": b8_end_to_end, "B9-held": b9_held}
+         "B7-outside": b7_outside, "B8-end-to-end": b8_end_to_end, "B9-held": b9_held,
+         "B10-rows": b10_rows}
 
 
 @pytest.mark.parametrize("case", list(CASES), ids=list(CASES))

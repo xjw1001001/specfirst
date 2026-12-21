@@ -27,7 +27,9 @@ Rules:
   field `abstention` of `readback-1` (its request says `none`), and the
   final messages of `rewrite-1` and `readback-1`, kept by the executor
   from the session. The path in the message of `readback-2` is replaced
-  by "[the answer file]".
+  by "[the answer file]". In the message of `c4d-r-1` (catalog-4d, part
+  4d2) the subagent's scratch folder, under the Windows user folder, is
+  written `<scratchpad>`; its `message_sha256` is that of the file kept.
 - Only the statements of kits from a development seed belong here. The
   statements of dev, test and sealed kits go to a store outside every
   checkout (`SPECFIRST_REWRITES`).

@@ -12,6 +12,7 @@ import math
 import sys
 
 import pytest
+import r_engine
 import toy_results as toy
 
 from specfirst.machine import ard, ars, kmdata, methods, registry, rengine
@@ -89,8 +90,7 @@ def python_rows(root, data: dict | None = None) -> dict[str, object]:
 
 
 def r_rows(root, tmp_path, data: dict | None = None) -> dict[str, object]:
-    if not rengine.available():
-        pytest.skip("Rscript is not installed")
+    r_engine.need()
     event = ars.index(data or event_data())
     known = registry.load(root)
     tmp_path.mkdir(parents=True, exist_ok=True)
@@ -178,8 +178,7 @@ def test_the_ties_of_the_cox_model_give_different_hazard_ratios(root, tmp_path):
 
 def test_the_curves_of_the_engines_are_the_same_multiset(root, tmp_path):
     """Statement 4 of estimate.km_product_limit, on the ties of arm A (days 5 and 12)."""
-    if not rengine.available():
-        pytest.skip("Rscript is not installed")
+    r_engine.need()
     rows = kept("A")
     time, censor = [ADTTE["AVAL"][i] for i in rows], [ADTTE["CNSR"][i] for i in rows]
     found = rengine.run_vectors(root, tmp_path, [{"method": "km_curve", "cases": [

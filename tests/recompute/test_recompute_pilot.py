@@ -31,6 +31,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
+import r_engine
 
 from specfirst import kit as kits
 from specfirst.machine import ard, build, methods, rengine, results
@@ -68,8 +69,8 @@ def pilot(tmp_path_factory) -> Pilot:
     try:
         if not (cache_dir(root) / "p7" / ".git").exists():
             raise Missing("not in the fetch cache: p7; run `specfirst fetch`")
-        if not rengine.available():
-            raise Missing("Rscript is not installed")
+        if r_engine.missing() is not None:
+            raise Missing(r_engine.missing())
     except Missing as error:
         if os.environ.get("SPECFIRST_STRICT") == "1":
             pytest.fail(str(error))
@@ -81,7 +82,9 @@ def pilot(tmp_path_factory) -> Pilot:
     else:
         folder = tmp_path_factory.mktemp("recompute") / KIT
         said: list[str] = []
-        assert build.build(root, KIT, into=folder, out=said.append) == 0, "\n".join(said)
+        # Over catalog@4 the pilot's records are proposed (ADR-030, decision 7).
+        assert build.build(root, KIT, into=folder, out=said.append,
+                           allow_proposed=True) == 0, "\n".join(said)
         recompute.recompute(root, KIT, build=folder, out=said.append)
     report = json.loads((base / "run" / "report.json").read_text(encoding="ascii"))
     return Pilot(root, folder, kits.load_kit(root, KIT), base / "bundle", base / "run", report)

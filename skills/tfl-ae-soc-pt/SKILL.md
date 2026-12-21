@@ -1,11 +1,11 @@
 ---
 name: tfl-ae-soc-pt
-description: Reading notes v0 for the unit tfl-ae-soc-pt (Table of adverse events by system organ class and preferred term). For each of its 9 catalog questions, where a protocol or a statistical analysis plan states the decision, the words to look for and the traps. Rendered from the decision catalog specfirst-m1 3 and the house standard open-default@3.
+description: Reading notes v0 for the unit tfl-ae-soc-pt (Table of adverse events by system organ class and preferred term). For each of its 9 catalog questions, where a protocol or a statistical analysis plan states the decision, the words to look for and the traps. Rendered from the decision catalog specfirst-m1 4 and the house standard open-default@4.
 ---
 
 # Table of adverse events by system organ class and preferred term (tfl-ae-soc-pt): reading notes v0
 
-Rendered from the decision catalog `specfirst-m1` version 3 and the house standard `open-default@3` by `specfirst run skills --write`; do not edit by hand. Read `core-reader` first: it says how to record a decision. Here, for every question of the unit: its alternatives with the statement each gives, the house default, and where documents state it.
+Rendered from the decision catalog `specfirst-m1` version 4 and the house standard `open-default@4` by `specfirst run skills --write`; do not edit by hand. Read `core-reader` first: it says how to record a decision. Here, for every question of the unit: its alternatives with the statement each gives, the house default, and where documents state it.
 
 Questions of this unit: `tfl.output.include`, `tfl.population`, `tfl.columns.arms`, `tfl.columns.total`, `tfl.percent.format`, `tfl.rounding.rule`, `tfl.ae.socpt.sort`, `tfl.ae.socpt.threshold`, `tfl.ae.socpt.counts`.
 
@@ -99,7 +99,9 @@ The answer is given once per table family.
 Alternatives:
 
 - `ascending_dose_placebo_first` (the house default): "The treatment columns of {output} are in ascending order of dose, with placebo first."
+  Meaning: The columns are the planned arms of the design the protocol states, not the arms found in the data: placebo first, then the active arms by their planned dose level, the lowest first. A planned arm that no subject entered is still a column, with a count of 0.
 - `protocol_order`: "The treatment columns of {output} are in the order in which the protocol lists the arms."
+  Meaning: The columns are the planned arms of the design the protocol states, not the arms found in the data, in the order in which its design section lists them. A planned arm that no subject entered is still a column, with a count of 0.
 
 House default: `ascending_dose_placebo_first`.
 
@@ -128,6 +130,11 @@ once per table family; the counts do not change.
   same order. Pick the one the text states.
 - An active comparator has no place in a dose order. If the study has one and the text does
   not say where its column goes, report that.
+- The columns are the planned arms of the design the protocol states, headed by its names
+  of the treatments. They are not read from the data: an arm that no subject entered is
+  still a column with a count of 0, and a subject who was titrated or switched treatment
+  does not make a new column. This definition is per recommendation, pending SME review
+  (SME-72); no public source is named yet for a column of an arm that no subject entered.
 - The total column is `tfl.columns.total`, not this entry.
 - Silent documents: use the house default and cite the house standard.
 
@@ -303,37 +310,65 @@ Alternatives:
 - `none` (the house default): "Every preferred term with at least one event is shown."
 - `min_percent_any_arm`, slots percent: "A preferred term is shown only when at least {percent} percent of the subjects of an arm have it."
   Meaning: The percentage is taken at full precision in each treatment column. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.
+- `min_percent_overall`, slots percent: "A preferred term is shown only when at least {percent} percent of the subjects of all arms together have it."
+  Meaning: The percentage is the subjects with the term in all treatment columns together over the subjects of those columns, at full precision. A total column does not enter: it may leave out an arm. A system organ class is shown when one of its terms is shown; its own row still counts every subject with an event in the class.
 
 House default: `none`.
 
 The answer decides whether rare preferred terms are left out of the adverse event table by
-system organ class and preferred term.
+system organ class and preferred term, and in which subjects the percentage is taken.
 
 ### Where it is stated
 
 - SAP: adverse event section, where the tables are described ("common adverse events").
-- SAP table shells: the title of the table ("... in at least 5% of subjects in any group").
+- SAP table shells: the title of the table ("... in at least 5% of subjects in either
+  group").
 - Protocol: never. The main table usually has no threshold.
 
 ### Words to look for
 
 - `none`: "all treatment-emergent adverse events are summarized by system organ class and
   preferred term", no cut-off in the title.
-- `min_percent_any_arm`: "preferred terms reported by at least 5% of subjects in any
-  treatment group", "events occurring in 5% or more of subjects in either arm". The slot
-  `percent` is the stated percentage.
+- `min_percent_any_arm`: the sentence names the arms one by one: "preferred terms reported
+  by at least 5% of subjects in at least one treatment group", "in 5% or more of subjects
+  in either arm", "in one or more arms". The slot `percent` is the stated percentage.
+- `min_percent_overall`: the sentence names all subjects as one group: "by at least 5% of
+  all subjects, the treatment groups combined", "at least 5% overall", "in the total
+  column".
+
+### Known ambiguous wording
+
+- `threshold_without_arm`: a threshold that names no arm ("adverse events occurring at a
+  frequency of at least 5%", "common adverse events (>= 5%)"), or one that says "in any
+  treatment group" and nothing more, in a display that compares arms. Public sources read
+  these words in three ways: in any arm (`min_percent_any_arm`), in all arms together
+  (`min_percent_overall`), and per comparison of an arm with the control, in either of the
+  two arms compared. Do not pick one. Record the decision with the status `asked`, quote
+  the sentence, and ask one question that lists the three readings.
+- It is settled without a question only when something else in the documents says which
+  subjects are meant: a table shell or a title that names the arms ("in either treatment
+  group", "in all subjects combined"), a worked example with counts, or a second sentence
+  that states the rule in the words of one alternative. Cite that place too.
+- The reading "per comparison" has no alternative in this version: the table of this family
+  has one set of rows for all arms. When the study's answer is that reading, record it as
+  the answer says and report it; it is not `min_percent_any_arm` by another name once a
+  display has one part per comparison.
 
 ### Traps
 
 - "At least 5%" includes 5. "More than 5%" does not, and matches no alternative as written;
   report the passage if the limit is exclusive.
-- The test is per arm, on the percentage at full precision: a term at 4.96% is below 5 even
-  though it displays as 5.0. A threshold on the total column is another rule.
+- The percentage is taken at full precision: a term at 4.96% is below 5 even though it
+  displays as 5.0.
+- In all arms together, a term that 6% of one arm and 3% of the two others have (13 of 300,
+  4.3%) is below 5; in any arm it is shown. The two rules differ whenever a term is frequent
+  in one arm only.
 - Many SAPs plan a full table and a separate table of common events. This entry is about the
   main table of the family; a threshold that belongs only to an extra table does not apply.
 - A system organ class is shown when one of its terms is shown, and its own row still counts
   every subject with an event in the class.
-- Silent documents: use the house default and cite the house standard.
+- Silent documents: use the house default and cite the house standard. A sentence in the
+  ambiguous wording above is not silence: the default does not apply to it.
 
 ## `tfl.ae.socpt.counts`: Does the table count subjects, events or both?
 

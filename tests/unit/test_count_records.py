@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 
-import pytest
+import r_engine
 import test_recompute as rc
 import toy_results as toy
 
@@ -51,8 +51,7 @@ def test_the_python_engine_counts_every_record_of_a_cell(root):
 
 
 def test_the_r_engine_gives_the_same_rows(root, tmp_path):
-    if not rengine.available():
-        pytest.skip("Rscript is not installed")
+    r_engine.need()
     known = registry.load(root)
     event = ars.index(_event_data())
     binding = ars.bind(event, known)

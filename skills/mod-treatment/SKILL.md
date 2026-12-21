@@ -1,11 +1,11 @@
 ---
 name: mod-treatment
-description: Reading notes v0 for the unit mod-treatment (Treatment and exposure). For each of its 6 catalog questions, where a protocol or a statistical analysis plan states the decision, the words to look for and the traps. Rendered from the decision catalog specfirst-m1 3 and the house standard open-default@3.
+description: Reading notes v0 for the unit mod-treatment (Treatment and exposure). For each of its 6 catalog questions, where a protocol or a statistical analysis plan states the decision, the words to look for and the traps. Rendered from the decision catalog specfirst-m1 4 and the house standard open-default@4.
 ---
 
 # Treatment and exposure (mod-treatment): reading notes v0
 
-Rendered from the decision catalog `specfirst-m1` version 3 and the house standard `open-default@3` by `specfirst run skills --write`; do not edit by hand. Read `core-reader` first: it says how to record a decision. Here, for every question of the unit: its alternatives with the statement each gives, the house default, and where documents state it.
+Rendered from the decision catalog `specfirst-m1` version 4 and the house standard `open-default@4` by `specfirst run skills --write`; do not edit by hand. Read `core-reader` first: it says how to record a decision. Here, for every question of the unit: its alternatives with the statement each gives, the house default, and where documents state it.
 
 Questions of this unit: `trt.planned.source`, `trt.actual.source`, `trt.start.source`, `trt.end.source`, `trt.date.imputation`, `date.studyday.origin`.
 
@@ -94,7 +94,7 @@ treatment. It matters only for subjects dosed with something other than their pl
 Alternatives:
 
 - `first_ex_with_dose` (the house default): "The treatment start date is the earliest start date of an exposure record with a dose."
-  Meaning: An exposure record has a dose when EXDOSE is above zero, or when EXDOSE is zero and EXTRT contains PLACEBO.
+  Meaning: An exposure record has a dose when EXDOSE is above zero; when EXDOSE is zero and EXTRT names placebo, written PLACEBO, Placebo or placebo; or when EXDOSE is zero and no exposure record of the subject has a dose above zero, a zero-dose control under any name (placebo, vehicle, saline or a coded name; issue #24, issue #60). Two known gaps, pending SME review (SME-130): a zero-dose control that EXTRT does not name placebo, in a subject who also has a record with a dose above zero (a crossover or a double-dummy design), takes no part; and a subject of an active arm whose every exposure record has EXDOSE zero counts as dosed, which is wrong in a study that writes a dose not given as EXDOSE 0 in EX (SDTMIG puts it in EC with ECOCCUR N).
 - `first_ex_record`: "The treatment start date is the earliest start date of any exposure record."
 - `dm_rfxstdtc`: "The treatment start date is the date of first exposure in the demographics domain (DM.RFXSTDTC)."
 

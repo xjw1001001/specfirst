@@ -167,7 +167,8 @@ section 11.5.
   process and every process under it ("SIGTERM sent to ..."); a line for
   each job it does not stop says why. A job of the code that waits for a
   slot leaves a note in `/run/lock/specfirst-waiting/`; a job killed from
-  outside leaves it until the next `cancel` of its name. A job of `hold`
+  outside leaves it until the next `cancel` of its name (code before
+  ops-2; from ops-2 the next waiter removes it). A job of `hold`
   names its checkout in doctor.
 - `specfirst doctor` and the waiting line name the jobs that wait for a
   slot by hand (`resources.waiting_by_hand`, lesson 155).
@@ -175,6 +176,22 @@ section 11.5.
   processors run from 8 processors (16 for slots 2 and 3), so the gate
   ops-1 needs 16 (H1, J1); ADR-034 says 3000 MiB (3.15 GB).
 - CI: the job `checks` checks out with `fetch-depth: 0`.
+
+### ops-2: waiters in order (ADR-034, third amendment)
+
+Asked by the base session on 2026-12-16 (lesson 244). Merged into `main`
+as `fc4d7cd3` on 2026-12-17, with `b4310fac` (the line of CLAUDE.md):
+the gates ops-1 and base-0 on a clean clone of `bef595bd`, planted
+defects 72 of 72 and the review signed in its third pass
+(docs/reports/ops-2.md); ci, reader and pages green on `b4310fac`.
+Each job of the code that waits for a slot holds
+a ticket `q-<arrival>-<pid>.json` in `/run/lock/specfirst-waiting/` (also
+its note for `cancel`); only the oldest live ticket asks the slots, a
+ticket of a process that has ended, or that cannot be read, is passed
+over and removed, and a job that finds a slot free and no ticket takes it
+at once. `specfirst doctor`
+lists the waiters in the order of the queue. Until a track merges main,
+its jobs still race as before (safe: no deadlock, no lost slot).
 
 ## spike-csr
 
@@ -189,8 +206,8 @@ docs/reports/spike-csr.md. Review: docs/reports/spike-csr.review.md.
   is unchanged: `main`'s parser refuses this page (arm label and N on one
   line), so no kit is re-locked (base's option A).
 - E26 now needs p6 and pdftotext (`tests/evidence_cases.py`). PLAN.md
-  section 3.1 still says "E24, E25: needs pdftotext": changing it needs an
-  ADR.
+  section 3.1 said "E24, E25: needs pdftotext" and ran E26 in a bare
+  environment; ADR-050 (2026-12-20) says what E26 needs there.
 - Later: the spike can move to real-4's wide reader once it is on `main`
   (it read this page with `{stub: 0}`: 36 cells and both p-values right,
   the column labels shifted by one).
@@ -231,7 +248,8 @@ docs/reports/spike-csr.md. Review: docs/reports/spike-csr.review.md.
   copy waits in refcheck's worktree. Rewriting the public branch (a push
   with lease) is the owner's act; until then nothing goes on top of it,
   and main never takes it.
-- For the owner: the branch track/methods (`80f6b22`), to delete or keep.
+- The branch track/methods (`80f6b22`) was deleted on origin on
+  2026-12-10; a local branch still holds it and is never pushed.
 - Merged on 2026-12-09 (-0500; 2026-12-10 UTC), checked by the base
   session: issue #32 (methods, ADR-045) as one squash commit, `8ee14f0`,
   of track/methods at `b1f9dc8` (tree equal, `git diff` empty; the commit
@@ -259,6 +277,19 @@ docs/reports/spike-csr.md. Review: docs/reports/spike-csr.review.md.
   (real-6, review finding N2h; ADR-042, "For the owner", left it to the
   base session): "four tiers" since 2026-12-09, approved by the base
   session under the owner's delegation of this wave.
+- Merged on 2026-12-21, checked by the base session: catalog-4d, part
+  4d2 (`1e2dfc58`, parents `eb8bb9c4` and `62652c66`, its tree equal to
+  git's own merge), the slice on catalog@4 and open-default@4. Gates: 21
+  of 38 PASS on clean clones of `516ba895`, the other 17 PASS on clean
+  clones of `f2e8c8c8` after their fixes; the strict unit suite on
+  `c3dc4bea`, 4534 passed, 0 skipped; review pass 7 signed, its
+  conditions met. CLAUDE.md's two lines on the default pair are those of
+  the report's open points. Issues #34, #35, #36 and #42 stay open: each
+  keeps records of standard/BACKLOG.yaml that are open or wait
+  (i34.conflict-tier, i34.per-comparison, i34.reader-asks;
+  i35.kit-review-lines; i36.byresult-rows, i36.plain-phrasing-dm,
+  i36.randomized-undisposed-probe, i36.generator-probes;
+  i42.empty-column-cell).
 
 ## Next
 
@@ -299,7 +330,7 @@ with ADR numbers reserved so that none collide:
   for the exam; specfirst-gen3, track/gen3). ADR-048 and ADR-049 were
   approved by the base session for the owner. The held-out family is
   written only once the exam's recipient exists, encrypted to it (gen-3c).
-  Next free numbers: ADR-050. SME-85 is rounds' (ADR-046, decision 1),
+  Next free numbers: ADR-051. SME-85 is rounds' (ADR-046, decision 1),
   SME-86 to SME-90 are phmpt's points P1 to P5 (in the list, checked at
   `1fa0db4` of track/phmpt), SME-91 and SME-92 are gen-docs', SME-93 to
   SME-99 are held for gen-rest (SME-93: the columns kept for conformance

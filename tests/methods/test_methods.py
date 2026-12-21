@@ -28,13 +28,13 @@ skipping.
 from __future__ import annotations
 
 import json
-import os
 from fractions import Fraction
 from pathlib import Path
 
 import oracle
 import oracle_survival
 import pytest
+import r_engine
 
 from specfirst.machine import kmdata, methods, registry, rengine
 from specfirst.paths import repo_root
@@ -138,10 +138,7 @@ def differences(expected: dict, found: dict, tolerance: float = TOLERANCE) -> li
 
 
 def need_r() -> None:
-    if not rengine.available():
-        if os.environ.get("SPECFIRST_STRICT") == "1":
-            pytest.fail("Rscript is not installed")
-        pytest.skip("Rscript is not installed")
+    r_engine.need()
 
 
 def python_vectors(tmp_path) -> list[str]:

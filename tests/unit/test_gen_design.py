@@ -84,10 +84,18 @@ def test_two_properties_exist_for_the_probes(sampled):
         assert total % design["studyDesign"]["randomization"]["blockSize"] == 0
 
 
+# The design features of catalog@4 that a design file does not name: the record `design` of
+# the kit states them (gen.documents.design_record; ADR-029 decision 7, ADR-030 decision 5).
+STATED_BY_THE_RECORD = {"design.crossover": False, "design.ascending_dose_cohorts": False}
+
+
 def test_features_answer_every_predicate_of_the_catalog(catalog, sampled):
+    stated = {name: value for name, value in STATED_BY_THE_RECORD.items()
+              if name in catalog.design_features}
     for design in sampled[:5]:
-        features = designs.features(design)
+        features = {**designs.features(design), **stated}
         assert set(features) == set(catalog.design_features)
+        assert not set(designs.features(design)) & set(stated)
         for entry in catalog.entries.values():
             predicate.evaluate(predicate.parse(entry.applies_when), features)
     entries = {e.id for e in probes.slice_entries(catalog, sampled[0])}

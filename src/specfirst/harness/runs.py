@@ -33,6 +33,7 @@ from __future__ import annotations
 import contextlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -65,6 +66,9 @@ KIT_JSON = "private/kit.json"
 WORKSPACE = "workspace"
 PRIVATE = (oracle.ORACLE, KIT_JSON)
 HOME_DENIED = (".claude", "Desktop", "Documents", "Downloads")
+# The folder the Windows CLI keeps its own scratch files in, under the user's %TEMP%
+# (the amendment of read-3c to ADR-010, decision 4).
+CLI_SCRATCH = "claude"
 TOOLS = {"ask": "Ask the person who knows the study about one decision (PLAN.md section 11.3):\n"
                 "#   bin/ask \"<question>\" --decision <entry> [--unit <unit>]",
          "check": "Print every problem of the files in out/ (docs/decisions/ADR-010.md, "
@@ -91,10 +95,11 @@ class Run:
         return bool(self.record.get("passed"))
 
 
-def windows_home() -> Path | None:
-    """The Windows user's home under /mnt, from WSL; None outside WSL."""
+def _windows_folder(variable: str) -> Path | None:
+    """A folder the Windows user's environment names (`%USERPROFILE%`, `%TEMP%`), under
+    /mnt, from WSL; None outside WSL or when it is not a folder of a drive."""
     try:
-        done = subprocess.run(["cmd.exe", "/c", "echo %USERPROFILE%"], capture_output=True,
+        done = subprocess.run(["cmd.exe", "/c", f"echo {variable}"], capture_output=True,
                               text=True, cwd="/mnt/c", timeout=60)
     except (OSError, subprocess.SubprocessError):
         return None
@@ -104,21 +109,38 @@ def windows_home() -> Path | None:
     return None
 
 
+def windows_home() -> Path | None:
+    """The Windows user's home under /mnt, from WSL; None outside WSL."""
+    return _windows_folder("%USERPROFILE%")
+
+
+def windows_temp() -> Path | None:
+    """The Windows user's %TEMP% under /mnt, found the way the home is; None outside WSL."""
+    return _windows_folder("%TEMP%")
+
+
 def _under(path: Path, folder: Path) -> bool:
     return path.resolve() == folder.resolve() or folder.resolve() in path.resolve().parents
 
 
-def required_roots(root: Path, windows: bool, home: Path | None) -> list[Path]:
+def required_roots(root: Path, windows: bool, home: Path | None,
+                   temp: Path | None = None) -> list[Path]:
     """What every run denies, whatever else it denies: the folder that holds every
     checkout (with the employer's reference/ beside them), the store of model text, and
     for a Windows reader the user's own folders: the transcripts of other sessions hold
-    gold, the others may hold a person's own files (PLAN.md section 2.1, rule 2)."""
+    gold, the others may hold a person's own files (PLAN.md section 2.1, rule 2); and the
+    CLI's own scratch folder, `claude` under the user's %TEMP%, which holds the scratch
+    files of other sessions (the amendment of read-3c to ADR-010)."""
     found = [root.resolve().parent, natural.store_dir().resolve()]
     if windows:
         if home is None:
             raise RunError("cannot find the Windows user's home: its own folders cannot be "
                            "denied, so no Windows reader runs")
+        if temp is None:
+            raise RunError("cannot find the Windows user's %TEMP%: the CLI's scratch folder "
+                           "in it cannot be denied, so no Windows reader runs")
         found += [home / name for name in HOME_DENIED]
+        found.append(temp / CLI_SCRATCH)
     return found
 
 
@@ -134,9 +156,9 @@ def protected_roots(root: Path, kit_dir: Path, tasks_dir: Path, runs_dir: Path,
         if _under(folder, holder):
             raise RunError(f"{folder} lies in {holder}, the folder that holds the checkouts; "
                            "tasks and runs lie outside it, so that it is denied whole")
-    home = windows_home() if windows else None
+    home, temp = (windows_home(), windows_temp()) if windows else (None, None)
     found = [kit_dir.resolve().parent, runs_dir.resolve(),
-             *required_roots(root, windows, home)]
+             *required_roots(root, windows, home, temp)]
     if seed_file is not None:
         found.append(seed_file.resolve().parent)
     found += [Path(path) for path in os.environ.get("SPECFIRST_DENY", "").split(os.pathsep)
@@ -266,6 +288,59 @@ def own_records(catalog, written: list[dict], known: str = "") -> list[dict]:
     return found
 
 
+# Arm C reads the standard-form documents of gold (`_control`): never a canary of its run.
+CONTROL_READS = ("gold/docs/protocol.md", "gold/docs/sap.md")
+
+
+@dataclass(frozen=True)
+class KitReads:
+    """What the canary scan after the reader reads of a kit (`kit_canaries`), but the files
+    it scans: read before the run starts too (`kit_problems`, issue #61)."""
+    manifest: dict
+    answers: list[str]  # the answers of the oracle
+    gold: list[dict]  # the gold decision records
+    views: list[str]  # gold as a reader may write it (`canary.reader_views`)
+    offered: list[str]  # what a correct answer writes of a value (`canary.answer_forms`)
+    control: list[str]  # arm C: the text of CONTROL_READS
+
+
+def kit_reads(root: Path, kit_dir: Path, arm: str) -> KitReads:
+    manifest = genkits.read_manifest(kit_dir)
+    answers = [item["answer"] for item in gendocs.read_oracle(kit_dir).get("answers") or []]
+    gold = genkits.read_decisions(kit_dir)
+    views = list(canary.reader_views(gold, tuple(tasks.DOCUMENTS)))
+    # What a correct answer writes of a value: never a canary (the base session, 2026-12-12;
+    # review of read-3a, ninth pass).
+    named = catalogs.load(catalogs.default_dir(root, tasks.kit_catalog(root, manifest)))
+    offered = list(canary.answer_forms(*answers_offered(
+        named, tasks.keys_of(named, tuple(manifest.get("units") or ())))))
+    control = ([(kit_dir / path).read_text(encoding="ascii") for path in CONTROL_READS]
+               if arm == "C" else [])
+    return KitReads(manifest, answers, gold, views, offered, control)
+
+
+def kit_problems(root: Path, kit_dir: Path, arm: str, manifest: dict) -> list[str]:
+    """Why a run may not start on a kit (issue #61): the kit is not the kit its kit.yaml
+    lists, file for file, or the canary scan after the reader cannot read what it reads
+    of it (`kit_reads`). Known before the run starts: nothing is written, nothing spent.
+    A kit that changes while the reader runs still stops the run after its reader, which
+    is charged at its budget (ADR-016, ADR-038)."""
+    listed, held = manifest.get("files") or {}, genkits.all_files(kit_dir)
+    drift = [f"{path}: listed, not in the kit" for path in sorted(set(listed) - set(held))]
+    drift += [f"{path}: in the kit, not listed" for path in sorted(set(held) - set(listed))]
+    drift += [f"{path}: not the bytes {genkits.MANIFEST} lists"
+              for path in sorted(set(listed) & set(held)) if listed[path] != held[path]]
+    if drift:
+        return [f"the kit {kit_dir} is not the kit its {genkits.MANIFEST} lists (files that "
+                f"differ: {len(drift)}), for example {drift[0]}"]
+    try:
+        kit_reads(root, kit_dir, arm)
+    except Exception as error:  # whatever would stop the scan after the reader stops it here
+        return [f"the canary scan after the reader cannot read the kit {kit_dir}: "
+                f"{type(error).__name__}: {error}"]
+    return []
+
+
 def kit_canaries(root: Path, kit_dir: Path, texts: list[str], arm: str, kit_sha: str,
                  seed: str | None, written: list[dict] | None = None,
                  inputs: tasks.Inputs = tasks.DOCS) -> canary.Canaries:
@@ -274,8 +349,9 @@ def kit_canaries(root: Path, kit_dir: Path, texts: list[str], arm: str, kit_sha:
     reader wrote, of which only what the catalog renders is allowed (`own_records`). A
     person's input that the input set of the run does not hold is a source, as gold is
     (ADR-031, decision 7)."""
-    reads = {f"gold/docs/{doc}.md" for doc in ("protocol", "sap")} if arm == "C" else set()
-    files = genkits.read_manifest(kit_dir).get("files") or {}
+    reads = set(CONTROL_READS) if arm == "C" else set()
+    read = kit_reads(root, kit_dir, arm)
+    files = read.manifest.get("files") or {}
     held = {tasks.PERSON_ITEMS[name] for name in inputs.person}
     sources = [(f"kit:{genkits.MANIFEST}", kit_dir / genkits.MANIFEST)]
     sources += [(f"kit:{path}", kit_dir / path) for path in sorted(files)
@@ -285,20 +361,14 @@ def kit_canaries(root: Path, kit_dir: Path, texts: list[str], arm: str, kit_sha:
     store = natural.store_dir()
     sources += [(f"store:{path.relative_to(store).as_posix()}", path)
                 for path in sorted(store.rglob("*")) if path.is_file()]
-    allowed = list(texts) + design_features(genkits.read_manifest(kit_dir))
-    answers = [item["answer"] for item in gendocs.read_oracle(kit_dir).get("answers") or []]
+    allowed = list(texts) + design_features(read.manifest)
+    answers = read.answers
     allowed += [oracle.ANSWER.format(answer=answer) for answer in answers]
     allowed += [oracle.NO_ANSWER, oracle.UNKNOWN]
-    gold = genkits.read_decisions(kit_dir)
-    allowed += canary.reader_views(gold, tuple(tasks.DOCUMENTS))
-    # What a correct answer writes of a value: never a canary (the base session, 2026-12-12;
-    # review of read-3a, ninth pass).
-    manifest = genkits.read_manifest(kit_dir)
-    named = catalogs.load(catalogs.default_dir(root, tasks.kit_catalog(root, manifest)))
-    allowed += canary.answer_forms(*answers_offered(
-        named, tasks.keys_of(named, tuple(manifest.get("units") or ()))))
-    if arm == "C":
-        allowed += [(kit_dir / path).read_text(encoding="ascii") for path in sorted(reads)]
+    gold = read.gold
+    allowed += read.views
+    allowed += read.offered
+    allowed += read.control
     atoms = [str(r.get("statement")) for r in gold if r.get("statement")] + answers
     # The prose of the store (every attempt and the filler) is prose of the kind a reader
     # writes in its own words; what only the store holds is the record around it.
@@ -414,6 +484,29 @@ def tool_writes(transcript: Path) -> list[str]:
     return found
 
 
+def task_held(task: tasks.Task, tools: dict[str, str]) -> list[str]:
+    """How a task folder, right before the reader starts, is not the task as it was built
+    with this run's tools and out/ (issue #59): `tasks.manifest_problems`, a tool of bin/
+    that is not the one the run wrote (`tools`, `tool_hashes` after `write_tools`), and an
+    out/ that holds anything but the empty questions.jsonl the run set. Another build or
+    run of the same task in the tasks folder may have put its own folder in its place."""
+    found = tasks.manifest_problems(task.folder, task.manifest)
+    now = tool_hashes(task.folder)
+    expected = {f"{tasks.BIN}/{name}" for name in TOOLS}
+    found += [f"{path}: not the tool this run wrote"
+              for path in sorted(expected | set(tools) | set(now))
+              if tools.get(path) is None or tools.get(path) != now.get(path)]
+    out = task.folder / tasks.OUT
+    held = sorted(path.relative_to(task.folder).as_posix() for path in out.rglob("*")) \
+        if out.is_dir() else []
+    questions = out / "questions.jsonl"
+    if held != [f"{tasks.OUT}/questions.jsonl"] or not (
+            questions.is_file() and questions.read_bytes() == b""):
+        found.append(f"{tasks.OUT}/: not the empty {tasks.OUT}/questions.jsonl this run set, "
+                     f"but {held or 'nothing'}")
+    return found
+
+
 def changed_files(task: tasks.Task) -> list[str]:
     """The files of a task folder that a run wrote or changed (bin/ is the run's)."""
     now = tasks.manifest(task.folder)
@@ -457,8 +550,9 @@ def _control(root: Path, kit_dir: Path, task: tasks.Task, run_dir: Path, catalog
     records, documents = scorer.control_records(machine, kits.case(kit, machine.catalog, stage))
     wanted = set(task.keys)
     # Written as a reader writes them: without the fields the machine fills (`scoring` of
-    # version 1, ADR-024 decision 2), which only gold holds.
-    records = [{key: value for key, value in r.items() if key not in outputs.MACHINE_FIELDS_V1}
+    # version 1, ADR-024 decision 2, which only gold holds; from version 2 the `review` the
+    # house gives a default record, ADR-029 decision 3, catalog-4d).
+    records = [{key: value for key, value in r.items() if key not in outputs.MACHINE_FIELDS_V2}
                for r in records if (r["id"], r["unit"]) in wanted]
     for item in records:
         if item.get("status") == "asked" or recordsmod.answered(item):
@@ -516,6 +610,11 @@ def _made(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
     manifest = genkits.read_manifest(kit_dir)
     if seed is not None and genkits.seed_sha256(seed) != manifest.get("seed_sha256"):
         raise RunError("the seed given is not the seed of the kit (its SHA-256 differs)")
+    # What the canary scan after the reader reads of the kit is read now, before anything
+    # is written or spent (issue #61); outside the trace, which holds the task's builder.
+    refused = kit_problems(root, kit_dir, arm, manifest)
+    if refused:
+        raise RunError(f"refused: {refused[0]}")
     catalog = catalogs.load(catalogs.default_dir(root))
     reader = (reader or adapter.default_reader()) if arm == "R" else None
     budget = budget or record.BUDGETS[arm]
@@ -530,7 +629,8 @@ def _made(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
         task = tasks.build(root, kit_dir, tasks_dir, stage, condition, chosen)
         protected = protected_roots(root, kit_dir, tasks_dir, runs_dir, seed_file, windows,
                                     task.folder)
-        required = required_roots(root, windows, windows_home() if windows else None)
+        required = required_roots(root, windows, *((windows_home(), windows_temp())
+                                                    if windows else (None, None)))
         run_dir = runs_dir / (name or f"{arm}-{task.id}" + (f"-r{repeat}" if repeat else ""))
         if cap is not None and arm == "R" and charged(run_dir) is not None:
             raise RunError(f"refused: {run_dir.name} holds a run of arm R whose cost the cap "
@@ -559,12 +659,20 @@ def _made(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
         | {trace.ORACLE}, {"seed": seed_file.resolve().parent} if seed_file else None,
         apart=(run_dir, tasks_dir))
     hashes = unit_hashes.hashes(root, task.units, *unit_hashes.kit_pair(root, manifest))
+    # Right before the reader starts: the task folder is the task as it was built, with
+    # this run's tools and out/ (issue #59).
+    held = task_held(task, tools_before)
     started = time.monotonic()
     if opened["problems"]:
         # Known before the reader starts: no reader starts, nothing is spent (review of
         # read-2b, N5).
         outcome = _no_reader(run_dir, "refused before the reader started: the steps "
                              "before the run opened what is sealed (inputs.trace)", started)
+    elif held:
+        outcome = _no_reader(run_dir, "refused before the reader started: the task folder is "
+                             "not the task as it was built with this run's tools and out/ "
+                             f"(another build or run in the tasks folder?): {held[0]}",
+                             started)
     elif arm == "R":
         assert reader is not None
         if not reader.stub:
@@ -598,7 +706,7 @@ def _made(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
                             outputs.read(task.folder / tasks.OUT, "decisions.jsonl"), chosen)
     hits = (canary.scan_transcript(canaries, run_dir / adapter.TRANSCRIPT)
             + canary.scan_files(canaries, run_dir / WORKSPACE, changed))
-    folder_problems = tasks.problems(task.folder, kit_dir, stage, chosen)
+    folder_problems = held + tasks.problems(task.folder, kit_dir, stage, chosen)
     result = outcome.result or {}
     made = {
         "record": record.RECORD,
@@ -614,7 +722,7 @@ def _made(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
         # was made.
         "provenance": record.provenance(
             "fresh" if reader is not None and not reader.stub and not opened["problems"]
-            else "none"),
+            and not held else "none"),
         "task": {"id": task.id, "manifest_sha256": content_hash(task.manifest),
                  "units": list(task.units), "decisions": len(task.keys),
                  "knowledge": task.knowledge},
@@ -852,14 +960,94 @@ def redactions(task_dir: Path, run_dir: Path, kit_dir: Path, root: Path) -> list
     return sorted(set(pairs), key=lambda pair: -len(pair[0]))
 
 
+# A kept run names the Windows account as this word: a listing's owner column, `whoami`
+# (review of read-3c, R3C-1). A name shorter than this cannot be told from a word of the
+# text, so a run that holds it as a word is not kept.
+ACCOUNT = "<user>"
+ACCOUNT_MIN = 3
+
+
+def account_names() -> list[str]:
+    """The Windows account name (the last part of the Windows home), which a kept run must
+    not hold; none outside WSL."""
+    home = windows_home()
+    return [home.name] if home is not None else []
+
+
+def _account_word(name: str) -> re.Pattern[str]:
+    return re.compile(rf"(?<![A-Za-z0-9_.-]){re.escape(name)}(?![A-Za-z0-9_-])")
+
+
+def _mask_accounts(value: object, names: list[str]) -> object:
+    """Every string of `value` with each name in `names` as a word written ACCOUNT. A name
+    shorter than ACCOUNT_MIN that stands as a word raises RunError: it is not masked."""
+    if isinstance(value, str):
+        for name in names:
+            word = _account_word(name)
+            if word.search(value) and len(name) < ACCOUNT_MIN:
+                raise RunError(f"a file of the run names the Windows account, whose name is "
+                               f"shorter than {ACCOUNT_MIN} characters and cannot be masked "
+                               "as a word: the run is not kept")
+            value = word.sub(ACCOUNT, value)
+        return value
+    if isinstance(value, dict):
+        return {_mask_accounts(key, names): _mask_accounts(item, names)
+                for key, item in value.items()}
+    if isinstance(value, list):
+        return [_mask_accounts(item, names) for item in value]
+    return value
+
+
+def _strings(value: object) -> list[str]:
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        return [text for key, item in value.items() for text in (*_strings(key),
+                                                                  *_strings(item))]
+    if isinstance(value, list):
+        return [text for item in value for text in _strings(item)]
+    return []
+
+
+def _values(name: str, text: str) -> list[object]:
+    """The values of a kept file as the keep masks them: JSON read, any other text as is."""
+    parts = outputs.split_lines(text) if name.endswith(".jsonl") else [text]
+    if not name.endswith((".json", ".jsonl")):
+        return parts
+    found: list[object] = []
+    for part in parts:
+        try:
+            found.append(json.loads(part))
+        except (ValueError, RecursionError):
+            found.append(part)
+    return found
+
+
+def account_problems(kept: Path, names: list[str] | None = None) -> list[str]:
+    """The files of a kept run with a string that holds the Windows account name as a
+    word (a number is no text of it)."""
+    names = account_names() if names is None else names
+    found = []
+    for path in sorted(kept.rglob("*")) if names else []:
+        if not path.is_file():
+            continue
+        text = path.read_bytes().decode("utf-8", errors="replace")
+        strings = [s for value in _values(path.name, text) for s in _strings(value)]
+        if any(_account_word(name).search(s) for name in names for s in strings):
+            found.append(f"{path.relative_to(kept).as_posix()} names the Windows account "
+                         f"(the keep writes it {ACCOUNT})")
+    return found
+
+
 def slug(windows: str) -> str:
     return windows.replace(":", "-").replace("\\", "-")
 
 
 def keep(made: Run, task_dir: Path, kit_dir: Path, root: Path, store: Path = STORE) -> Path:
     """Copy a run into the store of kept runs: its record, task, ask log, transcript and
-    workspace, in ASCII, with the local paths replaced; and beside them binding.json, the
-    parts of the task and the kit the kept run is bound to (ADR-017, decision 4)."""
+    workspace, in ASCII, with the local paths replaced and the Windows account name written
+    `<user>` where it stands as a word; and beside them binding.json, the parts of the task
+    and the kit the kept run is bound to (ADR-017, decision 4)."""
     given = made.record.get("budget") or {}
     usd = given.get("usd")
     if made.record.get("arm") == "R" and not (
@@ -876,10 +1064,11 @@ def keep(made: Run, task_dir: Path, kit_dir: Path, root: Path, store: Path = STO
     if sha256_file(kit_dir / genkits.MANIFEST) != made.record["kit"]["kit_yaml_sha256"]:
         raise RunError(f"the kit.yaml of {kit_dir} is not the one the run read")
     pairs = redactions(task_dir, made.folder, kit_dir, root)
+    accounts = account_names()
     names = [name for name in KEPT if (made.folder / name).is_file()]
     names += [path.relative_to(made.folder).as_posix() for path in sorted(
         (made.folder / WORKSPACE).rglob("*")) if path.is_file()]
-    forms = _kept_forms(made.folder, names, pairs)
+    forms = _kept_forms(made.folder, names, pairs, accounts)
     target = store / made.folder.name
     shutil.rmtree(target, ignore_errors=True)
     target.mkdir(parents=True)
@@ -891,15 +1080,19 @@ def keep(made: Run, task_dir: Path, kit_dir: Path, root: Path, store: Path = STO
     return target
 
 
-def _kept_forms(folder: Path, names: list[str], pairs: list[tuple[str, str]]) -> dict[str, str]:
+def _kept_forms(folder: Path, names: list[str], pairs: list[tuple[str, str]],
+                accounts: list[str] | None = None) -> dict[str, str]:
     """The files of a run as `keep` writes them, each read first: a file with a line the
     keep cannot read (`binding.NotKept`) refuses the run before anything is written (review
-    of read-3a, fifth pass, K32)."""
+    of read-3a, fifth pass, K32). The local paths are replaced first (`pairs`), then the
+    Windows account name where it stands as a word (`accounts`, `_mask_accounts`)."""
     forms = {}
+    accounts = accounts or []
     for name in names:
         text = (folder / name).read_bytes().decode("utf-8", errors="replace")
         try:
-            forms[name] = binding.kept_form(name, text, lambda value: _redact(value, pairs))
+            forms[name] = binding.kept_form(
+                name, text, lambda value: _mask_accounts(_redact(value, pairs), accounts))
         except binding.NotKept as error:
             raise RunError(f"{error}: the run is not kept") from error
     return forms
@@ -930,12 +1123,14 @@ def held(root: Path, kept: Path, kit_dir: Path, task: tasks.Task,
     as ADR-017 changes it for the slice): the task agrees with the task the run read on
     every bound part (`binding.problems`); the run ended within budget; its output files
     are valid and are the run's own, written again from its transcript; no canary of the
-    kit as written now is in its transcript or workspace."""
+    kit as written now is in its transcript or workspace; no file names the Windows account
+    of this machine (none is known outside WSL)."""
     made = json.loads((kept / RUN_JSON).read_text(encoding="ascii"))
     told = json.loads((kept / TASK_JSON).read_text(encoding="ascii"))
     catalog = catalogs.load(catalogs.default_dir(root))
     found = binding.problems(binding.read(kept), made, told, task, kit_dir, kept)
     found += kept_problems(made, kept)
+    found += [f"kept: {problem}" for problem in account_problems(kept)]
     asks = oracle.read_asks(kept)
     found += [f"outputs: {problem}" for problem in outputs.problems(
         kept / WORKSPACE / tasks.OUT, catalog, task.keys, outputs.task_documents(task.folder),
@@ -1047,8 +1242,9 @@ def kept_problems(made: dict, kept: Path) -> list[str]:
             found.append("budget: the CLI's own duration is over the budget")
     reader = made.get("reader") or {}
     if arm == "R" and reader.get("adapter") == "claude-code":
+        # The run's own task folder as its CLI got it (`<task>` in a kept run).
         found += [f"command: {problem}" for problem in adapter.flag_problems(
-            list(reader.get("argv") or []), budget)]
+            list(reader.get("argv") or []), budget, str(init.get("cwd") or ""))]
         if init.get("model") != record.MODEL or record.MODEL not in spent["tokens_by_model"]:
             found.append(f"reader: the init event names {init.get('model')}, the tokens "
                          f"{sorted(spent['tokens_by_model'])}; the reader is {record.MODEL}")

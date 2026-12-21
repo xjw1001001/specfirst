@@ -18,7 +18,7 @@ from specfirst.compile import catalog as catalogs
 from specfirst.compile import house as houses
 from specfirst.compile import tiny
 from specfirst.gen import decisions, display, gold, reference, verify
-from specfirst.machine import grid, methods
+from specfirst.machine import graph, grid, methods
 
 # The protocol of the tiny study, as far as a table needs it: low dose listed first.
 ARMS = [{"code": "LOW", "dose": 10.0, "names": ["Low", "Low Dose"]},
@@ -44,6 +44,9 @@ VARIANTS: dict[str, list[dict]] = {
                             {"rule": "randomized_with_postbaseline", "test": "SYSBP"},
                             {"rule": "randomized_with_postbaseline", "test": "WEIGHT"}],
     "pop.safety.rule": [{"rule": "at_least_one_dose"}, {"rule": "randomized_and_dosed"}],
+    # catalog@4 (the default pair from catalog-4d): which subjects ADSL holds.
+    "pop.adsl.subjects": [{"rule": "all_dm"}, {"rule": "exclude_screen_failures"},
+                          {"rule": "disposition_or_dosed"}, {"rule": "randomized_or_dosed"}],
     "pop.safety.grouping": [{"rule": "actual"}, {"rule": "planned"}],
     "pop.efficacy.rule": [{"rule": "baseline_and_postbaseline", "test": "SYSBP"},
                           {"rule": "baseline_and_postbaseline", "test": "WEIGHT"},
@@ -377,7 +380,7 @@ def _two_layouts(monkeypatch):
 
     monkeypatch.setattr(ars, "index", lambda data: event)
     monkeypatch.setattr(gold, "engine_tables", lambda plans, unresolved: {})
-    monkeypatch.setattr(gold, "resolve_groupings", lambda data, tables, layouts, arms: {})
+    monkeypatch.setattr(gold, "resolve_groupings", lambda data, tables, layouts, arms, *_: {})
     monkeypatch.setattr(gold, "python_results", lambda root, data, tables: (event, None, [], {}))
     monkeypatch.setattr(display, "build", build)
     monkeypatch.setattr(display, "output_id", lambda layout: layout["output"]["id"])
@@ -401,3 +404,105 @@ def test_each_grid_takes_the_column_order_of_its_own_layout(monkeypatch):
     # event, so the summary showed placebo last.
     monkeypatch.setattr(gold, "ordered_for", lambda event, layout, arms: event)
     assert _two_layouts(monkeypatch)["Out_AESUM grid"] == ["Low Dose", "Placebo"]
+
+
+# ---- the planned arms as columns (catalog@4, BACKLOG i42.planned-arms; catalog-4d) --------
+
+# A third planned arm that no subject of the tiny study entered.
+PLANNED = [*ARMS, {"code": "HIGH", "dose": 20.0, "names": ["High", "High Dose"],
+                   "label": "High Dose"}]
+
+
+def _columns(shown) -> list[str]:
+    """The groups of the treatment grouping (actual or planned), in column order."""
+    grouping = next(g for g in shown.data["analysisGroupings"]
+                    if g["id"] in ("Grp_TRT01A", "Grp_TRT01P"))
+    return [g["name"] for g in sorted(grouping["groups"], key=lambda g: g["order"])]
+
+
+def test_only_catalog_4_takes_the_planned_arms_as_columns(root):
+    assert not gold.planned_columns(catalogs.load(catalogs.default_dir(root, "catalog@3")))
+    assert gold.planned_columns(catalogs.load(catalogs.default_dir(root, "catalog@4")))
+
+
+def test_a_planned_arm_nobody_entered_is_a_column_with_a_count_of_0(catalog, house, bench):
+    records = _records(catalog, house, BASE)
+    found = bench.show(records, PLANNED, planned=False)
+    assert _columns(found) == ["Placebo", "Low Dose"]
+    shown = bench.show(records, PLANNED, planned=True)
+    assert _columns(shown) == ["Placebo", "Low Dose", "High Dose"]
+    assert shown.warnings == []  # no subject entered it: no warning
+    made = shown.grids["Out_AESUM"]
+    assert [column["label"] for column in made["columns"]][:3] == [
+        "Placebo", "Low Dose", "High Dose"]
+    header = made["rows"][0]  # the line of counts under the column labels
+    assert header["cells"][2]["text"] == "(N=0)", header
+    # The arms found keep their cells: the two columns both grids share are the same.
+    before = found.grids["Out_AESUM"]
+    assert [[cell["text"] for cell in row["cells"][:2]] for row in before["rows"]] == \
+        [[cell["text"] for cell in row["cells"][:2]] for row in made["rows"]]
+
+
+def test_a_planned_arm_with_subjects_and_none_in_the_set_is_a_warning(catalog, house, bench):
+    """The tiny study's efficacy set of WEEK 4 holds S1 (Low Dose) only; S2 (Placebo) is in
+    ADSL. The base session's answer of 2026-12-14: a warning, a problem under --strict."""
+    values = {**BASE, "tfl.population": {"rule": "efficacy"},
+              "pop.efficacy.rule": {"rule": "attended_visit", "visit": "WEEK 4"}}
+    records = _records(catalog, house, values)
+    assert _columns(bench.show(records, ARMS, planned=False)) == ["Low Dose"]
+    shown = bench.show(records, ARMS, planned=True)
+    assert _columns(shown) == ["Placebo", "Low Dose"]
+    assert len(shown.warnings) == 1
+    # By the planned arm of ADSL and the set, as machine.build (review F5 of catalog-4d1).
+    assert shown.warnings[0].startswith(
+        "the planned arm PBO has 1 subjects in ADSL and none in the analysis set ")
+
+
+def test_the_kit_writers_record_carries_the_warning(root, catalog, house, tmp_path,
+                                                    monkeypatch):
+    """Review F4 of catalog-4d1: the warning of a compiled build was read by nothing. The
+    record gold.build gives the kit writer names it, under `warnings`; a build without one
+    has no key, so a kit of version 3 keeps its bytes."""
+    kit = tmp_path / "kit"
+    tiny.write(kit / gold.PLACES["visible"][0])
+    gold.copy_house(house, kit)
+    monkeypatch.setattr(gold, "planned_columns", lambda found: True)
+    # The tiny study has no define.xml: the graph of the kit is not what this test reads.
+    monkeypatch.setattr(graph, "build_graph", lambda view, folder, plans: None)
+    monkeypatch.setattr(graph, "add_displays", lambda trace, folder, displays: None)
+    monkeypatch.setattr(graph, "write_graph", lambda into, trace: [])
+    monkeypatch.setattr(gold, "reach", lambda *args: {})
+    monkeypatch.setattr(gold, "add_decisions", lambda *args: None)
+    for values, wanted in (
+            ({**BASE, "tfl.population": {"rule": "efficacy"},
+              "pop.efficacy.rule": {"rule": "attended_visit", "visit": "WEEK 4"}}, 1),
+            (BASE, 0)):
+        records = _records(catalog, house, values)
+        compiled = gold.compile_records(catalog, house, records, bind=True)
+        gold.write_spec(kit / gold.SPEC, compiled)
+        shown, _, record = gold.build(root, catalog, kit, "visible", compiled, records, ARMS,
+                                      with_r=False)
+        assert len(shown.warnings) == wanted
+        assert record.get("warnings", []) == shown.warnings
+
+
+def test_planned_values_keep_a_grouping_that_names_no_arm():
+    assert gold.planned_values(["F", "M"], ["F", "M"], PLANNED) == ["F", "M"]
+
+
+@pytest.mark.parametrize("version, planned", [("3", False), ("4", True)])
+def test_the_workbench_takes_the_planned_columns_of_its_catalog(monkeypatch, version, planned):
+    """Workbench.show without `planned` builds as its catalog says (review F3 of
+    catalog-4d1: the default held by a test); the engines are not run here."""
+    from types import SimpleNamespace
+
+    given = []
+    bench = object.__new__(gold.Workbench)
+    bench.root, bench.catalog, bench._shown = None, SimpleNamespace(version=version), {}
+    monkeypatch.setattr(bench, "compile", lambda records: SimpleNamespace(files={},
+                                                                          datasets=[]),
+                        raising=False)
+    monkeypatch.setattr(gold, "show", lambda root, compiled, plans, arms, chosen:
+                        given.append(chosen) or "shown")
+    assert bench.show([], ARMS) == "shown" and given == [planned]
+    assert bench.show([], ARMS, planned=not planned) == "shown" and given == [planned, not planned]

@@ -1,0 +1,7 @@
+{"items": [
+{"key": "0abdf02c09c7271e", "text": "Each subject found in DM is carried as a record in ADSL."},
+{"key": "2eab5f10a164965c", "text": "Any subject who has a disposition event of the study is carried in ADSL, and so is any subject for whom an exposure record exists."},
+{"key": "5466606d88b0f98a", "text": "Apart from screen failures, each subject found in DM is carried in ADSL."},
+{"key": "b3f6227af6362676", "text": "Each randomized subject is carried in ADSL, as is each subject for whom an exposure record exists."},
+{"key": "c951c6b6f558fb7e", "text": "Only when {percent} percent or more of the subjects of all arms taken together present a preferred term is that term displayed."}
+]}

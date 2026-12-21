@@ -223,8 +223,8 @@ def test_every_decision_of_the_slice_has_the_class_the_study_states(matrix):
     assert sep01.check(matrix) == []
     assert matrix["problems"] == []
     assert {klass: len(names) for klass, names in matrix["summary"].items()
-            if klass in sep.CLASSES} == {"separated": 7, "unseparated": 10, "inert": 5,
-                                         "separated_at_dataset_only": 1}
+            if klass in sep.CLASSES} == {"separated": 7, "unseparated": 11, "inert": 5,
+                                         "separated_at_dataset_only": 1}  # 11: catalog@4
 
 
 def test_the_decision_record_takes_separated_only_for_the_separated_class(matrix):
@@ -342,9 +342,10 @@ def test_the_arms_of_a_study_come_from_dm_and_ex_in_the_order_of_the_dose():
     ex = pa.table({"USUBJID": ["1", "1", "2", "3"], "EXTRT": ["DRUG", "DRUG", "PLACEBO", "DRUG"],
                    "EXDOSE": [54.0, 81.0, 0.0, 54.0]})
     arms = separate.pilot_arms(SimpleNamespace(sdtm={"dm": dm, "ex": ex}))
-    assert arms == [{"code": "Pbo", "dose": 0.0, "names": ["PLACEBO", "Placebo"]},
-                    {"code": "Lo", "dose": 54.0, "names": ["Low"]},
-                    {"code": "Hi", "dose": 81.0, "names": ["High"]}]
+    assert arms == [
+        {"code": "Pbo", "dose": 0.0, "names": ["PLACEBO", "Placebo"], "label": "Placebo"},
+        {"code": "Lo", "dose": 54.0, "names": ["Low"], "label": "Low"},
+        {"code": "Hi", "dose": 81.0, "names": ["High"], "label": "High"}]
     same = pa.table({"USUBJID": ["1", "2", "3"], "EXTRT": ["DRUG", "PLACEBO", "DRUG"],
                      "EXDOSE": [54.0, 0.0, 54.0]})
     with pytest.raises(separate.SeparationError):

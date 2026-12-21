@@ -73,6 +73,7 @@ from pathlib import Path
 import yaml
 
 import specfirst
+from specfirst import kitdesign
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import compiler, versions
 from specfirst.compile import house as houses
@@ -86,6 +87,7 @@ from specfirst.gen import (
     gold,
     person,
     pgfix,
+    plant_design,
     present,
     probes,
     reference,
@@ -173,8 +175,7 @@ def unfollowed(values: dict[str, dict]) -> dict[str, dict]:
 
 def _reference_file(kit_dir: Path, which: str, tables: reference.Tables,
                     values: dict[str, dict], arms: list[dict]) -> Path:
-    found = reference.table(tables, values, [
-        reference.Arm(arm["code"], arm["dose"], tuple(arm["names"])) for arm in arms])
+    found = reference.table(tables, values,  reference.arms_from(arms))
     path = kit_dir / gold.PLACES[which][1] / REFERENCE / f"{decisions.OUTPUT_UNIT}.json"
     write_json(path, reference.as_record(found))
     return path
@@ -215,9 +216,9 @@ def _attempt(root: Path, catalog: catalogs.Catalog, house: houses.House, kit_dir
     binds = {(item["id"], item["unit"]): item["binds"] for item in manifest["decisions"]}
     gold.write_spec(kit_dir / gold.SPEC, compiled)
     arms = gold.arms_of(design, values)
-    defects: list[str] = []
     properties: dict = {}
     reach: dict = {}
+    stated, defects = _stated(design, catalog, kit_dir)
     for which in gold.PLACES:
         tables = study.read_tables(kit_dir, which)
         try:
@@ -244,6 +245,9 @@ def _attempt(root: Path, catalog: catalogs.Catalog, house: houses.House, kit_dir
             "engines_agree": bool(engines.get("agree")) if with_r else None,
             "R": record.get("r"),
             "trace": lines[-2] if len(lines) >= 2 else "",
+            # The planned arms' warnings of the build (review F4 of catalog-4d1).
+            **({"warnings": record["warnings"]} if record.get("warnings") else {}),
+            **_consistency(design, catalog, stated, tables, which, defects),
         }
         reach[which] = record["reach"]
     if defects:
@@ -353,6 +357,8 @@ def _generate(root: Path, seed: str, out: Path, split: str, with_r: bool, say: O
         "study": {"id": designs.study_id(design), "arms": len(designs.arms(design)),
                   "designs_drawn_before": designs_drawn, "domains": generated["domains"],
                   "visible_share": generated["visible_share"]},
+        # The stated design (ADR-030, decision 5), from catalog@4 on.
+        **_design_record(design, catalog, out),
         "units": list(decisions.SLICE_UNITS),
         "datasets": list(gold.SLICE_DATASETS),
         "outputs": [{"unit": decisions.OUTPUT_UNIT,
@@ -428,8 +434,7 @@ def fisher_walk(catalog: catalogs.Catalog, design: dict, seed: str,
     if not scopes.included(vector, family) or \
             (view.get("tfl.tests.include") or {}).get("rule") != "anova_fisher":
         return None
-    arms = [reference.Arm(arm["code"], arm["dose"], tuple(arm["names"]))
-            for arm in gold.arms_of(design, scopes.view(vector, scopes.SLICE_OUTPUT))]
+    arms = reference.arms_from(gold.arms_of(design, scopes.view(vector, scopes.SLICE_OUTPUT)))
     for which in study.PLACES:
         tables = _in_memory(catalog, design, seed, vector, which, memo)
         try:
@@ -473,8 +478,8 @@ def fisher_variants(catalog: catalogs.Catalog, design: dict, seed: str,
         if values["tfl.output.include"]["rule"] == "not_included" or \
                 values["tfl.tests.include"]["rule"] != "anova_fisher":
             return None  # no table of Fisher's test: computed
-        arms = [reference.Arm(arm["code"], arm["dose"], tuple(arm["names"]))
-                for arm in gold.arms_of(design, scopes.view(changed, scopes.SLICE_OUTPUT))]
+        arms = reference.arms_from(
+            gold.arms_of(design, scopes.view(changed, scopes.SLICE_OUTPUT)))
         for which in study.PLACES:
             tables = _in_memory(catalog, design, seed, vector, which, memo)
             try:
@@ -603,9 +608,9 @@ def _attempt_m1(root: Path, catalog: catalogs.Catalog, house: houses.House, kit_
     outputs = output_ids(compiled)
     families = list(outputs)
     arms = gold.arms_of(design, scopes.view(vector, scopes.SLICE_OUTPUT))
-    defects: list[str] = []
     properties: dict = {}
     by_output: dict = {}
+    stated, defects = _stated(design, catalog, kit_dir)
     for which in gold.PLACES:
         tables = study.read_tables(kit_dir, which)
         try:
@@ -643,6 +648,9 @@ def _attempt_m1(root: Path, catalog: catalogs.Catalog, house: houses.House, kit_
             "engines_agree": bool(engines.get("agree")) if with_r else None,
             "R": record.get("r"),
             "trace": lines[-2] if len(lines) >= 2 else "",
+            # The planned arms' warnings of the build (review F4 of catalog-4d1).
+            **({"warnings": record["warnings"]} if record.get("warnings") else {}),
+            **_consistency(design, catalog, stated, tables, which, defects),
         }
     if defects:
         return properties, defects, [], outputs
@@ -788,6 +796,8 @@ def _generate_m1(root: Path, seed: str, out: Path, split: str, with_r: bool, say
                   **({"designs_redrawn": [{"design": number, "reason": reason}
                                           for number, reason, _ in redrawn]}
                      if redrawn else {})},
+        # The stated design (ADR-030, decision 5), from catalog@4 on.
+        **_design_record(design, catalog, out),
         "units": list(units),
         "datasets": list(gold.M1_DATASETS),
         "outputs": [{"unit": family, "id": outputs[family]} for family in units
@@ -806,6 +816,42 @@ def _generate_m1(root: Path, seed: str, out: Path, split: str, with_r: bool, say
     manifest["files"] = all_files(out)
     write_manifest(out, manifest)
     return manifest
+
+
+def _stated(design: dict, catalog: catalogs.Catalog,
+            kit_dir: Path) -> tuple[kitdesign.Design | None, list[str]]:
+    """The kit's stated design as `kitdesign` reads it, from the record the manifest will
+    hold (catalog@4 on; None before), and the defects of the record."""
+    record = documents.design_record(design, catalog, kit_dir)
+    if record is None:
+        return None, []
+    stated, problems = kitdesign.parse(record, set(documents.read_texts(kit_dir)),
+                                       record["features"])
+    return stated, [f"the record design: {problem}" for problem in problems]
+
+
+def _consistency(design: dict, catalog: catalogs.Catalog, stated: kitdesign.Design | None,
+                 tables: dict[str, list[dict]], which: str, defects: list[str]) -> dict:
+    """What the consistency check of the stated design lists on a dataset (ADR-030,
+    decision 5), by kind, the subjects counted, for the manifest; a subject planted to be
+    listed (`plant_design`, decision 7) that it does not list is a defect. Nothing before
+    catalog@4."""
+    if stated is None:
+        return {}
+    findings = kitdesign.check(stated, plant_design.as_arrow(tables))
+    if plant_design.applies(design, int(catalog.version)):
+        defects += [f"{which}: {problem}" for problem in plant_design.unlisted(
+            plant_design.planted(design, tables), findings)]
+    counted: dict[str, int] = {}
+    for finding in findings:
+        counted[finding.kind] = counted.get(finding.kind, 0) + len(finding.subjects)
+    return {"design_check": dict(sorted(counted.items()))}
+
+
+def _design_record(design: dict, catalog: catalogs.Catalog, out: Path) -> dict:
+    """The key `design` of a kit's manifest, or nothing before catalog@4."""
+    record = documents.design_record(design, catalog, out)
+    return {"design": record} if record is not None else {}
 
 
 def probe_lists(log: list[dict]) -> dict[str, list[str]]:
@@ -915,8 +961,7 @@ def check(root: Path, kit_dir: Path, say: Out = lambda line: None,
         path = kit_dir / place / REFERENCE / f"{decisions.OUTPUT_UNIT}.json"
         with open(path, encoding="ascii") as handle:
             kept = json.load(handle)
-        again = reference.as_record(reference.table(tables, values, [
-            reference.Arm(arm["code"], arm["dose"], tuple(arm["names"])) for arm in arms]))
+        again = reference.as_record(reference.table(tables, values,  reference.arms_from(arms)))
         if kept != json.loads(json.dumps(again)):
             problems.append(f"{which}: the reference file is not the hand calculation")
         problems += [f"{which}: {problem}" for problem in verify.shell_problems(kit_dir, which)]

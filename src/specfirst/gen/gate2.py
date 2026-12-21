@@ -513,7 +513,9 @@ def coverage(catalog: catalogs.Catalog, folder: Path, count: int) -> tuple[list[
     A hole: a decision that no kit separates; a pair of alternatives that no
     kit separates; a decision with several alternatives that is applicable
     and separated in no kit (it would be separated by luck only); a decision
-    the log says the output never reads that a kit reads or separates. An
+    the log says the output never reads that a kit reads or separates, but a
+    decision of `probes.READ_NEVER_SEPARATED` that kits read and no kit
+    separates, which a line names (catalog-4d2: pop.adsl.subjects). An
     alternative that reads a domain the generator does not write is in no
     pair (`probes.NOT_WRITTEN`: no generated study can choose it); the last
     line names it.
@@ -527,6 +529,7 @@ def coverage(catalog: catalogs.Catalog, folder: Path, count: int) -> tuple[list[
     lines.append(f"{'decision':24s} {'in':>3s} {'read':>4s} {'appl':>4s} {'sep':>4s}  "
                  "pairs of alternatives: kits that separate each")
     left_out: list[str] = []
+    pinned: list[str] = []
     for entry_id in [e for e in catalog.entries if e in entries]:
         entry = entries[entry_id]
         items = {number: item for number, matrix in matrices.items()
@@ -559,9 +562,12 @@ def coverage(catalog: catalogs.Catalog, folder: Path, count: int) -> tuple[list[
             f"{sum(1 for i in items.values() if i['identifiable'] == 'separated'):4d}  {cells}")
         separated = [n for n, i in items.items() if i["identifiable"] == "separated"]
         if never:
-            if separated or any(i["read"] for i in items.values()):
+            if separated or (any(i["read"] for i in items.values())
+                             and entry_id not in probes.READ_NEVER_SEPARATED):
                 holes.append(f"{entry_id}: the log says the output never reads it, and a kit "
                              "reads or separates it")
+            elif any(i["read"] for i in items.values()):
+                pinned.append(f"{entry_id} ({probes.READ_NEVER_SEPARATED[entry_id]})")
             continue
         if not separated:
             holes.append(f"{entry_id}: separated in no kit")
@@ -573,6 +579,7 @@ def coverage(catalog: catalogs.Catalog, folder: Path, count: int) -> tuple[list[
                   for (a, b), kits_ in where.items() if not kits_]
         if not wanted and not slots:
             holes.append(f"{entry_id}: no kit separates two values of its slot")
+    lines.append(f"read, never separated, pinned: {', '.join(pinned) or 'none'}")
     lines.append("alternatives in no pair, since they read a domain the generator does not "
                  f"write (probes.NOT_WRITTEN): {', '.join(left_out) or 'none'}")
     return lines, holes

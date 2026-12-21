@@ -1,0 +1,214 @@
+{
+ "condition": "notes",
+ "id": "task-6cfc8b16badb",
+ "inputs": {
+  "items": [],
+  "selection": "docs",
+  "set": "docs"
+ },
+ "keys": [
+  [
+   "trt.planned.source",
+   "mod-treatment"
+  ],
+  [
+   "trt.actual.source",
+   "mod-treatment"
+  ],
+  [
+   "trt.start.source",
+   "mod-treatment"
+  ],
+  [
+   "trt.end.source",
+   "mod-treatment"
+  ],
+  [
+   "trt.date.imputation",
+   "mod-treatment"
+  ],
+  [
+   "date.studyday.origin",
+   "mod-treatment"
+  ],
+  [
+   "pop.adsl.subjects",
+   "mod-populations"
+  ],
+  [
+   "pop.randomized.rule",
+   "mod-populations"
+  ],
+  [
+   "pop.safety.rule",
+   "mod-populations"
+  ],
+  [
+   "pop.safety.grouping",
+   "mod-populations"
+  ],
+  [
+   "pop.efficacy.rule",
+   "mod-populations"
+  ],
+  [
+   "disp.status.record",
+   "mod-populations"
+  ],
+  [
+   "ae.start.imputation",
+   "mod-ae-emergence"
+  ],
+  [
+   "ae.teae.start",
+   "mod-ae-emergence"
+  ],
+  [
+   "ae.teae.end",
+   "mod-ae-emergence"
+  ],
+  [
+   "ae.teae.no_start",
+   "mod-ae-emergence"
+  ],
+  [
+   "ae.related.values",
+   "mod-ae-emergence"
+  ],
+  [
+   "tfl.output.include",
+   "tfl-ae-summary"
+  ],
+  [
+   "tfl.population",
+   "tfl-ae-summary"
+  ],
+  [
+   "tfl.columns.arms",
+   "tfl-ae-summary"
+  ],
+  [
+   "tfl.columns.total",
+   "tfl-ae-summary"
+  ],
+  [
+   "tfl.percent.format",
+   "tfl-ae-summary"
+  ],
+  [
+   "tfl.rounding.rule",
+   "tfl-ae-summary"
+  ],
+  [
+   "tfl.ae.summary.rows",
+   "tfl-ae-summary"
+  ]
+ ],
+ "manifest": {
+  "TASK.md": "43c679728dcf355e834882388253bf36e4253c6d88f7437b82311e58d47fc07b",
+  "inputs/data/sdtm/ae.json": "fa076f1beebd2cc261cb105cc0be1739301e330f15ba82458536eaee067201d9",
+  "inputs/data/sdtm/ae.parquet": "d4ea26ae5c3f02b4a00323f25bff3000e8f62ab12b1c2d1b533932052ed73780",
+  "inputs/data/sdtm/define.xml": "cba7364cd4cb6fc319110d9826e05f24055f67b72c36b33a64742722118f8ea4",
+  "inputs/data/sdtm/dm.json": "ea207c99d78a29280639b754c02b6b37b5a46126d76de7039e6453a70dddfdac",
+  "inputs/data/sdtm/dm.parquet": "d79037cbbecfb46cf611008b86d04cb270e03dfb36014603bf1ea2d9200ac128",
+  "inputs/data/sdtm/ds.json": "9247569d186dad7ad5833fd56fec77483a50721f338666f4dbc657f85b48d9cc",
+  "inputs/data/sdtm/ds.parquet": "fc9b1681db122d16093c9106a3b45cb1fbce3722e2a067b25778250b7cbe2f2f",
+  "inputs/data/sdtm/ex.json": "bbbbeb3d06217127cd6226005ef4cd5887f6e1d75df41819c30a18c2cb951bf0",
+  "inputs/data/sdtm/ex.parquet": "2fdcc670e3006675dc835028111a93a85b3b3c8e43c5f4528e58096aba295ca1",
+  "inputs/data/sdtm/se.json": "f5b91bba96476a65f5f70be9db97282a4dbb183d64e1d40ed6b2fefd8b418717",
+  "inputs/data/sdtm/se.parquet": "61edacb8a56acf63895e44eb73220156075c4333fed30d06a2df00a267f2e404",
+  "inputs/data/sdtm/sv.json": "9b6b7a913cbea61b3f76bbb4c305fb38c9ef6d7c09d47bbdfca3525d917e1ea0",
+  "inputs/data/sdtm/sv.parquet": "024a020a6f3e2090c7692811bf6b576ca9bb99dc1e27f1255d9ad789dd7a422c",
+  "inputs/data/sdtm/ta.json": "b5298721b6a208af8b3d82066d0090776b0206213db94c0094fe61295e3b51d5",
+  "inputs/data/sdtm/ta.parquet": "3849b8c1451fb8d290e85e08af1b360aa1975ec86d120e5d611b6221743e8a58",
+  "inputs/data/sdtm/te.json": "6883e00a9a06c7aecce42be06a6ea36ce365bc4d8ef50522432243532fd517e1",
+  "inputs/data/sdtm/te.parquet": "c499523db00658a50e708032dffed4a04ec23e7bd789188fd5ef871bc1cef781",
+  "inputs/data/sdtm/ts.json": "8f886c2e2f03d09da5d217f92a4b041924f06f962be0842f8c722b2ac4e8461f",
+  "inputs/data/sdtm/ts.parquet": "bbc6bf45dc023a6e8428da30865596c67c68259e7afd5df225fd438988fa04e0",
+  "inputs/data/sdtm/tv.json": "6278ebb32affce438d88ffeb188e239c8ce1dd080774c7d6b49bfd4552b7095f",
+  "inputs/data/sdtm/tv.parquet": "cb05c9c7a91fadd1d87a1f28e9d47788e70c2b809ef34b507ee5595d71e6d787",
+  "inputs/data/sdtm/vs.json": "0789a5863592366fe52eff62f701d0d73fe705a10a4b1070b772df8b57c0d777",
+  "inputs/data/sdtm/vs.parquet": "e0b90ac4c52842def9140a0a9ff9ab59a41ebd4a3e007c17c439636c2833049c",
+  "inputs/docs/protocol.md": "c3bc412abb2203abcc8303b9f7c4df6ba2ce5e8df37ec49f2bdc20d06dae4207",
+  "inputs/docs/sap.md": "07ea4809027ff55c7166f74d5ec341baef3f4d63c675de08ebdfb30ae5849102",
+  "inputs/house/README.md": "83f71691c255e02c6760c9fc4115404376eb4c64bad80d7f980a09ca1eee53db",
+  "inputs/house/STANDARD.md": "c7a90fff0ea1a66c90bb6e13e493158ae10f9382f70f2e6ebe1c2d2b483f0aed",
+  "inputs/house/adam/adae.yaml": "55d6b010c37cdc43ad8fa692829d435985aaee34a37f3bcddfb32d6b0641d24f",
+  "inputs/house/adam/adsl-without-armnrs.yaml": "89917bdcc163fdaab4724d1de5c436c4dfb914327e0d3b48e9419006e9603df1",
+  "inputs/house/adam/adsl.yaml": "f714d1a6b36e6398b9788c2da93417b4f9f73407c2bf9e1096ba4dbac2e63506",
+  "inputs/house/adam/advs-without-visitdy.yaml": "3a2cd1b535bc7d5ac861b427775064493b96e04512830d46e6c2a162517cc800",
+  "inputs/house/adam/advs.yaml": "bcabd21a55ca40d855015cc5d26d472686ba99889055ac68959e5be9a9feb839",
+  "inputs/house/ars/ae-soc-pt.yaml": "7832c37d959e720faa71b45b528c049747517e13ffec8cff62fa61a7fc0bc3a0",
+  "inputs/house/ars/ae-summary.yaml": "7be40117b9eaa73e5bb24bfedc276d9bf6a2cc2768f9db6ee35864fabf4cde81",
+  "inputs/house/ars/common.yaml": "05ab8939d3ae62fa117e2e2b606dd93c3eea193a244f31daa9f880b0d607cf15",
+  "inputs/house/ars/demographics.yaml": "33a8e036d395afdef41c3cc7ea935e941318f9260f4fb523b464b89b3a136c07",
+  "inputs/house/ars/vitals-by-visit.yaml": "d5bd2bdfb675b812b8fa3c469cdd4ef53cc4d56027e5bcafbb0bbf570784241c",
+  "inputs/house/defaults.yaml": "da4d848c71871d7f428f0fea608475ad962077eb4c64c1388db73602ec296309",
+  "inputs/house/house.yaml": "5c6d1062d7368f514d14720132dfdabc4513d37b532b8ff4c888e6757a135b93",
+  "inputs/house/layout/ae-soc-pt.yaml": "2a138109e5987b1f36c63f09d761e3eb084754065990e39ace04407dd4500a49",
+  "inputs/house/layout/ae-summary.yaml": "17da2aab1fef98e2ae0998c21cd39c1742fccc73be7bfdb9622cf783bdaf387b",
+  "inputs/house/layout/demographics.yaml": "ba7648848d5544f228d24598461d1160556ad427a3683ce6175f9afbb22195be",
+  "inputs/house/layout/vitals-by-visit.yaml": "8a509d2c50fe44fd13403d2b06cbd58988dce497543119051492ecc0fd98fce0",
+  "knowledge/core-reader/SKILL.md": "e2f7d852024f39abff637e800ed393a5f6dc279bdfa16170402aac5f0ce22ac8",
+  "knowledge/mod-ae-emergence/SKILL.md": "e8d259baad0b5a51427a405494cfca7ab14d17c3593373ef1aff3aa959192872",
+  "knowledge/mod-populations/SKILL.md": "f92e5a071e38cf1c93059880b0f7b05afe0fe668bf04c64aac61ac172800c4e7",
+  "knowledge/mod-treatment/SKILL.md": "5b5db59a132ec0928b002f78adfb6308ea9287a10450332e14088be125d0a139",
+  "knowledge/tfl-ae-summary/SKILL.md": "5009c5959850a31ca92bed431a9c7e4cb393cfc27027fff3e90cccf1bf376681",
+  "standard/catalog/catalog.yaml": "09f8377f7c652df96f1438cd804935f5355b745ef49bc41952b2423f946902c6",
+  "standard/catalog/entries/ae.related.values.yaml": "7b568f33f9bc9a14b77f869a633943fa319b53877f62497b24377253228f5bdd",
+  "standard/catalog/entries/ae.start.imputation.yaml": "970e308affe19034b050f57cadb43ccfdb3288b2dab6abc5fd033f55c0fe3f8d",
+  "standard/catalog/entries/ae.teae.end.yaml": "43f7cdb444c47b7d4b0b3b46ca12cb1a54db14aebcd03631e6bdb9c17b2c0420",
+  "standard/catalog/entries/ae.teae.no_start.yaml": "4d64d9f04949fcc52085bb04a4f6945662200134c579cb90ec3e27c40e8fe9f0",
+  "standard/catalog/entries/ae.teae.start.yaml": "175a8febfa697e44ce428d7fcc17151217f3a2cad9f905ad818e0d2e0d7bf056",
+  "standard/catalog/entries/bds.baseline.rule.yaml": "a2835e72105a858dc45d667eaef69ccd5fd68cf6fc21d921241a8013c0689aa8",
+  "standard/catalog/entries/bds.eot.record.yaml": "5a46144b31483a28eefe592120f13d7f3f6eea36ccc899204c9da8c5d1e743e0",
+  "standard/catalog/entries/bds.timepoint.handling.yaml": "041d853f5e587645af1b9b162753d00a6960313880833d96c11a8e9478089a90",
+  "standard/catalog/entries/bds.unscheduled.use.yaml": "5ae2ade930ea04237e9a66606c83b69e54cd642c65548edf4cf3680213b8c9b9",
+  "standard/catalog/entries/bds.window.table.yaml": "a1606ddb64eaaf527374f7c36d05306d9a48f7107f21d7a64a125a1177929f2b",
+  "standard/catalog/entries/bds.window.tiebreak.yaml": "2225004f09898f14f21895b5f120bf0cff17c4ec894a0bd1cad26d0603486246",
+  "standard/catalog/entries/date.studyday.origin.yaml": "106b1ad40dae971814ef927def14133b01c8e5fbd968955d17f33dc2e2ff155c",
+  "standard/catalog/entries/demo.age.groups.yaml": "bde1ce8e5b06f71ee17ae2a411bc8523166854db8ce620bb03463282d82cbf70",
+  "standard/catalog/entries/demo.baseline.record.yaml": "f3428ed7dcb881ac02fa1fa643dcbb1eaf5895cc8feda1b59d1efc292809a6c8",
+  "standard/catalog/entries/demo.bmi.rule.yaml": "de991faf5157b9b15823bf9c5dfb0d5c62bf07da36ee8e302b8c8f23c0e05f7f",
+  "standard/catalog/entries/demo.race.pooling.yaml": "5505b306ea6eaba6f8b147f54fd99d66e0241595e87645c367dcd13cfc8a0ab7",
+  "standard/catalog/entries/disp.status.record.yaml": "b1f1a998eb6f7898e89b601b2d7cfa0f5972bdc3e8f1f2f022bdfd2d711df55a",
+  "standard/catalog/entries/pop.adsl.subjects.yaml": "79861fffbafc1d6d2da578aad5a66997b53930e0233133ea7e1b977c10c8fd31",
+  "standard/catalog/entries/pop.efficacy.rule.yaml": "0cbc2789dad233971598241aeda628efd865793b0d71fbafa8ae09664ad2af95",
+  "standard/catalog/entries/pop.randomized.rule.yaml": "f8ea3cc415ccd46ac8bf90c987ca7a0fa39627a4bcb1e413712eb8b595793eb4",
+  "standard/catalog/entries/pop.safety.grouping.yaml": "46d6a2b33b77a09e24e3412d7062b51c238309750e6c66d15cba0234462ca36e",
+  "standard/catalog/entries/pop.safety.rule.yaml": "8dc229812836653e3f9bfd0b79e417ffe3df1f2e85bebe988ca4e72b639d431a",
+  "standard/catalog/entries/tfl.ae.socpt.counts.yaml": "1408d98644145badf6126ca71513126b6d8533ee678d0a43328adf5283318103",
+  "standard/catalog/entries/tfl.ae.socpt.sort.yaml": "624ebb70e84601c81e8aaad44cb4e5d5023c2ab28bd717dbb1041cf0c25fb1b6",
+  "standard/catalog/entries/tfl.ae.socpt.threshold.yaml": "38f49917d3f71ba62090831d549716cb5df05b546fc130617390c34ed2639df8",
+  "standard/catalog/entries/tfl.ae.summary.rows.yaml": "0730f3c166d93c201747a7ab1d76b877aa57b3728c532e4d82e6c9c185134617",
+  "standard/catalog/entries/tfl.columns.arms.yaml": "3bfe7a73e1d95cc0350644a23e777fd6ada895ceac9524295fcd3a137a0f6f62",
+  "standard/catalog/entries/tfl.columns.total.yaml": "8e23e17d3e7b1494dca015feed35756efca4cc6fcaa9ecd9ec2b6114ba00678f",
+  "standard/catalog/entries/tfl.decimals.rule.yaml": "984d9bb879e3803d6294c7b0d6a0b2acceb0356c9cdc1843d34e473ddf7493ae",
+  "standard/catalog/entries/tfl.demog.rows.yaml": "4027e98a2f19e67165d44c76caf4449df02d2b98123b7df2146c468ba2f83276",
+  "standard/catalog/entries/tfl.demog.stats.yaml": "c50590f1c7131cadd29b1c1febb5922cdf706472356bd421858cb3c66fccdbbe",
+  "standard/catalog/entries/tfl.denominator.yaml": "42c162f55bb63df2326e18ac6f71454f8cf50bf834ffe7e4cf48d2db2528d53d",
+  "standard/catalog/entries/tfl.output.include.yaml": "4fff05f66116cc962da3f4bbf930ebfd1619d496f20bf083e5a91efc181b62ad",
+  "standard/catalog/entries/tfl.percent.format.yaml": "730c986ecbde9ee1b4a0aca7b4541ebc002b612e0f203dc7e38da25624651ea2",
+  "standard/catalog/entries/tfl.population.yaml": "f59bec79c765cce34988e700fe2fe73ad4b3b7eac60d138c085ce14d12024b42",
+  "standard/catalog/entries/tfl.pvalue.format.yaml": "db3724b70dc13957ac1eff860b5595038ef083e654f9724be3844abde7a02533",
+  "standard/catalog/entries/tfl.quantile.definition.yaml": "b24aaff9794fd4d0c4f9aae80ecb72d2ec54f16e42e8e67b5e8f1774453752a9",
+  "standard/catalog/entries/tfl.rounding.rule.yaml": "a28fbdc999c96a488ece491b80448c446ca06fe32c9d34d784738ab6bfca3cea",
+  "standard/catalog/entries/tfl.tests.include.yaml": "2a4d15b007e2a809032286a0f818b47f130393d09c532c62a94592a37500153d",
+  "standard/catalog/entries/tfl.vs.layout.yaml": "1af19914ef6ee702f31a02b0158ce8d2e447b1c8d1720419e444e3ae14a4367f",
+  "standard/catalog/entries/tfl.vs.scope.yaml": "f5124aa89ee13410ac59c896d35afb5889cf1851aca94401e354197ee9498da8",
+  "standard/catalog/entries/trt.actual.source.yaml": "fe4f8fd6f295e9d7bfa3ff6af266863bfd9ba09914549324da5629bebe691619",
+  "standard/catalog/entries/trt.date.imputation.yaml": "7750eadf3de969361fe3aab9afa0100fa3dbdf31edeeba5cb7acc25030bcaa53",
+  "standard/catalog/entries/trt.end.source.yaml": "0df0143bec96d836cb3b980cf3af8b685ae4ee11153f9ec6cc644b12d8fbe87d",
+  "standard/catalog/entries/trt.planned.source.yaml": "0f0de2ed88d8c62ad0f7bd55ef1685975f845563cc3656c323961fce2bfb70d0",
+  "standard/catalog/entries/trt.start.source.yaml": "f6896fc0cce070b96d994066ee63b167361d88262429672f9a7c2c202e968f86",
+  "standard/methods/registry.json": "c803841ee369f1903a317c21e3e17d3ae9980a1be74a67c3f4f7709b507110b6",
+  "standard/schemas/decision-record.v2.schema.json": "632ed600738f7501378751be51d7b17e7b17edd91ce76c62aa0e904d1594e4ba"
+ },
+ "stage": "C",
+ "units": [
+  "mod-treatment",
+  "mod-populations",
+  "mod-ae-emergence",
+  "tfl-ae-summary"
+ ]
+}

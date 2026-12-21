@@ -79,6 +79,21 @@ def test_the_record_is_read_with_its_arms_in_the_order_of_the_protocol():
     assert kit.features == {"design.randomized": True}
 
 
+@pytest.mark.parametrize("model, features", [
+    ("sequential_cohorts", {"design.ascending_dose_cohorts": True, "design.crossover": False}),
+    ("parallel", {"design.ascending_dose_cohorts": False, "design.crossover": False}),
+    # Cohorts by age of one dose, and an ascending-dose crossover of phase 1: the rule
+    # holds one way only (review F9 of catalog-4d1; pending SME review).
+    ("sequential_cohorts", {"design.ascending_dose_cohorts": False}),
+    ("crossover", {"design.ascending_dose_cohorts": True, "design.crossover": True}),
+])
+def test_a_model_and_the_features_that_agree_are_read(model, features):
+    """A model with the cohorts and crossover features it can have is a design record
+    (catalog-4d)."""
+    assert parsed(dict(copy.deepcopy(RECORD), model=model,
+                       features=features)).design.model == model
+
+
 def test_every_key_is_optional():
     assert parsed({"features": {"design.randomized": True}}).design == kitdesign.Design()
     assert parsed({"model": "crossover"}).design == kitdesign.Design(model="crossover")
@@ -119,6 +134,10 @@ def test_every_key_is_optional():
     # A single group plans one arm (review F7).
     ({"model": "single_group"}, r"design: the model single_group plans one arm, and the "
                                 r"record states 3"),
+    # Ascending dose cohorts are no parallel group (catalog@4's feature; review F7 of
+    # catalog-4c, held one way in catalog-4d, review F9 of catalog-4d1).
+    ({"features": {"design.ascending_dose_cohorts": True}},
+     r"design: the model parallel and the feature design.ascending_dose_cohorts true"),
 ])
 def test_a_record_that_is_not_a_design_record_is_refused(change, match):
     refused(dict(copy.deepcopy(RECORD), **change), match)
@@ -244,9 +263,11 @@ def test_the_arms_of_a_build_come_from_the_record_and_keep_an_arm_without_subjec
     ex = pa.table({"USUBJID": ["1", "1", "2"], "EXTRT": ["DRUG", "DRUG", "PLACEBO"],
                    "EXDOSE": [54.0, 81.0, 0.0]})
     arms = separate.pilot_arms(SimpleNamespace(sdtm={"dm": dm, "ex": ex}), design())
-    assert arms == [{"code": "Pbo", "dose": 0.0, "names": ["PLACEBO", "Placebo"]},
-                    {"code": "Lo", "dose": 54.0, "names": ["Low Dose"]},
-                    {"code": "Hi", "dose": 81.0, "names": ["DRUG", "High", "High Dose"]}]
+    assert arms == [
+        {"code": "Pbo", "dose": 0.0, "names": ["PLACEBO", "Placebo"], "label": "Placebo"},
+        {"code": "Lo", "dose": 54.0, "names": ["Low Dose"], "label": "Low Dose"},
+        {"code": "Hi", "dose": 81.0, "names": ["DRUG", "High", "High Dose"],
+         "label": "High Dose"}]
 
 
 # ---- the pilot's record (kits/cdiscpilot01/kit.yaml) ------------------------------------

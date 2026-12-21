@@ -231,15 +231,19 @@ python -m venv .venv   # Python 3.12 or later
   p7/cdiscpilot01/data/adam sas5
 # E4: the same command with r7 gives 3662 matches
 
-# E24, E25: needs pdftotext from poppler (24.02 was used)
+# E24, E25 and E27 read csr.txt, made by pdftotext from poppler (24.02 was used);
+# E26 reads its page itself (below, ADR-050)
 pdftotext -layout p6/documents/CSR.pdf csr.txt
 .venv/bin/python evidence/csr_demog_spike.py csr.txt p7/cdiscpilot01/data/adam/adsl.parquet   # 244 of 244
 .venv/bin/python evidence/csr_ae_spike.py csr.txt p7/cdiscpilot01/data/adam csr               # 1175 of 1175
 .venv/bin/python evidence/csr_ae_spike.py csr.txt p7/cdiscpilot01/data/adam single            # 1171 of 1175
 
-# E26: expect 38, 45 and 51 of 51 for the three variants.
+# E26: expect 38, 45 and 51 of 51 for the three variants. It imports specfirst and
+# reads page 138 of p6's CSR.pdf from the fetch cache with pdftotext, so it needs this
+# repository's environment (ADR-050): `sudo bash env/system.sh`, `make install`,
+# then `. scripts/env.sh` and `specfirst fetch --only p6`
+(. scripts/env.sh && python evidence/csr_hylaw_spike.py p7/cdiscpilot01/data/adam)
 # E27: expect "equal 59 of 59" for the 3 x 3 reading and "equal 10 of 59" for the 3 x 2 reading
-.venv/bin/python evidence/csr_hylaw_spike.py p7/cdiscpilot01/data/adam
 .venv/bin/python evidence/csr_fisher_rxc_spike.py csr.txt
 ```
 
@@ -1043,9 +1047,14 @@ problem starts no reader.
 ### 11.3 Questions
 
 The reader asks with `specfirst ask "<question>" --decision <id>`. The
-oracle answers only decisions that have no house default and are not stated
-in the documents, from the kit's oracle file. Every ask is logged and
-scored. In real use the oracle is a person. M1 only demonstrates this, on
+oracle answers, from the kit's oracle file, the decisions to ask of section
+9.1: those with no house default that the documents do not state, those the
+documents state in a wording with more than one known reading (one the
+catalog entry lists as ambiguous), and those on which two documents
+disagree (ADR-030). A kit's oracle file holds the answers of the asks its
+kit plants; a generated kit plants no disagreement until the generator has
+a tier for it (standard/BACKLOG.yaml, `i34.conflict-tier`). Every ask is
+logged and scored. In real use the oracle is a person. M1 only demonstrates this, on
 two kits.
 
 ### 11.4 Training loop (M2)

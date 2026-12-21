@@ -329,8 +329,8 @@ records:
      kind: add a check, status: done, version: accepted@1, adr: ADR-032,
      reason: "every word of a CSR page stands in exactly one field of its parsed grid"}
   - {id: i43.arm-map, issue: 43, layer: code, target: the arm map of arm_code_vs_name,
-     kind: read the stated design, status: waits, for: "catalog-4: the design record of kit.yaml (ADR-030)", adr: ADR-032,
-     reason: "a kit check gives the entry no arm map until kit.yaml states the planned arms; the entry then accepts nothing there"}
+     kind: read the stated design, status: done, version: catalog@4, adr: ADR-032,
+     reason: "a kit check gives the entry no arm map until kit.yaml states the planned arms; the entry then accepts nothing there. Done in catalog-4d (part 4d1): build.csr_against passes csr.compare the kit's planned arms by code and name (build.arm_map)"}
   - {id: i39.reference-records, issue: 39, layer: code, target: kit.yaml (references) and specfirst.machine.references,
      kind: add a check, status: done, version: accepted@1, adr: ADR-032,
      reason: "a record per reference output, hashes only; a re-pin with a line in the kit's change log; append-only sign-offs by role"}
@@ -355,14 +355,14 @@ records:
      kind: add a check, status: done, version: catalog@4, adr: ADR-030,
      reason: "a build refuses a rejected record and, without a flag, an unconfirmed one; the stamp of what is unconfirmed; the two scores (catalog-4b)"}
   - {id: i35.generator-stamp, issue: 35, layer: code, target: specfirst.gen.gold,
-     kind: add a check, status: waits, for: catalog-4d (ADR-030), adr: ADR-030,
-     reason: "the gold grids of a generated kit carry the stamp of its provisional defaults once the generator moves to version 4 (ADR-030, point B); gen.layoutcheck.compare, which holds a kit's grid to its rebuilt one, then leaves the stamp out (unconfirmed.without_stamp)"}
+     kind: add a check, status: done, version: catalog@4, adr: ADR-030,
+     reason: "the gold grids of a generated kit carry the stamp of its provisional defaults once the generator moves to version 4 (ADR-030, point B); gen.layoutcheck.compare, which holds a kit's grid to its rebuilt one, then leaves the stamp out (unconfirmed.without_stamp). Done in catalog-4d (part 4d2): gen.gold.build stamps its grids by the scorer's reach (gen.gold.stamped), so score.kit.gold_problems finds a kit of version 4 as the scorer builds it; the mock shell has no stamp; layoutcheck leaves it out"}
   - {id: i35.kit-review-lines, issue: 35, layer: code, target: a kit's gold/decisions/reviews.log.jsonl,
      kind: add a check, status: waits, for: catalog-4d (ADR-030), adr: ADR-030,
      reason: "the review lines of a kit's records: which records file the first line follows where a kit has two (one log a file, or the files in a fixed order), a check of the kit that reads the log, and kit lock that knows the file; loop.log_problems reads the lines from catalog-4b"}
   - {id: i35.one-stamp-rule, issue: 35, layer: code, target: compile.unconfirmed.without_stamp and score.parts.without_stamp,
-     kind: fix a rule, status: waits, for: catalog-4d (ADR-030), adr: ADR-030,
-     reason: "one rule for the stamp in both: score.parts leaves out the stamp only as the last footnote, compile.unconfirmed wherever it stands; pick one by ADR-030, decision 1 (the stamp is the last footnote), with a test of a stamp that is not last"}
+     kind: fix a rule, status: done, version: catalog@4, adr: ADR-030,
+     reason: "one rule for the stamp in both: score.parts leaves out the stamp only as the last footnote, compile.unconfirmed wherever it stands; pick one by ADR-030, decision 1 (the stamp is the last footnote), with a test of a stamp that is not last. Done in catalog-4d (part 4d1): the stamp is the last footnote in both, the same words elsewhere are a footnote of the table, score.parts.BUILD_STAMP is gone"}
   - {id: i35.review-list, issue: 35, layer: code, target: specfirst status --review,
      kind: add a generator, status: done, version: catalog@4, adr: ADR-030,
      reason: "the review list from the records and the defaults, and its check against docs/state/sme-review.md (catalog-4a)"}
@@ -391,6 +391,15 @@ records:
   - {id: i36.generator-probes, issue: 36, layer: code, target: specfirst.gen.probes,
      kind: add a probe, status: waits, for: catalog-4d (ADR-030), adr: ADR-030,
      reason: "a screen failure never dosed and a subject with no disposition event, randomization or dose, planted and read as subject sets"}
+  - {id: i36.randomized-undisposed-probe, issue: 36, layer: catalog, target: "probes.yaml (pop.adsl.subjects)",
+     kind: add a probe, status: open, adr: ADR-029,
+     reason: "a candidate for catalog@5 (catalog@4 is frozen; the house needs no change): a randomized subject who is never dosed and has no disposition event yet. On such a subject the rules of pop.adsl.subjects differ in a table on the randomized set (disposition_or_dosed does not hold the subject, the other three do), and no probe of catalog@4 plants one, so the generator's REACHES row of the entry says never on the slice's studies (catalog-4d2; SME-131, per recommendation, pending SME review). With the probe, and a condition by pair in REACHES, the row could claim the pairs with disposition_or_dosed in a table on the randomized set under all_randomized (the base session, 2026-12-16)"}
+  - {id: i36.plain-phrasing-dm, issue: 36, layer: catalog, target: "phrasings/pop.adsl.subjects.yaml (all_dm, exclude_screen_failures)",
+     kind: change a phrasing, status: open, adr: ADR-029,
+     reason: "a candidate for catalog@5 (catalog@4 is frozen): the phrasings 'plain' of all_dm and exclude_screen_failures say 'the demographics domain' and not DM, which their statements name, so they fail the slot check of the natural form (the fallback of PLAN.md section 6.6 is the phrasing 'plain') and the rewrite check of a phrasing family. A kit takes the statement's text from a family of the store instead (gen-3b); the two stand in the tests' lists of known failures (catalog-4d2)"}
+  - {id: i36.byresult-rows, issue: 36, layer: code, target: "specfirst.machine.byresult (a socket of rows) and kits/cdiscpilot01/gold/sockets.yaml",
+     kind: add a socket, status: open, adr: ADR-025,
+     reason: "the check by result swaps columns through sockets, never a row selection: the pilot's pop.adsl.subjects writes the house's row template subjects, and Pilot 7 selects the subjects of ADSL in its own row template treated-subjects, so the record is set aside in the closed section rows of the sockets, never built nor covered, and held on the compiled chain by tests/separation/test_pilot_adsl.py (A1-adsl). A socket of rows would replace the reference's row filter by the fragment's, with the house's _SCRNFAILDM brought, and judge the record by result (catalog-4d2; option A of the base session for the owner, 2026-12-16)"}
   # #34 a sentence with two known readings (ADR-029, ADR-030; catalog-4)
   - {id: i34.ambiguous-field, issue: 34, layer: schema, target: catalog-entry.v2.schema.json,
      kind: add a field, status: done, version: catalog@4, adr: ADR-029,
@@ -424,10 +433,13 @@ records:
      reason: "strict definitions for the designs of M3, named by no entry yet; per recommendation, pending SME review"}
   - {id: i42.planned-arms, issue: 42, layer: catalog, target: tfl.columns.arms,
      kind: fix a definition, status: done, version: catalog@4, adr: ADR-029,
-     reason: "the columns are the planned arms of the stated design, headed by the protocol's names; an arm nobody entered is a column with a count of 0; per recommendation, pending SME review. Done in catalog@4 is the meaning of tfl.columns.arms; a build that makes the columns from the planned arms waits for catalog-4d (docs/state/std.md)"}
+     reason: "the columns are the planned arms of the stated design, headed by the protocol's names; an arm nobody entered is a column with a count of 0; per recommendation, pending SME review. Done in catalog@4 is the meaning of tfl.columns.arms; the build that makes the columns from the planned arms is catalog-4d's (part 4d1: gen.gold.planned_columns, for a build over catalog@4; an arm with subjects and none in the set is a warning, a problem under specfirst build --strict)"}
   - {id: i42.kit-design, issue: 42, layer: code, target: kit.yaml (design) and specfirst.score.pilot,
      kind: add a record, status: done, version: catalog@4, adr: ADR-030,
      reason: "the stated design of a kit with its citations (specfirst.kitdesign, catalog-4c; the pilot's record); the pilot's features left the code in read-1b; a consistency check that warns and never triggers; generated kits state it from catalog-4d"}
+  - {id: i42.empty-column-cell, issue: 42, layer: house, target: "layout/ae-summary.yaml and layout/demographics.yaml (the cell of a count with its percent)",
+     kind: change a layout template, status: open, adr: ADR-030,
+     reason: "a candidate for open-default@5 (open-default@4 is frozen): a planned arm without a subject in the analysis set is a column of 0 from catalog@4, and its cells have no percentage; the cell \"{n} {pct}\" with the layout's missing text \"\" then reads \"0 \" with a trailing blank under the zero count count_and_percent, and the statistics of the demographics table read \" ()\". A cell of a column without a subject could show the count alone (catalog-4d2: the generator's reference of the adverse event summary follows the layout as it is)"}
   # #38 item 4: the reading rule of a repeat at another data cut (ADR-033)
   - {id: i38.cut-repeat-rule, issue: 38, layer: catalog, target: "knowledge/ (the reading notes) with the table variants",
      kind: add a reading rule, status: waits, for: the next catalog version (i23.table-variants), adr: ADR-033,
@@ -692,10 +704,26 @@ records:
   - {id: i57.test-only-guard-ast, issue: 57, layer: code, target: "specfirst.exam.workflow (test_only_problems: every call of write_kits and refusals in the package)",
      kind: extend a check, status: open, adr: ADR-041,
      reason: "test_only_problems holds the text of src/specfirst/exam/command.py and of the scripts of exam.yml, and the value the gate's driver gives allow_test_only; it misses write_kits called under another name or through functools.partial (in command.py or elsewhere), a helper of job.py that passes the keyword itself, and a driver that chooses between two constant calls as an input says (reviews T3 and T11 of exam-testonly). Hold by AST that the driver has one call of write_kits and every other call of write_kits and refusals in the package passes no allow_test_only and no **, but write_kits' own call of refusals, which hands its keyword on, and the gate's in-process refusals check"}
+  # #59 (fix-1): two runs of one task share its task folder (review F2 of fix-1; the base session, 2026-12-20)
+  - {id: i59.task-folder-per-run, issue: 59, layer: code, target: "specfirst.harness.task (build) and the tasks folder of a run",
+     kind: fix a gap, status: open, adr: ADR-010,
+     reason: "two runs of the same task at once in one tasks folder still share one task folder: a build of the second run after the first run's reader has started replaces the folder, and both readers can start in one folder (docs/reports/fix-1.md, Choices). A tasks folder per run, or a copy of the task per run, ends it; it changes where a run's task lies, which records and gates name. Until then: one run of a task at a time in one tasks folder"}
+  # #59 (fix-1): a killed build leaves its .building-* folder (review F3 of fix-1; the base session, 2026-12-20)
+  - {id: i59.building-left, issue: 59, layer: code, target: "specfirst.harness.task (build: the staging folder <tasks>/.building-XXXXXXXX)",
+     kind: fix a gap, status: open, adr: ADR-010,
+     reason: "nothing removes the staging folder of a build that was killed, and later runs list it in the reader's deny list, which only denies more; before fix-1 the next build removed the one .building. Clear them, telling the folder of a dead build from one whose build is still copying: build_lock covers only the step that keeps or replaces <tasks>/<task ID>, not the copy, so the lock alone does not tell them apart (docs/reports/fix-1.md, Choices)"}
+  # #61 (fix-1): the API path scans the kit after the model has answered (the base session, 2026-12-20)
+  - {id: i61.api-kit-before, issue: 61, layer: code, target: "specfirst.harness.api (run: runs.kit_canaries after the answer)",
+     kind: fix a gap, status: open, adr: ADR-037,
+     reason: "api.run (read-2c, exam-2) builds its task with task.build and calls runs.kit_canaries after the model has answered, so a kit the scan cannot read stops the run after it was paid for: the gap fix-1 closed for every CLI run, whose runs._made checks runs.kit_problems before the reader, for every arm (the issue named the run under --cap, ADR-016, ADR-038). runs.kit_problems is ready for a check before the call (docs/reports/fix-1.md, Choices)"}
+  # #70 (read-3c): pushcheck and the local account name as a word (review R3C-1 of read-3c; the base session, 2026-12-20)
+  - {id: i70.account-name-word, issue: 70, layer: code, target: "specfirst.pushcheck",
+     kind: extend a check, status: open, adr: ADR-034,
+     reason: "pushcheck refuses a home folder that names a user, not the local account name standing alone as a word; read-3c's kept run writes it as <user> where it stands as a word (the amendment of ADR-010 of read-3c). Read the name from the machine at run time, never write it in the repository, and refuse it as a word in what a push sends"}
   # #32 (methods: how the two engines' results compare), found in real-4 (S-lab3): rule R11's floor near zero in the generator (the base session, 2026-12-16)
   - {id: i32.engine-floor-generator, issue: 32, layer: code,
      target: "specfirst.gen.gold, specfirst.gen.kits, specfirst.gen.gate2 (results.agreement without counts)",
-     kind: extend a check, status: waits, for: catalog-4d2, adr: ADR-002,
+     kind: extend a check, status: open, adr: ADR-002,
      reason: "ADR-002, amendment of 2026-12-16 (real-4, S-lab3): a statistic of summary.continuous also agrees within 1e-9 times the scale of its cell, and the caller gives the counts that stay out of the scale (results.counts_of). The build gives them; the generator's four calls of results.agreement give none, so a generated kit keeps the relative rule, which is stricter. Giving them the counts of the kit's event, after catalog-4d2's rewrite of gen.gold and gen.kits lands on main, would close it; gen-2a then shows gate2's planted defects still caught"}
   # #43 (texts compared with the CSR), found in real-4 (SME-116, SME-128, SME-129): a text of a SAP template the CSR does not print
   - {id: i43.text-the-csr-lacks, issue: 43, layer: code,

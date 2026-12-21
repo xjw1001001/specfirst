@@ -31,7 +31,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from specfirst.compile import checks, compiler, migration
+from specfirst.compile import checks, compiler, migration, unconfirmed
 from specfirst.compile import house as houses
 from specfirst.gen import gate2, kits, scopes
 from specfirst.machine import ars, grid, layout, results
@@ -63,10 +63,15 @@ def records_v3(kit_dir: Path, catalog, house) -> tuple[list[dict], list[str]]:
 
 
 def compare(theirs: dict, ours: dict) -> list[str]:
-    """The differences of two grids: their parts, rows and cells."""
+    """The differences of two grids: their parts, rows and cells. The stamp of unconfirmed
+    decisions, the last footnote of a kit's gold grid over catalog@4 (BACKLOG
+    i35.generator-stamp), is left out: a grid rebuilt here has none."""
+    def part(made: dict, key: str) -> object:
+        return unconfirmed.without_stamp(made.get(key)) if key == "footnotes" else made.get(key)
+
     found = [f"{key}: {theirs.get(key)!r} | {ours.get(key)!r}"
              for key in ("schema", "output_id", "titles", "footnotes", "columns")
-             if theirs.get(key) != ours.get(key)]
+             if part(theirs, key) != part(ours, key)]
     their_rows, our_rows = theirs.get("rows") or [], ours.get("rows") or []
     if len(their_rows) != len(our_rows):
         found.append(f"rows: {len(their_rows)} | {len(our_rows)}")

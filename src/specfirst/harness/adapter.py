@@ -13,8 +13,12 @@ permission mode that asks, and `--permission-prompts none` denies whatever
 would ask; `--tools` loads no other built-in tool; no user, project or local
 settings, no MCP server, no skill or command, and no session saved to disk.
 
-The reader's working directory is the task folder. The settings file denies
-the file tools on every protected folder. Every line the CLI prints is one
+The reader's working directory is the task folder. The allow rules name Bash
+only for `bin/ask` and `bin/check`, by their relative paths and by the absolute
+path of the run's own task folder (`own_rules`; the amendment of read-3c to
+ADR-010); `--permission-prompts none` denies a command no rule allows, unless
+the CLI runs it by rules of its own (seen: `cd` and `ls` inside the task folder).
+The settings file denies the file tools on every protected folder. Every line the CLI prints is one
 JSON event; they are written to the run's transcript as they come. The run
 ends with a `result` event, whose `is_error` says whether it failed (the
 exit status of a failed call can be 0). After `budget.seconds` the process
@@ -53,6 +57,11 @@ ALLOWED_TOOLS = ("Read", "Glob", "Grep", "Write", "Edit",
                                                      "./bin/check") for form in (" *", ":*")))
 DISALLOWED_TOOLS = ("Agent", "Task", "WebFetch", "WebSearch", "NotebookEdit", "Skill",
                     "SlashCommand", "BashOutput", "KillShell")
+OWN_TOOLS = ("bin/ask", "bin/check")
+RULE_FORMS = (" *", ":*")
+# Characters a folder in a rule cannot hold: the list of --allowedTools is split at
+# commas, a rule ends at its parenthesis, and a wildcard would allow other folders.
+NOT_IN_A_RULE = frozenset(",()*?")
 FILE_TOOLS = ("Read", "Edit", "Write", "Glob", "Grep")
 WSL_ROOTS = ("//wsl.localhost", "//wsl$")
 
@@ -107,6 +116,32 @@ def rule_paths(path: Path, windows: bool) -> list[str]:
     return [f"{root}/{distro}{text}" for root in WSL_ROOTS]
 
 
+def cli_folder(task_dir: Path, windows: bool) -> str:
+    """The task folder as the reader's CLI gets it: in Windows form for a Windows reader,
+    its POSIX path for any other."""
+    return windows_path(task_dir) if windows else task_dir.resolve().as_posix()
+
+
+def own_rules(folder: str, windows: bool) -> tuple[str, ...]:
+    """The rules that allow `bin/ask` and `bin/check` by the absolute path of one task
+    folder, `folder` as the CLI gets it (`cli_folder`; a kept run says `<task>`), in both
+    rule forms (the amendment of read-3c to ADR-010): for a Windows reader with `/` and
+    with `\\`, for a Linux reader by its POSIX path. No other path: no other folder, no
+    folder above it, no wildcard. A command with the path in quotes is the text of none
+    of them (what the CLI does with it was not tried under these rules)."""
+    bad = sorted(set(folder) & NOT_IN_A_RULE)
+    if not folder or bad:
+        raise ValueError(f"the task folder {folder!r} cannot stand in a permission rule"
+                         + (f" (it holds {''.join(bad)})" if bad else ""))
+    if windows:
+        forward = folder.replace("\\", "/")
+        bases = ((forward, "/"), (forward.replace("/", "\\"), "\\"))
+    else:
+        bases = ((folder, "/"),)
+    return tuple(f"Bash({base}{sep}{tool.replace('/', sep)}{form})" for base, sep in bases
+                 for tool in OWN_TOOLS for form in RULE_FORMS)
+
+
 WRITE_TOOLS = ("Edit", "Write")
 
 
@@ -133,22 +168,32 @@ def denied_roots(settings_value: dict, tools: tuple[str, ...] = FILE_TOOLS) -> s
     return {root for root, held in by_root.items() if held >= set(tools)}
 
 
-def command(reader: Reader, settings_file: Path, budget: Budget) -> list[str]:
+def command(reader: Reader, settings_file: Path, budget: Budget,
+            task_dir: Path | None = None) -> list[str]:
+    """The command line of a run; given its task folder, it allows the two tools by that
+    folder's absolute path too (`own_rules`)."""
     path = windows_path(settings_file) if reader.windows else str(settings_file)
+    allowed = [*ALLOWED_TOOLS, *(own_rules(cli_folder(task_dir, reader.windows), reader.windows)
+                                 if task_dir is not None else ())]
     return [*reader.argv, "-p", reader.prompt, "--output-format", "stream-json", "--verbose",
             "--model", reader.model, "--max-turns", str(budget.turns),
             "--max-budget-usd", f"{budget.usd:g}",
             "--permission-mode", "manual", "--permission-prompts", "none",
             "--tools", ",".join(TOOLS),
-            "--allowedTools", ",".join(ALLOWED_TOOLS),
+            "--allowedTools", ",".join(allowed),
             "--disallowedTools", ",".join(DISALLOWED_TOOLS),
             "--settings", path, "--setting-sources", "", "--strict-mcp-config",
             "--disable-slash-commands", "--no-session-persistence"]
 
 
-def flag_problems(argv: list[str], budget: Budget | None = None) -> list[str]:
+def flag_problems(argv: list[str], budget: Budget | None = None,
+                  folder: str | None = None) -> list[str]:
     """Why a command line does not run a reader with the flags of ADR-010, decision 1
-    (and, given a budget, with its turns and dollars)."""
+    (and, given a budget, with its turns and dollars). The allow rules must hold every
+    rule of ALLOWED_TOOLS, and beside them only rules of the run's own task folder as the
+    CLI got it (`own_rules`), all or some; any other allow rule is wider and fails. A run
+    made before read-3c holds none of the rules of its folder: narrower, so it passes. A
+    folder that cannot stand in a rule is a problem, not an error."""
     found = []
 
     def value(flag: str) -> str | None:
@@ -168,8 +213,19 @@ def flag_problems(argv: list[str], budget: Budget | None = None) -> list[str]:
         if flag not in argv:
             found.append(f"no {flag}")
     allowed = set((value("--allowedTools") or "").split(","))
-    if allowed != set(ALLOWED_TOOLS):
-        found.append(f"--allowedTools is {sorted(allowed)}")
+    windows = bool(argv) and Reader((argv[0],)).windows
+    try:
+        own = set(own_rules(folder, windows)) if folder else set()
+    except ValueError as error:
+        own = set()
+        found.append(str(error))
+    wider = sorted(allowed - set(ALLOWED_TOOLS) - own)
+    if wider:
+        found.append("--allowedTools allows what no rule of ADR-010 names for this run: "
+                     + ", ".join(wider))
+    if set(ALLOWED_TOOLS) - allowed:
+        found.append("--allowedTools leaves out " + ", ".join(sorted(set(ALLOWED_TOOLS)
+                                                                      - allowed)))
     if set(DISALLOWED_TOOLS) - set((value("--disallowedTools") or "").split(",")):
         found.append("--disallowedTools leaves out "
                      + ", ".join(sorted(set(DISALLOWED_TOOLS) - set(
@@ -185,7 +241,8 @@ def command_problems(argv: list[str], settings_value: dict, protected: list[Path
     """Why a command line and its settings do not run a reader as ADR-010 says: its
     flags; every protected folder denied to every file tool; the task's bin/ denied to
     the tools that write."""
-    found = flag_problems(argv, budget)
+    found = flag_problems(argv, budget, None if tools_dir is None
+                          else cli_folder(tools_dir.parent, windows))
     roots = denied_roots(settings_value)
     for path in protected:
         missing = [form for form in rule_paths(path, windows) if form not in roots]
@@ -218,7 +275,7 @@ def run(reader: Reader, task_dir: Path, run_dir: Path, settings_value: dict, bud
     settings_file = run_dir / SETTINGS
     settings_file.write_text(json.dumps(settings_value, indent=1, sort_keys=True) + "\n",
                              encoding="ascii", newline="\n")
-    argv = command(reader, settings_file, budget)
+    argv = command(reader, settings_file, budget, task_dir)
     transcript = run_dir / TRANSCRIPT
     state: dict = {"events": 0, "result": None, "init": {}}
     errors: list[str] = []

@@ -565,17 +565,29 @@ base session's word: no move of main by documents alone now).
     planned arm nobody entered is a column with a count of 0 (catalog@4,
     `tfl.columns.arms`, BACKLOG `i42.planned-arms`); today the columns
     come from the arms found in the data (`resolve_groupings`), and
-    `pilot_arms` keeps such an arm only in its list (review F2);
+    `pilot_arms` keeps such an arm only in its list (review F2). Done in
+    4d1 for a build over catalog@4 (`gen.gold.planned_columns`); left for
+    4d2: the generator's reference gives such an arm no column
+    (`reference.columns`) and an empty set raises there while a planned
+    build goes on with columns of 0, so P2 differs after the move; and
+    only an arm nobody entered takes the protocol's name as its header,
+    where ADR-030, decision 5, takes every header from the arms (review F6
+    and F7 of 4d1);
   - the model `sequential_cohorts` held to the feature
     design.ascending_dose_cohorts once catalog@4 is the slice's catalog
     (`kitdesign.parse` holds crossover, multiple arms and a single
-    group's one arm today; review F7);
+    group's one arm today; review F7). Done in 4d1, one way: ascending
+    dose cohorts are no parallel or single group (review F9 of 4d1; per
+    recommendation, pending SME review);
   - the pilot's kit.yaml states design.crossover and
-    design.ascending_dose_cohorts, both false, cited;
+    design.ascending_dose_cohorts, both false, cited: in 4d2, with the move
+    (`score.pilot.feature_problems` holds the pilot's features to its
+    pair's catalog);
   - BACKLOG `i43.arm-map`, if the base session agrees: `build.csr_against`
     passes `csr.compare` the kit's arm map from `Kit.design.arms`, with
     the gates that check the pilot run again (as proposed in catalog-4c's
-    report);
+    report). Done in 4d1 (the base session's answer P3); the map enters the
+    facts of every column label and footnote (review F8 of 4d1);
   - a generated kit's gold ADaM keeps no column labels
     (`canonical.write_parquet` writes no field metadata), so at stage T
     the plan's definition decides which flag is a set (the stage-T clause
@@ -589,13 +601,38 @@ base session's word: no move of main by documents alone now).
     an analysis set: a warning of the build, a problem under `--strict`
     (machine.build and gen.gold reading `Kit.design.arms`; approved by
     the base session for the owner on 2026-12-14, with the fix of the
-    zero-dose control);
+    zero-dose control). Done in 4d1 for a kit of real data
+    (`machine.build.planned_arm_warnings`, `specfirst build --strict`);
+    for a compiled build `gen.gold.planned_values` makes it, the scorer's
+    build keeps it (`Build.warnings`) and edit.rebuild compares the
+    rebuild's with the full build's, and it reads the grouping's variable
+    over the union of the sets rather than ADSL's planned arm by set: 4d2
+    brings the two together and puts it in the kit writer's record (review
+    F4 and F5 of 4d1). Done in 4d1b (base session, 2026-12-16; review
+    P3-1 of 4d1): the rebuild's `_tables` (edit/rebuild.py) passes
+    `built.warnings` to `resolve_groupings`, as score.candidate does
+    (`3a4e709`, after its test tests/unit/test_rebuild_warnings.py in
+    `2caebc8`, which fails without it). Before it, over catalog@4, for an
+    edit whose build has such a warning, `rebuild --full` and `edit --full`
+    refused with "warnings: differ", and without `--full` the edit's diff
+    listed the warning as gone when the edit did not change it (quiet and
+    wrong; reproduced on SEP01 over the version-4 pair; not reached on the
+    version-3 slice). Left for 4d2 by review pass 4: no case holds the
+    order of the compile's and the planned arms' warnings, which the fix
+    keeps as the full build's (P4-1); and the path over catalog@4 is held
+    by that unit test alone, since neither the pilot nor SEP01's own data
+    has such a warning, a line of 4d2's gate list (P4-6);
   - `with_dose` in gen.reference and gen.present states the rule of
     catalog@3 (EXDOSE above zero, or zero with PLACEBO in EXTRT); it
     agrees with catalog@4 on every generated study (the generator writes
     PLACEBO and gives an active subject EXDOSE 0 only beside a dose):
     name catalog@4's rule there, or say why not (catalog-4c's report,
-    "Where else the rule is written").
+    "Where else the rule is written"). Done in 4d1: `reference.dosed` knows
+    both rules and takes the version read; left for 4d2:
+    `plant_vitals.treatment_ends` and its check of a last record of dose
+    zero keep `present.with_dose` record by record, and the planted change
+    `no_dose` of tests/unit/test_gen_probes.py (F9) needs another form
+    (review F11 of 4d1).
 - After catalog-4d, from catalog-4c: the conflict of two documents
   (ADR-030, decision 4) has no tier of the generator and no score: BACKLOG
   `i34.conflict-tier` (gold's form of a conflict, an ask about it a right
@@ -633,8 +670,279 @@ base session's word: no move of main by documents alone now).
   review's fourth pass sign both commits; then the merge through the base
   session's queue. No tag here: the base session puts `catalog@4` and
   `open-default@4` to the owner after the merge.
-- Next: the freeze's merge into main, then catalog-4d (the slice on
-  version 4), whose code starts once the freeze is on main.
+- The freeze is on main: merge `a4bf421` (parents `cbe417c` and
+  `9659c3c`), then `eb99e42` (CLAUDE.md and SME-60 to SME-74 say frozen).
+  The tags `catalog@4` and `open-default@4` are the owner's.
+- catalog-4d (2026-12-14, in progress): the plan, its gates and costs were
+  approved by the base session for the owner (docs/reports/catalog-4d.md,
+  "The plan and the base session's answers"). Two parts, and 4d1b between
+  them (the base session, 2026-12-16):
+  - 4d1, code on the version-3 slice (no kit, task or kept-run bytes): the
+    readers of record version 2; the planned arms as columns of a build over
+    catalog@4 (`gen.gold.planned_columns`) and the warning of an arm with
+    subjects in ADSL and none in a set (`specfirst build --strict` fails on
+    it); `kitdesign` refuses design.ascending_dose_cohorts under a parallel
+    or single group; `gen.reference.dosed` knows catalog@4's rule of a
+    record with a dose and takes the rule of the catalog read (the
+    reference: the default pair's; the probe finders: the design's); one
+    rule of the stamp (`i35.one-stamp-rule`); the arm map of the CSR
+    comparison (`i43.arm-map`). Its gates: catalog-4c, read-1a, read-2a,
+    real-3, std-2a, std-2b, gen-2a, std-3, and issue-43 and real-5b for the
+    arm map (the efficacy outputs). Status (2026-12-16): merged into main by
+    the base session as `00e3bb2`, F12 confirmed. The ten gates passed on
+    clean clones of `7f46098` (with the merge of main `5c7bef6`, gen-f8b);
+    main `9354d14` (read-3b, fix-1, fix-2) merged as `0e1fbea`, on which
+    catalog-4c, read-2a, real-3, real-5b and issue-43 passed again, the
+    other five kept as passed on `7f46098` with the reason of each (report,
+    "The merge of main `9354d14`"); review pass 3 signed with conditions,
+    all met; CI success on every tip. Lessons 240 and 241 came into main
+    with it.
+  - 4d1b, right after 4d1 merges into main: the fix of review P3-1 (the
+    rebuild's planned-arm warnings, list "For catalog-4d, from
+    catalog-4c"), its failing test committed first; gates catalog-4c,
+    std-2b, std-3 and std-2d (the checks that run `edit.rebuild.Rebuilder`:
+    rebuild, edit and the matrix of the pilot's own vector), the whole unit
+    suite under SPECFIRST_STRICT=1 through a slot, a fresh review, CI.
+    Status (2026-12-16): ready for the base session's merge into main. The
+    test `2caebc8` (three of its four cases fail without the fix), the fix
+    `3a4e709`, review pass 4 with the texts of its notes `893384a`
+    (comments and docstrings only); the four gates passed on clean clones
+    of `3a4e709` and the strict suite on `893384a`; review pass 4 signed
+    with conditions, all met; CI success on every tip (report, "Part
+    4d1b").
+  - 4d2, the move (code may be written now; its gates and merge after
+    real-4, fix-1, fix-2, read-3b, gen-rest's KeyError fix and read-3c):
+    the generator (GENERATOR bumped: the probes of ADR-029, the record
+    `design`, the tier `ask` with the three texts of ADR-030's amendment,
+    the stamp of its gold grids, the gold ADaM's column labels), the
+    switch of the default pair, HAND01's cells by hand, the pilot's records
+    proposed with their review lines and its design flags crossover and
+    ascending_dose_cohorts (score.pilot.feature_problems holds the pilot's
+    features to its pair's catalog, so they come with the move), the
+    reader's rules on read-3c's TASK.md and core reader, the planted change
+    `no_dose` of tests/unit/test_gen_probes.py (F9) in another form (under
+    catalog@4 a subject whose every record has dose zero counts as dosed),
+    `score/kit.py` reading a kit's Design object (`kitgold.arms_of`), what the
+    list "For catalog-4d, from catalog-4c" leaves for 4d2, the natural form
+    (cap USD 3 in all), and the kept dry run made again last. The list of
+    its 34 gates, one line each on the check the move reaches, goes to the
+    base session before the run; at most two slots at a time.
+    In progress (2026-12-16; the base session's answers of that day):
+    - the generator's readings of catalog@4 before the switch: the two
+      probes of pop.adsl.subjects (planted, found, missed when undone), the
+      reference's four rules of ADSL and the arm codes of randomized_subject
+      in three spellings, the threshold min_percent_overall in the
+      reference of the table by organ class and term (tests/unit/
+      test_gen_v4.py). REACHES says never for pop.adsl.subjects, with the
+      note of the exact case (SME-131, Recommended, pending SME review; a
+      probe for it in catalog@5: BACKLOG `i36.randomized-undisposed-probe`);
+    - review F6 of 4d1: the reference's treatment columns are the planned
+      arms from catalog@4, as gen.gold.planned_values gives them (an arm
+      without a subject in the set has a column of 0; an empty set gives
+      every arm one); F7 is kept as the build reads it (an entered arm
+      keeps the grouping's value, an arm nobody entered takes the
+      protocol's name), per recommendation, pending SME review;
+    - the threshold min_percent_overall in the probes of the table by
+      organ class and term (scope m1): a study may state it at the
+      percentages of min_percent_any_arm; every recipe that shows a term
+      gives it the count that shows it under the kit's rule
+      (plant_socpt.shown_at), and the checks read the rule; the term at
+      the threshold is also catalog@4's third term (below the threshold
+      over all arms together; tests/unit/test_gen_socpt_v4.py);
+    - review F9 of 4d1: the planted change `no_dose` of
+      tests/unit/test_gen_probes.py writes no dose (EXDOSE missing), since
+      under catalog@4 a subject whose every record has dose zero counts as
+      dosed; F11: plant_vitals.treatment_ends and its check read the
+      records with a dose by the study's catalog (reference.dosed);
+    - review F4 and F5 of 4d1: one reading of the planned arms' warning,
+      `machine.build.arm_warnings` (for each set the analyses use, the
+      planned arm of ADSL: ARMCD, else ARM by name), which
+      `machine.build.planned_arm_warnings` (a kit of real data) and
+      `gen.gold.planned_arm_warnings` (a compiled build: the scorer's,
+      the rebuild's, the kit writer's) both call; the two cases the old
+      reading missed are tested (an arm whose subjects have no value of a
+      grouping by actual treatment, tests/unit/test_rebuild_warnings.py;
+      an arm with subjects in one set and none in another,
+      tests/unit/test_gen_arm_warnings.py). The text is machine.build's
+      ("the planned arm HIGH has 2 subjects in ADSL and none in the
+      analysis set AnalysisSet_SAF"), so an edit of the treatment grouping
+      no longer lists the warning gone and new. A generated kit's manifest
+      names the warnings under its properties (`warnings`, only when there
+      are any, so a kit of version 3 keeps its bytes). P4-1: the
+      compile's warnings stand before the planned arms' (a case of
+      test_rebuild_warnings.py);
+    - the record `design` of a generated kit's kit.yaml (ADR-030,
+      decision 5), from catalog@4 on (`gen.documents.design_record`): the
+      model, every design feature of the catalog (design.crossover and
+      design.ascending_dose_cohorts false: PG-FIX is one parallel group
+      per arm), the synopsis and the list of the arms of the natural
+      protocol as its cites, the planned arms in the protocol's order
+      (code, name, dose, unit), periods []; `score.kit` reads it as a
+      `kitdesign.Design` (`stated_design`, refused when its arms are not
+      the design file's) and takes the case's features from it
+      (`features_of`); `kitgold.arms_of` still reads the design file,
+      whose arms the record must be;
+    - ADR-030, decision 7: two subjects who switch after the planned
+      treatment (placebo, else an arm of another treatment, to the
+      titrated arm's treatment, two days after the last planned dose, for
+      a week) and a titrated arm (the active arm of the highest dose: half
+      its dose in the first exposure record) in the base subjects of a
+      parallel study over catalog@4, before the probes
+      (`gen.plant_design`); the kit writer runs the consistency check of
+      the stated design on both datasets, a planted subject it does not
+      list is a defect, and the manifest counts its findings by kind
+      (`design_check`); a switcher stays in its planned arm's column under
+      every rule of the actual treatment (tests/unit/
+      test_gen_design_plant.py). Per recommendation, pending SME review
+      (the dose of the step and the length of the switch). Seen on a kit of
+      the slice and one of m1 at version 4: the finding `dose` names every
+      exposed subject of the switchers' arm (its highest dose is now the
+      switch's), as kitdesign.check reads it since 4d1;
+    - m1 over catalog@4: every table reads pop.adsl.subjects, so
+      REACHES_M1 has its row too (never, on the exact case of the slice's
+      row, SME-131); without it no kit of m1 over catalog@4 was written
+      (its twin cannot separate the rules);
+    - the tier `ask` plants the ambiguous wording of catalog@4 (ADR-030,
+      decision 7, with its amendment in one commit): in a kit of the tier
+      ask whose tfl.ae.socpt.threshold is a reading of
+      `threshold_without_arm` (min_percent_any_arm or min_percent_overall;
+      a kit of m1), the natural SAP states it in one of the wording's
+      examples with the value's percent, the standard form says by the
+      item's sentence that the study is asked, the gold record is `asked`
+      and cites both, and the oracle file answers it
+      (`gen.documents.ambiguous_asks`); the documents check takes such a
+      record and refuses any other asked record that cites a document;
+      the control (`score.scorer.control_records`) reads the standard form
+      with `parse_asked`, asks, and keeps the sentence as the second
+      citation of the answer. The three texts of ADR-030's amendment
+      (option A): PLAN.md section 11.3, `harness.oracle.NO_ANSWER` and the
+      rule of every generated kit's oracle file (`documents.ORACLE_RULE`)
+      name the three cases (tests/unit/test_gen_ask_ambiguous.py);
+    - the gold grids of a generated kit over catalog@4 end with the stamp
+      of its unconfirmed decisions, by the scorer's reach
+      (`gen.gold.stamped`: BACKLOG `i35.generator-stamp`, done): its
+      records carry no review, so `score.kit.gold_problems` found every
+      grid of a kit of version 4 apart from the scorer's build of its gold
+      ("a footnote"); now equal (tests/unit/test_gen_gold_files_v4.py, on
+      SEP01, and a written kit). The mock shell keeps the layout's
+      footnotes; `gen.layoutcheck.compare` leaves the stamp out;
+    - the gold ADaM of a generated kit over catalog@4 keeps its spec's
+      column labels as the field's metadata `label`
+      (`canonical.write_parquet(..., labels)`, `gen.gold.column_labels`;
+      the base session's answer P4): at stage T the reader matches a set
+      to its flag by its label first. The pilot's builds write no field
+      metadata, as before;
+    - one bump of the generator for all of this, shared by the slice and
+      m1: `GENERATOR` and `GENERATOR_M1` are `catalog-4d2.1`; a kit of
+      version 3 changes in its version and its oracle rule only;
+    - two tests loosened for the time before the switch, which the switch
+      commit restores to their plain checks, with a test that pins that:
+      tests/unit/test_gen_v3.py
+      (`test_reaches_has_a_row_for_every_entry_of_the_slice_of_version_3`
+      leaves the row pop.adsl.subjects aside) and
+      tests/unit/test_gen_reaches.py (`test_every_row_fits_the_catalog`
+      allows that one row the default catalog lacks, and holds catalog@4).
+      Restored in the switch: test_gen_reaches.py plain again;
+      test_gen_v3.py reads the version-3 pair, and REACHES, one table for
+      every version, has the row of pop.adsl.subjects for version 4, so it
+      sets aside what the default catalog adds, computed from the two
+      catalogs; the plain check of the slice is test_gen_v4.py's on version
+      4 (review of 4d2, P5-1). tests/unit/test_default_pair_v4.py pins the
+      pair and that every row fits it with nothing set aside;
+    - the switch: `versions.DEFAULT` is catalog@4/open-default@4; the
+      plant of the switchers ends a day before the end of participation
+      (`plant_design.SWITCH_LEAST`, `SWITCH_ROOM`: a follow-up of 7 days had
+      no room); the phrasings 'plain' of all_dm and exclude_screen_failures
+      stand in the tests' lists of known failures, exactly those two
+      (BACKLOG `i36.plain-phrasing-dm`; the base session checks them at
+      the merge); harness.knowledge's runs and notes of catalog@4; the
+      skills rendered again;
+    - the pilot over catalog@4 (option A for the pilot, the base session
+      for the owner, 2026-12-16): kit.yaml names the pair and the
+      features design.crossover and design.ascending_dose_cohorts, both
+      false; the 28 records a heading of docs/state/sme-review.md is
+      written about (the pilot's record: its decision and, for a table's
+      decision, the table in parentheses; SME-01 to SME-20, SME-35 to
+      SME-38, SME-40 to SME-42, SME-60) carry {state: proposed, by: clinical-sme, point:
+      SME-n}, the others no review (proposed, no role or point; five of
+      them are named by a heading about the catalog's entry or the house's
+      default: SME-66 to SME-68, SME-72, SME-74); both ways held by
+      tests/unit/test_pilot_v4.py (review of 4d2, P5-2); no line goes to
+      reviews.log.jsonl. The new record pop.adsl.subjects =
+      exclude_screen_failures (SME-60, the source CDISC Pilot adsl_v1.yaml;
+      254 of DM's 306; Recommended, pending SME review);
+      tests/unit/test_pilot_v4.py and, on the data, tests/separation/
+      test_pilot_adsl.py (A1-adsl, required by std-2d: the chain's ADSL
+      holds the reference ADSL's 254 subjects by USUBJID, all_dm planted
+      DM's 306). Every build of the pilot passes `--allow-proposed` and
+      says so in the log: the gates (P1's determinism, build, rebuild,
+      random edits), `specfirst check --twice --allow-proposed`,
+      scripts/edit_demo.sh, the skill edit-decision, tests/defects and
+      tests/recompute;
+    - the check by result over catalog@4 (option A, the base session for
+      the owner, 2026-12-16): the closed section `rows` of the sockets sets
+      pop.adsl.subjects aside (its fragment writes the house's row template
+      subjects, Pilot 7 selects ADSL's rows in treated-subjects): never
+      built nor covered, counted apart and named on the line `rows: 1
+      (pop.adsl.subjects)`; an entry whose record the kit lacks, whose row
+      template the reference lacks, whose fragment writes no rows or whose
+      why is empty is refused (tests/byresult, B10-rows). A socket of rows:
+      BACKLOG `i36.byresult-rows`;
+    - std-2d's matrix of the pilot over catalog@4: unseparated 13 (with
+      pop.adsl.subjects, reproduced by randomized_or_dosed), sha256
+      eb6dfb1d... in place of c9de2262 (accepted by the base session as a
+      fact of the move); HAND01 scopes 12 unseparated of 23
+      (`score.hand.UNSEPARATED`), SEP01's class of pop.adsl.subjects
+      unseparated, `score.kit.OWNING_LAYER` puts it at L4;
+    - the generator's reference: a count of zero in a column without a
+      subject (a planned arm from catalog@4) under one_decimal_always is
+      "0 ", as the house's cell shows a missing percent (BACKLOG
+      `i42.empty-column-cell`, a candidate for open-default@5);
+    - the plant in a study whose design doses every subject in one exposure
+      record (two treatment visits: kits 1 and 6 of gen-2a's seed, which
+      the kit writer refused over catalog@4, "no subject switches after the
+      planned treatment", "no arm is titrated"): where no subject dosed as
+      planned in two records or more has room for the switch, subjects dosed
+      in one switch; where no subject of the titrated arm is dosed as planned
+      in two records, its subjects dosed in one have the record split at its
+      middle day, the first half at the titration's share of the dose, the
+      second from the next day; a study where the first rule finds a subject
+      keeps its bytes. The visible data and the twin are planted apart and
+      may take different rules (kit 1: the visible data split 47 subjects,
+      the twin titrated one by the first rule; review of 4d2, P5-5)
+      (tests/unit/test_gen_design_plant.py);
+    - the reader's rules on read-3c's TASK.md and core reader (main
+      7e8b40e merged): skills/core-reader sections 4 and 5 (ambiguous
+      wording is not silence; two documents that disagree; when to ask),
+      tests/unit/test_core_reader.py; a task over a catalog of record
+      version 2 says when to ask in `harness.task.ASK_WHEN_V2` (no default,
+      a wording the entry lists under `ambiguous`, a conflict), a task of
+      version 3 keeps its sentence and its bytes;
+    - the natural form over catalog@4: the five new templates
+      (pop.adsl.subjects' four rules, min_percent_overall) written in m1
+      and m2 and read back, the stand-in h0-test, and the filler read
+      again against catalog@4's entries: 110 of 110 templates in each
+      family, 10 of 10 filler paragraphs; 7 calls of a Sonnet 5.5
+      subagent (c4d-w-m1-0, -1, c4d-w-m2-0, -1, -2, c4d-r-0, c4d-r-1),
+      401,032 tokens, about USD 1.08 (USD 2.51 without the cache) of the
+      cap of USD 3; m2's all_dm and exclude_screen_failures took the
+      phrasing 'formal' after three rewrites that named DM before ADSL;
+    - read-2a's kept dry run made again last (the standing pre-approval, a
+      cap of USD 5 in the run's own flag): `R-task-6cfc8b16badb` in place
+      of `R-task-8a00a4d22fc4`, kit 4 of the gate seed over catalog@4
+      (generator catalog-4d2.1, 24 decisions with pop.adsl.subjects), CLI
+      2.1.327, USD 0.7926 and the isolation probe USD 0.0617; 24 of 24
+      decisions, 2 of 2 asks, 21 of 21 cells on the visible data and on
+      the twin; one command denied (a `cd ... && for ... grep` loop over
+      the catalog's entries, which no rule names; not run), the others
+      `bin/ask` twice and `bin/check`. The `core` hash is now
+      e51816dc75f7 (core-reader sections 4 and 5): records that name the
+      one before are "not current" (ADR-031), and read-3 (#40) checks its
+      canary count at its next merge (this run's scan: 41938 canaries from
+      194 files);
+    - CLAUDE.md names the default pair (`catalog@3`, `open-default@3`):
+      the 4d2 report's "Open points (for the base session)" gives the
+      exact replacement line, which the base session applies at the merge.
 - The provisional defaults and the provisional rule of open-default@4
   name their points of docs/state/sme-review.md (`SME-64` for
   pop.adsl.subjects; `SME-74` for pop.safety.rule, tfl.ae.summary.rows and
@@ -654,10 +962,11 @@ base session's word: no move of main by documents alone now).
   through an ADR (review F10).
 - Readers of `record_schema` that compare it with version 1 alone
   (score/scorer.py, harness/oracle.py, harness/outputs.py, harness/task.py,
-  harness/gate.py, edit/loop.py's `edited_record` and `custom_record`) take
-  a catalog of record version 2 as version 0: they learn version 2 in
-  catalog-4d, when the slice moves (`records.split` tells both apart). No
-  kit or edited study names version 4 before then. `specfirst edit`
+  harness/gate.py, edit/loop.py's `edited_record` and `custom_record`) took
+  a catalog of record version 2 as version 0: they read `records.split`
+  since catalog-4d's part 4d1, and a reader's record of version 2 may not
+  carry `review` (`outputs.MACHINE_FIELDS_V2`). No kit or edited study
+  names version 4 before part 4d2. `specfirst edit`
   compiles as `specfirst rebuild` does, so catalog-4b's refusal of an
   unconfirmed vector reaches it.
 - For other tracks: the progress page (site-1, site-2) reads the newest

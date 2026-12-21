@@ -38,9 +38,9 @@ def test_every_alternative_of_the_slice_is_a_variant_with_fitting_slots(catalog)
     parameters = probes.Parameters.of(design).as_record()
     form = StandardForm(catalog)
     found = decisions.entries(catalog, design)
-    # REACHES has a row for every entry of the slice of either version (catalog@3 adds
-    # ae.teae.no_start to the 22 of catalog@2).
-    assert len(found) == 23 and {e.id for e in found} == {
+    # REACHES has a row for every entry of the slice of every version (catalog@3 adds
+    # ae.teae.no_start to the 22 of catalog@2, catalog@4 pop.adsl.subjects).
+    assert len(found) == 24 and {e.id for e in found} == {
         entry_id for entry_id in probes.REACHES if entry_id in catalog.entries}
     for entry in found:
         options = decisions.variants(entry, design, parameters)

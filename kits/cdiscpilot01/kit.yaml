@@ -79,11 +79,15 @@ build:
 
 # The catalog and house the kit's catalog records are written over (ADR-022, the owner's
 # answer of 2026-11-21), and the record schema they follow (version 1 from catalog@3,
-# std-2c2, ADR-024). The build does not compile them: it is Pilot 7's specifications
-# and the ARS files; the records are held against it by the decisions check.
+# std-2c2, ADR-024; version 2 from catalog@4, catalog-4d, ADR-030 decision 7). The build
+# does not compile them: it is Pilot 7's specifications and the ARS files; the records
+# are held against it by the decisions check. Over version 2 a record without a review
+# is proposed, and so is one that docs/state/sme-review.md names (`proposed`, by
+# `clinical-sme`, with its point): nobody with a role of the catalog has confirmed them,
+# so `specfirst build`, `rebuild` and `edit` take the kit with `--allow-proposed`.
 standard:
-  catalog: catalog@3
-  house: open-default@3
+  catalog: catalog@4
+  house: open-default@4
   # The catalogue of accepted text differences the titles, column labels, population
   # lines and footnotes of the grids are compared under (issue #43, ADR-032).
   accepted: accepted@1
@@ -96,7 +100,9 @@ standard:
 # documents is issue #42's, at catalog-4d. A default of the house may depend on them
 # (pop.safety.rule), and a task cut from the kit takes them along: they are facts of
 # the kit, not of the code that scores it (issue #38, ADR-033). Every feature of the
-# catalog is stated, true or false.
+# catalog is stated, true or false: catalog@4 adds design.crossover and
+# design.ascending_dose_cohorts, both false, as the first quote below states a randomized,
+# parallel trial of three arms (catalog-4d, part 4d2; ADR-029 decision 7).
 #
 # The other keys (ADR-030, decision 5; `specfirst.kitdesign`; catalog-4c): `model`;
 # `cites`, where the documents state the design, each quote word for word as
@@ -137,6 +143,8 @@ design:
     design.has_bds_parameters: true
     design.fixed_visits: true
     design.unscheduled_visits: true
+    design.crossover: false
+    design.ascending_dose_cohorts: false
 
 # The ARS reporting events whose analyses the result engines run on the ADaM
 # datasets of the build (ADR-002).

@@ -75,6 +75,10 @@ SOURCES = ("document_rule", "house_default", "study_input", "none")
 RECORD_FIELDS = ("id", "unit", "value", "status", "source", "citations")
 RENDERED = "statement"  # no answer carries it: the read-back renders it from the value
 MACHINE_FIELDS = ("binds", "identifiable", "scoring", "separation", "evidence")
+# Record version 2 (ADR-029, decision 2): the review, written by a person with a role of the
+# catalog, never by an answer; counted with the machine's fields there only, as the check of
+# a reader's outputs does (`outputs.MACHINE_FIELDS_V2`; catalog-4d2, the gate read-2c).
+MACHINE_FIELDS_V2 = (*MACHINE_FIELDS, "review")
 CITATION_MACHINE = ("sha256",)  # the kit's pin fills it (ADR-024, decision 2f)
 
 # The documented limits ("Schema complexity limits", explicit limits).
@@ -543,13 +547,15 @@ def conversion(records: Iterable[dict], catalog: Catalog,
     here, rule R5)."""
     done = Conversion()
     form = StandardForm(catalog)
+    machine = (MACHINE_FIELDS_V2 if catalog.record_schema in recordsmod.REVIEWED
+               else MACHINE_FIELDS)
     for number, record in enumerate(records, start=1):
         done.records += 1
         where = f"record {number} ({record.get('id')}, {record.get('unit')})"
         if is_custom(record):
             done.custom += 1
             continue
-        unknown = sorted(set(record) - set(RECORD_FIELDS) - set(MACHINE_FIELDS) - {RENDERED})
+        unknown = sorted(set(record) - set(RECORD_FIELDS) - set(machine) - {RENDERED})
         if unknown:
             done.problems.append(f"{where}: the fields {', '.join(unknown)} are neither an "
                                  "answer's nor the machine's")
@@ -589,7 +595,7 @@ def conversion(records: Iterable[dict], catalog: Catalog,
         elif own != rendered:
             done.statements.append(f"{where}: the statement {own!r} is not the rendering "
                                    f"{rendered!r}")
-        done.other_fields.update(key for key in record if key in MACHINE_FIELDS)
+        done.other_fields.update(key for key in record if key in machine)
         if "citations" not in record:
             done.other_fields["(no `citations` field: read as none)"] += 1
         if any(key in CITATION_MACHINE for citation in record.get("citations") or []

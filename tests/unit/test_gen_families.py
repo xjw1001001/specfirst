@@ -57,6 +57,10 @@ KNOWN_FAILING_PHRASINGS = {
     ("tfl.decimals.rule", "stated_decimals", "formal"),
     ("tfl.decimals.rule", "stated_decimals", "brief"),
 }
+# catalog@4 (the default pair from catalog-4d) adds two that do not name DM (BACKLOG
+# i36.plain-phrasing-dm).
+KNOWN_FAILING_PHRASINGS_V4 = {("pop.adsl.subjects", "all_dm", "plain"),
+                              ("pop.adsl.subjects", "exclude_screen_failures", "plain")}
 GOOD_DECIMALS = ("For {output}, means are given to {mean} decimals, standard deviations to {sd}, "
                  "medians to {median}, and minima and maxima to {range}.")
 
@@ -80,7 +84,8 @@ def test_every_template_of_the_catalog_has_a_probe_value_and_a_key(catalog):
         for name, text in phrasings[template.alternative].items():
             if families.rewrite_problems(catalog, template, text):
                 failing.add((template.entry, template.alternative, name))
-    assert failing == KNOWN_FAILING_PHRASINGS
+    assert failing == KNOWN_FAILING_PHRASINGS | (
+        KNOWN_FAILING_PHRASINGS_V4 if int(catalog.version) >= 4 else set())
     # Two slots of one template get distinct numbers, so that an exchange shows.
     probe = families.probe_value(catalog, _template(catalog, DECIMALS, "stated_decimals"))
     numbers = [probe[name] for name in ("mean", "sd", "median", "range")]
@@ -860,7 +865,7 @@ def test_a_note_that_quotes_a_run_of_a_phrasing_not_named_is_a_leak(root, tmp_pa
     assert f"{knowledge.UNITS[0]}: quotes the paragraph '{run}...'" in found, found
     quoted = f"{knowledge.UNITS[1]}: quotes the paragraph '{knowledge._squeeze(long)[:60]}...'"
     assert quoted in found, found
-    # The runs of catalog@3 named for another version: each is a leak again.
+    # The catalog's runs named for another version: each is a leak again.
     monkeypatch.setattr(knowledge, "CATALOG_RUNS", {"catalog@99": named})
     found = knowledge.problems(root, [], paragraphs)
     assert all(any(f": quotes the paragraph '{run}...'" in line for line in found)

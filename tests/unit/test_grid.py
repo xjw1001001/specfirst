@@ -792,3 +792,39 @@ def test_the_stamp_of_unconfirmed_decisions_is_left_out_of_the_comparison(spec, 
     value["footnotes"].append(unconfirmed.stamp(["pop.safety.rule"]))
     assert compared(displays.reference(rows), spec, value, rows).problems == \
         compared(displays.reference(rows), spec, made, rows).problems
+
+
+def test_the_stamp_is_left_out_where_the_second_engine_gives_the_grid_again(
+        root, event, spec, made, rows):
+    """A build of record version 2 stamps the grid with the last footnote "Unconfirmed
+    decisions (N): ..."; the grid the second engine's rows give holds no stamp, and the
+    check leaves the stamp out of that comparison (ADR-030, decision 1; catalog-4d2, the
+    gates real-3 to issue-39). Only the stamp: another footnote or a cell still differs."""
+    from specfirst.compile import unconfirmed
+
+    shell = grid.shell(event, spec)
+    reference = displays.reference(rows)
+    stamped = copy.deepcopy(made)
+    stamped["footnotes"] = [*stamped["footnotes"], unconfirmed.stamp(["pop.safety.rule"])]
+
+    def problems_of(value):
+        return judged_display(root, reference, spec, rows, value, shell, pages={
+            "": render.html(value), ".shell": render.html(shell)})[1]
+
+    second = ("the rows of the second engine give another grid: a value at the edge of a "
+              "rounding, or a result one engine lacks")
+    assert problems_of(stamped) == []
+    # A footnote other than the stamp, at the end or before it, still differs.
+    for footnotes in ([*made["footnotes"], "Another footnote."],
+                      [*made["footnotes"], "Another footnote.",
+                       unconfirmed.stamp(["pop.safety.rule"])]):
+        assert second in problems_of(dict(copy.deepcopy(made), footnotes=footnotes))
+    # The stamp's words in another place than the last footnote are a footnote of the table.
+    moved = dict(copy.deepcopy(made), footnotes=[unconfirmed.stamp(["pop.safety.rule"]),
+                                                 *made["footnotes"]])
+    assert second in problems_of(moved)
+    # A cell of the stamped grid that is not what the rows give still differs.
+    changed = copy.deepcopy(stamped)
+    cell = next(cell for row in changed["rows"] for cell in row["cells"] if cell.get("ard"))
+    cell["text"] = cell["text"] + "0"
+    assert second in problems_of(changed)

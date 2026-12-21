@@ -17,6 +17,7 @@ import shutil
 
 import pytest
 
+from specfirst.compile import house as houses
 from specfirst.gen import decisions
 from specfirst.gen import kits as genkits
 from specfirst.score import attribute, command, defects, layers, report, scorer
@@ -24,6 +25,12 @@ from specfirst.score import kit as kits
 
 SEED = "unit-score"
 NUMBER = 7
+# catalog-4d2: a kit whose gold of pop.adsl.subjects is not the house default (kit 7's is
+# all_dm): kit 4 of gen-2a's seed, on which arm S at stage C raised IndexError in the
+# attribution before the far end of a cycle (ADR-008, amendment of catalog-4d, part 4d2).
+ADSL_SEED = "gen-2a"
+ADSL_NUMBER = 4
+ADSL_KEY = ("pop.adsl.subjects", "mod-populations")
 
 
 @pytest.fixture(scope="module")
@@ -42,6 +49,21 @@ def kit(folder):
 @pytest.fixture(scope="module")
 def machine(root, kit):
     return kits.machine_of(root, kit)
+
+
+@pytest.fixture(scope="module")
+def adsl(root, tmp_path_factory):
+    """Kit 4 of gen-2a's seed, read: its kit, its machine and its case of stage C."""
+    out = tmp_path_factory.mktemp("score-kits") / f"kit-{ADSL_NUMBER:03d}"
+    genkits.generate(root, genkits.kit_seed(ADSL_SEED, ADSL_NUMBER), out,
+                     genkits.split_of(ADSL_NUMBER), with_r=False, number=ADSL_NUMBER)
+    kit = kits.load(out)
+    machine = kits.machine_of(root, kit)
+    gold = next(r["value"] for r in kit.records if (r["id"], r["unit"]) == ADSL_KEY)
+    default = houses.default_value(machine.catalog, machine.house, *ADSL_KEY)
+    assert gold != default == {"rule": "all_dm"}, \
+        f"kit {ADSL_NUMBER} of {ADSL_SEED}: gold {gold} is the house default; take another kit"
+    return kit, machine, kits.case(kit, machine.catalog), default
 
 
 @pytest.fixture(scope="module")
@@ -65,7 +87,10 @@ def test_a_kit_is_read_as_a_case(machine, kit):
     assert kits.case(kit, machine.catalog, "T").units == ("tfl-ae-summary",)
     arms = case.arms(case.gold_vector())
     assert len(arms) == kit.manifest["study"]["arms"]
-    assert all(set(arm) == {"code", "dose", "names"} for arm in arms)
+    # catalog-4d1: an arm also carries `label`, the protocol's name that heads its
+    # column when no subject entered it (gen.gold.planned_values).
+    assert all(set(arm) == {"code", "dose", "names", "label"} for arm in arms)
+    assert all(arm["label"] in arm["names"] for arm in arms)
     # The other values of a decision are those the matrix of the kit was built with.
     key = ("tfl.population", "tfl-ae-summary")
     gold = next(r["value"] for r in kit.records if (r["id"], r["unit"]) == key)
@@ -443,3 +468,49 @@ def test_a_silent_plant_is_neither_passed_nor_failed():
     assert defects.Outcome(by_id["S9-sort"]).state == "not planted"
     assert defects.Outcome(by_id["S6-quantile"]).state == "does not apply"
     assert defects.Outcome(by_id["S9-sort"], planted).state == "failed"
+
+
+def test_arm_s_at_stage_c_scores_with_pop_adsl_subjects_silent(adsl):
+    """catalog-4d2 (base, 2026-12-20). Arm S takes the house default all_dm, so its ADSL
+    holds other subjects and every column of ADSL differs; catalog@4's row template
+    `subjects` makes those columns lie upstream of each other, and the attribution raised
+    IndexError. Now arm S scores, every wrong cell has a confirmed owner, and
+    pop.adsl.subjects, which put back to gold changes no cell, owns none and is silent."""
+    kit, machine, case, _ = adsl
+    result = scorer.standard_alone(machine, case)
+    assert ADSL_KEY in [score.key for score in result.reading.wrong()]
+    assert ADSL_KEY in result.silent
+    for name, built in result.builds.items():
+        owners = result.owners[name]
+        assert owners and len(owners) == len(built.wrong()), name
+        assert all(owner.confirmed is True for owner in [*owners, *result.axes[name]]), name
+        assert not any(ADSL_KEY in owner.decisions
+                       for owner in [*owners, *result.axes[name]]), name
+
+
+def test_gold_with_the_house_rule_of_adsl_differs_in_adsl_alone(adsl):
+    """catalog-4d2, the evidence of the pin of pop.adsl.subjects (probes.READ_NEVER_SEPARATED;
+    ADR-030, amendment of catalog-4d, part 4d2): gold with that decision alone at the house
+    default gives every cell and every result, the decision is silent, and the ADaM layer
+    (ADR-046) counts as wrong exactly the values of ADSL, which holds other records, and
+    nothing else."""
+    kit, machine, case, default = adsl
+    records, documents = scorer.control_records(machine, case)
+    candidate = [{**r, "value": default} if (r["id"], r["unit"]) == ADSL_KEY else r
+                 for r in records]
+    result = scorer.run(machine, case, candidate, documents=documents, layers=True)
+    assert [score.key for score in result.reading.wrong()] == [ADSL_KEY]
+    assert result.silent == [ADSL_KEY]
+    binds = scorer.gold_binds(machine, case)
+    for name, built in result.builds.items():
+        assert built.perfect, name
+        gold = scorer.staged(machine, case, name)[1]
+        marked = layers.mark(gold, binds)
+        of_adsl = {layer: gold.adam["ADSL"].num_rows * sum(
+            1 for column, where in marked.items()
+            if where == layer and column.startswith("adam:ADSL.")) for layer in layers.LAYERS}
+        shares = result.layers[name]
+        assert {layer: shares["adam"][layer]["of"] - shares["adam"][layer]["right"]
+                for layer in layers.LAYERS} == of_adsl, name
+        assert of_adsl["printed"] and of_adsl["used"] and shares["adam"]["waiting"] == 0, name
+        assert shares["ard"]["right"] == shares["ard"]["of"] and shares["ard"]["extra"] == 0

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 import pytest
+import r_engine
 import toy_results as toy
 
 from specfirst.machine import ard, rengine
@@ -54,8 +55,7 @@ def test_fingerprints_change_with_any_value():
 
 
 def test_the_r_engine_reads_what_was_handed_over(root, tmp_path):
-    if not rengine.available():
-        pytest.skip("Rscript is not installed")
+    r_engine.need()
     from specfirst.machine import ars, registry
 
     event = ars.index(toy.event_data())
@@ -79,8 +79,7 @@ def test_the_r_engine_reads_what_was_handed_over(root, tmp_path):
 
 
 def test_a_failing_r_engine_is_an_error(root, tmp_path):
-    if not rengine.available():
-        pytest.skip("Rscript is not installed")
+    r_engine.need()
     from specfirst.machine import ars, registry
 
     data = toy.event_data()
@@ -135,8 +134,7 @@ I3_CASES = [
 
 
 def test_both_engines_follow_rule_i3(root, tmp_path):
-    if not rengine.available():
-        pytest.skip("Rscript is not installed")
+    r_engine.need()
     from specfirst.machine import results
 
     data = toy.event_data()
@@ -156,8 +154,7 @@ def test_both_engines_follow_rule_i3(root, tmp_path):
 @pytest.mark.parametrize("value", ["0x3D", "6_1", "nan", " 61", "061", "1e999", ".5"])
 def test_both_engines_refuse_what_is_not_a_number(root, tmp_path, value):
     """Rule I3: a number is written as in JSON. Python alone took 6_1, R alone 0x3D."""
-    if not rengine.available():
-        pytest.skip("Rscript is not installed")
+    r_engine.need()
     from specfirst.machine import ars, registry
 
     data = toy.event_data()
@@ -189,8 +186,7 @@ def test_a_condition_value_that_is_not_text_is_a_problem_of_the_event():
 
 def test_both_engines_write_a_number_as_a_group_value_the_same_way(root, tmp_path):
     """Rule I9. Until real-3a R wrote 1e+15 and -0, and read the text "NA" as missing."""
-    if not rengine.available():
-        pytest.skip("Rscript is not installed")
+    r_engine.need()
     from specfirst.machine import results
 
     ages = [1e15, 0.0, -0.0, 5e-324, 0.1, 1.5e-07, 1e22, 61.0]

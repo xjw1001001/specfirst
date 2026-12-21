@@ -95,6 +95,15 @@ first commit.
   backslash, is compared by its core, so such a value whose words the
   task gives is found only through the piece that holds its key or
   starts at its opening quote right after the key's colon.
+- Fixes of fix-1 (issues #59, #61, #62, #63): task builds into one tasks
+  folder each copy into a folder of their own and put the task in place
+  under a lock, and a run holds its task folder to its manifest, its tools
+  and out/ right before the reader starts; a run refuses, before it starts,
+  a kit that is not the kit its kit.yaml lists or that the canary scan
+  cannot read; the catalog checks resolve their temporary folder and both
+  sides of a relative reference; the core-lock test skips where there is
+  no /proc, and the tests of the R engine skip with the reason where the
+  pinned R library does not load (and fail under a gate).
 - Review tools: a standalone recomputation script per analysis, the
   calculation-first review page, the check by result,
   `specfirst rebuild --diff`, and the edit loop (`specfirst edit`).
@@ -105,7 +114,9 @@ first commit.
   processors, and a run of CDISC CORE holds a lock of its own (the
   amendments of ADR-034). `python -m specfirst.resources cancel JOB`
   stops a job of one's own checkout, and `specfirst doctor` names the
-  jobs that wait for a slot by hand.
+  jobs that wait for a slot by hand. The jobs of the code that wait take
+  the slots in the order they came, and doctor lists them in that order
+  (the third amendment of ADR-034).
 - For contributors and releases: the contributor guide, issue forms, code
   owners, the security policy, the lesson numbers check, `ci_fetchable`
   for sources, this changelog, and the engine manifest with
@@ -152,6 +163,13 @@ first commit.
 - The gate exam-1 again plants its bad row in the seen list when the list
   has rows; since the four dev kits were marked seen, the plant had
   changed nothing and the gate failed (lesson 236).
+- The reader of arm R may run `bin/ask` and `bin/check` by the absolute
+  path of its own task folder too, and by no other path; the file tools of
+  a Windows reader are denied the CLI's own scratch folder under %TEMP%;
+  TASK.md and the core skill say which commands the run's rules allow; a
+  kept run writes the Windows account name `<user>` where it stands as a
+  word, and `specfirst run check` names a kept file that holds it (issue
+  #70, the amendment of ADR-010 of read-3c).
 
 ### Decision records
 
@@ -204,6 +222,7 @@ first commit.
 - ADR-047: Members of a zip as a pinned source, and the reproduction kit mrna-1273-p201-d57 (phmpt-1)
 - ADR-048: Every M1 table family in a generated kit (gen-1b and gen-2c)
 - ADR-049: Phrasing families written by a model, the documents of every M1 family, and a stand-in for the family held out for the exam (gen-3b)
+- ADR-050: What E26 needs in PLAN.md section 3.1 (spike-csr)
 
 ### Standard versions frozen
 

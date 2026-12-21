@@ -337,6 +337,29 @@ def test_the_fields_no_answer_carries_are_counted_and_an_unknown_one_fails(catal
     assert not done.passed and "neither an answer's nor the machine's" in done.problems[0]
 
 
+def test_a_review_is_the_machines_field_under_record_version_2_only(root, catalog):
+    """A record of version 2 may carry a review (ADR-029, decision 2), which no answer
+    holds: the conversion counts it with the machine's fields, as the outputs check does
+    (`outputs.MACHINE_FIELDS_V2`). Under record version 1 the field is no record's, and a
+    record that carries it fails (catalog-4d2: the pilot's 28 reviews in read-2c)."""
+    from specfirst.compile import records as record_rules
+
+    assert catalog.record_schema in record_rules.REVIEWED
+    review = {"state": "proposed", "by": "clinical-sme", "point": "SME-19"}
+    gold = record("ae.related.values", "mod-ae-emergence",
+                  {"rule": "stated_list", "values": ["RELATED"]}, catalog, review=review)
+    done = answers.conversion([gold], catalog)
+    assert done.passed and done.same == 1 and done.other_fields["review"] == 1
+    version_1 = catalogs.load(catalogs.default_dir(root, "catalog@3"))
+    assert version_1.record_schema not in record_rules.REVIEWED
+    old = record("ae.related.values", "mod-ae-emergence",
+                 {"rule": "stated_list", "values": ["RELATED"]}, version_1, review=review)
+    done = answers.conversion([old], version_1)
+    assert not done.passed
+    assert done.problems == ["record 1 (ae.related.values, mod-ae-emergence): the fields "
+                             "review are neither an answer's nor the machine's"]
+
+
 def test_a_statement_that_is_not_the_rendering_is_listed(catalog):
     """No answer carries a statement. A record's own one is compared with the rendering
     character by character: the reader of the kept dry run left out the double quotes of
