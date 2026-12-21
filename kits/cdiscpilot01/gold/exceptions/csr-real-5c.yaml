@@ -5,7 +5,7 @@ exceptions: 0
 results: {}
 
 # cells: the limits of the 95% confidence intervals, three in each table. Gold shows the
-# two decimals of SAP templates 6, 7 and 8 (custom:eff-display-decimals); the CSR prints
+# two decimals of SAP templates 6, 7, 8 and 11 (custom:eff-display-decimals); the CSR prints
 # one, as in Tables 14-3.01, 14-3.03 and 14-3.05. Our results under the pattern "X.X" give
 # the CSR's text (other_pattern).
 cells:
@@ -102,6 +102,22 @@ cells:
       proof: {kind: other_pattern, patterns: {lower: X.X, upper: X.X}}
     - cell: cell:Out14-3-09/r17/c3
       csr: "(-2.6;2.2)"
+      class: rule_choice
+      decision: custom:eff-display-decimals
+      proof: {kind: other_pattern, patterns: {lower: X.X, upper: X.X}}
+  Out14-3-12:
+    - cell: cell:Out14-3-12/r11/c2
+      csr: "(-1.9;2.6)"
+      class: rule_choice
+      decision: custom:eff-display-decimals
+      proof: {kind: other_pattern, patterns: {lower: X.X, upper: X.X}}
+    - cell: cell:Out14-3-12/r11/c3
+      csr: "(-3.0;1.5)"
+      class: rule_choice
+      decision: custom:eff-display-decimals
+      proof: {kind: other_pattern, patterns: {lower: X.X, upper: X.X}}
+    - cell: cell:Out14-3-12/r14/c3
+      csr: "(-3.4;1.2)"
       class: rule_choice
       decision: custom:eff-display-decimals
       proof: {kind: other_pattern, patterns: {lower: X.X, upper: X.X}}

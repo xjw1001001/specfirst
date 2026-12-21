@@ -105,13 +105,13 @@ def test_a_record_has_a_review_only_where_a_heading_names_it(root):
             assert set(review) == {"state", "by", "point"}, record["id"]
             assert (review["state"], review["by"]) == ("proposed", "clinical-sme")
             assert f"`{record['id']}`" in points[review["point"]], record["id"]
-    assert named == 28 + 2  # real-5: SME-155 and SME-158
+    assert named == 28 + 4  # real-5: SME-150, 151, 155 and 158
     found, unread = reviewlist.kit_items(root)
     pilot = [item for item in found if item.where.startswith(f"kits/{rebuild.PILOT}/")]
-    # safety's 57 and efficacy's 18, real-4's 15, 13, 9 and 13 (csr-real-4a to 4d), real-5's 4
-    assert unread == [] and len(pilot) == 57 + 18 + 15 + 13 + 9 + 13 + 4
+    # safety's 57 and efficacy's 18, real-4's 15, 13, 9 and 13 (csr-real-4a to 4d), real-5's 7
+    assert unread == [] and len(pilot) == 57 + 18 + 15 + 13 + 9 + 13 + 7
     assert reviewlist.problems(pilot, points)[0] == []
-    assert sum(1 for item in pilot if item.point) == 28 + 2
+    assert sum(1 for item in pilot if item.point) == 28 + 4
     assert not (DECISIONS / "reviews.log.jsonl").exists()
 
 

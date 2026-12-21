@@ -36,12 +36,14 @@ build:
   claims: gold/claims
   # A yamaa project of our own, in this folder (ADR-044, decision 5): it runs after the
   # pinned project, on the kit's SDTM and the datasets that project built. real-4b: ADCM,
-  # the concomitant medications of CSR Table 14-7.04.
+  # the concomitant medications of CSR Table 14-7.04. real-5: ADNPIMN, the mean NPI-X total
+  # score of CSR Table 14-3.12.
   own_project:
     project: gold/adam/project.yaml
     specs:
       - gold/adam/adcm.yaml
       - gold/adam/advseot.yaml
+      - gold/adam/adnpimn.yaml
   # Our own files, in this folder: every difference between our results and a
   # reference, with its class and its proof (PLAN.md section 4.8, ADR-002); the
   # kit's file and one file per part of real-4 (ADR-044, decision 6). An entry
@@ -423,8 +425,8 @@ results:
   # real-4d end
   # real-5 (ADR-012, ADR-015 and its amendment of real-5): the other efficacy tables by
   # analysis of covariance: CIBIC+ at weeks 24, 8 and 16; ADAS-Cog (11) of the completers
-  # and of each sex. Our own event, written from the SAP (sections 3.3, 6, 7.2, 8 and 10;
-  # templates 6, 7 and 8) and the analysis results metadata of the Define-XML; it embeds
+  # and of each sex; the mean NPI-X total score, on ADNPIMN, a dataset of our own. Our own
+  # event, written from the SAP (sections 3.3, 6, 7.2, 8 and 10; templates 6, 7, 8 and 11) and the analysis results metadata of the Define-XML; it embeds
   # no result. The pages are read by the reader of real-5a (format 1). CIBIC+ takes a
   # family of its own: its table has one summary section and its model no covariate. Per
   # recommendation, pending SME review.
@@ -469,6 +471,11 @@ results:
                     produced_by: {engine: SAS, release: not stated}}
         family: custom:efficacy-ancova
         variant: {period: week-24, subset: female}
+      - id: Out14-3-12
+        layout: gold/layout/Out14-3-12.yaml
+        reference: {csr: gold/reference/csr/CSR.pdf, page: 60, table: "14-3.12",
+                    produced_by: {engine: SAS, release: not stated}}
+        family: custom:efficacy-ancova-npix
 
 # The documents of the kit. `cited_as` is how Pilot 7's claims name them, and how the
 # `referenceDocuments` of an ARS file do (issue #31): CDISC's example names the SAP
@@ -555,6 +562,10 @@ references:
     source: {"file":"gold/reference/csr/CSR.pdf","page":59,"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-3.11"}
     parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"9a3ffee94bfd981b944026b3400ab188b3f6b1daeefddfcc3223b71211ae749c"}
     grid: d08558c106ab4f94fd6ebd090b95a62731d1aec7089d7b3bb4427d1021af8659
+  - output: Out14-3-12
+    source: {"file":"gold/reference/csr/CSR.pdf","page":60,"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-3.12"}
+    parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"9a3ffee94bfd981b944026b3400ab188b3f6b1daeefddfcc3223b71211ae749c"}
+    grid: 60013bfd23053c1f6760408ade6962a51abc4419f6c01fab816b3af244720fd0
   - output: Out14-3-13
     source: {"file":"gold/reference/csr/CSR.pdf","page":61,"sha256":"0cab016c76abb3dcaef31110611c95dbd9cd00df083b35e6d28fd69fca0d842d","table":"14-3.13"}
     parser: {"module":"specfirst.machine.csrparse","poppler":"24.02.0","sha256":"9a3ffee94bfd981b944026b3400ab188b3f6b1daeefddfcc3223b71211ae749c"}

@@ -75,6 +75,7 @@ PARAMETERS: dict[str, dict[str, str]] = {
     "custom:eff-mmrm-visit": {"rule": "at"},
     "custom:eff-cmh": {"rule": "statistic", "scores": "scores", "strata": "strata"},
     "custom:r5c-cibic-model": {"factors": "factors", "covariates": "covariates"},
+    "custom:r5c-npi-model": {"factors": "factors", "covariates": "covariates"},
 }
 
 # The decision whose rule `last` names the visit of the LS means: `label` is a column of

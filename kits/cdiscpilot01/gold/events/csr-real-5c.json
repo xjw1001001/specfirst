@@ -282,6 +282,52 @@
               }
             ]
           }
+        },
+        {
+          "name": "Table 14-3.12: Mean NPI-X Total Score from Week 4 through Week 24 - Windowed",
+          "level": 1,
+          "order": 7,
+          "outputId": "Out14-3-12",
+          "sublist": {
+            "listItems": [
+              {
+                "name": "Subjects",
+                "level": 2,
+                "order": 1,
+                "analysisId": "An_ANCOVA_EFF_N"
+              },
+              {
+                "name": "Baseline",
+                "level": 2,
+                "order": 2,
+                "analysisId": "An_NPIM_Base"
+              },
+              {
+                "name": "Mean of Weeks 4 to 24",
+                "level": 2,
+                "order": 3,
+                "analysisId": "An_NPIM_Aval"
+              },
+              {
+                "name": "Dose response",
+                "level": 2,
+                "order": 4,
+                "analysisId": "An_NPIM_Dose"
+              },
+              {
+                "name": "Each dose against placebo",
+                "level": 2,
+                "order": 5,
+                "analysisId": "An_NPIM_PwPbo"
+              },
+              {
+                "name": "High dose against low dose",
+                "level": 2,
+                "order": 6,
+                "analysisId": "An_NPIM_PwLow"
+              }
+            ]
+          }
         }
       ]
     }
@@ -678,6 +724,100 @@
               "comparator": "EQ",
               "value": [
                 "F"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_NPIM",
+      "name": "Mean NPI-X total score of Weeks 4 to 24",
+      "level": 1,
+      "order": 9,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADNPIMN",
+              "variable": "PARAMCD",
+              "comparator": "EQ",
+              "value": [
+                "NPTOTMN"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADNPIMN",
+              "variable": "ANL01FL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 3,
+            "condition": {
+              "dataset": "ADNPIMN",
+              "variable": "AVISIT",
+              "comparator": "EQ",
+              "value": [
+                "Weeks 4-24"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_NPI_BL",
+      "name": "NPI-X total score at the baseline visit",
+      "level": 1,
+      "order": 10,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADQSNPIX",
+              "variable": "PARAMCD",
+              "comparator": "EQ",
+              "value": [
+                "NPTOT"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADQSNPIX",
+              "variable": "AVISITN",
+              "comparator": "EQ",
+              "value": [
+                "0"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 3,
+            "condition": {
+              "dataset": "ADQSNPIX",
+              "variable": "ANL01FL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
               ]
             }
           }
@@ -2032,6 +2172,219 @@
           }
         ]
       }
+    },
+    {
+      "id": "An_NPIM_Base",
+      "name": "NPI-X total score at baseline, subjects with a mean of Weeks 4 to 24",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "SECONDARY OUTCOME MEASURE"
+      },
+      "dataset": "ADNPIMN",
+      "variable": "BASE",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_NPIM",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_NPIM_Aval",
+      "name": "Mean NPI-X total score of Weeks 4 to 24",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "SECONDARY OUTCOME MEASURE"
+      },
+      "dataset": "ADNPIMN",
+      "variable": "AVAL",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_NPIM",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_NPIM_Dose",
+      "name": "Mean NPI-X total score of Weeks 4 to 24: test of dose response",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "SECONDARY OUTCOME MEASURE"
+      },
+      "dataset": "ADNPIMN",
+      "variable": "AVAL",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_NPIM",
+      "methodId": "Mth_AncovaDose",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": false
+        }
+      ],
+      "programmingCode": {
+        "context": "specfirst method registry",
+        "parameters": [
+          {
+            "name": "factors",
+            "value": [
+              "SITEGR1"
+            ]
+          },
+          {
+            "name": "covariates",
+            "value": [
+              "BASE"
+            ]
+          },
+          {
+            "name": "dose",
+            "value": [
+              "grouping_value"
+            ]
+          },
+          {
+            "name": "model",
+            "value": [
+              "continuous_dose"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "An_NPIM_PwPbo",
+      "name": "Mean NPI-X total score of Weeks 4 to 24: each dose against placebo",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "SECONDARY OUTCOME MEASURE"
+      },
+      "dataset": "ADNPIMN",
+      "variable": "AVAL",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_NPIM",
+      "methodId": "Mth_AncovaPw",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ],
+      "programmingCode": {
+        "context": "specfirst method registry",
+        "parameters": [
+          {
+            "name": "factors",
+            "value": [
+              "SITEGR1"
+            ]
+          },
+          {
+            "name": "covariates",
+            "value": [
+              "BASE"
+            ]
+          },
+          {
+            "name": "reference",
+            "value": [
+              "Grp_Pbo"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "An_NPIM_PwLow",
+      "name": "Mean NPI-X total score of Weeks 4 to 24: high dose against low dose",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "SECONDARY OUTCOME MEASURE"
+      },
+      "dataset": "ADNPIMN",
+      "variable": "AVAL",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_NPIM",
+      "methodId": "Mth_AncovaPw",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ],
+      "programmingCode": {
+        "context": "specfirst method registry",
+        "parameters": [
+          {
+            "name": "factors",
+            "value": [
+              "SITEGR1"
+            ]
+          },
+          {
+            "name": "covariates",
+            "value": [
+              "BASE"
+            ]
+          },
+          {
+            "name": "reference",
+            "value": [
+              "Grp_Low"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "An_NPIM_Base_All",
+      "name": "NPI-X total score at baseline, every subject with a baseline record (a proof only)",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "SECONDARY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSNPIX",
+      "variable": "BASE",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_NPI_BL",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
     }
   ],
   "globalDisplaySections": [
@@ -2053,6 +2406,10 @@
         {
           "id": "Fn_ANCOVA_3",
           "text": "[3] Pairwise comparisons, treatment taken as a categorical variable; the p-values are not adjusted for multiplicity."
+        },
+        {
+          "id": "Fn_ANCOVA_NPI_1",
+          "text": "[1] ANCOVA of the mean score: treatment and pooled site group as factors, the baseline NPI-X total score as a covariate."
         }
       ]
     }
@@ -2366,6 +2723,60 @@
                   {
                     "order": 1,
                     "subSectionId": "Fn_ANCOVA_1"
+                  },
+                  {
+                    "order": 2,
+                    "subSectionId": "Fn_ANCOVA_2"
+                  },
+                  {
+                    "order": 3,
+                    "subSectionId": "Fn_ANCOVA_3"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "Out14-3-12",
+      "name": "Table 14-3.12",
+      "version": 1,
+      "displays": [
+        {
+          "order": 1,
+          "display": {
+            "id": "Disp14-3-12",
+            "name": "Table 14-3.12",
+            "version": 1,
+            "displayTitle": "Mean NPI-X Total Score from Week 4 through Week 24 - Windowed",
+            "displaySections": [
+              {
+                "sectionType": "Title",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSection": {
+                      "id": "Out14-3-12_T1",
+                      "text": "Table 14-3.12"
+                    }
+                  },
+                  {
+                    "order": 2,
+                    "subSection": {
+                      "id": "Out14-3-12_T2",
+                      "text": "Mean NPI-X Total Score from Week 4 through Week 24 - Windowed"
+                    }
+                  }
+                ]
+              },
+              {
+                "sectionType": "Footnote",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSectionId": "Fn_ANCOVA_NPI_1"
                   },
                   {
                     "order": 2,
