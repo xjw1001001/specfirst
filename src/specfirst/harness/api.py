@@ -71,6 +71,7 @@ from dataclasses import dataclass, field
 from http.client import HTTPException
 from pathlib import Path
 
+from specfirst import importing
 from specfirst.compile import catalog as catalogs
 from specfirst.compile.catalog import Catalog
 from specfirst.compile.slots import render_value
@@ -1023,6 +1024,7 @@ def lines(made: ApiRun) -> list[str]:
     """What `specfirst run api` prints of a run."""
     rec = made.record
     api, calls = rec["api"], rec["calls"]
+    split = (rec.get("kit") or {}).get("split")
     found = [f"run {rec['run']}: {api['mode']}, provenance "
              f"{record.provenance_text(rec['provenance'])}, answer mode "
              f"{api['answer_mode']}, task {rec['task']['id']}",
@@ -1034,14 +1036,16 @@ def lines(made: ApiRun) -> list[str]:
         failed = rec["failure"]
         found.append(f"failed: {failed['kind']} (status {failed['status']}, "
                      f"{failed['attempts']} attempts): no output file, no score")
-        found.append(f"error: {json_text(failed['error'])[:600]}")
+        if split != importing.SPLIT:  # an error can quote the request (ADR-052, decision 5)
+            found.append(f"error: {json_text(failed['error'])[:600]}")
     else:
         found.append(f"answers: {rec['answers']['records']} of {rec['answers']['decisions']} "
                      f"read back, {rec['answers']['notes']} read without regard to "
                      f"capitalization, {rec['answers']['problems']} problems")
         found += [f"out/{name}: {line['lines']} lines, sha256 {line['sha256']}"
                   for name, line in sorted(rec["outputs"].items())]
-        found += [f"problem: {problem}" for problem in rec["problems"]]
+        found += [f"problem: {problem}"
+                  for problem in importing.shown_problems(rec["problems"], split)]
     found += [f"over budget: {problem}" for problem in rec["over_budget"]]
     found.append(f"{'passed' if made.passed else 'not passed'}: {made.folder}")
     return found

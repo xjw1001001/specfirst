@@ -231,7 +231,7 @@ def one_value(tmp_path, kind, value, target=None):
 
 @pytest.mark.parametrize(("kind", "value"), [
     ("float", "1e999"), ("decimal", "NaN"), ("decimal", "inf"), ("decimal", "1_000"),
-    ("integer", 9007199254740993), ("integer", 3.5), ("float", 10 ** 400)])
+    ("integer", 9007199254740993), ("float", 10 ** 400)])
 def test_a_number_that_would_change_is_refused(tmp_path, kind, value):
     assert "XVAR" in refused(one_value(tmp_path, kind, value))
 
@@ -244,7 +244,7 @@ def test_a_time_that_would_change_is_refused(tmp_path, kind, value):
 
 
 @pytest.mark.parametrize(("kind", "value", "read"), [
-    ("integer", 3.0, 3.0), ("integer", -9007199254740992, -9007199254740992.0),
+    ("integer", 3.5, 3.5), ("integer", -9007199254740992, -9007199254740992.0),
     ("decimal", "-1.50", -1.5), ("decimal", "1E-3", 0.001), ("decimal", ".5", 0.5)])
 def test_a_number_that_is_read_as_it_is(tmp_path, kind, value, read):
     assert tables.read(one_value(tmp_path, kind, value)).data.column(0).to_pylist() == [read]
@@ -436,6 +436,16 @@ def test_a_synopsis_that_lists_the_sections_does_not_take_their_headings():
         assert placed == {"1 Objectives": 3 + shift, "2 Endpoints": 3 + shift,
                           "3 Analysis": 4 + shift}, front
         assert found.not_found == []
+
+
+def test_a_title_far_from_the_page_of_its_entry_gets_no_heading():
+    """The section itself is worded otherwise, and the synopsis alone has the title."""
+    contents = "1. Objectives ........ 6\n2. Endpoints ........ 7\n3. Analysis ........ 8\n"
+    found = text.of_pages([contents, "1. Objectives\n\nSynopsis.\n", "A.\n", "B.\n", "C.\n",
+                           "1. Aims\n", "2. Endpoints\n", "3. Analysis\n"])
+    assert [line for line in found.text.split("\n") if line.startswith("## ")] == [
+        "## 2 Endpoints", "## 3 Analysis"]
+    assert found.not_found == ["1 Objectives"]
 
 
 def test_a_title_twice_on_the_page_of_its_entry_gets_no_heading():

@@ -8,10 +8,12 @@ document (below) starts a paragraph of its own.
     characters   a table of our own writes each sign in ASCII; any other character becomes
                  `<U+XXXX>`. Nothing is dropped (`pdftotext -enc ASCII7` drops signs)
     page headers a paragraph at the top or the bottom of most pages stays where it stands
-    and footers  first. A number in it may be the page's; any other number must be the same
+    and footers  first; each one left out is named with its pages. Only a number written as
+                 a page number (`PAGE`) may differ: `Table 4` and `Visit 4` count the pages
+                 too where there is one a page
     headings     `## <number> <title>` before a paragraph, only for a number and a title of
-                 the document's own table of contents: a false heading would put a
-                 citation in the wrong section
+                 the document's own table of contents, on the page it gives: a false
+                 heading would put a citation in the wrong section
     tables       as pdftotext gives them: short paragraphs in reading order
 
 A text file whose paragraphs all have an anchor is taken as it is.
@@ -19,7 +21,6 @@ A text file whose paragraphs all have an anchor is taken as it is.
 
 from __future__ import annotations
 
-import itertools
 import re
 import subprocess
 import unicodedata
@@ -36,8 +37,13 @@ LEAST = 3  # pages a header stands on, at least
 ANCHOR = re.compile(r"\[([^\[\]\s/]+/p\d+)\](?= |$)")
 HEADING = re.compile(r"#{1,6} \S")
 NUMBERED = re.compile(r"(\d{1,2}(?:\.\d{1,2}){0,5})(?:\.|\.?\s+|$)(\S.*)?$")
-ENTRY = re.compile(r"(.*?)\s*(?:\.\s?){4,}\s*\d+$")  # a line of a table of contents
+ENTRY = re.compile(r"(.*?)\s*(?:\.\s?){4,}\s*(\d+)$")  # a line of a table of contents
 TITLE_LINES = 3
+NEAR = 1  # pages a heading may stand off the page that the contents give it
+# The forms of a page number: a paragraph of its own (`7`, `- 7 -`, `7 of 51`), or after `page`.
+PAGE = re.compile(r"^\W*(\d+)(?:\s*(?:of|/)\s*\d+)?\W*$|\b(?:page|pg\.?|p\.)\s*(\d+)\b", re.I)
+# The Greek letter mu before a unit is the sign for micro.
+MICRO = re.compile(chr(0x3BC) + r"(?=(?:g|l|L|m|M|s|mol|IU|kat)\b)")
 
 _GREEK = ("alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron "
           "pi rho sigma sigma tau upsilon phi chi psi omega").split()
@@ -77,6 +83,7 @@ class Document:
     headings: int = 0
     not_found: list[str] = field(default_factory=list)  # entries of the contents, no heading
     repeated: int = 0  # paragraphs left out: a page header or footer after its first place
+    left_out: list[tuple[str, list[int]]] = field(default_factory=list)  # each, its pages
     replaced: int = 0  # characters written in ASCII
     unknown: int = 0  # characters written <U+XXXX>
     empty_pages: list[int] = field(default_factory=list)
@@ -88,7 +95,7 @@ class _Block:
     lines: list[str]
     number: int = 0  # 0: a heading of a text file, which has no anchor
     title: str = ""  # the heading of the document that it opens
-    left_out: bool = False
+    left_out: str = ""  # a page header or footer after its first place: how it is named
 
     @property
     def text(self) -> str:
@@ -99,6 +106,7 @@ def to_ascii(given: str) -> tuple[str, int, int]:
     """The text in ASCII, and how many characters were replaced and marked."""
     if given.isascii() and not re.search(r"[\x00-\x08\x0b\x0e-\x1f\x7f]", given):
         return given, 0, 0
+    given = MICRO.sub(chr(0xB5), given)
     out, replaced, unknown, run = [], 0, 0, ""
     for ch in given:
         code = ord(ch)
@@ -144,7 +152,7 @@ def read(path: Path) -> Document:
         given = path.read_bytes().decode("utf-8-sig")
     except UnicodeDecodeError:
         raise Refused("not UTF-8 text") from None
-    return _given(given.replace("\r\n", "\n").replace("\r", "\n"))
+    return _given(given.replace("\r\n", "\n").replace("\r", "\n"), suffix == ".md")
 
 
 def _pdf(path: Path) -> Document:
@@ -164,40 +172,45 @@ def _pdf(path: Path) -> Document:
     return found
 
 
-def _given(given: str) -> Document:
+def _given(given: str, markdown: bool) -> Document:
     plain, replaced, unknown = to_ascii(given)
-    starts = [bool(ANCHOR.match(first)) for _, first, _ in _runs(plain)
-              if not HEADING.match(first)]
-    if not starts:
-        raise Refused("no text")
-    if not any(starts):
-        return of_pages(given.split("\f"), headings=True)
+    runs = _runs(plain, "first")
+    titles = sum(bool(HEADING.match(first)) for _, first, _ in runs)
+    if not any(ANCHOR.match(first) for _, first, _ in runs):
+        found = of_pages(given.split("\f"), headings=markdown)
+        if not found.paragraphs:
+            raise Refused("no text")
+        return found
     problems = anchor_problems(plain)
     if problems:
         raise Refused(problems[0])
-    return Document(plain, paragraphs=len(starts), replaced=replaced, unknown=unknown,
-                    headings=sum(bool(HEADING.match(first)) for _, first, _ in _runs(plain)))
+    return Document(plain, paragraphs=len(runs) - titles, replaced=replaced, unknown=unknown,
+                    headings=titles)
 
 
-def _runs(given: str) -> list[tuple[int, str, int]]:
+def _runs(given: str, cut: str = "") -> list[tuple[int, str, int]]:
     """Every run of lines that are not empty: the number and the text of its first line, and
-    how many lines it has."""
+    how many lines it has. `cut`: the lines `# Title` that are a run of their own, "first"
+    for those a run begins with, "any" for all (Markdown)."""
     found, start = [], 0
     lines = [*given.replace("\f", "\n").split("\n"), ""]
     for number, line in enumerate(lines, start=1):
-        if line.strip():
-            start = start or number
-        elif start:
+        titled = bool(HEADING.match(line)) and (cut == "any" or cut == "first" and not start)
+        if start and (titled or not line.strip()):
             found.append((start, lines[start - 1], number - start))
             start = 0
+        if titled:
+            found.append((number, line, 1))
+        elif line.strip():
+            start = start or number
     return found
 
 
 def anchor_problems(given: str) -> list[str]:
     """The paragraphs of a document that a citation cannot name, by line."""
     found, seen = [], set()
-    for number, first, count in _runs(given):
-        if HEADING.match(first) and count == 1:
+    for number, first, _ in _runs(given, "first"):
+        if HEADING.match(first):
             continue
         anchor = ANCHOR.match(first)
         if anchor is None:
@@ -213,8 +226,8 @@ def anchor_problems(given: str) -> list[str]:
 
 
 def of_pages(pages: list[str], headings: bool = False) -> Document:
-    """The pages of a document as one anchored text. `headings`: a line `# Title` of a text
-    file is a heading and no paragraph."""
+    """The pages of a document as one anchored text. `headings`: a line `# Title` is a heading
+    and no paragraph (Markdown)."""
     found = Document("", pages=len(pages))
     blocks: list[_Block] = []
     for page, given in enumerate(pages, start=1):
@@ -222,13 +235,14 @@ def of_pages(pages: list[str], headings: bool = False) -> Document:
         found.replaced += replaced
         found.unknown += unknown
         lines = plain.split("\n")
-        for start, first, count in _runs(plain):
-            titled = headings and count == 1 and bool(HEADING.match(first))
+        for start, first, count in _runs(plain, "any" if headings else ""):
+            titled = headings and bool(HEADING.match(first))
             blocks.append(_Block(page, [line.rstrip() for line in
                                         lines[start - 1:start - 1 + count]], int(not titled)))
     _leave_out_furniture(blocks)
     blocks, found.not_found = _with_titles(blocks)
     counted: Counter[int] = Counter()
+    left: dict[str, list[int]] = {}
     out = []
     for block in blocks:
         if block.number:
@@ -236,6 +250,7 @@ def of_pages(pages: list[str], headings: bool = False) -> Document:
             block.number = counted[block.page]
         if block.left_out:
             found.repeated += 1
+            left.setdefault(block.left_out, []).append(block.page)
             continue
         if block.title:
             out.append(f"## {block.title}")
@@ -243,24 +258,20 @@ def of_pages(pages: list[str], headings: bool = False) -> Document:
         out.append(f"[{block.page}/p{block.number}] {body}" if block.number else body)
         found.headings += bool(block.title) + (not block.number)
         found.paragraphs += bool(block.number)
+    found.left_out = list(left.items())
     found.empty_pages = [page for page in range(1, len(pages) + 1) if not counted[page]]
     found.text = "\n\n".join(out) + "\n" if out else ""
     return found
 
 
 def _signs(block: _Block) -> set[str]:
-    """What a page header may be recognised by: its text, with any of its numbers taken as
-    the page's own (`Page 7 of 51` on page 7 and `Page 8 of 51` on page 8)."""
-    parts = re.split(r"(\d+)", block.text)
-    numbers = [i for i in range(1, len(parts), 2) if str(int(parts[i])) == parts[i]]
-    if len(numbers) > EDGE:
-        return {block.text}
-    found = set()
-    for size in range(len(numbers) + 1):
-        for chosen in itertools.combinations(numbers, size):
-            found.add("".join(f"<page{int(part) - block.page:+d}>" if i in chosen else part
-                              for i, part in enumerate(parts)))
-    return found
+    """What a page header is recognised by: its text, and its text with its page number as the
+    page's own (`Page 7 of 51` on page 7 and `Page 8 of 51` on page 8)."""
+    def counted(found: re.Match) -> str:
+        place = 1 if found[1] else 2
+        start, end = (at - found.start() for at in found.span(place))
+        return f"{found[0][:start]}<page{int(found[place]) - block.page:+d}>{found[0][end:]}"
+    return {block.text, PAGE.sub(counted, block.text)}
 
 
 def _leave_out_furniture(blocks: list[_Block]) -> None:
@@ -278,7 +289,8 @@ def _leave_out_furniture(blocks: list[_Block]) -> None:
     seen: set[str] = set()
     for block in blocks:
         signs = edges.get(id(block), set()) & often
-        block.left_out = bool(signs & seen)
+        named = sorted(signs & seen, key=lambda sign: sign != block.text)
+        block.left_out = re.sub(r"<page[+-]\d+>", "<page>", named[0]) if named else ""
         seen |= signs
 
 
@@ -288,29 +300,42 @@ def _same(one: str, two: str) -> bool:
     return re.sub(r"[^a-z0-9]", "", one.lower()) == re.sub(r"[^a-z0-9]", "", two.lower())
 
 
-def _contents(blocks: list[_Block]) -> dict[str, str]:
-    """Number -> title of the document's table of contents: its lines with a leader of dots.
-    A number may stand on a line of its own before them."""
-    found: dict[str, str] = {}
-    waiting = None
-    for line in (line.strip() for block in blocks for line in block.lines):
-        entry = ENTRY.match(line)
-        numbered = NUMBERED.match(entry[1] if entry else line)
-        if entry is None:
-            waiting = numbered[1] if numbered and not numbered[2] else waiting
-            continue
-        if numbered and numbered[2]:
-            found.setdefault(numbered[1], numbered[2])
-        elif waiting and entry[1]:
-            found.setdefault(waiting, entry[1])
-        waiting = None
+def _contents(blocks: list[_Block]) -> dict[str, tuple[str, int]]:
+    """Number -> title and page of the document's table of contents: its lines with a leader
+    of dots. A number may stand on a line of its own before them, and a title may begin on
+    the lines before; a line with a number and a title of its own goes first."""
+    found: dict[str, tuple[str, int]] = {}
+    own: set[str] = set()
+    waiting: tuple[str, list[str]] | None = None  # a number, and the start of its title
+    for block in blocks:
+        if waiting and waiting[1]:
+            waiting = None  # a title goes on within its paragraph only
+        for line in map(str.strip, block.lines):
+            entry = ENTRY.match(line)
+            numbered = NUMBERED.match(entry[1] if entry else line)
+            if entry is None:
+                if numbered:
+                    waiting = (numbered[1], [numbered[2]] if numbered[2] else [])
+                elif waiting and waiting[1]:
+                    waiting[1].append(line)
+                continue
+            page = int(entry[2])
+            if numbered and numbered[2]:
+                if numbered[1] not in own:
+                    found.pop(numbered[1], None)
+                    found[numbered[1]] = (numbered[2], page)
+                    own.add(numbered[1])
+            elif waiting and entry[1] and len(waiting[1]) < TITLE_LINES:
+                found.setdefault(waiting[0], (" ".join([*waiting[1], entry[1]]), page))
+            waiting = None
     return found
 
 
 def _with_titles(blocks: list[_Block]) -> tuple[list[_Block], list[str]]:
     """The blocks, cut where a heading of the table of contents stands, each heading on the
-    block it opens; and the entries of the contents that stand nowhere. The headings follow
-    the order of the contents."""
+    block it opens; and the entries of the contents that have none. The headings follow the
+    order of the contents, each on the page of its entry: a synopsis or a list can hold the
+    same number and title. Two such places as near as each other give no heading."""
     kept = [block for block in blocks if not block.left_out]
     contents = _contents(kept)
     at: dict[str, list[tuple[int, int, str]]] = {}  # number -> (block, line, title)
@@ -325,16 +350,25 @@ def _with_titles(blocks: list[_Block]) -> tuple[list[_Block], list[str]]:
                 lines = kept[place + 1].lines
             for count in range(1, min(TITLE_LINES, len(lines)) + 1):
                 title = " ".join(" ".join(lines[:count]).split())
-                if _same(title, contents[numbered[1]]):
+                if _same(title, contents[numbered[1]][0]):
                     at.setdefault(numbered[1], []).append((place, start, title))
                     break
+    # What the pages of the file are ahead of the printed ones (a title page, a signature
+    # page): the difference that most entries have in common.
+    ahead = Counter(shift for number, spots in at.items()
+                    for shift in {kept[spot[0]].page - contents[number][1] for spot in spots})
+    usual = min(ahead, key=lambda shift: (-ahead[shift], abs(shift), shift), default=0)
     opened: dict[int, list[tuple[int, str]]] = {}  # id of a block -> (line, heading)
     missing, last = [], (-1, 0)
-    for number, title in contents.items():
-        found = next((spot for spot in at.get(number, []) if spot[:2] > last), None)
-        if found is None:
+    for number, (title, page) in contents.items():
+        spots = [(abs(kept[spot[0]].page - page - usual), spot) for spot in at.get(number, [])
+                 if spot[:2] > last]
+        nearest = min((off for off, _ in spots), default=NEAR + 1)
+        best = [spot for off, spot in spots if off == nearest]
+        if nearest > NEAR or len(best) > 1:
             missing.append(f"{number} {title}")
             continue
+        [found] = best
         last = found[:2]
         opened.setdefault(id(kept[found[0]]), []).append((found[1], f"{number} {found[2]}"))
     out = []

@@ -178,6 +178,10 @@ first commit.
   kept run writes the Windows account name `<user>` where it stands as a
   word, and `specfirst run check` names a kept file that holds it (issue
   #70, the amendment of ADR-010 of read-3c).
+- `specfirst.xpt` counts the rows of a transport file itself (import-1):
+  pandas lost a last row of 80 bytes or less that ends in blank texts, and
+  refused a file without rows. A time before midnight or of 24 hours and
+  more is refused by name; it read as another time.
 
 ### Decision records
 

@@ -842,10 +842,12 @@ def lines(made: Run) -> list[str]:
            "  outputs: " + ", ".join(f"{name} {item['lines']} lines"
                                      for name, item in rec["outputs"].items()),
            f"  asks: {len(rec['asks'])}, answered {sum(1 for a in rec['asks'] if a['answered'])}"
-           + "".join(f"; {a['decision']} ({a['unit']})" for a in rec["asks"]),
+           + "".join(f"; {a['decision']} ({a['unit']})" for a in rec["asks"]
+                     if rec["kit"]["split"] != importing.SPLIT),
            "  output files: " + ("valid" if rec["valid"] else
                                   f"{len(rec['problems'])} problems"),
-           *[f"    {problem}" for problem in rec["problems"][:20]],
+           *[f"    {problem}" for problem in
+             importing.shown_problems(rec["problems"][:20], rec["kit"]["split"])],
            "  task folder: " + ("holds only what a reader may see" if not rec["task_problems"]
                                  else "; ".join(rec["task_problems"][:5])),
            f"  canary scan: {rec['canary']['count']} canaries from "

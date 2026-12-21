@@ -16,17 +16,21 @@ message of a command shows them (`kinds` gives the open points without a value).
 
 The dose of an arm (SME-146 to SME-148: recommended, pending SME review): of each subject
 treated as planned the highest EXDOSE, as recorded per administration, and of those the
-most common in the arm. The arms are proposed in ascending dose.
+most common in the arm. The arms are proposed in ascending dose. An arm whose subjects got
+two treatments with a dose has none: the highest would be that of either. Several levels of
+one treatment leave the dose open beside its value, and without one when another arm comes
+to the same dose, as every arm does before an extension on one dose.
 """
 
 from __future__ import annotations
 
+import math
 from collections import Counter, defaultdict
 
-from specfirst import kitdesign
+from specfirst import importing, kitdesign
 
 FORMAT = 1
-FILE = "design/draft.yaml"
+FILE = importing.DESIGN
 TRIAL, RECORDS, NONE = "trial design", "records", "none"
 FOUND_ONLY = "found in the records only: hold it against what a document states"
 # TS.TSVAL of INTMODEL (CDISC controlled terminology, codelist C99076) -> the model of a
@@ -34,6 +38,29 @@ FOUND_ONLY = "found in the records only: hold it against what a document states"
 MODELS = {"PARALLEL": "parallel", "CROSS-OVER": "crossover", "CROSSOVER": "crossover",
           "SINGLE GROUP": "single_group"}
 YES_NO = {"Y": True, "N": False}
+# The variables read here and by `kitdesign.check`, with their type in SDTMIG v3.4.
+TEXTS = {"dm": ("USUBJID", "ARMCD", "ARM", "ACTARMCD", "ACTARM"), "ta": ("ARMCD", "ARM", "ETCD"),
+         "ex": ("USUBJID", "EXTRT", "EXDOSU", "EXDOSFRQ"), "ts": ("TSPARMCD", "TSVAL"),
+         "se": ("USUBJID", "ETCD"), "sv": ("VISIT",)}
+NUMBERS = {"ex": ("EXDOSE",), "sv": ("VISITNUM",), "tv": ("VISITNUM",)}
+
+
+def wrong_types(sdtm: dict) -> list[tuple[str, str]]:
+    """(domain, reason) of each variable the design is read from that is of another type
+    than SDTM gives it: a code 0 is no missing code, and a dose as text is no dose."""
+    import pyarrow as pa
+
+    found = []
+    for names, is_type, words in (
+            (TEXTS, lambda kind: pa.types.is_large_string(kind) or pa.types.is_string(kind),
+             "is no text, and SDTM has it as text"),
+            (NUMBERS, pa.types.is_floating, "is no number, and SDTM has it as a number")):
+        for domain, variables in names.items():
+            data = sdtm.get(domain)
+            found += [(domain, f"{name} {words}") for name in variables
+                      if data is not None and name in data.column_names
+                      and not is_type(data.schema.field(name).type)]
+    return sorted(found)
 
 
 def rows(data, *names: str) -> list[tuple]:
@@ -134,8 +161,8 @@ def _feature(name: str, sdtm: dict, parameters: dict, arms: _Item, model: _Item)
         return item
     if short == "multiple_arms":
         item = _Item(name, None, "the number of arms in TA", TRIAL)
-        if "ta" not in sdtm:
-            item.open("no_ta", "the study has no TA")
+        if arms.basis["code"] != TRIAL:
+            item.open("no_ta", "the study has no arms in TA")
         elif arms.value:
             item.value = len(arms.value) > 1
         return item
@@ -149,7 +176,7 @@ def _feature(name: str, sdtm: dict, parameters: dict, arms: _Item, model: _Item)
         return item
     if short == "fixed_visits":
         item = _Item(name, None, "TV.VISITNUM", TRIAL)
-        if sdtm.get("tv") is None or not sdtm["tv"].num_rows:
+        if not any(number is not None for number, in rows(sdtm.get("tv"), "VISITNUM")):
             item.open("no_tv", "the study has no planned visits in TV")
         else:
             item.value = True
@@ -161,7 +188,8 @@ def _feature(name: str, sdtm: dict, parameters: dict, arms: _Item, model: _Item)
             return _recorded(name, sdtm, domain, f"{domain.upper()} has records",
                              bool(data is not None and data.num_rows))
     if short == "unscheduled_visits":
-        shown = any((isinstance(number, float) and number != int(number))
+        shown = any((isinstance(number, float) and math.isfinite(number)
+                     and not number.is_integer())
                     or _said(visit).upper().startswith("UNSCHED")
                     for number, visit in rows(sdtm.get("sv"), "VISITNUM", "VISIT"))
         return _recorded(name, sdtm, "sv", "SV.VISITNUM that is no whole number, or SV.VISIT "
@@ -207,28 +235,29 @@ def _arms(sdtm: dict, parameters: dict) -> _Item:
     as_planned = {subject: _said(code) for subject, code, actual in people
                   if _said(actual) in ("", _said(code))}
     known = {subject for subject, _, _ in people}
-    doses: dict[str, dict[str, float]] = defaultdict(dict)  # arm -> subject -> highest dose
-    units: dict[str, set[str]] = defaultdict(set)
-    often: dict[str, set[str]] = defaultdict(set)
+    given: dict[str, _Given] = defaultdict(_Given)
+    often: set[str] = set()
     strangers = set()
-    for subject, dose, unit, frequency in rows(sdtm.get("ex"), "USUBJID", "EXDOSE", "EXDOSU",
-                                                "EXDOSFRQ"):
+    for subject, treatment, dose, unit, frequency in rows(
+            sdtm.get("ex"), "USUBJID", "EXTRT", "EXDOSE", "EXDOSU", "EXDOSFRQ"):
         if subject not in known:
             strangers.add(subject)
         code = as_planned.get(subject)
         if code not in listed:
             continue
         if isinstance(dose, float):
-            doses[code][subject] = max(dose, doses[code].get(subject, dose))
-        if _said(unit):
-            units[code].add(_said(unit))
+            given[code].levels[subject].add(dose)
+            given[code].units.add(_said(unit))
+            if dose > 0:
+                given[code].treatments.add(_said(treatment))
         if _said(frequency):
-            often[code].add(_said(frequency))
+            often.add(_said(frequency))
     if strangers:
         item.open("subjects_not_in_dm", f"EX has records of {len(strangers)} subjects whom DM "
                   "does not have")
     arms = [_arm(item, code, names, entered.get(code, []) if planned else [],
-                 list(doses[code].values()), units[code]) for code, names in listed.items()]
+                 given[code]) for code, names in listed.items()]
+    _alike(item, arms, given)
     _against_ts(item, arms, parameters)
     item.open("order", "the SDTM does not state the order of the protocol: the arms stand in "
               "ascending dose")
@@ -236,14 +265,27 @@ def _arms(sdtm: dict, parameters: dict) -> _Item:
     item.value = arms or None
     if not arms:
         item.open("no_arms", "neither TA nor DM names an arm")
-    given = sorted({frequency for code in often for frequency in often[code]})
     item.note = ("the dose is that of one administration (EXDOSE)"
-                 + (f"; EXDOSFRQ: {', '.join(given)}" if given else "; EXDOSFRQ is not given"))
+                 + (f"; EXDOSFRQ: {', '.join(sorted(often))}" if often
+                    else "; EXDOSFRQ is not given"))
     return item
 
 
-def _arm(item: _Item, code: str, names: list[str], in_dm: list[str], doses: list[float],
-         units: set[str]) -> dict:
+class _Given:
+    """What the subjects of an arm who were treated as planned got."""
+
+    def __init__(self) -> None:
+        self.levels: dict[str, set[float]] = defaultdict(set)  # subject -> doses
+        self.units: set[str] = set()  # of the records with a dose; '' for one without
+        self.treatments: set[str] = set()  # with a dose above 0
+
+    @property
+    def several(self) -> list[float]:
+        """The doses of the subjects who got more than one."""
+        return sorted(set().union(*(doses for doses in self.levels.values() if len(doses) > 1)))
+
+
+def _arm(item: _Item, code: str, names: list[str], in_dm: list[str], given: _Given) -> dict:
     name = names[0] if len(names) == 1 else None
     if len(names) > 1:
         item.open("two_names", f"the arm {code} has {len(names)} names: {'; '.join(names)}")
@@ -251,23 +293,54 @@ def _arm(item: _Item, code: str, names: list[str], in_dm: list[str], doses: list
         item.open("no_name", f"the arm {code} has no name")
     if name and in_dm and in_dm != [name]:
         item.open("name_in_dm", f"the arm {code} is {name} in TA and {'; '.join(in_dm)} in DM")
+    units = given.units - {""}
     unit = next(iter(units)) if len(units) == 1 else None
+    if given.levels and not units:
+        item.open("no_unit", f"the doses of the arm {code} have no unit")
+    elif "" in given.units:
+        item.open("unit_in_part", f"some doses of the arm {code} have no unit")
+    none = {"code": code, "name": name, "dose": None, "unit": unit}
     if len(units) > 1:
         item.open("several_units", f"the arm {code} has doses in {', '.join(sorted(units))}: "
                   "none is converted")
-        return {"code": code, "name": name, "dose": None, "unit": None}
-    if doses and not units:
-        item.open("no_unit", f"the doses of the arm {code} have no unit")
-    ranked = Counter(doses).most_common()
-    if not ranked:
+        return none
+    if not given.levels:
         item.open("no_dose", f"EX gives no dose for the arm {code}")
-        return {"code": code, "name": name, "dose": None, "unit": unit}
+        return none
+    if min(map(min, given.levels.values())) < 0:
+        item.open("negative_dose", f"the arm {code} has a dose below 0")
+        return none
+    if len(given.treatments) > 1:
+        item.open("several_treatments", f"the arm {code} got {len(given.treatments)} treatments "
+                  f"with a dose: {', '.join(sorted(given.treatments))}")
+        return none
+    if given.several:
+        item.open("dose_levels", f"subjects of the arm {code} got several doses ("
+                  + ", ".join(f"{dose:g}" for dose in given.several) + ")")
+    ranked = Counter(map(max, given.levels.values())).most_common()
     first = sorted(dose for dose, count in ranked if count == ranked[0][1])
     if len(first) > 1:
         item.open("dose_tie", f"the arm {code} has as many subjects with a highest dose of "
                   + " as of ".join(f"{dose:g}" for dose in first))
     return {"code": code, "name": name, "dose": first[0] if len(first) == 1 else None,
             "unit": unit}
+
+
+def _alike(item: _Item, arms: list[dict], given: dict[str, _Given]) -> None:
+    """Arms that nothing tells apart: one name, or one dose, which gives them no order."""
+    for name, count in sorted(Counter(arm["name"] for arm in arms if arm["name"]).items()):
+        if count > 1:
+            item.open("same_name", f"{count} arms have the name {name}")
+            for arm in arms:
+                arm["name"] = None if arm["name"] == name else arm["name"]
+    for dose, count in sorted(Counter(arm["dose"] for arm in arms
+                                      if arm["dose"] is not None).items()):
+        same = [arm for arm in arms if arm["dose"] == dose]
+        if count > 1:
+            item.open("same_dose", f"the arms {', '.join(arm['code'] for arm in same)} come to "
+                      f"one dose, {dose:g}; one whose subjects got several has none here")
+            for arm in same:
+                arm["dose"] = None if given[arm["code"]].several else dose
 
 
 def _against_ts(item: _Item, arms: list[dict], parameters: dict) -> None:

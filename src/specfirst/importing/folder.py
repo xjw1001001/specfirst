@@ -48,6 +48,7 @@ OUTPUT = "Out_AESUM"  # the one output of the slice, as a generated kit names it
 STAGING = ".specfirst-import-"
 USAGE, REFUSED = 2, 1
 SHOWN = 20  # the files not taken that the screen names
+OTHER = ("a file that is no part of the study's SDTM or documents: take it out of the folder")
 
 
 class _Study:
@@ -75,7 +76,7 @@ def run(root: Path, source: Path, out: Path, docs: dict[str, str], say=print) ->
         if study.problems:
             for problem in study.problems:
                 say(f"refused: {_shown(problem)}")
-            say(f"kit import: {len(study.problems)} problems; nothing was written")
+            say(f"kit import: {len(study.problems)} problems; nothing was written ({OTHER})")
             return REFUSED
         with staged(out) as made:
             drafted = _write(root, study, made)
@@ -154,10 +155,14 @@ def out_problem(option: str, out: Path, source: Path, what: str) -> str | None:
 # ---- reading -------------------------------------------------------------------------------
 
 
-def _files(source: Path) -> tuple[list[str], list[tuple[str, str]]]:
-    """The files below a folder, by name, and what is no plain file. No link is followed."""
-    found, others = [], []
-    for folder, below, names in os.walk(source, followlinks=False):
+def _files(source: Path) -> tuple[list[str], list[tuple[str, str]], list[str]]:
+    """The files below a folder, by name; what is no plain file; and the folders that could
+    not be read. No link is followed."""
+    found, others, unread = [], [], []
+
+    def failed(error: OSError) -> None:
+        unread.append(Path(str(error.filename)).relative_to(source).as_posix())
+    for folder, below, names in os.walk(source, onerror=failed, followlinks=False):
         here = Path(folder)
         for name in sorted(below):
             if (here / name).is_symlink():
@@ -169,13 +174,14 @@ def _files(source: Path) -> tuple[list[str], list[tuple[str, str]]]:
                 others.append((relative, "a link, or no plain file"))
             else:
                 found.append(relative)
-    return sorted(found), sorted(others)
+    return sorted(found), sorted(others), sorted(unread)
 
 
 def _read(source: Path, docs: dict[str, str]) -> _Study:
     """Read a folder. Every problem of it is listed, not only the first."""
     study = _Study()
-    files, study.not_taken = _files(source)
+    files, study.not_taken, unread = _files(source)
+    study.problems += [f"{name}: not read: no right to open this folder" for name in unread]
     named: dict[str, list[str]] = {ident: [Path(name).as_posix()]
                                    for ident, name in docs.items()}
     for ident, [name] in sorted(named.items()):
@@ -191,6 +197,8 @@ def _read(source: Path, docs: dict[str, str]) -> _Study:
         if ident in DOCUMENTS and ident not in docs \
                 and path.suffix.lower() in text.SUFFIXES + text.WORD:
             named.setdefault(ident, []).append(name)
+        elif ident in docs:
+            study.not_taken.append((name, f"the {ident} is {docs[ident]} (--doc)"))
         else:
             study.not_taken.append((name, "neither a dataset nor `protocol` or `sap` (another "
                                     "name: --doc)"))
@@ -203,6 +211,11 @@ def _read(source: Path, docs: dict[str, str]) -> _Study:
                               "or give --doc sap=FILE")
     if "dm" not in study.sdtm and "dm" not in study.failed:
         study.problems.append("the folder has no DM: no dataset of subjects can be built")
+    held = {domain: table.data for domain, (_, table) in study.sdtm.items()}
+    study.problems += [f"{study.sdtm[domain][0]}: {why}"
+                       for domain, why in draft.wrong_types(held)]
+    if "dm" in held and not held["dm"].num_rows:
+        study.problems.append(f"{study.sdtm['dm'][0]}: no rows: the study has no subjects")
     study.not_taken.sort()
     return study
 
@@ -224,7 +237,11 @@ def _read_documents(source: Path, study: _Study, named: dict[str, list[str]]) ->
 def _read_sdtm(source: Path, study: _Study, names: list[str]) -> None:
     stems: dict[str, list[str]] = {}
     for name in names:
-        stems.setdefault(Path(name).stem.lower(), []).append(name)
+        stem = Path(name).stem.lower()
+        if tables.is_adam(stem):
+            study.not_taken.append((name, "a name that begins with AD: ADaM, not SDTM"))
+        else:
+            stems.setdefault(stem, []).append(name)
     for stem, same in sorted(stems.items()):
         if len(same) > 1:
             study.failed.add(stem)
@@ -235,6 +252,9 @@ def _read_sdtm(source: Path, study: _Study, names: list[str]) -> None:
         try:
             table = tables.read(source / name)
             domain = tables.domain_of(stem, table.data)
+        except tables.NoDataset as error:
+            study.not_taken.append((name, str(error)))
+            continue
         except tables.Refused as error:
             study.failed.add(stem)
             study.problems.append(f"{name}: {error}")
@@ -286,7 +306,7 @@ def _write(root: Path, study: _Study, kit: Path) -> dict:
         "tier": importing.TIER,
         "slice": genkits.SLICE,
         "split": importing.SPLIT,
-        "generator": f"import-{importing.FORMAT}",
+        "generator": importing.GENERATOR,
         "catalog": {"name": catalog.name, "version": catalog.version},
         "house": house.label,
         "units": units,
@@ -312,7 +332,7 @@ def _imported(study: _Study) -> dict:
     documents = []
     for ident, (_, document) in sorted(study.documents.items()):
         told = {key: value for key, value in asdict(document).items()
-                if key not in ("text", "not_found")}
+                if key not in ("text", "not_found", "left_out")}
         documents.append({"document": ident, **told,
                           "headings_not_found": len(document.not_found)})
     return {"format": importing.FORMAT,
@@ -338,18 +358,28 @@ def _readme(name: str, imported: dict, study: _Study, drafted: dict) -> str:
         out += ["", "Characters of another encoding than Latin-1 (0x80 to 0x9f), kept as they "
                 "are: " + ", ".join(f"{domain.upper()} {count}" for domain, count in unprinted)
                 + "."]
+    garbled = _garbled(study)
+    if garbled:
+        out += ["", "Texts that look like UTF-8. A transport file names no encoding and is read "
+                "as Latin-1, so", "their signs are garbled; a Dataset-JSON file of the same data "
+                "is UTF-8 by its standard: "
+                + ", ".join(f"{domain.upper()} {count}" for domain, _, count in garbled) + "."]
     out += ["", "## Documents", ""]
     for ident, (file, document) in sorted(study.documents.items()):
         out += [f"- {ident} from {file}: {document.pages} pages, {document.paragraphs} "
                 f"paragraphs, {document.headings} headings.",
-                f"  Left out as page headers and footers: {document.repeated} paragraphs. "
-                f"Written in ASCII:", f"  {document.replaced} characters; as `<U+XXXX>`: "
+                f"  Written in ASCII: {document.replaced} characters; as `<U+XXXX>`: "
                 f"{document.unknown}."]
+        if document.left_out:
+            out.append(f"  Left out as page headers and footers, {document.repeated} paragraphs. "
+                       "Each stands once, before\n  the pages named here:")
+            out += [f"  - pages {_ranges(pages)}: {words}" for words, pages in document.left_out]
         if document.empty_pages:
             out.append("  Pages without text (a scan, a figure?): "
                        + ", ".join(map(str, document.empty_pages)) + ".")
         if document.not_found:
-            out.append("  Entries of its table of contents that no paragraph carries:")
+            out.append("  Entries of its table of contents without a heading: nothing carries "
+                       "the number and\n  the title on the page it gives, or two places do:")
             out += [f"  - {entry}" for entry in document.not_found]
     out += ["", "A table of a PDF is given as short paragraphs in reading order: which cell "
             "belongs to", "which row and column can be lost. Read a table in the PDF.", "",
@@ -366,18 +396,41 @@ def _readme(name: str, imported: dict, study: _Study, drafted: dict) -> str:
     return "\n".join(out).encode("ascii", "backslashreplace").decode("ascii") + "\n"
 
 
+def _garbled(study: _Study) -> list[tuple[str, str, int]]:
+    """(domain, file, texts) of the transport files whose texts look like UTF-8."""
+    return [(domain, name, table.utf8) for domain, (name, table) in sorted(study.sdtm.items())
+            if table.utf8]
+
+
+def _ranges(pages: list[int]) -> str:
+    """`2 to 6, 9`, of the pages 2, 3, 4, 5, 6 and 9."""
+    found: list[list[int]] = []
+    for page in sorted(set(pages)):
+        if found and page == found[-1][-1] + 1:
+            found[-1].append(page)
+        else:
+            found.append([page])
+    return ", ".join(f"{run[0]} to {run[-1]}" if len(run) > 1 else str(run[0]) for run in found)
+
+
 def _lines(study: _Study, drafted: dict, out: Path) -> list[str]:
     """The screen after an import."""
     said = [f"{name}: {domain.upper()}, {table.data.num_rows} rows, {table.data.num_columns} "
             f"variables ({table.reader})" for domain, (name, table) in sorted(study.sdtm.items())]
     for ident, (name, document) in sorted(study.documents.items()):
         said.append(f"{name}: the {ident}, {document.pages} pages, {document.paragraphs} "
-                    f"paragraphs, {document.headings} headings; {document.unknown} characters "
-                    f"marked, {len(document.empty_pages)} pages without text")
+                    f"paragraphs, {document.repeated} repeated ones left out, "
+                    f"{document.headings} headings; {document.unknown} characters marked, "
+                    f"{len(document.empty_pages)} pages without text")
+    said += [f"{name}: {count} texts look like UTF-8 and were read as Latin-1: their signs are "
+             "garbled (README.md of the kit)" for _, name, count in _garbled(study)]
     said += [f"not taken: {name} ({why})" for name, why in study.not_taken[:SHOWN]]
     if len(study.not_taken) > SHOWN:
         said.append(f"not taken: {len(study.not_taken) - SHOWN} more (README.md of the kit)")
     said += [f"open: {ident} ({', '.join(points)})" for ident, points in draft.kinds(drafted)]
+    if drafted["findings"]:
+        said.append(f"the design check has {len(drafted['findings'])} findings on the arms "
+                    f"({draft.FILE} of the kit)")
     said.append(f"kit import: {out} written; read its README.md. The draft design is proposed "
                 "until a person confirms it")
     return [_shown(line) for line in said]

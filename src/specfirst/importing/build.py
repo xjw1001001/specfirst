@@ -64,6 +64,8 @@ def run(root: Path, kit_dir: Path, decisions: Path, into: Path, allow_proposed: 
     try:
         records = read_jsonl(decisions)
         given = [(record["id"], record["unit"]) for record in records]
+        if not all(isinstance(name, str) for key in given for name in key):
+            raise TypeError
     except (ValueError, KeyError, TypeError):
         say(f"cannot build: {decisions.name} is no file of decision records, one JSON object a "
             "line with `id` and `unit`")
@@ -74,7 +76,7 @@ def run(root: Path, kit_dir: Path, decisions: Path, into: Path, allow_proposed: 
     labels = dict(versions.kit_labels(manifest))
     machine = Machine(root, tuple(manifest["datasets"]), (labels["catalog"], labels["house"]))
     drafted = yaml.safe_load((kit_dir / draft.FILE).read_text(encoding="ascii"))
-    warned = order_warning(records)
+    warned = _warnings(records, drafted)
     problems = [*unconfirmed.refused(machine.catalog, records, allow_proposed),
                 *_design_problems(drafted, allow_proposed)]
     if problems:
@@ -97,11 +99,11 @@ def run(root: Path, kit_dir: Path, decisions: Path, into: Path, allow_proposed: 
         say(f"{output}: {into / 'pages' / f'{output}.html'}")
     for output in sorted(built.not_produced):
         say(f"{output}: not produced; the reason stands in {RECORD}")
-    if warned:
-        say(f"warning: {warned}")
+    for warning in warned:
+        say(f"warning: {warning}")
     say(f"build {kit_dir.name}: {len(built.adam)} ADaM datasets, {len(built.ard)} results, "
         f"{len(built.grids)} tables in {into}; {len(built.unconfirmed)} decisions unconfirmed, "
-        f"{len(_waiting(built))} without a value, {len(built.warnings) + bool(warned)} warnings "
+        f"{len(_waiting(built))} without a value, {len(built.warnings) + len(warned)} warnings "
         f"({RECORD}). The arms are those of the draft design, which nobody confirmed")
     return 0 if built.grids and not built.not_produced else 1
 
@@ -177,6 +179,21 @@ def order_warning(records: list[dict]) -> str | None:
             "it: the columns stand in ascending dose. Hold them against the protocol")
 
 
+def design_warning(drafted: dict) -> str | None:
+    """The open points of the arms that a build goes on with, by kind: each has a dose and a
+    name, and a person has still to look. The open order alone is what `order_warning` says."""
+    kinds = dict.fromkeys(point["kind"] for point in _item(drafted)["open"])
+    kinds.pop("order", None)
+    if not kinds:
+        return None
+    return (f"{ARMS} has open points ({', '.join(kinds)}): hold the doses and the order of the "
+            f"columns against the protocol ({draft.FILE})")
+
+
+def _warnings(records: list[dict], drafted: dict) -> list[str]:
+    return [*filter(None, [order_warning(records), design_warning(drafted)])]
+
+
 def _waiting(built: Build) -> list[str]:
     return sorted({f"{name} ({unit})" for keys in built.pending.values() for name, unit in keys})
 
@@ -191,7 +208,7 @@ def _record(kit_dir: Path, decisions: Path, labels: dict, built: Build, drafted:
         "design": {"item": ARMS, "state": _item(drafted)["state"], "file": draft.FILE,
                    "open": _item(drafted)["open"], "findings": len(drafted["findings"])},
         "unconfirmed": built.unconfirmed, "without_a_value": _waiting(built),
-        "warnings": [*filter(None, [order_warning(built.records)]), *built.warnings],
+        "warnings": [*_warnings(built.records, drafted), *built.warnings],
         "not_produced": built.not_produced}
     return {**record, "failure": built.failure} if not built.ok else record
 

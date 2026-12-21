@@ -21,9 +21,8 @@ from specfirst import cli, importing
 from specfirst.gen import kits as genkits
 from specfirst.harness import runs
 from specfirst.harness import task as tasks
-from specfirst.importing import build
+from specfirst.importing import build, tables
 from specfirst.importing import folder as importer
-from specfirst.importing import tables
 
 SECRET = made.SECRET
 
@@ -307,7 +306,7 @@ def test_any_mark_alone_makes_a_kit_an_imported_one(kit, root, tmp_path, mark):
     shutil.copytree(kit, copy)
     held = genkits.read_manifest(copy)
     plain = {"tier": "A", "split": "train", "generator": "gen-3a.1",
-             "files": [f for f in held["files"] if f["path"] != "design/draft.yaml"]}
+             "files": {k: v for k, v in held["files"].items() if k != "design/draft.yaml"}}
     assert importing.is_imported(held) and not importing.is_imported(
         {**{k: v for k, v in held.items() if k != "imported"}, **plain})
     edited = {k: v for k, v in held.items() if k != "imported" or mark == "imported"}

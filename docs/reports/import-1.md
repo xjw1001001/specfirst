@@ -1,0 +1,261 @@
+# import-1: a study's own folder becomes a kit (issue #69)
+
+Track import, branch `track/import` from `main` at `f5ccd41f`, 2026-12-21.
+Decisions: ADR-052, approved by the owner on 2026-12-21 (points A to H).
+
+| Asked | Done | Left |
+| --- | --- | --- |
+| Documents as anchored text, headings found in PDF text | PDF through poppler, `.md` and `.txt`; an anchor for every paragraph; a heading where the table of contents has it; every character outside ASCII written in words or as `<U+XXXX>` | Word files are refused with "save it as PDF"; tables stay short paragraphs in reading order |
+| SDTM as the kit's data, each file with its SHA-256 | XPT version 5, sas7bdat, Dataset-JSON 1.1; `imported.sources` of kit.yaml | Split datasets of one domain are refused |
+| A draft design, `proposed` until a person confirms it | `design/draft.yaml`: 14 items, each with its source, its basis and what is open | `kit confirm`, after the review log of issue #35 is on `main` |
+| (ADR-052) A guard and a way to a table | no reader's task without `--allow-imported`; `build KIT --decisions FILE --into DIR` | one output, the summary of adverse events |
+
+Verdict: @VERDICT@
+
+## The commands
+
+On an invented study of three arms (tests/unit/import_files.py), outside
+every checkout:
+
+```text
+$ specfirst kit import study --out kits/demo-01
+ae.xpt: AE, 1 rows, 5 variables (xpt)
+dm.xpt: DM, 7 rows, 7 variables (xpt)
+ex.xpt: EX, 6 rows, 9 variables (xpt)
+ta.xpt: TA, 3 rows, 7 variables (xpt)
+ts.xpt: TS, 5 rows, 5 variables (xpt)
+sap.txt: the sap, 1 pages, 2 paragraphs, 0 headings; 0 characters marked, 0 pages without text
+open: design.arms (order)
+open: design.ascending_dose_cohorts (documents_only)
+open: design.collects_vital_signs (no_vs)
+open: design.fixed_visits (no_tv)
+open: design.has_bds_parameters (documents_only)
+open: design.has_efficacy_set (documents_only)
+open: design.unscheduled_visits (no_sv)
+kit import: <folder>/kits/demo-01 written; read its README.md. The draft design is proposed until a person confirms it
+$ specfirst run task kits/demo-01 --tasks tasks
+refused: demo-01 is an imported kit. A reader sends its documents to the provider of the model. If you may do that, add --allow-imported (ADR-052)
+exit 2
+$ specfirst score kit kits/demo-01
+refused: demo-01 is an imported kit: it has no gold, so nothing can be scored against it (ADR-052)
+exit 2
+```
+
+The same folder with a second file of DM and a cut EX:
+
+```text
+$ specfirst kit import study --out kits/demo-02
+refused: DM2.xpt: its file name and the DOMAIN (or RDOMAIN) of its records are not one domain
+refused: ex.xpt: cut short: its length is no whole number of 80-byte records
+kit import: 2 problems; nothing was written
+exit 1
+```
+
+## Tests first (rule R5)
+
+The three unit test files were committed before the code (`5d3eee61`) and
+could not be collected then:
+
+```text
+E   ImportError: cannot import name 'folder' from 'specfirst.importing' (unknown location)
+ERROR tests/unit/test_import_read.py
+ERROR tests/unit/test_import_draft.py
+ERROR tests/unit/test_import_kit.py
+3 errors in 10.32s
+```
+
+## Every command of every parser
+
+ADR-052 names the commands that take an imported kit. The rest refuse one,
+and the refusal does not depend on a list of them: each argument of each
+command refuses an imported kit unless `importing.TAKES` names it. The test
+(tests/unit/test_import_commands.py) reads the commands from the parsers,
+85 of them, and gives a kit to each argument that takes a free value.
+
+| Command | With an imported kit |
+| --- | --- |
+| `run check`, `run bind`, `run score` | refused: it has no gold |
+| `run pilot --folder KIT` | refused: the pilot's folder would be written there |
+| `run validate`, `ask` | take a run's and a task's folder, not a kit |
+
+Without the check in `cli.main` for the commands with a parser of their own
+28 of its tests fail, without the check for the others 24:
+
+```text
+28 failed, 63 passed in 10.49s
+24 failed, 67 passed in 10.41s
+91 passed in 25.29s
+```
+
+## What the public files showed
+
+`pytest tests/importing/test_import_public.py -s -q`:
+
+```text
+P1-pilot: 22 datasets equal to those of kits/cdiscpilot01
+P1-pilot: Pbo 0, Xan_Lo 54, Xan_Hi 81 mg; open: design.model (ts_silent); design.arms (dose_levels, order); design.ascending_dose_cohorts (documents_only); design.crossover (no_model); design.has_bds_parameters (documents_only); design.has_efficacy_set (documents_only)
+P2-lzzt: 22 datasets, 18 equal in every value
+P3-sas: Accenture/dm: 633 rows, 26 variables
+P3-sas: Accenture/ds: 2631 rows, 15 variables
+P3-sas: Accenture/ex: 19090 rows, 23 variables
+P3-sas: FDA/dm: 162 rows, 27 variables
+P3-sas: FDA/ds: 636 rows, 15 variables
+P3-sas: FDA/ex: 159 rows, 20 variables
+P4-text: Lzzt_protocol_redacted.pdf: 97 pages, 944 paragraphs, 65 headings, 0 not found
+P4-text: NCT01797120.pdf: 115 pages, 1849 paragraphs, 81 headings, 9 not found
+P4-text: SAP_NCT01797120.pdf: 36 pages, 299 paragraphs, 45 headings, 0 not found
+P4-text: SAP.pdf: 51 pages, 1167 paragraphs, 56 headings, 2 not found
+14 passed in 37.83s
+```
+
+- **The pilot.** Its 22 transport files give the tables that
+  `kits/cdiscpilot01` pins, value for value. Its TS has no INTMODEL, so the
+  model is open and nothing is inferred.
+- **LZZT.** 18 of 22 Dataset-JSON files equal the transport file beside
+  them in every value. CM, LB and QS differ in the last bits of numbers
+  written as decimal text (3 values of QS by more than 1e-12); three texts
+  of TS hold the byte 0x92 in the transport file and an apostrophe in the
+  JSON. The test names each count, so no other difference can enter.
+- **sas7bdat.** The first run refused every file: the code read
+  `column_types` of the pandas reader as a list, and it is a method. No
+  unit test could show it, since nothing in the lock writes the format.
+  The column's own type is read now.
+- **Headings.** The prototype of the ADR found 52, 43, 66 and 18 of 58, 63,
+  90 and 43 headings; the code finds 56, 65, 81 and 45. The five that the
+  first version missed without a word are entries on two lines of the
+  contents (review, F12). The rest is listed in the kit's README.
+
+## From a folder to a table
+
+`pytest tests/importing/test_import_table.py -s -q`: kits of three train
+seeds of this package, each written as a person's folder (transport files,
+or Dataset-JSON; the documents without their anchors), imported, and built
+with the gold decisions of the generator. No model is called.
+
+```text
+G1-tables: 11 datasets equal, from both formats          (a, b, c)
+G3-table: Out_AESUM.json: the gold's cells, in ascending dose   (a)
+warning: tfl.columns.arms (tfl-ae-summary) asks for the order of the protocol. The SDTM does not state it: the columns stand in ascending dose. Hold them against the protocol
+G3-table: Out_AESUM.json: the gold's; 33 results         (b)
+G3-table: Out_AESUM.json: the gold's; 52 results         (c)
+G5-compile: compiled 62 decisions into 33 files (a, c), 61 into 32 (b)
+15 passed
+```
+
+In b and c the grid and every result equal the gold's. In a every cell
+does, but the protocol lists 20 mg before 10 mg and the decision asks for
+that order. The first version built it in ascending dose without a word;
+the build now says so on the screen and in `build.json`.
+
+## Review pass 1: what changed
+
+The fresh-context review of `7ecd6593` did not sign. Its findings were
+planted as tests first (`5df37400`; 56 of them failed on the code it
+reviewed), then answered:
+
+| Finding | Answer |
+| --- | --- |
+| F1 a last short row with blank texts lost | `specfirst.xpt` counts the rows itself. Of the 682 public transport files in the cache that pandas opens 10 had lost one; no kit of the repository uses them |
+| F2 a run prints what the reader quotes | for an imported kit the line and the kind; the text stays in run.json |
+| F3 content left out as a page header | only a number written as a page number may differ; the README names each paragraph left out, with its pages, and the screen their count |
+| F4 a wrong dose, not open | open with no dose for two treatments, and for an arm with several levels that comes to another arm's dose; `dose_levels`, `same_dose` open beside the value; the build warns |
+| F5 a heading in the wrong section | the page of the entry decides; two places as near give none |
+| F6 UTF-8 in a transport file | said on the screen and in the README |
+| F7 guards without a test | a test for each of the ten; broken again one at a time, with 20 of the new guards: every one is noticed |
+| F8 values that change | refused by variable; a fraction in a column of integers is kept, as LZZT has some |
+| F9 failures without a file | types held to SDTMIG by file and variable; `run task` and `build` end with a line |
+| F10 Markdown | a heading line needs no blank line after it; `#` in a `.txt` is text |
+| F11 items that claim more | TA and TV must state it; `same_name`, `negative_dose`, `unit_in_part`; a DM without rows is refused |
+| F12 an entry on two lines | read whole, and listed when not found |
+| F13 files that are no SDTM | ADaM by its name and a JSON file of another kind are left out by name; the reason names the document that `--doc` gives |
+| F14 the marks | five, any one enough |
+| F16 repository commands | all refuse (above) |
+| F17 mu | `u` before a unit |
+| S1 a folder that cannot be read | refused by name |
+
+Not changed: F15 (`kit cut --out` was argparse's short form of `--outputs`;
+nothing uses it) and one file named as both documents (F17), which a study
+with its plan inside the protocol has. S2 is a record in the backlog.
+
+## Limits a user meets
+
+- A transport file cut at the end of a record and of a row reads as a whole
+  one: version 5 states no number of rows. The import prints the rows of
+  every file, and the README of the kit says why to look at them.
+- The columns of a table stand in ascending dose until `kit confirm` exists.
+- An arm without a name or a dose stops the build, with nothing to fill it
+  in yet.
+- PDF tables lose the relation of row and column.
+- A sas7bdat file can hold rows that SAS marked as deleted; whether pandas
+  leaves them out is not known (BACKLOG i69.sas7bdat-deleted).
+- An arm whose subjects got two treatments with a dose has no dose in the
+  draft, so a study of a combination does not build until `kit confirm`.
+- A document whose paragraphs partly have anchors is refused, and so is one
+  of specfirst's own standard form (its title block has none).
+
+## Domain points (Recommended, pending SME review)
+
+For docs/state/sme-review.md, which the base session keeps.
+
+#### SME-146 Whether the dose of an arm is that of one administration
+
+- Question: a kit's design states a dose for each arm. The draft of an
+  imported study takes it from EX. Is that the recorded dose of one
+  administration, or a daily dose?
+- Where: src/specfirst/importing/draft.py (`_arms`, `_arm`); ADR-052,
+  decision 4.
+- Options: A, EX.EXDOSE as recorded, with the values of EXDOSFRQ beside it
+  in the note of the item (taken). B, a daily dose, from EXDOSE and
+  EXDOSFRQ.
+- Recommended: A (Recommended, pending SME review). SDTMIG v3.4 defines
+  EXDOSE as the amount of EXTRT when numeric; a daily dose needs a factor
+  for each frequency, and none for "as needed".
+- Current state: follows A. The dose only orders the columns, so the choice
+  matters when two arms have the same dose at different frequencies.
+- Numbers: none on the pilot (one application a day in every arm).
+
+#### SME-147 The order in which the arms of an imported study are proposed
+
+- Question: the SDTM does not state the order of the arms in the protocol.
+  In which order does the draft propose them?
+- Where: src/specfirst/importing/draft.py (`_arms`);
+  src/specfirst/importing/build.py (`order_warning`).
+- Options: A, ascending dose, always open for a person, with a warning when
+  a decision asks for the order of the protocol (taken). B, the order of the
+  records of TA. C, no order: a build stops until a person gives one.
+- Recommended: A (Recommended, pending SME review). TAETORD orders the
+  elements within an arm, not the arms, so B would read a meaning into the
+  order of a file.
+- Current state: follows A; `kit confirm` (BACKLOG i69.kit-confirm) will let
+  a person correct it.
+- Numbers: one of the three generated studies of the gate lists 20 mg before
+  10 mg; its table has every cell of the gold in another order of columns.
+
+#### SME-148 Which of the recorded doses is the dose of an arm
+
+- Question: subjects of one arm can have several doses in EX (a titration,
+  a reduction, an error). Which one does the draft propose for the arm?
+- Where: src/specfirst/importing/draft.py (`_arm`).
+- Options: A, of each subject treated as planned (ARMCD = ACTARMCD) the
+  highest dose, and of those the most common in the arm (taken). B, the
+  highest dose of the arm. C, the first dose. Under A no dose is proposed
+  for a tie, for two treatments with a dose in one arm, and for an arm with
+  several levels when another arm comes to the same dose (an extension on
+  one dose); several levels alone leave the dose open beside its value.
+- Recommended: A (Recommended, pending SME review). A titration step does
+  not set the dose, as under C, and one subject with an overdose does not,
+  as under B.
+- Current state: follows A.
+- Numbers: the pilot gives 0, 54 and 81 mg, the doses its documents state;
+  under C the high-dose arm would read 54 mg, its first titration step.
+
+## Found outside this package
+
+The pilot's task text (ADR-016) comes from `pdftotext -enc ASCII7`, which
+drops "not equal", "at least" and alpha from the SAP without a word. The
+import reads UTF-8 and writes them in words. Whether to remake that text is
+the owner's decision, since it changes what past runs read.
+
+## Gates and CI
+
+@GATES@

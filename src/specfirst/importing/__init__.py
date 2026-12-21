@@ -13,12 +13,15 @@ here, and no message of the package, shows a value of the data or a sentence of 
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 KEY = "imported"  # the key of kit.yaml
 TIER = "E"
 SPLIT = "imported"
 FORMAT = 1
+GENERATOR = f"import-{FORMAT}"
+DESIGN = "design/draft.yaml"  # the draft design (`draft`): only an imported kit has one
 FLAG = "--allow-imported"
 FLAG_HELP = ("make a reader's task of an imported kit: the reader sends the documents of the "
              "study to the provider of its model (ADR-052)")
@@ -39,9 +42,13 @@ def manifest_of(kit_dir: Path | str) -> dict | None:
 
 
 def is_imported(manifest: object) -> bool:
-    """Any one of the three marks is enough: a kit that lost one is still not to be read."""
-    return isinstance(manifest, dict) and (
-        KEY in manifest or manifest.get("tier") == TIER or manifest.get("split") == SPLIT)
+    """Any one of the marks is enough: a kit.yaml edited by hand is still not to be read."""
+    if not isinstance(manifest, dict):
+        return False
+    files = manifest.get("files")
+    return (KEY in manifest or manifest.get("tier") == TIER or manifest.get("split") == SPLIT
+            or manifest.get("generator") == GENERATOR
+            or isinstance(files, dict) and DESIGN in files)
 
 
 def no_gold(kit_dir: Path | str, done: str = "scored against it") -> str | None:
@@ -59,6 +66,29 @@ def guard(kit_dir: Path | str, manifest: object, allowed: bool) -> str | None:
         return None
     return (f"{Path(kit_dir).name} is an imported kit. A reader sends its documents to the "
             f"provider of the model. If you may do that, add {FLAG} (ADR-052)")
+
+
+# What a problem of a reader's output file is, in the words of `harness.outputs` and
+# `harness.answers` that hold no text of the reader.
+_KINDS = ("missing", "not UTF-8", "not JSON", "has no anchor", "cites the document",
+          "a second record", "is not a decision this task asks for", "the value is not one of",
+          "is filled by the machine", "no question", "the catalog has no entry",
+          "they must be the same questions")
+_PLACE = re.compile(r"[a-z]+\.jsonl(?::[0-9]+)?(?=: )")
+
+
+def shown_problems(problems: list[str], split: object) -> list[str]:
+    """The problems of a reader's output files as a screen may show them. They quote what the
+    reader wrote, which can be a sentence of the study: of an imported kit the place and the
+    kind alone. run.json, beside the run's other files, has the text."""
+    if split != SPLIT:
+        return problems
+    found = []
+    for problem in problems:
+        place = _PLACE.match(problem)
+        kind = next((kind for kind in _KINDS if kind in problem), "not as the task asks")
+        found.append(f"{place[0] if place else 'the answer'}: {kind} (its text: run.json)")
+    return found
 
 
 # The arguments that take an imported kit: command -> names. Every other argument of every
