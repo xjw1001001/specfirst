@@ -427,6 +427,91 @@ def test_files_of_the_working_tree_are_scanned_before_a_commit(repo, capsys):
     assert pushcheck.main(["files", str(repo / "none.md")], root=repo) == 2
 
 
+# -- the name of the account (i70.account-name-word; ADR-034, fourth amendment) ------
+
+
+@pytest.fixture(autouse=True)
+def no_account(monkeypatch):
+    """Every other test is held to the shapes alone, whoever runs it."""
+    monkeypatch.setattr(pushcheck, "account_name", lambda: None)
+
+
+@pytest.fixture
+def alice(monkeypatch):
+    monkeypatch.setattr(pushcheck, "account_name", lambda: "alice")
+
+
+def test_the_account_name_is_found_as_a_word_and_never_printed(repo, git, remote, alice):
+    """The name of the local account where it stands as a word, in a line with none of the
+    shapes above. The finding says where, not the name nor how long it is: findings are
+    pasted into reports."""
+    held = ["asked alice about it", "alice", "(alice), alice's", "~/alice/notes", "by alice.",
+            '"owner": "alice"', "alice:x:1000"]
+    free = ["malice", "alices", "alice-2", "alice_b", "x-alice", "x_alice", "mr.alice", "Alice"]
+    new = commit(git, repo, {"docs/a.md": "\n".join([*held, *free]) + "\n"})
+    result = push_scan(repo, git, "main")
+    assert [(f.commit, f.path, f.line, f.kind) for f in result.findings] == [
+        (new, "docs/a.md", number, "account name") for number in range(1, len(held) + 1)]
+    said = "\n".join(finding.render() for finding in result.findings)
+    assert "alice" not in said and " 5 " not in said and "characters" not in said
+    assert len({finding.text for finding in result.findings}) == 1
+
+
+def test_a_file_named_after_the_account_is_found_and_its_name_masked(repo, git, remote, alice):
+    """In the name of a file too, whatever the file holds; no finding of that file prints it."""
+    commit(git, repo, {"notes/alice.md": "in " + home("bob") + "\n", "alice/x.dat": b"\x00y",
+                       "notes/malice.md": "x\n", "alice.log": "x\n"})
+    result = push_scan(repo, git, "main")
+    assert sorted((f.path, f.line, f.kind) for f in result.findings) == [
+        ("<user>.log", 0, "account name"), ("<user>.log", 0, "log file"),
+        ("<user>/x.dat", 0, "account name"),
+        ("notes/<user>.md", 0, "account name"), ("notes/<user>.md", 1, "host path")]
+    assert "alice" not in "".join(finding.render() for finding in result.findings)
+
+
+def test_every_scan_looks_for_the_account(repo, git, tmp_path, alice, capsys):
+    commit(git, repo, {"a.md": "by alice\n"})
+    folder = tmp_path / "out"
+    folder.mkdir()
+    (folder / "b.md").write_text("by alice\n", encoding="ascii")
+    for result in (pushcheck.scan_tree(repo, "HEAD", NONE), pushcheck.scan_folder(folder),
+                   pushcheck.scan_files(repo, [repo / "a.md"], NONE)):
+        assert [finding.kind for finding in result.findings] == ["account name"]
+    assert pushcheck.main(["tree"], root=repo) == 1
+    assert "alice" not in capsys.readouterr().out
+    # An account whose name is an ordinary word: its owner adds it to the allow-list.
+    allow = Allow(frozenset({"alice"}))
+    assert pushcheck.scan_tree(repo, "HEAD", allow).findings == []
+
+
+def test_the_account_is_read_from_the_machine(monkeypatch, repo, capsys):
+    """Under WSL the account is that of Windows, the last part of its home, and not root's;
+    without that home nothing was shown to be clean (exit 2). Elsewhere it is the user's own,
+    and root names no one."""
+    import pwd
+    from types import SimpleNamespace
+
+    from specfirst.harness import runs
+
+    monkeypatch.undo()
+    read = pushcheck.account_name.__wrapped__
+    monkeypatch.setattr(pushcheck, "is_wsl", lambda: True)
+    monkeypatch.setattr(runs, "windows_home", lambda: Path("/mnt/c/Users") / "alice")
+    assert read() == "alice"
+    monkeypatch.setattr(runs, "windows_home", lambda: None)
+    with pytest.raises(PushcheckError, match="the Windows home cannot be found"):
+        read()
+    monkeypatch.setattr(pushcheck, "account_name", read)
+    assert pushcheck.main(["tree"], root=repo) == 2
+    assert "pushcheck: cannot scan: the Windows home" in capsys.readouterr().out
+    monkeypatch.setattr(pushcheck, "is_wsl", lambda: False)
+    for name, wanted in (("alice", "alice"), ("root", None)):
+        monkeypatch.setattr(pwd, "getpwuid", lambda uid, name=name: SimpleNamespace(pw_name=name))
+        assert read() == wanted
+    monkeypatch.setattr(pwd, "getpwuid", lambda uid: {}[uid])  # a user ID with no name
+    assert read() is None
+
+
 def test_a_folder_about_to_leave_the_machine(tmp_path):
     """An exported kit (PLAN.md section 8): no host path, no log; data is what it is made of."""
     (tmp_path / "data").mkdir()

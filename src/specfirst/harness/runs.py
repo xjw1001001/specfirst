@@ -43,6 +43,7 @@ from pathlib import Path
 
 import yaml
 
+from specfirst import pushcheck
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import records as recordsmod
 from specfirst.gen import decisions as gendecisions
@@ -459,7 +460,6 @@ WRITE_TOOL_NAMES = ("Write", "Edit", "MultiEdit", "NotebookEdit")
 
 def tool_writes(transcript: Path) -> list[str]:
     """Every tool use of a transcript that writes a file of the task's bin/."""
-    import re
 
     found: list[str] = []
     if not transcript.is_file():
@@ -973,7 +973,7 @@ def redactions(task_dir: Path, run_dir: Path, kit_dir: Path, root: Path) -> list
 # A kept run names the Windows account as this word: a listing's owner column, `whoami`
 # (review of read-3c, R3C-1). A name shorter than this cannot be told from a word of the
 # text, so a run that holds it as a word is not kept.
-ACCOUNT = "<user>"
+ACCOUNT = pushcheck.ACCOUNT  # "<user>"
 ACCOUNT_MIN = 3
 
 
@@ -984,16 +984,12 @@ def account_names() -> list[str]:
     return [home.name] if home is not None else []
 
 
-def _account_word(name: str) -> re.Pattern[str]:
-    return re.compile(rf"(?<![A-Za-z0-9_.-]){re.escape(name)}(?![A-Za-z0-9_-])")
-
-
 def _mask_accounts(value: object, names: list[str]) -> object:
     """Every string of `value` with each name in `names` as a word written ACCOUNT. A name
     shorter than ACCOUNT_MIN that stands as a word raises RunError: it is not masked."""
     if isinstance(value, str):
         for name in names:
-            word = _account_word(name)
+            word = pushcheck.account_word(name)
             if word.search(value) and len(name) < ACCOUNT_MIN:
                 raise RunError(f"a file of the run names the Windows account, whose name is "
                                f"shorter than {ACCOUNT_MIN} characters and cannot be masked "
@@ -1043,7 +1039,7 @@ def account_problems(kept: Path, names: list[str] | None = None) -> list[str]:
             continue
         text = path.read_bytes().decode("utf-8", errors="replace")
         strings = [s for value in _values(path.name, text) for s in _strings(value)]
-        if any(_account_word(name).search(s) for name in names for s in strings):
+        if any(pushcheck.account_word(name).search(s) for name in names for s in strings):
             found.append(f"{path.relative_to(kept).as_posix()} names the Windows account "
                          f"(the keep writes it {ACCOUNT})")
     return found

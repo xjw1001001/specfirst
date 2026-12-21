@@ -19,12 +19,15 @@ It looks for:
 - token shapes: private key blocks, and the prefixes of common API keys and
   access tokens;
 - e-mail addresses other than a noreply address;
+- the name of the local account where it stands as a word, in a line or in the name of
+  a file (`account_name`: read when the scan runs, written nowhere);
 - study data and study documents, by `specfirst.kit.tracked_data_problems`;
 - log files outside docs/reports/.
 
-scripts/pushcheck-allow.txt holds the safe placeholders. A finding names the
-commit, the file and the line; the name, the address or the secret itself is
-not printed, since reports quote this output.
+scripts/pushcheck-allow.txt holds the safe placeholders, and the name of an account
+that is an ordinary word (its owner adds it). A finding names the commit, the file and
+the line; the name, the address or the secret itself is not printed, since reports quote
+this output.
 
     specfirst pushcheck hook REMOTE [URL]   the pre-push hook: ref lines on standard input
     specfirst pushcheck commits REV...      the commits `git rev-list REV...` gives
@@ -35,12 +38,14 @@ not printed, since reports quote this output.
 
 Exit 0: nothing found. Exit 1: findings. Exit 2: the scan could not run.
 Not covered: commit messages and the names in them, a secret without one of
-the known shapes, anything encoded or compressed.
+the known shapes, anything encoded or compressed; the account's name in another case, or
+joined to a word by `-`, `_` or a `.` before it, and in CI any account's but the runner's.
 """
 
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import os
 import re
@@ -48,10 +53,11 @@ import subprocess
 import sys
 import tempfile
 from collections.abc import Callable, Iterable, Iterator, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from specfirst.paths import git_env, repo_root
+from specfirst.resources import is_wsl
 
 ALLOW_FILE = "scripts/pushcheck-allow.txt"
 REPORTS = "docs/reports/"
@@ -210,15 +216,69 @@ def scan_line(line: str, allow: Allow) -> list[tuple[str, str]]:
     return found
 
 
+ACCOUNT = "<user>"  # what stands for the name of an account in what is printed or kept
+
+
+@functools.lru_cache(maxsize=1)
+def account_name() -> str | None:
+    """The name of the local account, which no pushed file holds as a word: under WSL the
+    last part of the Windows home (the account there is another, mostly root), elsewhere the
+    user's own. None for root and for a user ID without a name: neither names a person."""
+    if is_wsl():
+        from specfirst.harness.runs import windows_home
+
+        home = windows_home()
+        if home is None or not home.name:
+            raise PushcheckError("the Windows home cannot be found from WSL (cmd.exe, "
+                                 "%USERPROFILE%), so the name of the account is not known")
+        return home.name
+    import pwd
+
+    try:
+        name = pwd.getpwuid(os.getuid()).pw_name
+    except KeyError:
+        return None
+    return None if name in ("", "root") else name
+
+
+def account_word(name: str) -> re.Pattern[str]:
+    """The name where it stands as a word (the rule of the keep of a run too)."""
+    return re.compile(rf"(?<![A-Za-z0-9_.-]){re.escape(name)}(?![A-Za-z0-9_-])")
+
+
+def _account(allow: Allow) -> re.Pattern[str] | None:
+    name = account_name()
+    return None if name is None or name in allow.user else account_word(name)
+
+
+def _with_account(findings: list[Finding], commit: str, names: Iterable[str],
+                  account: re.Pattern[str] | None) -> list[Finding]:
+    """The findings of the files `names`, and one for each name that holds the account's;
+    in every path the account's name is written ACCOUNT."""
+    if account is None:
+        return findings
+    named = [Finding(commit, name, 0, "account name", "the name of the local account, in the "
+                     "name of the file") for name in names if account.search(name)]
+    return [replace(finding, path=account.sub(ACCOUNT, finding.path),
+                    text=account.sub(ACCOUNT, finding.text))
+            for finding in (*findings, *named)]
+
+
 def is_binary(data: bytes) -> bool:
     """git's own rule: a NUL byte near the start."""
     return b"\0" in data[:8000]
 
 
-def scan_text(commit: str, path: str, lines: Iterable[tuple[int, str]],
-              allow: Allow) -> list[Finding]:
-    return [Finding(commit, path, number, kind, text)
-            for number, line in lines for kind, text in scan_line(line, allow)]
+def scan_text(commit: str, path: str, lines: Iterable[tuple[int, str]], allow: Allow,
+              account: re.Pattern[str] | None = None) -> list[Finding]:
+    found = []
+    for number, line in lines:
+        found += [Finding(commit, path, number, kind, text)
+                  for kind, text in scan_line(line, allow)]
+        if account is not None and account.search(line):
+            found.append(Finding(commit, path, number, "account name",
+                                 "the name of the local account, as a word"))
+    return found
 
 
 def is_log(path: str) -> bool:
@@ -458,6 +518,7 @@ def scan_commits(root: Path, commits: Sequence[tuple[str, int]], allow: Allow | 
                  ) -> Result:
     """The lines and files that the commits add, each commit on its own."""
     allow = load_allow(root) if allow is None else allow
+    account = _account(allow)
     git = Git(root)
     result = Result([], notes=[])
     assert result.notes is not None
@@ -466,11 +527,11 @@ def scan_commits(root: Path, commits: Sequence[tuple[str, int]], allow: Allow | 
             names, lines = added_lines(git, commit, parents)
             result.commits += 1
             result.files += len(names)
+            found = name_findings(commit, names)
             for name in names:
                 added = lines.get(name, [])
                 result.lines += len(added)
-                result.findings += scan_text(commit, name, added, allow)
-            result.findings += name_findings(commit, names)
+                found += scan_text(commit, name, added, allow, account)
             if ALLOW_FILE in names:
                 result.notes.append(f"note: {commit[:12]} changes {ALLOW_FILE}: read what "
                                     "it allows")
@@ -481,7 +542,8 @@ def scan_commits(root: Path, commits: Sequence[tuple[str, int]], allow: Allow | 
                         data = git.blob(f"{commit}:{name}")
                         if data is not None:  # not a submodule or a folder
                             _write(folder, name, data)
-                    result.findings += _data_findings(commit, folder, names)
+                    found += _data_findings(commit, folder, names)
+            result.findings += _with_account(found, commit, names, account)
     finally:
         git.close()
     return result
@@ -494,6 +556,7 @@ def _numbered(data: bytes) -> Iterator[tuple[int, str]]:
 def scan_tree(root: Path, rev: str = "HEAD", allow: Allow | None = None) -> Result:
     """Every file of a commit, each line as if the commit had added it."""
     allow = load_allow(root) if allow is None else allow
+    account = _account(allow)
     git = Git(root)
     result = Result([], commits=1, notes=[])
     try:
@@ -510,12 +573,12 @@ def scan_tree(root: Path, rev: str = "HEAD", allow: Allow | None = None) -> Resu
                 files.append(name)
                 _write(folder, name, data)
                 if not is_binary(data):
-                    found = scan_text("", name, _numbered(data), allow)
-                    result.findings += found
+                    result.findings += scan_text("", name, _numbered(data), allow, account)
                     result.lines += data.count(b"\n")
             result.files = len(files)
             result.findings += name_findings("", files)
             result.findings += _data_findings("", folder, files)
+            result.findings = _with_account(result.findings, "", files, account)
     finally:
         git.close()
     return result
@@ -528,16 +591,18 @@ def scan_folder(folder: Path, allow: Allow | None = None) -> Result:
     at all. Data files are what a kit is made of: they are not findings here.
     """
     allow = Allow() if allow is None else allow
+    account = _account(allow)
     result = Result([], notes=[])
     names = sorted(path.relative_to(folder).as_posix() for path in folder.rglob("*")
                    if path.is_file())
     for name in names:
         data = (folder / name).read_bytes()
         if not is_binary(data):
-            result.findings += scan_text("", name, _numbered(data), allow)
+            result.findings += scan_text("", name, _numbered(data), allow, account)
             result.lines += data.count(b"\n")
     result.files = len(names)
     result.findings += name_findings("", names, logs_allowed_in=None)
+    result.findings = _with_account(result.findings, "", names, account)
     return result
 
 
@@ -549,6 +614,7 @@ def scan_files(root: Path, paths: Sequence[Path], allow: Allow | None = None) ->
     commits, which have the pins of the commit to read.
     """
     allow = load_allow(root) if allow is None else allow
+    account = _account(allow)
     result = Result([], notes=[])
     names = []
     for path in paths:
@@ -561,10 +627,11 @@ def scan_files(root: Path, paths: Sequence[Path], allow: Allow | None = None) ->
         names.append(name)
         data = path.read_bytes()
         if not is_binary(data):
-            result.findings += scan_text("", name, _numbered(data), allow)
+            result.findings += scan_text("", name, _numbered(data), allow, account)
             result.lines += data.count(b"\n")
     result.files = len(names)
     result.findings += name_findings("", names)
+    result.findings = _with_account(result.findings, "", names, account)
     return result
 
 

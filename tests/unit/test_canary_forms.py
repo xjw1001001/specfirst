@@ -24,8 +24,8 @@ before the fifth pass (the keep wrote before it read, and the command let the er
 and on a mutation of the code that undoes either.
 
 Then the seventh pass (the base session, 2026-12-12): K39 and K40, a key with a value of at
-most PIECE characters that `pieces` cuts apart stays a canary wherever the boundary falls,
-whatever form the task gives the value in and wherever the value stands in a list; K42,
+most PIECE characters that `pieces` cuts apart stays a canary, with the boundary at each
+offset tested, the value given bare or quoted, and second or alone in a list; K42,
 plants of what K36 left without one: a value after the bracket that opens a list, a decoded
 string's line, and runs of blanks before the boundary. K39's plant fails on the code of the
 sixth pass, K40's on it and on the code of the fifth; K42's fail on the code of the fifth pass
@@ -44,7 +44,15 @@ and of a value alone in a list. The sweep compares with main's drawing (`_main_f
 with the drawing without a core, which keeps the form with escapes undone (K51). And the base
 session's addition (2026-12-12): what a correct answer writes of a value or its statement is
 no canary (`canary.answer_forms`), while a copied line of gold still is. Their plants fail
-on the code of the eighth pass."""
+on the code of the eighth pass, but K52's and plant (b) of the answer forms, which hold on it
+too.
+
+Then read-3d (ADR-038, third amendment, 2026-12-21): i40.canary-stray-quote, a short quoted
+text after a quote without a partner (K54, K59), in the Markdown and the YAML flow line of the
+review, at 80 offsets each; i40.canary-escapes, a canary in a YAML or Python string that
+escapes it; i40.canary-short-cost, each string of a line measured once, by the count of the
+measurements; i40.canary-answer-order, the task's own order of the keys (K55). The plants of
+the first three fail on the code before read-3d; the fourth holds on it."""
 
 import json
 import sys

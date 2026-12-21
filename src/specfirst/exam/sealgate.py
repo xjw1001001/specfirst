@@ -33,11 +33,13 @@ the job, counts only (issue #57; docs/decisions/ADR-041.md, decisions 10 to 16).
                  the scorer keep none (review N9); a second sealed exam of the freeze
                  refused on the records the job wrote (the acceptance, review P2-N5); its
                  log passes #47's content check (ADR-041, the amendment of 2026-12-11).
-                 The driver of the steps passes `allow_test_only=True` to the kits step,
-                 a constant no input sets, so the sealed kits of the stand-in are
-                 written; no dev kit's manifest names a test-only family, and every
-                 sealed kit's names the one `job.test_only_family` gives (the amendment
-                 of 2026-12-13)
+                 The driver of the steps passes `allow_test_only=True` to the kits step
+                 and the record step, a constant no input sets, so the sealed kits of the
+                 stand-in are written and their round is recorded; the record step as the
+                 job calls it, without the keyword, keeps no record of them
+                 (`rounds.make`; the amendment of read-3d); no dev kit's manifest names a
+                 test-only family, and every sealed kit's names the one
+                 `job.test_only_family` gives (the amendment of 2026-12-13)
     workflow     .github/workflows/exam.yml against its rules, and a plant per rule this
                  part adds
 
@@ -502,7 +504,8 @@ elif step == "round":
 else:
     code = job.record_round(root, given["round"], Path(given["kits"]), Path(given["work"]),
                             Path(given["out"]), given["freeze"], print,
-                            Path(given["repo"]) if given.get("repo") else None)
+                            Path(given["repo"]) if given.get("repo") else None,
+                            allow_test_only=True)
     if given.get("past_the_printer"):
         print(genkits.read_manifest(job.kit_folders(Path(given["kits"]))[0])["id"])
 sys.exit(code)
@@ -626,7 +629,8 @@ def _sealed_round(root: Path, out: Out, state: Path, environ: dict[str, str]) ->
     log = ""
     # The throwaway seed's kits are of the test-only stand-in h0-test, as every sealed kit
     # until gen-3c: the gate's driver lets them through with the constant
-    # `allow_test_only=True`, which no input sets (ADR-041, the amendment of 2026-12-13).
+    # `allow_test_only=True`, which no input sets (ADR-041, the amendment of 2026-12-13),
+    # and their round too (the amendment of read-3d).
     code, text = _step(root, "kits", {"name": "sealed-1", "out": str(kits), "freeze": FREEZE,
                                       "round": "2", "state": str(state), "masks": str(masks),
                                       "repo": str(repo)}, environ)
@@ -671,6 +675,13 @@ def _sealed_round(root: Path, out: Out, state: Path, environ: dict[str, str]) ->
     good = _holds(out, "the same runs against a tag whose commit changes the scorer; no record "
                   "kept", [differs] if code == 1 and not kept and differs in
                   text.splitlines() else text.splitlines()[-3:], differs) and good
+    if _sealed_marks():  # until gen-3c
+        printed: list[str] = []
+        folder, stopped = _scratch() / "sealed-rounds-test-only", "exam: FAILED (RoundError)"
+        code = job.record_round(root, "2", kits, work, folder, FREEZE, printed.append, repo)
+        good = _holds(out, "the record step as the job calls it, on the kits of a test-only "
+                      "family; no record kept", printed if code == 1 and not any(
+                          folder.rglob("round-*.json")) else [], stopped) and good
     for path in written:
         target = state / job.ROUNDS / path.relative_to(records)
         target.parent.mkdir(parents=True, exist_ok=True)

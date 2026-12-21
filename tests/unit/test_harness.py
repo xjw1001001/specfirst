@@ -13,7 +13,6 @@ import json
 import shutil
 import sys
 from pathlib import Path
-from unittest import mock
 
 import pytest
 import yaml

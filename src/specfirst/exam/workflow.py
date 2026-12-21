@@ -49,7 +49,7 @@ secrets is the owner's setting, which no file shows (docs/exam.md).
 from __future__ import annotations
 
 import ast
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 
 import yaml
@@ -290,41 +290,166 @@ def problems(text: str) -> list[str]:
     return found
 
 
-ALLOW_TEST_ONLY = "allow_test_only"  # the keyword of `job.write_kits` the gate exam-2 passes
+ALLOW_TEST_ONLY = "allow_test_only"  # the keyword of GUARDED that the gate exam-2 passes
 _ALLOW_WORDS = (ALLOW_TEST_ONLY, ALLOW_TEST_ONLY.replace("_", "-"))
+JOB = "specfirst.exam.job"
+SEALGATE = "specfirst.exam.sealgate"
+# The functions that take the keyword (ADR-041, amendment of read-3d).
+GUARDED = ((JOB, "write_kits"), (JOB, "refusals"), (JOB, "record_round"),
+           ("specfirst.score.rounds", "make"))
+# Where one hands its own keyword on to another: (module, function, the function called).
+HANDED = ((JOB, "write_kits", "refusals"), (JOB, "record_round", "make"))
+# The one other place that passes it: the gate's check of the refusals, in its own process.
+IN_PROCESS = (SEALGATE, "refusals_check", "write_kits")
 
 
-def _write_kits_calls(source: str) -> list[ast.Call]:
-    return [node for node in ast.walk(ast.parse(source)) if isinstance(node, ast.Call)
-            and getattr(node.func, "attr", getattr(node.func, "id", None)) == "write_kits"]
-
-
-def test_only_problems(command_source: str, scripts: Iterable[str],
-                       driver_source: str | None = None) -> list[str]:
-    """Where the command line `exam kits`, a script of the job or an input of the gate's
-    driver could reach the keyword `allow_test_only` of `job.write_kits` (ADR-041, the
-    amendment of 2026-12-13): the gate exam-2 passes it for its throwaway seed, and
-    nothing else may. A problem is the keyword, or an option of its name, in the command's
-    source; a call of `write_kits` there that spreads keywords (`**`); a script that names
-    it; or, in the driver of the gate's steps (`sealgate.DRIVER`), a call that spreads
-    keywords or passes the keyword anything but a constant, so that no environment
-    variable, file or argument the workflow could set reaches it. The keyword is
-    keyword-only, so no positional argument reaches it."""
+def test_only_words(command_source: str, scripts: Iterable[str]) -> list[str]:
+    """Where the command line of the exam or a script of the job names the keyword
+    `allow_test_only`, or an option of its name (ADR-041, the amendment of 2026-12-13): the
+    gate exam-2 passes it for its throwaway seed, and nothing else may."""
     found = [f"{COMMAND}: names {word}" for word in _ALLOW_WORDS if word in command_source]
-    for node in _write_kits_calls(command_source):
-        if any(keyword.arg is None for keyword in node.keywords):
-            found.append(f"{COMMAND}, line {node.lineno}: write_kits is given keywords by **")
     for index, script in enumerate(scripts, start=1):
         found += [f"script {index}: names {word}" for word in _ALLOW_WORDS if word in script]
-    for node in _write_kits_calls(driver_source or ""):
-        for keyword in node.keywords:
-            if keyword.arg is None:
-                found.append(f"the gate's driver, line {node.lineno}: write_kits is given "
-                             "keywords by **")
-            elif keyword.arg == ALLOW_TEST_ONLY and not isinstance(keyword.value,
-                                                                  ast.Constant):
-                found.append(f"the gate's driver, line {node.lineno}: {ALLOW_TEST_ONLY} is "
-                             "read from an input, not a constant")
+    return found
+
+
+def package_sources(root: Path) -> dict[str, str]:
+    """The source of every module under src/specfirst, by its path from the root."""
+    return {path.relative_to(root).as_posix(): path.read_text(encoding="utf-8")
+            for path in sorted((root / "src" / "specfirst").rglob("*.py"))}
+
+
+def _module_of(path: str) -> str:
+    parts = path.removeprefix("src/").removesuffix(".py").split("/")
+    return ".".join(parts[:-1] if parts[-1] == "__init__" else parts)
+
+
+def _imported(tree: ast.AST, package: str) -> tuple[dict[str, str], list[str]]:
+    """What each imported name of a module stands for, as a dotted name (its imports at any
+    depth together), and the guarded modules it takes every name of (`import *`)."""
+    names, stars = {}, []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for item in node.names:
+                names[item.asname or item.name.split(".")[0]] = (
+                    item.name if item.asname else item.name.split(".")[0])
+        elif isinstance(node, ast.ImportFrom):
+            above = package.split(".")[:len(package.split(".")) - node.level + 1]
+            base = ".".join([*(above if node.level else []), *filter(None, [node.module])])
+            for item in node.names:
+                if item.name == "*":
+                    stars += [base] if base in {module for module, _ in GUARDED} else []
+                else:
+                    names[item.asname or item.name] = f"{base}.{item.name}"
+    return names, stars
+
+
+def _dotted(node: ast.AST, names: dict[str, str]) -> str | None:
+    """The dotted name an expression `a` or `a.b.c` stands for by the imports."""
+    if isinstance(node, ast.Attribute):
+        base = _dotted(node.value, names)
+        return f"{base}.{node.attr}" if base else None
+    return names.get(node.id) if isinstance(node, ast.Name) else None
+
+
+def _is_constant(node: ast.AST | None, value: bool) -> bool:
+    return isinstance(node, ast.Constant) and node.value is value
+
+
+def _module_problems(where: str, module: str, tree: ast.Module, driver: bool = False
+                     ) -> tuple[list[str], list[tuple[str, str]]]:
+    """The problems of one module, and its calls that pass the keyword from outside the
+    guarded functions: (the function they stand in, the function they call)."""
+    package = module if where.endswith("__init__.py") else module.rpartition(".")[0]
+    names, stars = _imported(tree, package)
+    guarded = {f"{held}.{name}": (held, name) for held, name in GUARDED}
+    own = {name: f"{module}.{name}" for held, name in GUARDED if held == module}
+    names = {**names, **own}
+    found = [f"{where}: takes every name of {star}" for star in stars]
+    passed: list[tuple[str, str]] = []
+
+    def at(node: ast.AST, words: str) -> None:
+        found.append(f"{where}, line {getattr(node, 'lineno', 0)}: {words}")
+
+    def look(node: ast.AST, inside: str, called: bool = False) -> None:
+        if isinstance(node, ast.FunctionDef) and not inside:
+            inside = node.name
+            if node.name in own:
+                given = {item.arg: default for item, default in
+                         zip(node.args.kwonlyargs, node.args.kw_defaults, strict=True)}
+                if not _is_constant(given.get(ALLOW_TEST_ONLY), False):
+                    at(node, f"{node.name} does not take {ALLOW_TEST_ONLY} by keyword only, "
+                             "False by default")
+        target = guarded.get(_dotted(node, names) or "")
+        if target and not called:
+            at(node, f"{target[1]} is bound to another name or handed on, not called")
+        if isinstance(node, ast.Name) and node.id == ALLOW_TEST_ONLY and not isinstance(
+                node.ctx, ast.Load):
+            at(node, f"{ALLOW_TEST_ONLY} is set")
+        if isinstance(node, ast.Call):
+            callee = guarded.get(_dotted(node.func, names) or "")
+            for keyword in node.keywords:
+                if keyword.arg is None and callee:
+                    at(node, f"{callee[1]} is given keywords by **")
+                if keyword.arg != ALLOW_TEST_ONLY:
+                    continue
+                if callee and (module, inside, callee[1]) in HANDED and isinstance(
+                        keyword.value, ast.Name) and keyword.value.id == ALLOW_TEST_ONLY:
+                    continue
+                if driver and callee and _is_constant(keyword.value, True):
+                    continue
+                passed.append((inside, callee[1] if callee else ""))
+                if driver or (module, inside, callee and callee[1]) != IN_PROCESS:
+                    at(node, f"a call passes {ALLOW_TEST_ONLY}"
+                       + (", not the constant True" if driver else ""))
+            look(node.func, inside, called=bool(callee))
+            for child in (*node.args, *node.keywords):
+                look(child, inside)
+            return
+        if target:
+            return
+        for child in ast.iter_child_nodes(node):
+            look(child, inside)
+
+    look(tree, "")
+    return found, passed
+
+
+def test_only_problems(sources: Mapping[str, str]) -> list[str]:
+    """Where a module of the package (`package_sources`) could reach the keyword
+    `allow_test_only` of a function of GUARDED (ADR-041, amendment of read-3d): the gate
+    exam-2 passes it for its throwaway seed and round, and nothing else may. Read by AST:
+    a guarded function is only called, by an imported or a module's name, never bound to
+    another name or handed on; no call passes the keyword or gives a guarded function `**`,
+    but the hand-on between guarded functions (HANDED), one call of the gate's check of the
+    refusals (IN_PROCESS) and the gate's driver (`sealgate.DRIVER`), which has at most one
+    call of each and gives the keyword as the constant True, so no environment variable,
+    file or argument the workflow could set reaches it. A function of the same name in
+    another module is told apart by import. Not seen: a call through `getattr` or
+    `importlib`, or `**` in a call of a module bound to another name."""
+    found: list[str] = []
+    for path, source in sources.items():
+        tree, module = ast.parse(source), _module_of(path)
+        problems, passed = _module_problems(path, module, tree)
+        found += problems
+        if module != SEALGATE:
+            continue
+        if passed != [IN_PROCESS[1:]]:
+            found.append(f"{path}: {len(passed)} calls pass {ALLOW_TEST_ONLY} in the gate's own "
+                         f"process, one in {IN_PROCESS[1]}")
+        drivers = [node.value.value for node in tree.body if isinstance(node, ast.Assign)
+                   and [getattr(name, "id", None) for name in node.targets] == ["DRIVER"]
+                   and isinstance(node.value, ast.Constant)]
+        if len(drivers) != 1:
+            found.append(f"{path}: {len(drivers)} texts named DRIVER, one with the gate's steps")
+        for text in drivers:
+            driver = ast.parse(text)
+            found += _module_problems("the gate's driver", "", driver, driver=True)[0]
+            calls = [name for node in ast.walk(driver) if isinstance(node, ast.Call)
+                     and (name := _dotted(node.func, _imported(driver, "")[0]) or "") in {
+                         f"{held}.{given}" for held, given in GUARDED}]
+            found += [f"the gate's driver: {calls.count(name)} calls of {name}, one of each"
+                      for name in sorted(set(calls)) if calls.count(name) > 1]
     return found
 
 

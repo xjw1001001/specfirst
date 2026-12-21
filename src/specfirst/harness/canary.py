@@ -32,7 +32,10 @@ that material that a reader can only have from there:
   (a key's value), through blanks and the brackets that open a list
   (`after_key`, K36), or at or inside a string of at most PIECE
   characters, its escapes undone, that no colon follows (in JSON a short
-  value or an element of a list, not a key; `in_short`, K39, K40, K44).
+  value or an element of a list, not a key; `in_short`, K39, K40, K44);
+  a text between two neighbouring quotes counts as such a string, so a
+  quote without a partner before it in a line that is no JSON does not
+  hide it (`neighbours`, K54, K59).
   The allow list also holds, for each key the units of the kit ask and
   each alternative of its entry in the catalog the kit names, what a line
   of decisions.jsonl holds of that value written last, `, "value": V}`
@@ -47,16 +50,18 @@ that material that a reader can only have from there:
   more than one of them (an id, a citation, the machine's fields) stays a
   canary. Tested on the gate's kit (gate read-3a, `_answers`): a line for
   every alternative of every key the task asks, with gold's status and
-  source, its keys in the schema's order, the value first or its keys
-  sorted, gives no hit. Tested on the sweep
+  source, its keys with the value last, in the task's own order (the
+  value third), the value first or sorted, gives no hit. Tested on the sweep
   of read-3a (tests/unit/test_canary_forms.py: values of 23, 28, 64 and
   80 characters and two object values, at the end of a line, second in a
   list or alone in a list, a task that gives the value bare or quoted in
-  Markdown, YAML or JSON, the boundary at each of 80 offsets): the leak of
+  Markdown, YAML or JSON, an object value in Markdown or JSON, the
+  boundary at each of 80 offsets): the leak of
   a key with its value gives a hit at every offset where main's drawing
   gives one. Known misses: a piece inside a string longer than PIECE
   characters, and a piece at the opening quote of such a string that no
-  colon stands before (after a comma, an `=` or a backslash), are
+  colon stands before (after a comma, an `=`, a backslash, a blank of
+  prose or the bar of a table), are
   compared by their core, so such a value whose words the task gives is
   found only through the piece that holds its key or starts at its
   opening quote right after the key's colon;
@@ -95,11 +100,14 @@ a transcript line are split at every line boundary `str.splitlines` knows as
 well, as the scan did before, so no hit it found is lost (review of read-3a,
 fourth pass, K23). A text that does not decode is read as raw text only.
 A text nested deeper than the decoder goes is not read whole: it is read as
-raw text, and the scan reports it, so the run has no score (K28; the limit
-is standard/BACKLOG.yaml, i40.canary-depth); what the decoder takes is
-walked whole, however deep (K27), and a number too long to convert is read
-as no string (K32). A canary that another syntax escapes (a YAML or
-Python string) is not seen (standard/BACKLOG.yaml, i40.canary-escapes). Binary files
+raw text, and the scan reports it, so the run has no score (K28; no decoder
+of our own reads it: standard/BACKLOG.yaml, i40.canary-depth, rejected); what
+the decoder takes is walked whole, however deep (K27), and a number too long
+to convert is read as no string (K32). Each text is read a second time with
+the escapes YAML and Python write undone, and with '' read as '
+(`other_readings`; ADR-038, third amendment). Not seen: octal and \\N{...}
+escapes, a text split over several string literals, other encodings (base64,
+percent). Binary files
 (Parquet) are neither drawn from nor scanned: every SDTM table of a kit has
 a Dataset-JSON copy, which is drawn from; the ADaM Parquet of gold has none.
 """
