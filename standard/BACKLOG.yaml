@@ -255,6 +255,9 @@ records:
   - {id: i23c.output-inclusion, issue: 23, layer: code, target: scoring of tfl.output.include,
      kind: change the scorer, status: waits, for: read-3, adr: ADR-020,
      reason: "the comment of 2026-11-20: a missing planned output scored apart, plan what the SAP names, a person's list as input; its catalog part comes with the table variants"}
+  - {id: i23.per-comparison, issue: 23, layer: catalog, target: tfl.ae.socpt.threshold,
+     kind: add an alternative, status: waits, for: "a table family with one part per comparison (#23, item 3)", adr: ADR-029,
+     reason: "in a table whose rows all arms share, the reading per comparison shows the rows of min_percent_any_arm on any data, so no probe separates the two. Moved from #34, where it was i34.per-comparison, to #23, whose item 3 is its condition (ADR-051, decision 5)"}
   # #24 trt.end.source without EXDOSE
   - {id: i24.last-end-any-record, issue: 24, layer: catalog, target: trt.end.source,
      kind: add an alternative, status: done, version: catalog@2, adr: ADR-020,
@@ -369,6 +372,9 @@ records:
   - {id: i35.review-list-gate, issue: 35, layer: code, target: the gate check review list,
      kind: add a gate check, status: done, version: catalog@4, adr: ADR-030,
      reason: "a gate holds the points of the data to docs/state/sme-review.md (catalog-4b)"}
+  - {id: i35.reader-review-field, issue: 35, layer: docs, target: "skills/core-reader/SKILL.md and the reader's TASK.md (harness.task)",
+     kind: change the reader's rules, status: waits, for: "the next remake of read-2a's kept dry run (catalog-5d, ADR-051)", adr: ADR-051,
+     reason: "review pass 5's P5-3 of catalog-4d: neither core-reader nor TASK.md's line of what the machine fills names review under record version 2, and bin/check refuses a reader's record that carries one. A change of either changes the core hash or the task's bytes, so it is done in the part that makes the kept dry run again (ADR-051, decisions 1 and 4)"}
   # #36 which subjects ADSL holds (ADR-029; catalog-4)
   - {id: i36.adsl-subjects, issue: 36, layer: catalog, target: pop.adsl.subjects,
      kind: add an entry, status: done, version: catalog@4, adr: ADR-029,
@@ -389,8 +395,8 @@ records:
      kind: fix a rule, status: done, version: catalog@4, adr: ADR-029,
      reason: "the arm codes SCRNFAIL and NOTASSGN also with a capital first letter only or in small letters: version 3 counts the 52 screen failures of the CDISC pilot (Scrnfail) as randomized; approved 2026-12-07 through the base session"}
   - {id: i36.generator-probes, issue: 36, layer: code, target: specfirst.gen.probes,
-     kind: add a probe, status: waits, for: catalog-4d (ADR-030), adr: ADR-030,
-     reason: "a screen failure never dosed and a subject with no disposition event, randomization or dose, planted and read as subject sets"}
+     kind: add a probe, status: done, version: catalog@4, adr: ADR-030,
+     reason: "a screen failure never dosed and a subject with no disposition event, randomization or dose, planted and read as subject sets. Done in catalog-4d (part 4d2): the generator plants both probes of pop.adsl.subjects of catalog@4 (screen_failure_never_dosed, subject_without_disposition_or_dose), each found, and missed when undone (tests/unit/test_gen_v4.py; ADR-051, decision 1)"}
   - {id: i36.randomized-undisposed-probe, issue: 36, layer: catalog, target: "probes.yaml (pop.adsl.subjects)",
      kind: add a probe, status: open, adr: ADR-029,
      reason: "a candidate for catalog@5 (catalog@4 is frozen; the house needs no change): a randomized subject who is never dosed and has no disposition event yet. On such a subject the rules of pop.adsl.subjects differ in a table on the randomized set (disposition_or_dosed does not hold the subject, the other three do), and no probe of catalog@4 plants one, so the generator's REACHES row of the entry says never on the slice's studies (catalog-4d2; SME-131, per recommendation, pending SME review). With the probe, and a condition by pair in REACHES, the row could claim the pairs with disposition_or_dosed in a table on the randomized set under all_randomized (the base session, 2026-12-16)"}
@@ -414,15 +420,12 @@ records:
   - {id: i34.layout-pooled, issue: 34, layer: code, target: specfirst.machine.layout (threshold.pooled),
      kind: extend the layout spec, status: done, version: open-default@4, adr: ADR-029,
      reason: "layout spec v0: a threshold over the columns of the groups together, for min_percent_overall"}
-  - {id: i34.per-comparison, issue: 34, layer: catalog, target: tfl.ae.socpt.threshold,
-     kind: add an alternative, status: waits, for: "a table family with one part per comparison (#23, item 3)", adr: ADR-029,
-     reason: "in a table whose rows all arms share, the reading per comparison shows the rows of min_percent_any_arm on any data, so no probe separates the two"}
   - {id: i34.conflict-tier, issue: 34, layer: code, target: "specfirst.gen (a tier of two documents that disagree) and specfirst.score.reading",
      kind: add a tier, status: waits, for: "a part of the generator after catalog-4d", adr: ADR-030,
      reason: "ADR-030, decision 4: generated kits plant no conflict yet; the tier plants two documents that disagree, with gold's form of the decision (status conflict, both citations) and its score (an ask about it a right ask; a value without the ask a value error); until then a gold conflict is not scored"}
   - {id: i34.reader-asks, issue: 34, layer: docs, target: skills/core-reader/SKILL.md,
-     kind: change the reader's rules, status: waits, for: "catalog-4d, with read-2a's kept dry run made again (it binds the skill and TASK.md by bytes)", adr: ADR-030,
-     reason: "ask on a known ambiguous wording and on a conflict; the gold status asked citing the sentence and the guessed ambiguous reading counted apart are in specfirst.score.reading from catalog-4c"}
+     kind: change the reader's rules, status: done, version: catalog@4, adr: ADR-030,
+     reason: "ask on a known ambiguous wording and on a conflict; the gold status asked citing the sentence and the guessed ambiguous reading counted apart are in specfirst.score.reading from catalog-4c. Done in catalog-4d (part 4d2): skills/core-reader sections 4 and 5 (a listed ambiguous wording is not silence, two documents that disagree, when to ask) and harness.task.ASK_WHEN_V2; the core hash is e51816dc75f7, and read-2a's kept dry run was made again on it on 2026-12-17. What is left is i35.reader-review-field (ADR-051, decision 1)"}
   # #42 design features and planned arms from the stated design (ADR-029, ADR-030; catalog-4)
   - {id: i42.design-stated, issue: 42, layer: catalog, target: catalog.yaml (design_rule),
      kind: state a rule, status: done, version: catalog@4, adr: ADR-029,
