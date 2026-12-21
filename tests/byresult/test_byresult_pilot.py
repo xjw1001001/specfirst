@@ -353,16 +353,19 @@ def b10_rows(pilot: Pilot) -> None:
     assert other.level == byresult.FAILS and "TRT01PN" in other.failure
 
     # (b) The control: the socket of rows takes pop.adsl.subjects; its group and the joint
-    # build leave every cell unchanged, and its probe changes cells, so it is covered.
+    # build leave every cell unchanged, and its probe, ADSL built alone, changes cells (the
+    # house's filter then keeps no subject), so it is covered.
     sockets = pilot.sockets_of()
     assert sorted(sockets.rows) == ["ADSL"]
     assert pilot.problems([], sockets) == []
     group = [pilot.decision("pop.adsl.subjects")]
     report = byresult.Report(KIT, ("catalog@4", "open-default@4"), group)
     covered = byresult.judge(report, group, sockets, pilot.ref, pilot.house,
-                             lambda children: byresult.spliced(children, pilot.ref), print)
+                             lambda children, alone=None: byresult.spliced(
+                                 children, pilot.ref, alone), print)
     assert report.groups[0]["outcome"]["level"] == byresult.SAME
-    assert report.groups[0]["probes"]["pop.adsl.subjects"]["level"] == byresult.CHANGED
+    probe = report.groups[0]["probes"]["pop.adsl.subjects"]
+    assert probe["level"] == byresult.CHANGED and probe["alone"] == "ADSL"
     assert report.joint.level == byresult.SAME and covered[group[0].key]
     vector = [byresult.decision_of(pilot.catalog, r)
               for r in byresult.module_records(pilot.records)]

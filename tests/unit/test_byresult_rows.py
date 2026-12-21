@@ -288,3 +288,27 @@ def test_the_record_is_counted_as_any_record_of_adam():
     report = byresult.Report("toy", ("catalog@4", "open-default@4"), [subjects()],
                              counts=counts, entries=entries)
     assert not any(line.strip().startswith("rows") for line in byresult.lines(report))
+
+
+def test_the_probe_of_a_record_taken_by_a_socket_of_rows_builds_its_dataset_alone():
+    calls = []
+
+    def build(children: dict[str, dict], alone: str | None = None) -> byresult.Outcome:
+        calls.append(alone)
+        if alone is None:
+            return byresult.Outcome(byresult.SAME)
+        return byresult.Outcome(byresult.CHANGED, {alone: {"(structure)": 1}})
+
+    checked = [subjects(), safety()]
+    report = byresult.Report("toy", ("catalog@4", "open-default@4"), checked)
+    said: list[str] = []
+    covered = byresult.judge(report, checked, sockets_of(SOCKETS), reference(), House(), build,
+                             said.append)
+    # The group of each record, its probe, and the joint build; only the probe of
+    # pop.adsl.subjects builds ADSL alone.
+    assert calls == [None, "ADSL", None, None, None]
+    assert covered[KEY] and not covered[("pop.safety.rule", "mod-populations")]
+    assert report.groups[0]["probes"]["pop.adsl.subjects"] == {
+        "level": byresult.CHANGED, "cells": 1, "alone": "ADSL"}
+    assert ("by result: probe pop.adsl.subjects (its columns missing; ADSL built alone): "
+            "1 cells change") in said

@@ -976,6 +976,36 @@ base session's word: no move of main by documents alone now).
   test about the newest version takes it from versions.yaml
   (`progress._newest`), never by its number (lesson 173).
 
+### ADR-051, step 2 (2026-12-21)
+
+- i35.kit-review-lines: done (44161f3d tests first, 92024acd code). A
+  kit's manifest names its review log as `build.reviews`
+  (gold/decisions/reviews.log.jsonl, beside the records); the first line
+  follows the SHA-256 of the records files in sorted path order
+  (`loop.records_sha`); `specfirst check <kit>` runs
+  `loop.kit_review_problems` with the decision records. The pilot names
+  no log yet. i35.kit-review-state waits before a kit's first line (the
+  build's state from the log; how a records file changes once the log has
+  a line); no SME answer goes into a kit's log before it lands.
+- i36.byresult-rows: the socket of rows (ADR-025, amendment under
+  ADR-051, step 2). Tests first in d93d80e0, the code after it. The
+  pilot's gold/sockets.yaml (the section `rows` keyed by ADSL, and
+  _SCRNFAILDM brought), its kit lock, `gates.BYRESULT_COUNTS` (covered 18,
+  not covered 0; the count `rows` goes), A1-adsl's docstring and the
+  BACKLOG record are the last commit, after main is merged once real-4
+  has landed.
+- Interim state, accepted by the base session (2026-12-21): until that
+  last commit, tests/byresult B8 and the gate std-2a fail on the track,
+  because the code reads only the new form of the section `rows` and the
+  pilot's file still has the old one; B1 to B7, B9 and B10 take the new
+  form from the test fixture (`with_rows`). CI stays green: tests/byresult
+  runs only in the gates. Nothing of the track merges before that commit.
+- The probe of a record taken by a socket of rows builds the socket's
+  dataset alone: Pilot 7's specifications refuse any other subject set of
+  ADSL (ADQSNPIX looks up ADSL for every subject of QS; ADSL's TRT01PN has
+  no code for the screen failures' arm), so the whole build of the probe
+  fails. The rule for being covered is decision 5's.
+
 ## std-3 (the edit loop; issue #45)
 
 Status: the gates std-3, std-2b and std-2d pass on clean clones of
