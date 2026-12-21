@@ -44,11 +44,13 @@ def a_to_z(text: str) -> tuple[str, str]:
     return (text.upper(), text)
 
 
-def table(tables: Tables, values: Values, arms: list[reference.Arm]) -> Table | None:
-    """The table of a study under the view of a vector; None when it is not planned."""
+def table(tables: Tables, values: Values, arms: list[reference.Arm],
+          version: int | None = None) -> Table | None:
+    """The table of a study under the view of a vector; None when it is not planned.
+    `version`: the catalog's (None: the default pair's)."""
     if values["tfl.output.include"]["rule"] == "not_included":
         return None
-    members, groups, sizes = reference.columns(tables, values, arms)
+    members, groups, sizes = reference.columns(tables, values, arms, version)
     named = {(row["USUBJID"], row["AESEQ"]): (row["AESOC"], row["AEDECOD"])
              for row in tables.get("AE", [])}
     # Per member: its column group and the (class, term) of each emergent event.
@@ -70,7 +72,7 @@ def table(tables: Tables, values: Values, arms: list[reference.Arm]) -> Table | 
         made = []
         for (_, pool), size in zip(groups, sizes, strict=True):
             subjects, records = count(pool, match)
-            text = reference.cell_text(subjects, size, values)
+            text = reference.count_text(subjects, size, size, values, version)
             made.append(f"{text} {records}" if with_events else text)
         return made
 

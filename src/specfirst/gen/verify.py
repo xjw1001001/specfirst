@@ -542,7 +542,8 @@ def mutate_outputs(root: Path, catalog: catalogs.Catalog, house: houses.House, k
     of the gold: which outputs read what a decision sets; `outputs` maps a
     family to its output ID. A pair is claimed for an output when the output
     reads the decision and the condition of the family in `reach_tables`
-    (`reaches.REACHES_M1` unless given: a planted claim) holds on the view
+    (`reaches.tables` of the catalog the design names unless given: a planted
+    claim), for the pair (`probes.pair_condition`), holds on the view
     of the family; it is claimed in the kit when an output claims it.
 
     - unfit: a gold pair that an output claims and that no claiming output
@@ -572,7 +573,8 @@ def mutate_outputs(root: Path, catalog: catalogs.Catalog, house: houses.House, k
     """
     vector = scopes.as_vector(records)
     families = sorted(outputs)
-    tables = reach_tables if reach_tables is not None else reaches.REACHES_M1
+    tables = reach_tables if reach_tables is not None else reaches.tables(
+        probes.catalog_number(design))
     first_family = next(iter(families))
     parameters = next((line["parameters"] for line in log if line["data"] == which), None)
     if parameters is None:
@@ -678,9 +680,9 @@ def mutate_outputs(root: Path, catalog: catalogs.Catalog, house: houses.House, k
                             read = asked[(index, each)]
                     if read:
                         read_by_variant.add(each)
-                claimed = read and one != two and probes.holds(
-                    (tables.get(each) or {}).get(record["id"], {"when": reaches.ALWAYS})["when"],
-                    scopes.view(vector, each), parameters)
+                claimed = read and one != two and probes.holds(probes.pair_condition(
+                    (tables.get(each) or {}).get(record["id"], {"when": reaches.ALWAYS}),
+                    one["rule"], two["rule"]), scopes.view(vector, each), parameters)
                 per_output[each] = {"read": read, "claimed": claimed, "separated": separated,
                                     "cells": 0 if not_computed else changed_cells(
                                         views[first][each], views[second][each])}

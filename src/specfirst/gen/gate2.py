@@ -36,7 +36,7 @@ import copy
 import json
 import shutil
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
 from itertools import combinations
 from pathlib import Path
@@ -506,6 +506,46 @@ def datasetjson_stamp(path: Path) -> str:
         return str(json.load(handle)["datasetJSONCreationDateTime"])
 
 
+def one_catalog(found: Iterable[dict]) -> int:
+    """The catalog the designs of the kits of a gate name (`probes.catalog_number`): the rows
+    of REACHES are keyed by it (ADR-051, decision 3b). Kits of two catalogs are refused."""
+    numbers = {probes.catalog_number(design) for design in found}
+    if len(numbers) != 1:
+        raise ValueError(f"the kits name the catalogs {sorted(numbers)}; a gate takes one")
+    return numbers.pop()
+
+
+def catalog_of_kits(folder: Path, numbers: Iterable[int]) -> int:
+    """`one_catalog` of the designs of the kits `numbers` of a folder."""
+    return one_catalog(designs.load(kit_folder(folder, number) / "gold" / "design.yaml")
+                       for number in numbers)
+
+
+def by_pair(name: str, entry_id: str, rows: list[dict], where: dict[tuple[str, str], list[int]],
+            pin: str | dict[frozenset[str], str] | None) -> tuple[list[str], list[str]]:
+    """The holes and the pinned pairs of a decision whose row holds by pair (catalog@5,
+    pop.adsl.subjects), over the kits that separate each pair (`where`). A pair that every
+    row of the decision says never of is pinned where the pin names it, and a hole where a
+    kit separates it or no pin names it; another pair is a hole where no kit separates it.
+    `rows` are the decision's rows: one of the slice, or one per table of m1 that names it."""
+    holes: list[str] = []
+    pinned: dict[str, list[str]] = {}
+    for (first, second), kits_ in where.items():
+        if all(probes.pair_condition(row, first, second) == probes.NEVER for row in rows):
+            point = pin if isinstance(pin, str) else (pin or {}).get(frozenset((first, second)))
+            if point is None:
+                holes.append(f"{name}: {first} and {second}: the log says the output never "
+                             "tells them apart, and no pin names the pair")
+            elif kits_:
+                holes.append(f"{name}: {first} and {second}: pinned as never separated "
+                             f"({point}), and kits {kits_} separate them")
+            else:
+                pinned.setdefault(point, []).append(f"{first}|{second}")
+        elif not kits_:
+            holes.append(f"{name}: {first} and {second} are separated in no kit")
+    return holes, [f"{entry_id} ({point}: {', '.join(pairs)})" for point, pairs in pinned.items()]
+
+
 def coverage(catalog: catalogs.Catalog, folder: Path, count: int) -> tuple[list[str], list[str]]:
     """Over the kits of the gate: where every pair of alternatives of every decision of
     the slice is separated. Returns the lines of the table and the holes.
@@ -518,13 +558,18 @@ def coverage(catalog: catalogs.Catalog, folder: Path, count: int) -> tuple[list[
     separates, which a line names (catalog-4d2: pop.adsl.subjects). An
     alternative that reads a domain the generator does not write is in no
     pair (`probes.NOT_WRITTEN`: no generated study can choose it); the last
-    line names it.
+    line names it. The rows and the pin are those of the catalog the kits
+    name (`probes.rows`, `probes.read_never_separated`); a row by pair
+    (catalog@5, pop.adsl.subjects) is held to pairs (`by_pair`).
     """
     matrices = _matrices(folder, count)
     lines, holes = [], []
     entries: dict[str, catalogs.Entry] = {}
-    for number in matrices:
-        design = designs.load(kit_folder(folder, number) / "gold" / "design.yaml")
+    loaded = {number: designs.load(kit_folder(folder, number) / "gold" / "design.yaml")
+              for number in matrices}
+    version = one_catalog(loaded.values())
+    rows, pins = probes.rows(version), probes.read_never_separated(version)
+    for design in loaded.values():
         entries.update({entry.id: entry for entry in decisions.entries(catalog, design)})
     lines.append(f"{'decision':24s} {'in':>3s} {'read':>4s} {'appl':>4s} {'sep':>4s}  "
                  "pairs of alternatives: kits that separate each")
@@ -534,7 +579,8 @@ def coverage(catalog: catalogs.Catalog, folder: Path, count: int) -> tuple[list[
         entry = entries[entry_id]
         items = {number: item for number, matrix in matrices.items()
                  for item in matrix["decisions"] if item["id"] == entry_id}
-        never = probes.REACHES[entry_id]["when"] == {"never": True}
+        row = rows[entry_id]
+        never = row["when"] == probes.NEVER and "pairs" not in row
         rules = written_rules(entry)
         left_out += [f"{entry_id}/{alternative.id} (reads {probes.NOT_WRITTEN[key]})"
                      for alternative in entry.alternatives
@@ -561,13 +607,19 @@ def coverage(catalog: catalogs.Catalog, folder: Path, count: int) -> tuple[list[
             f"{sum(1 for i in items.values() if i['applicable']):4d} "
             f"{sum(1 for i in items.values() if i['identifiable'] == 'separated'):4d}  {cells}")
         separated = [n for n, i in items.items() if i["identifiable"] == "separated"]
+        point = pins.get(entry_id)
         if never:
             if separated or (any(i["read"] for i in items.values())
-                             and entry_id not in probes.READ_NEVER_SEPARATED):
+                             and not isinstance(point, str)):
                 holes.append(f"{entry_id}: the log says the output never reads it, and a kit "
                              "reads or separates it")
             elif any(i["read"] for i in items.values()):
-                pinned.append(f"{entry_id} ({probes.READ_NEVER_SEPARATED[entry_id]})")
+                pinned.append(f"{entry_id} ({point})")
+            continue
+        if "pairs" in row:
+            found, named = by_pair(entry_id, entry_id, [row], where, point)
+            holes += found
+            pinned += named
             continue
         if not separated:
             holes.append(f"{entry_id}: separated in no kit")
@@ -659,8 +711,9 @@ def separation_check(root: Path, out: Out, folder: Path, count: int = COUNT) -> 
         out(line)
     for hole in holes:
         out(f"HOLE {hole}")
-    never = sorted(entry_id for entry_id, reach in probes.REACHES.items()
-                   if reach["when"] == {"never": True})
+    never = sorted(entry_id for entry_id, reach in probes.rows(
+        catalog_of_kits(folder, matrices)).items()
+                   if reach["when"] == probes.NEVER and "pairs" not in reach)
     out(f"not applicable to this output, and unseparated for the slice (PLAN.md section 4.7): "
         f"{', '.join(never)}")
     out(f"separation: {len(holes)} holes in the matrix of {count} kits; every applicable "

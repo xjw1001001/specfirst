@@ -355,6 +355,19 @@ def _without_disposition(record: dict, data: Data, design: dict) -> list[str]:
     return _each(record, check)
 
 
+def _randomized_undisposed(record: dict, data: Data, design: dict) -> list[str]:
+    """catalog@5: randomized, no disposition event of the study, no exposure record."""
+    def check(subject: str) -> str | None:
+        if not data.dm[subject]["ARMCD"]:
+            return "ARMCD is missing"
+        if not _randomized(data, subject):
+            return "no randomization record"
+        if _events(data, subject):
+            return "a disposition event"
+        return "an exposure record" if data.exposure(subject) else None
+    return _each(record, check)
+
+
 def _split(data: Data, subject: str, test: str) -> tuple[list[dict], list[dict]]:
     """The values of a test on or before the day of the first dose, and after it."""
     dose = data.first_dose(subject)
@@ -625,6 +638,7 @@ FINDERS: dict[str, Finder] = {
     "randomized_never_dosed": _never_dosed,
     "screen_failure_never_dosed": _screen_failure,
     "subject_without_disposition_or_dose": _without_disposition,
+    "randomized_without_disposition_or_dose": _randomized_undisposed,
     "postbaseline_value_but_visit_missed": _visit_missed,
     "baseline_value_of_other_test_only": _other_test_only,
     "two_disposition_events": _two_dispositions,

@@ -180,7 +180,7 @@ def test_a_part_is_planted_where_the_table_can_show_its_decision_and_only_there(
         found = _parts(log)
         for part, entry_id in PARTS.items():
             wanted = scopes.included(vector, FAMILY) and reaches.claimed(
-                FAMILY, entry_id, view, {})
+                FAMILY, entry_id, view, {}, 4)
             assert (part in found) is wanted, (kit, part)
             planted[(kit, part)] = part in found
     # The three kits plant every part somewhere and leave every part out somewhere.

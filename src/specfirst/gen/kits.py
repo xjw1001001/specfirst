@@ -471,6 +471,7 @@ def fisher_variants(catalog: catalogs.Catalog, design: dict, seed: str,
     parameters = probes.Parameters.of_kit(
         design, scopes.view(vector, scopes.SLICE_OUTPUT)).as_record()
     view = scopes.view(vector, family)
+    version = probes.catalog_number(design)
     seen: dict[tuple, str | None] = {}
 
     def refused(changed: scopes.Vector) -> str | None:
@@ -496,7 +497,7 @@ def fisher_variants(catalog: catalogs.Catalog, design: dict, seed: str,
 
     for entry_id, unit in list(vector):
         if (scopes.is_family(unit) and unit != family) or \
-                not reaches.claimed(family, entry_id, view, parameters):
+                not reaches.claimed(family, entry_id, view, parameters, version):
             continue
         choices = verify.options(catalog.entries[entry_id], design, parameters, view)
         reasons = []
