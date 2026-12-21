@@ -1,0 +1,11 @@
+# Natural variants of each statement of this entry (PLAN.md sections 5.1 and 6.6).
+entry: ae.teae.no_start
+alternatives:
+  emergent:
+    plain: "An adverse event whose analysis start date is missing counts as treatment-emergent."
+    formal: "An adverse event without an analysis start date shall be considered treatment-emergent."
+    brief: "Adverse event without an analysis start date: treatment-emergent."
+  not_emergent:
+    plain: "An adverse event whose analysis start date is missing does not count as treatment-emergent."
+    formal: "An adverse event without an analysis start date shall not be considered treatment-emergent."
+    brief: "Adverse event without an analysis start date: not treatment-emergent."

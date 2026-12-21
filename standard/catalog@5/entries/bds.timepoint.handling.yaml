@@ -1,0 +1,41 @@
+id: bds.timepoint.handling
+unit: mod-bds-visits
+applies_when: design.has_bds_parameters
+question: Are the records of one parameter in one visit analyzed by time point?
+alternatives:
+  - id: one_per_visit
+    statement: "A parameter is analyzed with one time point and one position per visit; vital signs data with records of two time points or two positions of one parameter in one visit are refused."
+    definition: >-
+      Baseline, the analysis visits and the end-of-treatment record are taken
+      per parameter. The analysis data set is not built when a subject has,
+      for one parameter in one visit, records of more than one time point
+      (VSTPT) or more than one position (VSPOS); a record without a time
+      point or a position adds none. Several records of one parameter in one
+      visit are otherwise analyzed as bds.window.tiebreak says.
+  - id: per_timepoint
+    statement: "A parameter is analyzed per time point: baseline, the analysis visits and the end-of-treatment record are taken for each time point of the parameter."
+    definition: >-
+      ATPT and ATPTN carry the collected time point and its number (VSTPT,
+      VSTPTNUM). Each time point of a parameter has its own baseline, its own
+      analysis record of a visit and its own end-of-treatment record; the
+      records without a time point form one more group. The analysis data
+      set is not built when a subject has, for one parameter and time point
+      in one visit, records of more than one position (VSPOS).
+    sources:
+      - ref: admiral
+        where: "inst/templates/ad_advs.R: ATPT and ATPTN copied from VSTPT and VSTPTNUM; ANL01FL by USUBJID, PARAMCD, AVISIT, ATPT, DTYPE; the end-of-treatment records (DTYPE LOV) by STUDYID, USUBJID, PARAMCD, ATPTN; the baseline by BASETYPE, defined by ATPTN (read 2026-12-05)"
+        evidence: cited
+      - ref: p7
+        path: cdiscpilot01/spec/yamaa/advs.yaml
+        find: "key: {USUBJID: USUBJID, VSTESTCD: PARAMCD, VSTPT: ATPT}"
+        where: "the pilot ADVS: the baseline value by subject, parameter and time point, and the end-of-treatment record ranked per subject, test and time point"
+        evidence: cited
+compile: templates/bds.timepoint.handling.yaml
+phrasings: phrasings/bds.timepoint.handling.yaml
+reading: knowledge/bds.timepoint.handling.md
+probes: [two_time_points_of_one_parameter_in_one_visit, two_positions_at_one_time_point_in_one_visit]
+sources:
+  - ref: adamig
+    where: "BDS, the timing variables ATPT and ATPTN"
+  - ref: admiral
+    where: "inst/templates/ad_advs.R: the time point in the grouping of the analysis flag and of the end-of-treatment records"
