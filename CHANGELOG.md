@@ -222,7 +222,7 @@ first commit.
 - ADR-048: Every M1 table family in a generated kit (gen-1b and gen-2c)
 - ADR-049: Phrasing families written by a model, the documents of every M1 family, and a stand-in for the family held out for the exam (gen-3b)
 - ADR-050: What E26 needs in PLAN.md section 3.1 (spike-csr)
-- ADR-051: Version 5 of the standard: the open records of #34, #35, #36 and #42
+- ADR-051: Version 5 of the standard: the open records of #34, #35, #36, #42 and #60
 
 ### Standard versions frozen
 
