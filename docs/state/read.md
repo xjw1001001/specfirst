@@ -913,8 +913,8 @@ K22"):
   however deep. A canary holding a quote in an event or a line with
   U+2028, or in a JSON file written over several lines, gives its hit,
   and every hit the scan found before still does. A canary that another
-  syntax escapes (YAML, a Python string) is still not seen:
-  standard/BACKLOG.yaml, `i40.canary-escapes` (open).
+  syntax escapes (YAML, a Python string) was still not seen
+  (`i40.canary-escapes`, done in read-3d).
 
 Review pass 4 of `3200620` is signed, with no blocking finding. Its
 findings K23 to K27 were closed on track/read, plants first, and the
@@ -977,8 +977,8 @@ docs/reports/read-3a.k28*.gate.log; make test 3229 passed on the merge):
   walk, makes it a text the scan cannot read whole: a CLI run has no
   score under the reason `canary` ("a text the canary scan cannot read
   whole (nested deeper than the decoder goes)"), an API run fails as
-  `canary`; no reader of a run stops on it. The limit is
-  standard/BACKLOG.yaml `i40.canary-depth` (open).
+  `canary`; no reader of a run stops on it. The limit stays
+  (`i40.canary-depth`, rejected in read-3d).
 - `i40.canary-forms` (open): a JSON source gives the canaries of its
   decoded strings; a raw piece with a backslash stays a canary unless
   the allow list holds it raw or with its escapes undone; a candidate is
@@ -1006,8 +1006,8 @@ docs/reports/read-3a.k28*.gate.log; make test 3229 passed on the merge):
   backslash, is compared by its core. Every canary is found as drawn and
   in its JSON-escaped forms. On the gate kit 32438 canaries: K31
   dropped 33 and the answer forms 51, all of the store, none of
-  gold. `in_short`'s cost on a long string with escapes is
-  `i40.canary-short-cost` (open).
+  gold. `in_short`'s cost on a long string with escapes was
+  `i40.canary-short-cost` (done in read-3d).
 - Six false alarms are known, each failing closed, named in the record
   (K37): of this change, a text that holds, as JSON text, the key of a
   line of a JSON source and the words the task gives after it (an
@@ -1087,7 +1087,7 @@ docs/reports/read-3b.<gate>.gate.log. Main `67fdb33` (fix-2) is merged
 into track/read as `44b302b` (conflict in docs/lessons.md only); exam-1
 was not run again after it.
 
-read-3c (2026-12-16, on track/read, not merged): the run's own tools by
+read-3c (2026-12-16; merged into main as `7e8b40e`): the run's own tools by
 absolute path, the CLI's scratch folder denied, the line of TASK.md
 (issue #70; the amendment of ADR-010 of read-3c, approved by the base
 session for the owner; report docs/reports/read-3c.md). `adapter.command`
@@ -1118,19 +1118,36 @@ read-1d and read-1e pass, and make test with SPECFIRST_STRICT=1 passes
 both sides change). Logs: docs/reports/read-3c.merge.<gate>.gate.log. The
 review of the merge is signed, no finding of the merge.
 
+read-3d (2026-12-21, on track/read, not merged): the 16 open records of the
+reader's checks (amendments of ADR-010, ADR-034, ADR-037, ADR-038, ADR-039
+and ADR-041, approved by the base session for the owner; report
+docs/reports/read-3d.md). 14 records are done, `i40.canary-depth` is
+rejected, and `i40.canary-forms` stays open, cut to the shapes it names.
+
+- A run holds `<tasks>/.held-<task ID>` (`harness.task.Hold`) and hands the
+  lock to its reader (`adapter.run(held=...)`), so a killed run's reader
+  keeps it. The path `<tasks>/<task ID>` is unchanged. A build clears the
+  `.building-*` folders whose lock is free; one made before read-3d holds no
+  lock file and is left alone (remove it by hand).
+- The API reader holds the kit to its kit.yaml before it builds the task.
+- The canary scan: `canary.other_readings` (the escapes of YAML and Python
+  undone), `canary.neighbours` and `is_short` (the raw-only rule between two
+  neighbouring quotes, each measured once).
+- `rounds.failure_of` reads the keys of a CLI run recorded before
+  `key_problems`; `rounds.make` refuses a test-only kit in a sealed round
+  unless `allow_test_only` is given, which exam-2's driver alone does
+  (`exam.workflow.test_only_problems` reads every module by AST).
+- `pushcheck` refuses the local account name as a word
+  (`pushcheck.account_name`, read when the scan runs).
+
 What is left of read-3:
 
-- CI on the pushed tip and the base session's merge of read-3c into
-  main; catalog4's 4d2 builds on the core hash and runs its gates after
-  read-3c is on main. Then N3, the owner's node.
+- The base session's merge of read-3d. Then N3, the owner's node.
 - Not tested in read-3c: a listing by Bash of a folder outside the task
   folder (the CLI ran `ls` inside it by rules of its own). A probe
   attempt would be an `ls` of the tasks folder and of the Windows home,
   chained after `bin/check`; the base session decides whether it gets an
   issue (report read-3c, "Open points").
-- pushcheck: a scan for the account name of the machine it runs on, taken
-  at run time and never written in the repository (R3C-1 of read-3c's
-  review; a change of its own, ADR-034's tool).
 - Open code points of read-3c's review, none blocking: R3C-5 (a %TEMP% in
   its 8.3 form), R3C-6 (the kept check does not require `<task>` as the
   init event's cwd), R3C-8 (the gate's random scratch names in two plant
@@ -1140,13 +1157,6 @@ What is left of read-3:
   started.json is written, so the cap counts that run at its budget; a
   fix checks it in `_made` before started.json); report read-3c, "Open
   points".
-- Open records under i40 from read-3a's review, none blocking under rule
-  2 of the base session ("only a leak main finds and this misses, or a
-  correct answer that hits, blocks"): `i40.canary-escapes` (a YAML or
-  Python escape is not decoded), `i40.canary-forms` (its known misses as
-  built), `i40.canary-depth` (K28), `i40.canary-short-cost` (K53),
-  `i40.canary-stray-quote` (K54, K59), `i40.canary-answer-order` (K55),
-  `i40.canary-words` (K56, words only), `i40.canary-planted-store` (K57).
 
 Item 5 of the second amendment: the rounds track takes `keys` and
 `no_record`, and `round record` then refuses a run whose reason it does
@@ -1291,9 +1301,6 @@ What exists:
 Left open, for whoever takes them up:
 
 - catalog4 (ADR-029) on main: fill `reading.review`.
-- gen-3b on main: `rounds.make` refuses a sealed round with a kit of a
-  test-only family (approved for the owner 2026-12-09; ADR-046 decision 10
-  to be written then, with a plant).
 - The guard
   test_every_reason_and_failure_a_run_can_record_is_a_kind_a_round_counts
   reads the reasons of `runs.score_reasons` from its source (with
@@ -1305,10 +1312,8 @@ Left open, for whoever takes them up:
 - For the read track (review N2): a CLI run with a key twice, or a key the
   task does not ask for, was scored on its first record, an API run
   `invalid_output`; read-3's `keys` (7d59929) closes it for a run made
-  after its second amendment. A record made before it reads as before:
-  standard/BACKLOG.yaml `i52.keys-before-amendment` (open). No run a round
-  can count today is one with a key problem (the runs of round 001, the
-  kept runs of read-2a); the record is for later rounds over old folders.
+  after its second amendment, and read-3d for a record made before it (its
+  keys are read from its files; `i52.keys-before-amendment`, done).
 - For exam (review P3-N2): the content check takes a line whose `seen`
   exceeds its `of`, or whose `of` is not the line's `kits`; the round
   schema's text still says `seen` is null until exam is on main, and
