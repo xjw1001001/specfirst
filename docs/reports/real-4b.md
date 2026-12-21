@@ -602,7 +602,7 @@ Signed without conditions; the grids stay signed off. Two notes, not
 blocking: SME-114 to SME-116 stand only in this report until real-4's merge,
 and pass 2's "lines 6 to 8" of signoffs.jsonl are now lines 11 to 13.
 
-## Lessons (numbered by real-4: 249 to 252 of docs/lessons.md, in this order)
+## Lessons (numbered by real-4: 256 to 259 of docs/lessons.md, in this order)
 
 - L1. The kit's catalog records are keyed by ID and unit: a second output of a
   table family the kit already has (CDISC's example) cannot take catalog

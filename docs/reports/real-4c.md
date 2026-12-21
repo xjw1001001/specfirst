@@ -464,7 +464,7 @@ docs/reports/real-4c.review.md and this section), in a slot of the heavy lock:
     ...
     4925 passed, 109 deselected in 8549.24s (2:22:29)
 
-## Lessons (rows 254 to 260 of docs/lessons.md, numbered at the merge)
+## Lessons (rows 261 to 267 of docs/lessons.md, numbered at the merge)
 
 - `specfirst check` reads the build's copy of the kit's own files (the
   exceptions files, the decision records), not the kit folder: an exceptions

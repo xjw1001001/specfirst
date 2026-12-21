@@ -71,7 +71,7 @@ classes of the differences and the review follow in later sections.
   test` on `92682e7`, which holds S5, S6, both merges, K2, K7, K9 and
   real-4a, passes 4756 tests and fails 3, the pins of
   tests/unit/test_kit.py that real-4a's entry changed; with the pins of
-  real-4a's entry the file passes (lesson 248; section "The merges of
+  real-4a's entry the file passes (lesson 255; section "The merges of
   main eb99e42 and 3096574").
 - Main `5c7bef6` (gen-f8b) is merged as `230b15e`, with one conflict,
   docs/lessons.md (this work's rows followed main's 234); lesson 231's
@@ -79,7 +79,7 @@ classes of the differences and the review follow in later sections.
   waited for a slot, and the one on the merge of real-4b holds it
   (section "The merge of main 5c7bef6").
 - Main `5da260d` (fix-2, read-3b) is merged as `1898ed3`, with one
-  conflict, docs/lessons.md (this work's rows are now 240 to 252); the
+  conflict, docs/lessons.md (this work's rows were then 240 to 252); the
   counts of the eight tables built so far are pinned in the gate
   (`eb511a5`); the kit check on the tip gives every grid and cell line
   unchanged; empty markers in kit.yaml for real-4c and real-4d (section
@@ -121,7 +121,7 @@ classes of the differences and the review follow in later sections.
   BACKLOG i32.engine-floor-generator). Pushed as `a99953d`. The plants of
   D13, D16 and D17 of tests/defects, which real-4's references and files
   of exceptions had broken, fixed in the tests alone: `c086701` (section
-  "Piece 3: the planted defects D13, D16 and D17"; lesson 253). Pushed
+  "Piece 3: the planted defects D13, D16 and D17"; lesson 260). Pushed
   as `20bb112`. real-4c is merged as `54eeb22` (section "The merge of
   real-4c"); the counts of its four tables are pinned for the gate
   (`759fb35`, `b4cdaf1`). Pushed as `8f812ab`. real-4d is merged as
@@ -156,6 +156,16 @@ classes of the differences and the review follow in later sections.
   (I1). The scan now reads every tracked text file. A fresh delta review
   follows. At the package end the gates real-3, issue-29 and issue-31 run
   with the others.
+- Main `f5ccd41f` (catalog-4d2) is merged as `28dd692d` (section "The
+  merge of main f5ccd41f"): four files conflicted, each keeps both
+  sides. Over catalog@4 the pilot's records are proposed, real-4's 50
+  among them: D18's pin holds the 126 the build lists, by name, and
+  every build of the pilot passes `--allow-proposed`. This work's
+  lessons are 247 to 275; real-4c's SME point on the rows of 14-3.10 is
+  SME-145. The kit check on the merge gives every verdict line as
+  before, and every grid as before but for the stamp. Next: every gate
+  on clean clones (catalog-4d2's 38, real-4 and real-2), A5, the final
+  fresh review, "ready".
 
 ## What was read, and how
 
@@ -3729,7 +3739,7 @@ and gold/), docs/ and two test files. The gates:
   src/specfirst/machine/accepted.py, csr.py and build.py: named at the
   end of the package, each run or not run with its reason.
 
-### The SME points of real-4 (SME-100 to SME-129)
+### The SME points of real-4 (SME-100 to SME-119, SME-121 to SME-129, SME-145)
 
 The base session adds these to docs/state/sme-review.md at the merge of
 real-4 into main (its answer of 2026-12-15), from this list. Each text
@@ -3808,11 +3818,13 @@ proof, and statement 7"), and the base session writes its entry itself.
   the check needs a way to class a note or stub the CSR lacks is on
   real-4's list of candidates after the parts. (real-4b.)
 
-SME-117 to SME-120 are real-4c's, numbered at its merge (section "The
-merge of real-4c"), and SME-121 to SME-129 real-4d's, numbered at its
-merge (section "The merge of real-4d"), each as its report words it and
-its review signed it. SME-117 is one point for both parts: the end of
-treatment, read two ways, the two readings side by side, each
+SME-117 to SME-119 and SME-145 are real-4c's, numbered at its merge
+(section "The merge of real-4c"), and SME-121 to SME-129 real-4d's,
+numbered at its merge (section "The merge of real-4d"), each as its
+report words it and its review signed it. SME-145 was SME-120 in
+real-4c's report and is renumbered because gen-2c holds SME-120 on main
+(the base session, 2026-12-21). SME-117 is one point for both parts: the
+end of treatment, read two ways, the two readings side by side, each
 "(Recommended, pending SME review)" (the review of real-4d, F2; the base
 session for the owner).
 
@@ -3865,7 +3877,7 @@ session for the owner).
   (custom:r4c-vs-display): templates 21 to 23 show none, the CSR one decimal
   (300 cells, other_pattern). Recommended: the templates; pending SME
   review. (real-4c.)
-- SME-120: the rows of 14-3.10 (custom:r4c-adas-visits, stated;
+- SME-145: the rows of 14-3.10 (custom:r4c-adas-visits, stated;
   custom:r4c-adas-baseline, asked): a windowed row reads the records of the
   week that are not carried forward (DTYPE not LOCF), a LOCF row all of
   them; the baseline columns of a row describe the subjects of that row, the
@@ -6227,3 +6239,208 @@ $ python -m pytest -q -p no:cacheprovider tests/unit/test_recompute.py tests/uni
 59 passed in 69.14s (0:01:09)
 exit 0
 ```
+
+## The merge of main f5ccd41f (2026-12-21)
+
+On the base session's word that catalog-4d2 is on main, main `f5ccd41f`
+was merged into `track/real4` as `28dd692d` (parents `c6f2778b` and
+`f5ccd41f`). Since `5da260d` main brings fix-1 (issues #59, #61, #62 and
+#63), catalog-4d1 and 4d1b (code on the version-3 slice; the rebuild
+passes the planned arms' warnings), read-3c (#70), ops-2 (the waiters of
+the heavy lock in order; ADR-034, third amendment), ADR-050, and
+catalog-4d2: the slice and the pilot on catalog@4 and open-default@4
+(kit.yaml `standard`), where a record without a review is proposed; the
+stamp of unconfirmed decisions on each grid they reach; `--allow-proposed`
+on every build of the pilot; D18; the planned arms' warnings and the arm
+map of the column labels (`build.arm_map`); lessons 240 to 246.
+
+Four files conflicted, and each keeps both sides:
+
+- src/specfirst/machine/build.py: `run_own_project` (real-4) and
+  `strict_failure` (4d2); `document_pages` and `arm_map`; `csr_against`
+  takes `order`, `pages` and `kit_cells` (real-4) and `arms` (4d2), and
+  hands `arms` to `csr.compare`. Where two grids are compared the stamp
+  is left out: `display_problems` (main's fix A of 4d2) and
+  `csr.compare` (already so here).
+- tests/defects/test_defects.py: the imports of both; the efficacy
+  loaders read the text exceptions through `kitexceptions` (real-4) and
+  take the arm map (4d2).
+- standard/BACKLOG.yaml: main's records first, then real-4's.
+  i32.engine-floor-generator is open now: it waited for catalog-4d2's
+  rewrite of gen.gold and gen.kits, which is on main.
+- docs/lessons.md: main's 240 to 246 first; this work's rows follow as
+  247 to 275, each number plus 7, and the one cross-reference among them
+  (lessons 250 and 253, now 257 and 260) follows. The tool on the
+  conflicted rows put back in order before the renumbering:
+
+```
+$ python -m specfirst.lessons
+lessons: line 253: lesson 240 is on line 246 already; renumber the later one
+lessons: line 254: lesson 241 is on line 247 already; renumber the later one
+lessons: line 255: lesson 242 is on line 248 already; renumber the later one
+lessons: line 256: lesson 243 is on line 249 already; renumber the later one
+lessons: line 257: lesson 244 is on line 250 already; renumber the later one
+lessons: line 258: lesson 245 is on line 251 already; renumber the later one
+lessons: line 259: lesson 246 is on line 252 already; renumber the later one
+$ python -m specfirst.lessons --against origin/main
+lessons: line 253: lesson 240 is on line 246 already; renumber the later one
+lessons: line 254: lesson 241 is on line 247 already; renumber the later one
+lessons: line 255: lesson 242 is on line 248 already; renumber the later one
+lessons: line 256: lesson 243 is on line 249 already; renumber the later one
+lessons: line 257: lesson 244 is on line 250 already; renumber the later one
+lessons: line 258: lesson 245 is on line 251 already; renumber the later one
+lessons: line 259: lesson 246 is on line 252 already; renumber the later one
+lessons: lesson 240 is on origin/main already (found in catalog-4); renumber to 247
+lessons: lesson 241 is on origin/main already (found in catalog-4); renumber to 248
+lessons: lesson 242 is on origin/main already (found in read-3c, read-2a's kept dry run made again); renumber to 249
+lessons: lesson 243 is on origin/main already (found in read-3c, review pass 1 (R3C-1)); renumber to 250
+lessons: lesson 244 is on origin/main already (found in ops-2 (ADR-034, third amendment)); renumber to 251
+lessons: lesson 245 is on origin/main already (found in catalog-4d, part 4d2); renumber to 252
+lessons: lesson 246 is on origin/main already (found in catalog-4d, part 4d2); renumber to 253
+lessons: lesson 247 then follows as 254
+lessons: lesson 248 then follows as 255
+lessons: lesson 249 then follows as 256
+lessons: lesson 250 then follows as 257
+lessons: lesson 251 then follows as 258
+lessons: lesson 252 then follows as 259
+lessons: lesson 253 then follows as 260
+lessons: lesson 254 then follows as 261
+lessons: lesson 255 then follows as 262
+lessons: lesson 256 then follows as 263
+lessons: lesson 257 then follows as 264
+lessons: lesson 258 then follows as 265
+lessons: lesson 259 then follows as 266
+lessons: lesson 260 then follows as 267
+lessons: lesson 261 then follows as 268
+lessons: lesson 262 then follows as 269
+lessons: lesson 263 then follows as 270
+lessons: lesson 264 then follows as 271
+lessons: lesson 265 then follows as 272
+lessons: lesson 266 then follows as 273
+lessons: lesson 267 then follows as 274
+lessons: lesson 268 then follows as 275
+```
+
+The status lines above, the state file and the headings of the lessons
+in the four parts' reports give the new numbers; the dated sections and
+their logs keep the numbers they printed (a lesson from 240 to 268 that a
+section dated before 2026-12-21 names is that number plus 7 now).
+
+What catalog-4d2 changes for real-4, in the merge commit:
+
+- Over catalog@4 the pilot's records are proposed (ADR-030, decision 7),
+  and real-4's 50 join the list the build writes in its manifest
+  (csr-real-4a.jsonl to csr-real-4d.jsonl: 15, 13, 9 and 13 records, all
+  custom:, none with a review). D18's pin, `PILOT_UNCONFIRMED` in
+  tests/defects/test_defects.py, adds them by name: 126 entries, 125
+  records and the rule adae.population-flags. D18 read the records of
+  safety.jsonl and efficacy.jsonl alone; it now reads every decision file
+  of the kit, safety's and efficacy's first, since its plants take two of
+  safety's records.
+- tests/unit/test_pilot_v4.py counts the pilot's items of the review list
+  as 57 + 18 + 15 + 13 + 9 + 13.
+- tests/unit/test_arm_map.py: the stubs of `csr_against` and
+  `judge_texts` take real-4's parameters (`order`, `pages`, `kit_cells`;
+  keyword arguments), and the test of `csr_comparison` stubs
+  `references.read`, through which real-4 reads a reference (format 2,
+  ADR-044), and gives its kit no documents.
+- The gate real-4's check "P1 determinism" names `P1_COMMAND`, as the
+  other gates do; `_p1` already built with `--allow-proposed`.
+- Every grid a proposed record reaches carries the stamp as its last
+  footnote: all 26 grids of the pilot (their 26 shells carry none). The
+  comparisons leave it out, so the verdicts do not move (below).
+
+real-4c's SME point on the rows of 14-3.10 (custom:r4c-adas-visits) was
+SME-120 in real-4c's report and is renumbered SME-145, because gen-2c
+holds SME-120 on main (ADR-048; the base session, 2026-12-21). The list
+of section "The SME points of real-4" and the state file write SME-145;
+real-4c.md and real-4.review.md keep their words, and so does the dated
+section "The merge of real-4c". No kit file names SME-120, so nothing is
+re-locked. SME-121 to SME-129 stay real-4d's. For the merge into main:
+no item of that list names a record of safety.jsonl or efficacy.jsonl in
+backticks, so the check of tests/unit/test_pilot_v4.py on the headings
+that name the pilot's decisions (`NAMED_OTHERWISE`) does not move when
+they enter docs/state/sme-review.md.
+
+The light set on the merge before its commit (lint, ASCII, lessons,
+BACKLOG, the engine manifest, and the test files the merge touches). One
+test failed: main's stub of `judge_texts` took no keyword arguments, and
+real-4 passes `values` and `kit_cells`. The stub was fixed in the merge
+commit, and the file passes. The first run took 6.5 minutes outside a
+slot, over the line of 5 minutes for one (misjudged; the later runs of
+that length hold a slot):
+
+```
+start 2026-12-21T07:33:39Z at c6f2778b plus the merge of origin/main (uncommitted)
+$ make lint; make ascii; python -m specfirst.lessons
+All checks passed!
+ASCII check: 2301 files checked, 0 with non-ASCII bytes
+lessons: 275 rows, numbered 1 to 275
+$ python -c "...backlog.problems(Path(.))"
+0 BACKLOG problems
+$ specfirst engines manifest --check
+engines: env/engines.json is the manifest of the checkout
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_arm_map.py tests/unit/test_pilot_v4.py tests/unit/test_gates.py tests/unit/test_kit.py tests/unit/test_build.py tests/unit/test_lessons.py tests/unit/test_versions.py tests/unit/test_unconfirmed.py tests/unit/test_recompute.py tests/unit/test_viewer.py tests/unit/test_csr_rows_order.py tests/unit/test_csr_texts_flag_unmarked.py tests/unit/test_csr_texts_quoted.py tests/unit/test_real4_*.py
+FAILED tests/unit/test_arm_map.py::test_the_comparison_with_a_csr_is_given_the_arm_map
+1 failed, 503 passed in 389.55s (0:06:29)
+exit 1
+end 2026-12-21T07:40:51Z
+```
+
+```
+$ make lint
+All checks passed!
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_arm_map.py
+.....                                                                    [100%]
+5 passed in 2.49s
+```
+
+The build and the kit check on `28dd692d`, then the tests of the kit, the
+parts and the gates in the same slot; then the grids against those of the
+build before the merge (at `4a00f9b8`), the stamp left out, and the
+manifest's list against D18's pin:
+
+```
+start 2026-12-21T07:42:05Z at 28dd692d
+$ specfirst build cdiscpilot01 --allow-proposed
+heavy lock /run/lock/specfirst-heavy.lock: taken (slot 0, processors 0-3)
+build cdiscpilot01: unconfirmed (126): custom:eff-analysis-set, custom:eff-visit-record, custom: ... (126 names, D18's pin)
+build cdiscpilot01: 12 datasets, 39131 nodes, 50796 edges, 152 files in /mnt/d/trial_work/specfirst-real4/build/kits/cdiscpilot01
+build exit 0 at 2026-12-21T07:43:55Z
+$ python -m specfirst.resources hold real4-mcheck -- bash inner.sh
+heavy lock /run/lock/specfirst-heavy.lock: taken (slot 0, processors 0-3)
+$ specfirst check cdiscpilot01
+TOTAL cells=9119605 mismatched=0
+P2 reproduction: 10 of 10 datasets equal their reference (numeric tolerance 1e-10)
+trace: complete
+results common-safety-displays, engines: 4238 results in both, 0 disagree; largest relative difference 2.4e-13 (allowed 1e-09)
+results efficacy-adas, engines: 165 results in both, 0 disagree; largest relative difference 2.1e-16 (allowed 1e-09)
+results efficacy-cibic, engines: 141 results in both, 0 disagree; largest relative difference 9.7e-16 (allowed 1e-09)
+results csr-real-4a, engines: 749 results in both, 0 disagree; largest relative difference 5.0e-13 (allowed 1e-09)
+results csr-real-4b, engines: 3015 results in both, 0 disagree; largest relative difference 2.4e-13 (allowed 1e-09)
+results csr-real-4c, engines: 1470 results in both, 0 disagree; largest relative difference 2.1e-16 (allowed 1e-09)
+results csr-real-4d, engines: 18603 results in both, 0 disagree; largest relative difference 7.0e-13 (allowed 1e-09); 1 near zero within 1e-09 of the scale of its cell (largest 3.8e-20 of it)
+grids: 26 outputs, pass
+references: 21 records for 21 outputs with a reference; 21 of them signed off at their present grid (grid sign-offs by role: reviewer 21; by a person's role: 0); 0 cells signed off by a person's role; pass
+check exit 0 at 2026-12-21T07:47:04Z
+$ pytest -q tests/unit/test_kit.py tests/unit/test_gates_real4.py tests/unit/test_real4_real-4a.py tests/unit/test_real4_real-4b.py tests/unit/test_real4_real-4c.py tests/unit/test_real4_real-4d.py tests/unit/test_gates.py tests/unit/test_pilot_v4.py tests/unit/test_arm_map.py
+254 passed in 251.86s (0:04:11)
+kit pytest exit 0 at 2026-12-21T07:51:23Z
+held job exit 0 at 2026-12-21T07:51:23Z
+$ python stampblind.py grids-before (the grids of the build at 4a00f9b8)
+grids: 52 files; 52 equal to the build before the merge with the stamp left out; 26 carry the stamp
+manifest: 126 unconfirmed (125 records, 1 rules); D18's pin 126; added []; removed []
+end 2026-12-21T07:51:24Z
+```
+
+The 335 verdict lines of the check, with timings and the largest
+relative differences taken out, are those of the check on `4a00f9b8`
+(section "The lead review and its fixes"), line for line (`diff`: no
+output).
+
+Next, as the base session set the package end (2026-12-21): every gate on
+clean clones of the tip that holds this section, catalog-4d2's list of 38
+with real-4 and real-2 (whose check "planted defects" runs the whole of
+tests/defects strictly, D16 to D18 among them), in two chains; A5; the
+final fresh review of the merge's hunks and of `03cc5057` to the tip;
+"ready".

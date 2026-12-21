@@ -253,7 +253,7 @@ role `reviewer` were appended to gold/signoffs.jsonl.
   mean of the change that is 0 up to floating error (an ADR-002 amendment,
   real-4's).
 
-## Lessons (rows 261 to 266 of docs/lessons.md, numbered at the merge)
+## Lessons (rows 268 to 273 of docs/lessons.md, numbered at the merge)
 
 - A mean that is 0 in exact arithmetic carries floating noise that differs
   between the engines in relative terms; R11's relative tolerance fails on it.

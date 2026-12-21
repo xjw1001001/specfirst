@@ -229,12 +229,12 @@ difference and its proof, every cell traced. Worktree
   main's), and the full `make test` on `92682e7`, which holds S5, S6, both
   merges, K2, K7, K9 and real-4a, passes 4756 tests and fails 3, the pins
   of tests/unit/test_kit.py that real-4a's entry changed; with the pins of
-  real-4a's entry the file passes (lesson 248; report, "The merges of main
+  real-4a's entry the file passes (lesson 255; report, "The merges of main
   eb99e42 and 3096574"). real-4a is merged as `92682e7` (its review's pass
-  2 "pass"; lessons 241 to 247 now, SME-111 to SME-113), and the check of
+  2 "pass"; lessons 248 to 254 now, SME-111 to SME-113), and the check of
   the kit on the merge gives its five grids' lines unchanged (report, "The
   merge of real-4a"); the pins of tests/unit/test_kit.py now hold its
-  entry (lesson 248). S7: display_flag also holds a footnote whose flag
+  entry (lesson 255). S7: display_flag also holds a footnote whose flag
   marks nothing on its page, from a cell entry of another output of the
   same decision, when no p-value of the page is due the flag and none is
   printed with it (report, "Piece 3: S7, a footnote whose flag marks
@@ -242,13 +242,13 @@ difference and its proof, every cell traced. Worktree
   `5c7bef6` (gen-f8b) is merged as `230b15e`, with one conflict,
   docs/lessons.md (this work's rows followed main's 234). real-4b is
   merged as `6cbb3d9` (its review's pass 3 signed without conditions;
-  lessons 249 to 252 now, SME-114 to SME-116), and the check of the kit on
+  lessons 256 to 259 now, SME-114 to SME-116), and the check of the kit on
   the merge gives the lines of all 18 grids unchanged; the full `make
   test` on `6cbb3d9`, which holds S7, both merges and real-4b, passes in
   full, 4825 passed (report, "The merge of main 5c7bef6" and "The merge of
   real-4b and the full make test"). Main `5da260d` (fix-2, read-3b), which
   moved during that run, is merged with one conflict, docs/lessons.md:
-  this work's rows follow main's 239 and are now 240 to 252 (report, "The
+  this work's rows follow main's 239 and were then 240 to 252 (report, "The
   merge of main 5da260d"). The counts of the eight tables built so far are
   pinned in `gates.REAL4_COUNTS` (`eb511a5`), and the kit check on the tip
   gives every grid and cell line unchanged; kit.yaml holds empty markers
@@ -275,14 +275,16 @@ difference and its proof, every cell traced. Worktree
   cases of tests/defects that predate S-lab3 (D13, D16, D17), to be rerun
   at the package end. Pushed as `a99953d`. The three plants fixed, tests
   only (`c086701`; report, "Piece 3: the planted defects D13, D16 and D17";
-  lesson 253): tests/defects passes, 116 passed. real-2 runs again on the
+  lesson 260): tests/defects passes, 116 passed. real-2 runs again on the
   package's final tip, with the other gates, after the merge of main.
   Pushed as `20bb112`. real-4c merged as `54eeb22` (report, "The merge of
-  real-4c"): its lessons are 254 to 260, its SME candidates SME-117 to
-  SME-120; the kit check on the merge exits 0 (22 grids, 17 references
+  real-4c"): its lessons are 261 to 267, its SME candidates SME-117 to
+  SME-119 and SME-145 (SME-120 in real-4c's report, renumbered because
+  gen-2c holds SME-120 on main; base, 2026-12-21); the kit check on the
+  merge exits 0 (22 grids, 17 references
   signed off); its four tables' counts are pinned (`759fb35`,
   `b4cdaf1`). Pushed as `8f812ab`. real-4d merged as `ccdf64d` (report,
-  "The merge of real-4d"): its lessons are 261 to 266; its end-of-treatment
+  "The merge of real-4d"): its lessons are 268 to 273; its end-of-treatment
   reading joins SME-117 beside real-4c's, its other SME candidates are
   SME-121 to SME-129; F7's comment fix in real-4b's three layouts (no lock
   changed: no hash pins our own layouts); the kit check on the merge exits
@@ -322,10 +324,24 @@ difference and its proof, every cell traced. Worktree
   form, Fn_DEM_1, I1's two), 164 from before it, which change on no track. Next: a
   fresh delta review appended to real-4.review.md; at the package end the
   gate list includes real-3, issue-29, issue-31 and a gate that runs all
-  of tests/defects strictly.
-  The package end waits for catalog-4d2 on main:
-  one merge of main, then the gates on a clean clone, the final fresh
-  review (the two end-of-treatment readings side by side), A5, "ready".
+  of tests/defects strictly. The delta review (`03cc5057`) passed; its
+  notes D1 to D5 are fixed (`07ddf8ae`, `c6f2778b`).
+  Main `f5ccd41f` (catalog-4d2) is merged as `28dd692d` (report, "The
+  merge of main f5ccd41f"): four conflicts (build.py, test_defects.py,
+  BACKLOG.yaml, lessons.md), each keeping both sides; the pilot over
+  catalog@4, its records proposed, real-4's 50 among them: D18's pin
+  holds the 126 the build lists, by name; every build of the pilot passes
+  `--allow-proposed`; this work's lessons are 247 to 275; real-4c's SME
+  point on the rows of 14-3.10 is SME-145 (base, 2026-12-21);
+  i32.engine-floor-generator is open. The kit check on the merge: every
+  verdict line as before, every grid as before but for the stamp.
+  The package end (base, 2026-12-21): every gate on clean clones of one
+  tip, catalog-4d2's 38 with real-4 and real-2, two chains; a gate is
+  left out only with a reason sent to base first; read-2a's `not
+  current` lines are reported, not failed; a review fix that changes code
+  reruns the gates whose checks run the changed file. Then A5, the final
+  fresh review (the merge's hunks and `03cc5057` to the tip, the two
+  end-of-treatment readings side by side), "ready".
   At a merge of main: env/engines.json is written again (`specfirst
   engines manifest --write`), never merged by hand; lessons added here
   follow main's last; a docs-only merge's light set includes
