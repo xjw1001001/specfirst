@@ -221,6 +221,21 @@ probes:
         - [all_dm, randomized_or_dosed]
         - [exclude_screen_failures, disposition_or_dosed]
         - [exclude_screen_failures, randomized_or_dosed]
+  # catalog@5 (ADR-051, decision 3b; #36; SME-131, option B): the subject on whom
+  # the rules differ in a table on the randomized set.
+  randomized_without_disposition_or_dose:
+    kind: record
+    domains: [DM, DS, EX]
+    recipe: >-
+      A subject in DM who is randomized and has no exposure record and no
+      disposition event of the study (randomized at the data cut, not yet
+      dosed). ADSL holds the subject under all_dm, exclude_screen_failures
+      and randomized_or_dosed, and not under disposition_or_dosed.
+    separates:
+      pop.adsl.subjects:
+        - [all_dm, disposition_or_dosed]
+        - [exclude_screen_failures, disposition_or_dosed]
+        - [disposition_or_dosed, randomized_or_dosed]
   postbaseline_value_but_visit_missed:
     kind: record
     domains: [VS, SV]

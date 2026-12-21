@@ -2,11 +2,11 @@
 entry: pop.adsl.subjects
 alternatives:
   all_dm:
-    plain: "ADSL has one record for each subject in the demographics domain, screen failures included."
+    plain: "ADSL has one record for each subject in DM, screen failures included."
     formal: "The subject-level analysis dataset (ADSL) shall include all subjects present in the DM domain."
     brief: "ADSL subjects: all subjects in DM."
   exclude_screen_failures:
-    plain: "ADSL has one record for each subject in the demographics domain who is not a screen failure."
+    plain: "ADSL has one record for each subject in DM who is not a screen failure."
     formal: "The subject-level analysis dataset (ADSL) shall include all subjects present in the DM domain, with the exception of screen failures."
     brief: "ADSL subjects: all subjects in DM, screen failures excluded."
   disposition_or_dosed:

@@ -9,6 +9,15 @@
 # gate check "migration" computes it for both versions: every difference
 # has exactly one line, every line is a difference, and every line names
 # a record of standard/BACKLOG.yaml accepted for catalog@5.
+#
+# No alternative, unit or defined term changes in meaning from catalog@4
+# to catalog@5, so the list is empty. The two changes of the catalog lie
+# outside the meaning: the phrasings 'plain' of pop.adsl.subjects/all_dm
+# and pop.adsl.subjects/exclude_screen_failures name DM, as their
+# statements do (i36.plain-phrasing-dm); and probes.yaml holds a third
+# probe of pop.adsl.subjects, randomized_without_disposition_or_dose
+# (i36.randomized-undisposed-probe). Both records are accepted for
+# catalog@5.
 from: catalog@4
 to: catalog@5
 changes: []

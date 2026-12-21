@@ -401,10 +401,10 @@ records:
      kind: add a probe, status: done, version: catalog@4, adr: ADR-030,
      reason: "a screen failure never dosed and a subject with no disposition event, randomization or dose, planted and read as subject sets. Done in catalog-4d (part 4d2): the generator plants both probes of pop.adsl.subjects of catalog@4 (screen_failure_never_dosed, subject_without_disposition_or_dose), each found, and missed when undone (tests/unit/test_gen_v4.py; ADR-051, decision 1)"}
   - {id: i36.randomized-undisposed-probe, issue: 36, layer: catalog, target: "probes.yaml (pop.adsl.subjects)",
-     kind: add a probe, status: open, adr: ADR-029,
+     kind: add a probe, status: accepted, version: catalog@5, adr: ADR-051,
      reason: "a candidate for catalog@5 (catalog@4 is frozen; the house needs no change): a randomized subject who is never dosed and has no disposition event yet. On such a subject the rules of pop.adsl.subjects differ in a table on the randomized set (disposition_or_dosed does not hold the subject, the other three do), and no probe of catalog@4 plants one, so the generator's REACHES row of the entry says never on the slice's studies (catalog-4d2; SME-131, per recommendation, pending SME review). With the probe, and a condition by pair in REACHES, the row could claim the pairs with disposition_or_dosed in a table on the randomized set under all_randomized (the base session, 2026-12-16)"}
   - {id: i36.plain-phrasing-dm, issue: 36, layer: catalog, target: "phrasings/pop.adsl.subjects.yaml (all_dm, exclude_screen_failures)",
-     kind: change a phrasing, status: open, adr: ADR-029,
+     kind: change a phrasing, status: accepted, version: catalog@5, adr: ADR-051,
      reason: "a candidate for catalog@5 (catalog@4 is frozen): the phrasings 'plain' of all_dm and exclude_screen_failures say 'the demographics domain' and not DM, which their statements name, so they fail the slot check of the natural form (the fallback of PLAN.md section 6.6 is the phrasing 'plain') and the rewrite check of a phrasing family. A kit takes the statement's text from a family of the store instead (gen-3b); the two stand in the tests' lists of known failures (catalog-4d2)"}
   - {id: i36.byresult-rows, issue: 36, layer: code, target: "specfirst.machine.byresult (a socket of rows) and kits/cdiscpilot01/gold/sockets.yaml",
      kind: add a socket, status: open, adr: ADR-025,
@@ -443,8 +443,8 @@ records:
   - {id: i42.kit-design, issue: 42, layer: code, target: kit.yaml (design) and specfirst.score.pilot,
      kind: add a record, status: done, version: catalog@4, adr: ADR-030,
      reason: "the stated design of a kit with its citations (specfirst.kitdesign, catalog-4c; the pilot's record); the pilot's features left the code in read-1b; a consistency check that warns and never triggers; generated kits state it from catalog-4d"}
-  - {id: i42.empty-column-cell, issue: 42, layer: house, target: "layout/ae-summary.yaml and layout/demographics.yaml (the cell of a count with its percent)",
-     kind: change a layout template, status: open, adr: ADR-030,
+  - {id: i42.empty-column-cell, issue: 42, layer: house, target: "layout/ae-summary.yaml, layout/ae-soc-pt.yaml, layout/demographics.yaml and layout/vitals-by-visit.yaml (the cells of a column without subjects)",
+     kind: change a layout template, status: accepted, version: open-default@5, adr: ADR-051,
      reason: "a candidate for open-default@5 (open-default@4 is frozen): a planned arm without a subject in the analysis set is a column of 0 from catalog@4, and its cells have no percentage; the cell \"{n} {pct}\" with the layout's missing text \"\" then reads \"0 \" with a trailing blank under the zero count count_and_percent, and the statistics of the demographics table read \" ()\". A cell of a column without a subject could show the count alone (catalog-4d2: the generator's reference of the adverse event summary follows the layout as it is)"}
   # #38 item 4: the reading rule of a repeat at another data cut (ADR-033)
   - {id: i38.cut-repeat-rule, issue: 38, layer: catalog, target: "knowledge/ (the reading notes) with the table variants",
@@ -456,8 +456,8 @@ records:
      reason: "the outputs of a kit of m1 share one treatment grouping and each layout may order its columns by its own rule (tfl.columns.arms by unit); both build every grid from one event, whose groups take the order of the last layout resolved, so a table can take another table's column order. The fix builds each grid and its cell paths from gold.ordered_for(event, layout, arms), as gold.show does since 116dd74; the two change together, since a rebuild is held to the full build of score.candidate. Until then rebuild and edit refuse a kit of m1 (rebuild.m1_refusal), and the scorer reads kits of the slice only. Check with the fix what it moves on a study whose outputs share the grouping (the pilot): the plants S9-sort and S9-sort-build and edits of tfl.columns.arms of one output"}
   # #60 case-sensitive text in a filter (the class of i24.placebo-any-name)
   - {id: i60.visit-unsched-case, issue: 60, layer: house,
-     target: "adam/advs-without-visitdy.yaml (_SCHED; bds.unscheduled.use, fixed rule unscheduled_visit)",
-     kind: fix a rule, status: open, adr: ADR-029,
+     target: "adam/advs-without-visitdy.yaml (_SCHED) and adam/advs.yaml (the match behind _VISITDY IS NOT NULL); bds.unscheduled.use, fixed rule unscheduled_visit",
+     kind: fix a rule, status: accepted, version: open-default@5, adr: ADR-051,
      reason: "a candidate for open-default@5: the flag _SCHED of the house's ADVS keeps a visit as scheduled when VISIT NOT LIKE '%UNSCHED%', and yamaa's LIKE keeps the case, so a visit written Unscheduled counts as scheduled. In adam/advs.yaml the match stands behind _VISITDY IS NOT NULL (SDTMIG gives an unscheduled visit no planned study day), so it decides only in the layer for an SDTM without VISITDY, and only for a VISIT not written in capitals. In open-default@3 and open-default@4 (frozen); found by lesson 232's search before the freeze of version 4 and not changed there (the base session's answer of 2026-12-14: known, not changed in version 4; with the planning of version 5 after catalog-4d)"}
   # ADR-042 (real-6): what the catalog lacks, found with the reproduction kit
   # pharmaverse-generic. pharmaverseadam 1.4.0 (commit c7d3881) holds datasets of

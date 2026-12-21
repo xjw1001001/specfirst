@@ -60,7 +60,8 @@ notes: >-
 compile: templates/pop.adsl.subjects.yaml
 phrasings: phrasings/pop.adsl.subjects.yaml
 reading: knowledge/pop.adsl.subjects.md
-probes: [screen_failure_never_dosed, subject_without_disposition_or_dose]
+probes: [screen_failure_never_dosed, subject_without_disposition_or_dose,
+         randomized_without_disposition_or_dose]
 sources:
   - ref: adamig
     where: "ADSL: one record per subject, whatever the design of the study; whether screen failures are records of it is the sponsor's choice"
