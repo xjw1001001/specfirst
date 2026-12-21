@@ -9,14 +9,21 @@ from __future__ import annotations
 
 import json
 import shutil
+from pathlib import Path
 
 import pytest
 import yaml
 
+from specfirst import progress
 from specfirst.compile import house as houses
-from specfirst.compile import reviewlist
+from specfirst.compile import reviewlist, versions
+from specfirst.paths import repo_root
 
-PAIR = ("catalog@4", "open-default@4")
+# The newest catalog and house of standard/versions.yaml, a draft too: the list is what the
+# freeze will be asked about (reviewlist.newest_houses). Taken from the file, never by its
+# number (lesson 173): from catalog-5a the newest is the draft pair of version 5.
+KNOWN = versions.load(repo_root(Path(__file__).resolve().parent))
+PAIR = (progress._newest(KNOWN, "catalog"), progress._newest(KNOWN, "house", "open-default"))
 DECISIONS = "gold/decisions/safety.jsonl"
 
 
@@ -122,11 +129,14 @@ def test_the_list_of_the_repository_holds_the_provisional_defaults_and_rules(roo
 def test_the_newest_version_of_a_house_is_the_one_listed(root, copy):
     (catalog, house), = reviewlist.newest_houses(root)
     assert (catalog.label, house.label) == PAIR
-    # Planted: without version 4 the newest house marks nothing provisional, and the
-    # list is empty.
+    # Planted: without version 4 (the first whose house marks its defaults, ADR-029) and
+    # every version after it, the newest house marks nothing provisional, and the list is
+    # empty.
     path = copy / "standard" / "versions.yaml"
     raw = yaml.safe_load(path.read_text(encoding="ascii"))
-    del raw["catalogs"]["catalog@4"], raw["houses"]["open-default@4"]
+    for kind in ("catalogs", "houses"):
+        raw[kind] = {label: entry for label, entry in raw[kind].items()
+                     if int(label.rsplit("@", 1)[1]) < 4}
     path.write_text(yaml.safe_dump(raw, sort_keys=False), encoding="ascii")
     assert reviewlist.newest_houses(copy) == []
     assert reviewlist.items(copy) == ([], [])
@@ -176,7 +186,7 @@ def test_an_item_without_a_number_is_printed_and_is_no_problem(copy):
     assert lines[0] == ("review list: items from the data 5 (provisional defaults 4, "
                         "provisional rules 1, records nobody confirmed 0); "
                         "with a point of docs/state/sme-review.md: 0")
-    assert "  no number yet: open-default@4: `pop.adsl.subjects` (mod-populations)" in lines
+    assert f"  no number yet: {PAIR[1]}: `pop.adsl.subjects` (mod-populations)" in lines
     assert lines[-1] == "review list: 0 problems"
     assert "### no number yet: `adae.population-flags`\n" in reviewlist.render(found)
 
