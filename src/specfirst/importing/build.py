@@ -74,6 +74,7 @@ def run(root: Path, kit_dir: Path, decisions: Path, into: Path, allow_proposed: 
     labels = dict(versions.kit_labels(manifest))
     machine = Machine(root, tuple(manifest["datasets"]), (labels["catalog"], labels["house"]))
     drafted = yaml.safe_load((kit_dir / draft.FILE).read_text(encoding="ascii"))
+    warned = order_warning(records)
     problems = [*unconfirmed.refused(machine.catalog, records, allow_proposed),
                 *_design_problems(drafted, allow_proposed)]
     if problems:
@@ -96,10 +97,12 @@ def run(root: Path, kit_dir: Path, decisions: Path, into: Path, allow_proposed: 
         say(f"{output}: {into / 'pages' / f'{output}.html'}")
     for output in sorted(built.not_produced):
         say(f"{output}: not produced; the reason stands in {RECORD}")
+    if warned:
+        say(f"warning: {warned}")
     say(f"build {kit_dir.name}: {len(built.adam)} ADaM datasets, {len(built.ard)} results, "
         f"{len(built.grids)} tables in {into}; {len(built.unconfirmed)} decisions unconfirmed, "
-        f"{len(_waiting(built))} without a value, {len(built.warnings)} warnings ({RECORD}). "
-        "The arms are those of the draft design, which nobody confirmed")
+        f"{len(_waiting(built))} without a value, {len(built.warnings) + bool(warned)} warnings "
+        f"({RECORD}). The arms are those of the draft design, which nobody confirmed")
     return 0 if built.grids and not built.not_produced else 1
 
 
@@ -162,6 +165,18 @@ def _build(machine: Machine, kit_dir: Path, manifest: dict, records: list[dict],
                          arms_of(sdtm, drafted, records))
 
 
+def order_warning(records: list[dict]) -> str | None:
+    """A decision that heads the columns in the order of the protocol, which the SDTM does
+    not state: the arms of the draft stand in ascending dose."""
+    asked = sorted({f"{record['id']} ({record['unit']})" for record in records
+                    if isinstance(record.get("value"), dict)
+                    and record["value"].get("rule") == "protocol_order"})
+    if not asked:
+        return None
+    return (f"{', '.join(asked)} asks for the order of the protocol. The SDTM does not state "
+            "it: the columns stand in ascending dose. Hold them against the protocol")
+
+
 def _waiting(built: Build) -> list[str]:
     return sorted({f"{name} ({unit})" for keys in built.pending.values() for name, unit in keys})
 
@@ -176,7 +191,8 @@ def _record(kit_dir: Path, decisions: Path, labels: dict, built: Build, drafted:
         "design": {"item": ARMS, "state": _item(drafted)["state"], "file": draft.FILE,
                    "open": _item(drafted)["open"], "findings": len(drafted["findings"])},
         "unconfirmed": built.unconfirmed, "without_a_value": _waiting(built),
-        "warnings": built.warnings, "not_produced": built.not_produced}
+        "warnings": [*filter(None, [order_warning(built.records)]), *built.warnings],
+        "not_produced": built.not_produced}
     return {**record, "failure": built.failure} if not built.ok else record
 
 

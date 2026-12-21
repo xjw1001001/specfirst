@@ -127,6 +127,14 @@ first commit.
   a dashboard: a card per row on a phone, light and dark themes, summary
   tiles, the outputs of the newest rounds by class, filters, and
   progress.json format 2 (ADR-040, amendment of site-2).
+- `specfirst kit import DIR --out KIT` (import-1, issue #69, ADR-052): a
+  folder with a study's protocol or SAP (PDF or text) and its SDTM (XPT
+  version 5, sas7bdat or Dataset-JSON 1.1) becomes a kit of tier E outside
+  every checkout: anchored text with the headings of the table of contents,
+  one Parquet file per domain, every source by SHA-256, and a draft design
+  that nobody confirmed. A reader's task is made of it only with
+  `--allow-imported`; what needs gold refuses it. `specfirst build KIT
+  --decisions FILE --into DIR` builds its ADaM, results and table.
 - Version 4 of the standard as a draft (`catalog@4`, `open-default@4`, not
   frozen; no kit names it): the review state of a decision record,
   provisional house defaults, known ambiguous wording, the subjects of
@@ -222,6 +230,7 @@ first commit.
 - ADR-048: Every M1 table family in a generated kit (gen-1b and gen-2c)
 - ADR-049: Phrasing families written by a model, the documents of every M1 family, and a stand-in for the family held out for the exam (gen-3b)
 - ADR-050: What E26 needs in PLAN.md section 3.1 (spike-csr)
+- ADR-052: A study's own folder becomes a kit: `specfirst kit import` (import-1, issue #69)
 
 ### Standard versions frozen
 

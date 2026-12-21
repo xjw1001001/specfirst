@@ -124,12 +124,11 @@ def _sas7bdat(path: Path):
     with SAS7BDATReader(path, convert_dates=False, encoding="infer") as reader:
         frame = reader.read()
         stated, fields = reader.row_count, list(reader.columns)
-        kinds = list(reader.column_types)
     if len(frame) != stated:
         raise Refused(f"its header states {stated} rows and {len(frame)} were read")
-    arrays = [xpt.array_of(frame.iloc[:, place].tolist(), kind in (b"s", "s"),
+    arrays = [xpt.array_of(frame.iloc[:, place].tolist(), _word(field.ctype) == "s",
                            _word(field.format), _word(field.name))
-              for place, (field, kind) in enumerate(zip(fields, kinds, strict=True))]
+              for place, field in enumerate(fields)]
     return pa.Table.from_arrays(arrays, names=[_word(field.name) for field in fields])
 
 

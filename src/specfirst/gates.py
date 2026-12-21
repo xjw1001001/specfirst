@@ -165,6 +165,56 @@ def _root_check(run: Callable[[Path, Callable[[str], None]], bool]) -> Callable[
     return lambda ctx: run(ctx.root, ctx.out)
 
 
+# import-1 (issue #69, docs/decisions/ADR-052.md): the tests that must have run, by name.
+IMPORT1_PLANTS = (
+    "test_an_arm_in_dm_but_not_in_ta",
+    "test_dose_units_that_differ_within_an_arm_are_not_converted",
+    "test_dose_units_that_differ_between_the_arms",
+    "test_a_refused_folder_leaves_nothing",  # two files of one domain among its plants
+    "test_a_truncated_transport_file_is_refused",
+    "test_a_file_changed_after_the_import_stops_every_command",
+    "test_a_pdf_without_text_and_a_damaged_one_are_refused",
+    "test_an_out_that_is_refused",
+    "test_a_paragraph_without_an_anchor_is_found",
+    "test_every_character_is_written_or_marked",
+    "test_a_numbered_list_is_no_heading_without_a_table_of_contents",
+    "test_a_failure_half_way_leaves_nothing",
+    "test_no_connection_is_opened",
+    "test_no_task_without_the_flag",
+    "test_each_reader_command_stops_without_the_flag",
+    "test_what_needs_gold_refuses_an_imported_kit")
+IMPORT1_PUBLIC = (
+    "test_p1_the_tables_of_the_pilot_are_those_of_its_kit",
+    "test_p1_the_drafted_arms_are_those_the_pilot_states",
+    "test_p2_dataset_json_and_transport_files_of_lzzt_agree",
+    "test_p3_public_sas7bdat_files", "test_p3_a_cut_sas7bdat_file_is_refused",
+    "test_p4_public_documents")
+IMPORT1_TABLE = (
+    "test_g1_the_tables_are_those_of_the_kit",
+    "test_g2_the_same_folder_twice_gives_the_same_bytes",
+    "test_g3_the_gold_decisions_give_the_gold_table",
+    "test_g4_what_nobody_confirmed_is_not_built")
+
+
+def _import1(report: str, required: tuple[str, ...], *files: str) -> Callable[[Context], bool]:
+    """Test files of import-1, strictly: none may fail or be skipped (CI has no poppler, so
+    its run skips the PDF tests), and each test named must have run."""
+    def run(ctx: Context) -> bool:
+        xml = ctx.log_dir / report
+        xml.unlink(missing_ok=True)
+        code = ctx.command([sys.executable, "-m", "pytest", *files, "-s", "-q",
+                            f"--junitxml={xml}"], env={"SPECFIRST_STRICT": "1"})
+        problems = junit_problems(xml, ())
+        if xml.is_file():
+            ran = {case.get("name", "").split("[")[0]
+                   for case in ET.parse(xml).getroot().iter("testcase")}
+            problems += [f"{name} did not run" for name in required if name not in ran]
+        for problem in problems:
+            ctx.out(f"import-1: {problem}")
+        return code == 0 and not problems
+    return run
+
+
 def _progressgate(name: str) -> Callable[[Path, Callable[[str], None]], bool]:
     """A check of specfirst.progressgate (gates site-1, site-2), imported when it runs."""
     def run(root: Path, out: Callable[[str], None]) -> bool:
@@ -2587,6 +2637,30 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("rounds frozen", "specfirst round check; planted on a repository of its own",
               _rounds("frozen")),
         Check("scratch removed", "the kits, tasks and runs of the gate", _rounds("done")),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # Issue #69 (docs/decisions/ADR-052.md): a study's own folder as a kit. No check calls a
+    # model, and the kits it writes lie in the temporary folder of the tests.
+    "import-1": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("plants", "SPECFIRST_STRICT=1 pytest tests/unit/test_import_read.py "
+              "tests/unit/test_import_draft.py tests/unit/test_import_kit.py -s -q: each "
+              "plant of ADR-052, none skipped",
+              _import1("import-plants.xml", IMPORT1_PLANTS, "tests/unit/test_import_read.py",
+                       "tests/unit/test_import_draft.py", "tests/unit/test_import_kit.py")),
+        Check("public files", "SPECFIRST_STRICT=1 pytest tests/importing/test_import_public.py "
+              "-s -q: the pilot, LZZT, SAS files and four documents of the cache",
+              _import1("import-public.xml", IMPORT1_PUBLIC,
+                       "tests/importing/test_import_public.py")),
+        Check("folder to table", "SPECFIRST_STRICT=1 pytest tests/importing/"
+              "test_import_table.py -s -q: three generated studies as XPT and as Dataset-JSON, "
+              "imported, and built from the gold decisions",
+              _import1("import-table.xml", IMPORT1_TABLE,
+                       "tests/importing/test_import_table.py")),
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),
