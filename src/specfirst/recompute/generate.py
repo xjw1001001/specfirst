@@ -52,9 +52,9 @@ ITERATIVE = {"model.mmrm.lsmeans", "model.mmrm.pairwise", "model.cox_ph"}
 
 
 # The reporting events the recomputation covers, by kit (ADR-021, decision 2, the owner's
-# answer to Q1): the pilot's three, 69 analyses. Its four events of real-4 are left out, each
-# named with its number of analyses in plan.json, README.txt and the report (the lead review
-# of real-4, I5; BACKLOG i29.recompute-real4). A kit not named here is covered whole.
+# answer to Q1): the pilot's three, 69 analyses. Its events of real-4 and real-5 are left out,
+# each named with its number of analyses in plan.json, README.txt and the report (the lead
+# review of real-4, I5; BACKLOG i29.recompute-real4). A kit not named here is covered whole.
 COVERED_EVENTS = {
     "cdiscpilot01": ("common-safety-displays", "efficacy-adas", "efficacy-cibic"),
 }

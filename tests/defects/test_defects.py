@@ -156,8 +156,9 @@ NO_P_VALUE = ("ard:An07_10_SocPt_Comp_ByTrt_PlacLow/Mth03_CatVar_Comp_FishEx_1_p
 # whose columns the build writes: the 75 records of safety.jsonl and efficacy.jsonl over
 # catalog@4 (ADR-030, decision 7, option A for the pilot), the 50 of real-4's four files
 # (csr-real-4a.jsonl to csr-real-4d.jsonl: 15, 13, 9 and 13; all custom:, none with a
-# review) and adae.population-flags. A record that gains a confirmed review, or a new
-# record or rule nobody confirmed, changes this list on purpose.
+# review), the four of real-5's csr-real-5c.jsonl and adae.population-flags. A record that
+# gains a confirmed review, or a new record or rule nobody confirmed, changes this list on
+# purpose.
 PILOT_UNCONFIRMED = (
     "ae.related.values (mod-ae-emergence)",
     "ae.start.imputation (mod-ae-emergence)",
@@ -224,6 +225,10 @@ PILOT_UNCONFIRMED = (
     "custom:r4d-lab-texts (tfl-lab)",
     "custom:r4d-lab-visits (tfl-lab)",
     "custom:r4d-shift-display (tfl-lab)",
+    "custom:r5c-cibic-model (tfl-efficacy-ancova)",
+    "custom:r5c-completers (tfl-efficacy-ancova)",
+    "custom:r5c-sex (tfl-efficacy-ancova)",
+    "custom:r5c-texts (tfl-efficacy-ancova)",
     "custom:real4a-bmi-group (tfl-csr-demographics)",
     "custom:real4a-demog-rows (tfl-csr-demographics)",
     "custom:real4a-demog-tests (tfl-csr-demographics)",

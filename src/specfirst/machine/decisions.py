@@ -60,8 +60,8 @@ from specfirst.machine import ard, ars
 from specfirst.machine.registry import Registry
 
 # Decision -> {key of its value: the registry option it sets}. The custom
-# decisions of real-5a and real-5b that the method registry reads (ADR-015 and its
-# amendment of real-5b).
+# decisions of real-5a, real-5b and real-5 that the method registry reads (ADR-015 and
+# its amendments).
 PARAMETERS: dict[str, dict[str, str]] = {
     "custom:eff-model-terms": {"factors": "factors", "covariates": "covariates"},
     "custom:eff-dose-response": {"rule": "model", "dose": "dose"},
@@ -74,6 +74,7 @@ PARAMETERS: dict[str, dict[str, str]] = {
     "custom:eff-mmrm-df": {"rule": "df"},
     "custom:eff-mmrm-visit": {"rule": "at"},
     "custom:eff-cmh": {"rule": "statistic", "scores": "scores", "strata": "strata"},
+    "custom:r5c-cibic-model": {"factors": "factors", "covariates": "covariates"},
 }
 
 # The decision whose rule `last` names the visit of the LS means: `label` is a column of

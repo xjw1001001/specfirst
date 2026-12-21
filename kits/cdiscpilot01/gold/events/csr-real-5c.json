@@ -1,0 +1,2386 @@
+{
+  "id": "RE_CDISCPILOT01_CSR_REAL_5C",
+  "name": "CDISCPILOT01: the other efficacy tables by analysis of covariance",
+  "description": "Written by specfirst (real-5, ADR-012, ADR-015 and its amendment of real-5) from the SAP (sections 3.3, 6, 7.2, 8.1, 8.2, 10.1 and 10.2, templates 6, 7, 8 and 11) and the analysis results metadata of the pilot's Define-XML. It embeds no result. MIT license.",
+  "version": 1,
+  "mainListOfContents": {
+    "name": "Efficacy tables of real-5",
+    "contentsList": {
+      "listItems": [
+        {
+          "name": "Table 14-3.02: Primary Endpoint Analysis: CIBIC+ - Summary at Week 24 - LOCF",
+          "level": 1,
+          "order": 1,
+          "outputId": "Out14-3-02",
+          "sublist": {
+            "listItems": [
+              {
+                "name": "Subjects",
+                "level": 2,
+                "order": 1,
+                "analysisId": "An_ANCOVA_EFF_N"
+              },
+              {
+                "name": "Week 24",
+                "level": 2,
+                "order": 2,
+                "analysisId": "An_CIBA_W24_Aval"
+              },
+              {
+                "name": "Dose response",
+                "level": 2,
+                "order": 3,
+                "analysisId": "An_CIBA_W24_Dose"
+              },
+              {
+                "name": "Each dose against placebo",
+                "level": 2,
+                "order": 4,
+                "analysisId": "An_CIBA_W24_PwPbo"
+              },
+              {
+                "name": "High dose against low dose",
+                "level": 2,
+                "order": 5,
+                "analysisId": "An_CIBA_W24_PwLow"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Table 14-3.04: CIBIC+ - Summary at Week 8 - LOCF",
+          "level": 1,
+          "order": 2,
+          "outputId": "Out14-3-04",
+          "sublist": {
+            "listItems": [
+              {
+                "name": "Subjects",
+                "level": 2,
+                "order": 1,
+                "analysisId": "An_ANCOVA_EFF_N"
+              },
+              {
+                "name": "Week 8",
+                "level": 2,
+                "order": 2,
+                "analysisId": "An_CIBA_W08_Aval"
+              },
+              {
+                "name": "Dose response",
+                "level": 2,
+                "order": 3,
+                "analysisId": "An_CIBA_W08_Dose"
+              },
+              {
+                "name": "Each dose against placebo",
+                "level": 2,
+                "order": 4,
+                "analysisId": "An_CIBA_W08_PwPbo"
+              },
+              {
+                "name": "High dose against low dose",
+                "level": 2,
+                "order": 5,
+                "analysisId": "An_CIBA_W08_PwLow"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Table 14-3.06: CIBIC+ - Summary at Week 16 - LOCF",
+          "level": 1,
+          "order": 3,
+          "outputId": "Out14-3-06",
+          "sublist": {
+            "listItems": [
+              {
+                "name": "Subjects",
+                "level": 2,
+                "order": 1,
+                "analysisId": "An_ANCOVA_EFF_N"
+              },
+              {
+                "name": "Week 16",
+                "level": 2,
+                "order": 2,
+                "analysisId": "An_CIBA_W16_Aval"
+              },
+              {
+                "name": "Dose response",
+                "level": 2,
+                "order": 3,
+                "analysisId": "An_CIBA_W16_Dose"
+              },
+              {
+                "name": "Each dose against placebo",
+                "level": 2,
+                "order": 4,
+                "analysisId": "An_CIBA_W16_PwPbo"
+              },
+              {
+                "name": "High dose against low dose",
+                "level": 2,
+                "order": 5,
+                "analysisId": "An_CIBA_W16_PwLow"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Table 14-3.07: ADAS Cog (11) - Change from Baseline to Week 24 - Completers at Week 24 - Observed Cases-Windowed",
+          "level": 1,
+          "order": 4,
+          "outputId": "Out14-3-07",
+          "sublist": {
+            "listItems": [
+              {
+                "name": "Subjects",
+                "level": 2,
+                "order": 1,
+                "analysisId": "An_COMP_N"
+              },
+              {
+                "name": "Baseline",
+                "level": 2,
+                "order": 2,
+                "analysisId": "An_COMP_W24_Base"
+              },
+              {
+                "name": "Week 24",
+                "level": 2,
+                "order": 3,
+                "analysisId": "An_COMP_W24_Aval"
+              },
+              {
+                "name": "Change from baseline",
+                "level": 2,
+                "order": 4,
+                "analysisId": "An_COMP_W24_Chg"
+              },
+              {
+                "name": "Dose response",
+                "level": 2,
+                "order": 5,
+                "analysisId": "An_COMP_W24_Dose"
+              },
+              {
+                "name": "Each dose against placebo",
+                "level": 2,
+                "order": 6,
+                "analysisId": "An_COMP_W24_PwPbo"
+              },
+              {
+                "name": "High dose against low dose",
+                "level": 2,
+                "order": 7,
+                "analysisId": "An_COMP_W24_PwLow"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Table 14-3.08: ADAS Cog (11) - Change from Baseline to Week 24 in Male Subjects - LOCF",
+          "level": 1,
+          "order": 5,
+          "outputId": "Out14-3-08",
+          "sublist": {
+            "listItems": [
+              {
+                "name": "Subjects",
+                "level": 2,
+                "order": 1,
+                "analysisId": "An_MALE_N"
+              },
+              {
+                "name": "Baseline",
+                "level": 2,
+                "order": 2,
+                "analysisId": "An_MALE_W24_Base"
+              },
+              {
+                "name": "Week 24",
+                "level": 2,
+                "order": 3,
+                "analysisId": "An_MALE_W24_Aval"
+              },
+              {
+                "name": "Change from baseline",
+                "level": 2,
+                "order": 4,
+                "analysisId": "An_MALE_W24_Chg"
+              },
+              {
+                "name": "Dose response",
+                "level": 2,
+                "order": 5,
+                "analysisId": "An_MALE_W24_Dose"
+              },
+              {
+                "name": "Each dose against placebo",
+                "level": 2,
+                "order": 6,
+                "analysisId": "An_MALE_W24_PwPbo"
+              },
+              {
+                "name": "High dose against low dose",
+                "level": 2,
+                "order": 7,
+                "analysisId": "An_MALE_W24_PwLow"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Table 14-3.09: ADAS Cog (11) - Change from Baseline to Week 24 in Female Subjects - LOCF",
+          "level": 1,
+          "order": 6,
+          "outputId": "Out14-3-09",
+          "sublist": {
+            "listItems": [
+              {
+                "name": "Subjects",
+                "level": 2,
+                "order": 1,
+                "analysisId": "An_FEMALE_N"
+              },
+              {
+                "name": "Baseline",
+                "level": 2,
+                "order": 2,
+                "analysisId": "An_FEMALE_W24_Base"
+              },
+              {
+                "name": "Week 24",
+                "level": 2,
+                "order": 3,
+                "analysisId": "An_FEMALE_W24_Aval"
+              },
+              {
+                "name": "Change from baseline",
+                "level": 2,
+                "order": 4,
+                "analysisId": "An_FEMALE_W24_Chg"
+              },
+              {
+                "name": "Dose response",
+                "level": 2,
+                "order": 5,
+                "analysisId": "An_FEMALE_W24_Dose"
+              },
+              {
+                "name": "Each dose against placebo",
+                "level": 2,
+                "order": 6,
+                "analysisId": "An_FEMALE_W24_PwPbo"
+              },
+              {
+                "name": "High dose against low dose",
+                "level": 2,
+                "order": 7,
+                "analysisId": "An_FEMALE_W24_PwLow"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "analysisSets": [
+    {
+      "id": "AnalysisSet_EFF",
+      "name": "Efficacy population",
+      "level": 1,
+      "order": 1,
+      "condition": {
+        "dataset": "ADSL",
+        "variable": "EFFFL",
+        "comparator": "EQ",
+        "value": [
+          "Y"
+        ]
+      }
+    },
+    {
+      "id": "AnalysisSet_COMP24",
+      "name": "Completers",
+      "level": 1,
+      "order": 2,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADSL",
+              "variable": "EFFFL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADSL",
+              "variable": "COMP24FL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "dataSubsets": [
+    {
+      "id": "DS_CIBIC_W24",
+      "name": "CIBIC+ at Week 24, LOCF",
+      "level": 1,
+      "order": 1,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADQSCIBC",
+              "variable": "PARAMCD",
+              "comparator": "EQ",
+              "value": [
+                "CIBICVAL"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADQSCIBC",
+              "variable": "AVISIT",
+              "comparator": "EQ",
+              "value": [
+                "Week 24"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 3,
+            "condition": {
+              "dataset": "ADQSCIBC",
+              "variable": "ANL01FL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_CIBIC_W08",
+      "name": "CIBIC+ at Week 8, LOCF",
+      "level": 1,
+      "order": 2,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADQSCIBC",
+              "variable": "PARAMCD",
+              "comparator": "EQ",
+              "value": [
+                "CIBICVAL"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADQSCIBC",
+              "variable": "AVISIT",
+              "comparator": "EQ",
+              "value": [
+                "Week 8"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 3,
+            "condition": {
+              "dataset": "ADQSCIBC",
+              "variable": "ANL01FL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_CIBIC_W16",
+      "name": "CIBIC+ at Week 16, LOCF",
+      "level": 1,
+      "order": 3,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADQSCIBC",
+              "variable": "PARAMCD",
+              "comparator": "EQ",
+              "value": [
+                "CIBICVAL"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADQSCIBC",
+              "variable": "AVISIT",
+              "comparator": "EQ",
+              "value": [
+                "Week 16"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 3,
+            "condition": {
+              "dataset": "ADQSCIBC",
+              "variable": "ANL01FL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_ADAS_W24_OBS",
+      "name": "ADAS-Cog (11) total score at Week 24, observed in its window",
+      "level": 1,
+      "order": 4,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADQSADAS",
+              "variable": "PARAMCD",
+              "comparator": "EQ",
+              "value": [
+                "ACTOT"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADQSADAS",
+              "variable": "AVISIT",
+              "comparator": "EQ",
+              "value": [
+                "Week 24"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 3,
+            "condition": {
+              "dataset": "ADQSADAS",
+              "variable": "ANL01FL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 4,
+            "condition": {
+              "dataset": "ADQSADAS",
+              "variable": "DTYPE",
+              "comparator": "EQ",
+              "value": [
+                ""
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_SEX_M",
+      "name": "Male subjects",
+      "level": 1,
+      "order": 5,
+      "condition": {
+        "dataset": "ADSL",
+        "variable": "SEX",
+        "comparator": "EQ",
+        "value": [
+          "M"
+        ]
+      }
+    },
+    {
+      "id": "DS_ADAS_W24_M",
+      "name": "ADAS-Cog (11) total score at Week 24, LOCF, male subjects",
+      "level": 1,
+      "order": 6,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADQSADAS",
+              "variable": "PARAMCD",
+              "comparator": "EQ",
+              "value": [
+                "ACTOT"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADQSADAS",
+              "variable": "AVISIT",
+              "comparator": "EQ",
+              "value": [
+                "Week 24"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 3,
+            "condition": {
+              "dataset": "ADQSADAS",
+              "variable": "ANL01FL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 4,
+            "condition": {
+              "dataset": "ADQSADAS",
+              "variable": "SEX",
+              "comparator": "EQ",
+              "value": [
+                "M"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_SEX_F",
+      "name": "Female subjects",
+      "level": 1,
+      "order": 7,
+      "condition": {
+        "dataset": "ADSL",
+        "variable": "SEX",
+        "comparator": "EQ",
+        "value": [
+          "F"
+        ]
+      }
+    },
+    {
+      "id": "DS_ADAS_W24_F",
+      "name": "ADAS-Cog (11) total score at Week 24, LOCF, female subjects",
+      "level": 1,
+      "order": 8,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADQSADAS",
+              "variable": "PARAMCD",
+              "comparator": "EQ",
+              "value": [
+                "ACTOT"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADQSADAS",
+              "variable": "AVISIT",
+              "comparator": "EQ",
+              "value": [
+                "Week 24"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 3,
+            "condition": {
+              "dataset": "ADQSADAS",
+              "variable": "ANL01FL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 4,
+            "condition": {
+              "dataset": "ADQSADAS",
+              "variable": "SEX",
+              "comparator": "EQ",
+              "value": [
+                "F"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "analysisGroupings": [
+    {
+      "id": "AnlsGrouping_TRT01P",
+      "name": "Planned treatment",
+      "groupingDataset": "ADSL",
+      "groupingVariable": "TRT01PN",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Grp_Pbo",
+          "name": "Placebo",
+          "level": 1,
+          "order": 1,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "TRT01PN",
+            "comparator": "EQ",
+            "value": [
+              "0"
+            ]
+          }
+        },
+        {
+          "id": "Grp_Low",
+          "name": "Xanomeline Low Dose",
+          "level": 1,
+          "order": 2,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "TRT01PN",
+            "comparator": "EQ",
+            "value": [
+              "54"
+            ]
+          }
+        },
+        {
+          "id": "Grp_High",
+          "name": "Xanomeline High Dose",
+          "level": 1,
+          "order": 3,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "TRT01PN",
+            "comparator": "EQ",
+            "value": [
+              "81"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "id": "Mth_Count",
+      "name": "Count of subjects",
+      "label": "Count of subjects",
+      "description": "Method registry: count.subjects",
+      "operations": [
+        {
+          "id": "Mth_Count_1_n",
+          "name": "Count of subjects",
+          "order": 1,
+          "resultPattern": "(N=X)"
+        }
+      ]
+    },
+    {
+      "id": "Mth_ContSumm",
+      "name": "Summary of a continuous variable",
+      "label": "Summary of a continuous variable",
+      "description": "Method registry: summary.continuous",
+      "operations": [
+        {
+          "id": "Mth_ContSumm_1_n",
+          "name": "Count of non-missing values",
+          "order": 1,
+          "resultPattern": "X"
+        },
+        {
+          "id": "Mth_ContSumm_2_Mean",
+          "name": "Mean",
+          "order": 2,
+          "resultPattern": "X.X"
+        },
+        {
+          "id": "Mth_ContSumm_3_SD",
+          "name": "Standard deviation",
+          "order": 3,
+          "resultPattern": "X.XX"
+        },
+        {
+          "id": "Mth_ContSumm_4_Median",
+          "name": "Median",
+          "order": 4,
+          "resultPattern": "X.X"
+        },
+        {
+          "id": "Mth_ContSumm_5_Min",
+          "name": "Minimum",
+          "order": 5,
+          "resultPattern": "X"
+        },
+        {
+          "id": "Mth_ContSumm_6_Max",
+          "name": "Maximum",
+          "order": 6,
+          "resultPattern": "X"
+        }
+      ]
+    },
+    {
+      "id": "Mth_AncovaDose",
+      "name": "ANCOVA, test of a dose-response trend",
+      "label": "ANCOVA dose-response test",
+      "description": "Method registry: model.ancova.dose_response",
+      "operations": [
+        {
+          "id": "Mth_AncovaDose_1_pval",
+          "name": "P-value",
+          "order": 1,
+          "resultPattern": "X.XXX"
+        },
+        {
+          "id": "Mth_AncovaDose_2_est",
+          "name": "Estimate",
+          "order": 2,
+          "resultPattern": "X.XXX"
+        }
+      ]
+    },
+    {
+      "id": "Mth_AncovaPw",
+      "name": "ANCOVA, each group against a reference group",
+      "label": "ANCOVA pairwise comparison",
+      "description": "Method registry: model.ancova.pairwise",
+      "operations": [
+        {
+          "id": "Mth_AncovaPw_1_diff",
+          "name": "Difference of LS means",
+          "order": 1,
+          "resultPattern": "X.X"
+        },
+        {
+          "id": "Mth_AncovaPw_2_se",
+          "name": "Standard error",
+          "order": 2,
+          "resultPattern": "X.XX"
+        },
+        {
+          "id": "Mth_AncovaPw_3_lcl",
+          "name": "Lower confidence limit",
+          "order": 3,
+          "resultPattern": "X.XX"
+        },
+        {
+          "id": "Mth_AncovaPw_4_ucl",
+          "name": "Upper confidence limit",
+          "order": 4,
+          "resultPattern": "X.XX"
+        },
+        {
+          "id": "Mth_AncovaPw_5_pval",
+          "name": "P-value",
+          "order": 5,
+          "resultPattern": "X.XXX"
+        }
+      ]
+    }
+  ],
+  "analyses": [
+    {
+      "id": "An_ANCOVA_EFF_N",
+      "name": "Number of subjects in the efficacy population by planned treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_EFF",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_CIBA_W24_Aval",
+      "name": "CIBIC+ at Week 24, LOCF",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSCIBC",
+      "variable": "AVAL",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_CIBIC_W24",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_CIBA_W24_Dose",
+      "name": "CIBIC+ at Week 24: test of dose response",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSCIBC",
+      "variable": "AVAL",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_CIBIC_W24",
+      "methodId": "Mth_AncovaDose",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": false
+        }
+      ],
+      "programmingCode": {
+        "context": "specfirst method registry",
+        "parameters": [
+          {
+            "name": "factors",
+            "value": [
+              "SITEGR1"
+            ]
+          },
+          {
+            "name": "dose",
+            "value": [
+              "grouping_value"
+            ]
+          },
+          {
+            "name": "model",
+            "value": [
+              "continuous_dose"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "An_CIBA_W24_PwPbo",
+      "name": "CIBIC+ at Week 24: each dose against placebo",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSCIBC",
+      "variable": "AVAL",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_CIBIC_W24",
+      "methodId": "Mth_AncovaPw",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ],
+      "programmingCode": {
+        "context": "specfirst method registry",
+        "parameters": [
+          {
+            "name": "factors",
+            "value": [
+              "SITEGR1"
+            ]
+          },
+          {
+            "name": "reference",
+            "value": [
+              "Grp_Pbo"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "An_CIBA_W24_PwLow",
+      "name": "CIBIC+ at Week 24: high dose against low dose",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSCIBC",
+      "variable": "AVAL",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_CIBIC_W24",
+      "methodId": "Mth_AncovaPw",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ],
+      "programmingCode": {
+        "context": "specfirst method registry",
+        "parameters": [
+          {
+            "name": "factors",
+            "value": [
+              "SITEGR1"
+            ]
+          },
+          {
+            "name": "reference",
+            "value": [
+              "Grp_Low"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "An_CIBA_W08_Aval",
+      "name": "CIBIC+ at Week 8, LOCF",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "SECONDARY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSCIBC",
+      "variable": "AVAL",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_CIBIC_W08",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_CIBA_W08_Dose",
+      "name": "CIBIC+ at Week 8: test of dose response",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "SECONDARY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSCIBC",
+      "variable": "AVAL",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_CIBIC_W08",
+      "methodId": "Mth_AncovaDose",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": false
+        }
+      ],
+      "programmingCode": {
+        "context": "specfirst method registry",
+        "parameters": [
+          {
+            "name": "factors",
+            "value": [
+              "SITEGR1"
+            ]
+          },
+          {
+            "name": "dose",
+            "value": [
+              "grouping_value"
+            ]
+          },
+          {
+            "name": "model",
+            "value": [
+              "continuous_dose"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "An_CIBA_W08_PwPbo",
+      "name": "CIBIC+ at Week 8: each dose against placebo",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "SECONDARY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSCIBC",
+      "variable": "AVAL",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_CIBIC_W08",
+      "methodId": "Mth_AncovaPw",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ],
+      "programmingCode": {
+        "context": "specfirst method registry",
+        "parameters": [
+          {
+            "name": "factors",
+            "value": [
+              "SITEGR1"
+            ]
+          },
+          {
+            "name": "reference",
+            "value": [
+              "Grp_Pbo"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "An_CIBA_W08_PwLow",
+      "name": "CIBIC+ at Week 8: high dose against low dose",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "SECONDARY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSCIBC",
+      "variable": "AVAL",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_CIBIC_W08",
+      "methodId": "Mth_AncovaPw",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ],
+      "programmingCode": {
+        "context": "specfirst method registry",
+        "parameters": [
+          {
+            "name": "factors",
+            "value": [
+              "SITEGR1"
+            ]
+          },
+          {
+            "name": "reference",
+            "value": [
+              "Grp_Low"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "An_CIBA_W16_Aval",
+      "name": "CIBIC+ at Week 16, LOCF",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "SECONDARY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSCIBC",
+      "variable": "AVAL",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_CIBIC_W16",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_CIBA_W16_Dose",
+      "name": "CIBIC+ at Week 16: test of dose response",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "SECONDARY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSCIBC",
+      "variable": "AVAL",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_CIBIC_W16",
+      "methodId": "Mth_AncovaDose",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": false
+        }
+      ],
+      "programmingCode": {
+        "context": "specfirst method registry",
+        "parameters": [
+          {
+            "name": "factors",
+            "value": [
+              "SITEGR1"
+            ]
+          },
+          {
+            "name": "dose",
+            "value": [
+              "grouping_value"
+            ]
+          },
+          {
+            "name": "model",
+            "value": [
+              "continuous_dose"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "An_CIBA_W16_PwPbo",
+      "name": "CIBIC+ at Week 16: each dose against placebo",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "SECONDARY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSCIBC",
+      "variable": "AVAL",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_CIBIC_W16",
+      "methodId": "Mth_AncovaPw",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ],
+      "programmingCode": {
+        "context": "specfirst method registry",
+        "parameters": [
+          {
+            "name": "factors",
+            "value": [
+              "SITEGR1"
+            ]
+          },
+          {
+            "name": "reference",
+            "value": [
+              "Grp_Pbo"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "An_CIBA_W16_PwLow",
+      "name": "CIBIC+ at Week 16: high dose against low dose",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "SECONDARY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSCIBC",
+      "variable": "AVAL",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_CIBIC_W16",
+      "methodId": "Mth_AncovaPw",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ],
+      "programmingCode": {
+        "context": "specfirst method registry",
+        "parameters": [
+          {
+            "name": "factors",
+            "value": [
+              "SITEGR1"
+            ]
+          },
+          {
+            "name": "reference",
+            "value": [
+              "Grp_Low"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "An_COMP_N",
+      "name": "Number of completers at Week 24 by planned treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "SECONDARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_COMP24",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_COMP_W24_Base",
+      "name": "ADAS-Cog (11) at baseline, completers, observed cases",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "SECONDARY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSADAS",
+      "variable": "BASE",
+      "analysisSetId": "AnalysisSet_COMP24",
+      "dataSubsetId": "DS_ADAS_W24_OBS",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_COMP_W24_Aval",
+      "name": "ADAS-Cog (11) at Week 24, completers, observed cases",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "SECONDARY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSADAS",
+      "variable": "AVAL",
+      "analysisSetId": "AnalysisSet_COMP24",
+      "dataSubsetId": "DS_ADAS_W24_OBS",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_COMP_W24_Chg",
+      "name": "ADAS-Cog (11), change from baseline to Week 24, completers, observed cases",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "SECONDARY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSADAS",
+      "variable": "CHG",
+      "analysisSetId": "AnalysisSet_COMP24",
+      "dataSubsetId": "DS_ADAS_W24_OBS",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_COMP_W24_Dose",
+      "name": "ADAS-Cog (11), change to Week 24, completers, observed cases: test of dose response",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "SECONDARY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSADAS",
+      "variable": "CHG",
+      "analysisSetId": "AnalysisSet_COMP24",
+      "dataSubsetId": "DS_ADAS_W24_OBS",
+      "methodId": "Mth_AncovaDose",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": false
+        }
+      ],
+      "programmingCode": {
+        "context": "specfirst method registry",
+        "parameters": [
+          {
+            "name": "factors",
+            "value": [
+              "SITEGR1"
+            ]
+          },
+          {
+            "name": "covariates",
+            "value": [
+              "BASE"
+            ]
+          },
+          {
+            "name": "dose",
+            "value": [
+              "grouping_value"
+            ]
+          },
+          {
+            "name": "model",
+            "value": [
+              "continuous_dose"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "An_COMP_W24_PwPbo",
+      "name": "ADAS-Cog (11), change to Week 24, completers, observed cases: each dose against placebo",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "SECONDARY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSADAS",
+      "variable": "CHG",
+      "analysisSetId": "AnalysisSet_COMP24",
+      "dataSubsetId": "DS_ADAS_W24_OBS",
+      "methodId": "Mth_AncovaPw",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ],
+      "programmingCode": {
+        "context": "specfirst method registry",
+        "parameters": [
+          {
+            "name": "factors",
+            "value": [
+              "SITEGR1"
+            ]
+          },
+          {
+            "name": "covariates",
+            "value": [
+              "BASE"
+            ]
+          },
+          {
+            "name": "reference",
+            "value": [
+              "Grp_Pbo"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "An_COMP_W24_PwLow",
+      "name": "ADAS-Cog (11), change to Week 24, completers, observed cases: high dose against low dose",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "SECONDARY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSADAS",
+      "variable": "CHG",
+      "analysisSetId": "AnalysisSet_COMP24",
+      "dataSubsetId": "DS_ADAS_W24_OBS",
+      "methodId": "Mth_AncovaPw",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ],
+      "programmingCode": {
+        "context": "specfirst method registry",
+        "parameters": [
+          {
+            "name": "factors",
+            "value": [
+              "SITEGR1"
+            ]
+          },
+          {
+            "name": "covariates",
+            "value": [
+              "BASE"
+            ]
+          },
+          {
+            "name": "reference",
+            "value": [
+              "Grp_Low"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "An_MALE_N",
+      "name": "Number of male subjects in the efficacy population by planned treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "EXPLORATORY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_SEX_M",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_MALE_W24_Base",
+      "name": "ADAS-Cog (11) at baseline, male subjects",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "EXPLORATORY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSADAS",
+      "variable": "BASE",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_ADAS_W24_M",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_MALE_W24_Aval",
+      "name": "ADAS-Cog (11) at Week 24, male subjects",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "EXPLORATORY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSADAS",
+      "variable": "AVAL",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_ADAS_W24_M",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_MALE_W24_Chg",
+      "name": "ADAS-Cog (11), change from baseline to Week 24, male subjects",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "EXPLORATORY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSADAS",
+      "variable": "CHG",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_ADAS_W24_M",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_MALE_W24_Dose",
+      "name": "ADAS-Cog (11), change to Week 24, male subjects: test of dose response",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "EXPLORATORY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSADAS",
+      "variable": "CHG",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_ADAS_W24_M",
+      "methodId": "Mth_AncovaDose",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": false
+        }
+      ],
+      "programmingCode": {
+        "context": "specfirst method registry",
+        "parameters": [
+          {
+            "name": "factors",
+            "value": [
+              "SITEGR1"
+            ]
+          },
+          {
+            "name": "covariates",
+            "value": [
+              "BASE"
+            ]
+          },
+          {
+            "name": "dose",
+            "value": [
+              "grouping_value"
+            ]
+          },
+          {
+            "name": "model",
+            "value": [
+              "continuous_dose"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "An_MALE_W24_PwPbo",
+      "name": "ADAS-Cog (11), change to Week 24, male subjects: each dose against placebo",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "EXPLORATORY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSADAS",
+      "variable": "CHG",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_ADAS_W24_M",
+      "methodId": "Mth_AncovaPw",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ],
+      "programmingCode": {
+        "context": "specfirst method registry",
+        "parameters": [
+          {
+            "name": "factors",
+            "value": [
+              "SITEGR1"
+            ]
+          },
+          {
+            "name": "covariates",
+            "value": [
+              "BASE"
+            ]
+          },
+          {
+            "name": "reference",
+            "value": [
+              "Grp_Pbo"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "An_MALE_W24_PwLow",
+      "name": "ADAS-Cog (11), change to Week 24, male subjects: high dose against low dose",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "EXPLORATORY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSADAS",
+      "variable": "CHG",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_ADAS_W24_M",
+      "methodId": "Mth_AncovaPw",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ],
+      "programmingCode": {
+        "context": "specfirst method registry",
+        "parameters": [
+          {
+            "name": "factors",
+            "value": [
+              "SITEGR1"
+            ]
+          },
+          {
+            "name": "covariates",
+            "value": [
+              "BASE"
+            ]
+          },
+          {
+            "name": "reference",
+            "value": [
+              "Grp_Low"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "An_FEMALE_N",
+      "name": "Number of female subjects in the efficacy population by planned treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "EXPLORATORY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_SEX_F",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_FEMALE_W24_Base",
+      "name": "ADAS-Cog (11) at baseline, female subjects",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "EXPLORATORY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSADAS",
+      "variable": "BASE",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_ADAS_W24_F",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_FEMALE_W24_Aval",
+      "name": "ADAS-Cog (11) at Week 24, female subjects",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "EXPLORATORY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSADAS",
+      "variable": "AVAL",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_ADAS_W24_F",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_FEMALE_W24_Chg",
+      "name": "ADAS-Cog (11), change from baseline to Week 24, female subjects",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "EXPLORATORY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSADAS",
+      "variable": "CHG",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_ADAS_W24_F",
+      "methodId": "Mth_ContSumm",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_FEMALE_W24_Dose",
+      "name": "ADAS-Cog (11), change to Week 24, female subjects: test of dose response",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "EXPLORATORY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSADAS",
+      "variable": "CHG",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_ADAS_W24_F",
+      "methodId": "Mth_AncovaDose",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": false
+        }
+      ],
+      "programmingCode": {
+        "context": "specfirst method registry",
+        "parameters": [
+          {
+            "name": "factors",
+            "value": [
+              "SITEGR1"
+            ]
+          },
+          {
+            "name": "covariates",
+            "value": [
+              "BASE"
+            ]
+          },
+          {
+            "name": "dose",
+            "value": [
+              "grouping_value"
+            ]
+          },
+          {
+            "name": "model",
+            "value": [
+              "continuous_dose"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "An_FEMALE_W24_PwPbo",
+      "name": "ADAS-Cog (11), change to Week 24, female subjects: each dose against placebo",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "EXPLORATORY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSADAS",
+      "variable": "CHG",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_ADAS_W24_F",
+      "methodId": "Mth_AncovaPw",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ],
+      "programmingCode": {
+        "context": "specfirst method registry",
+        "parameters": [
+          {
+            "name": "factors",
+            "value": [
+              "SITEGR1"
+            ]
+          },
+          {
+            "name": "covariates",
+            "value": [
+              "BASE"
+            ]
+          },
+          {
+            "name": "reference",
+            "value": [
+              "Grp_Pbo"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "An_FEMALE_W24_PwLow",
+      "name": "ADAS-Cog (11), change to Week 24, female subjects: high dose against low dose",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "EXPLORATORY OUTCOME MEASURE"
+      },
+      "dataset": "ADQSADAS",
+      "variable": "CHG",
+      "analysisSetId": "AnalysisSet_EFF",
+      "dataSubsetId": "DS_ADAS_W24_F",
+      "methodId": "Mth_AncovaPw",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01P",
+          "resultsByGroup": true
+        }
+      ],
+      "programmingCode": {
+        "context": "specfirst method registry",
+        "parameters": [
+          {
+            "name": "factors",
+            "value": [
+              "SITEGR1"
+            ]
+          },
+          {
+            "name": "covariates",
+            "value": [
+              "BASE"
+            ]
+          },
+          {
+            "name": "reference",
+            "value": [
+              "Grp_Low"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "globalDisplaySections": [
+    {
+      "sectionType": "Footnote",
+      "subSections": [
+        {
+          "id": "Fn_ANOVA_1",
+          "text": "[1] ANCOVA of the CIBIC+ value: treatment and pooled site group as factors."
+        },
+        {
+          "id": "Fn_ANCOVA_1",
+          "text": "[1] ANCOVA of the change from baseline: treatment and pooled site group as factors, the baseline value as a covariate."
+        },
+        {
+          "id": "Fn_ANCOVA_2",
+          "text": "[2] The test that the coefficient of treatment is not zero, the planned dose taken as a continuous variable in the same model."
+        },
+        {
+          "id": "Fn_ANCOVA_3",
+          "text": "[3] Pairwise comparisons, treatment taken as a categorical variable; the p-values are not adjusted for multiplicity."
+        }
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "Out14-3-02",
+      "name": "Table 14-3.02",
+      "version": 1,
+      "displays": [
+        {
+          "order": 1,
+          "display": {
+            "id": "Disp14-3-02",
+            "name": "Table 14-3.02",
+            "version": 1,
+            "displayTitle": "Primary Endpoint Analysis: CIBIC+ - Summary at Week 24 - LOCF",
+            "displaySections": [
+              {
+                "sectionType": "Title",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSection": {
+                      "id": "Out14-3-02_T1",
+                      "text": "Table 14-3.02"
+                    }
+                  },
+                  {
+                    "order": 2,
+                    "subSection": {
+                      "id": "Out14-3-02_T2",
+                      "text": "Primary Endpoint Analysis: CIBIC+ - Summary at Week 24 - LOCF"
+                    }
+                  }
+                ]
+              },
+              {
+                "sectionType": "Footnote",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSectionId": "Fn_ANOVA_1"
+                  },
+                  {
+                    "order": 2,
+                    "subSectionId": "Fn_ANCOVA_2"
+                  },
+                  {
+                    "order": 3,
+                    "subSectionId": "Fn_ANCOVA_3"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "Out14-3-04",
+      "name": "Table 14-3.04",
+      "version": 1,
+      "displays": [
+        {
+          "order": 1,
+          "display": {
+            "id": "Disp14-3-04",
+            "name": "Table 14-3.04",
+            "version": 1,
+            "displayTitle": "CIBIC+ - Summary at Week 8 - LOCF",
+            "displaySections": [
+              {
+                "sectionType": "Title",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSection": {
+                      "id": "Out14-3-04_T1",
+                      "text": "Table 14-3.04"
+                    }
+                  },
+                  {
+                    "order": 2,
+                    "subSection": {
+                      "id": "Out14-3-04_T2",
+                      "text": "CIBIC+ - Summary at Week 8 - LOCF"
+                    }
+                  }
+                ]
+              },
+              {
+                "sectionType": "Footnote",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSectionId": "Fn_ANOVA_1"
+                  },
+                  {
+                    "order": 2,
+                    "subSectionId": "Fn_ANCOVA_2"
+                  },
+                  {
+                    "order": 3,
+                    "subSectionId": "Fn_ANCOVA_3"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "Out14-3-06",
+      "name": "Table 14-3.06",
+      "version": 1,
+      "displays": [
+        {
+          "order": 1,
+          "display": {
+            "id": "Disp14-3-06",
+            "name": "Table 14-3.06",
+            "version": 1,
+            "displayTitle": "CIBIC+ - Summary at Week 16 - LOCF",
+            "displaySections": [
+              {
+                "sectionType": "Title",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSection": {
+                      "id": "Out14-3-06_T1",
+                      "text": "Table 14-3.06"
+                    }
+                  },
+                  {
+                    "order": 2,
+                    "subSection": {
+                      "id": "Out14-3-06_T2",
+                      "text": "CIBIC+ - Summary at Week 16 - LOCF"
+                    }
+                  }
+                ]
+              },
+              {
+                "sectionType": "Footnote",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSectionId": "Fn_ANOVA_1"
+                  },
+                  {
+                    "order": 2,
+                    "subSectionId": "Fn_ANCOVA_2"
+                  },
+                  {
+                    "order": 3,
+                    "subSectionId": "Fn_ANCOVA_3"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "Out14-3-07",
+      "name": "Table 14-3.07",
+      "version": 1,
+      "displays": [
+        {
+          "order": 1,
+          "display": {
+            "id": "Disp14-3-07",
+            "name": "Table 14-3.07",
+            "version": 1,
+            "displayTitle": "ADAS Cog (11) - Change from Baseline to Week 24 - Completers at Week 24 - Observed Cases-Windowed",
+            "displaySections": [
+              {
+                "sectionType": "Title",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSection": {
+                      "id": "Out14-3-07_T1",
+                      "text": "Table 14-3.07"
+                    }
+                  },
+                  {
+                    "order": 2,
+                    "subSection": {
+                      "id": "Out14-3-07_T2",
+                      "text": "ADAS Cog (11) - Change from Baseline to Week 24 - Completers at Week 24 - Observed Cases-Windowed"
+                    }
+                  }
+                ]
+              },
+              {
+                "sectionType": "Footnote",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSectionId": "Fn_ANCOVA_1"
+                  },
+                  {
+                    "order": 2,
+                    "subSectionId": "Fn_ANCOVA_2"
+                  },
+                  {
+                    "order": 3,
+                    "subSectionId": "Fn_ANCOVA_3"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "Out14-3-08",
+      "name": "Table 14-3.08",
+      "version": 1,
+      "displays": [
+        {
+          "order": 1,
+          "display": {
+            "id": "Disp14-3-08",
+            "name": "Table 14-3.08",
+            "version": 1,
+            "displayTitle": "ADAS Cog (11) - Change from Baseline to Week 24 in Male Subjects - LOCF",
+            "displaySections": [
+              {
+                "sectionType": "Title",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSection": {
+                      "id": "Out14-3-08_T1",
+                      "text": "Table 14-3.08"
+                    }
+                  },
+                  {
+                    "order": 2,
+                    "subSection": {
+                      "id": "Out14-3-08_T2",
+                      "text": "ADAS Cog (11) - Change from Baseline to Week 24 in Male Subjects - LOCF"
+                    }
+                  }
+                ]
+              },
+              {
+                "sectionType": "Footnote",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSectionId": "Fn_ANCOVA_1"
+                  },
+                  {
+                    "order": 2,
+                    "subSectionId": "Fn_ANCOVA_2"
+                  },
+                  {
+                    "order": 3,
+                    "subSectionId": "Fn_ANCOVA_3"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "Out14-3-09",
+      "name": "Table 14-3.09",
+      "version": 1,
+      "displays": [
+        {
+          "order": 1,
+          "display": {
+            "id": "Disp14-3-09",
+            "name": "Table 14-3.09",
+            "version": 1,
+            "displayTitle": "ADAS Cog (11) - Change from Baseline to Week 24 in Female Subjects - LOCF",
+            "displaySections": [
+              {
+                "sectionType": "Title",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSection": {
+                      "id": "Out14-3-09_T1",
+                      "text": "Table 14-3.09"
+                    }
+                  },
+                  {
+                    "order": 2,
+                    "subSection": {
+                      "id": "Out14-3-09_T2",
+                      "text": "ADAS Cog (11) - Change from Baseline to Week 24 in Female Subjects - LOCF"
+                    }
+                  }
+                ]
+              },
+              {
+                "sectionType": "Footnote",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSectionId": "Fn_ANCOVA_1"
+                  },
+                  {
+                    "order": 2,
+                    "subSectionId": "Fn_ANCOVA_2"
+                  },
+                  {
+                    "order": 3,
+                    "subSectionId": "Fn_ANCOVA_3"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

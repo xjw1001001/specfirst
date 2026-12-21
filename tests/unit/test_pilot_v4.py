@@ -96,7 +96,7 @@ def test_the_pilot_is_written_over_version_4_and_states_every_feature(root):
 def test_a_record_has_a_review_only_where_a_heading_names_it(root):
     points = reviewlist.headings(root)
     named = 0
-    for name in ("safety", "efficacy"):
+    for name in ("safety", "efficacy", "csr-real-5c"):
         for record in _records(name):
             review = record.get("review")
             if review is None:
@@ -105,13 +105,13 @@ def test_a_record_has_a_review_only_where_a_heading_names_it(root):
             assert set(review) == {"state", "by", "point"}, record["id"]
             assert (review["state"], review["by"]) == ("proposed", "clinical-sme")
             assert f"`{record['id']}`" in points[review["point"]], record["id"]
-    assert named == 28
+    assert named == 28 + 2  # real-5: SME-155 and SME-158
     found, unread = reviewlist.kit_items(root)
     pilot = [item for item in found if item.where.startswith(f"kits/{rebuild.PILOT}/")]
-    # safety's 57 and efficacy's 18, and real-4's 15, 13, 9 and 13 (csr-real-4a to 4d)
-    assert unread == [] and len(pilot) == 57 + 18 + 15 + 13 + 9 + 13
+    # safety's 57 and efficacy's 18, real-4's 15, 13, 9 and 13 (csr-real-4a to 4d), real-5's 4
+    assert unread == [] and len(pilot) == 57 + 18 + 15 + 13 + 9 + 13 + 4
     assert reviewlist.problems(pilot, points)[0] == []
-    assert sum(1 for item in pilot if item.point) == 28
+    assert sum(1 for item in pilot if item.point) == 28 + 2
     assert not (DECISIONS / "reviews.log.jsonl").exists()
 
 
