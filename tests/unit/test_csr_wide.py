@@ -290,6 +290,24 @@ def test_the_reading_stub_0_keeps_a_number_in_a_row_label():
                              {"label": "Week 16 (x)", "cells": ["12", "2.5"]}]
 
 
+def test_a_number_left_of_a_header_over_the_row_labels_is_the_row_labels():
+    """real-5 (ADR-053): the header text over the row labels stands at their right end, and
+    a row label left of it holds a number. The number is no cell; a number right of the
+    header's field still is."""
+    lowest = at((14, "Step"), (24, "n"), (30, "Mean"))
+    rows = [at((0, "Over 2.5 x Top"), (24, "4"), (30, "1.5")),
+            at((0, "Over 25 x"), (15, "High"), (24, "3"), (30, "2.5"))]
+    for reading in ({"stub": 1}, {"stub": 1, "words": [1, 1]}):
+        grid = csrparse.parse_wide(text(plain(lowest, rows, [])), "99-1.01", reading)
+        assert grid["stub"] == "Step"
+        assert grid["lines"] == [{"label": "Over 2.5 x Top", "cells": ["4", "1.5"]},
+                                 {"label": "Over 25 x High", "cells": ["3", "2.5"]}]
+    # Planted: a number that stands right of the header's field is a cell, not a label.
+    right = [at((0, "Over x"), (15, "Top"), (20, "9"), (24, "4"), (30, "1.5"))]
+    with pytest.raises(csrparse.CsrError, match="more cells than the header has columns"):
+        csrparse.parse_wide(text(plain(lowest, right, [])), "99-1.01", {"stub": 1})
+
+
 def test_the_reading_footnotes_names_a_footnote_without_a_marker():
     lowest = at((2, "Name"), (20, "n"), (24, "Mean"))
     rows = [at((2, "Alpha"), (20, "4"), (24, "1.5"))]
