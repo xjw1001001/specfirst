@@ -6444,3 +6444,112 @@ with real-4 and real-2 (whose check "planted defects" runs the whole of
 tests/defects strictly, D16 to D18 among them), in two chains; A5; the
 final fresh review of the merge's hunks and of `03cc5057` to the tip;
 "ready".
+
+### The strict runs before the push (2026-12-21)
+
+The checks of the release, the engines, the lessons and A5 on `cf41dd14`,
+then the tests the merge's files reach:
+
+```
+start 2026-12-21T07:53:22Z at cf41dd14, 0 changed
+$ python -m specfirst.lessons --against origin/main
+lessons: 275 rows, numbered 1 to 275, and none of the new ones is on origin/main
+$ python -m specfirst.release check
+release: the checkout holds: one version (0.0.0), the changelog and its decision records, the engine manifest
+$ specfirst engines manifest --check
+engines: env/engines.json is the manifest of the checkout
+$ specfirst methods
+methods: 22 entries
+$ make -s lint
+All checks passed!
+$ make -s ascii
+ASCII check: 2301 files checked, 0 with non-ASCII bytes
+$ python -c "...backlog.problems(Path(.))"
+0 BACKLOG problems
+$ env SPECFIRST_STRICT=1 python -m pytest -p no:cacheprovider tests/pilot -k A5-adapted -s -q
+--- A5-adapted
+recorded as adapted: src/specfirst/machine/lineage.py shares 73 lines with cached sources
+recorded as adapted: src/specfirst/machine/runner.py shares 3 lines with cached sources
+compared 423 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
+compared 7 R files of ours with 1189 of 16 cached sources; the most lines a file that is not recorded shares: 2 (allowed: 2)
+1 passed, 5 deselected in 11.81s
+$ python -m pytest -p no:cacheprovider -q tests/unit/test_reviewlist.py tests/unit/test_lessons.py tests/unit/test_versions.py tests/unit/test_release.py tests/unit/test_recompute.py tests/unit/test_unconfirmed.py tests/unit/test_planned_arm_warning.py
+FAILED tests/unit/test_reviewlist.py::test_the_list_is_written_as_markdown - ...
+FAILED tests/unit/test_reviewlist.py::test_every_point_of_the_repository_is_a_heading_of_its_review_file
+3 failed, 114 passed in 214.84s (0:03:34)
+```
+
+The three failures of test_reviewlist were its pins of the pilot's
+records nobody confirmed (75 over catalog@3's view): over catalog@4
+real-4's 50 records join them, so the list has 130 items from the data,
+125 of them records, 97 not named by a point of sme-review.md.
+`93af9f73` sets the pins to those counts; the strict unit suite below
+runs the file again (passed).
+
+The whole of tests/defects strictly, in a slot, on `93af9f73`:
+
+```
+start 2026-12-21T08:02:20Z at 93af9f73
+$ python -m specfirst.resources hold real4-defects6 -- env SPECFIRST_STRICT=1 python -m pytest -p no:cacheprovider tests/defects -s -q
+heavy lock /run/lock/specfirst-heavy.lock: taken (slot 0, processors 0-3)
+--- D1-arms
+--- D2-set
+--- D3-quantile
+--- D4-subset
+--- D5-engines
+--- D6-proofs
+--- D7-display
+--- D8-trace
+--- D9-efficacy
+--- D10-trace-model
+--- D11-efficacy-5b
+--- D12-cmh-engines
+--- D13-review
+--- D14-vital-signs
+--- D15-texts
+--- D16-completeness
+--- D17-references
+--- D18-unconfirmed
+unchanged: the build lists 126 unconfirmed decisions (125 records, 1 rules); 0 problems
+117 passed in 791.87s (0:13:11)
+exit 0 at 2026-12-21T08:15:57Z
+```
+
+The unit suite strictly, in a slot, on `93af9f73`:
+
+```
+start 2026-12-21T08:02:20Z at 93af9f73, 0 changed
+$ python -m specfirst.resources hold real4-unit -- env SPECFIRST_STRICT=1 python -m pytest -p no:cacheprovider -m "not evidence" -q
+heavy lock /run/lock/specfirst-heavy.1.lock: taken (slot 1, processors 4-7)
+FAILED tests/unit/test_r_guard.py::test_no_test_guards_the_r_engine_on_rscript_alone
+1 failed, 5300 passed, 112 deselected in 9708.73s (2:41:48)
+exit 1 at 2026-12-21T10:50:17Z
+```
+
+The failure is the merge's. fix-1 (issue #63, on main from `c1e09c41`,
+brought in by this merge) has a test hold that no test guards the R
+engine on `rengine.available()`, which asks for Rscript alone: a test
+that runs the engine calls `r_engine.need()`, which also loads the
+pinned library, skips with the reason, and fails under
+SPECFIRST_STRICT=1. real-4's tests/unit/test_count_records_house.py
+(the house's event counts on both engines) still had the old guard. It
+now calls `r_engine.need()`, as main's test_count_records.py does. The
+guard's test is the planted defect: it failed on the old line and passes
+on the new one.
+
+```
+start 2026-12-21T10:51:20Z
+$ SPECFIRST_STRICT=1 python -m pytest -p no:cacheprovider -q -rsf tests/unit/test_r_guard.py tests/unit/test_count_records_house.py tests/unit/test_count_records.py
+10 passed in 34.16s
+$ ruff check tests/unit/test_count_records_house.py
+All checks passed!
+$ make lint
+All checks passed!
+$ make ascii
+ASCII check: 2301 files checked, 0 with non-ASCII bytes
+end 2026-12-21T10:52:11Z
+```
+
+The fix changes one test's guard and nothing it runs. The suite's other
+5300 tests passed on `93af9f73`, so it is not run whole again. The gates
+on clean clones of the pushed tip run their own test sets again.

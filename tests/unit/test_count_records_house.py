@@ -14,6 +14,7 @@ import json
 import random
 
 import pytest
+import r_engine
 
 from specfirst.compile import checks
 from specfirst.gen import gold
@@ -105,8 +106,7 @@ def test_the_house_counts_events_by_term(machine, records):
 
 def test_the_r_engine_gives_the_same_events(root, machine, records, tmp_path):
     """Rule R11: both engines run the event counts."""
-    if not rengine.available():
-        pytest.skip("Rscript is not installed")
+    r_engine.need()  # skips, or fails under a gate, where the pinned R library does not load
     adsl, adae, _, _ = invented()
     compiled = machine.compile(records)
     event = ars.index(compiled.ars)

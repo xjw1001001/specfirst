@@ -331,8 +331,9 @@ difference and its proof, every cell traced. Worktree
   BACKLOG.yaml, lessons.md), each keeping both sides; the pilot over
   catalog@4, its records proposed, real-4's 50 among them: D18's pin
   holds the 126 the build lists, by name; every build of the pilot passes
-  `--allow-proposed`; this work's lessons are 247 to 275; real-4c's SME
-  point on the rows of 14-3.10 is SME-145 (base, 2026-12-21);
+  `--allow-proposed`; this work's lessons are 247 to 276 (276: the
+  strict unit suite after a merge); real-4c's SME point on the rows of
+  14-3.10 is SME-145 (base, 2026-12-21);
   i32.engine-floor-generator is open. The kit check on the merge: every
   verdict line as before, every grid as before but for the stamp.
   The package end (base, 2026-12-21): every gate on clean clones of one
@@ -342,6 +343,12 @@ difference and its proof, every cell traced. Worktree
   reruns the gates whose checks run the changed file. Then A5, the final
   fresh review (the merge's hunks and `03cc5057` to the tip, the two
   end-of-treatment readings side by side), "ready".
+  Before the push, strictly on `93af9f73`: tests/defects 117 passed (D18
+  unchanged at 126); the unit suite 5300 passed and 1 failed. The failure
+  was main's guard test of issue #63 against real-4's
+  test_count_records_house.py, which still guarded the R engine on
+  Rscript alone; it now calls `r_engine.need()` (report, "The strict runs
+  before the push").
   At a merge of main: env/engines.json is written again (`specfirst
   engines manifest --write`), never merged by hand; lessons added here
   follow main's last; a docs-only merge's light set includes
