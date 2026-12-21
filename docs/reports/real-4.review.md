@@ -2624,3 +2624,458 @@ The areas' own verdicts, as their files give them: R first pass, pass
 with conditions; C first pass, fail; L first pass, pass with conditions;
 M first pass, pass with conditions; R second pass, pass; C second pass,
 pass with conditions (C2-1, since fixed); M second pass, pass.
+
+## Delta review at 85d8c490 (2026-12-20)
+
+Reviewer: a fresh-context agent (R7). Scope: I1 to I5 of the lead review and the tree scan.
+
+Read: the commits `ca4e3875..85d8c490` (865755ea, 30fdba55, 9723de09, 0071556b, 3916bbff,
+24e1497d, 4d08264f, 8c5d5ab8, 4a00f9b8, 85d8c490) on the checkout of track/real4 at
+85d8c4902806b8d35ecd87d990b21db30f7a1fe3; docs/reports/real-4.review.md (I1 to I5 and the
+verdict); the report's Status, its sections "Rule 4: gold's texts against the CSR" and "The lead
+review and its fixes"; docs/state/real4.md; the code, tests, records and files the brief names.
+The base session's rulings of 2026-12-20 are taken as given; none is re-opened here.
+
+How I worked. The checkout was not changed: `git status --short | wc -l` gave 0 before and
+after every run. Scripts lie in a scratch folder outside every checkout (`$D` below) and run
+under WSL from the checkout's root after scripts/env.sh, with PYTHONDONTWRITEBYTECODE=1 and
+pytest's cache off. A plant is a copy of src/ in `$D`, run as `pytest -o "pythonpath=<copy>/src
+tests"` with PYTHONPATH on the copy; the plants of I2 print whether csr was imported from the
+copy, and the copy of I5 shows itself by its four failures (the checkout's src/ passes all 20).
+Light runs only: no build, check, gate, recompute, view or tests/defects. Their outputs on
+4a00f9b8 are judged from the report: after 4a00f9b8, 85d8c490 changes only
+docs/reports/real-4.md and docs/state/real4.md, and nothing under src/ changed after 9723de09
+(`git diff --name-only 4a00f9b8 85d8c490`; `git diff --name-only 9723de09 85d8c490 -- src | wc
+-l` gives 0). Every output was filtered of the lines rule 4's brief bars (a cell key and its
+colon; none came). This file quotes no word of the CSR: tables, parts, places and counts only.
+Output lines longer than 100 characters are wrapped, the rest of the line indented by four more
+spaces. CI on 85d8c490, read by the lead session through `gh api graphql` on the commit's check
+suites and cited as given: ci run 50691636648 COMPLETED SUCCESS, reader run 50691636673
+COMPLETED SUCCESS. This file, held to the scan before it was handed over:
+
+```
+$ python scripts/real4_rule4_scan.py --tree - < <this file>   ($D/d_self.sh)
+files read: 1; runs of 4 words or more shared with a text of the CSR, by area:
+CSR-only runs: 0
+```
+
+### I5, the recomputation's scope: fixed
+
+`git show --stat 30fdba55`: one file, tests/unit/test_recompute.py (+61, -1), tests only. Its
+four tests are what the ruling asks: the pilot's covered result sets are the three reporting
+events and real-4's four are left out (generate.covered_results); a scope that names an event
+the kit lacks is refused; a kit the scope does not name is covered whole; compare.py's report
+names each event left out, with its number of analyses, after the counts, which hold only the
+plan's analyses. 9723de09: `generate.COVERED_EVENTS` names the three events for cdiscpilot01,
+`covered_results` raises GenerateError on a name the kit lacks, generate writes "left_out" into
+plan.json, README.txt and its output, `run.analysis_numbers` reads the covered events only,
+compare.py carries "left_out" into the report and prints a line each after the counts,
+`gates.RECOMPUTE_ANALYSES` stays 69 (and its comment, gates.py:1085-1086, still holds), and
+standard/BACKLOG.yaml gains i29.recompute-real4. The tests and the record:
+
+```
+$ bash $D/d_light.sh   (its parts on I5)
+== head and status
+85d8c490
+0
+== backlog problems
+[]
+== test_recompute
+20 passed in 11.24s
+$ bash $D/d_i5red.sh   (the tests at HEAD against a copy of src/ whose generate.py, run.py and
+                        bundle/compare.py are those of 30fdba55: the fix taken out)
+FAILED tests/unit/test_recompute.py::test_the_pilot_recomputes_its_three_reporting_events_only
+FAILED tests/unit/test_recompute.py::test_a_scope_that_names_an_event_the_kit_lacks_is_refused
+FAILED tests/unit/test_recompute.py::test_a_kit_the_scope_does_not_name_is_covered_whole
+FAILED tests/unit/test_recompute.py::test_compare_names_the_events_left_out
+4 failed, 16 passed in 11.81s
+```
+
+The same four fail as in the report's red run on 865755ea (5811-5824). The counts, by the
+generator's own reading of the built ARS files, and the bundle and run that the fix's
+recomputation left in build/recompute/cdiscpilot01 (read only; its manifest names the
+generator's commit):
+
+```
+$ bash $D/d_i5.sh
+covered: {'common-safety-displays': 31, 'efficacy-adas': 28, 'efficacy-cibic': 10} sum 69
+left out: {'csr-real-4a': 79, 'csr-real-4b': 22, 'csr-real-4c': 11, 'csr-real-4d': 33} sum 145
+analysis_numbers: analyses 3 events (keys are not event/analysis)
+bundle plan.json: analyses 69 events ['common-safety-displays', 'efficacy-adas', 'efficacy-cibic']
+    left_out [('csr-real-4a', 79), ('csr-real-4b', 22), ('csr-real-4c', 11), ('csr-real-4d',
+    33)] generator commit 9723de09
+README.txt: line of the left-out header [25] lines under it 4
+run report.json: counts {'reproduced': 69} left_out [('csr-real-4a', 79), ('csr-real-4b', 22),
+    ('csr-real-4c', 11), ('csr-real-4d', 33)]
+gates.RECOMPUTE_ANALYSES 69
+status after: 0
+```
+
+(The line "analysis_numbers" counts the distinct first members of its keys, which are the event
+IDs: 3, the covered events; my label for them is wrong, the count is not.) 69 = 31 + 28 + 10 and
+145 = 79 + 22 + 11 + 33 agree with the report's recompute output (5842-5851: 69 scripts of 69
+analyses, the four left-out lines, reproduced 69) and with the lead's 214 = 69 + 145. The
+ruling's other items stand in the report: each left-out event with its count (5843-5851), the
+BACKLOG record (problems: none), real-3, issue-29 and issue-31 among the package end's gates
+(Status, 157-158; docs/state/real4.md:323-325), the review page measured (5865-5870: 16,092,776
+bytes, 0 problems). An observation, not a finding: no unit test covers generate's writing of
+"left_out" into plan.json and README.txt (the tests cover covered_results and compare's reading);
+the report's run and the bundle above show it.
+
+Verdict: fixed.
+
+### I2, the flag tests: fixed
+
+0071556b rewords `FLAG` of tests/unit/test_csr_texts_flag.py, the sentences built on it, the
+negation case of test_csr_texts_flag_unmarked.py and ADR-032's example; 4d08264f makes the
+example an invented one. Each case keeps its condition: every target of a `FLAG.replace(...)`
+occurs in the new `FLAG`, so no case falls back to `FLAG` itself, and the plants below fail the
+cases of their guard. Public history is not rewritten (bdaa9d6c stays on origin), as ruled.
+
+```
+$ bash $D/d_light.sh   (its parts on I2)
+== flag tests
+52 passed in 10.66s
+== scan of the I2 files
+CSR texts: 2213 of 21 tables; documents: sap 13169 words, dataguide 1996 words, define-adam 3446
+    words, define-sdtm 1594 words
+files read: 3; runs of 4 words or more shared with a text of the CSR, by area:
+  docs: runs 11, also in a kit document 1, in the kit's data 0, the table's number alone 10, CSR
+    only 0
+CSR-only runs: 0
+```
+
+The two test files share no run of 4 words with any CSR text (the area "tests" is not printed);
+ADR-032's 11 runs are 10 table numbers and 1 run that stands in a kit document. Below the scan's
+floor, against footnote 4 of 14-5.01 (footnotes[3]) alone:
+
+```
+$ bash $D/d_i2run.sh
+14-5.01 footnotes[3] words 33
+tests/unit/test_csr_texts_flag.py lines 151 longest run of a line 3 lines with a run of 3+: [90]
+   whole file as one run of words: longest 3
+tests/unit/test_csr_texts_flag_unmarked.py lines 272 longest run of a line 3 lines with a run of
+    3+: [150]
+   whole file as one run of words: longest 3
+ADR-032 line 1168 example words 4 longest run with it 1 | the whole line 1
+```
+
+(The report counts the example as 7 words, the quoted words and the three after them; the
+longest shared run is 1 either way.) Four of the report's six plants, made again, one guard of
+csr._display_flag taken out of a copy of src/ at a time. Test names are shortened: P is
+test_csr_texts_flag.py::test_a_display_flag_proof_that_does_not_hold_is_a_problem, U is
+test_csr_texts_flag_unmarked.py::test_a_flag_that_marks_nothing_does_not_hold_otherwise:
+
+```
+$ bash $D/d_plants.sh
+== control: 52 passed in 10.44s; csr imported from the copy: True
+== negation-taken: 4 failed, 48 passed in 9.90s; csr imported from the copy: True
+    P[arguments4-the CSR's last sentence holds a negation]
+    P[arguments5-the CSR's last sentence holds a negation]
+    P[arguments6-the CSR's last sentence holds a negation]
+    U[arguments17-the CSR's last sentence holds a negation]
+== fact-besides-taken: 1 failed, 51 passed in 9.36s; csr imported from the copy: True
+    P[arguments12-holds a fact besides its number (analysis_set)]
+== second-number-taken: 1 failed, 51 passed in 8.71s; csr imported from the copy: True
+    P[arguments10-holds one number, not 2]
+== relation-taken: 1 failed, 51 passed in 9.06s; csr imported from the copy: True
+    P[arguments11-no relation of below]
+status after: 0
+```
+
+The same cases fail as in the report's plants (5895-5906); its other two plants (flag-number,
+flag-text) were not made again.
+
+Verdict: fixed.
+
+### I3, SME-117's bullet of the vital signs: fixed
+
+docs/reports/real-4.md:3823-3846 (the bullet of the vital signs) no longer calls the build's
+reading the meaning of the pilot's AENTMTFL: 3916bbff gave it the record's wording, and 8c5d5ab8
+the wording of I4 (below). Both bullets of SME-117 (3823-3846, 3847-3854) keep "(Recommended,
+pending SME review)". Read at 85d8c490.
+
+Verdict: fixed.
+
+### I4, which half of the Define-XML each record reads: fixed
+
+`git show 8c5d5ab8 -- kits/`: one line changes in each decision file, and the comment of
+gold/adam/advseot.yaml (lines 9-12). The two records before and after:
+
+```
+$ bash $D/d_i4.sh   (its part on the records: 4d08264f against 8c5d5ab8)
+custom:r4c-vs-eot lines 9 9 lines changed [6]
+  id custom:r4c-vs-eot custom:r4c-vs-eot keys equal True fields changed ['statement']
+  old line == new record with the old statement, dumped as the file does: True True False
+  statement ends with the mark: True | words 309 -> 359
+custom:r4d-lab-end lines 13 13 lines changed [4]
+  id custom:r4d-lab-end custom:r4d-lab-end keys equal True fields changed ['statement']
+  old line == new record with the old statement, dumped as the file does: True True False
+  statement ends with the mark: True | words 164 -> 198
+```
+
+(The three booleans are three ways of dumping: `separators=(", ", ": ")`, the default, and the
+compact one; the first two are the same, the file's.) Only `statement` changed, and every other
+field and the line's serialization are held. The part of d_i4.sh on define-adam read the wrong
+attributes (Define-XML 1.0 keeps the label in `def:Label` and the comment in `Comment`) and gave
+nothing; d_i4b.sh reads them:
+
+```
+$ bash $D/d_i4b.sh
+ADLBC.AENTMTFL comment words 40
+ADLBC.AENTMTFL label words 5
+ADLBH.AENTMTFL comment words 40
+ADLBH.AENTMTFL label words 5
+ADLBC and ADLBH comments equal: False
+comment sentences (split at . or ;): 1 [40]
+custom:r4c-vs-eot citations[4] words 10 anchor ADLBC.AENTMTFL whole quote in ['ADLBC.AENTMTFL
+    comment'] | comment sentences it covers or lies in: [0]
+custom:r4d-lab-end citations[3] words 40 anchor ADLBC.AENTMTFL whole quote in ['ADLBC.AENTMTFL
+    comment'] | comment sentences it covers or lies in: [0]
+r4c quote starts at word 0 of 40
+ADLBC vs ADLBH comment: words differing at positions [6]
+```
+
+So custom:r4c-vs-eot cites the opening 10 words of the 40-word comment and custom:r4d-lab-end
+the whole comment; neither cites the 5-word label. The fix's account (the comment opens with a
+description and then gives a rule; neither record cites the label; real-4.md:5924-5934) is
+right, and it corrects the lead's I4, which took the 10 words for the label. The texts agree with
+each other: custom:r4c-vs-eot (the build reads the description; the rule flags Visit 12 whatever
+its value; the pilot's laboratory records follow the rule), custom:r4d-lab-end (the SAP's 8.3,
+template 15's footnote and the description read as Week 20; the rule, which the reference ADLBC
+and ADLBH follow; custom:r4c-vs-eot reads the description), SME-117's two bullets (3834-3838,
+3847-3854) and advseot.yaml:9-12 say the same, each record and bullet with the mark. Grids and
+pages unchanged: the report's 104 hashes on 4a00f9b8 (6083-6084). What the fix left in older
+sections of the report is D1.
+
+Verdict: fixed.
+
+### I1, two footnotes of the CSR in gold: fixed as ruled (recorded, not reworded)
+
+The two footnotes, by the scan's word rule, against the parsed CSR and the built grids, and the
+facts `accepted.facts` reads in them (keys and counts only):
+
+```
+$ bash $D/d_i1.sh
+Fn_LB_Pct words 31
+   equal to CSR 14-6.02 footnotes [0]
+   equal to CSR 14-6.03 footnotes [0]
+   equal to CSR 14-6.04 footnotes []
+   printed whole in Out14-6-02 True
+   printed whole in Out14-6-03 True
+   printed whole in Out14-6-04 False
+   facts held: ['mark', 'marker', 'negation'] | quoted facts held: []
+Fn_LB_Shift words 21
+   equal to CSR 14-6.02 footnotes []
+   equal to CSR 14-6.03 footnotes []
+   equal to CSR 14-6.04 footnotes [0]
+   printed whole in Out14-6-02 False
+   printed whole in Out14-6-03 False
+   printed whole in Out14-6-04 True
+   facts held: ['marker', 'negation'] | quoted facts held: []
+```
+
+This agrees with the I1 subsection (5942-5967): which footnote of which table each is, where
+the build prints it, the facts each holds, and that neither holds a fact of csr.QUOTED_FACTS
+(what footnote_reworded could hold). The tree scan gives the longest part of each in a kit
+document as 9 and 4 words (csr-real-4d.json:4830 and 4826, below), as fn_docs.py does in the
+report (5950-5951). Not checked here: the bullets on the notes of SAP templates 16 to 18 (pages,
+word counts, verdicts), for which the report shows no command or output (D2).
+
+The records: Status (148-158), the I1 subsection (5940-5979), docs/state/real4.md:315-320 and
+BACKLOG i43.text-the-csr-lacks (standard/BACKLOG.yaml:701-704) each say that the two stay as the
+CSR prints them, the one exception to rule 4's line for gold, with the owner's say before the
+merge into main; they name them by ID and output; the report gives the counts; "their agreement
+with the CSR proves nothing about the reproduction" stands in the I1 subsection (5971-5973) and
+in the BACKLOG reason; no proof kind is added (4a00f9b8 changes only standard/BACKLOG.yaml, and
+nothing under src/ changed for I1); SME-128 keeps its ruling (5784). No passage of either
+footnote is in them:
+
+```
+$ bash $D/d_i1runs.sh   (the longest run each footnote shares with each place, whole)
+report Status (lines 137-158): 22 lines; longest run with Fn_LB_Pct 2, with Fn_LB_Shift 1
+report, section 'The lead review and its fixes' (to the end): 382 lines; longest run with
+    Fn_LB_Pct 2, with Fn_LB_Shift 2
+state file lines 300-330: 31 lines; longest run with Fn_LB_Pct 1, with Fn_LB_Shift 1
+BACKLOG i43.text-the-csr-lacks: 1 lines; longest run with Fn_LB_Pct 3, with Fn_LB_Shift 2
+lessons 267-268: 2 lines; longest run with Fn_LB_Pct 2, with Fn_LB_Shift 1
+```
+
+The old claims are qualified, not left false: the rule-4 paragraph says what the scan read and
+points to I1 (5729-5735); Status speaks of "the scan of gold's decision records and layouts"
+(145-147); the state file the same (306-307). What is left of the old words is the I1
+subsection's own account of them:
+
+```
+$ grep -n -i "finds none\|finds no passage\|no passage of the CSR alone" docs/reports/real-4.md
+    docs/state/real4.md standard/BACKLOG.yaml | cut -c1-90
+docs/reports/real-4.md:5976:found no passage of the CSR alone in gold. That held for what
+standard/BACKLOG.yaml:682:     reason: "ADR-038, second amendment, item 5: a CLI run of ar
+```
+
+(BACKLOG.yaml:682 is a record of ADR-038 that matches "finds none" in another sense.)
+
+Verdict: fixed, as ruled; the owner's say on the exception stands before the merge into main.
+
+### The tree scan: holds
+
+24e1497d adds `--tree`: every file git tracks, none under a folder named reference, that holds
+no NUL byte, read as one run of words a file, against the parsed texts of the 21 tables with a
+reference. The whole tree at 85d8c490, then the lines 85d8c490 adds, the lines and the commit
+messages of `ca4e3875..85d8c490`:
+
+```
+$ bash $D/d_tree.sh
+start 2026-12-21T00:15:52Z at 85d8c490
+CSR texts: 2213 of 21 tables; documents: sap 13169 words, dataguide 1996 words, define-adam 3446
+    words, define-sdtm 1594 words
+files read: 2202; runs of 4 words or more shared with a text of the CSR, by area:
+  (nine lines, set as a table below)
+CSR-only runs: 230
+  (230 places)
+scan exit 0 at 2026-12-21T00:16:24Z
+== lines 85d8c490 adds
+files read: 1; runs of 4 words or more shared with a text of the CSR, by area:
+CSR-only runs: 0
+== lines ca4e3875..85d8c490 adds
+files read: 1; runs of 4 words or more shared with a text of the CSR, by area:
+  standard input: runs 11, also in a kit document 9, in the kit's data 0, the table's number
+    alone 2, CSR only 0
+CSR-only runs: 0
+== commit messages ca4e3875..85d8c490
+files read: 1; runs of 4 words or more shared with a text of the CSR, by area:
+CSR-only runs: 0
+status after: 0
+```
+
+The nine area lines (columns: runs; also in a kit document; in the kit's data; the table's
+number alone; CSR only), each equal to the report's on 4a00f9b8 (5996-6004):
+
+```
+.github       1     1  0    0   0
+docs       1401   686  0  655  60
+evidence      7     1  0    6   0
+kits        850   444  0  349  57
+skills       70    58  0   10   2
+src        1882  1755  0   61  66
+standard    835   673  0  139  23
+tests       133    83  5   26  19
+top level    47    35  0    9   3
+```
+
+The lines 85d8c490 adds share no run of 4 words with a CSR text at all. The sorting, each place
+against the lines `git diff -U0 5da260d HEAD` adds (5da260d is the merge base with origin/main):
+
+```
+$ bash $D/d_sort.sh
+places parsed: 230
+on lines 5da260d..HEAD adds: 66 | on lines from before: 164
+  (the 66 places by file and line: the report's list, place for place)
+from before, by folder: {'PLAN.md': 3, 'docs/decisions': 2, 'docs/reports': 9, 'docs/reports
+    (gate logs)': 46, 'docs/state': 1, 'kits/cdiscpilot01': 6, 'skills/tfl-demographics': 2,
+    'src/specfirst': 65, 'standard/catalog@1': 3, 'standard/catalog@2': 6, 'standard/catalog@3':
+    6, 'standard/catalog@4': 5, 'standard/houses': 3, 'tests/unit': 7}
+from before, printed by the build: 78
+gate-log places: 46 files 25 tables/parts [(('14-5.01', 'footnotes[0]', 4), 46)]
+```
+
+The 66 are the report's (6018-6022), and the 164 by folder are the report's (6023). Each place
+sorted "stays" is of a kind the ruling keeps:
+
+- I1's two, csr-real-4d.json 4826 and 4830: the exception.
+- The 48 labels: every one "printed by the build"; the parts are column labels and spanners,
+  stubs and row labels of 14-1.03, 14-5.01, 14-6.01, 14-7.01 and 14-7.04, the parts the
+  comparison holds. The three of csr-real-4d.json are names of groups printed as row labels of
+  14-6.01. The two of gold/exceptions/csr-real-4b.yaml (5270, 5274) are the `proof` fields of the
+  `rows` entries of Out14-5-01 and Out14-5-02 (S2's descending_in_column), which name a column by
+  the label gold prints (read by YAML key only).
+- Fn_DEM_1, csr-real-4a.json 4450: 5 words, 4 of them in a kit document.
+- The 6 test places are code: lists of expected labels (test_real4_real-4b.py 112, 323;
+  test_real4_real-4d.py 66, 76), an assertion on printed labels (test_real4_real-4d.py 308) and a
+  plant that sets a proof's column (test_real4_real-4b.py 378) (read with strings masked).
+- The 9 page-header places, by the scan's own run finding:
+
+```
+$ bash $D/d_kinds.sh   (its part on the page form; the pattern of the generic page-header form,
+                        two numbers, is written here as <the page-header pattern>)
+page form? docs/decisions/ADR-044.md:385: 4 words; matches <the page-header pattern>: True
+page form? docs/decisions/ADR-044.md:392: 4 words; matches <the page-header pattern>: True
+page form? src/specfirst/machine/csrparse.py:796: 4 words; matches <the page-header pattern>: True
+page form? tests/unit/test_csr_wide.py:178: 4 words; matches <the page-header pattern>: True
+page form? tests/unit/test_csr_wide.py:235: 4 words; matches <the page-header pattern>: True
+page form? tests/unit/test_csr_wide.py:340: 4 words; matches <the page-header pattern>: True
+page form? tests/unit/test_csr_wide.py:340: 4 words; matches <the page-header pattern>: True
+page form? tests/unit/test_csr_wide.py:440: 4 words; matches <the page-header pattern>: True
+page form? tests/unit/test_csr_wide.py:504: 4 words; matches <the page-header pattern>: True
+```
+
+Nothing the ruling says to reword is left among the 66: no place on added lines stands in
+docs/reports, and those in docs, code and tests are the page form or pins of printed labels. The
+46 gate-log places are one run of 4 words in 25 logs:
+
+```
+$ bash $D/d_kinds.sh   (its part on the gate logs)
+gate logs: 380 files; shared runs 700; of them within an ae.teae.start alternative ID 0; CSR only
+    46, of them within such an ID 0
+distinct CSR-only runs in the gate logs: 1
+$ bash $D/d_logrun.sh   (the run against what a log line prints: "ae.teae.start = <ID>")
+RESULT run words 4 | within the alternative ID alone: False | within 'ae.teae.start' + the ID: True
+```
+
+So the run is the last word of the entry's name and the first words of the alternative ID the
+logs print after it, in planted-defect and migration lines (read with words masked); the
+report's "the ID of an alternative of the catalog entry ae.teae.start" is that, loosely put.
+They are counted and stay, as ruled. Scope: the scan holds a file against the parsed texts of
+the 21 tables with a reference, not other pages of the CSR; the report says so (5985-5986), so
+its CSR-only counts are bounded to those texts.
+
+Verdict: holds.
+
+### New findings
+
+None must be fixed.
+
+- D1, note (should fix, text only): docs/reports/real-4.md:5175-5178 and 5185-5188. The E28
+  paragraph says "The point now says the meaning the Define-XML gives the flag", and the section
+  "The wording of custom:r4c-vs-eot" says the record "cites its label". After 8c5d5ab8 the point
+  says otherwise, and the record never cited the label (d_i4b.sh above: its define-adam citation
+  is the opening 10 words of the comment). The I3/I4 subsection (5924-5938) says so and keeps
+  the section "as the record of its day", but neither old place points to it, unlike the rule-4
+  paragraph (5732-5735), which got a pointer for I1. A reader meets a present-tense claim that is
+  now false and a false one about the citation. One parenthesis in each, as for rule 4.
+- D2, note (R8): four claims of 85d8c490's section show no command or output. (a) The scan's
+  block (6005-6012) prints "CSR-only runs: 230" and then 6 places, taken from the middle of the
+  list (places 181 to 186 of my run, equal word for word), with no mark of the cut. (b) The
+  sorting into 66 and 164 and the counts by folder (6017-6023) show no command. (c) The I1
+  bullets on the notes of SAP templates 16 to 18 (5954-5967; "counts from accepted.facts,
+  accepted.verdict and csr.QUOTED_FACTS") show none. (d) I3/I4's "the edit's script held every
+  other field of every record and the serialization of every line" (5935-5936) shows none. (a),
+  (b) and (d) are reproduced above and hold; (c) I did not check beyond the footnotes' own facts.
+  A line under (a) such as "(224 places not shown; sorted below)" and the commands of (b) to (d)
+  would do.
+- D3, note: docs/lessons.md:273 (lesson 267) says gold/events/ is "where two whole footnotes of
+  the CSR stood"; they still stand there, as the ruled exception. docs/state/real4.md:320-322
+  names the kinds of the 66 places as "labels gold prints, their pins, the page form, I1's two",
+  which leaves out Fn_DEM_1 (48 + 6 + 9 + 2 = 65).
+- D4, note: standard/BACKLOG.yaml:701-704, i43.text-the-csr-lacks keeps `for: "an SME's answer
+  to SME-116, SME-128 or SME-129"`, while its reason now also holds I1's two footnotes, which
+  wait for the owner's say and, for words of our own, an amendment of ADR-032 and accepted@2
+  (real-4.md:5781-5784). The record does not name that wait where `for` is read.
+- D5, note: the recomputation's scope is not said where its use is described: CLAUDE.md's line
+  on `specfirst recompute <kit>` and src/specfirst/cli.py:182-183 still say one script per
+  analysis of a built kit, and the module docstring of src/specfirst/recompute/generate.py
+  (lines 8-9) lists plan.json without "left_out". CLAUDE.md is the base session's at the merge.
+
+### Verdict
+
+pass. The fixes of I1 to I5 do what the lead review's findings and the base session's rulings
+ask: I5's tests fail without the fix and pass with it, and its counts (69 covered, 145 left out)
+agree with the report's output; I2's files hold no run of the CSR and each guard's plant still
+fails its cases; I3 and I4 change text only and the records, SME-117 and advseot.yaml agree; I1
+is recorded as the ruled exception, without the footnotes' words, and the old claims are
+qualified; the tree scan's counts and sorting are reproduced place for place, and the lines
+85d8c490 adds hold no CSR-only run. D1 to D5 are notes; D1 is worth folding into the next edit
+of the report. The package may go on to the merge of main after catalog-4d2 and the package end
+(every gate on a clean clone, real-3, issue-29 and issue-31 among them, a strict run of all of
+tests/defects, A5, "ready"). The owner's say on I1 stands before the merge into main, and the
+owner's call on the public history of I2 (bdaa9d6c) stays open.
