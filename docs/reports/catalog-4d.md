@@ -1828,7 +1828,118 @@ _AE_SOC_PT name it); no code changes, so no gate reruns.
 
 ### The 17 gates again, on clean clones of `f2e8c8c8`
 
-To follow.
+The 17 that failed on `516ba895` ran again on clean clones of
+`f2e8c8c8bc6f627dd0668030ff2ba5e986d3ade0` (scripts/clean_clone_gate.sh,
+two chains, at most two gates at a time, 2026-12-20 15:33Z to
+2026-12-21 05:16Z; logs in build/gates/<wp>/clone/gate.log): 17 passed.
+Every log begins "gate <wp> at commit
+f2e8c8c8bc6f627dd0668030ff2ba5e986d3ade0 (clean)" and ends with its GATE
+line:
+
+```
+GATE issue-43: PASS
+GATE real-3: PASS
+GATE real-5a: PASS
+GATE read-1e: PASS
+GATE gen-2a: PASS
+GATE read-1a: PASS
+GATE std-3: PASS
+GATE issue-31: PASS
+GATE gen-2c: PASS
+GATE gen-2b: PASS
+GATE real-5b: PASS
+GATE std-2b: PASS
+GATE real-3a: PASS
+GATE read-1d: PASS
+GATE read-2c: PASS
+GATE issue-39: PASS
+GATE read-2a: PASS
+```
+
+The 21 that passed on `516ba895` stand: the fixes change what a run gives
+only where one of the 17 failed (see "The fixes": `display_checks` and
+the coverage rules run in the 17 alone; the attribution's new branch and
+the field `review` act only where a run raised or refused); the new and
+changed unit tests, which every gate's step "unit tests" runs, run on the
+tip in the strict suite below and in CI.
+
+| gate | time | the checks that failed on `516ba895`, now passed |
+| --- | --- | --- |
+| issue-43 | 1 h 22 min | efficacy; efficacy 5b; texts; planted defects |
+| real-3 | 1 h 21 min | grids; planted defects |
+| real-5a | 1 h 18 min | grids; efficacy; planted defects |
+| read-1e | 1 h 35 min | end-to-end rows; content check; round record |
+| gen-2a | 1 h 22 min | separation |
+| read-1a | 2 h 04 min | kits of gen-2a |
+| std-3 | 1 h 28 min | planted defects (L1 to L12) |
+| issue-31 | 1 h 24 min | grids; planted defects |
+| gen-2c | 2 h 24 min | separation |
+| gen-2b | 1 h 21 min | separation |
+| real-5b | 1 h 13 min | efficacy; E22 hint; planted defects |
+| std-2b | 1 h 16 min | planted defects (C3-kit) |
+| real-3a | 1 h 31 min | grids; planted defects |
+| read-1d | 1 h 53 min | content check; round record |
+| read-2c | 1 h 11 min | conversion |
+| issue-39 | 1 h 26 min | planted defects |
+| read-2a | 1 h 26 min | arm S |
+
+Review pass 7's condition 1, item by item, from the logs:
+
+- D18-unconfirmed is required and passes in real-3a, real-3, real-5a,
+  real-5b, issue-31, issue-43 and issue-39, with the same lines in each:
+
+  ```
+  --- D18-unconfirmed
+  unchanged: the build lists 76 unconfirmed decisions (75 records, 1 rules); 0 problems
+  planted, a record nobody confirmed added: 1 problems: unconfirmed decisions added, not in the pinned list: tfl.planted.decision (tfl-ae-summary)
+  planted, a record with a confirmed review: 1 problems: unconfirmed decisions removed, in the pinned list and no longer listed by the build: trt.actual.source (mod-treatment)
+  planted, one added and one removed: 2 problems: unconfirmed decisions added, not in the pinned list: tfl.planted.decision (tfl-ae-summary) / unconfirmed decisions removed, in the pinned list and no longer listed by the build: trt.actual.source (mod-treatment)
+  ```
+
+- gen-2a and gen-2b print the pinned line and no hole:
+
+  ```
+  read, never separated, pinned: pop.adsl.subjects (SME-131)
+  separation: 0 holes in the matrix of 10 kits; every applicable decision is separated on the twin of its kit
+  ```
+
+  and gen-2c:
+
+  ```
+  read, never separated, pinned: pop.adsl.subjects (SME-131)
+  read by no output in any kit: none
+  separation: 0 holes in the matrix of 10 kits; every applicable decision is separated on the twin of its kit
+  ```
+
+- std-2b's C3-kit: "9 passed in 59.55s" (the step "planted defects");
+  std-3's L1-loop to L12-folder: "17 passed in 213.32s".
+- read-2c's conversion: the gold of the ten gate kits (30 or 31 records
+  each, all back the same, 0 problems), the kept run (24 records, 0
+  problems) and the pilot: "pilot, safety: 57 records; 49 came back the
+  same; 8 outside the catalog (custom:), not converted; 0 problems",
+  with `review 20` among the fields counted and left as they are.
+- read-1a ("kits of gen-2a"), read-1d and read-1e (content check, round
+  record) and read-2a ("arm S") score.
+
+The strict unit suite on the clean worktree at
+`c3dc4bea78527c2ca59d1baf6ff39c38ae2958f6`, the last commit that changes
+code or tests, through a slot (2026-12-21 03:29Z to 06:22Z):
+
+```
+$ python -m specfirst.resources hold catalog4-strict-4d2 -- env SPECFIRST_STRICT=1 python -m pytest -p no:cacheprovider -m "not evidence" -q
+heavy lock /run/lock/specfirst-heavy.lock: taken (slot 0, processors 0-3)
+...
+4534 passed, 112 deselected in 10169.07s (2:49:29)
+```
+
+0 skipped, 0 failed; tests/unit/test_pilot_v4.py has no skip and no
+mark `evidence`, so it ran among the 4534, in a shell of scripts/env.sh,
+which finds the fetch cache.
+
+CI on `c3dc4bea`, the last commit that changes tests (graphql, commit ->
+checkSuites -> workflowRun): ci (run 50647191224) COMPLETED SUCCESS, its
+jobs checks and pushcheck SUCCESS; reader (run 50647191279) SUCCESS, replay
+SUCCESS, live SKIPPED. This section's commit changes docs/reports only.
 
 ### Open points (for the base session)
 
