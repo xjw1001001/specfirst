@@ -9,6 +9,7 @@ import shutil
 import socket
 import subprocess
 import sys
+from types import SimpleNamespace
 
 import import_files as made
 import pyarrow.parquet as pq
@@ -20,6 +21,7 @@ from specfirst import cli, importing
 from specfirst.gen import kits as genkits
 from specfirst.harness import runs
 from specfirst.harness import task as tasks
+from specfirst.importing import build
 from specfirst.importing import folder as importer
 from specfirst.importing import tables
 
@@ -112,6 +114,45 @@ def test_a_named_document_and_folders_below(root, tmp_path, do):
     assert (out / "inputs/docs/sap.md").is_file()
 
 
+def test_files_that_are_no_sdtm_are_left_out_by_name(source, do):
+    """None of them stops the import, and each has its true reason (review, F13)."""
+    (source / "package.json").write_text('{"name": "x"}', encoding="ascii")
+    (source / "adsl.xpt").write_bytes(b"HEADER RECORD*******LIBV8   HEADER RECORD!!!!!!!")
+    write_xpt(source / "adae.xpt", "ADAE", made.small_study()["ae"])
+    (source / "plan.txt").write_text("The plan.\n", encoding="ascii")
+    code, said, out = do(source, docs={"sap": "plan.txt"})
+    assert code == 0, said
+    left = {item["file"]: item["reason"]
+            for item in genkits.read_manifest(out)["imported"]["not_taken"]}
+    assert set(left) == {"package.json", "adsl.xpt", "adae.xpt", "sap.txt"}
+    assert "ADaM" in left["adsl.xpt"] and left["adsl.xpt"] == left["adae.xpt"]
+    assert "Dataset-JSON" in left["package.json"] and "plan.txt" in left["sap.txt"]
+
+
+def test_what_was_left_out_and_garbled_is_said(source, do):
+    pages = [f"ACME {SECRET} plan\n\nBody {n * n}.\n" for n in range(1, 7)]
+    (source / "sap.txt").write_text("\f".join(pages), encoding="ascii")
+    study = made.small_study()
+    garbled = (chr(0xB5) + "g").encode("utf-8").decode("latin-1")
+    made.column(study, "ex", "EXDOSU")[:] = [garbled] * 6
+    write_xpt(source / "ex.xpt", "EX", study["ex"])
+    code, said, out = do(source)
+    assert code == 0
+    assert "5 repeated ones left out" in said and "ex.xpt: 1 texts look like UTF-8" in said
+    readme = (out / "README.md").read_text(encoding="ascii")
+    assert f"- pages 2 to 6: ACME {SECRET} plan" in readme and "EX 1" in readme
+
+
+def test_a_folder_that_cannot_be_read_is_refused(source, do, monkeypatch):
+    def walk(top, onerror=None, **_):
+        if onerror:
+            onerror(PermissionError(13, "denied", str(source / "more")))
+        yield str(source), [], sorted(p.name for p in source.iterdir())
+    monkeypatch.setattr(importer.os, "walk", walk)
+    code, said, out = do(source)
+    assert code == 1 and "more: not read" in said and nothing_left(out)
+
+
 # ---- plants: what is refused, all of it named, nothing left ---------------------------------
 
 
@@ -146,6 +187,19 @@ def plant_docx(source):
     return ["sap.docx", "save it as PDF"]
 
 
+def plant_dm_without_rows(source):
+    write_xpt(source / "dm.xpt", "DM", [
+        (name, kind, form, []) for name, kind, form, _ in made.small_study()["dm"]])
+    return ["dm.xpt", "no rows"]
+
+
+def plant_a_code_as_a_number(source):
+    study = made.small_study()
+    write_xpt(source / "ta.xpt", "TA", [
+        c if c[0] != "ARMCD" else ("ARMCD", "num", "", [0.0, 1.0, 2.0]) for c in study["ta"]])
+    return ["ta.xpt", "ARMCD"]
+
+
 def plant_two_problems(source):
     plant_cut(source)
     made.write_dataset_json(source / "ae.json", "AE", made.small_study()["ae"])
@@ -154,7 +208,8 @@ def plant_two_problems(source):
 
 @pytest.mark.parametrize("plant", (
     plant_two_files, plant_cut, plant_no_dm, plant_half_anchored, plant_two_saps, plant_docx,
-    plant_two_problems), ids=lambda f: f.__name__.removeprefix("plant_"))
+    plant_dm_without_rows, plant_a_code_as_a_number, plant_two_problems),
+    ids=lambda f: f.__name__.removeprefix("plant_"))
 def test_a_refused_folder_leaves_nothing(source, do, plant):
     words = plant(source)
     code, said, out = do(source)
@@ -194,7 +249,7 @@ def test_an_out_that_is_refused(root, source, tmp_path, do, capsys):
 # ---- a kit that changed -----------------------------------------------------------------------
 
 
-def test_a_file_changed_after_the_import_stops_every_command(kit, root, tmp_path):
+def test_a_file_changed_after_the_import_stops_every_command(kit, root, tmp_path, capsys):
     copy = tmp_path / "kit-a"
     shutil.copytree(kit, copy)
     assert importing.changed(copy) == []
@@ -207,12 +262,18 @@ def test_a_file_changed_after_the_import_stops_every_command(kit, root, tmp_path
         tasks.build(root, copy, tmp_path / "tasks", allow_imported=True)
     decisions = tmp_path / "d.jsonl"
     decisions.write_text("", encoding="ascii")
+    to_task = ["--allow-imported", "--tasks", str(tmp_path / "t")]
     for argv in (["compile", "--decisions", str(decisions), "--out", str(tmp_path / "c"),
                   "--sdtm-columns", str(copy / "inputs/data/sdtm")],
                  ["build", str(copy), "--decisions", str(decisions), "--into",
-                  str(tmp_path / "b")]):
+                  str(tmp_path / "b")],
+                 ["run", "task", str(copy), *to_task],
+                 ["run", "arm", str(copy), "--arm", "S", *to_task, "--runs", str(tmp_path / "r")],
+                 ["run", "api", str(copy), *to_task, "--runs", str(tmp_path / "r")]):
+        capsys.readouterr()
         assert cli.main(argv) != 0, argv
-        assert not (tmp_path / argv[-1]).exists() or argv[0] == "compile"
+        assert "inputs/docs/sap.md: changed" in capsys.readouterr().out, argv
+    assert not [name for name in "bctr" if (tmp_path / name).exists()]
 
 
 # ---- the guard and the reader's task ----------------------------------------------------------
@@ -237,6 +298,69 @@ def test_each_reader_command_stops_without_the_flag(kit, tmp_path, argv, capsys)
     assert cli.main(given) == 2
     assert "add --allow-imported" in capsys.readouterr().out
     assert not list(tmp_path.glob("runs/*"))
+
+
+@pytest.mark.parametrize("mark", ("imported", "tier", "split", "generator", "files"))
+def test_any_mark_alone_makes_a_kit_an_imported_one(kit, root, tmp_path, mark):
+    """A kit.yaml edited by hand, with every other mark taken out (review, F7 and F14)."""
+    copy = tmp_path / "kit-a"
+    shutil.copytree(kit, copy)
+    held = genkits.read_manifest(copy)
+    plain = {"tier": "A", "split": "train", "generator": "gen-3a.1",
+             "files": [f for f in held["files"] if f["path"] != "design/draft.yaml"]}
+    assert importing.is_imported(held) and not importing.is_imported(
+        {**{k: v for k, v in held.items() if k != "imported"}, **plain})
+    edited = {k: v for k, v in held.items() if k != "imported" or mark == "imported"}
+    edited.update({k: v for k, v in plain.items() if k != mark})
+    (copy / "kit.yaml").write_text(json.dumps(edited), encoding="ascii")
+    with pytest.raises(tasks.TaskError, match="--allow-imported"):
+        tasks.build(root, copy, tmp_path / "tasks")
+
+
+@pytest.mark.parametrize("more", (["--stage", "T"], ["--inputs", "person"]),
+                         ids=("stage", "person"))
+def test_a_task_that_an_imported_kit_cannot_give(kit, tmp_path, more, capsys):
+    assert cli.main(["run", "task", str(kit), "--allow-imported", "--tasks",
+                     str(tmp_path / "tasks"), *more]) == 2
+    assert "specfirst run: " in capsys.readouterr().out
+
+
+def test_the_screen_shows_no_text_that_a_reader_quotes(kit, tmp_path, capsys):
+    """A reader that puts a sentence of the plan into a wrong field: the problems of its
+    files quote it. The screen names the line and the kind (review, F2)."""
+    words = made.SAP[0]
+    plan = tmp_path / "plan.json"
+    record = {"id": "pop.safety.rule", "unit": "study", "value": words, "status": words,
+              "citations": [{"doc": "sap", "anchor": words, "quote": words}]}
+    plan.write_text(json.dumps({
+        "records": [record, {**record, "id": words}, {**record, words: words}],
+        "unmapped": [{"doc": words, "anchor": words}],
+        "asks": [{"decision": words, "unit": "study", "question": words}]}), encoding="ascii")
+    code = cli.main(["run", "arm", str(kit), "--arm", "R", "--stub", str(plan),
+                     "--allow-imported", "--tasks", str(tmp_path / "tasks"), "--runs",
+                     str(tmp_path / "runs")])
+    said = capsys.readouterr().out
+    assert code == 1 and "decisions.jsonl:1: " in said and "has no anchor" in said
+    assert SECRET not in said and words[:20] not in said
+    [record_file] = (tmp_path / "runs").glob("*/run.json")
+    assert words in record_file.read_text(encoding="utf-8")
+
+
+def test_the_lines_of_an_api_run_show_no_text_either():
+    from specfirst.harness import api
+
+    rec = {"run": "A-1", "kit": {"split": "imported"}, "task": {"id": "t"},
+           "provenance": {"kind": "fresh"}, "api": {"mode": "live", "answer_mode": "schema",
+                                                  "request_sha256": []},
+           "calls": {"live": 1, "stored": 0, "retries": 0}, "cost": {"usd": 0.0},
+           "usd_recorded": 0.0, "failure": None, "over_budget": [], "outputs": {},
+           "answers": {"records": 1, "decisions": 1, "notes": 0, "problems": 1},
+           "problems": [f"decisions.jsonl:1: citation 1: the document 'sap' has no anchor "
+                        f"'{SECRET}'", f"{SECRET} is no option"]}
+    for failure in (None, {"kind": "http", "status": 400, "attempts": 1, "error": SECRET}):
+        run = SimpleNamespace(record={**rec, "failure": failure}, folder="runs/A-1", passed=False)
+        said = "\n".join(api.lines(run))
+        assert SECRET not in said and ("http" in said if failure else "decisions.jsonl:1" in said)
 
 
 def test_the_task_has_the_documents_and_no_data(kit, root, tmp_path):
@@ -273,6 +397,68 @@ def test_what_needs_gold_refuses_an_imported_kit(kit, tmp_path, argv, capsys):
     said = capsys.readouterr().out
     assert "is an imported kit" in said, said
     assert not list(tmp_path.glob("runs/*"))
+
+
+def test_no_round_is_run_or_recorded_on_an_imported_kit(kit, root, tmp_path):
+    """Below the command line, which refuses the folder of kits before."""
+    from specfirst.harness import api, ledger
+    from specfirst.score import rounds
+
+    with pytest.raises(ledger.LedgerError, match="imported kit"):
+        ledger.run_round(root, [kit], tmp_path / "t", tmp_path / "r",
+                         api.Cache(tmp_path / "c"), "r1")
+    runs.run(root, kit, "S", tmp_path / "tasks", tmp_path / "runs", allow_imported=True)
+    with pytest.raises(rounds.RoundError, match="imported kit"):
+        rounds.make(root, "tfl-ae-summary", 1, [tmp_path / "runs"])
+
+
+# ---- the build ---------------------------------------------------------------------------------
+
+
+def test_a_build_that_cannot_start(kit, tmp_path, capsys):
+    """`--into` is a folder of the study as `--out` is: never in a git work tree."""
+    decisions = tmp_path / "d.jsonl"
+    decisions.write_text("", encoding="ascii")
+    (tmp_path / "checkout/.git").mkdir(parents=True)
+    (tmp_path / "old").mkdir()
+    for into, said in ((tmp_path / "checkout/b", "git work tree"), (kit / "b", "inside the kit"),
+                       (tmp_path / "old", "exists"), (tmp_path / "no/b", "no folder")):
+        assert cli.main(["build", str(kit), "--decisions", str(decisions), "--into",
+                         str(into)]) == 2
+        assert said in capsys.readouterr().out
+        assert not into.exists() or into.name == "old"
+
+
+@pytest.mark.parametrize("line", ('{"id": ["a"], "unit": "study"}', '{"id": "a", "unit": {}}',
+                                  '["a"]', '{"id": "a"}', "no json"))
+def test_a_file_that_holds_no_decision_records(kit, tmp_path, line, capsys):
+    decisions = tmp_path / "d.jsonl"
+    decisions.write_text(line + "\n", encoding="ascii")
+    assert cli.main(["build", str(kit), "--decisions", str(decisions), "--into",
+                     str(tmp_path / "b")]) == 1
+    assert "no file of decision records" in capsys.readouterr().out
+
+
+def test_a_treatment_that_two_arms_got_names_neither():
+    import pyarrow as pa
+
+    subjects, codes = ["1", "2", "3"], ["PBO", "LOW", "HIGH"]
+    sdtm = {"dm": pa.table({"USUBJID": subjects, "ARMCD": codes, "ARM": codes,
+                            "ACTARMCD": codes, "ACTARM": codes}),
+            "ex": pa.table({"USUBJID": subjects, "EXTRT": ["P", "DRUG", "DRUG"]})}
+    drafted = {"items": [{"id": build.ARMS, "value": [
+        {"code": code, "name": code, "dose": 1.0, "unit": "mg"} for code in codes]}]}
+    assert [arm["names"] for arm in build.arms_of(sdtm, drafted, [])] == [
+        ["P", "PBO"], ["LOW"], ["HIGH"]]
+
+
+def test_a_build_names_the_open_points_of_the_arms():
+    def said(*kinds):
+        return build.design_warning({"items": [{"id": build.ARMS, "value": [], "open": [
+            {"kind": kind, "text": SECRET} for kind in kinds]}]})
+    assert said("order") is None  # every draft has it; `order_warning` says when it matters
+    assert "dose_levels, same_dose" in said("dose_levels", "order", "same_dose")
+    assert SECRET not in said("dose_levels")
 
 
 def test_keep_refuses_a_run_on_an_imported_kit(kit, root, tmp_path):

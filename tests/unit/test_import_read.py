@@ -67,6 +67,80 @@ def test_a_whole_transport_file_of_any_row_length_is_not_called_cut(tmp_path):
             assert tables.read(path).data.num_rows == rows, (width, rows)
 
 
+def test_a_last_row_that_ends_in_blank_texts_is_read(tmp_path):
+    """pandas takes every blank word of the last record for fill, also those of a last row
+    of 80 bytes or less, and loses the row (review of import-1, F1)."""
+    path = tmp_path / "tv.xpt"
+    for rows in (*range(1, 21), 40):
+        write_xpt(path, "TV", [
+            ("STUDYID", "char", "", [SECRET] * rows), ("DOMAIN", "char", "", ["TV"] * rows),
+            ("VISITNUM", "num", "", [float(n + 1) for n in range(rows)]),
+            ("ARMCD", "char", "", ["", "ABCDEFGH"][:rows] + [""] * (rows - 2)),
+            ("TVSTRL", "char", "", ["S" * 16] * rows),
+            ("TVENRL", "char", "", ["E" * 16][:rows] + [""] * (rows - 1))])
+        read = tables.read(path).data
+        assert read.column("VISITNUM").to_pylist() == [n + 1 for n in range(rows)], rows
+
+
+def test_a_transport_file_without_rows_reads_as_none(tmp_path):
+    path = tmp_path / "ce.xpt"
+    write_xpt(path, "CE", [("DOMAIN", "char", "", []), ("CESEQ", "num", "", [])])
+    read = tables.read(path).data
+    assert read.num_rows == 0 and read.column_names == ["DOMAIN", "CESEQ"]
+
+
+def test_a_transport_file_in_utf_8_is_said_to_be_one(tmp_path):
+    """Version 5 names no encoding, and Latin-1 is what is read (ADR-052, decision 2)."""
+    path = tmp_path / "lb.xpt"
+    units = ["5 " + chr(0xB5) + "g", "caf" + chr(0xE9), "plain", "1 " + chr(0xB1) + " 2"]
+
+    def written(encoding):
+        write_xpt(path, "LB", [("LBORRESU", "char", "", [
+            unit.encode(encoding).decode("latin-1") for unit in units])])
+        return tables.read(path)
+    assert (written("utf-8").utf8, written("latin-1").utf8) == (3, 0)
+
+
+def test_the_characters_of_another_encoding_are_counted(tmp_path):
+    path = tmp_path / "ae.xpt"
+    write_xpt(path, "AE", [("AETERM", "char", "", [
+        "patient" + chr(0x92) + "s", "patient" + chr(0x92) + "s", "a" + chr(0x93), "plain"])])
+    assert tables.read(path).unprinted == 2  # in distinct texts
+
+
+@pytest.mark.parametrize("seconds", (86400.0, 90000.0, -60.0))
+def test_a_time_beyond_its_day_names_the_variable(tmp_path, seconds):
+    """It would read as another time: 90000 seconds as 01:00."""
+    path = tmp_path / "pc.xpt"
+    write_xpt(path, "PC", [("PCTM", "num", "TIME", [3600.0, seconds])])
+    assert "PCTM" in refused(path)
+
+
+def test_the_rows_of_a_sas7bdat_file_are_held_to_its_header(tmp_path, monkeypatch):
+    """No library in the lock writes the format: the reader of pandas is a stand-in."""
+    import pandas as pd
+    from pandas.io.sas import sas7bdat
+
+    class Reader:
+        row_count, columns = 5, []
+
+        def __init__(self, *_, **__):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            pass
+
+        def read(self):
+            return pd.DataFrame({"A": [1.0] * 4})
+    monkeypatch.setattr(sas7bdat, "SAS7BDATReader", Reader)
+    path = tmp_path / "ex.sas7bdat"
+    path.write_bytes(b"x")
+    assert "states 5 rows and 4 were read" in refused(path)
+
+
 def test_two_datasets_in_one_transport_file_are_refused(tmp_path):
     one, two = tmp_path / "ae.xpt", tmp_path / "two.xpt"
     write_xpt(one, "AE", made.small_study()["ae"])
@@ -143,6 +217,37 @@ def test_dataset_json_types_missing_values_and_dates(tmp_path):
 ])
 def test_a_wrong_dataset_json_file_is_refused(tmp_path, change, said):
     assert said in refused(planted_json(tmp_path, change))
+
+
+def one_value(tmp_path, kind, value, target=None):
+    path = tmp_path / "xx.json"
+    path.write_text(json.dumps({
+        "datasetJSONVersion": "1.1.0", "records": 1, "rows": [[value]], "columns": [
+            {"name": "XVAR", "dataType": kind,
+             **({"targetDataType": target} if target else {})}]}).replace('"1e999"', "1e999"),
+        encoding="utf-8")
+    return path
+
+
+@pytest.mark.parametrize(("kind", "value"), [
+    ("float", "1e999"), ("decimal", "NaN"), ("decimal", "inf"), ("decimal", "1_000"),
+    ("integer", 9007199254740993), ("integer", 3.5), ("float", 10 ** 400)])
+def test_a_number_that_would_change_is_refused(tmp_path, kind, value):
+    assert "XVAR" in refused(one_value(tmp_path, kind, value))
+
+
+@pytest.mark.parametrize(("kind", "value"), [
+    ("time", "01:02:03+02:00"), ("datetime", "2024-02-29T01:02:03Z"),
+    ("datetime", "2024-02-29T01:02:03.1234567")])
+def test_a_time_that_would_change_is_refused(tmp_path, kind, value):
+    assert "XVAR" in refused(one_value(tmp_path, kind, value, "integer"))
+
+
+@pytest.mark.parametrize(("kind", "value", "read"), [
+    ("integer", 3.0, 3.0), ("integer", -9007199254740992, -9007199254740992.0),
+    ("decimal", "-1.50", -1.5), ("decimal", "1E-3", 0.001), ("decimal", ".5", 0.5)])
+def test_a_number_that_is_read_as_it_is(tmp_path, kind, value, read):
+    assert tables.read(one_value(tmp_path, kind, value)).data.column(0).to_pylist() == [read]
 
 
 def test_a_cut_dataset_json_file_and_another_json_file(tmp_path):
@@ -256,6 +361,31 @@ def test_page_headers_and_footers_stay_once_and_are_counted():
     assert "[4/p2] Body four here." in found.text
 
 
+def test_what_is_left_out_is_named_with_its_pages():
+    found = text.of_pages(pages_with_furniture())
+    assert found.left_out == [(f"ACME {SECRET} plan", [2, 3, 4, 5, 6]),
+                              ("Visit 3", [2, 3, 4, 5, 6]),
+                              ("Page <page> of 6", [2, 3, 4, 5, 6])]
+
+
+@pytest.mark.parametrize("words", ("Table {n}", "Visit {n}", "Visit {n} of 6", "Week {n}",
+                                   "{n} subjects of 6", "Listing 16.2.{n}"))
+def test_a_number_that_rises_with_the_pages_is_no_page_number_by_itself(words):
+    """One table or one visit a page: its number counts the pages too (review, F3)."""
+    pages = [f"{words.format(n=n + 2)}\n\nCell {n * n}\n" for n in range(1, 7)]
+    found = text.of_pages(pages)
+    assert found.repeated == 0 and found.left_out == []
+    assert all(f"] {words.format(n=n + 2)}\n" in found.text for n in range(1, 7))
+
+
+@pytest.mark.parametrize("words", ("{n}", "- {n} -", "Page {n}", "page {n} of 9",
+                                   "ACME plan, final   Page {n} of 9", "{n} of 9", "{n}/9",
+                                   "ACME (C) 2024 Document p. {n}"))
+def test_the_forms_of_a_page_number(words):
+    pages = [f"Cell {n * n}\n\n{words.format(n=n + 2)}\n" for n in range(1, 7)]
+    assert text.of_pages(pages).repeated == 5
+
+
 def test_numbers_that_do_not_count_the_pages_are_no_footer():
     """The last cell of a table ends every page: another number each time."""
     pages = [f"Text {n}{n}\n\nTable\n\n{value}\n" for n, value in
@@ -287,6 +417,38 @@ def test_a_heading_inside_a_paragraph_starts_a_paragraph():
         "## 1 Populations\n\n[2/p1] 1. Populations\n\n## 1.1 Safety Set\n\n"
         "[2/p2] 1.1.Safety\nSet\nEveryone dosed.\n\n[2/p3] Next.\n")
     assert found.not_found == []
+
+
+def test_a_synopsis_that_lists_the_sections_does_not_take_their_headings():
+    """The page of the entry tells the section from every other place with its number and
+    title (review, F5)."""
+    contents = ("1. Objectives ........ 3\n2. Endpoints ........ 3\n"
+                "3. Analysis ........ 4\n")
+    synopsis = "Synopsis\n\n1. Objectives\n\n2. Endpoints\n\n3. Analysis\n"
+    pages = [contents, synopsis, "1. Objectives\n\nTo show.\n\n2. Endpoints\n\nDeath.\n",
+             "3. Analysis\n\nBy arm.\n"]
+    for front in ([], ["Title page\n"], ["Title page\n", "Signatures\n"]):
+        found = text.of_pages([*front, *pages])
+        lines = found.text.split("\n")
+        placed = {line[3:]: int(lines[place + 2][1:].split("/")[0])
+                  for place, line in enumerate(lines) if line.startswith("## ")}
+        shift = len(front)
+        assert placed == {"1 Objectives": 3 + shift, "2 Endpoints": 3 + shift,
+                          "3 Analysis": 4 + shift}, front
+        assert found.not_found == []
+
+
+def test_a_title_twice_on_the_page_of_its_entry_gets_no_heading():
+    found = text.of_pages(["1. Objectives ........ 2\n",
+                           "1. Objectives\n\n2. Go home\n\n1. Objectives\n\nTo show.\n"])
+    assert found.headings == 0 and found.not_found == ["1 Objectives"]
+
+
+def test_an_entry_of_the_contents_on_two_lines():
+    contents = "1. Analysis of the primary\nendpoint ........ 2\n2. Lost\nand gone ........ 2\n"
+    found = text.of_pages([contents, "1. Analysis of the primary\nendpoint\n\nBy arm.\n"])
+    assert "## 1 Analysis of the primary endpoint\n" in found.text
+    assert found.not_found == ["2 Lost and gone"]
 
 
 def test_a_numbered_list_is_no_heading_without_a_table_of_contents():
@@ -334,6 +496,32 @@ def test_a_pdf_without_text_and_a_damaged_one_are_refused(tmp_path):
     with pytest.raises(tables.Refused, match="not read as a PDF") as caught:
         text.read(path)
     assert SECRET not in str(caught.value)
+
+
+def test_markdown_with_the_text_right_under_its_heading(tmp_path):
+    path = tmp_path / "sap.md"
+    path.write_text("# Safety\nOne.\n\n## Dose\nTwo\nlines.\n# Next\n\nThree.\n", encoding="ascii")
+    found = text.read(path)
+    assert found.text == ("# Safety\n\n[1/p1] One.\n\n## Dose\n\n[1/p2] Two\nlines.\n\n"
+                          "# Next\n\n[1/p3] Three.\n")
+    assert (found.headings, found.paragraphs) == (3, 3)
+    path.write_text("## 4.1 Safety\n[4.1/p1] One.\n\n[4.1/p2] Two.\n", encoding="ascii")
+    assert text.read(path).text == path.read_text(encoding="ascii")
+    path.write_text("## 4.1 Safety\nLost.\n\n[4.1/p2] Two.\n", encoding="ascii")
+    with pytest.raises(tables.Refused, match="line 2: a paragraph without an anchor"):
+        text.read(path)
+
+
+def test_a_number_sign_in_plain_text_is_no_heading(tmp_path):
+    path = tmp_path / "sap.txt"
+    path.write_text("# subjects dosed is counted once.\n\nNext.\n", encoding="ascii")
+    assert text.read(path).text.startswith("[1/p1] # subjects dosed is counted once.\n")
+
+
+def test_the_greek_letter_mu_before_a_unit():
+    mu = chr(0x3BC)
+    assert text.to_ascii(f"5 {mu}g, 2 {mu}mol/L, {mu}L; {mu} = 0 and {mu}max")[0] == (
+        "5 ug, 2 umol/L, uL; mu = 0 and mumax")
 
 
 def test_a_word_file_is_refused_with_what_to_do(tmp_path):

@@ -108,6 +108,92 @@ def test_a_subject_treated_as_another_arm_does_not_set_the_dose(drafted):
     assert ("LOW", made.ARMS[1][1], 5.0, "mg") in arms(drafted(change))
 
 
+def add_exposure(study, treatment, dose):
+    """One more record of EX for every subject: a later period."""
+    for name, _, _, values in study["ex"]:
+        values += {"EXTRT": [treatment] * 6, "EXDOSE": [dose] * 6,
+                   "EXSEQ": [2.0] * 6}.get(name, values[:6])
+
+
+def test_a_second_treatment_leaves_the_dose_open(drafted):
+    """The highest dose of all would be that of the other treatment (review, F4)."""
+    def change(s):
+        s["ex"] = [(n, k, f, v[2:4] + v) for n, k, f, v in s["ex"]]
+        set_values(s, "ex", "EXTRT", ["OTHER"] * 2 + made.column(s, "ex", "EXTRT")[2:])
+        set_values(s, "ex", "EXDOSE", [500.0] * 2 + made.column(s, "ex", "EXDOSE")[2:])
+    found = drafted(change, without=("ts",))
+    assert "several_treatments" in open_kinds(found)
+    assert [a[:1] + a[2:3] for a in arms(found)] == [("PBO", 0.0), ("HIGH", 10.0), ("LOW", None)]
+
+
+def test_an_extension_on_one_dose_leaves_the_arms_it_levels_open(drafted):
+    """Every subject goes on with 10 mg: placebo is no arm of 10 mg."""
+    found = drafted(lambda s: add_exposure(s, f"DRUG {made.SECRET}", 10.0), without=("ts",))
+    doses = {a[0]: a[2] for a in arms(found)}
+    assert doses == {"HIGH": 10.0, "LOW": None, "PBO": None}
+    assert {"dose_levels", "same_dose"} <= set(open_kinds(found))
+
+
+def test_several_levels_of_one_treatment_are_open_with_the_highest(drafted):
+    def change(s):
+        set_values(s, "ex", "EXTRT", ["PLACEBO"] * 2 + ["DRUG"] * 4)
+        s["ex"] = [(n, k, f, v + v[4:]) for n, k, f, v in s["ex"]]
+        set_values(s, "ex", "EXDOSE", [0.0, 0.0, 5.0, 5.0, 10.0, 10.0, 7.0, 7.0])
+    found = drafted(change)
+    assert ("HIGH", made.ARMS[2][1], 10.0, "mg") in arms(found)
+    assert open_kinds(found) == ["dose_levels", "order"]
+
+
+def test_two_arms_of_one_dose_are_open(drafted):
+    found = drafted(lambda s: set_values(s, "ex", "EXDOSE", [0.0, 0.0] + [10.0] * 4),
+                    without=("ts",))
+    assert [a[2] for a in arms(found)] == [0.0, 10.0, 10.0]
+    assert open_kinds(found) == ["same_dose", "order"]
+
+
+def test_what_no_design_can_hold_is_open(drafted):
+    found = drafted(lambda s: set_values(s, "ta", "ARM", ["One name"] * 3))
+    assert "same_name" in open_kinds(found) and [a[1] for a in arms(found)] == [None] * 3
+    found = drafted(lambda s: set_values(s, "ex", "EXDOSE", [0.0, 0.0, -10.0, -10.0, 10.0, 10.0]))
+    assert "negative_dose" in open_kinds(found) and {a[0]: a[2] for a in arms(found)}["LOW"] is None
+    found = drafted(lambda s: set_values(s, "ex", "EXDOSU", ["mg", "", "mg", "mg", "mg", "mg"]))
+    assert "unit_in_part" in open_kinds(found)
+
+
+def test_an_item_of_the_trial_design_needs_the_trial_design(drafted):
+    def without_codes(s):
+        s["ta"] = [c for c in s["ta"] if c[0] != "ARMCD"]
+    many = item(drafted(without_codes), "design.multiple_arms")
+    assert many["value"] is None and many["open"]
+
+    def visits(*columns):
+        def change(s):
+            s["tv"] = [("DOMAIN", "char", "", ["TV", "TV"]), *columns]
+        return item(drafted(change), "design.fixed_visits")
+    assert visits(("VISIT", "char", "", ["A", "B"]))["value"] is None
+    assert visits(("VISITNUM", "num", "", [None, None]))["value"] is None
+    assert visits(("VISITNUM", "num", "", [1.0, 2.0]))["value"] is True
+
+
+def test_ts_that_plans_another_number_of_arms(drafted):
+    def change(s):
+        set_values(s, "ts", "TSPARMCD", ["RANDOM", "NARMS", "DOSE", "DOSU", "INTMODEL"])
+        set_values(s, "ts", "TSVAL", ["Y", "4", "10", "mg", "PARALLEL"])
+    assert "ts_arms" in open_kinds(drafted(change))
+
+
+@pytest.mark.parametrize(("domain", "name", "kind"), [
+    ("dm", "ARMCD", "num"), ("ta", "ARMCD", "num"), ("ex", "EXDOSE", "char"),
+    ("sv", "VISITNUM", "char")])
+def test_a_variable_of_another_type_is_named(tmp_path, domain, name, kind):
+    """SDTMIG v3.4 gives each variable a type; ARMCD 0 is a code, and no missing one."""
+    column = (name, kind, "", [0.0] if kind == "num" else ["0"])
+    write_xpt(tmp_path / f"{domain}.xpt", domain.upper(), [column])
+    found = draft.wrong_types({domain: tables.read(tmp_path / f"{domain}.xpt").data})
+    assert [(where, name in said) for where, said in found] == [(domain, True)]
+    assert draft.wrong_types({}) == []
+
+
 def test_ts_that_disagrees_and_ts_without_a_model(drafted):
     found = drafted(lambda s: set_values(s, "ts", "TSVAL", ["N", "5", "20", "g", "FACTORIAL"]))
     assert {"ts_dose", "ts_unit"} <= set(open_kinds(found))
