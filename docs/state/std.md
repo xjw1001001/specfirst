@@ -1006,6 +1006,37 @@ base session's word: no move of main by documents alone now).
   no code for the screen failures' arm), so the whole build of the probe
   fails. The rule for being covered is decision 5's.
 
+### ADR-051, part catalog-5a (2026-12-21)
+
+- Done on the track: the drafts catalog@5 and open-default@5 (cfc77993);
+  the tests first (fb0ba828; 39 failed on the code before); changes a, b
+  (the probe) and d, the four records accepted, the migration comment, the
+  change log line and the edits of ADR-051 (9a7e64c1); the generator
+  (4f58ee85): the rows of REACHES by pair, keyed by the catalog the kit's
+  design names, the pin whole for catalog@4 and by pair for catalog@5, the
+  coverage of gate2 and gate2c by pair, the planter and finder of
+  randomized_without_disposition_or_dose, and gen.reference's side of c and
+  d (a column without subjects; UNSCHED in three spellings in both
+  matches of ADVS). No kit of catalog@4 changes: GENERATOR stays, the
+  rows of catalog@4 keep their hashes, and test_gen_scopes keeps the pins
+  of the slice.
+- Open before part catalog-5d:
+  - `specfirst gen verify` passes the kit's catalog version to
+    gen.reference (with the layout key, after real-4); until then a kit is
+    verified against the reference of the default pair.
+  - After main is merged once real-4 has landed: the layout key's code and
+    tests (specfirst.machine.layout, machine.grid), `subjects` in the four
+    layouts of open-default@5, the amendment of ADR-003, the test that
+    holds gen.reference equal to machine.grid, and the headings SME-132 to
+    SME-134 in docs/state/sme-review.md.
+  - Whether the pin of catalog@5 (`probes.read_never_separated`) is
+    narrowed so or removed: settled at catalog-5d, from gen-2a, gen-2b and
+    gen-2c.
+  - The counts of the part (the gate kits with a column without subjects,
+    the SDTMs without VISITDY with a visit named unscheduled), no kit that
+    takes the phrasing 'plain', the gate of catalog-5a, its gates on clean
+    clones and the review.
+
 ## std-3 (the edit loop; issue #45)
 
 Status: the gates std-3, std-2b and std-2d pass on clean clones of
