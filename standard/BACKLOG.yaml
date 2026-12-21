@@ -720,3 +720,20 @@ records:
   - {id: i70.account-name-word, issue: 70, layer: code, target: "specfirst.pushcheck",
      kind: extend a check, status: open, adr: ADR-034,
      reason: "pushcheck refuses a home folder that names a user, not the local account name standing alone as a word; read-3c's kept run writes it as <user> where it stands as a word (the amendment of ADR-010 of read-3c). Read the name from the machine at run time, never write it in the repository, and refuse it as a word in what a push sends"}
+  # #69 (import-1): what `specfirst kit import` leaves for later (ADR-052; the base session, 2026-12-21)
+  - {id: i69.kit-confirm, issue: 69, layer: code, target: "specfirst.importing (a command `kit confirm`: a person's answer to each item of design/draft.yaml)",
+     kind: add a command, status: waits, for: catalog4, adr: ADR-052,
+     reason: "the draft design of an imported kit is proposed until a person confirms it, item by item; the append-only record of a person's answers is reviews.log.jsonl of issue #35, on track/catalog4 at 92024acd and not on main. Use that record when it is on main, do not write a second one"}
+  - {id: i69.more-outputs, issue: 69, layer: code, target: "specfirst.importing.folder (the outputs of an imported kit) and specfirst.importing.build",
+     kind: extend a command, status: open, adr: ADR-052,
+     reason: "an imported kit asks for the one output of the slice, the adverse event summary; the other families of the generator (demographics, adverse events by class and term, vital signs by visit) come after i45.per-output-events, since the scorer's build and rebuild draw every grid of a kit from one event and one table can take another's column order"}
+  - {id: i69.docx, issue: 69, layer: code, target: "specfirst.importing.text (a document in DOCX)",
+     kind: add a reader, status: open, adr: ADR-052,
+     reason: "kit import takes PDF and text or Markdown and refuses DOCX by name; a DOCX has headings and tables of its own, but no page, so the anchor [<page>/p<n>] of ADR-016 needs a rule for it first. Until then a person saves the document as PDF"}
+  - {id: i69.pdf-tables, issue: 69, layer: code, target: "specfirst.importing.text (the tables of a PDF)",
+     kind: extend a reader, status: open, adr: ADR-052,
+     reason: "a table of a PDF comes out as the lines of its text layer, with the blanks that part its columns; no cell is rebuilt, so a reader that needs a cell reads it from the line. A rebuilt table needs a check that finds a cell put in the wrong column"}
+  # #69 (import-1): found outside the package, in the pilot's SAP text (ADR-016); the owner decides
+  - {id: i69.pilot-sap-signs, issue: 69, layer: code, target: "specfirst.harness.pilot (sap_text: pdftotext -enc ASCII7)",
+     kind: fix a gap, status: open, adr: ADR-016,
+     reason: "pdftotext -enc ASCII7 leaves out every character ASCII has no form for, so the pilot's SAP text of ADR-016 lacks signs that kit import writes as words or ASCII forms (docs/reports/import-1.md, Found outside this package). A changed text changes the task's hash and with it what a kept run on the pilot is held to, so the folder stays as it is until the owner decides"}
