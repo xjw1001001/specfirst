@@ -1626,6 +1626,165 @@ def test_a_task_folder_that_is_not_its_task_before_the_reader_starts_no_reader(
         assert runs.charged(made.folder) is None and runs.spent(runs_dir)[2] == 0
 
 
+# ---- read-3d: one run holds its task (i59.task-folder-per-run), a dead build's folder
+# (i59.building-left) ---------------------------------------------------------------------
+
+
+def test_a_second_run_of_a_task_in_one_tasks_folder_is_refused(root, kit_dir, scratch,
+                                                               monkeypatch):
+    """i59.task-folder-per-run: while a run's reader works, a second run of the same task in
+    the same tasks folder is refused before its run folder is written, and so is a build
+    that would replace the folder. The reader's folder stays whole. Before read-3d the
+    second run replaced the folder, and both readers wrote into it."""
+    work, second = scratch / "tasks-held", scratch / "runs-held-second"
+    for folder in (work, second, scratch / "runs-held"):
+        shutil.rmtree(folder, ignore_errors=True)
+    plan = _plan(root, kit_dir, scratch, "stub-held")
+    real, found = adapter.run, []
+
+    def meanwhile(*args, **kwargs):
+        before = tasks._files_of(args[1])
+        for attempt in (
+                lambda: runs.run(root, kit_dir, "S", work, second),
+                lambda: tasks.build(root, kit_dir, work)):
+            with pytest.raises((runs.RunError, tasks.TaskError)) as raised:
+                attempt()
+            found.append(raised.value)
+        assert tasks._files_of(args[1]) == before
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(adapter, "run", meanwhile)
+    made = runs.run(root, kit_dir, "R", work, scratch / "runs-held",
+                    reader=adapter.stub_reader(), env={"SPECFIRST_STUB_PLAN": str(plan)})
+    monkeypatch.undo()
+    ident = made.record["task"]["id"]
+    assert made.passed, made.record["problems"]
+    assert str(found[0]) == (f"refused: another run holds {ident} in this tasks folder; give "
+                             "this run another --tasks folder, or wait")
+    assert isinstance(found[1], tasks.TaskHeld) and ident in str(found[1])
+    assert not second.exists() or not any(path.is_dir() for path in second.iterdir())
+    # The run is over: its task lies where it lay, and the next run takes it.
+    assert (work / ident / tasks.TASK_FILE).is_file()
+    assert runs.run(root, kit_dir, "S", work, second).record["task"]["id"] == ident
+
+
+def test_builds_of_a_held_task_that_change_nothing_go_on(root, kit_dir, scratch):
+    """A build that finds the folder it would write, file for file, replaces nothing: it is
+    not refused while the folder is held (the API reader's builds), a run is."""
+    work = scratch / "tasks-held-same"
+    shutil.rmtree(work, ignore_errors=True)
+    with tasks.Hold() as hold:
+        task = tasks.build(root, kit_dir, work, hold=hold)
+        assert tasks.build(root, kit_dir, work).id == task.id
+        with tasks.Hold() as other, pytest.raises(tasks.TaskHeld):
+            tasks.build(root, kit_dir, work, hold=other)
+    with tasks.Hold() as other:
+        assert tasks.build(root, kit_dir, work, hold=other).id == task.id
+
+
+def _run_in(root, kit_dir, work, runs_dir, script, pid) -> None:
+    runs.run(root, kit_dir, "R", work, runs_dir, reader=adapter.Reader((str(script),)),
+             env={"SPECFIRST_TEST_PID": str(pid)})
+
+
+def test_a_killed_run_leaves_its_task_held_until_its_reader_ends(root, kit_dir, scratch):
+    """The base session's change to the plan (2026-12-21): the reader of a killed run lives
+    on and writes into the task folder by its path, so the lock is handed to the reader
+    (`pass_fds`) and ends with the last process that uses the folder. Here the run's process
+    is killed while its reader sleeps; the next run is refused, and starts once that reader
+    has ended."""
+    import multiprocessing
+    import os
+    import signal
+    import time
+
+    work, runs_dir = scratch / "tasks-killed", scratch / "runs-killed"
+    for folder in (work, runs_dir):
+        shutil.rmtree(folder, ignore_errors=True)
+    pid = scratch / "sleeper.pid"
+    pid.unlink(missing_ok=True)
+    script = scratch / "sleeping-reader"
+    script.write_text('#!/bin/sh\necho $$ > "$SPECFIRST_TEST_PID.new"\n'
+                      'mv "$SPECFIRST_TEST_PID.new" "$SPECFIRST_TEST_PID"\nexec sleep 600\n',
+                      encoding="ascii")
+    script.chmod(0o755)
+    context = multiprocessing.get_context("spawn")
+    process = context.Process(target=_run_in, args=(root, kit_dir, work, runs_dir, script, pid))
+    process.start()
+    reader = None
+    try:
+        for _ in range(1200):
+            if pid.is_file() or not process.is_alive():
+                break
+            time.sleep(0.1)
+        reader = int(pid.read_text(encoding="ascii"))
+        process.kill()
+        process.join(timeout=60)
+        os.kill(reader, 0)  # the reader lives on
+        with pytest.raises(runs.RunError, match="another run holds"):
+            runs.run(root, kit_dir, "S", work, scratch / "runs-killed-next")
+    finally:
+        process.kill()
+        if reader is not None:
+            os.kill(reader, signal.SIGKILL)
+    for _ in range(100):  # the reader's end is seen when its process is gone
+        try:
+            made = runs.run(root, kit_dir, "S", work, scratch / "runs-killed-next")
+            break
+        except runs.RunError:
+            time.sleep(0.1)
+    assert made.record["arm"] == "S" and not made.record["task_problems"]
+
+
+def test_the_staging_folder_of_a_dead_build_is_cleared_and_a_live_ones_is_not(
+        root, kit_dir, scratch):
+    """i59.building-left: a build that was killed leaves its staging folder, and nothing
+    removed it. The next build clears the staging folders whose lock is free: a build that
+    still copies holds its own; a folder with no lock in it (made before read-3d) stays."""
+    import fcntl
+
+    work = scratch / "tasks-left"
+    shutil.rmtree(work, ignore_errors=True)
+    folders = {name: work / f"{tasks.STAGING}{name}" for name in ("dead", "alive", "older")}
+    for folder in folders.values():
+        (folder / "task" / "inputs").mkdir(parents=True)
+    for name in ("dead", "alive"):
+        (folders[name] / tasks.STAGING_LOCK).write_bytes(b"")
+    with open(folders["alive"] / tasks.STAGING_LOCK, "a+b") as handle:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        task = tasks.build(root, kit_dir, work)
+        assert sorted(path.name for path in work.iterdir() if path.is_dir()) == sorted(
+            [folders["alive"].name, folders["older"].name, task.id])
+    tasks.build(root, kit_dir, work)
+    assert sorted(path.name for path in work.iterdir() if path.is_dir()) == sorted(
+        [folders["older"].name, task.id])
+
+
+def test_a_build_holds_its_staging_folder_while_it_copies(root, kit_dir, scratch,
+                                                          monkeypatch):
+    """i59.building-left, the live side of the rule on a real build: a second build that
+    comes while the first copies leaves the first's staging folder, and both give the
+    task."""
+    work = scratch / "tasks-copying"
+    shutil.rmtree(work, ignore_errors=True)
+    real, copies, inner = tasks._copy, [], []
+
+    def copy(source, target):
+        copies.append(target)
+        if len(copies) == 5:
+            staging = next(p for p in target.parents if p.name.startswith(tasks.STAGING))
+            assert (staging / tasks.STAGING_LOCK).is_file()
+            inner.append(tasks.build(root, kit_dir, work))
+            assert staging.is_dir()
+        real(source, target)
+
+    monkeypatch.setattr(tasks, "_copy", copy)
+    outer = tasks.build(root, kit_dir, work)
+    monkeypatch.undo()
+    assert inner[0].id == outer.id
+    assert sorted(path.name for path in work.iterdir() if path.is_dir()) == [outer.id]
+
+
 # ---- issue #61: what the run reads after the reader, read before it -------------------
 
 

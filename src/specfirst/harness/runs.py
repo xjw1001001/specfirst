@@ -578,7 +578,10 @@ def run(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
     `purpose` is `read`, or `probe` for the isolation probe, which is no reading run
     (`no_score`). A run under a cap holds the folder of runs (`cap_lock`) from its reading
     of what was spent to its record: the runs of a capped series are made one after
-    another (ADR-038, amendment of K11 to K14)."""
+    another (ADR-038, amendment of K11 to K14). A run holds its task folder
+    (`tasks.Hold`) until its record is written, and its reader while it lives: a second run
+    of the same task in the same tasks folder is refused before its folder is written
+    (ADR-010, amendment of read-3d)."""
     if arm not in ARMS:
         raise RunError(f"an arm is one of {', '.join(ARMS)}, not '{arm}'")
     if repeat < 0:
@@ -595,18 +598,20 @@ def run(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
             raise RunError(f"{folder} lies inside the checkout {home} (PLAN.md section 11.2)")
     given = (root, kit_dir, arm, tasks_dir, runs_dir, stage, condition, reader, seed,
              seed_file, budget, env, name, chosen, repeat, cap, purpose)
-    if cap is not None and arm == "R":
-        with cap_lock(runs_dir):
-            return _made(*given)
-    return _made(*given)
+    with tasks.Hold() as hold:
+        if cap is not None and arm == "R":
+            with cap_lock(runs_dir):
+                return _made(*given, hold)
+        return _made(*given, hold)
 
 
 def _made(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
           stage: str, condition: str, reader: adapter.Reader | None, seed: str | None,
           seed_file: Path | None, budget: record.Budget | None,
           env: dict[str, str] | None, name: str | None, chosen: tasks.Inputs, repeat: int,
-          cap: float | None, purpose: str) -> Run:
-    """The run of `run`, after its checks (and under a cap, its lock)."""
+          cap: float | None, purpose: str, hold: tasks.Hold) -> Run:
+    """The run of `run`, after its checks (and under a cap, its lock). `hold` takes the
+    task folder when it is built, and `run` lets it go when this has ended."""
     manifest = genkits.read_manifest(kit_dir)
     if seed is not None and genkits.seed_sha256(seed) != manifest.get("seed_sha256"):
         raise RunError("the seed given is not the seed of the kit (its SHA-256 differs)")
@@ -626,7 +631,10 @@ def _made(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
     # Everything before the reader starts is recorded: what it opens and lists is held
     # against what a task may be built from (specfirst.harness.trace; issue #44).
     with trace.recording() as events:
-        task = tasks.build(root, kit_dir, tasks_dir, stage, condition, chosen)
+        try:
+            task = tasks.build(root, kit_dir, tasks_dir, stage, condition, chosen, hold)
+        except tasks.TaskHeld as error:  # two readers never share a folder (issue #59)
+            raise RunError(f"refused: {error}") from None
         protected = protected_roots(root, kit_dir, tasks_dir, runs_dir, seed_file, windows,
                                     task.folder)
         required = required_roots(root, windows, *((windows_home(), windows_temp())
@@ -681,7 +689,9 @@ def _made(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
                 {"arm": arm, "adapter": "claude-code", "budget_usd": budget.usd,
                  "run": run_dir.name}, indent=1, sort_keys=True) + "\n", encoding="ascii",
                 newline="\n")
-        outcome = adapter.run(reader, task.folder, run_dir, settings_value, budget, env)
+        assert hold.handle is not None
+        outcome = adapter.run(reader, task.folder, run_dir, settings_value, budget, env,
+                              hold.handle.fileno())
     elif arm == "S":
         _write_out(task, [])
         outcome = _no_reader(run_dir, "arm S: no record; every decision takes its house "
