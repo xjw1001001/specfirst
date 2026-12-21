@@ -29,11 +29,11 @@ def manifest_of(kit_dir: Path | str) -> dict | None:
     import yaml
 
     path = Path(kit_dir) / "kit.yaml"
-    if not path.is_file():
-        return None
-    try:
+    try:  # any word of a command line can come here: one too long for a path is no kit
+        if not path.is_file():
+            return None
         held = yaml.safe_load(path.read_text(encoding="ascii"))
-    except (OSError, UnicodeDecodeError, yaml.YAMLError):
+    except (OSError, ValueError, yaml.YAMLError):
         return None
     return held if is_imported(held) else None
 
@@ -61,20 +61,75 @@ def guard(kit_dir: Path | str, manifest: object, allowed: bool) -> str | None:
             f"provider of the model. If you may do that, add {FLAG} (ADR-052)")
 
 
-def refused_run(given: dict) -> str | None:
-    """Why `specfirst run <what>` does not start on the kit its arguments name, or None: the
-    check of the command line, before anything is written or a reader is looked for.
-    `harness.task.build` and `harness.runs` hold the same rules for every other caller."""
-    kits, what = given.get("kits"), given.get("what")
-    for folder in sorted(Path(kits).iterdir()) if kits and Path(kits).is_dir() else []:
-        if manifest_of(folder) is not None:
-            return no_gold(folder)
-    kit = given.get("kit")
-    manifest = manifest_of(kit) if kit else None
-    if manifest is None:
+# The arguments that take an imported kit: command -> names. Every other argument of every
+# command refuses one, so a command that is added later refuses it too until it stands here
+# (tests/unit/test_import_commands.py gives a kit to each argument of each parser).
+# `kit import --out` has a message of its own: it replaces no folder.
+TAKES = {"run task": {"kit"}, "run arm": {"kit"}, "run api": {"kit"}, "build": {"kit"},
+         "kit import": {"out"}}
+# The commands whose words are read by a parser of their own, none of which takes a kit.
+OWN_PARSER = ("gen", "score", "exam", "round", "pushcheck", "ask", "unit")
+_NO_GOLD = "it has no gold, so nothing can be {} (ADR-052)"
+WHY = {"score": _NO_GOLD.format("scored against it"), "round": _NO_GOLD.format("scored against it"),
+       "rebuild": _NO_GOLD.format("rebuilt from it"), "edit": _NO_GOLD.format("edited"),
+       "view": "`view` shows a kit of the repository; `build KIT --decisions FILE --into DIR` "
+               "writes the pages of this one (ADR-052)"}
+
+
+def _refuses(command: str, kit: Path) -> str:
+    why = WHY.get(command.split()[0], f"`specfirst {command}` does not take one (ADR-052)")
+    return f"{kit.name} is an imported kit: {why}"
+
+
+def _kits_in(value: object, holds: bool) -> list[Path]:
+    """The imported kits an argument names: the folder itself, or with `holds` one in it."""
+    if isinstance(value, (list, tuple)):
+        return [kit for item in value for kit in _kits_in(item, holds)]
+    if not isinstance(value, (str, Path)):
+        return []
+    folder = Path(value)
+    found = [folder] if manifest_of(folder) is not None else []
+    try:
+        inside = sorted(folder.iterdir()) if holds and folder.is_dir() else []
+    except (OSError, ValueError):
+        inside = []
+    return found + [path for path in inside if manifest_of(path) is not None]
+
+
+def refused_words(given: list[str]) -> str | None:
+    """Why a command with a parser of its own does not start on the words it is given."""
+    if not given or given[0] not in OWN_PARSER:
         return None
-    if what not in ("task", "arm", "api") or given.get("score") or given.get("arm") == "C":
+    command = " ".join(given[:2])
+    for before, word in zip(given, given[1:], strict=False):
+        option, _, value = word.partition("=") if word.startswith("--") else (before, "", word)
+        kits = _kits_in(value, option.startswith("--k") or command == "score kits")
+        if kits:
+            return _refuses(command, kits[0])
+    return None
+
+
+def refused_values(command: str, values: dict) -> str | None:
+    """Why a command does not start on its parsed arguments."""
+    for name, value in sorted(values.items()):
+        kits = _kits_in(value, name == "kits")
+        if kits and name not in TAKES.get(command, ()):
+            return _refuses(command, kits[0])
+    return None
+
+
+def refused_run(given: dict) -> str | None:
+    """Why `specfirst run <what>` does not start on its arguments, or None: the check of the
+    command line, before anything is written or a reader is looked for.
+    `harness.task.build` and `harness.runs` hold the same rules for every other caller."""
+    what, kit = given.get("what"), given.get("kit")
+    manifest = manifest_of(kit) if kit else None
+    if manifest is not None and (f"run {what}" not in TAKES or given.get("score")
+                                 or given.get("arm") == "C"):
         return no_gold(kit)
+    refused = refused_values(f"run {what}", given)
+    if refused or manifest is None:
+        return refused
     if given.get("keep"):
         return (f"{Path(kit).name} is an imported kit: a run on it is never kept, since the "
                 "kept runs are files of the repository (ADR-052)")

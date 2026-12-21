@@ -182,7 +182,9 @@ IMPORT1_PLANTS = (
     "test_no_connection_is_opened",
     "test_no_task_without_the_flag",
     "test_each_reader_command_stops_without_the_flag",
-    "test_what_needs_gold_refuses_an_imported_kit")
+    "test_what_needs_gold_refuses_an_imported_kit",
+    "test_the_walk_finds_the_commands",
+    "test_every_argument_refuses_an_imported_kit_or_is_named")
 IMPORT1_PUBLIC = (
     "test_p1_the_tables_of_the_pilot_are_those_of_its_kit",
     "test_p1_the_drafted_arms_are_those_the_pilot_states",
@@ -193,7 +195,7 @@ IMPORT1_TABLE = (
     "test_g1_the_tables_are_those_of_the_kit",
     "test_g2_the_same_folder_twice_gives_the_same_bytes",
     "test_g3_the_gold_decisions_give_the_gold_table",
-    "test_g4_what_nobody_confirmed_is_not_built")
+    "test_g4_what_nobody_confirmed_is_not_built", "test_g5_compile_takes_the_columns_of_the_kit")
 
 
 def _import1(report: str, required: tuple[str, ...], *files: str) -> Callable[[Context], bool]:
@@ -2648,10 +2650,12 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("lint", "ruff check .", _lint),
         Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
         Check("plants", "SPECFIRST_STRICT=1 pytest tests/unit/test_import_read.py "
-              "tests/unit/test_import_draft.py tests/unit/test_import_kit.py -s -q: each "
-              "plant of ADR-052, none skipped",
+              "tests/unit/test_import_draft.py tests/unit/test_import_kit.py "
+              "tests/unit/test_import_commands.py -s -q: each plant of ADR-052, and every "
+              "command of every parser; none skipped",
               _import1("import-plants.xml", IMPORT1_PLANTS, "tests/unit/test_import_read.py",
-                       "tests/unit/test_import_draft.py", "tests/unit/test_import_kit.py")),
+                       "tests/unit/test_import_draft.py", "tests/unit/test_import_kit.py",
+                       "tests/unit/test_import_commands.py")),
         Check("public files", "SPECFIRST_STRICT=1 pytest tests/importing/test_import_public.py "
               "-s -q: the pilot, LZZT, SAS files and four documents of the cache",
               _import1("import-public.xml", IMPORT1_PUBLIC,

@@ -500,7 +500,13 @@ def _heavy(root: Path, job: str, name: str, writes: Path, run: Callable[[], int]
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    from specfirst import importing
+
     given = list(sys.argv[1:] if argv is None else argv)
+    refused = importing.refused_words(given)
+    if refused:
+        print(f"refused: {refused}")
+        return 2
     if given and given[0] == "unit":
         from specfirst.harness import units as harness_units
 
@@ -527,6 +533,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         return exam_command.main(repo_root(), given[1:])
     args = build_parser().parse_args(given)
     root = repo_root()
+    named = f"kit {args.action}" if args.command == "kit" else args.command
+    refused = importing.refused_values(named, vars(args))
+    if refused:
+        print(f"refused: {refused}")
+        return 2
     if args.command == "doctor":
         return doctor.run(root)
     if args.command == "fetch":
@@ -595,7 +606,6 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         return registry.run(root, write=args.write)
     if args.command == "build":
-        from specfirst import importing
         from specfirst.machine import build
 
         if importing.manifest_of(args.kit) is not None:
@@ -649,13 +659,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _heavy(root, "build", args.kit, build_dir(root),
                       lambda: reproduce.run(root, args.kit))
     if args.command == "view":
-        from specfirst import importing
         from specfirst.viewer import command as view
 
-        if importing.manifest_of(args.kit) is not None:
-            print(f"view: {Path(args.kit).name} is an imported kit, and `view` shows a kit of "
-                  "the repository; `build KIT --decisions FILE --into DIR` writes its pages")
-            return 2
         return view.main(root, args.kit, args.build, args.p4)
     if args.command == "gen":
         from specfirst.gen import command

@@ -14,6 +14,8 @@ a person has them.
 - G4-refused: without --allow-proposed nothing is built; a draft without a dose stops the
   build with it too; no message holds a name of an arm.
 
+- G5-compile: `compile --sdtm-columns` on the imported data compiles them.
+
 These tests carry the marker `evidence` and are run by the gate import-1.
 """
 
@@ -124,6 +126,16 @@ def test_g3_the_gold_decisions_give_the_gold_table(study, tmp_path, capsys):
     assert record["unconfirmed"] and record["design"]["state"] == "proposed"
     assert record["files"] and "failure" not in record
     print(f"G3-table: {', '.join(grids)}: the gold's; {len(ours)} results\n{said}")
+
+
+def test_g5_compile_takes_the_columns_of_the_kit(study, tmp_path, capsys):
+    gold, kits, _ = study
+    into = tmp_path / "compiled"
+    code = cli.main(["compile", "--decisions", str(gold / "gold/decisions.jsonl"), "--defaults",
+                     "--allow-proposed", "--sdtm-columns", str(kits["xpt"] / "inputs/data/sdtm"),
+                     "--out", str(into)])
+    assert code == 0, capsys.readouterr().out
+    assert (into / "compile.json").is_file()
 
 
 def by_label(grid: dict) -> dict:
