@@ -200,6 +200,19 @@ def test_two_rules_hold_the_same_number_of_other_subjects():
                        ("S6" in HELD[first]) != ("S6" in HELD[second]), (first, second)
 
 
+def test_s10_is_the_third_probe_of_catalog_5_and_separates_its_pairs(root):
+    """catalog@5's probe randomized_without_disposition_or_dose (ADR-051, decision 3b) is
+    S10: randomized, no disposition event and no dose. The pairs its recipe claims are the
+    pairs of rules of which one holds S10 and the other does not (the fragments of
+    pop.adsl.subjects are those of catalog@4: tests/unit/test_catalog5.py)."""
+    catalog = house_module.load_pair(root, "catalog@5", "open-default@5")[0]
+    claimed = catalog.probes["randomized_without_disposition_or_dose"]["separates"][ENTRY]
+    rules = list(HELD)
+    assert {tuple(pair) for pair in claimed} == {
+        (first, second) for n, first in enumerate(rules) for second in rules[n + 1:]
+        if ("S10" in HELD[first]) != ("S10" in HELD[second])}
+
+
 def test_subjects_every_rule_holds_and_what_the_rule_leaves_alone(build):
     """A subject dosed without a randomization (S4) and a randomized subject who is never
     dosed and has left the study (S7) are records under every rule. The rule sets no flag:
