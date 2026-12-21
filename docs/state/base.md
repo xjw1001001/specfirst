@@ -277,6 +277,19 @@ docs/reports/spike-csr.md. Review: docs/reports/spike-csr.review.md.
   (real-6, review finding N2h; ADR-042, "For the owner", left it to the
   base session): "four tiers" since 2026-12-09, approved by the base
   session under the owner's delegation of this wave.
+- Merged on 2026-12-21, checked by the base session: catalog-4d, part
+  4d2 (`1e2dfc58`, parents `eb8bb9c4` and `62652c66`, its tree equal to
+  git's own merge), the slice on catalog@4 and open-default@4. Gates: 21
+  of 38 PASS on clean clones of `516ba895`, the other 17 PASS on clean
+  clones of `f2e8c8c8` after their fixes; the strict unit suite on
+  `c3dc4bea`, 4534 passed, 0 skipped; review pass 7 signed, its
+  conditions met. CLAUDE.md's two lines on the default pair are those of
+  the report's open points. Issues #34, #35, #36 and #42 stay open: each
+  keeps records of standard/BACKLOG.yaml that are open or wait
+  (i34.conflict-tier, i34.per-comparison, i34.reader-asks;
+  i35.kit-review-lines; i36.byresult-rows, i36.plain-phrasing-dm,
+  i36.randomized-undisposed-probe, i36.generator-probes;
+  i42.empty-column-cell).
 
 ## Next
 
