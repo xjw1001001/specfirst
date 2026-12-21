@@ -17,14 +17,16 @@ words a file, against the CSR's text of every output with a reference. Each run 
 or more that a file shares with one text of the CSR is counted as also in a kit document, in
 a value of the kit's data, the table's number alone, or the CSR's only; the CSR's only are
 listed by file and line (and record ID in a JSONL file), with the table and part, never a
-word.
+word. With --since REV (the delta review's D2, 2026-12-20) each listed place on a line that
+`git diff -U0 REV..HEAD` adds is marked, and the places from before REV are counted by folder.
 
 Run from the checkout under WSL after `specfirst build cdiscpilot01` and `specfirst check
-cdiscpilot01`: python scripts/real4_rule4_scan.py [--tree [FILE...]]
+cdiscpilot01`: python scripts/real4_rule4_scan.py [--tree [--since REV] [FILE...]]
 """
 
 from __future__ import annotations
 
+import functools
 import html
 import json
 import os
@@ -141,7 +143,28 @@ def tracked_files() -> list[str]:
                   if name and "reference" not in Path(name).parts)
 
 
-def tree(names: list[str]) -> None:
+@functools.cache
+def lines_added(since: str, name: str) -> frozenset[int]:
+    """The numbers of the lines of a file that `git diff -U0 SINCE..HEAD` adds."""
+    env = {**os.environ, **paths.git_env(Path(".").resolve())}
+    out = subprocess.run(["git", "diff", "-U0", f"{since}..HEAD", "--", name], env=env,
+                         check=True, capture_output=True).stdout.decode("utf-8", "replace")
+    added = set()
+    for match in re.finditer(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@", out, re.M):
+        start, count = int(match.group(1)), int(match.group(2) or 1)
+        added |= set(range(start, start + count))
+    return frozenset(added)
+
+
+def folder(name: str) -> str:
+    """Where a file stands, for the count of the places from before --since."""
+    if name.endswith(".gate.log"):
+        return "docs/reports (gate logs)"
+    parts = name.split("/")
+    return "/".join(parts[:2]) if len(parts) > 2 else parts[0]
+
+
+def tree(names: list[str], since: str | None = None) -> None:
     """Every text file against the CSR's text of every output (--tree)."""
     kit = yaml.safe_load((KIT / "kit.yaml").read_text(encoding="utf-8"))
     tables = sorted({ref["source"]["table"] for ref in kit["references"]})
@@ -166,6 +189,8 @@ def tree(names: list[str]) -> None:
     counts = Counter()
     listed = []
     files = 0
+    added_places = 0
+    before = Counter()
     for name in names or tracked_files():
         raw = sys.stdin.buffer.read() if name == "-" else Path(name).read_bytes()
         if b"\0" in raw:
@@ -209,11 +234,18 @@ def tree(names: list[str]) -> None:
                                    if any(joined(run[at:at + size]) in text
                                           for text in documents.values())), default=0)
                 at = line_of[i]
+                mark = ""
+                if since and name != "-":
+                    if at in lines_added(since, name):
+                        added_places += 1
+                        mark = f"; added since {since}"
+                    else:
+                        before[folder(name)] += 1
                 listed.append(f"  {name}:{at}" + (f" ({record[at]})" if at in record else "")
                               + f"; {k} words; {where[0]}, {where[1]}; its longest part in a "
                               f"document {part_in_doc} words; "
                               + ("printed by the build" if joined(run) in printed
-                                 else "not printed"))
+                                 else "not printed") + mark)
     print(f"files read: {files}; runs of {LEAST} words or more shared with a text of the CSR, "
           "by area:")
     for area in sorted({area for area, _ in counts}):
@@ -222,12 +254,20 @@ def tree(names: list[str]) -> None:
               f"the table's number alone {counts[area, NUMBER]}, CSR only "
               f"{counts[area, 'CSR only']}")
     print(f"CSR-only runs: {len(listed)}")
+    if since:
+        print(f"on lines added since {since}: {added_places}; from before it: "
+              f"{sum(before.values())}, by folder: "
+              + ", ".join(f"{where} {count}" for where, count in sorted(before.items())))
     print("\n".join(listed))
 
 
 def main() -> None:
     if sys.argv[1:2] == ["--tree"]:
-        tree(sys.argv[2:])
+        args = sys.argv[2:]
+        since = None
+        if args[:1] == ["--since"]:
+            since, args = args[1], args[2:]
+        tree(args, since)
         return
     kit = yaml.safe_load((KIT / "kit.yaml").read_text(encoding="utf-8"))
     tables = {ref["output"]: ref["source"]["table"] for ref in kit["references"]}
