@@ -51,6 +51,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
+from specfirst import importing
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import house as houses
 from specfirst.compile import records as recordsmod
@@ -372,15 +373,17 @@ class Considered:
 
 
 def considered(files: dict[str, str] | list[str], stage: str,
-               inputs: Inputs = DOCS) -> tuple[Considered, ...]:
+               inputs: Inputs = DOCS, imported: bool = False) -> tuple[Considered, ...]:
     """Every file a kit.yaml lists, and kit.yaml itself, with its kind and where a task of
-    the stage and the input set holds it. The builder takes a file of the kit only so."""
+    the stage and the input set holds it. The builder takes a file of the kit only so. The
+    task of an imported kit has none of its data (ADR-052, decision 5)."""
     if stage not in STAGES:
         raise TaskError(f"a stage is one of {', '.join(STAGES)}, not '{stage}'")
     found = []
     for path in sorted({genkits.MANIFEST, *(str(path) for path in files)}):
         kind = kind_of(path)
-        found.append(Considered(path, kind, target_of(path, kind, stage, inputs)))
+        target = target_of(path, kind, stage, inputs)
+        found.append(Considered(path, kind, None if imported and kind == "sdtm" else target))
     return tuple(found)
 
 
@@ -535,7 +538,8 @@ def _place(staging: Path, folder: Path, aside: Path) -> None:
 
 
 def build(root: Path, kit_dir: Path, tasks_dir: Path, stage: str = "C",
-          condition: str = "notes", inputs: str | Inputs | None = None) -> Task:
+          condition: str = "notes", inputs: str | Inputs | None = None,
+          allow_imported: bool = False) -> Task:
     """Write the task folder of a kit into `tasks_dir`, as `tasks_dir/<task ID>`.
 
     The task is copied into a folder of this build's own in `tasks_dir` and put in
@@ -543,7 +547,8 @@ def build(root: Path, kit_dir: Path, tasks_dir: Path, stage: str = "C",
     task, file for file, stays; any other is replaced. Builds into one tasks folder at
     once each give the whole task. `tasks_dir` must lie outside every checkout (section
     11.2). Of the kit the builder opens kit.yaml and the files `considered` takes,
-    nothing else, and lists no folder of it.
+    nothing else, and lists no folder of it. An imported kit is refused without
+    `allow_imported`: a reader sends its documents to the provider of a model (ADR-052).
     """
     if condition not in CONDITIONS:
         raise TaskError(f"a condition is one of {', '.join(CONDITIONS)}, not '{condition}'")
@@ -553,14 +558,21 @@ def build(root: Path, kit_dir: Path, tasks_dir: Path, stage: str = "C",
         raise TaskError(f"{tasks_dir} lies inside the checkout {home}: a task folder lies "
                         "outside every checkout (PLAN.md section 11.2)")
     kit_manifest = genkits.read_manifest(kit_dir)
+    refused = importing.guard(kit_dir, kit_manifest, allow_imported)
+    if refused:
+        raise TaskError(refused)
+    imported = importing.is_imported(kit_manifest)
     catalog = catalogs.load(catalogs.default_dir(root, kit_catalog(root, kit_manifest)))
     units = scope(catalog, tuple(kit_manifest["units"]), stage)
     keys = keys_of(catalog, units)
     real = kit_manifest.get("tier") == REAL_TIER
-    plan = considered(kit_manifest.get("files") or {}, stage, chosen)
+    plan = considered(kit_manifest.get("files") or {}, stage, chosen, imported)
     targets = [item.target for item in plan if item.target]
     docs = tuple(doc for doc in ("protocol", "sap") if DOCUMENTS[doc] in targets)
-    if not real and docs != ("protocol", "sap"):
+    if imported and (not docs or stage != "C"):
+        raise TaskError("a task of an imported kit has stage C and at least one document "
+                        "(ADR-052)")
+    if not real and not imported and docs != ("protocol", "sap"):
         raise TaskError(f"the kit {kit_dir} lacks a document: a generated kit has the natural "
                         "protocol and SAP")
     if real and (not docs or stage != "T"):
@@ -583,6 +595,9 @@ def build(root: Path, kit_dir: Path, tasks_dir: Path, stage: str = "C",
         for item in plan:
             if item.target:
                 _copy_listed(kit_dir, item.path, staging / item.target)
+                if imported and sha256_file(staging / item.target) != \
+                        kit_manifest["files"][item.path]:
+                    raise TaskError(f"{kit_dir.name}: {item.path} changed after the import")
         # The catalog the kit names goes to standard/catalog/ in the task, whatever its
         # folder in the checkout (ADR-020, decision 3): a task's bytes stay its own.
         for relative in (*STANDARD, record_schema_path(catalog)):
@@ -599,7 +614,8 @@ def build(root: Path, kit_dir: Path, tasks_dir: Path, stage: str = "C",
                                 "(`specfirst run skills --write`)")
             _copy(source, staging / KNOWLEDGE / name / "SKILL.md")
         knowledge = [f"{KNOWLEDGE}/{name}/SKILL.md" for name in skills]
-        text = (render_real(catalog, units, keys, docs, knowledge, chosen) if real
+        text = (render_imported(catalog, units, keys, docs, knowledge, chosen) if imported
+                else render_real(catalog, units, keys, docs, knowledge, chosen) if real
                 else render(catalog, units, keys, stage, knowledge, chosen))
         (staging / TASK_FILE).write_text(text, encoding="ascii", newline="\n")
         (staging / OUT).mkdir()
@@ -776,6 +792,40 @@ def render_real(catalog: Catalog, units: tuple[str, ...], keys: tuple[tuple[str,
     return text
 
 
+def render_imported(catalog: Catalog, units: tuple[str, ...], keys: tuple[tuple[str, str], ...],
+                    docs: tuple[str, ...], knowledge: list[str], inputs: Inputs = DOCS) -> str:
+    """TASK.md of an imported kit (tier E; ADR-052): the documents the study has, and none
+    of its data. Everything else is the text of `render` at stage C."""
+    text = render(catalog, units, keys, "C", knowledge, inputs)
+    names = {"protocol": "the protocol", "sap": "the statistical analysis plan"}
+    files = " and ".join(f"`{DOCUMENTS[doc]}` (document ID `{doc}`)" for doc in docs)
+    missing = [names[doc].removeprefix("the ") for doc in ("protocol", "sap") if doc not in docs]
+    data = text.index(f"- `{SDTM}/`")
+    swaps = [
+        ("You read the protocol and the statistical analysis plan of one clinical study and\n",
+         f"You read {' and '.join(names[doc] for doc in docs)} of one clinical study and\n"),
+        ("- `inputs/docs/protocol.md` (document ID `protocol`) and `inputs/docs/sap.md`\n"
+         "  (document ID `sap`): the documents of the study. Every paragraph starts with its\n"
+         "  anchor in brackets, for example `[4.1/p2]`.\n",
+         _wrap(f"- {files}: {' and '.join(names[doc] for doc in docs)} of the study. Every "
+               f"paragraph starts with its anchor in brackets, for example `[{REAL_ANCHORS[0]}]`: "
+               "in a text taken from a PDF the page and the number of the paragraph on that "
+               "page. A line that starts with `##` is a heading. A table of a PDF is given as "
+               "short paragraphs in reading order. A character that ASCII does not have is "
+               "written in words or as `<U+XXXX>`."
+               + (f" The {' and the '.join(missing)} is not given." if missing else ""))),
+        (text[data:text.index("\n- `", data + 1) + 1],
+         _wrap("- The data of the study are not given: the decisions are in the documents.")),
+        ('"anchor": "4.1/p2"', f'"anchor": "{REAL_ANCHORS[0]}"'),
+        ('"anchor": "5/p1"', f'"anchor": "{REAL_ANCHORS[1]}"'),
+    ]
+    for old, new in swaps:
+        if text.count(old) != 1:
+            raise TaskError(f"TASK.md of an imported kit: the text of a kit task changed ({old!r})")
+        text = text.replace(old, new)
+    return text
+
+
 def _wrap(text: str, width: int = 86) -> str:
     """A bullet of TASK.md, its lines at most `width` characters, the rest indented."""
     lines, line = [], ""
@@ -819,7 +869,8 @@ def problems(folder: Path, kit_dir: Path, stage: str | None = None,
         protected = protected_hashes(kit_dir)
     else:
         chosen = parse_inputs(inputs)
-        plan = considered(genkits.read_manifest(kit_dir).get("files") or {}, stage, chosen)
+        held = genkits.read_manifest(kit_dir)
+        plan = considered(held.get("files") or {}, stage, chosen, importing.is_imported(held))
         targets = {item.target for item in plan if item.target}
         protected = protected_hashes(kit_dir, {item.path for item in plan if item.target})
     allowed_adam = {sha for sha, path in protected.items()

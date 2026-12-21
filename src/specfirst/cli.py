@@ -70,9 +70,15 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     p_kit = commands.add_parser("kit", help="assemble a kit from the fetch cache, pin its "
-                                "files, or cut it for some outputs")
-    p_kit.add_argument("action", choices=("assemble", "lock", "cut"))
-    p_kit.add_argument("kit", help="kit ID, for example cdiscpilot01")
+                                "files, cut it for some outputs, or import a study's folder")
+    p_kit.add_argument("action", choices=("assemble", "lock", "cut", "import"))
+    p_kit.add_argument("kit", help="kit ID, for example cdiscpilot01; import: the folder with "
+                                   "the study's documents and SDTM")
+    p_kit.add_argument("--out", type=Path, metavar="KIT",
+                       help="import: the new folder of the kit, outside every git work tree")
+    p_kit.add_argument("--doc", action="append", default=[], metavar="ID=FILE",
+                       help="import: a document of another name than protocol.* or sap.*, for "
+                            "example --doc sap=docs/plan.pdf")
     p_kit.add_argument("--references", action="store_true",
                        help="lock: re-pin the reference records (the parsed grids of the "
                             "kit's reference outputs, by hash; issue #39) instead of the files")
@@ -89,6 +95,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_build.add_argument(
         "--into", type=Path, help="assemble and build here, not in build/kits/<kit>"
     )
+    p_build.add_argument("--decisions", type=Path, metavar="FILE",
+                         help="an imported kit: the decision records to build (ADR-052)")
     p_build.add_argument("--allow-proposed", action="store_true",
                          help="build a kit whose records nobody confirmed (a catalog of "
                               "record version 2; ADR-030)")
@@ -371,10 +379,29 @@ def _house(root: Path, args: argparse.Namespace) -> int:
     return 0 if gate.house_check(root, print, pair) else 1
 
 
+def _kit_import(root: Path, args: argparse.Namespace) -> int:
+    from specfirst.importing import folder
+
+    documents = dict(item.partition("=")[::2] for item in args.doc)
+    if args.out is None or "" in documents.values() or len(documents) < len(args.doc):
+        print("kit import: give --out KIT, a new folder, and each document once as --doc "
+              "ID=FILE")
+        return 2
+    if args.outputs or args.references or args.reason is not None:
+        print("kit import: takes --out and --doc only")
+        return 2
+    return folder.run(root, Path(args.kit), args.out, documents)
+
+
 def _compile(root: Path, args: argparse.Namespace) -> int:
+    from specfirst import importing
     from specfirst.compile import arstext, compiler, house
     from specfirst.compile.records import split
 
+    kit = importing.around(args.sdtm_columns) if args.sdtm_columns else None
+    if kit is not None and importing.refused_change(kit):
+        print(f"cannot compile: {importing.refused_change(kit)}")
+        return 1
     known, standard = _pair(root, args)
     records = _read_jsonl(args.decisions)
     if args.defaults:
@@ -526,6 +553,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "kit":
         from specfirst import kit
 
+        if (args.out or args.doc) and args.action != "import":
+            print(f"kit {args.action}: --out and --doc are options of `kit import` only")
+            return 2
+        if args.action == "import":
+            return _kit_import(root, args)
         if args.outputs and args.action != "cut":
             print(f"kit {args.action}: --outputs is an option of `kit cut` only")
             return 2
@@ -563,8 +595,24 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         return registry.run(root, write=args.write)
     if args.command == "build":
+        from specfirst import importing
         from specfirst.machine import build
 
+        if importing.manifest_of(args.kit) is not None:
+            from specfirst.importing import build as imported
+
+            wrong = (imported.wrong_use(Path(args.kit), args.decisions, args.into)
+                     or ("--strict is no option for an imported kit" if args.strict else None))
+            if wrong:
+                print(f"build: {wrong}")
+                return 2
+            return _heavy(root, "build", Path(args.kit).name, args.into,
+                          lambda: imported.run(root, Path(args.kit), args.decisions, args.into,
+                                               args.allow_proposed))
+        if args.decisions:
+            print("build: --decisions is an option for an imported kit; the records of a kit "
+                  "of the repository are its own")
+            return 2
         return _heavy(root, "build", args.kit, args.into or build_dir(root),
                       lambda: build.build(root, args.kit, into=args.into,
                                           allow_proposed=args.allow_proposed,
@@ -601,8 +649,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _heavy(root, "build", args.kit, build_dir(root),
                       lambda: reproduce.run(root, args.kit))
     if args.command == "view":
+        from specfirst import importing
         from specfirst.viewer import command as view
 
+        if importing.manifest_of(args.kit) is not None:
+            print(f"view: {Path(args.kit).name} is an imported kit, and `view` shows a kit of "
+                  "the repository; `build KIT --decisions FILE --into DIR` writes its pages")
+            return 2
         return view.main(root, args.kit, args.build, args.p4)
     if args.command == "gen":
         from specfirst.gen import command

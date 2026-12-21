@@ -818,7 +818,7 @@ def run(root: Path, kit_dir: Path, tasks_dir: Path, runs_dir: Path, cache: Cache
         env: dict[str, str] | None = None, name: str | None = None,
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic, seed: str | None = None,
-        seed_file: Path | None = None) -> ApiRun:
+        seed_file: Path | None = None, allow_imported: bool = False) -> ApiRun:
     """Run the API reader on a kit: build the task, hold what its build opened and the
     task folder to what a reader may get, answer it from the cache or the API, read the
     reply back, check and scan the output files and write the record (run.json, record
@@ -841,7 +841,8 @@ def run(root: Path, kit_dir: Path, tasks_dir: Path, runs_dir: Path, cache: Cache
     # Everything before the request is recorded: what it opens and lists is held against
     # what a task may be built from (specfirst.harness.trace; ADR-031, decision 11).
     with trace.recording() as events:
-        task = tasks.build(root, kit_dir, tasks_dir, stage, condition, tasks.DOCS)
+        task = tasks.build(root, kit_dir, tasks_dir, stage, condition, tasks.DOCS,
+                           allow_imported)
         run_dir = runs_dir / (name or f"A-{task.id}-{repeat}")
         shutil.rmtree(run_dir, ignore_errors=True)
         run_dir.mkdir(parents=True)

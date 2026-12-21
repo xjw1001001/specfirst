@@ -49,6 +49,15 @@ class XptError(RuntimeError):
     """A transport file could not be read as this module reads it."""
 
 
+class NotWhole(XptError):
+    """A date, datetime or time that is no whole number of its unit. The message holds the
+    value; `column` alone may go where no value may (specfirst.importing, ADR-052)."""
+
+    def __init__(self, column: str, unit: str, value: float):
+        super().__init__(f"{column}: {unit} {value!r} is not a whole number")
+        self.column = column
+
+
 def kind_of(format_name: str) -> str:
     """'date', 'datetime', 'time' or 'number' for a numeric column of this format."""
     name = format_name.strip().upper().rstrip("0123456789.")
@@ -63,7 +72,7 @@ def kind_of(format_name: str) -> str:
 
 def _whole(value: float, unit: str, column: str) -> int:
     if value != math.floor(value):
-        raise XptError(f"{column}: {unit} {value!r} is not a whole number")
+        raise NotWhole(column, unit, value)
     return int(value)
 
 
@@ -73,6 +82,30 @@ def _text(value: object) -> str:
     if isinstance(value, bytes):
         value = value.decode(ENCODING)
     return str(value).rstrip(" ")
+
+
+def array_of(values: list, is_text: bool, format_name: str, name: str):
+    """The values of one column as this module types them: a text, or a number whose format
+    says what it means (`name` is for a refusal)."""
+    import pyarrow as pa
+
+    if is_text:
+        return pa.array([_text(v) for v in values], type=pa.large_string())
+    numbers = [None if v is None or (isinstance(v, float) and math.isnan(v)) else
+               0.0 if abs(float(v)) == ZERO_READ_AS else float(v) for v in values]
+    kind = kind_of(format_name)
+    if kind == "date":
+        return pa.array([None if v is None else _EPOCH_DAYS + _whole(v, "day", name)
+                         for v in numbers], type=pa.int32()).cast(pa.date32())
+    if kind == "datetime":
+        epoch = dt.datetime(1960, 1, 1)
+        return pa.array([None if v is None else
+                         epoch + dt.timedelta(seconds=_whole(v, "second", name))
+                         for v in numbers], type=pa.timestamp("us"))
+    if kind == "time":
+        return pa.array([None if v is None else _whole(v, "second", name) * 1_000_000
+                         for v in numbers], type=pa.int64()).cast(pa.time64("us"))
+    return pa.array(numbers, type=pa.float64())
 
 
 def read_one(path: Path):
@@ -95,26 +128,7 @@ def read_one(path: Path):
         values = frame[name].tolist() if name in frame.columns else []
         label = _decode(field.get("label", b""))
         fmt = _decode(field.get("nform", b""))
-        if field["ntype"] == "char":
-            array = pa.array([_text(v) for v in values], type=pa.large_string())
-        else:
-            numbers = [None if v is None or (isinstance(v, float) and math.isnan(v)) else
-                       0.0 if abs(float(v)) == ZERO_READ_AS else float(v) for v in values]
-            kind = kind_of(fmt)
-            if kind == "date":
-                array = pa.array([None if v is None else _EPOCH_DAYS + _whole(v, "day", name)
-                                  for v in numbers], type=pa.int32()).cast(pa.date32())
-            elif kind == "datetime":
-                epoch = dt.datetime(1960, 1, 1)
-                array = pa.array([None if v is None else
-                                  epoch + dt.timedelta(seconds=_whole(v, "second", name))
-                                  for v in numbers], type=pa.timestamp("us"))
-            elif kind == "time":
-                array = pa.array([None if v is None else
-                                  _whole(v, "second", name) * 1_000_000
-                                  for v in numbers], type=pa.int64()).cast(pa.time64("us"))
-            else:
-                array = pa.array(numbers, type=pa.float64())
+        array = array_of(values, field["ntype"] == "char", fmt, name)
         arrays.append(array)
         schema.append(pa.field(name, array.type,
                                metadata={"label": label, "format": fmt}))

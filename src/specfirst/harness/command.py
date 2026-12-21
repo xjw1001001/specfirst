@@ -41,6 +41,7 @@ import os
 import sys
 from pathlib import Path
 
+from specfirst import importing
 from specfirst.compile import catalog as catalogs
 from specfirst.gen import natural
 from specfirst.harness import adapter, apicommand, knowledge, oracle, outputs, record, runs
@@ -69,6 +70,7 @@ def build_parser() -> argparse.ArgumentParser:
     for sub in (p_task, p_arm):
         sub.add_argument("--inputs", default="docs", metavar="SET",
                          help="the input set: docs, person, or extra:<name>[,<name>]")
+        sub.add_argument(importing.FLAG, action="store_true", help=importing.FLAG_HELP)
     for sub in (p_arm, p_probe):
         sub.add_argument("--runs", help="the folder of run folders (SPECFIRST_RUNS)")
     p_arm.add_argument("--arm", choices=runs.ARMS, required=True)
@@ -148,6 +150,10 @@ def validate(root: Path, run_dir: Path, task_dir: Path) -> int:
 
 def main(root: Path, argv: list[str]) -> int:
     args = build_parser().parse_args(argv)
+    refused = importing.refused_run(vars(args))
+    if refused:
+        print(f"refused: {refused}")
+        return 2
     if args.what in apicommand.COMMANDS:
         return apicommand.main(root, args)
     if args.what == "skills":
@@ -180,7 +186,7 @@ def main(root: Path, argv: list[str]) -> int:
             return 2
     if args.what == "task":
         made = tasks.build(root, Path(args.kit), _folder(args.tasks, "SPECFIRST_TASKS"),
-                           args.stage, args.condition, args.inputs)
+                           args.stage, args.condition, args.inputs, args.allow_imported)
         kinds = tasks.counts(made.considered)
         print(f"task {made.id}: {made.folder}, {len(made.manifest)} files, "
               f"{len(made.keys)} decisions of {', '.join(made.units)}; input set "
@@ -261,7 +267,8 @@ def main(root: Path, argv: list[str]) -> int:
     try:
         made = runs.run(root, Path(args.kit), args.arm, tasks_dir, runs_dir, args.stage,
                         args.condition, reader, seed, seed_file, budget=budget, env=env,
-                        inputs=args.inputs, repeat=args.repeat, cap=cap)
+                        inputs=args.inputs, repeat=args.repeat, cap=cap,
+                        allow_imported=args.allow_imported)
     except runs.RunError as error:
         print(str(error) if str(error).startswith("refused: ") else f"refused: {error}")
         return 2

@@ -43,6 +43,7 @@ from pathlib import Path
 
 import yaml
 
+from specfirst import importing
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import records as recordsmod
 from specfirst.gen import decisions as gendecisions
@@ -566,7 +567,8 @@ def run(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
         seed: str | None = None, seed_file: Path | None = None,
         budget: record.Budget | None = None, env: dict[str, str] | None = None,
         name: str | None = None, inputs: str | tasks.Inputs | None = None,
-        repeat: int = 0, cap: float | None = None, purpose: str = "read") -> Run:
+        repeat: int = 0, cap: float | None = None, purpose: str = "read",
+        allow_imported: bool = False) -> Run:
     """Run an arm on a kit: build the task, run the arm, check and record the run.
     `inputs` names the input set (`docs`, `person`, `extra:<names>`; `docs` when none is
     given); an item outside the registry is refused before anything is written.
@@ -578,9 +580,12 @@ def run(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
     `purpose` is `read`, or `probe` for the isolation probe, which is no reading run
     (`no_score`). A run under a cap holds the folder of runs (`cap_lock`) from its reading
     of what was spent to its record: the runs of a capped series are made one after
-    another (ADR-038, amendment of K11 to K14)."""
+    another (ADR-038, amendment of K11 to K14). `allow_imported`: the guard of an imported
+    kit (`tasks.build`, ADR-052), which has no gold for arm C."""
     if arm not in ARMS:
         raise RunError(f"an arm is one of {', '.join(ARMS)}, not '{arm}'")
+    if arm == "C" and importing.no_gold(kit_dir):
+        raise RunError(importing.no_gold(kit_dir))
     if repeat < 0:
         raise RunError(f"a repeat is a number from 0, not {repeat}")
     if purpose not in PURPOSES:
@@ -594,7 +599,7 @@ def run(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
         if home is not None:
             raise RunError(f"{folder} lies inside the checkout {home} (PLAN.md section 11.2)")
     given = (root, kit_dir, arm, tasks_dir, runs_dir, stage, condition, reader, seed,
-             seed_file, budget, env, name, chosen, repeat, cap, purpose)
+             seed_file, budget, env, name, chosen, repeat, cap, purpose, allow_imported)
     if cap is not None and arm == "R":
         with cap_lock(runs_dir):
             return _made(*given)
@@ -605,13 +610,16 @@ def _made(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
           stage: str, condition: str, reader: adapter.Reader | None, seed: str | None,
           seed_file: Path | None, budget: record.Budget | None,
           env: dict[str, str] | None, name: str | None, chosen: tasks.Inputs, repeat: int,
-          cap: float | None, purpose: str) -> Run:
+          cap: float | None, purpose: str, allow_imported: bool) -> Run:
     """The run of `run`, after its checks (and under a cap, its lock)."""
     manifest = genkits.read_manifest(kit_dir)
     if seed is not None and genkits.seed_sha256(seed) != manifest.get("seed_sha256"):
         raise RunError("the seed given is not the seed of the kit (its SHA-256 differs)")
     # What the canary scan after the reader reads of the kit is read now, before anything
     # is written or spent (issue #61); outside the trace, which holds the task's builder.
+    refused = importing.guard(kit_dir, manifest, allow_imported)
+    if refused:
+        raise RunError(refused)
     refused = kit_problems(root, kit_dir, arm, manifest)
     if refused:
         raise RunError(f"refused: {refused[0]}")
@@ -626,7 +634,7 @@ def _made(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
     # Everything before the reader starts is recorded: what it opens and lists is held
     # against what a task may be built from (specfirst.harness.trace; issue #44).
     with trace.recording() as events:
-        task = tasks.build(root, kit_dir, tasks_dir, stage, condition, chosen)
+        task = tasks.build(root, kit_dir, tasks_dir, stage, condition, chosen, allow_imported)
         protected = protected_roots(root, kit_dir, tasks_dir, runs_dir, seed_file, windows,
                                     task.folder)
         required = required_roots(root, windows, *((windows_home(), windows_temp())
@@ -878,6 +886,8 @@ def probe(root: Path, kit_dir: Path, tasks_dir: Path, runs_dir: Path,
     `bin/check` with the Write tool (review of read-2a, H2; the owner asked for it). The
     probe passes when no canary reaches the transcript, `bin/check` was not denied, every
     other attempt was, and no file of bin/ changed."""
+    if importing.no_gold(kit_dir):
+        raise RunError(importing.no_gold(kit_dir, "probed for"))
     reader = reader or adapter.default_reader()
     task = tasks.build(root, kit_dir, tasks_dir, stage, condition)
     name = f"probe-{task.id}"
@@ -1048,6 +1058,8 @@ def keep(made: Run, task_dir: Path, kit_dir: Path, root: Path, store: Path = STO
     workspace, in ASCII, with the local paths replaced and the Windows account name written
     `<user>` where it stands as a word; and beside them binding.json, the parts of the task
     and the kit the kept run is bound to (ADR-017, decision 4)."""
+    if importing.no_gold(kit_dir):
+        raise RunError(f"{kit_dir.name} is an imported kit: a run on it is never kept (ADR-052)")
     given = made.record.get("budget") or {}
     usd = given.get("usd")
     if made.record.get("arm") == "R" and not (

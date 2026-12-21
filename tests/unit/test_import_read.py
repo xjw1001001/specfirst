@@ -11,7 +11,7 @@ import shutil
 
 import import_files as made
 import pytest
-from test_xpt import DAY, write_xpt
+from test_xpt import write_xpt
 
 from specfirst.importing import tables, text
 
@@ -38,7 +38,7 @@ def test_a_transport_file_reads_as_the_pilot_does(tmp_path):
     assert table.data.column("EXDOSE").to_pylist() == [0.0, 0.0, 5.0, 5.0, 10.0, 10.0]
 
 
-@pytest.mark.parametrize("cut", (80, 160, 800, 33, 7))
+@pytest.mark.parametrize("cut", (80, 160, 240, 33, 7))
 def test_a_truncated_transport_file_is_refused(tmp_path, cut):
     """pandas reads the first three without a word (ADR-052, context)."""
     path = tmp_path / "ex.xpt"
@@ -48,8 +48,19 @@ def test_a_truncated_transport_file_is_refused(tmp_path, cut):
     assert "cut short" in refused(path)
 
 
+def test_a_cut_on_the_end_of_a_record_and_of_a_row_cannot_be_seen(tmp_path):
+    """The format states no number of rows: the import prints the rows it read, and its
+    README says why a person should look at them."""
+    path = tmp_path / "xx.xpt"
+    write_xpt(path, "XX", [("A", "char", "", ["y" * 40] * 200)])
+    path.write_bytes(path.read_bytes()[:-800])
+    assert tables.read(path).data.num_rows == 180
+
+
 def test_a_whole_transport_file_of_any_row_length_is_not_called_cut(tmp_path):
-    for width in (1, 7, 8, 40, 79, 80, 81, 200):
+    # pandas takes the blank fill for rows only when a row is shorter than 7 bytes, which no
+    # row of SDTM is (STUDYID, DOMAIN).
+    for width in (7, 8, 40, 79, 80, 81, 200):
         for rows in (1, 2, 9, 10, 11):
             path = tmp_path / "xx.xpt"
             write_xpt(path, "XX", [("A", "char", "", ["y" * width] * rows)])
@@ -174,7 +185,7 @@ def test_the_domain_is_that_of_the_records_and_of_the_name(tmp_path):
     ("ae", [("DOMAIN", "char", "", ["CM"])]),
     ("ae", [("DOMAIN", "char", "", ["AE", "CM"])]),
     ("ae", [("DOMAIN", "char", "", ["../x"])]),
-    ("ae", [("DOMAIN", "char", "", [""])]),
+    ("ae", [("DOMAIN", "char", "", [""]), ("AETERM", "char", "", ["x"])]),
     ("suppae", [("RDOMAIN", "char", "", ["DM"])]),
     ("suppae", [("RDOMAIN", "char", "", ["AE", "DM"])]),
 ])
@@ -206,6 +217,21 @@ def test_paragraphs_get_the_anchors_of_adr_016():
     assert text.anchor_problems(found.text) == []
 
 
+def test_the_anchors_are_those_of_the_pilot_folder():
+    """`harness.pilot.anchored` and this module number the paragraphs alike (ADR-016)."""
+    from specfirst.harness import pilot
+
+    pages = ["  One.\n  more\n\n\n\tTwo.\n", "\n", "Three.\n\nFour. \n"]
+    ours, theirs = text.of_pages(pages).text, pilot.anchored("\f".join(pages))
+    assert ours.split() == theirs.split() and ours.count("[") == 4
+
+
+def test_a_numbered_reference_is_no_anchor(tmp_path):
+    path = tmp_path / "sap.txt"
+    path.write_text("[1] A reference.\n\nWords.\n", encoding="utf-8")
+    assert text.read(path).text == "[1/p1] [1] A reference.\n\n[1/p2] Words.\n"
+
+
 def test_a_paragraph_without_an_anchor_is_found():
     assert text.anchor_problems("## 1 Title\n\n[1/p1] a\nb\n\nlost\n\n[1/p2] c\n") == [
         "line 6: a paragraph without an anchor"]
@@ -214,7 +240,8 @@ def test_a_paragraph_without_an_anchor_is_found():
 
 
 def pages_with_furniture(count=6):
-    return [f"ACME {SECRET} plan\n\nBody of page {n} here.\n\nVisit 3\n\nPage {n} of {count}\n"
+    words = ("one", "two", "three", "four", "five", "six")
+    return [f"ACME {SECRET} plan\n\nBody {words[n - 1]} here.\n\nVisit 3\n\nPage {n} of {count}\n"
             for n in range(1, count + 1)]
 
 
@@ -222,11 +249,11 @@ def test_page_headers_and_footers_stay_once_and_are_counted():
     found = text.of_pages(pages_with_furniture())
     assert found.text.count(f"ACME {SECRET} plan") == 1
     assert found.text.count("Page ") == 1 and "[1/p4] Page 1 of 6" in found.text
-    assert found.text.count("Body of page") == 6
+    assert found.text.count("Body ") == 6
     # `Visit 3` recurs on every page too: the same words at the same place.
     assert found.repeated == 15
     # The numbers of the paragraphs that stay are those of the page.
-    assert "[4/p2] Body of page 4 here." in found.text
+    assert "[4/p2] Body four here." in found.text
 
 
 def test_numbers_that_do_not_count_the_pages_are_no_footer():
@@ -251,6 +278,15 @@ def test_headings_are_those_of_the_table_of_contents():
     assert lines[lines.index("## 2.1 Safety Set") + 2].startswith("[3/p1] 2.1 Safety Set")
     assert (found.headings, found.not_found) == (3, ["2.2 Lost Section"])
     assert text.anchor_problems(found.text) == []
+
+
+def test_a_heading_inside_a_paragraph_starts_a_paragraph():
+    found = text.of_pages(["1. POPULATIONS .... 2\n1.1. Safety Set .... 2\n",
+                           "1. Populations\n1.1.Safety\nSet\nEveryone dosed.\n\nNext.\n"])
+    assert found.text.split("\n\n", 1)[1] == (
+        "## 1 Populations\n\n[2/p1] 1. Populations\n\n## 1.1 Safety Set\n\n"
+        "[2/p2] 1.1.Safety\nSet\nEveryone dosed.\n\n[2/p3] Next.\n")
+    assert found.not_found == []
 
 
 def test_a_numbered_list_is_no_heading_without_a_table_of_contents():

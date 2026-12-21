@@ -11,7 +11,7 @@ from pathlib import Path
 
 from test_xpt import write_xpt
 
-TOP, LINE, GAP = 780, 12, 30
+TOP, LINE, GAP = 780, 12, 48
 # What the standard font Symbol holds at these codes.
 SYMBOL = {chr(0x2265): 0xB3, chr(0x2260): 0xB9, chr(0x3B1): 0x61, chr(0x221E): 0xA5}
 

@@ -124,10 +124,23 @@ def test_a_missing_dataset_leaves_its_items_open(drafted, without, name, kind):
     assert kind in open_kinds(drafted(without=(without,)), name)
 
 
-def test_the_findings_of_the_design_check_are_in_the_draft(drafted):
-    found = drafted(lambda s: set_values(s, "ex", "EXDOSE", [0.0, 0.0, 5.0, 5.0, 10.0, 20.0]))
-    assert {f["kind"] for f in found["findings"]} >= {"dose"} or found["findings"] == []
-    assert isinstance(found["findings"], list)
+def test_the_findings_of_the_design_check_are_in_the_draft_and_name_subjects(drafted):
+    assert drafted()["findings"] == []
+
+    def change(s):   # one subject of LOW was treated as HIGH
+        set_values(s, "dm", "ACTARMCD", ["PBO", "PBO", "LOW", "HIGH", "HIGH", "HIGH", "SCRNFAIL"])
+        set_values(s, "ex", "EXDOSE", [0.0, 0.0, 5.0, 10.0, 10.0, 10.0])
+    [finding] = drafted(change)["findings"]
+    assert finding["kind"] == "dose" and finding["subjects"] == [
+        f"{made.SECRET}-LOW-1", f"{made.SECRET}-LOW-2"]
+
+
+def test_the_kinds_of_the_open_points_hold_no_value(drafted):
+    found = drafted(lambda s: set_values(s, "dm", "ARMCD", [
+        "PBO", "PBO", "LOW", "LOW", "HIGH", made.SECRET, "SCRNFAIL"]))
+    assert made.SECRET in str(item(found, "design.arms"))
+    assert ("design.arms", ("arm_not_in_ta", "order")) in draft.kinds(found)
+    assert made.SECRET not in str(draft.kinds(found))
 
 
 def test_one_code_with_two_names(drafted):

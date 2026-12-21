@@ -117,6 +117,7 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 from pathlib import Path
 
+from specfirst import importing
 from specfirst.gen import kits as genkits
 from specfirst.gen import splits as seenlist
 from specfirst.harness import api as apis
@@ -732,6 +733,8 @@ def make(root: Path, unit: str, number: int, folders: Iterable[Path],
             continue
         where = str(folder.resolve())
         if where not in splits:
+            if importing.no_gold(folder):
+                raise RoundError(importing.no_gold(folder))
             splits[where] = str(genkits.read_manifest(folder).get("split"))
             if len(set(splits.values())) > 1:
                 raise RoundError(f"the runs of {unit} lie on kits of the splits "
