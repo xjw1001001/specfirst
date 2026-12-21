@@ -1344,3 +1344,682 @@ The conditions:
 
 P4-1 to P4-4 and P4-6 are notes; P4-2 and P4-3 can go with the next code
 commit (4d2), so that no gate has to run again for them.
+
+## Pass 5: part 4d2 (the move)
+
+- Commits reviewed: the 19 commits `7e8b40e..d4fd33fe` on track/catalog4
+  (`44ebbe09` to `06487cea`, the switch `2cc51455`, the merge of main
+  `e10378c1`, `8b32046f`, the kept dry run `7adfcbf9` and the report
+  `d4fd33fe`), read as `git diff 7e8b40e d4fd33fe`, not the working tree.
+  The merge of main `4650757e` and `516ba895` on top: one line below.
+- Reviewer: a fresh context
+- Date: 2026-12-17
+
+### What I checked and how
+
+- Read the report's section "Part 4d2: the move"
+  (docs/reports/catalog-4d.md:1110-1636), std.md's item "4d2, the move"
+  (docs/state/std.md:713-931), ADR-025's amendment and ADR-030's decision
+  7 addition, and every changed file under src/, tests/, kits/,
+  skills/, .claude/ and scripts/, with the callers of what changed
+  (gen.gold `planned_arm_warnings`/`stamped`, machine.build `arm_warnings`,
+  gen.documents `ambiguous_asks`/`design_record`, score.kit
+  `stated_design`/`features_of`, score.scorer `control_records`,
+  gen.plant_design, gen.plant_socpt/reference_socpt, gen.reference,
+  machine.byresult, harness.task/oracle/knowledge/runs, gates.py).
+- Git with Windows git, reads only. Python under WSL in `git archive`
+  copies of my own (<user>/.../scratchpad/review4d2/tree = `d4fd33fe`,
+  main = `7e8b40e`, c2cc = `2cc51455`), `SPECFIRST_ROOT` set to the copy,
+  `nice -n 19`, `-p no:cacheprovider`. No slot was taken after the base
+  session asked; no build, gate or pilot build ran.
+
+```text
+$ pytest test_default_pair_v4 test_gen_v3 test_gen_reaches \
+    test_gen_design_plant test_core_reader test_records_v2_readers \
+    test_pilot_v4 test_gates test_gen_v4 test_gen_ask_ambiguous \
+    test_gen_arm_warnings test_rebuild_warnings test_gen_design_record \
+    test_gen_socpt_v4                              # tree (d4fd33fe)
+148 passed in 87.96s
+$ pytest test_m1_notes test_versions test_records test_safety_records \
+    test_review_loaders test_pending test_kit test_score_hand ...
+  stopped by me at 147 of 316 after 6 minutes (over the light limit):
+  the first 79 (six files) passed; test_kit 41 passed, 1 failed:
+  test_the_repository_tracks_no_study_data - RuntimeError: git ls-files
+  failed in .../review4d2/tree: fatal: not a git repository   (my copy
+  has no .git: the place, not the commit); test_score_hand 26 of 53
+  passed when stopped. Not run by me: the rest of test_score_hand,
+  test_gen_scopes, test_gen_probes, test_gen_with_dose, test_gen_reference.
+$ pytest tests/unit/test_gen_design_plant.py   # c2cc: 2cc51455, the
+                                               # tip's test file copied in
+FAILED ...::test_a_design_that_doses_in_one_record_has_the_plant_too
+  - assert (0 == 2)
+1 failed, 6 passed
+$ pytest test_gen_gold.py test_gen_reference.py  # main, tip's files in
+FAILED test_gen_gold.py::test_the_kit_writers_record_carries_the_warning
+  - assert [] == ["grouping 'Grp_TRT01P': the planned arm PBO has
+    subjects in ADSL and none in the analysis set AnalysisSet_EFF: a
+    column with a count of 0"]
+FAILED test_gen_reference.py::test_from_catalog_4_every_planned_arm_has_a_column
+  - TypeError: table() takes 3 positional arguments but 4 were given
+$ specfirst pushcheck commits 7e8b40e..d4fd33fe
+pushcheck: 7e8b40e..d4fd33fe: 19 commits, 173 files, 6906 lines
+scanned; 0 findings                                    (exit 0)
+$ python - <the 134 changed text files>   # a check: non-ASCII bytes, CR
+0 problems
+$ git grep -n <user> d4fd33fe                          # the account name
+(nothing)
+```
+
+Item by item, against the brief:
+
+1. The base session's rulings, as applied.
+   - Pilot (ruling (a)): kits/cdiscpilot01 safety.jsonl and efficacy.jsonl
+     hold 75 records, 28 with `review` = {state: proposed, by:
+     clinical-sme, point: SME-n}, each point's heading naming the record's
+     ID in backticks (scratchpad pilotrev.py; test_pilot_v4.py:48-65); the
+     other 47 carry none. No reviews.log.jsonl (test_pilot_v4.py:66 and
+     `git show d4fd33fe:kits/cdiscpilot01/gold/decisions/` lists none).
+     The rule that picks the 28: P5-2.
+   - Ruling (b): the record pop.adsl.subjects = exclude_screen_failures,
+     source none, evidence adsl_v1.yaml, review SME-60;
+     tests/separation/test_pilot_adsl.py (A1-adsl) holds the chain's ADSL
+     to the reference's 254 USUBJIDs, fewer than DM's 306, and its plant
+     all_dm gives 306. open-default@4 untouched.
+   - By result: machine/byresult.py parses the closed section `rows`
+     (byresult.py:225-233, 317), `rows_problems` (:587) refuses the four
+     cases, all four planted in tests/byresult `B10-rows`, which
+     gates.py:1176 requires; `lines()` prints `  rows: 1
+     (pop.adsl.subjects)` from kits/cdiscpilot01/gold/sockets.yaml:96.
+     gates.py:1182 `BYRESULT_COUNTS = (("adam_covered", 17),
+     ("adam_not_covered", 0), ("rows", 1))`, checked by `_by_result`
+     (:1185-1207) in std-2a (:1965) and std-2d (:2031), which fails with
+     "<name> <found>, not <want>"; tests/unit/test_gates.py has cases with
+     adam_covered 18 and rows 0, and rows 0, each failing. A1-adsl is in
+     `SEPARATION_DEFECTS` (:1389), required by std-2d's junit ids.
+2. test_gen_reaches.py is main's check again, byte for byte at its
+   assertion (`assert reaches.problems(catalog) == []`). test_gen_v3.py is
+   not: P5-1. test_default_pair_v4.py pins the pair and REACHES/REACHES_M1.
+3. `git diff --stat 7e8b40e d4fd33fe -- standard/` changes only
+   standard/BACKLOG.yaml (i35.generator-stamp done; four i36/i42 items
+   new); no frozen version folder and no schema changed. PLAN.md section
+   11.3 changes in `df8cce63` with the words of ADR-030's amendment of
+   2026-12-14 (already on main), with NO_ANSWER (harness/oracle.py) and
+   ORACLE_RULE (gen/documents.py) in the same commit, as the amendment's
+   point 4 asks. CLAUDE.md is not in the diff; the report's two
+   replacement lines still match their anchors at `4650757e`.
+4. gen/__init__.py: GENERATOR = GENERATOR_M1 = "catalog-4d2.1". A slice kit
+   of version 3 (gen-2a's kit 4, without R, the default forced to
+   catalog@3; scratchpad v3kit.py) written by main and by the tip: the
+   same files; beyond the generator strings and the file hashes only
+   gold/oracle.yaml's rule differs; the 26 Parquet files hold the same
+   data. The plant: the ten kits of gen-2a's seed at `2cc51455` and at the
+   tip (scratchpad tenplant.py): SDTM identical for kits 2-5 and 7-10;
+   kits 1 and 6 (two treatment visits) change and now have two
+   switchers. Dates (splitdates.py, kits 1, 4, 6, visible and twin): the
+   titrated halves 1 day apart, no end before its start, each switch
+   starting 2 days after the last planned dose, 4 to 6 days long, ending
+   1 day or more before RFPENDTC, RFXENDTC = the switch's end. The test is
+   in test_gen_design_plant.py and fails before the fix (above). Details:
+   P5-5.
+5. src/specfirst/gen/rewrites: calls.jsonl gains 7 lines at its end
+   (c4d-*), each with request, answer and message files whose SHA-256 the
+   line holds (scratchpad calls.py: 7 of 7; tokens 401,032 as the report);
+   families m1, m2 and h0-test gain 5 lines each in sorted place (every
+   hunk `-N,0`); filler.jsonl's 10 lines change only by one appended
+   `again` read-back (c4d-r-1), as gen-3b's `c51f3b74` did. No path, user
+   name, non-ASCII or CR in the store. P5-6.
+6. harness/kept/R-task-6cfc8b16badb replaces R-task-8a00a4d22fc4 (gone);
+   test_m1_notes.py's KEPT_TASK names the new run. The run's task ID and
+   manifest hash agree across run.json and task.json, and binding.json's
+   task part is task.json's (scratchpad bindchk.py: True, True, True; 98
+   files with the registry); kit part generator catalog-4d2.1, catalog 4.
+   The transcript (76 lines): one denied Bash (`cd standard/catalog/entries
+   && for f in ...; grep ...`), then Grep, `bin/ask` twice and
+   `bin/check`; result: permission_denials 1, 20 turns, USD 0.7925936, as
+   the report says. That the binding holds against the task built now is
+   read-2a's arm R: condition 1.
+7. harness/task.py: ASK_WHEN is main's three lines byte for byte; ASK_WHEN_V2
+   (task.py:124) is chosen by `catalog.record_schema in
+   recordsmod.REVIEWED` (:722); test_a_task_of_version_3_keeps_its_
+   sentence_on_when_to_ask holds it. skills/core-reader/SKILL.md gains the
+   two table rows and sections 4 (ambiguous wording, conflict) and 5 (the
+   three cases of an ask). P5-3.
+8. R5: the report's block equals scratchpad r5_4d2.out but for four lines
+   the report drops (the heavy lock's line and three traceback lines of
+   the main-side test_gates block); the script ran 00:52-01:03, after
+   `7adfcbf9`. I reran three tests it does not show (above). P5-4.
+9. pushcheck, ASCII/LF and the account name: clean (above).
+
+The merge of main: `git diff d4fd33fe 4650757e` touches two files 4d2
+also changed. gates.py keeps 4d2's lines exactly (the diff of
+`7e8b40e..d4fd33fe` and of `b4310fac..4650757e` on gates.py are the same
+lines) and adds ops-2's nine tests to OPS_ACCEPTANCE; docs/lessons.md
+gives row 244 to ops-2 and moves 4d2's row, text unchanged, to 245, which
+`516ba895` names in the report. No other 4d2 code or test changes.
+
+### Findings of pass 5
+
+P5-1 (should fix; condition 4): tests/unit/test_gen_v3.py is not "plain
+again". Main's check (test_gen_v3.py:78 at `7e8b40e`):
+`assert set(probes.REACHES) == {e.id for e in
+probes.slice_entries(pair[0], design)}`. At `1f21d28c` it subtracted
+`{"pop.adsl.subjects"}`; at the tip (test_gen_v3.py:78-82) it subtracts
+`added = set(catalogs.load(catalogs.default_dir(root)).entries) -
+set(pair[0].entries)`, which is that same one ID, computed (catalog@4
+adds exactly pop.adsl.subjects and removes none; scratchpad added.py:
+added ['pop.adsl.subjects'], removed []). Main's form cannot pass again
+while `pair` is the version-3 pair and REACHES holds catalog@4's row, so
+the base session's condition (catalog-4d.md:1127-1129) is unmet as
+worded. The computed form is a fair check (it stays honest if a later
+default adds more), but three texts say otherwise:
+docs/reports/catalog-4d.md:1210-1213 ("The two loosened tests are plain
+again"), docs/state/std.md:845-846 ("both plain again"), and
+tests/unit/test_default_pair_v4.py:3-8 ("restores both to their plain
+checks"). Either the base session accepts the computed set-aside and the
+three texts say what it does, or the test is made plain another way (for
+example main's equality against the default catalog's slice, beside a
+version-3 check that every slice entry of catalog@3 has a row).
+
+P5-2 (should fix; condition 5): the rule that picks the 28 pilot records
+is written nowhere and tested in one direction only. Ruling (a) as quoted
+(catalog-4d.md:1130-1134): "The 28 records a heading of
+docs/state/sme-review.md names carry {...}; the others carry no review".
+Five records a heading names in backticks carry none:
+
+```text
+SME-72 | `tfl.columns.arms`: the columns are the planned arms
+SME-74 | Provisional defaults and who decides: `pop.safety.rule`, ...
+SME-66 | `tfl.ae.socpt.threshold`: three readings of a threshold ...
+SME-67 | `tfl.ae.socpt.threshold`: the alternative min_percent_overall
+SME-68 | `tfl.ae.socpt.threshold`: what settles the wording without ...
+pop.safety.rule mod-populations None
+tfl.columns.arms tfl-demographics None
+tfl.columns.arms tfl-ae-summary None
+tfl.columns.arms tfl-ae-soc-pt None
+tfl.ae.socpt.threshold tfl-ae-soc-pt None
+```
+
+(scratchpad pilotrev2.py); and the multi-unit IDs (tfl.population,
+tfl.columns.total, tfl.output.include, tfl.percent.format) get a point
+only for the unit the heading's parenthesis names. The rule actually used
+reads as "a heading about the pilot's own record; points about the
+catalog's entry or alternative left out", which is defensible, but then
+report line 1613-1614 ("the 47 no heading names") is false and
+test_pilot_v4.py:48-65 checks only that a reviewed record is named, never
+that a named record is reviewed. Write the rule (report and std.md) and
+hold the list of 28 (or the converse) in test_pilot_v4.py, or give the
+five records their points; which reading, the base session says. The
+state is proposed either way, so no build or gate changes with it.
+
+P5-3 (note; for the next change of the task text): over record version 2
+the reader is told nothing of `review`. skills/core-reader/SKILL.md names
+the schemas `decision-record` and `decision-record.v1` only (lines 68-69,
+84, 104-105, 127), and TASK.md's machine line (harness/task.py:130, used
+for version 2 at :714) lists `binds`, `identifiable`, `scoring` and
+`separation`, not `review`. Nothing wrong can pass: the v2 schema says
+"never by a reader" and bin/check refuses it (outputs.MACHINE_FIELDS_V2);
+the kept run wrote none. A reader who writes it learns it from a refusal.
+Any change of TASK.md or the skill means another kept dry run, so leave it
+for the next one.
+
+P5-4 (note): the R5 record. The report's block (catalog-4d.md:1453-1595)
+drops four lines of r5_4d2.out (the lock line and three traceback lines),
+harmless but not the output as run (R8). It names neither
+test_gen_gold.py::test_the_kit_writers_record_carries_the_warning nor
+test_gen_reference.py::test_from_catalog_4_every_planned_arm_has_a_column,
+and runs the plant test nowhere before its fix (it says the file does not
+import on main). My runs above: the plant test fails at `2cc51455` for the
+right reason (0 switchers, not 2); the warning test fails on main for the
+right reason; the column test fails on main by a signature (`table()`
+takes 3 positional arguments), not by what it holds. Add these runs to the
+report, or say why they are not needed.
+
+P5-5 (note): the plant's one-record fallback, three details.
+(a) The switch falls back by `eligible = room(2) or room(1)`
+(gen/plant_design.py:111): when no subject of the source arm has two
+records and room before the end of participation, which is broader than
+the brief's "no subject has two records dosed as planned" (a study whose
+two-record subjects all lack room switches one-record subjects). The ten
+kits keep their bytes, so nothing in a gate moves. (b) The titration
+falls back per dataset (:126-135): kit 1 splits 47 subjects in the
+visible data and titrates 1 subject by the first rule in the twin; both
+are planted and listed, so the check holds, but the two datasets plant in
+different ways. (c) test_gen_design_plant.py:167 holds
+`rows[0]["EXENDTC"][:10] < rows[1]["EXSTDTC"][:10]`, not "the next
+day"; my date check found exactly one day in kits 1, 4 and 6. Say (a) and
+(b) in the docstring or report; tighten (c) when the file is next touched.
+
+P5-6 (note): the rewrites store's README. src/specfirst/gen/rewrites/
+README.md:26-30 lists the corrections of the log; the redaction of
+calls/c4d-r-1.message.txt (the folder named `<scratchpad>`, its
+message_sha256 taken of the redacted file) is said in the report
+(catalog-4d.md:1302-1305) but not in the store, which is meant to read on
+its own. One line in the README.
+
+P5-7 (note): KNOWN_FAILING_PHRASINGS_V4 (tests/unit/test_gen_families.py)
+and PLAIN_WITHOUT_DM (test_gen_natural.py) accept, exactly, catalog@4's
+two `plain` phrasings of pop.adsl.subjects that do not name DM, with
+BACKLOG i36.plain-phrasing-dm; the tests stay exact (a third failing
+phrasing fails them). Recorded so it is seen; nothing to do in 4d2.
+
+Checked and found right, beside the items above: gen.gold's
+`planned_arm_warnings` now calls machine.build's `arm_warnings` (one
+reading for both, review F5), the kit writer's record keeps the warnings
+only when there are any (version-3 bytes kept), and the scorer and the
+rebuild pass the built ADSL; `stamped` builds the gold grids' stamp by the
+rebuild's reach, only over a reviewed catalog with something unconfirmed;
+the gold ADaM keeps its labels from catalog@4 only; the tier ask's
+ambiguous wording is planted, cited first and checked in
+documents.problems, and arm C keeps the document's sentence as the second
+citation; score.kit reads the stated design and refuses a record whose
+arms are not the design file's; min_percent_overall is computed at full
+precision in the reference and the planters; `--allow-proposed` reaches
+P1 (`check --twice`), the edit demo, the edit-decision skill and the
+gates that build the pilot, each saying so in its log.
+
+### Signature of pass 5
+
+Signed with conditions, by a fresh context, for `d4fd33fe` against main
+`7e8b40e` (and, for the merge, `4650757e` and `516ba895` as said above).
+
+The move does what the base session ruled: the pilot and the by-result
+check stand as quoted, with the counts pinned in std-2a and std-2d and a
+planted defect behind each; frozen versions and schemas are untouched;
+version-3 kits change only in their version and the oracle's rule; the
+plant's fallback fires only in the two kits that planted nothing, with
+sound dates; the store is append-only and its hashes hold; the kept run
+is the one the report describes. What I found is in texts and tests, not
+in what the generator, the compiler or the gates compute.
+
+The conditions:
+
+1. The 38 gates pass on clean clones of the merged tip (`516ba895` or
+   later), among them std-2a and std-2d with the by-result pin
+   (17, 0, 1) and A1-adsl, read-2a with arm R on the kept binding of
+   R-task-6cfc8b16badb, and the generator gates over catalog-4d2.1; the
+   logs in the report (R8). None ran during this review.
+2. CI (pushcheck and checks, with "Lesson numbers against main") passes on
+   the pushed tip. When I looked (read-only gh), runs 49986761093
+   (`7adfcbf9`), 49988829788 (`d4fd33fe`) and 49990533342 (`516ba895`)
+   were in progress; pushcheck of 49986761093 had passed.
+3. The whole unit suite under SPECFIRST_STRICT=1 passes, through a slot
+   (I ran 148 + 79 + 41 + 26 tests; the files listed above were not run).
+4. P5-1: the base session accepts the computed set-aside of
+   test_gen_v3.py and the three texts say what it is, or the test is made
+   plain.
+5. P5-2: the rule that picks the 28 is written and held by a test, and
+   catalog-4d.md:1614 corrected, or the five records get their points, as
+   the base session rules.
+
+P5-3 to P5-7 are notes; P5-4 and P5-6 are text only and can go with the
+fixes of P5-1 and P5-2.
+
+## Pass 6: the fixes of pass 5 (7056bcbe)
+
+- Commit reviewed: `7056bcbe` ("review pass 5 and its fixes (tests and
+  texts)") on track/catalog4, over the gates' tip `516ba895`, read as
+  `git diff 516ba895 7056bcbe`.
+- Reviewer: the fresh context of pass 5
+- Date: 2026-12-17
+
+### What I checked and how
+
+- The diff of all 8 files: the report (item 3, the plant's item, a
+  paragraph after the R5 block, the new section "Review pass 5 and what
+  changed after it", two open points), std.md (the 4d2 list),
+  gen/plant_design.py, gen/rewrites/README.md, and the tests
+  test_default_pair_v4.py, test_gen_design_plant.py and test_pilot_v4.py;
+  the pass 5 text as committed (309 lines added, none removed; line 1409
+  now shows `<user>` where my `git grep` named the account, which no
+  pushed file may hold: my error, rightly corrected).
+- Python under WSL in a `git archive` of `7056bcbe` of my own
+  (<user>/.../scratchpad/review4d2/p6), `nice -n 19`, no slot, no build
+  or gate.
+
+```text
+$ pytest test_pilot_v4 test_default_pair_v4 test_gen_design_plant \
+    test_gen_v3 test_gen_reaches                       # p6 (7056bcbe)
+47 passed in 16.17s
+$ pytest "test_gen_v4.py::test_reaches_has_a_row_for_every_entry_of_\
+    the_slice_of_version_4"   # one test ID, split here to fit
+1 passed in 3.29s                       # pair: catalog@4, open-default@4
+$ python - <plant_design.py at 516ba895> <at 7056bcbe>   # ast.dump of each
+ast equal: True
+$ specfirst pushcheck commits 516ba895..7056bcbe
+pushcheck: 516ba895..7056bcbe: 1 commit, 8 files, 514 lines scanned;
+0 findings                                            (exit 0)
+$ python - <the 8 files at 7056bcbe>   # non-ASCII, CR, no final LF
+8 files; non-ASCII, CR or no final LF: []
+```
+
+My own plants of the new pilot test (scratchpad p6_plants.py; in memory,
+each replacing `_records` or `reviewlist.headings` and calling
+`test_the_28_points_are_the_pilots_and_every_other_heading_names_an_entry`):
+
+```text
+as committed: PASSED
+a review dropped (tfl.population, tfl-demographics): FAILED: assert
+a review given to one of the five (pop.safety.rule SME-74): FAILED: assert
+a point moved to another unit's heading (SME-15 -> SME-07): FAILED: assert
+SME-07 record given SME-15: FAILED: assert
+a new heading naming tfl.columns.arms: FAILED: assert
+a new heading naming a decision with a point (trt.date.imputation): FAILED: assert
+a new heading naming no pilot decision: PASSED
+```
+
+And a mutant of the split (scratchpad p6plug/p6_gap.py: `_halves`' second
+half one day later):
+
+```text
+$ pytest -p p6_gap "test_gen_design_plant.py::test_a_design_that_doses_\
+    in_one_record_has_the_plant_too"   # one test ID, split here to fit
+E  AssertionError: assert datetime.date(2023, 1, 11) == (datetime.date(2023, 1, 9) + datetime.timedelta(days=1))
+1 failed in 4.23s
+$ (the same mutant, 516ba895's test file)
+1 passed in 4.67s
+```
+
+Fix by fix:
+
+- P5-1: texts only, and now true. test_gen_v3.py is unchanged (its
+  computed set-aside, :78-82); test_gen_v4.py:72-73 is main's plain form
+  on the version-4 pair and passes; report item 3, std.md:845-851 and
+  test_default_pair_v4.py:10-14 say exactly that. Done.
+- P5-2: the new test pins the 28 (id, unit) to their points (`POINTS`),
+  checks each heading names its decision, and holds every other heading
+  that names a pilot decision in `NAMED_OTHERWISE`, so it is closed both
+  ways: a review dropped, added, moved, or a new heading naming any pilot
+  decision fails it; a heading naming none does not. The five records
+  are listed. No record changed (the diff touches no kit file). The rule
+  is written in the report's open points, std.md and the test's comment.
+  Done; two small inaccuracies in its text, P6-1.
+- P5-4: the report now names the dropped lines and my three runs. One
+  word is off, P6-2.
+- P5-5: the test now holds "the day after" and fails on a two-day gap,
+  which the old assertion let pass (above). plant_design.py changes in
+  comments only (equal syntax trees), and the new comments are true:
+  `room(1)` beyond `room(2)` can only add subjects with one record, since
+  a subject with two records and room is already in `room(2)`; the
+  second half starts at `middle + DAY` (`_halves`). The texts (report,
+  std.md) say the broader fallback and kit 1's 47 against 1, as I found.
+  Done.
+- P5-6: README.md:30-32 names the `<scratchpad>` of c4d-r-1's message, its
+  `message_sha256` that of the file kept (as I checked in pass 5). Done.
+- P5-3 is an open point for the next kept dry run and P5-7 is recorded
+  only, as pass 5 left them.
+
+### Findings of pass 6
+
+P6-1 (note): the rule of the 28 says "SME-01 to SME-20, SME-35 to SME-42,
+and SME-60" (test_pilot_v4.py:29-34, the report's open point at
+catalog-4d.md:1674-1685, std.md:863-870). SME-39 is in that range and
+gives no point: its heading is 'The ARS terms "HOUSE DEFAULT" and
+"SAFETY"', which names no decision; the points are 20 + 7 + 1 = 28.
+Write "SME-35 to SME-42 but SME-39". The same open point says "the other
+42 no heading names": true by the written rule (the decision and the
+table in parentheses), but 7 of the 42 are records whose decision a
+heading names for another table (tfl.columns.total in two tables, SME-06;
+tfl.output.include in two, SME-13; tfl.percent.format in the AE summary,
+SME-07 and SME-15; tfl.population in two, SME-05; scratchpad
+p6_named.py). Half a sentence saying so would leave nothing to read
+twice. POINTS already pins the units, so the test needs no change.
+
+P6-2 (note): catalog-4d.md:1608-1609, "four lines of r5_4d2.out, the
+traceback of test_gates.py's failure on main": three of the four are that
+traceback; the first is the heavy lock's line (r5_4d2.out:1, "heavy lock
+/run/lock/specfirst-heavy.lock: taken (slot 0, processors 0-3)").
+
+Neither changes a test, a computation or a gate; both can go with the
+next text commit.
+
+### Signature of pass 6
+
+Signed with conditions, by a fresh context, for `7056bcbe` over
+`516ba895`. Conditions 4 and 5 of pass 5 are met: P5-1 by the corrected
+texts, P5-2 by the rule written down and a test that holds it both ways
+and fails on its plants. The commit changes tests, texts and comments
+only, so the gates' tip `516ba895` stays the one the gates speak for.
+
+The conditions carried over from pass 5:
+
+1. The 38 gates pass on clean clones of the merged tip (`516ba895`, or a
+   later one that holds it), with std-2a and std-2d (the by-result pin
+   17, 0, 1 and A1-adsl), read-2a with arm R on the kept binding of
+   R-task-6cfc8b16badb, and the generator gates over catalog-4d2.1; the
+   logs in the report (R8).
+2. CI (pushcheck and checks, with "Lesson numbers against main") passes
+   on the pushed tip, `7056bcbe` or later.
+3. The whole unit suite under SPECFIRST_STRICT=1 passes, through a slot
+   (pass 5 lists the files I did not run).
+
+P6-1 and P6-2 are notes.
+
+## Pass 7: the fixes of the 17 gates (97e20cbc..f2e8c8c8)
+
+- Commits reviewed: `727e6540` and `9fbed532` (the tests first),
+  `bbd81197` (the fixes A to E) and `f2e8c8c8` (ADR-030 and ADR-008
+  amendments, lesson 246) on track/catalog4, read as `git diff 97e20cbc
+  f2e8c8c8`; held to what base approved for the owner on 2026-12-20, as
+  the base session relayed it.
+- Reviewer: the fresh context of passes 5 and 6
+- Date: 2026-12-20
+
+### What I checked and how
+
+- Every changed file: src/specfirst/gates.py, gen/gate2.py, gen/gate2c.py,
+  gen/probes.py, harness/answers.py, machine/build.py, score/attribute.py,
+  tests/defects, tests/edit, tests/rebuild and seven unit test files, the
+  two ADR sections and lesson 246; the callers of every changed function
+  (`git grep` at `f2e8c8c8`), gates.py's GATES table, the base session's
+  diagnosis of the 17 failures (scratchpad diag_4d2.md) and its gate lists
+  (scratchpad chain14.sh: the 38; chain15.sh: the 17).
+- Python under WSL in `git archive` copies of `727e6540`, `9fbed532` and
+  `f2e8c8c8` of my own (<user>/.../scratchpad/review4d2/p7_*), `nice -n
+  19`, `-p no:cacheprovider`, no slot, no gate, no pilot build; every run
+  under five minutes.
+
+```text
+$ pytest <the 11 new unit tests>                 # 727e6540 (tests only)
+9 failed, 2 passed in 13.52s
+  attribute cycle: IndexError: list index out of range (attribute.py:330)
+  coverage pinned: AttributeError: ... no attribute 'READ_NEVER_SEPARATED';
+    ['pop.adsl.su...separates it'] == []; 'read, never separated, pinned:
+    none' in [...] (twice); ['pop.adsl.su... no kit', ...] == [];
+    ['pop.adsl.su...ed in no kit'] == ['pop.adsl.su... separate it']
+  grid: ['the rows of...engine lacks'] == []
+  answers: assert (False)                    # review not a field there
+  passed: the free-column case of attribute; gen-2a "separated in a kit
+    is a hole" (the hole existed before)
+$ pytest test_score_kit.py::<the 2 new cases> test_gates.py::<3 changed> \
+    test_viewer.py::test_the_gate_of_issue_31           # 9fbed532
+5 failed, 1 passed in 93.95s
+  arm S: IndexError: list index out of range (attribute.py:330)
+  test_gates x3, test_viewer: the tuples without D18-unconfirmed
+  passed: gold with pop.adsl.subjects alone at all_dm (B's evidence)
+$ pytest test_attribute_cycle test_gen_coverage_pinned test_grid \
+    test_answers test_gates test_viewer                 # f2e8c8c8
+239 passed in 21.18s
+$ pytest test_score_kit.py::<the 2 new cases>           # f2e8c8c8
+2 passed in 203.25s
+$ pytest "tests/rebuild/test_rebuild_planted.py::test_rebuild_defects[C3-kit]"
+1 passed in 75.27s                                      # f2e8c8c8
+$ pytest "tests/edit/test_edit_loop.py::test_edit_loop[L1-loop]"
+1 passed in 184.46s               # f2e8c8c8; runs _write, the refusal first
+$ python p7_d18.py   # D18 without a build: the pin against the pilot's
+                     # records screened by unconfirmed.screen and listed
+pinned: 76 unique: 76 rules: ['rule adae.population-flags']
+records: 75 screened unconfirmed: 75 rejected: []
+pinned minus screened: ['rule adae.population-flags']
+screened minus pinned: []
+checker, one added one removed: ['unconfirmed decisions added, not in the
+  pinned list: x.y (z)', 'unconfirmed decisions removed, in the pinned
+  list and no longer listed by the build: trt.end.source (mod-treatment)']
+checker, a duplicate: ['the build lists an unconfirmed decision twice:
+  trt.planned.source (mod-treatment)']
+$ ruff check <the 17 changed Python files>              # f2e8c8c8
+All checks passed!
+$ specfirst pushcheck commits 97e20cbc..f2e8c8c8
+pushcheck: 97e20cbc..f2e8c8c8: 4 commits, 21 files, 612 lines scanned;
+0 findings                                              (exit 0)
+$ python - <the 20 files at f2e8c8c8>   # non-ASCII, CR, no final LF
+20 files; non-ASCII, CR or no final LF: []
+$ diff <(tail -n +2 kithash_before.out) <(tail -n +2 kithash_after.out)
+(nothing)          # slice-4: 135 files, m1-1: 179; GENERATOR catalog-4d2.1
+```
+
+The counts of the commit messages are the ones I got: 9 failed and 2
+passed at `727e6540`, 5 failed and 1 passed at `9fbed532`, and each
+failure for the reason its fix addresses. Two of the gen-2a/gen-2c cases
+("another decision read whose row says never is a hole") failed before
+only on the new line "read, never separated, pinned: none", as the hole
+was there already; their use is to stop a pin wider than one decision,
+and after the fix they still find the hole.
+
+Fix by fix, against what base approved:
+
+- A: machine/build.py:657-663 compares the second engine's grid and the
+  build's with `unconfirmed.without_stamp` on both sides; D7 and D8 of
+  tests/defects the same (test_defects.py:698-702, 878-881); no new
+  stripping function. `without_stamp` drops only a last footnote that
+  starts "Unconfirmed decisions (" (compile/unconfirmed.py:117-129). The
+  new grid test holds that a stamped grid passes, and that a footnote
+  added at the end or before the stamp, the stamp's words moved first,
+  and a changed cell each still give the second engine's problem. Holds.
+- B: probes.py:232-242 `READ_NEVER_SEPARATED = {"pop.adsl.subjects":
+  "SME-131"}`, its comment naming SME-131, the ADaM layer (ADR-046, with
+  the test case named) and A1-adsl of std-2d. gate2.coverage pins only
+  where the row of REACHES says never (gate2.py:537, 564-570) and gate2c
+  only where every family's row says never (gate2c.py:364-373); a kit
+  that separates it is a hole in both; any other read-and-never decision
+  stays a hole; both print "read, never separated, pinned:
+  pop.adsl.subjects (SME-131)". All planted (above). Holds.
+- C: C3-kit and tests/edit pass allow_proposed=True after asserting the
+  refusal (code 1, "FAIL (", no log written for the edit) with the refused
+  set, read from the message, equal to the set computed by ADR-030
+  decision 1's rule (a value whose review is missing or proposed, as
+  `unconfirmed.screen` reads it); both pass (above). D18-unconfirmed holds
+  the manifest's list to `PILOT_UNCONFIRMED` (76: the 75 records and
+  `rule adae.population-flags`), checks that the kit's records screened as
+  the build screens them give the manifest's list, and plants one added,
+  one removed, and both at once, each named; its plants go through
+  `unconfirmed.screen` and `listed`, the functions the build calls, not
+  through a build. D18 is required by REAL3A_DEFECTS (so REAL3, REAL5A and
+  REAL5B), REVIEW_DEFECTS (issue-31), ISSUE43_DEFECTS and ISSUE39_DEFECTS
+  (gates.py:592, 856-859, 1153). REAL2_DEFECTS left out: that holds. Of
+  the 38 (chain14.sh) the gates that run tests/defects are real-3a,
+  real-3, real-5a, real-5b, issue-31, issue-43 and issue-39, all with D18
+  required; real-2 is not among them, and since `_pytest` runs the whole
+  folder strictly (gates.py:497-509: none may fail, be skipped or be
+  missing), D18 must pass in real-2 too; only its presence is not
+  required there.
+- D: answers.py:78-81 and 550-551: `review` is the machine's field only
+  when `catalog.record_schema in recordsmod.REVIEWED`; the test holds a
+  version-1 record that carries it to the failure "the fields review are
+  neither an answer's nor the machine's". Holds.
+- E: attribute.py: one branch (`if not roots:`, four lines) before
+  `roots[0]` and the docstring; the rest of `_other_data` is textually
+  unchanged (the diff has no other line). The branch can never be empty
+  when it runs: if no differing column is free, a set of differing
+  columns with no differing column upstream outside it holds at least two
+  that lie upstream of each other, and each of them qualifies. `other_data`
+  is sorted, so the far end is deterministic. Both kit cases of
+  tests/unit/test_score_kit.py, on kit 4 of gen-2a's seed (the fixture
+  asserts its gold is not the house default all_dm), pass and say what
+  base asked: arm S at stage C scores, pop.adsl.subjects wrong and silent,
+  every wrong cell an owner, every owner confirmed, none of them
+  pop.adsl.subjects; and gold with pop.adsl.subjects alone at all_dm gives
+  every cell, the decision silent, the ARD all right, and the ADaM layer
+  counts as wrong exactly every value of ADSL (the ADaM layer gives all
+  of a dataset's values as wrong when the two tables do not hold the same
+  records, score/layers.py:23-27, 157-180).
+- The generator: nothing in the diff under src/specfirst/gen changes what
+  a kit writes. gate2.py and gate2c.py change only `coverage`, which the
+  gates' separation checks call; probes.py adds a module constant that
+  only those two read; gen/__init__.py's GENERATOR is untouched. The two
+  hash lists agree line for line (above).
+- The gates that passed on 516ba895: no change beyond comments reaches
+  them. `display_problems` is reached through `display_checks` by
+  `_grids`, `_efficacy_of`, `_e22_hint`, `_texts` and `_method_class`:
+  real-3a, real-3, real-5a, real-5b, issue-31, issue-43 and issue-39 (the
+  CLI's `specfirst check` also calls it; no gate does). The base session's
+  list leaves out issue-31, which reaches it through `_grids`; issue-31
+  is one of the 17, so the conclusion holds. `gate2.coverage` and
+  `gate2c.coverage`: gen-2a, gen-2b, gen-2c. `answers.conversion`: through
+  harness/apigate.py, read-2c only. The new branch of `_other_data` runs
+  only where the old code raised IndexError, and no handler on a passing
+  gate's path swallowed one: of the two `except Exception` near scoring,
+  harness/runs.py:338 wraps the canary scan, and score/kit.py:745 wraps
+  arm C in `score.kit.planted`, reached through `score_set` by read-1a
+  alone (one of the 17); there, with the fix, a stated decision taken out
+  still leaves the control not perfect, since `Result.perfect` needs the
+  reading perfect too (scorer.py:133-134). The tuples changed in gates.py
+  belong to gates among the 17.
+- The ADR texts. ADR-030's new section (ADR-030.md:337-359): point 1 says
+  what probes, gate2 and gate2c do, and where a wrong value is scored
+  instead (the test case and A1-adsl exist and pass where I ran them);
+  point 2 says what D18 does (75 records and 1 rule). ADR-008's amendment
+  (ADR-008.md:356-371): one word off, P7-2. Lesson 246 is true of the
+  logs of 516ba895 (std-2b C3-kit and std-3 L1 to L12, refused).
+
+### Findings of pass 7
+
+P7-1 (should fix; condition 3): the record of the gates. ADR-030's new
+section cites docs/reports/catalog-4d.md for the 17 failures and their
+five causes (ADR-030.md:339-341), but at `f2e8c8c8` the report has
+neither: its section "The merge of main and the gates" still says "To
+follow" and nothing names 516ba895's failures, the fixes A to E or their
+tests-first runs. The report should carry the failures gate by gate (the
+base session's diag_4d2.md has them), the fixes, the counts of the tests
+first with their commands and outputs (R8), and the logs of the rerun. The
+working tree holds an uncommitted change to the report (141 lines added)
+that I did not review; this is met when that change, with those parts,
+is committed.
+
+P7-2 (note): ADR-008.md:367-368 says the far end is "the first, in sorted
+order, of the differing columns that lie in such a cycle with no other
+differing column above it". Read word for word, "no other differing
+column above it" leaves out every member of a cycle, since each has the
+others above it. The code (attribute.py:333-336) takes a column whose
+every differing column upstream has it upstream too: no differing column
+above it outside its cycle, as the docstring and test_attribute_cycle.py's
+docstring put it. "Outside the cycle" after "above it" makes the sentence
+what the code does. The rest matches: sorted order of the column IDs; a
+free column as before; the claim's decisions are those of every such
+column, as they were of every free column (attribute.py:337-341).
+
+P7-3 (note): gate2c.py:364-366 pins a decision of READ_NEVER_SEPARATED
+when `all(...)` over the families of REACHES_M1 whose table names it; with
+no such family the `all` is vacuously true. Harmless today:
+pop.adsl.subjects has its rows in REACHES_M1, and a decision that no kit
+reads takes the branch before. Worth a word if the pin ever names a
+second decision.
+
+### Signature of pass 7
+
+Signed with conditions, by a fresh context, for `f2e8c8c8` over
+`97e20cbc`.
+
+Each fix does what base approved and no more: A strips only the stamp,
+B pins one decision with a line and two planted holes, C passes the flag
+after asserting the refusal of the computed set and adds D18 with its
+plants, D counts `review` under record version 2 only, and E adds one
+branch on a path that used to crash. The tests come first, with the
+counts the commits give. Nothing changes what a kit writes, and nothing
+beyond comments reaches a gate that passed on 516ba895, so the 21 gates
+that passed need no rerun.
+
+The conditions:
+
+1. The 17 gates pass on clean clones of `f2e8c8c8` (running now): among
+   them real-3a, real-3, real-5a, real-5b, issue-31, issue-43 and
+   issue-39 with D18-unconfirmed required and passing; gen-2a, gen-2b and
+   gen-2c printing the pinned line with no hole; std-2b's C3-kit and
+   std-3's L1 to L12; read-2c's conversion; read-1a, read-1d, read-1e and
+   read-2a scoring.
+2. The strict unit suite and CI (with "Lesson numbers against main", for
+   row 246) pass on the pushed tip.
+3. P7-1: the report records the failures, the fixes, the tests-first runs
+   and the rerun's logs.
+
+P7-2 and P7-3 are notes; P7-2 is one phrase of an approved text, which
+base may change or leave.

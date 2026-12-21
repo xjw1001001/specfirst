@@ -232,7 +232,7 @@ def test_a_task_is_deterministic_and_holds_only_what_a_reader_may_see(root, kit_
                    for path in made.manifest)
     assert made.knowledge == sorted(f"knowledge/{name}/SKILL.md" for name in
                                     (tasks.CORE, *made.units))
-    assert len(made.keys) == 23
+    assert len(made.keys) == 24  # catalog@4 adds pop.adsl.subjects (mod-populations)
     kit_id = genkits.read_manifest(kit_dir)["id"]
     assert kit_id not in (made.folder / tasks.TASK_FILE).read_text(encoding="ascii")
 

@@ -98,6 +98,10 @@ VS = [
 SV = [{"USUBJID": "P1", "VISIT": "WEEK 2"}, {"USUBJID": "L1", "VISIT": "WEEK 2"},
       {"USUBJID": "H1", "VISIT": "BASELINE"}]
 TABLES = {"DM": DM, "EX": EX, "AE": AE, "DS": DS, "VS": VS, "SV": SV}
+# The cases below were worked out under the columns of catalogs 1 to 3: an arm without a
+# subject in the analysis set has no column. From catalog@4 every planned arm has one
+# (`test_from_catalog_4_every_planned_arm_has_a_column`).
+VERSION = 3
 # The protocol lists the arms as high, low, placebo.
 ARMS = [Arm("HIGH", 20.0, ("Drug 20 mg", "DRUG", "High")),
         Arm("LOW", 10.0, ("Drug 10 mg", "DRUG", "Low")),
@@ -135,7 +139,7 @@ HOUSE_2 = {
 
 def _table(**changed):
     values = {**HOUSE, **{name.replace("__", "."): value for name, value in changed.items()}}
-    return reference.table(TABLES, values, ARMS)
+    return reference.table(TABLES, values, ARMS, VERSION)
 
 
 def _row(found, label):
@@ -169,11 +173,34 @@ def test_the_house_defaults_on_five_subjects():
     assert found.counts["N"] == {"Placebo": 1, "Drug 10 mg": 3, "Total": 4}
 
 
+def test_from_catalog_4_every_planned_arm_has_a_column():
+    """catalog@4 (the default pair from catalog-4d): the treatment columns are the planned
+    arms. H1 is randomized to the high dose and dosed with the low dose, so by actual
+    treatment the high dose has a column of 0 that versions 1 to 3 leave out; the cells of
+    the other columns do not move. By planned treatment H1 stands in it."""
+    found = reference.table(TABLES, HOUSE, ARMS, 4)
+    assert found.columns == ["Placebo", "Drug 10 mg", "Drug 20 mg", "Total"]
+    assert found.header == ["(N=1)", "(N=3)", "(N=0)", "(N=4)"]
+    assert _row(found, "Any adverse event") == {
+        "Placebo": "1 (100.0)", "Drug 10 mg": "2 ( 66.7)", "Drug 20 mg": "0",
+        "Total": "3 ( 75.0)"}
+    assert reference.table(TABLES, HOUSE, ARMS) == found  # the default pair's version
+    planned = reference.table(TABLES, {**HOUSE, "pop.safety.grouping": {"rule": "planned"}},
+                              ARMS, 4)
+    assert planned.header == ["(N=1)", "(N=1)", "(N=1)", "(N=3)"]
+    # A count of zero shown with its percent: a column of 0 has none, and the house's cell
+    # "{n} {pct}" shows the missing part as "" (BACKLOG i42.empty-column-cell).
+    always = reference.table(TABLES, {**HOUSE, "tfl.percent.format": {
+        "rule": "one_decimal_always", "decimals": 1}}, ARMS, 4)
+    assert _row(always, "Any adverse event")["Drug 20 mg"] == "0 "
+    assert _row(always, "Fatal adverse event")["Placebo"] == "0 (  0.0)"
+
+
 def test_the_house_defaults_of_open_default_2():
     """Safety set of the randomized subjects who were dosed: P1 in Placebo; L1 and H1 in
     Drug 10 mg (N1 was not randomized). The window of 30 days leaves out L1's serious
     event on day 41; no total column; a count of zero with its percentage."""
-    found = reference.table(TABLES, HOUSE_2, ARMS)
+    found = reference.table(TABLES, HOUSE_2, ARMS, VERSION)
     assert found.columns == ["Placebo", "Drug 10 mg"]
     assert found.header == ["(N=1)", "(N=2)"]
     zero = "0 (  0.0)"
@@ -263,17 +290,17 @@ def test_the_start_of_emergence_and_partial_dates():
     assert _row(_table(ae__teae__start=collected), "Any adverse event")["Placebo"] == \
         "1 (100.0)"
     timed = {**TABLES, "AE": [{**AE[0], "AESTDTC": "2024-03-10T07:30"}, *AE[1:]]}
-    found = reference.table(timed, {**HOUSE, "ae.teae.start": collected}, ARMS)
+    found = reference.table(timed, {**HOUSE, "ae.teae.start": collected}, ARMS, VERSION)
     assert _row(found, "Any adverse event")["Placebo"] == "0"
-    found = reference.table(timed, HOUSE, ARMS)
+    found = reference.table(timed, HOUSE, ARMS, VERSION)
     assert _row(found, "Any adverse event")["Placebo"] == "1 (100.0)"
     late = {**TABLES, "AE": [{**AE[0], "AESTDTC": "2024-03-10T08:00"}, *AE[1:]]}
-    found = reference.table(late, {**HOUSE, "ae.teae.start": collected}, ARMS)
+    found = reference.table(late, {**HOUSE, "ae.teae.start": collected}, ARMS, VERSION)
     assert _row(found, "Any adverse event")["Placebo"] == "1 (100.0)"
     # A time of the hour alone counts from the start of that hour (review of catalog-2c, F8).
     for hour, shown in (("07", "0"), ("09", "1 (100.0)")):
         timed = {**TABLES, "AE": [{**AE[0], "AESTDTC": f"2024-03-10T{hour}"}, *AE[1:]]}
-        found = reference.table(timed, {**HOUSE, "ae.teae.start": collected}, ARMS)
+        found = reference.table(timed, {**HOUSE, "ae.teae.start": collected}, ARMS, VERSION)
         assert _row(found, "Any adverse event")["Placebo"] == shown
     # L1's partial start "2024-03": to the day of the first dose (emergent), to the first of
     # the month (before the dose, and the event has not ended: not emergent), or not
@@ -368,7 +395,7 @@ def test_the_table_decisions():
                                {**AE[5], "AEREL": "PROBABLE"}, *AE[6:]]}
     rows = {"rule": "stated_rows",
             "rows": ["SERIOUS_RELATED", "FATAL_RELATED", "DOSE_MODIFIED", "ANY"]}
-    found = reference.table(tables, {**HOUSE, "tfl.ae.summary.rows": rows}, ARMS)
+    found = reference.table(tables, {**HOUSE, "tfl.ae.summary.rows": rows}, ARMS, VERSION)
     assert dict(found.rows) == {
         "Serious related adverse event": ["0", "1 ( 33.3)", "1 ( 25.0)"],
         "Fatal related adverse event": ["0", "1 ( 33.3)", "1 ( 25.0)"],

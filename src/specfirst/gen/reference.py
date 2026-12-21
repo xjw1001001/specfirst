@@ -30,7 +30,11 @@ What it takes from elsewhere, and says so:
   `TOTAL_LABEL`): copied from the ARS and layout templates of the house
   standard.
 - The label of the default pair's catalog (`specfirst.compile.versions`),
-  which picks the rule of a record with a dose (`dosed`; catalog-4d).
+  which picks the rules that changed with catalog@4 when the caller names no
+  version: a record with a dose (`dosed`), the arm codes of a subject who
+  is not randomized (`_not_randomized_codes`), the subjects of ADSL
+  (`pop.adsl.subjects`) and the treatment columns (`columns`: the planned
+  arms; catalog-4d).
 
 Readings where the words of an entry leave a choice are marked READING. A
 reading that the machine shares does not show as a difference.
@@ -78,6 +82,13 @@ class Arm:
     code: str
     dose: float
     names: tuple[str, ...]   # every text that names the arm in a treatment column
+    label: str = ""          # the protocol's name: heads the column of an arm nobody entered
+
+
+def arms_from(arms: list[dict]) -> list[Arm]:
+    """The arms of `gold.arms_of` as this module takes them."""
+    return [Arm(arm["code"], arm["dose"], tuple(arm["names"]), arm.get("label") or "")
+            for arm in arms]
 
 
 @dataclass
@@ -92,6 +103,7 @@ class Person:
     end: Date | None = None         # TRTEDT
     end_of_study: Date | None = None
     randomized: bool = False        # RANDFL
+    in_adsl: bool = True            # pop.adsl.subjects: ADSL holds the subject (catalog@4)
     in_randomized: bool = False     # ITTFL
     in_safety: bool = False         # SAFFL
     in_efficacy: bool = False       # EFFFL
@@ -212,10 +224,10 @@ def _usable(text: object, imputation: str) -> tuple[Date, int] | None:
 
 
 def _treatment_dates(person: Person, dm: dict, exposure: list[dict], values: Values,
-                     disposition: list[dict] | tuple = ()) -> None:
+                     disposition: list[dict] | tuple = (), version: int | None = None) -> None:
     start, end = values["trt.start.source"]["rule"], values["trt.end.source"]["rule"]
     imputation = values["trt.date.imputation"]["rule"]
-    with_a_dose = dosed(exposure)
+    with_a_dose = dosed(exposure, version)
     if start == "first_ex_with_dose":
         texts = [record["EXSTDTC"] for record in with_a_dose]
     elif start == "first_ex_record":
@@ -281,9 +293,52 @@ def _results(vitals: list[dict], test: str) -> list[Date]:
             and (date := full_date(record["VSDTC"])) is not None]
 
 
+# The arm codes of a subject who is not randomized (the fixed rule randomized_subject of
+# pop.randomized.rule): catalog@4 reads each also with a capital first letter only or in
+# small letters (the CDISC pilot writes Scrnfail).
+_SCREEN_FAILED = ("SCRNFAIL", "Scrnfail", "scrnfail")
+
+
+def _not_randomized_codes(version: int | None = None) -> tuple[str, ...]:
+    """The planned arm codes of a subject who is not randomized, by the catalog of
+    version `version` (None: the default pair's)."""
+    if version is None:
+        version = versions.catalog_number(versions.DEFAULT_CATALOG)
+    if version < 4:
+        return ("SCRNFAIL", "NOTASSGN")
+    return _SCREEN_FAILED + ("NOTASSGN", "Notassgn", "notassgn")
+
+
+def _held(person: Person, dm: dict, disposition: list[dict], exposure: list[dict],
+          values: Values) -> bool:
+    """pop.adsl.subjects (catalog@4): whether ADSL holds the subject. A vector without
+    the decision (a catalog before version 4) holds every subject of DM."""
+    rule = (values.get("pop.adsl.subjects") or {"rule": "all_dm"})["rule"]
+    events = [record for record in disposition if record["DSCAT"] == "DISPOSITION EVENT"]
+    if rule == "all_dm":
+        return True
+    if rule == "exclude_screen_failures":
+        # "the reason for having no arm (DM.ARMNRS) is SCREEN FAILURE; in an SDTM without
+        # ARMNRS, a subject whose planned arm code is SCRNFAIL, Scrnfail or scrnfail; or a
+        # subject who has a disposition event ... SCREEN FAILURE and who is not randomized"
+        if "ARMNRS" in dm:
+            by_dm = dm["ARMNRS"] == "SCREEN FAILURE"
+        else:
+            by_dm = dm.get("ARMCD") in _SCREEN_FAILED
+        by_event = any(record["DSDECOD"] == "SCREEN FAILURE" for record in events)
+        return not by_dm and (not by_event or person.randomized)
+    if rule == "disposition_or_dosed":
+        # "a disposition record of the category DISPOSITION EVENT"; "any record ... in EX"
+        return bool(events) or bool(exposure)
+    if rule == "randomized_or_dosed":
+        return person.randomized or bool(exposure)
+    raise CannotCalculate(f"pop.adsl.subjects: {rule}")
+
+
 def _populations(person: Person, dm: dict, disposition: list[dict], vitals: list[dict],
                  visits: list[dict], values: Values, by_disposition: bool,
-                 questionnaires: list[dict] | tuple = ()) -> None:
+                 questionnaires: list[dict] | tuple = (), exposure: list[dict] | tuple = (),
+                 version: int | None = None) -> None:
     # pop.randomized.rule, fixed rule randomized_subject: a disposition record RANDOMIZED;
     # when no subject of the study has one, the planned arm code.
     if by_disposition:
@@ -291,7 +346,11 @@ def _populations(person: Person, dm: dict, disposition: list[dict], vitals: list
                                 for record in disposition)
     else:
         code = dm.get("ARMCD")
-        person.randomized = bool(code) and code not in ("SCRNFAIL", "NOTASSGN")
+        person.randomized = bool(code) and code not in _not_randomized_codes(version)
+    # A flag is a variable of ADSL, so a subject ADSL does not hold is in no analysis set
+    # (catalog@4's notes of pop.adsl.subjects: the decision fixes "the subjects that any
+    # flag, any later dataset and any table can count").
+    person.in_adsl = _held(person, dm, disposition, list(exposure), values)
     rule = values["pop.randomized.rule"]
     if rule["rule"] == "all_randomized":
         person.in_randomized = person.randomized
@@ -301,6 +360,7 @@ def _populations(person: Person, dm: dict, disposition: list[dict], vitals: list
         person.in_randomized = person.randomized and after
     else:
         raise CannotCalculate(f"pop.randomized.rule: {rule['rule']}")
+    person.in_randomized = person.in_randomized and person.in_adsl
     dosed = person.start is not None
     rule = values["pop.safety.rule"]["rule"]
     if rule == "at_least_one_dose":
@@ -309,6 +369,7 @@ def _populations(person: Person, dm: dict, disposition: list[dict], vitals: list
         person.in_safety = dosed and person.randomized
     else:
         raise CannotCalculate(f"pop.safety.rule: {rule}")
+    person.in_safety = person.in_safety and person.in_adsl
     rule = values.get("pop.efficacy.rule")
     if rule is None:
         person.in_efficacy = False
@@ -428,8 +489,9 @@ def _emergent(person: Person, event: dict, start: Date | None, values: Values) -
     return begins and within
 
 
-def people(tables: Tables, values: Values) -> list[Person]:
-    """Every subject of DM with its treatments, dates, analysis sets and events."""
+def people(tables: Tables, values: Values, version: int | None = None) -> list[Person]:
+    """Every subject of DM with its treatments, dates, analysis sets and events; `version`
+    is the catalog's (None: the default pair's), for the rules that changed with it."""
     exposure, disposition = _by_subject(tables.get("EX", [])), _by_subject(tables.get("DS", []))
     vitals, visits = _by_subject(tables.get("VS", [])), _by_subject(tables.get("SV", []))
     events = _by_subject(tables.get("AE", []))
@@ -445,10 +507,10 @@ def people(tables: Tables, values: Values) -> list[Person]:
         person.end_of_study = _end_of_study(disposition.get(subject, []),
                                             values["disp.status.record"])
         _treatment_dates(person, dm, exposure.get(subject, []), values,
-                         disposition.get(subject, []))
+                         disposition.get(subject, []), version)
         _populations(person, dm, disposition.get(subject, []), vitals.get(subject, []),
                      visits.get(subject, []), values, by_disposition,
-                     questionnaires.get(subject, []))
+                     questionnaires.get(subject, []), exposure.get(subject, []), version)
         _treatments(person, dm, exposure.get(subject, []), values)
         for event in events.get(subject, []):
             start = analysis_start(event["AESTDTC"], person.start, imputation)
@@ -501,8 +563,14 @@ def cell_text(count: int, total: int, values: Values) -> str:
     show = values["tfl.percent.format"]["rule"]
     if show not in ("one_decimal_zero_blank", "one_decimal_always"):
         raise CannotCalculate(f"tfl.percent.format: {show}")
-    if total == 0 or (count == 0 and show == "one_decimal_zero_blank"):
+    if count == 0 and show == "one_decimal_zero_blank":
         return str(count)
+    if total == 0:
+        # A column without a subject (a planned arm from catalog@4) has no percentage: the
+        # house's cell "{n} {pct}" shows its missing part as "" (layout `missing`), so a
+        # count of zero shown with its percent reads "0 " (BACKLOG i42.empty-column-cell). A
+        # count above zero over no subject cannot occur; it is shown alone, as before.
+        return "0 " if count == 0 else str(count)
     decimals = values["tfl.percent.format"]["decimals"]
     percent = rounded(Fraction(100 * count, total), decimals,
                       values["tfl.rounding.rule"]["rule"])
@@ -539,11 +607,41 @@ def column_order(labels: list[str], arms: list[Arm], rule: str) -> list[str]:
     return sorted(labels, key=key)
 
 
-def columns(tables: Tables, values: Values, arms: list[Arm]
+def _planned(found: list[str], everyone: list[Person], by_actual: bool,
+             arms: list[Arm]) -> list[str]:
+    """The treatment columns of catalog@4's tfl.columns.arms: every planned arm.
+
+    "A planned arm that no subject entered is still a column, with a count of 0." An arm
+    whose subjects are in ADSL and none in the analysis set takes the value they have in
+    the grouping; an arm nobody entered is headed by the protocol's name (`label`). An
+    arm a subject of the set entered keeps the value of the grouping, as the build does
+    (gen.gold.planned_values): the catalog heads each column by "the protocol's name of
+    the treatment", and the build and this reference take that only for an arm nobody
+    entered (review F7 of catalog-4d1; per recommendation, pending SME review). A
+    grouping none of whose values names an arm keeps what it found.
+    """
+    everywhere = sorted({person.actual if by_actual else person.planned
+                         for person in everyone if person.in_adsl} - {None, ""})
+    if not any(value in arm.names for value in everywhere for arm in arms):
+        return found
+    values = set(found)
+    for arm in arms:
+        if any(value in arm.names for value in found):
+            continue
+        entered = [value for value in everywhere if value in arm.names]
+        values.add(entered[0] if entered else (arm.label or arm.names[0]))
+    return sorted(values)
+
+
+def columns(tables: Tables, values: Values, arms: list[Arm], version: int | None = None
             ) -> tuple[list[tuple[Person, str]], list[tuple[str, set[str]]], list[int]]:
     """The columns of a table on its analysis set: the members with the label of their
     treatment group, the columns as (label, the groups it pools) with the total last, and
-    the size of each column."""
+    the size of each column. From catalog@4 (`version`; None: the default pair's) the
+    treatment columns are the planned arms (`_planned`), so an arm without a subject in
+    the set has a column of 0, and a set without a subject gives every arm one."""
+    if version is None:
+        version = versions.catalog_number(versions.DEFAULT_CATALOG)
     population = values["tfl.population"]["rule"]
     flag = {"safety": "in_safety", "randomized": "in_randomized",
             "efficacy": "in_efficacy"}.get(population)
@@ -552,18 +650,21 @@ def columns(tables: Tables, values: Values, arms: list[Arm]
     # pop.safety.grouping: it holds for an output on the safety set; an output on
     # another analysis set groups by planned treatment.
     by_actual = population == "safety" and values["pop.safety.grouping"]["rule"] == "actual"
+    everyone = people(tables, values, version)
     members = [(person, person.actual if by_actual else person.planned)
-               for person in people(tables, values) if getattr(person, flag)]
+               for person in everyone if getattr(person, flag)]
     # READING: a subject of the analysis set without a treatment in the grouping stands
-    # in no column, the total column included ("pools all treatment arms"); and an arm
-    # without a subject in the analysis set has no column. So a subject who is dosed
-    # without being randomized is in no table by planned treatment.
+    # in no column, the total column included ("pools all treatment arms"); and before
+    # catalog@4 an arm without a subject in the analysis set has no column. So a subject
+    # who is dosed without being randomized is in no table by planned treatment.
     members = [(person, group) for person, group in members if group]
-    if not members:
+    found = sorted({group for _, group in members})
+    if version >= 4:
+        found = _planned(found, everyone, by_actual, arms)
+    if not found:
         raise CannotCalculate("no subject of the analysis set has a treatment: the table "
                               "has no treatment column")
-    labels = column_order(sorted({group for _, group in members}), arms,
-                          values["tfl.columns.arms"]["rule"])
+    labels = column_order(found, arms, values["tfl.columns.arms"]["rule"])
     total = values["tfl.columns.total"]
     if total["rule"] == "all_arms":
         pooled = set(labels)
@@ -580,12 +681,13 @@ def columns(tables: Tables, values: Values, arms: list[Arm]
     return members, groups, sizes
 
 
-def table(tables: Tables, values: Values, arms: list[Arm]) -> Table | None:
+def table(tables: Tables, values: Values, arms: list[Arm],
+          version: int | None = None) -> Table | None:
     """The adverse event summary of a study under a decision vector; None when it is
-    not a planned output."""
+    not a planned output. `version`: the catalog's (None: the default pair's)."""
     if values["tfl.output.include"]["rule"] == "not_included":
         return None
-    members, groups, sizes = columns(tables, values, arms)
+    members, groups, sizes = columns(tables, values, arms, version)
     rows, counts = [], {"N": dict(zip([label for label, _ in groups], sizes, strict=True))}
     for code in shown_rows(values):
         texts, numbers = [], {}

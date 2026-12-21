@@ -41,11 +41,12 @@ import yaml
 from specfirst.paths import repo_root
 
 VERSIONS = "standard/versions.yaml"
-# The pair every loader takes when it is given no label (ADR-020, decision 3): version 3
-# from std-2c2 (ADR-024, accepted 2026-12-04: the slice moves to version 3), version 2
-# from catalog-2c (decision 8 as amended); versions 1 and 2 stay loadable by label.
-DEFAULT_CATALOG = "catalog@3"
-DEFAULT_HOUSE = "open-default@3"
+# The pair every loader takes when it is given no label (ADR-020, decision 3): version 4
+# from catalog-4d (ADR-029 and ADR-030: the slice moves to version 4, part 4d2), version 3
+# from std-2c2 (ADR-024), version 2 from catalog-2c (decision 8 as amended); versions 1 to
+# 3 stay loadable by label.
+DEFAULT_CATALOG = "catalog@4"
+DEFAULT_HOUSE = "open-default@4"
 STATUSES = ("draft", "frozen")
 # The schemas of a decision record a catalog version may name (ADR-024, decision 1;
 # ADR-029, decision 2: version 2 from `catalog@4`).

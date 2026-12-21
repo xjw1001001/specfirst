@@ -15,7 +15,7 @@ SME-33 and SME-34 (2026-11-27), SME-35 to SME-42 (2026-12-04), SME-43 to
 SME-53 (2026-12-06), SME-54 to SME-74 (2026-12-07), SME-75 to SME-78
 (2026-12-08), SME-79 to SME-85, SME-91 and SME-92 (2026-12-09,
 -0500), SME-86 to SME-90 (2026-12-11, -0500), SME-120 (2026-12-12), SME-130 (2026-12-14),
-SME-140 (2026-12-14);
+SME-140 (2026-12-14), SME-131 (2026-12-16);
 SME-26's recommendation (the owner's answer of 2026-11-23) was recorded
 here on 2026-11-27 and is still pending SME review. Checked against
 `main` at `8cdb852` (gen-2b and real-3 merged) on 2026-12-04, and again
@@ -36,10 +36,10 @@ base session adds it here. A fresh-context review checked every point
 against its sources (docs/reports/sme-review.review.md). Each point names
 its source: check the source before acting on a point.
 
-95 points: track real 38 (SME-01 to SME-26, SME-33, SME-57 to SME-59,
+96 points: track real 38 (SME-01 to SME-26, SME-33, SME-57 to SME-59,
 SME-76 to SME-78, SME-86 to SME-90), read 5 (SME-27, SME-54 to SME-56,
 SME-75), gen 7 (SME-28, SME-29, SME-32, SME-34, SME-91, SME-92 and
-SME-120), std 37 (SME-30, SME-31, SME-35 to SME-53, SME-60 to SME-74 and SME-130),
+SME-120), std 38 (SME-30, SME-31, SME-35 to SME-53, SME-60 to SME-74, SME-130 and SME-131),
 methods 6 (SME-79 to SME-84), rounds 1 (SME-85), fix 1 (SME-140).
 SME-140 to SME-144 are fix-2's block (the base session, 2026-12-14):
 SME-140 is in the list (track/fix2, not yet on `main`); SME-141 to SME-144
@@ -49,9 +49,10 @@ once each track sends its points to the base session. SME-120 to SME-129
 are gen-rest's second block (the base session, 2026-12-12): SME-120 is
 in the list (track/gen, written in docs/reports/gen-2c.md at `ea2ce4d`);
 SME-121 to SME-129 are not used. SME-130 to SME-139 are the block of
-track catalog4 (the base session, 2026-12-14): SME-130 is in the list
-(track/catalog4, written before the freeze of version 4); SME-131 to
-SME-139 are not used. SME-54 to SME-92 come
+track catalog4 (the base session, 2026-12-14): SME-130 and SME-131 are in
+the list (track/catalog4: SME-130 written before the freeze of version 4,
+SME-131 in part catalog-4d2, 2026-12-16); SME-132 to SME-139 are not used.
+SME-54 to SME-92 come
 from branches not yet on `main` (track/real, track/rounds, track/gen3),
 except SME-54 to SME-56 (track/score, on `main` since `377713d`),
 SME-57 to SME-59 (track/real, on `main` with the merge of track/real after
@@ -2207,6 +2208,47 @@ not on `main` until that part is merged.
   and its output). On a study whose control is not written PLACEBO, the
   control arm keeps its treatment dates and its safety flag under A and
   loses them under C.
+
+#### SME-131 `pop.adsl.subjects`: which output of a generated kit tells its rules apart
+
+Written on track/catalog4 on 2026-12-16, in part catalog-4d2 (the
+generator on version 4); not on `main` until that part is merged.
+Number and wording by the base session's answer of 2026-12-16.
+
+- Question: The generator writes, for each decision of the slice, when
+  its alternatives can differ in the adverse event summary
+  (`specfirst.gen.probes.REACHES`); a kit whose data leave such a pair
+  the same is not written. The four rules of `pop.adsl.subjects` hold
+  the same dosed subjects (a subject DM names a screen failure is never
+  dosed), so a table on the safety set, or on a set within it, is the
+  same under all four. On the randomized set they differ only for a
+  randomized subject who is never dosed and has no disposition event
+  yet: `disposition_or_dosed` does not hold that subject, the other
+  three do. No probe of catalog@4 plants such a subject (its two probes
+  separate the rules in the records of ADSL). Is it right to say "never"
+  for the summary on the slice's studies?
+- Where: src/specfirst/gen/probes.py (`REACHES`, the row
+  `pop.adsl.subjects`, whose note names this point);
+  tests/unit/test_gen_v4.py; catalog@4, `pop.adsl.subjects` and
+  probes.yaml (screen_failure_never_dosed,
+  subject_without_disposition_or_dose); standard/BACKLOG.yaml,
+  `i36.randomized-undisposed-probe`.
+- Options: A, "never", with the note "never on the slice's studies: the
+  rules differ on the randomized set only for a randomized subject never
+  dosed and without a disposition event, which no probe of catalog@4
+  plants"; the four rules are told apart in ADSL (dataset level), not in
+  the table. B, a condition by pair (a table on the randomized set under
+  `all_randomized`, the pairs with `disposition_or_dosed`) with a probe
+  that plants that subject: catalog@4 is frozen, so the probe can come
+  with catalog@5 at the earliest (the BACKLOG record).
+- Recommended: A (Recommended, pending SME review). The note says the one
+  case it leaves out. Source: catalog@4's entry (its notes and its
+  definition of disposition_or_dosed: "a disposition record of the
+  category DISPOSITION EVENT"; RANDOMIZED is a protocol milestone).
+- Current state: the row and its note on track/catalog4 (part 4d2); the
+  BACKLOG record open for catalog@5.
+- Numbers: none; no generated kit's table changes (the row decides which
+  pairs a kit must separate, not a cell).
 
 ## Track methods
 

@@ -272,7 +272,8 @@ def _m1_slot_values(key: tuple[str, str], design: dict) -> dict[str, list]:
         # The highest dose as the columns name it; `fit_slots` writes the label of the
         # kit's grouping.
         return {"column": [designs.dose_order(design)[-1], "Total"]}
-    if key == ("tfl.ae.socpt.threshold", "min_percent_any_arm"):
+    if key in (("tfl.ae.socpt.threshold", "min_percent_any_arm"),
+               ("tfl.ae.socpt.threshold", "min_percent_overall")):   # the second: catalog@4
         return {"percent": list(SOCPT_PERCENT)}
     if key == ("tfl.vs.scope", "stated_lists"):
         tests = repeated_tests(design)

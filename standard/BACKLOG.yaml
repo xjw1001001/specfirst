@@ -355,8 +355,8 @@ records:
      kind: add a check, status: done, version: catalog@4, adr: ADR-030,
      reason: "a build refuses a rejected record and, without a flag, an unconfirmed one; the stamp of what is unconfirmed; the two scores (catalog-4b)"}
   - {id: i35.generator-stamp, issue: 35, layer: code, target: specfirst.gen.gold,
-     kind: add a check, status: waits, for: catalog-4d (ADR-030), adr: ADR-030,
-     reason: "the gold grids of a generated kit carry the stamp of its provisional defaults once the generator moves to version 4 (ADR-030, point B); gen.layoutcheck.compare, which holds a kit's grid to its rebuilt one, then leaves the stamp out (unconfirmed.without_stamp)"}
+     kind: add a check, status: done, version: catalog@4, adr: ADR-030,
+     reason: "the gold grids of a generated kit carry the stamp of its provisional defaults once the generator moves to version 4 (ADR-030, point B); gen.layoutcheck.compare, which holds a kit's grid to its rebuilt one, then leaves the stamp out (unconfirmed.without_stamp). Done in catalog-4d (part 4d2): gen.gold.build stamps its grids by the scorer's reach (gen.gold.stamped), so score.kit.gold_problems finds a kit of version 4 as the scorer builds it; the mock shell has no stamp; layoutcheck leaves it out"}
   - {id: i35.kit-review-lines, issue: 35, layer: code, target: a kit's gold/decisions/reviews.log.jsonl,
      kind: add a check, status: waits, for: catalog-4d (ADR-030), adr: ADR-030,
      reason: "the review lines of a kit's records: which records file the first line follows where a kit has two (one log a file, or the files in a fixed order), a check of the kit that reads the log, and kit lock that knows the file; loop.log_problems reads the lines from catalog-4b"}
@@ -391,6 +391,15 @@ records:
   - {id: i36.generator-probes, issue: 36, layer: code, target: specfirst.gen.probes,
      kind: add a probe, status: waits, for: catalog-4d (ADR-030), adr: ADR-030,
      reason: "a screen failure never dosed and a subject with no disposition event, randomization or dose, planted and read as subject sets"}
+  - {id: i36.randomized-undisposed-probe, issue: 36, layer: catalog, target: "probes.yaml (pop.adsl.subjects)",
+     kind: add a probe, status: open, adr: ADR-029,
+     reason: "a candidate for catalog@5 (catalog@4 is frozen; the house needs no change): a randomized subject who is never dosed and has no disposition event yet. On such a subject the rules of pop.adsl.subjects differ in a table on the randomized set (disposition_or_dosed does not hold the subject, the other three do), and no probe of catalog@4 plants one, so the generator's REACHES row of the entry says never on the slice's studies (catalog-4d2; SME-131, per recommendation, pending SME review). With the probe, and a condition by pair in REACHES, the row could claim the pairs with disposition_or_dosed in a table on the randomized set under all_randomized (the base session, 2026-12-16)"}
+  - {id: i36.plain-phrasing-dm, issue: 36, layer: catalog, target: "phrasings/pop.adsl.subjects.yaml (all_dm, exclude_screen_failures)",
+     kind: change a phrasing, status: open, adr: ADR-029,
+     reason: "a candidate for catalog@5 (catalog@4 is frozen): the phrasings 'plain' of all_dm and exclude_screen_failures say 'the demographics domain' and not DM, which their statements name, so they fail the slot check of the natural form (the fallback of PLAN.md section 6.6 is the phrasing 'plain') and the rewrite check of a phrasing family. A kit takes the statement's text from a family of the store instead (gen-3b); the two stand in the tests' lists of known failures (catalog-4d2)"}
+  - {id: i36.byresult-rows, issue: 36, layer: code, target: "specfirst.machine.byresult (a socket of rows) and kits/cdiscpilot01/gold/sockets.yaml",
+     kind: add a socket, status: open, adr: ADR-025,
+     reason: "the check by result swaps columns through sockets, never a row selection: the pilot's pop.adsl.subjects writes the house's row template subjects, and Pilot 7 selects the subjects of ADSL in its own row template treated-subjects, so the record is set aside in the closed section rows of the sockets, never built nor covered, and held on the compiled chain by tests/separation/test_pilot_adsl.py (A1-adsl). A socket of rows would replace the reference's row filter by the fragment's, with the house's _SCRNFAILDM brought, and judge the record by result (catalog-4d2; option A of the base session for the owner, 2026-12-16)"}
   # #34 a sentence with two known readings (ADR-029, ADR-030; catalog-4)
   - {id: i34.ambiguous-field, issue: 34, layer: schema, target: catalog-entry.v2.schema.json,
      kind: add a field, status: done, version: catalog@4, adr: ADR-029,
@@ -428,6 +437,9 @@ records:
   - {id: i42.kit-design, issue: 42, layer: code, target: kit.yaml (design) and specfirst.score.pilot,
      kind: add a record, status: done, version: catalog@4, adr: ADR-030,
      reason: "the stated design of a kit with its citations (specfirst.kitdesign, catalog-4c; the pilot's record); the pilot's features left the code in read-1b; a consistency check that warns and never triggers; generated kits state it from catalog-4d"}
+  - {id: i42.empty-column-cell, issue: 42, layer: house, target: "layout/ae-summary.yaml and layout/demographics.yaml (the cell of a count with its percent)",
+     kind: change a layout template, status: open, adr: ADR-030,
+     reason: "a candidate for open-default@5 (open-default@4 is frozen): a planned arm without a subject in the analysis set is a column of 0 from catalog@4, and its cells have no percentage; the cell \"{n} {pct}\" with the layout's missing text \"\" then reads \"0 \" with a trailing blank under the zero count count_and_percent, and the statistics of the demographics table read \" ()\". A cell of a column without a subject could show the count alone (catalog-4d2: the generator's reference of the adverse event summary follows the layout as it is)"}
   # #38 item 4: the reading rule of a repeat at another data cut (ADR-033)
   - {id: i38.cut-repeat-rule, issue: 38, layer: catalog, target: "knowledge/ (the reading notes) with the table variants",
      kind: add a reading rule, status: waits, for: the next catalog version (i23.table-variants), adr: ADR-033,

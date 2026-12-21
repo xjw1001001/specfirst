@@ -111,6 +111,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_check.add_argument(
         "--twice", action="store_true", help="first build twice and compare the hashes (P1)"
     )
+    p_check.add_argument("--allow-proposed", action="store_true",
+                         help="with --twice: build a kit whose records nobody confirmed (a "
+                              "catalog of record version 2; ADR-030)")
     p_check.add_argument(
         "--by-result", action="store_true",
         help="swap the compiled fragment of every catalog record into the reference and "
@@ -573,7 +576,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return byresult.run(root, args.kit, args.others, args.out)
         from specfirst.machine import build
 
-        return build.check(root, args.kit, folder=args.build, twice=args.twice)
+        return build.check(root, args.kit, folder=args.build, twice=args.twice,
+                           allow_proposed=args.allow_proposed)
     if args.command == "rebuild":
         from specfirst.edit import rebuild
 

@@ -27,8 +27,11 @@ ANSWER = "Answer: {answer}"
 # Under record version 1 an answer is cited (ADR-024, 2c): the answer names its ask, and
 # the citation quotes the answer.
 CITE = " Cite it as doc answers, anchor ask-{n}, and quote the answer."
+# The three cases of an ask (ADR-030, amendment of catalog-4c, option A; PLAN.md 11.3).
 NO_ANSWER = ("No answer. The person who knows the study answers only about a decision "
-             "that has no house default and that the documents do not state.")
+             "that has no house default and that the documents do not state, that the "
+             "documents state in a wording with more than one known reading, or on which two "
+             "documents disagree.")
 UNKNOWN = "No answer. The catalog has no entry '{decision}'."
 
 

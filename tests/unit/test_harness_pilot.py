@@ -77,11 +77,11 @@ def real_dir(root, tmp_path_factory):
 
 def stated(root, catalog, anchor: str = "2/p2", doc: str = "sap") -> dict:
     """A record of the percent format at its house default, citing the toy SAP, in the
-    record schema of the catalog (the source of version 1, the class of version 0)."""
+    record schema of the catalog (the source from version 1, the class of version 0)."""
     machine = Machine(root)
     value = next(r["value"] for r in checks.base_vector(machine.catalog, machine.house)
                  if (r["id"], r["unit"]) == (ENTRY, UNIT))
-    field = "source" if catalog.record_schema == recordsmod.V1 else "class"
+    field = "class" if catalog.record_schema == recordsmod.V0 else "source"
     return {"id": ENTRY, "unit": UNIT, "value": value, "status": "stated",
             field: "document_rule",
             "statement": StandardForm(catalog).render(ENTRY, UNIT, value),

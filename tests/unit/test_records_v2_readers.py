@@ -15,11 +15,13 @@ from types import SimpleNamespace
 
 import pytest
 
+from specfirst.compile import catalog as catalogs
 from specfirst.compile import house as houses
 from specfirst.compile import records
 from specfirst.edit import loop
 from specfirst.harness import oracle, outputs
 from specfirst.harness import task as tasks
+from specfirst.paths import repo_root
 from specfirst.score import reading, scorer
 
 V4 = ("catalog@4", "open-default@4")
@@ -101,6 +103,19 @@ def test_a_task_of_version_2_describes_source_and_scoring(pair4):
     assert "`stated`, source `study_input`" in text
     assert '"source": "document_rule"' in text and "`answers`" in text
     assert '"class"' not in text
+    # When to ask: the three cases of ADR-030, decision 4 (catalog-4d, part 4d2), as
+    # core-reader section 5 and the oracle's text of no answer name them.
+    words = " ".join(text.split())
+    assert " ".join(" ".join(tasks.ASK_WHEN_V2).split()) in words
+    assert "lists under `ambiguous`" in words and "two documents disagree" in words
+    assert " ".join(" ".join(tasks.ASK_WHEN).split()) not in words
+
+
+def test_a_task_of_version_3_keeps_its_sentence_on_when_to_ask():
+    catalog = catalogs.load(repo_root() / "standard" / "catalog@3")
+    keys = tasks.keys_of(catalog, ("tfl-ae-summary",))
+    text = tasks.render(catalog, ("tfl-ae-summary",), keys, "T", [])
+    assert "\n".join(tasks.ASK_WHEN) in text and "`ambiguous`" not in text
 
 
 def test_arm_c_records_the_oracles_answer_as_stated_under_version_2(pair4):

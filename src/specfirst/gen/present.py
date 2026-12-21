@@ -323,6 +323,38 @@ def _never_dosed(record: dict, data: Data, design: dict) -> list[str]:
     return _each(record, check)
 
 
+def _randomized(data: Data, subject: str) -> bool:
+    return any(r["DSDECOD"] == "RANDOMIZED" for r in data.rows("DS", subject))
+
+
+def _events(data: Data, subject: str) -> list[dict]:
+    return [r for r in data.rows("DS", subject) if r["DSCAT"] == "DISPOSITION EVENT"]
+
+
+def _screen_failure(record: dict, data: Data, design: dict) -> list[str]:
+    def check(subject: str) -> str | None:
+        if data.dm[subject]["ARMNRS"] != "SCREEN FAILURE":
+            return "ARMNRS is not SCREEN FAILURE"
+        if not any(r["DSDECOD"] == "SCREEN FAILURE" for r in _events(data, subject)):
+            return "no disposition event SCREEN FAILURE"
+        if _randomized(data, subject):
+            return "a randomization record"
+        return "an exposure record" if data.exposure(subject) else None
+    return _each(record, check)
+
+
+def _without_disposition(record: dict, data: Data, design: dict) -> list[str]:
+    def check(subject: str) -> str | None:
+        if data.dm[subject]["ARMNRS"] == "SCREEN FAILURE":
+            return "ARMNRS is SCREEN FAILURE"
+        if _events(data, subject):
+            return "a disposition event"
+        if _randomized(data, subject):
+            return "a randomization record"
+        return "an exposure record" if data.exposure(subject) else None
+    return _each(record, check)
+
+
 def _split(data: Data, subject: str, test: str) -> tuple[list[dict], list[dict]]:
     """The values of a test on or before the day of the first dose, and after it."""
     dose = data.first_dose(subject)
@@ -591,6 +623,8 @@ FINDERS: dict[str, Finder] = {
     "randomized_without_postbaseline_value": _without_postbaseline,
     "dosed_but_not_randomized": _not_randomized,
     "randomized_never_dosed": _never_dosed,
+    "screen_failure_never_dosed": _screen_failure,
+    "subject_without_disposition_or_dose": _without_disposition,
     "postbaseline_value_but_visit_missed": _visit_missed,
     "baseline_value_of_other_test_only": _other_test_only,
     "two_disposition_events": _two_dispositions,

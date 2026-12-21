@@ -15,8 +15,10 @@ Its rows are sorted (tfl.ae.socpt.sort, specfirst.machine.grid): A to Z;
 by the sum of the counts over the treatment columns, largest first; or the
 organ classes A to Z and the terms by their count in one column. A
 threshold (tfl.ae.socpt.threshold) shows a term only when its percentage is
-at least the threshold in one treatment column, and an organ class only
-with a term shown.
+at least the threshold in one treatment column, or from catalog@4 over all
+treatment columns together (min_percent_overall), and an organ class only
+with a term shown. A recipe that shows a term gives it the count that shows
+it under the kit's rule (`shown_at`).
 
 The recipes run after the count probes of the adverse event summary
 (`probes.all_recipes`). The probe of the threshold adds subjects without
@@ -123,10 +125,20 @@ def counts_of(tables: dict[str, list[dict]], view: dict[str, dict], design: dict
     return Counts(columns, of_arm, total, terms)
 
 
+RULES = ("min_percent_any_arm", "min_percent_overall")   # the second from catalog@4
+
+
 def threshold_of(view: dict[str, dict]) -> float | None:
-    """The percentage a term must reach in one column to be shown; None without one."""
+    """The percentage a term must reach to be shown, in one column or over all treatment
+    columns together (`rule_of`); None without a threshold."""
     value = view.get("tfl.ae.socpt.threshold") or {}
-    return float(value["percent"]) if value.get("rule") == "min_percent_any_arm" else None
+    return float(value["percent"]) if value.get("rule") in RULES else None
+
+
+def rule_of(view: dict[str, dict]) -> str | None:
+    """The rule of the kit's threshold (one of `RULES`); None without one."""
+    rule = (view.get("tfl.ae.socpt.threshold") or {}).get("rule")
+    return rule if rule in RULES else None
 
 
 def needed(percent: float | None, size: int) -> int:
@@ -134,6 +146,19 @@ def needed(percent: float | None, size: int) -> int:
     if percent is None:
         return 0
     return math.ceil(Fraction(str(percent)) * size / 100)
+
+
+def shown_at(view: dict[str, dict], counts: Counts, label: str, term: Term) -> int:
+    """The count of the term in the treatment column `label` that shows it under the kit's
+    threshold, the other columns as they stand: the threshold's count in that column
+    (min_percent_any_arm), or what the column must add to the other columns' subjects
+    with the term for all treatment columns together to reach it (min_percent_overall);
+    0 without a threshold."""
+    percent, members = threshold_of(view), counts.members_of(label) or []
+    if rule_of(view) != "min_percent_overall":
+        return needed(percent, len(members))
+    size = sum(len(found) for found in counts.columns.values())
+    return max(0, needed(percent, size) - (counts.summed(term) - counts.n(members, term)))
 
 
 def sort_column(view: dict[str, dict], counts: Counts, design: dict) -> str:
@@ -264,7 +289,9 @@ def _at_threshold(p: probes.Planter) -> probes.Planted:
     multiple of 8, 6.25 percent of a multiple of 16) by subjects without events; the
     threshold is the kit's, or the first one a study may state when the kit has none.
     Both terms stay below the threshold in every other column, so that only the first is
-    shown under the threshold and both without it.
+    shown under the threshold and both without it. The first is then below the threshold
+    over all treatment columns together as well: it is also catalog@4's third term, which
+    min_percent_any_arm shows and min_percent_overall does not (test_gen_socpt_v4).
     """
     from specfirst.gen import decisions
 
@@ -325,13 +352,14 @@ def _order_not_alphabetical(p: probes.Planter) -> probes.Planted:
     now = _now(p)
     label = now.counts.of_arm[designs.dose_order(p.ctx.design)[-1]]
     measures = _measures(now.counts, [label, sort_column(view, now.counts, p.ctx.design)])
-    size = len(now.counts.columns[label])
     best = None
     for organ_class, names in _free_terms(p).items():
         for first, second in combinations(names, 2):
             a, b = (organ_class, first), (organ_class, second)
-            a_need = max(0, needed(percent, size) - now.counts.n(now.counts.columns[label], a))
-            b_need = max([0, needed(percent, size) - now.counts.n(now.counts.columns[label], b)]
+            a_need = max(0, shown_at(view, now.counts, label, a)
+                         - now.counts.n(now.counts.columns[label], a))
+            b_need = max([0, shown_at(view, now.counts, label, b)
+                          - now.counts.n(now.counts.columns[label], b)]
                          + [measure(a) + a_need - measure(b) + 1 for measure in measures])
             room_a = len(_takers(p, now, label, a))
             room_b = len(_takers(p, now, label, b))
@@ -344,13 +372,15 @@ def _order_not_alphabetical(p: probes.Planter) -> probes.Planted:
     a, b = (organ_class, first), (organ_class, second)
     _reserved(p)["classes"].add(organ_class)
     changed: dict[str, list[str]] = {}
-    target_a = max(now.counts.n(now.counts.columns[label], a), needed(percent, size))
+    target_a = max(now.counts.n(now.counts.columns[label], a),
+                   shown_at(view, now.counts, label, a))
     _raise_to(p, probe, now, label, a, target_a, changed)
     now = _now(p)
     lacking = max([0] + [measure(a) - measure(b) + 1
                          for measure in _measures(now.counts, [label, sort_column(
                              view, now.counts, p.ctx.design)])])
-    target_b = max(now.counts.n(now.counts.columns[label], b) + lacking, needed(percent, size))
+    target_b = max(now.counts.n(now.counts.columns[label], b) + lacking,
+                   shown_at(view, now.counts, label, b))
     _raise_to(p, probe, now, label, b, target_b, changed)
     return _planted(probe, changed, [], {
         "organ_class": organ_class, "terms": [first, second], "column": label,
@@ -396,7 +426,7 @@ def _order_differs(p: probes.Planter) -> probes.Planted:
             for x_name, y_name in ((first, second), (second, first)):
                 x, y = (organ_class, x_name), (organ_class, y_name)
                 for other in outside:
-                    plan = _differs_plan(p, now, percent, column, target_label, other, x, y)
+                    plan = _differs_plan(p, now, view, column, target_label, other, x, y)
                     if plan is not None:
                         key = (plan[0] + plan[1], organ_class, x_name, y_name, other)
                         best = min(best, key) if best else key
@@ -410,10 +440,10 @@ def _order_differs(p: probes.Planter) -> probes.Planted:
     x, y = (organ_class, x_name), (organ_class, y_name)
     _reserved(p)["classes"].add(organ_class)
     target_members = now.counts.members_of(target_label) or []
-    y_need, _ = _differs_plan(p, now, percent, column, target_label, other, x, y)
+    y_need, _ = _differs_plan(p, now, view, column, target_label, other, x, y)
     _raise_to(p, probe, now, target_label, y, now.counts.n(target_members, y) + y_need, changed)
     now = _now(p)
-    _, x_need = _differs_plan(p, now, percent, column, target_label, other, x, y, room=False)
+    _, x_need = _differs_plan(p, now, view, column, target_label, other, x, y, room=False)
     _raise_to(p, probe, now, other, x,
               now.counts.n(now.counts.columns[other], x) + x_need, changed)
     return _planted(probe, changed, [], {
@@ -422,7 +452,7 @@ def _order_differs(p: probes.Planter) -> probes.Planted:
         "separable": True}, view)
 
 
-def _differs_plan(p: probes.Planter, now: _Now, percent: float | None, column: str,
+def _differs_plan(p: probes.Planter, now: _Now, view: dict[str, dict], column: str,
                   target_label: str, other: str, x: Term, y: Term,
                   room: bool = True) -> tuple[int, int] | None:
     """How many events of y (in the target column) and of x (in the other column) make y
@@ -433,19 +463,32 @@ def _differs_plan(p: probes.Planter, now: _Now, percent: float | None, column: s
     target_members = counts.members_of(target_label) or []
     other_members = counts.columns[other]
     y_need = max(0, counts.n(in_column, x) - counts.n(in_column, y) + 1,
-                 needed(percent, len(target_members)) - counts.n(target_members, y))
+                 shown_at(view, counts, target_label, y) - counts.n(target_members, y))
     x_need = max(0, counts.summed(y) + y_need - counts.summed(x) + 1,
-                 needed(percent, len(other_members)) - counts.n(other_members, x))
+                 shown_at(view, counts, other, x) - counts.n(other_members, x))
     if room and (len(_takers(p, now, target_label, y)) < y_need
                  or len(_takers(p, now, other, x)) < x_need):
         return None
     return y_need, x_need
 
 
-def _floor(percent: float | None, high: bool, size: int) -> int:
-    """The least count of the two equal terms in a column: in the column of the highest dose
-    the kit's threshold, and one subject when the kit has none."""
-    return max(needed(percent, size), 1) if high else 0
+def _equal_goals(view: dict[str, dict], counts: Counts, high: str, u: Term,
+                 v: Term) -> dict[str, int]:
+    """The count of each of two terms in each treatment column that makes them equal: the
+    larger of the two, and in the column of the highest dose at least one subject and what
+    shows them under the kit's threshold (`shown_at`, with the other columns at their
+    goals)."""
+    goals = {label: max(counts.n(members, u), counts.n(members, v))
+             for label, members in counts.columns.items()}
+    percent = threshold_of(view)
+    if rule_of(view) == "min_percent_overall":
+        size = sum(len(members) for members in counts.columns.values())
+        floor = needed(percent, size) - sum(goal for label, goal in goals.items()
+                                            if label != high)
+    else:
+        floor = needed(percent, len(counts.columns[high]))
+    goals[high] = max(goals[high], floor, 1)
+    return goals
 
 
 def _equal_frequency(p: probes.Planter) -> probes.Planted:
@@ -465,9 +508,10 @@ def _equal_frequency(p: probes.Planter) -> probes.Planted:
         for first, second in combinations(names, 2):
             u, v = (organ_class, first), (organ_class, second)
             cost, feasible = 0, True
+            goals = _equal_goals(view, now.counts, high, u, v)
             for label, members in now.counts.columns.items():
                 one, two = now.counts.n(members, u), now.counts.n(members, v)
-                goal = max(one, two, _floor(percent, label == high, len(members)))
+                goal = goals[label]
                 if goal - one > len(_takers(p, now, label, u)) or \
                         goal - two > len(_takers(p, now, label, v)):
                     feasible = False
@@ -482,10 +526,9 @@ def _equal_frequency(p: probes.Planter) -> probes.Planted:
     u, v = (organ_class, first), (organ_class, second)
     _reserved(p)["classes"].add(organ_class)
     changed: dict[str, list[str]] = {}
+    goals = _equal_goals(view, now.counts, high, u, v)
     for label in list(now.counts.columns):
-        members = now.counts.columns[label]
-        goal = max(now.counts.n(members, u), now.counts.n(members, v),
-                   _floor(percent, label == high, len(members)))
+        goal = goals[label]
         _raise_to(p, probe, now, label, u, goal, changed)
         now = _now(p)
         _raise_to(p, probe, now, label, v, goal, changed)
@@ -509,7 +552,7 @@ def _class_order(p: probes.Planter) -> probes.Planted:
     for first, second in combinations(sorted(free), 2):
         shown_cost = []
         for organ_class in (first, second):
-            costs = [(max(0, needed(percent, len(members))
+            costs = [(max(0, shown_at(view, now.counts, label, (organ_class, name))
                           - now.counts.n(members, (organ_class, name))), name)
                      for name in free[organ_class]]
             shown_cost.append(min(costs))
@@ -528,7 +571,8 @@ def _class_order(p: probes.Planter) -> probes.Planted:
     _, first, second, a_term, b_term = best
     _reserved(p)["classes"].update({first, second})
     changed: dict[str, list[str]] = {}
-    _raise_to(p, probe, now, label, (first, a_term), needed(percent, len(members)), changed)
+    _raise_to(p, probe, now, label, (first, a_term),
+              shown_at(view, now.counts, label, (first, a_term)), changed)
     now = _now(p)
     gap = now.counts.summed_class(first) - now.counts.summed_class(second) + 1
     fresh = [subject for subject in _takers(p, now, label, (second, b_term))
@@ -537,7 +581,8 @@ def _class_order(p: probes.Planter) -> probes.Planted:
         _give(p, subject, (second, b_term))
         changed.setdefault(subject.key, []).append(b_term)
     now = _now(p)
-    _raise_to(p, probe, now, label, (second, b_term), needed(percent, len(members)), changed)
+    _raise_to(p, probe, now, label, (second, b_term),
+              shown_at(view, now.counts, label, (second, b_term)), changed)
     return _planted(probe, changed, [], {
         "organ_classes": [first, second], "shown_terms": [a_term, b_term], "column": label,
         "percent": percent}, view)
@@ -570,12 +615,12 @@ def _rounding_half(p: probes.Planter) -> probes.Planted:
         now = _now(p)
         size = len(now.counts.columns[label])
     members = now.counts.columns[label]
-    floor = max(1, needed(percent, size))
     best = None
     for organ_class, names in _free_terms(p).items():
         for name in names:
             term = (organ_class, name)
             have = now.counts.n(members, term)
+            floor = max(1, shown_at(view, now.counts, label, term))
             goal = next((count for count in range(max(have, floor), size + 1)
                          if probes.is_rounding_half(count, size, decimals)), None)
             if goal is not None and goal - have <= len(_takers(p, now, label, term)):
@@ -586,6 +631,7 @@ def _rounding_half(p: probes.Planter) -> probes.Planted:
     _, organ_class, name = best
     term = (organ_class, name)
     _reserved(p)["terms"].add(term)
+    floor = max(1, shown_at(view, now.counts, label, term))
     goal = next(count for count in range(max(now.counts.n(members, term), floor), size + 1)
                 if probes.is_rounding_half(count, size, decimals))
     changed: dict[str, list[str]] = {}
@@ -615,7 +661,7 @@ def _zero_count(p: probes.Planter) -> probes.Planted:
             term = (organ_class, name)
             empty = [other for other in others
                      if now.counts.n(now.counts.columns[other], term) == 0]
-            goal = max(1, needed(percent, len(members)))
+            goal = max(1, shown_at(view, now.counts, label, term))
             lacking = goal - now.counts.n(members, term)
             if empty and lacking <= len(_takers(p, now, label, term)):
                 key = (others.index(empty[0]), max(0, lacking), organ_class, name)
@@ -626,7 +672,8 @@ def _zero_count(p: probes.Planter) -> probes.Planted:
     term = (organ_class, name)
     _reserved(p)["terms"].add(term)
     changed: dict[str, list[str]] = {}
-    _raise_to(p, probe, now, label, term, max(1, needed(percent, len(members))), changed)
+    _raise_to(p, probe, now, label, term, max(1, shown_at(view, now.counts, label, term)),
+              changed)
     return _planted(probe, changed, [], {
         "family": FAMILY, "column": label, "term": list(term), "zero_column": others[zero_at],
         "percent": percent}, view)
@@ -679,10 +726,15 @@ def _counts_with(record: dict, data, design: dict) -> Counts | str:
         return f"the counts of the table cannot be calculated: {error}"
 
 
-def _shown(counts: Counts, term: Term, percent: float | None) -> bool:
+def _shown(counts: Counts, term: Term, detail: dict) -> bool:
+    """Whether the kit's threshold (the decisions of the probe's line) shows the term."""
+    percent = detail["percent"]
     if percent is None:
         return True
     share = Fraction(str(percent)) / 100
+    if rule_of(detail["decisions"]) == "min_percent_overall":
+        size = sum(len(members) for members in counts.columns.values())
+        return bool(size) and Fraction(counts.summed(term), size) >= share
     return any(members and Fraction(counts.n(members, term), len(members)) >= share
                for members in counts.columns.values())
 
@@ -699,7 +751,7 @@ def _find_order_not_alphabetical(record: dict, data, design: dict) -> list[str]:
                 for measure in _measures(counts, [detail["column"], detail["sort_column"]])
                 if measure(b) <= measure(a)][:1]
     problems += [f"{term[1]} is below the threshold in every column"
-                 for term in (a, b) if not _shown(counts, term, detail["percent"])]
+                 for term in (a, b) if not _shown(counts, term, detail)]
     return problems
 
 
@@ -721,7 +773,7 @@ def _find_order_differs(record: dict, data, design: dict) -> list[str]:
     if counts.summed(x) <= counts.summed(y):
         problems.append(f"{x[1]} is not more frequent than {y[1]} over the treatment columns")
     problems += [f"{term[1]} is below the threshold in every column"
-                 for term in (x, y) if not _shown(counts, term, detail["percent"])]
+                 for term in (x, y) if not _shown(counts, term, detail)]
     return problems
 
 
@@ -735,7 +787,7 @@ def _find_equal_frequency(record: dict, data, design: dict) -> list[str]:
                 for label, members in counts.columns.items()
                 if counts.n(members, u) != counts.n(members, v)]
     problems += [f"{term[1]} is below the threshold in every column"
-                 for term in (u, v) if not _shown(counts, term, detail["percent"])]
+                 for term in (u, v) if not _shown(counts, term, detail)]
     if not problems and counts.summed(u) == 0:
         problems.append("neither term occurs")
     return problems
@@ -754,7 +806,7 @@ def _find_class_order(record: dict, data, design: dict) -> list[str]:
         problems.append(f"{second} is not more frequent than {first} over the treatment "
                         "columns")
     for organ_class, name in zip((first, second), detail["shown_terms"], strict=True):
-        if not _shown(counts, (organ_class, name), detail["percent"]):
+        if not _shown(counts, (organ_class, name), detail):
             problems.append(f"{organ_class}: {name} is below the threshold in every column")
     return problems
 
@@ -773,7 +825,7 @@ def _find_rounding_half(record: dict, data, design: dict) -> list[str]:
     if not probes.is_rounding_half(found, len(members), detail["decimals"]):
         return [f"{found} of {len(members)} is not at a rounding half at "
                 f"{detail['decimals']} decimals"]
-    return [] if _shown(counts, term, detail["percent"]) else \
+    return [] if _shown(counts, term, detail) else \
         [f"{term[1]} is below the threshold in every column"]
 
 
@@ -788,7 +840,7 @@ def _find_zero_count(record: dict, data, design: dict) -> list[str]:
         return [f"no column {detail['zero_column']!r}"]
     problems = [f"{term[1]}: {counts.n(zero, term)} subjects in {detail['zero_column']!r}"
                 ] if counts.n(zero, term) else []
-    if not _shown(counts, term, detail["percent"]) or counts.summed(term) == 0:
+    if not _shown(counts, term, detail) or counts.summed(term) == 0:
         problems.append(f"{term[1]} is not shown")
     return problems
 

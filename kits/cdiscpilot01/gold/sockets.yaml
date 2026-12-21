@@ -5,7 +5,8 @@
 # name, the reference's storage type, a fixed rule of the house taken as it
 # stands); a socket or a given column that carries a rule of Pilot 7's own names
 # the custom record it stands for (`record`). Every one gives its reason. Over
-# catalog@3 and open-default@3 (std-2c2, ADR-025 amended).
+# catalog@3 and open-default@3 (std-2c2, ADR-025 amended); over catalog@4 and
+# open-default@4 from catalog-4d (part 4d2), the same sockets, and the section `rows`.
 sockets: 0
 
 datasets:
@@ -85,3 +86,20 @@ outside:
     why: >-
       The analysis grouping groups on RACE, not pooled; Pilot 7's ADSL holds
       no pooled race variable (RACEGR1).
+
+# Records whose fragment writes the rows of a dataset where the reference selects
+# them in a row template of its own: set aside, never built nor covered, and named
+# on a line of the output. By result does not swap a row selection (BACKLOG
+# i36.byresult-rows); the record is held on the compiled chain instead
+# (tests/separation/test_pilot_adsl.py, the gate std-2d). Decided by the base
+# session for the owner on 2026-12-16 (catalog-4d, part 4d2).
+rows:
+  pop.adsl.subjects:
+    dataset: ADSL
+    row: treated-subjects
+    why: >-
+      The fragment writes the house's row template subjects (the working value
+      _ADSLHELD); Pilot 7 selects the subjects of ADSL in its own row template
+      treated-subjects (DM.ACTARM <> 'Screen Failure'), which no socket takes.
+      On the compiled chain the record holds exactly the reference ADSL's 254
+      subjects, and the house default all_dm all 306 of DM.

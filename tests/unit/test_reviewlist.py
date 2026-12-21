@@ -75,9 +75,20 @@ def record(entry_id: str, unit: str, review: dict | None = None) -> dict:
     return {**found, "review": review} if review is not None else found
 
 
+# The pilot's records over catalog@4 (catalog-4d, part 4d2): 28 a heading of
+# docs/state/sme-review.md names, proposed by the clinical SME with their point; the other 47
+# carry no review (ruling (a) of the base session for the owner, 2026-12-16, option A).
+PILOT_NAMED, PILOT_UNNAMED = 28, 47
+
+
+def house_items(found: list) -> list:
+    return [item for item in found if item.kind != "record"]
+
+
 def test_the_list_of_the_repository_holds_the_provisional_defaults_and_rules(root):
-    found, unread = reviewlist.items(root)
+    everything, unread = reviewlist.items(root)
     assert unread == []
+    found = house_items(everything)
     assert [(item.kind, item.name, item.decides) for item in found] == [
         ("default", "pop.adsl.subjects", "study-statistician"),
         ("default", "pop.safety.rule", "study-statistician"),
@@ -94,8 +105,18 @@ def test_the_list_of_the_repository_holds_the_provisional_defaults_and_rules(roo
     assert not other.text.startswith("when ")
     assert rows.unit == "tfl-ae-summary" and rule.unit == "" and rule.sources == ""
     assert rule.text.startswith("ADAE carries the safety flag")
-    # The pilot's records are of version 1 (catalog@3): none is listed.
-    assert reviewlist.kit_items(root) == ([], [])
+    # The pilot's records are of version 2 (catalog@4): every one is listed, after the
+    # house's items, those named by their point and the clinical SME, the others with none.
+    records, unread = reviewlist.kit_items(root)
+    assert unread == [] and everything == [*found, *records]
+    assert all(item.kind == "record" and item.state == "proposed"
+               and item.where.startswith("kits/cdiscpilot01/gold/decisions/")
+               for item in records)
+    named = [item for item in records if item.point]
+    assert len(named) == PILOT_NAMED and {item.decides for item in named} == {"clinical-sme"}
+    assert len(records) - len(named) == PILOT_UNNAMED
+    assert not any(item.decides for item in records if not item.point)
+    assert ("pop.adsl.subjects", "SME-60") in {(item.name, item.point) for item in named}
 
 
 def test_the_newest_version_of_a_house_is_the_one_listed(root, copy):
@@ -115,9 +136,11 @@ def test_the_list_is_written_as_markdown(root):
     found, _ = reviewlist.items(root)
     text = reviewlist.render(found)
     assert text.isascii() and text.endswith("\n") and "\n\n\n" not in text
-    assert "Items: 5; provisional defaults: 4; provisional rules of the parent specs: 1; " \
-           "decision records nobody confirmed: 0." in text
-    assert "## Provisional defaults\n" in text and "## Decision records" not in text
+    assert "Items: 80; provisional defaults: 4; provisional rules of the parent specs: 1; " \
+           "decision records nobody confirmed: 75." in text
+    assert "## Provisional defaults\n" in text
+    assert "## Decision records nobody confirmed\n" in text
+    assert reviewlist.render(house_items(found)).count("## Decision records") == 0
     assert "### SME-64: `pop.adsl.subjects` (mod-populations)\n" in text
     assert "- Decides: study statistician\n" in text
     assert "- Stated: ADSL holds every subject in DM.\n" in text
@@ -127,17 +150,21 @@ def test_the_list_is_written_as_markdown(root):
 
 def test_every_point_of_the_repository_is_a_heading_of_its_review_file(root):
     found, _ = reviewlist.items(root)
-    assert [(item.name, item.point) for item in found] == [
+    assert [(item.name, item.point) for item in house_items(found)] == [
         ("pop.adsl.subjects", "SME-64"), ("pop.safety.rule", "SME-74"),
         ("pop.safety.rule", "SME-74"), ("tfl.ae.summary.rows", "SME-74"),
         ("adae.population-flags", "SME-74")]
-    assert reviewlist.problems(found, reviewlist.headings(root)) == ([], [])
+    # The pilot's records without a point are listed without a number, as intended (ruling
+    # (a)); they are no problem.
+    wrong, unnumbered = reviewlist.problems(found, reviewlist.headings(root))
+    assert wrong == [] and len(unnumbered) == PILOT_UNNAMED
     lines: list[str] = []
     assert reviewlist.check(root, lines.append)
-    assert lines == ["review list: items from the data 5 (provisional defaults 4, "
-                     "provisional rules 1, records nobody confirmed 0); "
-                     "with a point of docs/state/sme-review.md: 5",
-                     "review list: 0 problems"]
+    assert lines[0] == ("review list: items from the data 80 (provisional defaults 4, "
+                        "provisional rules 1, records nobody confirmed 75); "
+                        f"with a point of docs/state/sme-review.md: {5 + PILOT_NAMED}")
+    assert lines[1:-1] == [f"  no number yet: {said}" for said in unnumbered]
+    assert lines[-1] == "review list: 0 problems"
 
 
 def test_an_item_without_a_number_is_printed_and_is_no_problem(copy):

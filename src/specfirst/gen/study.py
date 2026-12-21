@@ -35,6 +35,7 @@ from specfirst.gen import (
     datasetjson,
     decisions,
     define,
+    plant_design,
     probes,
     scopes,
     sdtm,
@@ -119,6 +120,10 @@ def simulate(design: dict, catalog: catalogs.Catalog, seed: str, which: str,
     share = 1.0 if which == "twin" else visible_share
     picked = probes.chosen(catalog, design, rng.child("probes"), share, units)
     people = subjects.base_subjects(ctx, rng.child("base"), probes.spared_arm(design, picked))
+    # catalog@4: two subjects who switch after the planned treatment and a titrated arm, in
+    # the base subjects, before the probes (ADR-030, decision 7; `plant_design`).
+    if plant_design.applies(design, int(catalog.version)):
+        plant_design.plant(ctx, people, rng.child("design"))
     planted = probes.plant(ctx, catalog, people, rng.child("probes"), picked, values, vector)
     subjects.assign_identifiers(design, people)
     return people, probes.log(design, catalog, which, planted, people, values, vector)

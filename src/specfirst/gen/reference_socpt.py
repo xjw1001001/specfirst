@@ -23,8 +23,11 @@ upper-cased text, then the text); by the sum of the counts over the
 treatment columns, largest first, A to Z on a tie; or the classes A to Z and
 the terms by their count in the named column, largest first, A to Z on a
 tie. A threshold (tfl.ae.socpt.threshold) shows a term when its percentage
-is at least the threshold in one treatment column (not the total), and a
-class when one of its terms is shown.
+is at least the threshold in one treatment column (not the total;
+min_percent_any_arm) or, from catalog@4, over all treatment columns together
+(min_percent_overall: the subjects with the term in those columns over the
+subjects of those columns, at full precision), and a class when one of its
+terms is shown (`shown`).
 """
 
 from __future__ import annotations
@@ -74,14 +77,13 @@ def table(tables: Tables, values: Values, arms: list[reference.Arm]) -> Table | 
     def summed(match) -> int:
         return sum(count(pool, match)[0] for _, pool in treatment)
 
-    percent = _threshold(values)
+    rule = threshold(values)
+    percent = None if rule is None else rule[1]
 
     def kept(match) -> bool:
-        if percent is None:
-            return True
-        return any(size and Fraction(100 * count(pool, match)[0], size) >= percent
-                   for (label, pool), size in zip(groups, sizes, strict=True)
-                   if label != reference.TOTAL_LABEL)
+        return shown(rule, [(count(pool, match)[0], size)
+                            for (label, pool), size in zip(groups, sizes, strict=True)
+                            if label != reference.TOTAL_LABEL])
 
     pairs = sorted({item for _, items in events for item in items})
     classes = sorted({organ_class for organ_class, _ in pairs})
@@ -113,20 +115,35 @@ def table(tables: Tables, values: Values, arms: list[reference.Arm]) -> Table | 
     rows = [(ANY, texts(lambda item: True))]
     for organ_class in sorted(classes, key=class_key):
         terms = sorted([term for term in pairs if term[0] == organ_class], key=term_key)
-        shown = [term for term in terms if kept(of_term(term))]
-        if percent is not None and not shown:
+        listed = [term for term in terms if kept(of_term(term))]
+        if percent is not None and not listed:
             continue
         rows.append((organ_class, texts(of_class(organ_class))))
-        rows += [(term[1], texts(of_term(term))) for term in shown]
+        rows += [(term[1], texts(of_term(term))) for term in listed]
     labels = [label for label, _ in groups]
     return Table(labels, [reference.header_text(size) for size in sizes], rows,
                  {"N": dict(zip(labels, sizes, strict=True))})
 
 
-def _threshold(values: Values) -> Fraction | None:
+def threshold(values: Values) -> tuple[str, Fraction] | None:
+    """The rule of tfl.ae.socpt.threshold and its percentage; None without a threshold."""
     value = values["tfl.ae.socpt.threshold"]
     if value["rule"] == "none":
         return None
-    if value["rule"] == "min_percent_any_arm":
-        return Fraction(str(value["percent"]))
+    if value["rule"] in ("min_percent_any_arm", "min_percent_overall"):
+        return value["rule"], Fraction(str(value["percent"]))
     raise CannotCalculate(f"tfl.ae.socpt.threshold: {value['rule']}")
+
+
+def shown(rule: tuple[str, Fraction] | None, columns: list[tuple[int, int]]) -> bool:
+    """Whether a threshold shows a term with these (subjects, column size) in the
+    treatment columns."""
+    if rule is None:
+        return True
+    name, percent = rule
+    if name == "min_percent_overall":
+        # catalog@4: "the subjects with the term in all treatment columns together over the
+        # subjects of those columns, at full precision"; a subject stands in one column.
+        size = sum(size for _, size in columns)
+        return bool(size) and Fraction(100 * sum(n for n, _ in columns), size) >= percent
+    return any(size and Fraction(100 * n, size) >= percent for n, size in columns)

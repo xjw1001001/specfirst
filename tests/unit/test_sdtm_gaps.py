@@ -22,6 +22,7 @@ from __future__ import annotations
 import pyarrow as pa
 import pytest
 
+from specfirst.compile import unconfirmed
 from specfirst.gen import sdtm as sdtmig
 from specfirst.score import build, hand
 from specfirst.score.candidate import Data, Machine
@@ -32,6 +33,9 @@ from specfirst.score.candidate import Data, Machine
 CARRIED = {"AESOC": None, "AESEV": None, "AEOUT": None, "AESER": "SERIOUS",
            "AEREL": "RELATED", "AEACN": "DISCONTINUATION", "AESDTH": "FATAL"}
 ALL_ROWS = ("ANY", "RELATED", "SERIOUS", "DISCONTINUATION", "FATAL")
+# The decision only the rows a variable takes out read: it leaves the stamp of the
+# unconfirmed decisions with them (catalog@4; the stamp names what the grid reaches).
+ONLY_THEIRS = {"AEREL": ["ae.related.values"]}
 # The rows of gold (the standard rows) each such variable takes out (issue #64), in the
 # order of the table, and the words of SDTMIG's core designation.
 GONE = {"AESER": ["Serious adverse event", "Serious related adverse event"],
@@ -115,10 +119,19 @@ def test_a_carried_variable_that_is_not_required(machine, gold, variable):
         labels = GONE[variable]
         assert texts(made) == {key: text for key, text in texts(whole).items()
                                if key[0] not in labels}
+        # Over catalog@4 the stamp of the decisions nobody confirmed stays the last
+        # footnote (ADR-030, decision 1); it names what the grid reaches, so a decision
+        # only the rows that went read leaves it with them.
         notes = made.grids[hand.OUTPUT]["footnotes"]
-        assert notes == [*whole.grids[hand.OUTPUT]["footnotes"], (
+        wholes = whole.grids[hand.OUTPUT]["footnotes"]
+        assert unconfirmed.without_stamp(notes) == [*unconfirmed.without_stamp(wholes), (
             f"Not shown: {'; '.join(labels)}, because the SDTM AE has no {variable} "
             f"({CORE[sdtmig.DOMAINS['AE'].variable(variable).core]} in SDTMIG v3.4).")]
+        assert unconfirmed.is_stamp(notes[-1]) and unconfirmed.is_stamp(wholes[-1])
+        named = wholes[-1].split(": ", 1)[1].rstrip(".").split(", ")
+        gone = ONLY_THEIRS.get(variable, [])
+        assert set(gone) <= set(named)
+        assert notes[-1] == unconfirmed.stamp([name for name in named if name not in gone])
 
 
 def test_what_derives_from_a_missing_variable_leaves_too(machine, gold):
@@ -157,12 +170,22 @@ def test_a_variable_the_records_of_a_dataset_rest_on_leaves_that_dataset_out(roo
 
 def test_the_compile_without_the_data_is_unchanged(machine, gold):
     """The generator and `specfirst compile` give no columns of SDTM: nothing is left
-    out, and the files are those of before."""
+    out, and the files are those of before. HAND01's DM has no ARMNRS (Expected in
+    SDTMIG v3.4): over catalog@4 the spec of ADSL then takes the house's layer for an
+    SDTM without it, and nothing else changes; with ARMNRS the files are the same."""
     plain = machine.compile(gold)
-    full = machine.compile(gold, sdtm={stem: set(t.column_names)
-                                       for stem, t in hand.tables("visible").items()})
+    columns = {stem: set(t.column_names) for stem, t in hand.tables("visible").items()}
+    assert "ARMNRS" not in columns["dm"]
+    full = machine.compile(gold, sdtm={**columns, "dm": columns["dm"] | {"ARMNRS"}})
     assert not isinstance(plain, str) and not isinstance(full, str)
     assert plain.files == full.files and full.warnings == [] and full.left_out == {}
+    layered = machine.compile(gold, sdtm=columns)
+    assert not isinstance(layered, str)
+    changed = {name for name in plain.files if plain.files[name] != layered.files.get(name)}
+    assert changed == {"adam/adsl.yaml"} and set(layered.files) == set(plain.files)
+    assert layered.files["adam/adsl.yaml"] == plain.files["adam/adsl.yaml"].replace(
+        "\ninput:", "\n- ../../house/adam/adsl-without-armnrs.yaml\ninput:", 1)
+    assert layered.warnings == [] and layered.left_out == {}
 
 
 # ---- #24 ---------------------------------------------------------------------------------
@@ -181,7 +204,9 @@ def test_no_treatment_start_date_names_the_filter_that_removed_every_record(mach
         f"ADaM: ADSL: no subject has a treatment start date (TRTSDT is missing in all "
         f"{count} records)"), made.failure
     assert "trt.start.source (first_ex_with_dose)" in made.failure
-    assert "EX.EXDOSE > 0 OR (EX.EXDOSE = 0 AND EX.EXTRT LIKE '%PLACEBO%')" in made.failure
+    # catalog@4's template keeps the records with a dose first (EX.EXDOSE IS NOT NULL), so
+    # that filter is the one that removes them all; catalog@3's named the dosed record.
+    assert "the filter EX.EXDOSE IS NOT NULL;" in made.failure
     assert "EXDOSE is missing in every record of EX" in made.failure
     assert "grouping" not in made.failure
 

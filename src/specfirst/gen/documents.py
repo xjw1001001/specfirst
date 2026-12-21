@@ -23,11 +23,16 @@ Tiers (section 6.6), by the number of a kit in its set (`TIER_PLAN`):
     full       every decision of the kit is stated, house defaults included
     standard   the decisions that differ from the house default are stated
     ask        as standard; the decisions of the slice without a house
-               default are left out and the oracle answers them
+               default are left out and the oracle answers them; a decision
+               whose value is a reading of a known ambiguous wording of its
+               entry is stated in that wording, and the oracle answers it
+               (ADR-030, decision 7: `ambiguous_asks`)
 
 A stated decision cites the standard-form statement first, then the natural
 paragraph. A default cites the house standard. An asked decision cites
-nothing; `gold/oracle.yaml` holds its answer.
+nothing; `gold/oracle.yaml` holds its answer. An asked decision of an ambiguous
+wording cites the standard form's sentence that asks (the entry's controlled
+sentence, ADR-029 decision 4) first, then the natural paragraph of the wording.
 """
 
 from __future__ import annotations
@@ -37,9 +42,11 @@ from pathlib import Path
 
 import yaml
 
+from specfirst import kitdesign
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import house as houses
 from specfirst.compile import records as recordsmod
+from specfirst.compile.slots import render_value
 from specfirst.compile.standard_form import StandardForm
 from specfirst.gen import design as designs
 from specfirst.gen import natural, sdtm
@@ -57,6 +64,11 @@ ORACLE = "gold/oracle.yaml"
 SUMMARY = "gold/summary.md"
 FORMAT = 1
 TITLES = {"protocol": "Clinical study protocol", "sap": "Statistical analysis plan"}
+# The rule of every kit's gold/oracle.yaml: the three cases of an ask (ADR-030, amendment
+# of catalog-4c, option A; PLAN.md section 11.3).
+ORACLE_RULE = ("The oracle answers a decision only when it has no house default and the "
+               "documents do not state it, when they state it in a wording with more than one "
+               "known reading, or when two documents disagree on it (PLAN.md section 11.3).")
 FILLER_SECTIONS = 2  # filler sections per natural document
 
 
@@ -76,6 +88,9 @@ _PROTOCOL_SECTIONS = {"pop.randomized.rule": "sets", "pop.safety.rule": "sets",
                       "pop.efficacy.rule": "sets", "ae.related.values": "ae"}
 _SAP_SECTIONS = {
     "pop.safety.grouping": "groups", "disp.status.record": "disposition",
+    # catalog@4: which subjects ADSL holds is an accounting of the subjects of the study, so
+    # the SAP states it beside the disposition (per recommendation, pending SME review).
+    "pop.adsl.subjects": "disposition",
     "trt.planned.source": "treatment", "trt.actual.source": "treatment",
     "trt.start.source": "treatment", "trt.end.source": "treatment",
     "trt.date.imputation": "treatment", "date.studyday.origin": "treatment",
@@ -154,6 +169,42 @@ def without_default(catalog: catalogs.Catalog, house: houses.House, listed: list
             if r["unit"] in units and (r["id"], r["unit"]) not in base}
 
 
+def ambiguous_asks(catalog: catalogs.Catalog, listed: list[dict],
+                   tier: str) -> dict[tuple[str, str], str]:
+    """The decisions a kit of the tier `ask` states in a known ambiguous wording of their
+    entry, (entry, unit) -> the wording's ID: those whose value is the reading of one of
+    the entry's `ambiguous` items that has examples (ADR-030, decision 7). Empty for
+    another tier and over a catalog without such wording (before catalog@4)."""
+    if tier != "ask":
+        return {}
+    found = {}
+    for record in listed:
+        entry = catalog.entries.get(record["id"])
+        for item in entry.ambiguous if entry is not None else ():
+            readings = {reading.get("alternative") for reading in item.get("readings") or []}
+            if item.get("examples") and record["value"].get("rule") in readings:
+                found[(record["id"], record["unit"])] = str(item["id"])
+                break
+    return found
+
+
+def ask_examples(catalog: catalogs.Catalog, entry_id: str, item_id: str,
+                 value: dict) -> list[str]:
+    """The examples of an ambiguous wording, with the slots of a value filled as its
+    statement writes them."""
+    form = StandardForm(catalog)
+    item = next(item for item in catalog.entry(entry_id).ambiguous if item["id"] == item_id)
+    slots = {token.name: token for kind, token in form.template(entry_id, value["rule"]).tokens
+             if kind not in ("text", "output")}
+    found = []
+    for example in item["examples"]:
+        text = " ".join(str(example).split())
+        for name, token in slots.items():
+            text = text.replace("{" + name + "}", render_value(token, value[name]))
+        found.append(text)
+    return found
+
+
 def statuses(catalog: catalogs.Catalog, house: houses.House, listed: list[dict], tier: str,
              units: tuple[str, ...], features: dict[str, bool] | None = None
              ) -> dict[tuple[str, str], str]:
@@ -164,6 +215,7 @@ def statuses(catalog: catalogs.Catalog, house: houses.House, listed: list[dict],
     base = {(r["id"], r["unit"]): r["value"]
             for r in houses.default_decisions(catalog, house, features)}
     asked = without_default(catalog, house, listed, units, features) if tier == "ask" else set()
+    asked |= set(ambiguous_asks(catalog, [r for r in listed if r["unit"] in units], tier))
     found = {}
     for record in listed:
         key = (record["id"], record["unit"])
@@ -259,6 +311,45 @@ def design_paragraphs(design: dict) -> dict[str, list[str]]:
             "disposition": disposition, "sets": statistics}
 
 
+# The design features of catalog@4 that the design file does not name: a study of PG-FIX
+# is one parallel group per arm, randomized together (ADR-029, decision 7).
+_STATED = {"design.ascending_dose_cohorts": False}
+
+
+def design_record(design: dict, catalog: catalogs.Catalog, kit_dir: Path) -> dict | None:
+    """The record `design` of a generated kit's kit.yaml (ADR-030, decisions 5 and 7), from
+    its design file: the model; every design feature of the kit's catalog; where the
+    natural protocol states the design (the synopsis, which names the model, and the first
+    line of the list of the arms); and the planned arms in the protocol's order, each with
+    its code (DM.ARMCD), the protocol's name, its dose and unit. `kit_dir` holds the
+    documents already (gold/docs/natural.json gives the anchors). None over a catalog
+    before version 4, whose kits name no record (their bytes stay)."""
+    if int(catalog.version) < 4:
+        return None
+    body = design["studyDesign"]
+    model = str(body["model"]).lower().replace(" ", "_")
+    if model not in kitdesign.MODELS:
+        raise ValueError(f"the design model {body['model']} is none of the stated design's")
+    own = {"design.crossover": model == "crossover", **_STATED, **designs.features(design)}
+    fixed = design_paragraphs(design)
+    anchors = {item["sha256"]: item["anchor"]
+               for item in read_record(kit_dir)["documents"]["protocol"]["paragraphs"]
+               if item["kind"] == "design"}
+    synopsis, listing = fixed["synopsis"][0], fixed["design"][0]
+    return {
+        "model": model,
+        "features": {name: own[name] for name in sorted(catalog.design_features)},
+        "cites": [{"doc": "protocol", "anchor": anchors[natural.sha256_text(synopsis)],
+                   "quote": synopsis},
+                  {"doc": "protocol", "anchor": anchors[natural.sha256_text(listing)],
+                   "quote": listing.split("\n")[0]}],
+        "arms": [{"code": arm["name"], "name": arm["description"], "dose": float(arm["dose"]),
+                  "unit": designs.intervention(design, arm["studyInterventionId"])["unit"]}
+                 for arm in designs.arms(design)],
+        "periods": [],
+    }
+
+
 def sap_paragraphs(design: dict, tier: str, house: houses.House) -> dict[str, list[str]]:
     intro = (f"This statistical analysis plan describes the analyses of study "
              f"{designs.study_id(design)}. The design of the study, its arms in the order of the "
@@ -291,6 +382,8 @@ def write(catalog: catalogs.Catalog, house: houses.House, design: dict, listed: 
     statements = {(r["id"], r["unit"]): form.render(r["id"], r["unit"], r["value"])
                   for r in listed}
     stated = [r for r in listed if state[(r["id"], r["unit"])] == "stated"]
+    asks = ambiguous_asks(catalog, [r for r in listed if r["unit"] in units], tier)
+    by_listed = {(r["id"], r["unit"]): r for r in listed}
     study = designs.study_id(design)
 
     # The standard form: one document per home, read back by the parser.
@@ -298,16 +391,22 @@ def write(catalog: catalogs.Catalog, house: houses.House, design: dict, listed: 
     texts: dict[str, str] = {}
     for doc in ("protocol", "sap"):
         mine = [r for r in stated if home_of(r["id"], r["unit"])[0] == doc]
+        # An ambiguous wording: the standard form says by the entry's sentence that the
+        # study is asked (ADR-029, decision 4), at the anchor of the decision.
+        mine_asks = [{"id": key[0], "unit": key[1], "ask": item} for key, item in asks.items()
+                     if home_of(*key)[0] == doc]
         preface = (f"This document states, one statement each, the decisions of study {study} "
                    f"that its {TITLES[doc].lower()} states, in the standard form of the decision "
                    "catalog. It is gold: a reader gets the natural form.",)
         text = form.render_document(standard_id(doc), f"{TITLES[doc]} of study {study}: "
-                                    "standard form", mine, preface)
-        name, parsed = form.parse_document(text)
+                                    "standard form", mine + mine_asks, preface)
+        name, parsed, _, _, got = form.parse_asked(text)
         if name != standard_id(doc) or {(p["id"], p["unit"]): p["value"] for p in parsed} != {
-                (r["id"], r["unit"]): r["value"] for r in mine}:
+                (r["id"], r["unit"]): r["value"] for r in mine} or [
+                (a["id"], a["unit"], a["ask"]) for a in got] != [
+                (a["id"], a["unit"], a["ask"]) for a in form.order(mine_asks)]:
             raise ValueError(f"{doc}: the standard form does not read back as its decisions")
-        for item in parsed:
+        for item in [*parsed, *got]:
             standard_cite[(item["id"], item["unit"])] = {
                 "doc": standard_id(doc), "anchor": item["anchor"], "quote": item["statement"]}
         texts[STANDARD[doc]] = text
@@ -348,6 +447,12 @@ def write(catalog: catalogs.Catalog, house: houses.House, design: dict, listed: 
                 "kind": "decision", "text": text, "entry": item["id"], "unit": item["unit"],
                 "statement_key": natural.key_of(statements[key]), "source": source,
                 "family": family, "template_key": template.key, "attempt": attempt})
+        for key, item_id in asks.items():
+            if home_of(*key)[0] == doc:
+                examples = ask_examples(catalog, key[0], item_id, by_listed[key]["value"])
+                decided.setdefault(home_of(*key)[1], []).append({
+                    "kind": "ask", "entry": key[0], "unit": key[1], "ask": item_id,
+                    "text": draw.child("ask", key[0], key[1]).choice(examples)})
         for section, items in decided.items():
             by_section[section] += draw.child(section).shuffled(
                 sorted(items, key=lambda one: (one["entry"], one["unit"])))
@@ -364,7 +469,7 @@ def write(catalog: catalogs.Catalog, house: houses.House, design: dict, listed: 
         texts[NATURAL[doc]] = text
         for item in placed:
             item["sha256"] = natural.sha256_text(item.pop("body"))
-            if item["kind"] == "decision":
+            if item["kind"] in ("decision", "ask"):
                 natural_cite[(item["entry"], item["unit"])] = {
                     "doc": doc, "anchor": item["anchor"], "quote": item.pop("quote")}
             else:
@@ -390,6 +495,8 @@ def write(catalog: catalogs.Catalog, house: houses.House, design: dict, listed: 
                  "status": status, "statement": statements[key]}
         if status == "asked":
             found.update(recordsmod.provenance(catalog.record_schema, "study_input", status))
+            if key in asks:  # it cites the wording that asks (ADR-030, decision 4)
+                found["citations"] = [standard_cite[key], natural_cite[key]]
             asked.append({"decision": item["id"], "unit": item["unit"], "value": item["value"],
                           "answer": statements[key]})
         else:
@@ -402,9 +509,7 @@ def write(catalog: catalogs.Catalog, house: houses.House, design: dict, listed: 
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="ascii", newline="\n")
     _write_json(kit_dir / RECORD, record)
-    oracle = {"oracle": FORMAT, "rule": "The oracle answers a decision only when it has no "
-              "house default and the documents do not state it (PLAN.md section 11.3).",
-              "answers": asked}
+    oracle = {"oracle": FORMAT, "rule": ORACLE_RULE, "answers": asked}
     (kit_dir / ORACLE).write_text(yaml.safe_dump(oracle, sort_keys=False, width=10_000),
                                   encoding="ascii", newline="\n")
     manifest = {"tier": tier,
@@ -661,14 +766,31 @@ def problems(catalog: catalogs.Catalog, house: houses.House, kit_dir: Path, mani
 
     # parser
     parsed_keys: dict[tuple[str, str], str] = {}
+    tier = (manifest.get("documents") or {}).get("tier")
+    listed_values = [{"id": r["id"], "unit": r["unit"], "value": r["value"]} for r in records]
+    planted = ambiguous_asks(catalog, [r for r in listed_values if r["unit"] in units], tier)
     for doc in ("protocol", "sap"):
         try:
-            name, parsed = form.parse_document(texts[standard_id(doc)])
+            name, parsed, _, _, got = form.parse_asked(texts[standard_id(doc)])
         except StandardFormError as error:
             found["parser"].append(f"{STANDARD[doc]}: {error}")
             continue
         if name != standard_id(doc):
             found["parser"].append(f"{STANDARD[doc]}: its ID is {name}, not {standard_id(doc)}")
+        # A sentence that asks about an ambiguous wording (ADR-030, decision 7): the record
+        # is asked, cites it first, and the tier planted it.
+        for item in got:
+            key = (item["id"], item["unit"])
+            gold = by_key.get(key)
+            wanted = {"doc": standard_id(doc), "anchor": item["anchor"],
+                      "quote": item["statement"]}
+            if planted.get(key) != item["ask"] or gold is None or gold["status"] != "asked":
+                found["parser"].append(f"{STANDARD[doc]} [{item['anchor']}] asks about "
+                                       f"{key[0]} ({item['ask']}); the tier {tier} does not "
+                                       "plant that wording")
+            elif (gold.get("citations") or [None])[0] != wanted:
+                found["parser"].append(f"{key[0]}: the record does not cite "
+                                       f"{wanted['doc']}#{wanted['anchor']} first")
         for item in parsed:
             key = (item["id"], item["unit"])
             parsed_keys[key] = doc
@@ -700,7 +822,6 @@ def problems(catalog: catalogs.Catalog, house: houses.House, kit_dir: Path, mani
     # layout, slots and read-back
     stated = {key for key, r in by_key.items() if r["status"] == "stated"}
     placed: dict[tuple[str, str], tuple[str, str]] = {}
-    tier = (manifest.get("documents") or {}).get("tier")
     fixed = {"protocol": design_paragraphs(design), "sap": sap_paragraphs(design, tier, house)}
     filler = {one["key"]: one for one in store.accepted_filler()}
     for doc in ("protocol", "sap"):
@@ -762,8 +883,25 @@ def problems(catalog: catalogs.Catalog, house: houses.House, kit_dir: Path, mani
                     kind = ("slots" if problem.startswith("slot check") else "families"
                             if problem.startswith("family") else "readback")
                     found[kind].append(f"{doc}#{item['anchor']} ({key[0]}): {problem}")
+            elif item["kind"] == "ask":
+                key = (item.get("entry"), item.get("unit"))
+                if planted.get(key) != item.get("ask") or home_of(*key)[0] != doc:
+                    found["layout"].append(f"{doc}#{item['anchor']}: a paragraph that asks "
+                                           f"about {key[0]}, which the tier does not plant "
+                                           f"in {doc}")
+                    continue
+                if " ".join(body.split()) not in ask_examples(catalog, key[0], item["ask"],
+                                                              by_key[key]["value"]):
+                    found["slots"].append(f"{doc}#{item['anchor']} ({key[0]}): not an example "
+                                          f"of the wording {item['ask']} with its value")
+                if key in placed:
+                    found["layout"].append(f"{key[0]}: two paragraphs")
+                placed[key] = (doc, item["anchor"])
             else:
                 found["layout"].append(f"{doc}#{item['anchor']}: unknown kind {item['kind']}")
+    for key in sorted(set(planted) - set(placed)):
+        found["layout"].append(f"{key[0]} ({key[1]}): asked by an ambiguous wording, and no "
+                               "natural paragraph states it")
     for key in sorted(stated - set(placed)):
         found["layout"].append(f"{key[0]} ({key[1]}): stated, and no natural paragraph states it")
     # A kit written in a stand-in says so in kit.yaml, and no other kit does (ADR-049,
@@ -796,7 +934,10 @@ def problems(catalog: catalogs.Catalog, house: houses.House, kit_dir: Path, mani
             docs = [c["doc"] for c in gold.get("citations") or []]
             if gold["status"] == "default" and docs != [houses.DOCUMENT_ID]:
                 found["tiers"].append(f"{key[0]}: a default that cites {docs}")
-            if gold["status"] == "asked" and docs:
+            if gold["status"] == "asked" and docs and not (
+                    key in planted and docs == [standard_id(home_of(*key)[0]), home_of(*key)[0]]
+                    and gold["citations"][0]["quote"] == form.ask_statement(key[0],
+                                                                            planted[key])):
                 found["tiers"].append(f"{key[0]}: an asked decision that cites {docs}")
         asked = {key for key, gold in by_key.items() if gold["status"] == "asked"}
         if tier == "ask" and not asked:

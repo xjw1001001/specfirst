@@ -1541,9 +1541,11 @@ def treatment_ends(data: present.Data, subject: str, end_of_study: dict, design:
                    ) -> dict[str, Date | None]:
     """The treatment end date of a subject under each alternative of trt.end.source, as the
     templates of catalog@3 take it from EX and DS, the end-of-study record being the
-    value `end_of_study` of disp.status.record."""
+    value `end_of_study` of disp.status.record. The records with a dose are those of the
+    study's catalog (`reference.dosed`, by `data.version`): from catalog@4 a zero-dose
+    control under any name has a dose (review F11 of catalog-4d1)."""
     exposure = data.exposure(subject)
-    dosed = [r for r in exposure if present.with_dose(r)]
+    dosed = reference.dosed(exposure, data.version)
     events = sorted((r for r in data.rows("DS", subject) if r["DSCAT"] == "DISPOSITION EVENT"),
                     key=lambda r: r["DSSEQ"])
     if end_of_study.get("rule") == "disposition_event_by_subcategory":
@@ -1634,7 +1636,7 @@ def _find_treatment_end(record: dict, data: present.Data, design: dict) -> list[
                 return f"the first disposition event is not on the date of {last_label}"
             return None
         final = exposure[-1] if exposure else None
-        if final is None or present.with_dose(final) or \
+        if final is None or final in reference.dosed(exposure, data.version) or \
                 _date(final["EXSTDTC"]) != last_visit(subject):
             return f"the last exposure record is not of dose zero from {last_label}"
         return None

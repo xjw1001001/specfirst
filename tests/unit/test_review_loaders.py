@@ -18,6 +18,7 @@ from specfirst.score.candidate import Machine
 from specfirst.score.scorer import Case
 
 PAIR = ("catalog@4", "open-default@4")
+PAIR_3 = ("catalog@3", "open-default@3")  # the default pair until catalog-4d (part 4d2)
 CONFIRMED = {"state": "confirmed", "by": "study-statistician"}
 REJECTED = {"state": "rejected", "by": "study-statistician"}
 
@@ -86,7 +87,7 @@ def test_the_vector_of_sep01_carries_the_reviews_of_the_house(sep01_v4):
         elif review is not None:
             assert review == {"state": "confirmed", "by": "house"}, key
     assert "confirmed" in states and None in states
-    version_3 = rebuild.study(repo_root(), "sep01", Machine(repo_root()))
+    version_3 = rebuild.study(repo_root(), "sep01", Machine(repo_root(), pair=PAIR_3))
     assert not any("review" in record for record in version_3.records)
 
 
@@ -123,10 +124,22 @@ def test_the_pilots_vector_keeps_the_kit_records_review_and_the_houses(tmp_path)
     vector = rebuild.pilot_vector(Machine(root, pair=PAIR), tmp_path)
     reviews = {(r["id"], r["unit"]): r.get("review") for r in vector}
     assert reviews[(first["id"], first["unit"])] == CONFIRMED
-    stated = {(r["id"], r["unit"]) for r in records if r is not first}
-    assert all(reviews[key] is None for key in stated if key in reviews)
+    # The other records keep theirs: proposed with a point where docs/state/sme-review.md
+    # names them, none elsewhere (catalog-4d, part 4d2).
+    stated = {(r["id"], r["unit"]): r.get("review") for r in records if r is not first}
+    assert all(reviews[key] == review for key, review in stated.items() if key in reviews)
     assert {"state": "confirmed", "by": "house"} in reviews.values()
-    assert not any("review" in r for r in rebuild.pilot_vector(Machine(root), root))
+    # Over version 3 none, though the kit's records carry theirs; the pilot's record of
+    # which subjects ADSL holds is an entry of catalog@4 only, so it is left out there.
+    old = tmp_path / "v3" / "kits" / rebuild.PILOT
+    (old / "gold" / "decisions").mkdir(parents=True)
+    (old / "gold" / "decisions" / "safety.jsonl").write_text(
+        "".join(loop._line(r) + "\n" for r in records if r["id"] != "pop.adsl.subjects"),
+        encoding="ascii")
+    (old / "kit.yaml").write_bytes(manifest.read_bytes())
+    assert any("review" in r for r in records)
+    assert not any("review" in r
+                   for r in rebuild.pilot_vector(Machine(root, pair=PAIR_3), tmp_path / "v3"))
 
 
 def with_states(study: rebuild.Study, rejected: str | None = None) -> rebuild.Study:

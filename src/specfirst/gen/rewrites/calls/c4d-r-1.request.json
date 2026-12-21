@@ -1,0 +1,124 @@
+{
+ "rules": [
+  "For each item, read the paragraph alone and pick the one alternative whose rule the paragraph states for the question, by its id. Values in angle brackets in a rule may be any value. If the paragraph states none of them, or more than one, answer '(none)'.",
+  "For the alternative you picked, give in `values` the value of each of its slots (the names in angle brackets) as the paragraph states it: a list of texts, as `give` says (for a list, its items in the paragraph's order; for a map or table, each field of each row in order). Copy the values as they stand, without quotation marks. Give {} when the alternative has no slot.",
+  "Set `exact` to true when the paragraph states the rule of the alternative you picked, with those values, and nothing else; false when it adds anything (a condition, an exception, a qualifier of a value, another rule) or leaves out part of the rule.",
+  "For each filler item, list the questions (by their text) whose answer the paragraph states, or an empty list.",
+  "Judge from the text only; do not read any other file."
+ ],
+ "items": [],
+ "filler": [
+  {
+   "item": "r1ae872ed3515",
+   "paragraph": "The condition under study is a recognized health concern for which patients and clinicians continue to seek better options. This study has been designed to add careful evidence to the existing body of knowledge. The rationale draws on published literature and on earlier development work with the investigational product."
+  },
+  {
+   "item": "r2b6242f5b866",
+   "paragraph": "Programs and outputs will undergo independent review by a second programmer. Discrepancies found during review will be resolved and documented before the outputs are released. The review process will follow the standard operating procedures of the sponsor."
+  },
+  {
+   "item": "r2be85a526ef3",
+   "paragraph": "Statistical programming will be carried out with validated, commercially available or widely accepted statistical software. The software environment will be documented, and programs will be stored under version control. Output will be generated in a reproducible way from the locked data."
+  },
+  {
+   "item": "r4e63bfb7d6ec",
+   "paragraph": "The sponsor intends to make the results of the study publicly available regardless of the outcome. Investigators will be given the opportunity to review manuscripts before submission, and authorship will follow accepted scientific standards. Any publication will respect the confidentiality obligations set out in the study agreements."
+  },
+  {
+   "item": "r6924096c9257",
+   "paragraph": "An adverse event is related to study treatment when its causality is one of \"POSSIBLE\", \"PROBABLE\"."
+  },
+  {
+   "item": "r8ba8d1d7572c",
+   "paragraph": "Any departure from this plan will be documented together with its justification. Changes made after the database is locked will be described in the clinical study report. The version history of this document will record each approved amendment."
+  },
+  {
+   "item": "rad4d66d0c3f8",
+   "paragraph": "Study data will be held in a validated database with controlled access. Data listings will be reviewed for completeness and consistency before the database is locked. After lock, any change to the data will be documented and justified."
+  },
+  {
+   "item": "rbf492acec7c3",
+   "paragraph": "The sponsor will arrange for study monitors to visit the sites at regular intervals. The monitors will check that the rights and well-being of participants are protected and that the study is run according to the protocol. Source records will be made available to the monitors and to auditors when requested."
+  },
+  {
+   "item": "rda6403040281",
+   "paragraph": "Participant privacy will be protected throughout the study. Records will be identified by a unique code rather than by name, and access to identifiable information will be limited to authorized study personnel and regulatory representatives. Information will be handled in line with applicable data protection requirements."
+  },
+  {
+   "item": "ree78d6dfe197",
+   "paragraph": "The study will be conducted in accordance with the principles of the Declaration of Helsinki and with applicable good clinical practice guidelines and local regulations. The protocol and informed consent materials will be reviewed by an independent ethics committee before any participant is enrolled. Each participant will give written informed consent before taking part and may withdraw at any time without penalty."
+  },
+  {
+   "item": "rfbb3e068e2bc",
+   "paragraph": "Any interim review of the study data will be governed by a charter agreed before it begins. Access to unblinded information will be restricted to the people named in that charter. The conduct of such a review is intended to protect the integrity of the study and the safety of participants."
+  }
+ ],
+ "filler_questions": [
+  "Are race categories regrouped?",
+  "Are the records of one parameter in one visit analyzed by time point?",
+  "Are treatments compared in the demographics table?",
+  "Do records of unscheduled visits compete for baseline and for analysis visits?",
+  "Does the table count subjects, events or both?",
+  "How are displayed numbers rounded?",
+  "How are p-values displayed?",
+  "How are partial adverse event start dates completed?",
+  "How are partial exposure dates completed?",
+  "How are percentages displayed?",
+  "How are records assigned to analysis visits?",
+  "How are system organ classes and preferred terms sorted?",
+  "How are the observed value and the change from baseline arranged?",
+  "How is baseline body mass index obtained?",
+  "How many decimals does each statistic have?",
+  "In which order are the treatment columns?",
+  "Is an adverse event without an analysis start date treatment-emergent?",
+  "Is the output part of the planned outputs of the study?",
+  "Is there a display threshold for preferred terms?",
+  "Is there a total column?",
+  "Is there an end-of-treatment record?",
+  "What is the denominator of a percentage?",
+  "What is the treatment end date?",
+  "What is the treatment start date?",
+  "When does treatment emergence begin?",
+  "When does treatment emergence end?",
+  "Where does actual treatment come from?",
+  "Where does planned treatment come from?",
+  "Which age groups are used?",
+  "Which analysis set does the output use?",
+  "Which causality values count as related to study treatment?",
+  "Which characteristics does the demographics table show, in which order?",
+  "Which date is study day 1?",
+  "Which parameters and analysis visits does the vital signs table show?",
+  "Which quantile definition gives the median and the quartiles?",
+  "Which record gives baseline weight and height?",
+  "Which record gives the end-of-study status?",
+  "Which record is analyzed when several fall in one analysis visit?",
+  "Which record is the baseline of each parameter?",
+  "Which rows does the adverse event summary table have?",
+  "Which statistics do the continuous rows show?",
+  "Which subjects does ADSL hold?",
+  "Which treatment groups the safety analyses?",
+  "Who is efficacy-evaluable?",
+  "Who is in the randomized set?",
+  "Who is in the safety set?"
+ ],
+ "answer": {
+  "items": [
+   {
+    "item": "<id>",
+    "pick": "<alternative id, or (none)>",
+    "values": {
+     "<slot>": [
+      "<text>"
+     ]
+    },
+    "exact": true
+   }
+  ],
+  "filler": [
+   {
+    "item": "<id>",
+    "states": []
+   }
+  ]
+ }
+}

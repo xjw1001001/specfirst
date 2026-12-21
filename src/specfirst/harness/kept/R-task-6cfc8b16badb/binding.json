@@ -1,0 +1,66 @@
+{
+ "adr": "ADR-017",
+ "binding": 2,
+ "core": "e51816dc75f793fe7ca9e7ca0c71e1c69c965506a43d87d58b43d20a911dc872",
+ "files": {
+  "asks.jsonl": "7996d0b1ec7649ec0ee6515c246a87e6c05e33eebfeae03e8b8c587fe5eb61ab",
+  "run.json": "9187b6d454f24bba1fb646bddcafac2b7467742d5eb01bf3eacebd705c27a26a",
+  "task.json": "d0f583c5034e4d2d402de448b43cc5ce8b7ca87e04b13664abc603e482aad5c0",
+  "transcript.jsonl": "186067adde34576a4a665f8d74dad3768533bd145b925321da964b7cbcf8317b",
+  "workspace/out/decisions.jsonl": "c93d58fe87c0833b50f900c513b7712090b8d388e5666e3e97015f2da239bb36",
+  "workspace/out/questions.jsonl": "3eae856d626ae1470d94e5749e01cfdef15ac52128a4fca0912b61f7a2a4304e",
+  "workspace/out/unmapped.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ "kit": {
+  "catalog": {
+   "name": "specfirst-m1",
+   "version": "4"
+  },
+  "generator": "catalog-4d2.1",
+  "house": "open-default@4",
+  "keys": {
+   "archetype": "13604ea361497000825e30c2764e4ecbae809ea0950794a118efd3dd7f853e44",
+   "catalog": "6b5006da119c332100a72b03e48ee8af03ae96b943e1c8a31096877ecdd541c0",
+   "datasets": "32303ea9867bef848e916702b41eb17c8972d9de45c0a5701c665cb3e7e63ce8",
+   "decisions": "443992b4ab591d1080289ad244b3df376b0a482743a504ad2c6ed1dc630858fa",
+   "design": "333e218346d1cc4320da19bdca1de9c7a8cb73860bfa51a7b09a4a48842a3043",
+   "documents": "ecafe15b5e9f6c3b1997d9e06e10399471cf7da60309ccc422b9040934f37e4f",
+   "files": "d690d07de32b76c1821d6b6c841dc0dce152cc77ab4c2e6f51a41b6e615542f3",
+   "generator": "ff5695022d87a16394ddf9b64efc90d4abb2fabd1d0b9a7ea51ae4cd4a76a903",
+   "house": "24baab42e69f112430a8376b5c412a981a1040b6a95b3e6c175fc1404081525d",
+   "id": "19b799b94e69ff0cc0112122a5c0efcf7474ecc1131bad7026ae5f3584b0cd7d",
+   "kit": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+   "outputs": "7f3dd0a238efd3372a89a2395c44c20f089647881be76976e8034f6c624c06b3",
+   "probes": "daf1bc9578701488ee6fedc6bbe5f07650b3255520214bcee24b0076328c36bd",
+   "properties": "0cefbfbb0ace853c4fec8536dd6329b0a736b7494c9ccdf4c31f228d41d28dfb",
+   "seed_sha256": "4af21cb549d5906f41b340aa887f5d09801f022e9670efd82a8f3de83a11296f",
+   "slice": "52c01cf4bd253c8e82750c582eb8aa551ec6bd31724153e777c1e4d5d4d2d578",
+   "split": "80d5b9c7c81ecfa454f9a2ef8ffeca8b754ba709052d591b84099a929c7c6446",
+   "study": "59442d1db49c186c8eb5e677b2a17a120268fec5bf69fc939ebad244ad35a7a5",
+   "tier": "798640599597df7a8daa32b1132f07850a68b5e71bd295650399a38074f52804",
+   "title": "ef7ea3b53ee6b4bd15ec40cc2879f3321b6988e25e01f14cde56a7a6dd8cfd1e",
+   "units": "4f944e158c8c43f871519db9b65a2122da684304cf97a7fb9e950fc233d8c856"
+  },
+  "kit_yaml_sha256": "6e26f5ce6a0912ca3e95b0a2080daebc472cea6701fa29ba3e9306338373cbb1"
+ },
+ "machine": "5470a477239e50d5dcf0ea313b3bcb5d500f5bd985d4ca3abb81af18c1d8a006",
+ "registry": {
+  "format": 0,
+  "reached": {
+   "count.subjects": "59ebd98d4878fe2e538f98e1a110fb89b57ef2d4000817ec2993d6ae20e81aa1",
+   "display.pattern": "1281cabc8b947541a1fac700d04703e8480f8a567b92a736c02dd77230ed1481",
+   "display.round.half_even": "7547577274e4fb9f11ab75890d123913bdb2339189b7d3ea87fef5506a0e34c0",
+   "percent.subjects": "6da10171ab4b2eef59eaea4de5daaac83b159fab3053574aa293ac28f64bd4eb"
+  }
+ },
+ "task": {
+  "files": 97,
+  "manifest_sha256": "b927c0959b52c71d469c2e1918d5c71994864d26c73b5a44104c6763597da983"
+ },
+ "units": {
+  "mod-ae-emergence": "230d80ceb478541a8e856883bb5e61ebd92fedc052fda45caefec99ad51a87af",
+  "mod-populations": "40956ddcba82cccf9277dafb3114a5a2b20a87847822c112a9261c646bbfb91d",
+  "mod-treatment": "4e88a76f1a39d545602c7d0abc699f98a5757f6dda6303081d2cbb08f62c45ed",
+  "tfl-ae-summary": "7bccf795246c3c8e4a85b84c096aeab9e1b319fafc4f8470ce5a99db8e7390a5"
+ }
+}

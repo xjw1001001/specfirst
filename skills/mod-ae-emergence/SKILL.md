@@ -1,11 +1,11 @@
 ---
 name: mod-ae-emergence
-description: Reading notes v0 for the unit mod-ae-emergence (Adverse event emergence). For each of its 5 catalog questions, where a protocol or a statistical analysis plan states the decision, the words to look for and the traps. Rendered from the decision catalog specfirst-m1 3 and the house standard open-default@3.
+description: Reading notes v0 for the unit mod-ae-emergence (Adverse event emergence). For each of its 5 catalog questions, where a protocol or a statistical analysis plan states the decision, the words to look for and the traps. Rendered from the decision catalog specfirst-m1 4 and the house standard open-default@4.
 ---
 
 # Adverse event emergence (mod-ae-emergence): reading notes v0
 
-Rendered from the decision catalog `specfirst-m1` version 3 and the house standard `open-default@3` by `specfirst run skills --write`; do not edit by hand. Read `core-reader` first: it says how to record a decision. Here, for every question of the unit: its alternatives with the statement each gives, the house default, and where documents state it.
+Rendered from the decision catalog `specfirst-m1` version 4 and the house standard `open-default@4` by `specfirst run skills --write`; do not edit by hand. Read `core-reader` first: it says how to record a decision. Here, for every question of the unit: its alternatives with the statement each gives, the house default, and where documents state it.
 
 Questions of this unit: `ae.start.imputation`, `ae.teae.start`, `ae.teae.end`, `ae.teae.no_start`, `ae.related.values`.
 

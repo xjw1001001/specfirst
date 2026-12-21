@@ -423,25 +423,41 @@ def planned_arm_warnings(kit: kits.Kit, folder: Path, event: ars.Event,
     by_code = "ARMCD" in columns
     if not by_code and "ARM" not in columns:
         return []
-    used = {analysis.get("analysisSetId") for analysis in event.analyses.values()}
-    sets = {name: clause for name, clause in sorted(event.sets.items()) if name in used}
-    wanted: dict[str, set[str]] = {"ADSL": {subject_key, "ARMCD" if by_code else "ARM"}}
-    for clause in sets.values():
+    column = "ARMCD" if by_code else "ARM"
+    wanted: dict[str, set[str]] = {"ADSL": {subject_key, column}}
+    for clause in used_sets(event).values():
         for condition in ars.conditions(clause):
             wanted.setdefault(condition["dataset"], {subject_key}).add(condition["variable"])
     tables = ard.load_tables(folder / ADAM, {name: sorted(names)
                                              for name, names in sorted(wanted.items())})
+    return arm_warnings(event, tables, subject_key, column,
+                        [(arm.code, arm.code if by_code else arm.name) for arm in arms])
+
+
+def used_sets(event: ars.Event) -> dict[str, dict]:
+    """The analysis sets the analyses of the event use, by name, sorted."""
+    used = {analysis.get("analysisSetId") for analysis in event.analyses.values()}
+    return {name: clause for name, clause in sorted(event.sets.items()) if name in used}
+
+
+def arm_warnings(event: ars.Event, tables: dict[str, ard.Table], subject_key: str,
+                 column: str, arms: list[tuple[str, str]]) -> list[str]:
+    """For each analysis set the analyses use, the planned arms with subjects in ADSL and
+    none in the set: `column` of ADSL (ARMCD or ARM) names a subject's arm, `arms` are
+    (code, the value of `column` that names the arm). `tables` hold ADSL with `column`
+    and what the sets read. The one reading of the warning, for a kit of real data
+    (`planned_arm_warnings`) and a compiled build (`gen.gold.planned_arm_warnings`;
+    review F5 of catalog-4d1)."""
     engine = ard.Engine(event, None, None, tables, subject_key)
-    shown = engine.text("ADSL", "ARMCD" if by_code else "ARM").tolist()
+    shown = engine.text("ADSL", column).tolist()
     found = []
-    for name, analysis_set in sets.items():
+    for name, analysis_set in used_sets(event).items():
         within = engine.where("ADSL", analysis_set).tolist()
-        for arm in arms:
-            key = arm.code if by_code else arm.name
+        for code, key in arms:
             entered = sum(1 for value in shown if value == key)
             if entered and not any(value == key and inside
                                    for value, inside in zip(shown, within, strict=True)):
-                found.append(f"the planned arm {arm.code} has {entered} subjects in ADSL "
+                found.append(f"the planned arm {code} has {entered} subjects in ADSL "
                              f"and none in the analysis set {name}")
     return found
 
@@ -629,6 +645,8 @@ def display_problems(root: Path, event: ars.Event, layout: layouts.Layout, made:
     the table shell the kit pins for the output (specfirst.machine.shells, the
     review of real-3a, F1), which the mock shell is held against.
     """
+    from specfirst.compile import unconfirmed
+
     problems = [f"grid: {p}" for p in grid.grid_problems(made, root)]
     problems += [f"shell: {p}" for p in grid.grid_problems(shell, root)]
     if problems:
@@ -636,7 +654,11 @@ def display_problems(root: Path, event: ars.Event, layout: layouts.Layout, made:
     compared = grid.compare_reference(event, layout, made, rows, classes, formats)
     problems += compared.problems
     try:
-        if grid.build(event, layout, other_rows) != made:
+        # The stamp of unconfirmed decisions is the build's last footnote, not what the
+        # rows give: left out on both sides (ADR-030, decision 1).
+        again = grid.build(event, layout, other_rows)
+        if {**again, "footnotes": unconfirmed.without_stamp(again.get("footnotes"))} != {
+                **made, "footnotes": unconfirmed.without_stamp(made.get("footnotes"))}:
             problems.append("the rows of the second engine give another grid: a value at "
                             "the edge of a rounding, or a result one engine lacks")
         if grid.shell(event, layout) != shell:
@@ -951,11 +973,12 @@ def compare_builds(first: dict, second: dict) -> tuple[list[str], list[str]]:
     return lines, problems
 
 
-def determinism(root: Path, kit_id: str, out: Out = print) -> bool:
+def determinism(root: Path, kit_id: str, out: Out = print, allow_proposed: bool = False) -> bool:
     """P1: build twice, each in a new process and its own folder, and compare the hashes.
 
     Each build assembles the kit in its own folder, so the two share no path
-    of the kit: a built file that depends on where it was built differs.
+    of the kit: a built file that depends on where it was built differs. With
+    `allow_proposed` both builds pass `--allow-proposed` (ADR-030, decision 1).
     """
     base = build_dir(root) / "p1" / kit_id
     folders = [base / "first", base / "second"]
@@ -963,7 +986,8 @@ def determinism(root: Path, kit_id: str, out: Out = print) -> bool:
         if folder.exists():
             shutil.rmtree(folder)
         done = subprocess.run(
-            [sys.executable, "-m", "specfirst", "build", kit_id, "--into", str(folder)],
+            [sys.executable, "-m", "specfirst", "build", kit_id, "--into", str(folder),
+             *(["--allow-proposed"] if allow_proposed else [])],
             cwd=root, capture_output=True, text=True,
             env={**os.environ, "SPECFIRST_ROOT": str(root)},
         )
@@ -1093,11 +1117,12 @@ def trace(root: Path, kit_id: str, folder: Path | None = None, out: Out = print)
 
 
 def check(root: Path, kit_id: str, folder: Path | None = None, twice: bool = False,
-          out: Out = print) -> int:
-    """`specfirst check <kit>`: P2, the trace and the results on a build; with twice, P1 first."""
+          out: Out = print, allow_proposed: bool = False) -> int:
+    """`specfirst check <kit>`: P2, the trace and the results on a build; with twice, P1 first
+    (its builds with `--allow-proposed` when `allow_proposed`)."""
     passed = []
     if twice:
-        passed.append(determinism(root, kit_id, out))
+        passed.append(determinism(root, kit_id, out, allow_proposed))
         folder = folder or build_dir(root) / "p1" / kit_id / "first"
     passed.append(reproduction(root, kit_id, folder, out))
     passed.append(trace(root, kit_id, folder, out))

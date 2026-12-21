@@ -13,6 +13,13 @@ unexpected set of changed cells after.
 Run every command under WSL, from the checkout, after `. scripts/env.sh`.
 `<study>` is `cdiscpilot01`, `sep01` or the folder of a generated kit.
 
+Over catalog@4 (the default pair from catalog-4d) a decision that nobody with
+a role of the catalog has confirmed is proposed, and so is every value an
+edit sets: `specfirst edit` refuses to show or build it without
+`--allow-proposed`, and each table it builds then ends with the footnote
+"Unconfirmed decisions (N): ..." (ADR-030, decision 1). The commands below
+pass the flag. Tell the person that the tables rest on unconfirmed decisions.
+
 ## Steps
 
 1. Find the decision. Print the study's vector in standard form and look for
@@ -34,7 +41,7 @@ Run every command under WSL, from the checkout, after `. scripts/env.sh`.
 2. Show the edit as two statements, old and new, and build nothing yet:
 
    ```bash
-   specfirst edit <study> --set ae.teae.end mod-ae-emergence '{"rule": "last_dose_plus_days", "days": 30}' --show
+   specfirst edit <study> --allow-proposed --set ae.teae.end mod-ae-emergence '{"rule": "last_dose_plus_days", "days": 30}' --show
    ```
 
    Read both statements back to the person. Go on only when the new
@@ -43,7 +50,7 @@ Run every command under WSL, from the checkout, after `. scripts/env.sh`.
 3. Make the edit, with the person's reason in their words:
 
    ```bash
-   specfirst edit <study> --set ae.teae.end mod-ae-emergence '{"rule": "last_dose_plus_days", "days": 30}' --reason "SAP amendment 2, section 9.2" --full
+   specfirst edit <study> --allow-proposed --set ae.teae.end mod-ae-emergence '{"rule": "last_dose_plus_days", "days": 30}' --reason "SAP amendment 2, section 9.2" --full
    ```
 
    `--full` also builds the edited vector in full: it is the only check that
@@ -73,12 +80,12 @@ nearest alternative. Tell the person that the catalog cannot say this yet,
 and agree on one sentence that states the rule.
 
 Write the rule as a fragment: a YAML file in the form of the entry's
-template in the catalog (`standard/catalog@3/templates/<entry>.yaml` shows
+template in the catalog (`standard/catalog@4/templates/<entry>.yaml` shows
 the columns an alternative of that entry writes; scripts/edit_demo.fragment.yaml
 is an example). Then make the custom edit:
 
 ```bash
-specfirst edit <study> --set ae.teae.end mod-ae-emergence '{"rule": "end_of_study"}' --statement "Treatment emergence ends at the end of the study." --fragment my-fragment.yaml --reason "the person's reason"
+specfirst edit <study> --allow-proposed --set ae.teae.end mod-ae-emergence '{"rule": "end_of_study"}' --statement "Treatment emergence ends at the end of the study." --fragment my-fragment.yaml --reason "the person's reason"
 ```
 
 The edit is flagged as `custom:<slug>`, logged, and files a proposal under

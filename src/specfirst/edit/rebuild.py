@@ -516,7 +516,7 @@ class Rebuilder:
         # (score.candidate; review P3-1 of catalog-4d1, part 4d1b).
         listed = kitgold.resolve_groupings(built.ars, tables, built.layouts, arms,
                                            kitgold.planned_columns(self.machine.catalog),
-                                           built.warnings)
+                                           built.warnings, built.adam.get("ADSL"))
         new_listed, old_listed = _listed(listed), self.old_listed()
         groupings = {name for name in set(new_listed) | set(old_listed)
                      if new_listed.get(name) != old_listed.get(name)}
@@ -1177,6 +1177,7 @@ def pilot_vector(machine: Machine, root: Path) -> list[dict]:
     (`house.review_of_default`), and any other value has none."""
     from specfirst.compile import checks
     from specfirst.compile import house as houses
+    from specfirst.compile import records as recordsmod
     from specfirst.score import pilot as scorepilot
 
     path = root / "kits" / PILOT / "gold" / "decisions" / "safety.jsonl"
@@ -1184,7 +1185,10 @@ def pilot_vector(machine: Machine, root: Path) -> list[dict]:
                if line.strip()]
     stated = {(r["id"], r["unit"]): r["value"] for r in records
               if not r["id"].startswith("custom:") and r.get("value") is not None}
-    reviews = {(r["id"], r["unit"]): r["review"] for r in records if r.get("review")}
+    # The kit's own reviews only over a catalog whose records carry one (from catalog-4d the
+    # pilot's records do, and a vector over version 3 keeps none).
+    reviews = ({(r["id"], r["unit"]): r["review"] for r in records if r.get("review")}
+               if machine.catalog.record_schema in recordsmod.REVIEWED else {})
     units = {r["unit"] for r in records}
     found = []
     # The features of the design, as the kit of this root states them (issue #38).

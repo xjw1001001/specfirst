@@ -82,7 +82,9 @@ def pilot(tmp_path_factory) -> Pilot:
     else:
         folder = tmp_path_factory.mktemp("recompute") / KIT
         said: list[str] = []
-        assert build.build(root, KIT, into=folder, out=said.append) == 0, "\n".join(said)
+        # Over catalog@4 the pilot's records are proposed (ADR-030, decision 7).
+        assert build.build(root, KIT, into=folder, out=said.append,
+                           allow_proposed=True) == 0, "\n".join(said)
         recompute.recompute(root, KIT, build=folder, out=said.append)
     report = json.loads((base / "run" / "report.json").read_text(encoding="ascii"))
     return Pilot(root, folder, kits.load_kit(root, KIT), base / "bundle", base / "run", report)

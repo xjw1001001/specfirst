@@ -184,8 +184,7 @@ def p2(tables: reference.Tables, values: dict[str, dict], arms: list[dict],
        made: dict | None) -> list[str]:
     """Why a grid is not the hand calculation of its decisions on these SDTM rows."""
     try:
-        expected = reference.table(tables, values, [
-            reference.Arm(arm["code"], arm["dose"], tuple(arm["names"])) for arm in arms])
+        expected = reference.table(tables, values, reference.arms_from(arms))
     except reference.CannotCalculate as error:
         return [f"the reference cannot be calculated: {error}"]
     return differences(table_view(made), reference_view(expected), ("the grid", "the reference"))
@@ -202,8 +201,7 @@ def reference_of(family: str, tables: reference.Tables, values: dict[str, dict],
               "tfl-vitals-by-visit": reference_vitals.table}
     if family not in makers:
         return None
-    return makers[family](tables, values, [
-        reference.Arm(arm["code"], arm["dose"], tuple(arm["names"])) for arm in arms])
+    return makers[family](tables, values,  reference.arms_from(arms))
 
 
 def p2_output(family: str, tables: reference.Tables, values: dict[str, dict],

@@ -40,9 +40,10 @@ Twin
     X1  dosed with High Dose from 01-16 to 02-14 without being randomized.
         Headache on 01-30.
 
-What the study cannot show is listed in `UNSEPARATED`: eleven of the 22
+What the study cannot show is listed in `UNSEPARATED`: twelve of the 23
 decisions of the slice change no cell of either table under any other value
-(ten of 21 under catalog@2, which has no ae.teae.no_start).
+(eleven of 22 under catalog@3, which has no pop.adsl.subjects; ten of 21 under
+catalog@2, which has no ae.teae.no_start either).
 
 Gold decisions: the house defaults of the default house (open-default@3
 from std-2c2, open-default@2 before it; the same values) for a randomized
@@ -336,7 +337,10 @@ def gold_records(catalog: Catalog, house: houses.House) -> list[dict]:
 # The decisions of the scope that this study cannot show: under every other value
 # the catalog offers (each alternative with the examples of its slots), the gold
 # vector builds the gold table on the visible data and on the twin (section 9.3:
-# "If the twin cannot separate it either"). Eleven of 22 (catalog@3). The study has no
+# "If the twin cannot separate it either"). Twelve of 23 (catalog@4; eleven of 22 under
+# catalog@3). Every subject of DM has a disposition event and is randomized or dosed, and
+# none is a screen failure, so every rule of which subjects ADSL holds holds all of them
+# (pop.adsl.subjects). The study has no
 # partial date, no event without a start date (ae.teae.no_start), no dose time, one
 # exposure record and one disposition event per subject, no percent on a half, and its
 # table is on the safety set by actual treatment; every subject of that set (the
@@ -346,8 +350,8 @@ def gold_records(catalog: Catalog, house: houses.House) -> list[dict]:
 # expected: tests/unit/test_score_hand.py builds every value and holds it.
 UNSEPARATED = (
     "trt.planned.source", "trt.start.source", "trt.date.imputation", "date.studyday.origin",
-    "pop.randomized.rule", "pop.safety.grouping", "disp.status.record", "ae.start.imputation",
-    "ae.teae.start", "ae.teae.no_start", "tfl.rounding.rule",
+    "pop.adsl.subjects", "pop.randomized.rule", "pop.safety.grouping", "disp.status.record",
+    "ae.start.imputation", "ae.teae.start", "ae.teae.no_start", "tfl.rounding.rule",
 )
 
 

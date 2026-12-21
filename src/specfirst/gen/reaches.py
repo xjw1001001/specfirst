@@ -44,7 +44,17 @@ _SAFETY_RULE = {
             "recommendation, pending SME review), so it stands in a column only by actual "
             "treatment, and only a table on the safety set or on a part of it (the "
             "efficacy-evaluable set) reads the rule"}
-_M1_ROWS = {**probes.REACHES, "pop.safety.rule": _SAFETY_RULE}
+# catalog@4's pop.adsl.subjects in m1: never, on the same exact case as the slice's row
+# (SME-131; the base session, 2026-12-16): every set of a table of m1 holds dosed subjects
+# but the randomized set, which a randomized subject never dosed and without a disposition
+# event would tell apart, and no probe of catalog@4 plants one.
+_ADSL_SUBJECTS = {
+    "when": {"never": True},
+    "note": "never on the studies of m1: the rules differ on the randomized set only for a "
+            "randomized subject never dosed and without a disposition event, which no probe "
+            "of catalog@4 plants (SME-131; Recommended, pending SME review)"}
+_M1_ROWS = {**probes.REACHES, "pop.safety.rule": _SAFETY_RULE,
+            "pop.adsl.subjects": _ADSL_SUBJECTS}
 
 # The adverse event summary: the slice's table, with the row of pop.safety.rule of m1.
 _AE_SUMMARY = dict(_M1_ROWS)
@@ -66,7 +76,7 @@ _AE_SOC_PT = {
 # Demographics and vital signs: the sets and groupings as in the summary.
 _SETS_AND_GROUPS = {entry_id: _M1_ROWS[entry_id] for entry_id in (
     "trt.planned.source", "trt.actual.source", "pop.randomized.rule", "pop.safety.rule",
-    "pop.safety.grouping", "pop.efficacy.rule", "tfl.columns.arms")}
+    "pop.safety.grouping", "pop.efficacy.rule", "pop.adsl.subjects", "tfl.columns.arms")}
 
 # The vital signs table shows the analysis visit End of Treatment (tfl.vs.scope).
 _SHOWS_END_OF_TREATMENT = {"decision": "tfl.vs.scope", "is": ["stated_lists"],
