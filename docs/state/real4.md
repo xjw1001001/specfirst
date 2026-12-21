@@ -319,7 +319,7 @@ difference and its proof, every cell traced. Worktree
   about the reproduction; the owner has the say before the merge into
   main. The scan reads the whole tree (`--tree`): 230 CSR-only places, 66
   on lines the package added (labels gold prints, their pins, the page
-  form, I1's two), 164 from before it, which change on no track. Next: a
+  form, Fn_DEM_1, I1's two), 164 from before it, which change on no track. Next: a
   fresh delta review appended to real-4.review.md; at the package end the
   gate list includes real-3, issue-29, issue-31 and a gate that runs all
   of tests/defects strictly.

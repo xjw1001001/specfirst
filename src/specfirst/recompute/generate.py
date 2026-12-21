@@ -5,8 +5,10 @@ The bundle is what a reviewer runs in their own session:
     README.txt      how to run it
     manifest.json   the reference ADaM files (pinned source, path, SHA-256), the
                     package versions of the locks, the generator's commit
-    plan.json       per analysis: its script, its operations, its tolerance, or why
-                    it is not covered
+    plan.json       per analysis of the reporting events in scope (COVERED_EVENTS):
+                    its script, its operations, its tolerance, or why it is not
+                    covered; left_out: each event of the kit out of scope, why, and
+                    its number of analyses
     scripts/<event>/<analysis>.py or .R
     ard/<event>.jsonl   the gold ARD rows the scripts are compared with
     adam_csv.py     CSV copies of the reference ADaM for the R scripts (pyarrow only)

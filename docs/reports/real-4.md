@@ -5175,7 +5175,11 @@ real-4d found that the pilot's records flag the record of Week 24 even
 where it has no value, so the two part in those 3 pairs. The point now
 says the meaning the Define-XML gives the flag, and that the pilot's own
 laboratory records flag Week 24 even without a value (section "The
-wording of custom:r4c-vs-eot"). SME-117 holds the two readings side by
+wording of custom:r4c-vs-eot"). Since the lead review's I4 (`8c5d5ab8`,
+section "The lead review and its fixes") the two points say which half
+of the Define-XML's comment on AENTMTFL each reads: the vital signs its
+opening description, the laboratory tables the rule that follows it.
+SME-117 holds the two readings side by
 side, each by recommendation, pending SME review; the final fresh review
 is to see them so (F2 of real-4d's review).
 
@@ -5194,7 +5198,10 @@ base session for the owner, 2026-12-20. Text only: the record's value,
 status, source, scoring, citations, evidence and binds are unchanged
 (held by the edit's own script); kit.yaml pins neither file by a hash,
 and no test pins the statement's words. real-4c's report keeps its
-words of the time (its section on ADVSEOT).
+words of the time (its section on ADVSEOT). (The record cites the
+description that opens the Define-XML's comment, not the label; the
+lead review's I4 corrected both texts, section "The lead review and its
+fixes".)
 
 The build and check after the fix, in a slot of the heavy lock, and the
 hashes of the built grids and pages against those before the fix:
@@ -6003,18 +6010,14 @@ files read: 2202; runs of 4 words or more shared with a text of the CSR, by area
   tests: runs 133, also in a kit document 83, in the kit's data 5, the table's number alone 26, CSR only 19
   top level: runs 47, also in a kit document 35, in the kit's data 0, the table's number alone 9, CSR only 3
 CSR-only runs: 230
-  src/specfirst/gen/rewrites/families/h0-test.jsonl:4 (None); 8 words; 14-6.02, footnotes[0]; its longest part in a document 7 words; printed by the build
-  src/specfirst/gen/rewrites/families/m1.jsonl:4 (None); 8 words; 14-6.02, footnotes[0]; its longest part in a document 7 words; printed by the build
-  src/specfirst/gen/rewrites/families/m2.jsonl:4 (None); 8 words; 14-6.02, footnotes[0]; its longest part in a document 7 words; printed by the build
-  src/specfirst/gen/rewrites/families/m2.jsonl:78 (None); 4 words; 14-5.01, stub; its longest part in a document 3 words; printed by the build
-  src/specfirst/harness/kept/R-task-6cf99148646a/transcript.jsonl:28 (None); 4 words; 14-5.01, footnotes[0]; its longest part in a document 3 words; not printed
-  src/specfirst/harness/kept/R-task-6cf99148646a/transcript.jsonl:28 (None); 4 words; 14-5.01, footnotes[0]; its longest part in a document 3 words; not printed
+(the 230 places, one line each, are cut here; they are sorted below)
 exit 0
 ```
 
 The CSR-only places, sorted as the base session ruled:
 
-- On lines the package added (`5da260d..HEAD`): 66.
+- On lines the package added (`5da260d..HEAD`; the split is the scan's
+  `--since 5da260d`, section "The delta review's notes"): 66.
   - I1's two footnotes, the one exception (above), 2: kits/cdiscpilot01/gold/events/csr-real-4d.json 4826, 4830.
   - labels that gold prints and the comparison holds (they stay), 48: kits/cdiscpilot01/gold/events/csr-real-4a.json 4603; kits/cdiscpilot01/gold/events/csr-real-4b.json 30, 36, 48, 54, 66, 72, 100, 106, 118, 124, 136, 142, 674, 697, 758, 786, 857, 890, 956, 979, 1040, 1068, 1139, 1172, 1382, 1456; kits/cdiscpilot01/gold/events/csr-real-4c.json 1097, 1155; kits/cdiscpilot01/gold/events/csr-real-4d.json 1976, 3182, 3410; kits/cdiscpilot01/gold/exceptions/csr-real-4b.yaml 5270, 5274; kits/cdiscpilot01/gold/layout/Out14-5-01.yaml 32, 33, 35, 36; kits/cdiscpilot01/gold/layout/Out14-5-02.yaml 32, 33, 35, 36; kits/cdiscpilot01/gold/layout/Out14-6-01.yaml 33; kits/cdiscpilot01/gold/layout/Out14-7-04.yaml 41.
   - Fn_DEM_1, a run of 5 words, 4 of them in the SAP, not a passage (it stays), 1: kits/cdiscpilot01/gold/events/csr-real-4a.json 4450.
@@ -6124,4 +6127,103 @@ CSR-only runs: 0
 $ git log --format=%B origin/track/real4..HEAD | python scripts/real4_rule4_scan.py --tree -   (the commit messages)
 files read: 1; runs of 4 words or more shared with a text of the CSR, by area:
 CSR-only runs: 0
+```
+
+## The delta review's notes (2026-12-20)
+
+The delta review at `85d8c490` (docs/reports/real-4.review.md, section
+"Delta review at 85d8c490", `03cc5057`), by a fresh-context reviewer:
+pass; I1 to I5 fixed as ruled, the tree scan reproduced; notes D1 to D5,
+none must-fix. They are taken up here, text and evidence only:
+
+- D1: the E28 paragraph points to I4's fix, and the section "The wording
+  of custom:r4c-vs-eot" says in a parenthesis that the record cites the
+  description that opens the Define-XML's comment, not the label, and
+  points to the same fix; both stay records of their day.
+- D2 (R8): the scan block of the section "The scan of the whole tree"
+  marks where its listed places are cut; the split of the places into
+  those on lines the package added and those from before, by folder, is
+  the scan's own (`--since REV`, scripts/real4_rule4_scan.py); the
+  outputs behind I1's bullets on the SAP's templates and behind I4's
+  "every other field held" stand below.
+- D3: lesson 267 says the two footnotes stand in gold/events/ (they
+  still do); docs/state/real4.md names Fn_DEM_1 among the 66 places.
+- D4: BACKLOG i43.text-the-csr-lacks waits also for the owner's say on
+  I1.
+- D5: the help of `specfirst recompute` and the docstring of
+  src/specfirst/recompute/generate.py name the scope and `left_out`.
+  CLAUDE.md's line on the recomputation is the base session's, at the
+  package merge.
+
+The scan with the split, the facts behind I1's bullets (by name; no
+words), and the scan of what this change adds:
+
+```
+start 2026-12-21T00:51:16Z at 03cc5057, 7 changed
+$ python scripts/real4_rule4_scan.py --tree --since 5da260d
+CSR texts: 2213 of 21 tables; documents: sap 13169 words, dataguide 1996 words, define-adam 3446 words, define-sdtm 1594 words
+files read: 2202; runs of 4 words or more shared with a text of the CSR, by area:
+  .github: runs 1, also in a kit document 1, in the kit's data 0, the table's number alone 0, CSR only 0
+  docs: runs 1401, also in a kit document 686, in the kit's data 0, the table's number alone 655, CSR only 60
+  evidence: runs 7, also in a kit document 1, in the kit's data 0, the table's number alone 6, CSR only 0
+  kits: runs 850, also in a kit document 444, in the kit's data 0, the table's number alone 349, CSR only 57
+  skills: runs 70, also in a kit document 58, in the kit's data 0, the table's number alone 10, CSR only 2
+  src: runs 1882, also in a kit document 1755, in the kit's data 0, the table's number alone 61, CSR only 66
+  standard: runs 835, also in a kit document 673, in the kit's data 0, the table's number alone 139, CSR only 23
+  tests: runs 133, also in a kit document 83, in the kit's data 5, the table's number alone 26, CSR only 19
+  top level: runs 47, also in a kit document 35, in the kit's data 0, the table's number alone 9, CSR only 3
+CSR-only runs: 230
+on lines added since 5da260d: 66; from before it: 164, by folder: PLAN.md 3, docs/decisions 2, docs/reports 9, docs/reports (gate logs) 46, docs/state 1, kits/cdiscpilot01 6, skills/tfl-demographics 2, src/specfirst 65, standard/catalog@1 3, standard/catalog@2 6, standard/catalog@3 6, standard/catalog@4 5, standard/houses 3, tests/unit 7
+(the 230 places, one line each, are cut here: 66 marked added since 5da260d)
+exit 0
+$ python i1_routes.py   (scratch: the facts each footnote and each template note holds, by name; whether each note stands on its page; the verdict)
+14-6.02 footnotes: 1 ; fn[0] words 28 ; facts held (names): ['mark', 'marker', 'negation']
+14-6.03 footnotes: 1 ; fn[0] words 28 ; facts held (names): ['mark', 'marker', 'negation']
+14-6.04 footnotes: 1 ; fn[0] words 20 ; facts held (names): ['marker', 'negation']
+14-6.02 fn[0] == 14-6.03 fn[0]: True
+T16 (SAP page 35) note words 33 ; facts held: ['mark', 'marker']
+   stands on its page: True
+T17 (SAP page 36) note words 36 ; facts held: ['mark', 'marker']
+   stands on its page: True
+T18 (SAP page 37) note words 16 ; facts held: ['mark', 'marker', 'number']
+   stands on its page: True
+14-6.02 vs T16 (SAP page 35): verdict differs, differing facts ['mark', 'negation'], QUOTED_FACTS held []
+14-6.03 vs T17 (SAP page 36): verdict differs, differing facts ['mark', 'negation'], QUOTED_FACTS held []
+14-6.04 vs T18 (SAP page 37): verdict differs, differing facts ['number', 'mark', 'negation'], QUOTED_FACTS held ['number']
+exit 0
+$ python scripts/real4_rule4_scan.py --tree <the 7 changed files>
+files read: 7; runs of 4 words or more shared with a text of the CSR, by area:
+  docs: runs 103, also in a kit document 14, in the kit's data 0, the table's number alone 89, CSR only 0
+  standard: runs 5, also in a kit document 4, in the kit's data 0, the table's number alone 1, CSR only 0
+CSR-only runs: 0
+
+$ git diff | grep "^+" | python scripts/real4_rule4_scan.py --tree -
+files read: 1; runs of 4 words or more shared with a text of the CSR, by area:
+CSR-only runs: 0
+```
+
+I4's edit, field by field (`git show` of the two files before and after
+`8c5d5ab8`):
+
+```
+$ python i4_fields.py   (scratch: each record of the two files at 8c5d5ab8^ and 8c5d5ab8, field by field)
+csr-real-4c.jsonl: 9 records, every line as json.dumps writes it; changed: custom:r4c-vs-eot (statement)
+csr-real-4d.jsonl: 13 records, every line as json.dumps writes it; changed: custom:r4d-lab-end (statement)
+exit 0
+```
+
+The light set:
+
+```
+start 2026-12-21T00:49:18Z at 03cc5057, 7 changed
+$ make lint; make ascii; python -m specfirst.lessons
+All checks passed!
+ASCII check: 2202 files checked, 0 with non-ASCII bytes
+lessons: 268 rows, numbered 1 to 268
+$ python -c "...backlog.problems(Path(.))"
+0 BACKLOG problems
+$ python -m pytest -q -p no:cacheprovider tests/unit/test_recompute.py tests/unit/test_versions.py tests/unit/test_lessons.py
+...........................................................              [100%]
+59 passed in 69.14s (0:01:09)
+exit 0
 ```
