@@ -348,7 +348,11 @@ difference and its proof, every cell traced. Worktree
   was main's guard test of issue #63 against real-4's
   test_count_records_house.py, which still guarded the R engine on
   Rscript alone; it now calls `r_engine.need()` (report, "The strict runs
-  before the push").
+  before the push"). Pushed as `53edd58f`. The final fresh review at
+  `53edd58f` passed with conditions F1 and F2 (report text), met in the
+  next commit with the notes it takes (report, "The final review's
+  findings"); F6, F7 and F10 go to base. The gates run on clean clones of
+  `53edd58f` in two chains.
   At a merge of main: env/engines.json is written again (`specfirst
   engines manifest --write`), never merged by hand; lessons added here
   follow main's last; a docs-only merge's light set includes

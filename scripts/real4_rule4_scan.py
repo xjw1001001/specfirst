@@ -19,8 +19,12 @@ a value of the kit's data, the table's number alone, or the CSR's only; the CSR'
 listed by file and line (and record ID in a JSONL file), with the table and part, never a
 word. With --since REV (the delta review's D2, 2026-12-20) each listed place on a line that
 `git diff -U0 REV..HEAD` adds is marked, and the places from before REV are counted by folder.
+The diff is of commits and the files are read from the working tree: run it on a clean tree.
+After the merge of main f5ccd41f, `--since 5da260d` also marks main's lines; `--since f5ccd41f`
+marks every line the package adds to main (the final review, F3).
 
-Run from the checkout under WSL after `specfirst build cdiscpilot01` and `specfirst check
+Run from the checkout under WSL after `specfirst build cdiscpilot01 --allow-proposed` (over
+catalog@4 the build refuses the pilot's proposed records without it) and `specfirst check
 cdiscpilot01`: python scripts/real4_rule4_scan.py [--tree [--since REV] [FILE...]]
 """
 

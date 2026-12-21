@@ -3079,3 +3079,132 @@ of the report. The package may go on to the merge of main after catalog-4d2 and 
 (every gate on a clean clone, real-3, issue-29 and issue-31 among them, a strict run of all of
 tests/defects, A5, "ready"). The owner's say on I1 stands before the merge into main, and the
 owner's call on the public history of I2 (bdaa9d6c) stays open.
+
+## Final review at 53edd58f (2026-12-21)
+
+Reviewer: a fresh-context agent (R7), working read-only. Scope: `03cc5057..53edd58f` on track/real4, questions A to I of the brief.
+
+Read: the first-parent commits 03cc5057, 07ddf8ae, c6f2778b, 28dd692d, cf41dd14, 93af9f73 and 53edd58f at 53edd58f, plus `git show --cc 28dd692d`. For the eight files both sides changed, and for the four conflicted files, I read each side's diff against the merge. Code: build.py's comparison code (`csr_comparison`, `csr_against`, `display_problems`, the stamp at build.py:282), `csr.compare`, and every caller of `csr_against` in src and tests. Tests: tests/defects D18, test_arm_map.py, test_pilot_v4.py, test_reviewlist.py, test_count_records_house.py, tests/r_engine.py and test_r_guard.py. Also gates.py (P1 and the pilot builds), scripts/real4_rule4_scan.py, the report's sections from 03cc5057 on, its Status, its SME list, E28 and "The wording of custom:r4c-vs-eot". Also docs/state/real4.md, docs/lessons.md, the part reports' lesson headings, the delta review, the two end-of-treatment records, and the numbering lines of docs/state/sme-review.md.
+
+How I worked: `git status --short | wc -l` gave 0 before and after every run. Scripts ran under WSL from a scratch folder outside every checkout (`$D`), with scripts/env.sh, PYTHONDONTWRITEBYTECODE=1 and pytest's cache off. I ran light tests only. Outputs are filtered of the lines rule 4 bars; none came. This review quotes no word of the CSR. Some lines of output below are joined; the values are as printed.
+
+```
+$ bash $D/run1.sh
+53edd58f / status 0
+lessons: 276 rows, numbered 1 to 276
+lessons: 276 rows, numbered 1 to 276, and none of the new ones is on origin/main
+(test_lessons.py, test_arm_map.py) 25 passed in 6.08s
+(SPECFIRST_STRICT=1: test_r_guard.py, test_count_records_house.py) 6 passed in 22.27s
+status after: 0
+```
+
+### What holds
+
+- **A, the conflicts:** each of the four keeps both sides.
+  - Nothing is lost. The six files that merged by themselves are CHANGELOG.md, PLAN.md, kit.yaml, cli.py, test_methods.py and test_build.py. For each, a side's diff equals the merge's diff against the other parent, hunk bodies compared. gates.py and test_kit.py differ only by the merge's own hunks: `P1_COMMAND` and the pin of `kit.standard`. build.py, test_defects.py and BACKLOG.yaml differ only in their conflict hunks. Each of main's 8 new BACKLOG records and each of real-4's 3 stands once in the merge.
+  - `csr_against(..., signed, order, pages, kit_cells, arms=())` (build.py:761-770). Every caller lines up:
+    - `csr_comparison` passes all 14 arguments by position (build.py:724-726).
+    - test_defects.py:1213 and 2178 pass `arms=` by keyword.
+    - test_csr_rows_order passes `order=`, test_csr_texts_quoted passes `texts=` and `pages=`, test_csr_texts_flag_unmarked passes `kit_cells=`.
+    - The four part tests pass up to 12 arguments by position (`order` and `pages` in places 11 and 12).
+    - test_arm_map passes `arms=`.
+  - `arms` reaches `csr.compare` (build.py:794-795).
+  - The stamp: `csr.compare` leaves it out (csr.py:1187-1193), `grid.compare_reference` too (grid.py:1045), and the second engine's grid drops it on both sides (build.py:680-685). The stamp is written only into `display.grid` and its page (build.py:281-286), so the shells carry none, and the page check compares the stamped grid with its own stamped page.
+- **B, catalog-4d2's changes:** they hold.
+
+```
+$ bash $D/run1.sh   (its part checks.py: IDs and counts only)
+kit.yaml decisions: efficacy, safety, csr-real-4a, csr-real-4b, csr-real-4c, csr-real-4d
+PILOT_UNCONFIRMED entries: 126 distinct: 126 rules: 1
+csr-real-4a..4d: records 15, 13, 9, 13; with review 0; all custom:
+real-4 names: 50 distinct 50; not pinned: [] | pinned others: 75, all of safety/efficacy
+custom:cm-concomitant-records is in gold/decisions/csr-real-4b.jsonl
+safety[0]: trt.planned.source mod-treatment, no review | safety[1]: trt.actual.source
+    mod-treatment, no review, pinned: True | planted name collides with a record: False
+SME list (real-4.md 3742-3929): backticked tokens 9; of them safety/efficacy IDs: []
+```
+
+  - D18's plants take the same two records as before (test_defects.py:2677, 2691-2693). Reading every file is needed for the screen to equal the manifest's 126.
+  - The stubs of test_arm_map stay honest:
+    - `against` (:72) takes the 14 parameters by position, so an arm map that is missing or shifted still fails its assertion.
+    - `references.read` (:66) is the call real-4's `csr_comparison` makes.
+    - `documents=[]` (:79) only feeds `document_pages`.
+    - The `**__` on `judge_texts` (:40) stubs a no-op.
+  - test_pilot_v4.py:112 and test_reviewlist.py's pins (130 items, 125 records, 97 unnamed) follow from the counts above.
+  - Every build of the pilot passes the flag: gates `_p1` and `_build_pilot` (via `_allowing`), the rebuild, and the fixtures of tests/defects and tests/recompute. The real-4 part tests build nothing.
+- **C, lessons:** they hold except for F1, F2 and F9.
+  - Main's 240 to 246 come first, then real-4's 247 to 275. Lesson 273's cross-reference reads 257 and 260, which is right.
+  - The part reports' headings read 248-254, 256-259, 261-267 and 268-273.
+  - The state file and the Status lines follow.
+  - `git grep` finds no lesson number from 240 to 279 in src, tests, scripts, kits, standard or docs/decisions.
+- **D, SME-145:** consistent in the SME list, at real-4.md 3742, 3821-3825 and 3880, and at docs/state/real4.md:282 and :336.
+  - real-4c.md keeps SME-120 at :495 and :530. Its only change is the lesson heading.
+  - real-4.review.md is unchanged.
+  - No kit file names SME-120.
+  - i32.engine-floor-generator is open, and that is right: the generator's calls of `results.agreement` (gate2.py, gold.py, kits.py) still give no counts. Its reason still says catalog-4d2 "lands on main" in the future tense; wording only.
+- **E, `--since`:** right on a clean tree (but see F3). The summary line is the one `tree()` prints, and the report marks its cut.
+- **F, D1 to D5:** met as the delta review asked. I ran the lead session's helper i1_routes.py, and a field check of 8c5d5ab8 written like i4_fields.py. Their outputs equal the report's blocks at 6191-6205 and 6221-6224 line for line.
+- **G, SME-117:** each record says which half of the Define-XML's comment on AENTMTFL it reads. custom:r4c-vs-eot reads the opening description. custom:r4d-lab-end reads the rule that follows it, which the reference follows.
+  - SME-117's bullets, E28 and the wording section agree with the records, and both bullets say where the two readings part.
+  - The counts agree: 79, 52 and 15 rows with or without a value give 2, 2 and 0 rows that differ, out of 27, 27 and 6.
+  - See F8.
+- **H, the R guard:** `r_engine.need()` (test_count_records_house.py:109) is main's guard. It returns where the library loads, and the strict run above passes with no skip.
+  - test_recompute.py:28 and test_recompute_survival.py:28 skip on `shutil.which("Rscript")` alone, but they run standalone recompute scripts that use base R and survival, not the engine. They predate the merge base (694709b9, 8ee14f0d).
+  - Every test file that calls `rengine.run` imports r_engine.
+  - The claim not to rerun the suite is fair. 53edd58f changes one guard plus docs, and the only reader of the changed docs is the lessons check, which passes above.
+- **I, rule 4:** no CSR text and no fragment of either footnote is in what the commits add.
+
+```
+$ bash $D/run2.sh   (scan --tree - of: lines 03cc5057..c6f2778b adds; the merge's own `++`
+                     lines; every line --cc shows added to either parent; lines
+                     28dd692d..53edd58f adds; the first-parent messages)
+each: files read: 1; ...; CSR-only runs: 0   (no area line: no shared run of 4 words)
+the 17 files the commits touch, whole: CSR-only runs: 0
+$ bash $D/run3.sh   (longest run of words each footnote shares; numbers only)
+{'Fn_LB_Pct': 31, 'Fn_LB_Shift': 21}; in each of the four inputs: 2, 2
+```
+
+  R10: across the 246 files the commits add or change, and their messages, `LC_ALL=C grep '[^[:print:][:space:]]'` flags 0.
+
+### Findings
+
+None is must-fix.
+
+- **F1, should fix (text).** docs/reports/real-4.md:164 (Status) says the work's lessons are "247 to 275". The subsection "The strict runs before the push" (6448-6555) never names lesson 276, the one 53edd58f adds. Lesson 276 points to that subsection, and docs/state/real4.md:334 says "247 to 276". Evidence: `grep -n 276 docs/reports/real-4.md` hits only 1174, an unrelated number. The Status also has no line for the strict runs or the fix of the guard.
+- **F2, should fix (text).** real-4.md:6326-6327 says a lesson from 240 to 268 named in a section dated before 2026-12-21 is "that number plus 7 now". That rule holds only from "The merge of main 5da260d (2026-12-16)" on. The sections dated 2026-12-15 used the numbers from before that merge:
+  - 3126 and 3129 (in "The merges of main eb99e42 and 3096574") name lesson 242.
+  - 3544 (in "The merge of real-4b and the full make test") names lesson 243.
+  - real-4b.md:362 names lesson 242.
+
+  All four mean the lesson on the pins of test_kit.py, which is row 255 now. The rule sends readers to 249 and 250. The rule needs a bound.
+- **F3, note.** scripts/real4_rule4_scan.py:147-151 runs `git diff -U0 REV..HEAD`, while :195 reads the working tree. With uncommitted edits, line numbers can shift. The report's run was on such a tree (real-4.md:6174, "7 changed"). Its split (66 and 164, by folder) equals the delta review's on a clean tree, so the printed result holds. Two suggestions: diff against the working tree (`git diff -U0 REV -- FILE`), and say in the docstring that after the merge `--since 5da260d` also marks main's lines. The package's own lines are now `--since f5ccd41f`.
+- **F4, note.** The docstring at scripts/real4_rule4_scan.py:23 still says "after `specfirst build cdiscpilot01`". Over catalog@4 that build refuses without `--allow-proposed` (gates.py:33; the report's own build).
+- **F5, note (R8).** Four places in the new report text:
+  - 6477-6479 shows 2 FAILED lines under "3 failed" with no mark of a cut.
+  - 6436-6439, the `diff` of the 335 verdict lines, shows no command.
+  - 6358 ("No kit file names SME-120") and 6360-6362 (no backticked record of safety.jsonl or efficacy.jsonl in the SME list) show no command. I verified both above, and both are true.
+  - After lesson 276, the block at 6540-6550 has no lessons check. It passes above.
+- **F6, note.** The part tests (test_real4_real-4a.py:250, -4b.py:568, -4c.py:757, -4d.py:742) call `csr_against` without `arms`, while the check passes `arm_map(kit)`. On the pilot the map changes no verdict: the report's 335 verdict lines are equal before the merge, when real-4's check gave no map, and after it. Still, the tests' "as the check does" (for example test_real4_real-4b.py:495) no longer holds for the map.
+- **F7, note (for the base session).** docs/state/sme-review.md:48-51, on main, keeps SME-120 to SME-129 as gen-rest's second block and says "SME-121 to SME-129 are not used". real-4.md:6359 says "SME-121 to SME-129 stay real-4d's" without naming that reservation. The ruling of 2026-12-21 moved SME-120 alone. At the merge into main, either that line changes or real-4d's nine numbers move.
+- **F8, note.** SME-117's laboratory bullet (real-4.md:3859-3866) and custom:r4d-lab-end (csr-real-4d.jsonl:4) carry "(Recommended, pending SME review)" but no sentence that names the recommended reading. The vital-signs bullet ("Recommended: the build's reading", from 3855) and custom:r4c-vs-eot ("Recommended: the build's value") have one. An SME can still choose between the two readings.
+- **F9, note.** Lesson 276 is numbered right. Two points of its wording:
+  - It says "only the strict unit suite found it". But test_r_guard.py:79 is a grep and fails in any run of the suite, strict or not; what found it was the first whole run.
+  - "2 h 42 min later" is the suite's length (08:02:20 to 10:50:17), not the time since the light set, which ended at 07:40:51.
+- **F10, note (for the base session).** docs/decisions/ADR-030.md:354-357 (main's) says D18 holds "75 records and 1 provisional rule". After the merge the count is 125 and 1, as D18's docstring and comment say.
+
+### Not checked
+
+- Heavy runs: no build, check, gate, tests/defects, strict suite or full-tree scan.
+- Light tests I did not run: test_pilot_v4, test_reviewlist, test_gates, test_kit and the part tests.
+- stampblind.py and the 335-line diff, which are not available to me.
+- Whether every engine call is preceded by `need()`; I checked imports per file only.
+- CI on 53edd58f.
+- Main's own changes beyond the files both sides touched.
+
+### Verdict
+
+pass with conditions.
+
+- The conflict resolutions keep both sides, the stamp is left out wherever grids are compared, D18's pin and the plants are sound, the R guard is right, and the commits add no CSR text.
+- Conditions: F1 and F2, both text in docs/reports/real-4.md. Neither changes code, so no gate needs to run again.
+- The notes are the lead's to take or leave. F7 and F10 are for the base session at the merge into main.

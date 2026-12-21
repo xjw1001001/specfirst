@@ -161,11 +161,16 @@ classes of the differences and the review follow in later sections.
   sides. Over catalog@4 the pilot's records are proposed, real-4's 50
   among them: D18's pin holds the 126 the build lists, by name, and
   every build of the pilot passes `--allow-proposed`. This work's
-  lessons are 247 to 275; real-4c's SME point on the rows of 14-3.10 is
+  lessons are 247 to 276; real-4c's SME point on the rows of 14-3.10 is
   SME-145. The kit check on the merge gives every verdict line as
-  before, and every grid as before but for the stamp. Next: every gate
-  on clean clones (catalog-4d2's 38, real-4 and real-2), A5, the final
-  fresh review, "ready".
+  before, and every grid as before but for the stamp. Strictly on
+  `93af9f73`: tests/defects 117 passed; the unit suite 5300 passed and 1
+  failed, main's guard test of issue #63 against real-4's
+  test_count_records_house.py, which now calls `r_engine.need()` (lesson
+  276; "The strict runs before the push"). Pushed as `53edd58f`; the
+  final fresh review at `53edd58f` passed with conditions F1 and F2, both
+  met ("The final review's findings"). Next: every gate on clean clones
+  of `53edd58f` (catalog-4d2's 38, real-4 and real-2), "ready".
 
 ## What was read, and how
 
@@ -3863,7 +3868,9 @@ session for the owner).
     observed value", and the description that opens the same comment, read
     as the value of Week 20 (custom:r4d-lab-end, a conflict). The vital
     signs (real-4c) follow the description; the two readings part where the
-    record of Week 24 has no value. (real-4d.)
+    record of Week 24 has no value. Recommended: the build's reading, the
+    rule of that comment, which the pilot's own laboratory records follow;
+    pending SME review. (real-4d.)
 - SME-118: the decimals of 14-3.10 (custom:r4c-adas-display): SAP template 9
   shows the mean and median with 2 decimals, the SD with 3, the minimum and
   maximum with 1; the CSR prints one fewer each (231 cells, other_pattern).
@@ -6323,8 +6330,38 @@ lessons: lesson 268 then follows as 275
 
 The status lines above, the state file and the headings of the lessons
 in the four parts' reports give the new numbers; the dated sections and
-their logs keep the numbers they printed (a lesson from 240 to 268 that a
-section dated before 2026-12-21 names is that number plus 7 now).
+their logs keep the numbers of their day. real-4's rows moved at each
+merge of main that added lessons, so the shift depends on the section; a
+lesson below the first of real-4's rows of its day is main's and kept its
+number (the final review, F2):
+
+| Sections | real-4's rows then | Now |
+| --- | --- | --- |
+| The sections of 2026-12-13 and 2026-12-14 | one row, piece 1's: 224, 226 or 232, as each merge's log shows | 247 |
+| "The merges of main eb99e42 and 3096574" and "The merge of real-4a" (2026-12-15); real-4b.md's "The merge of real-4a" | 234 to 242 (piece 1's row is 233, then 234, in the logs of the two merges) | 247 to 255 |
+| "The merge of main 5c7bef6" and "The merge of real-4b and the full make test" (2026-12-15) | 235 to 247 | 247 to 259 |
+| "The merge of main 5da260d" (2026-12-16) to the sections of 2026-12-20 | 240 to 268 | 247 to 275 |
+
+So lesson 242 in "The merges of main eb99e42 and 3096574", in "The
+merge of real-4a" and in real-4b.md, and lesson 243 in "The merge of
+real-4b and the full make test", are the lesson on the pins of
+tests/unit/test_kit.py, 255 now. The rows of real-4 in docs/lessons.md at
+the merges (`grep -E "^\| [0-9]+ \| real-4"`, first and last):
+
+```
+$ for c in a0494017 96294811 a9710a40 e3529398 691c237d 70aa1a59 d94706f2 ec2b8e10 1898ed3a c6f2778b 53edd58f; do r=$(git show $c:docs/lessons.md | grep -E "^\| [0-9]+ \| real-4" | cut -d'|' -f2 | tr -d ' '); echo "$c $(git log -1 --format=%ad --date=short $c): real-4 rows $(echo "$r" | head -1) to $(echo "$r" | tail -1), $(echo "$r" | wc -l) rows"; done
+a0494017 2026-12-13: real-4 rows 224 to 224, 1 rows
+96294811 2026-12-14: real-4 rows 226 to 226, 1 rows
+a9710a40 2026-12-14: real-4 rows 232 to 232, 1 rows
+e3529398 2026-12-14: real-4 rows 232 to 232, 1 rows
+691c237d 2026-12-15: real-4 rows 233 to 233, 1 rows
+70aa1a59 2026-12-15: real-4 rows 234 to 234, 1 rows
+d94706f2 2026-12-15: real-4 rows 234 to 242, 9 rows
+ec2b8e10 2026-12-15: real-4 rows 235 to 247, 13 rows
+1898ed3a 2026-12-15: real-4 rows 240 to 252, 13 rows
+c6f2778b 2026-12-20: real-4 rows 240 to 268, 29 rows
+53edd58f 2026-12-21: real-4 rows 247 to 276, 30 rows
+```
 
 What catalog-4d2 changes for real-4, in the merge commit:
 
@@ -6358,7 +6395,7 @@ real-4c.md and real-4.review.md keep their words, and so does the dated
 section "The merge of real-4c". No kit file names SME-120, so nothing is
 re-locked. SME-121 to SME-129 stay real-4d's. For the merge into main:
 no item of that list names a record of safety.jsonl or efficacy.jsonl in
-backticks, so the check of tests/unit/test_pilot_v4.py on the headings
+backticks (both commands: "The final review's findings", F5), so the check of tests/unit/test_pilot_v4.py on the headings
 that name the pilot's decisions (`NAMED_OTHERWISE`) does not move when
 they enter docs/state/sme-review.md.
 
@@ -6436,7 +6473,7 @@ end 2026-12-21T07:51:24Z
 The 335 verdict lines of the check, with timings and the largest
 relative differences taken out, are those of the check on `4a00f9b8`
 (section "The lead review and its fixes"), line for line (`diff`: no
-output).
+output; the command: "The final review's findings", F5).
 
 Next, as the base session set the package end (2026-12-21): every gate on
 clean clones of the tip that holds this section, catalog-4d2's list of 38
@@ -6479,7 +6516,9 @@ FAILED tests/unit/test_reviewlist.py::test_every_point_of_the_repository_is_a_he
 3 failed, 114 passed in 214.84s (0:03:34)
 ```
 
-The three failures of test_reviewlist were its pins of the pilot's
+The last command's output is cut to its last three lines, so one of the
+three FAILED lines is not shown; all three are in
+tests/unit/test_reviewlist.py. The three failures were its pins of the pilot's
 records nobody confirmed (75 over catalog@3's view): over catalog@4
 real-4's 50 records join them, so the list has 130 items from the data,
 125 of them records, 97 not named by a point of sme-review.md.
@@ -6535,7 +6574,7 @@ SPECFIRST_STRICT=1. real-4's tests/unit/test_count_records_house.py
 (the house's event counts on both engines) still had the old guard. It
 now calls `r_engine.need()`, as main's test_count_records.py does. The
 guard's test is the planted defect: it failed on the old line and passes
-on the new one.
+on the new one. Lesson 276 records it.
 
 ```
 start 2026-12-21T10:51:20Z
@@ -6553,3 +6592,80 @@ end 2026-12-21T10:52:11Z
 The fix changes one test's guard and nothing it runs. The suite's other
 5300 tests passed on `93af9f73`, so it is not run whole again. The gates
 on clean clones of the pushed tip run their own test sets again.
+
+### The final review's findings (2026-12-21)
+
+The final fresh review at `53edd58f` (docs/reports/real-4.review.md,
+"Final review at 53edd58f") passed with conditions F1 and F2; the notes
+F3 to F10 are the lead's to take or leave. What the commit after
+`53edd58f` does with each:
+
+- F1 (should fix): the Status names lessons 247 to 276, the strict runs,
+  the guard's fix, the push and this review; the subsection "The strict
+  runs before the push" names lesson 276.
+- F2 (should fix): the rule for the lesson numbers of dated sections is
+  bounded by section, with real-4's rows at each merge and the command
+  that lists them (section "The merge of main f5ccd41f", the table).
+- F3 (note): the docstring of scripts/real4_rule4_scan.py says the diff
+  is of commits and the files are read from the working tree, so it runs
+  on a clean tree, and what `--since 5da260d` and `--since f5ccd41f` mark
+  after the merge. The code is left: the report's run on a tree with 7
+  changed files gave the split of the delta review's run on a clean
+  tree, as the review found.
+- F4 (note): the docstring's build is `specfirst build cdiscpilot01
+  --allow-proposed`.
+- F5 (note, R8): the cut of the run with 3 failures is marked; the
+  commands of the 335 verdict lines, of "No kit file names SME-120" and of
+  the SME list's backticked records stand below, and so does the lessons
+  check after lesson 276.
+- F6 (note): left. The four part tests call `csr_against` without the arm
+  map; on the pilot the map changes no verdict (the 335 verdict lines are
+  the same before the merge, when real-4's check gave no map, and after
+  it). Passing it would change four test files the gate real-4 runs, after
+  its gates started; it is named for the base session.
+- F7 and F10 (notes for the base session): docs/state/sme-review.md's
+  reservation of SME-120 to SME-129 for gen-rest on main, and ADR-030's
+  count of D18's records (75 then, 125 now), at the merge into main. Sent
+  to the base session with "ready".
+- F8 (note): SME-117's laboratory bullet names the recommended reading:
+  the build's, the rule of the Define-XML's comment on AENTMTFL, which the
+  pilot's own laboratory records follow. The record custom:r4d-lab-end is
+  left: its statement says what gold builds and that a person decides;
+  a change of a kit file needs a new lock and the gates again.
+- F9 (note): lesson 276 says that the first whole run of the unit suite
+  on the merge found it, and that the guard's test fails in any run of
+  the suite.
+
+The commands F5 names. The verdict lines of the check on `4a00f9b8`
+(check3.txt) and on the merge (mcheck.txt), timings and largest relative
+differences taken out:
+
+```
+$ norm() { grep -v "cell:" "$1" | sed -n '/^\$ specfirst check cdiscpilot01/,/^check exit/p' | grep -v -E "^check exit|resources:|heavy lock|in [0-9.]+ s|seconds|memory|MB|GB" | sed -E 's/[0-9]+\.[0-9]+ s\b//g; s/largest relative difference [0-9.e+-]+//g'; }; norm check3.txt > r8_before.txt; norm mcheck.txt > r8_after.txt; wc -l r8_before.txt r8_after.txt; diff r8_before.txt r8_after.txt; echo "diff exit $?"
+  335 r8_before.txt
+  335 r8_after.txt
+  670 total
+diff exit 0
+$ git grep -n "SME-120" -- kits/; echo "git grep exit $?"
+git grep exit 1
+$ python smeids.py .   (backticked tokens of the SME list against the IDs of safety.jsonl and efficacy.jsonl)
+SME list: lines 3742 to 3929; items 29; backticked tokens 9; records of safety and efficacy 63; tokens that name one: []
+```
+
+After this commit's edits (lesson 276 reworded, the scan's docstring):
+
+```
+$ python -m specfirst.lessons --against origin/main
+lessons: 276 rows, numbered 1 to 276, and none of the new ones is on origin/main
+$ python -m pytest -p no:cacheprovider -q tests/unit/test_lessons.py
+20 passed in 2.26s
+$ ruff check scripts/real4_rule4_scan.py
+All checks passed!
+$ make -s ascii
+ASCII check: 2301 files checked, 0 with non-ASCII bytes
+```
+
+No code that a gate runs changes here: docs/reports/, docs/state/,
+docs/lessons.md (read by the lessons check, above) and the docstring of
+scripts/real4_rule4_scan.py, which no gate, test or CI job runs. The
+gates on clean clones of `53edd58f` stand for this commit too.
