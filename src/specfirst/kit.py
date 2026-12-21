@@ -13,6 +13,7 @@ assembled files by specfirst.machine.build and is not listed here.
 from __future__ import annotations
 
 import json
+import posixpath
 import re
 import shutil
 from collections.abc import Callable
@@ -32,6 +33,10 @@ FORMAT = 0
 TIERS = ("A", "B", "C", "D")
 # The parts of an assembled kit that only the manifest may fill.
 PINNED_AREAS = ("inputs", "gold/spec", "gold/reference", "gold/claims")
+# The review lines of a kit's records (ADR-030, "What does not change"): one log a kit,
+# beside its decision records, named by `build.reviews` (BACKLOG i35.kit-review-lines,
+# ADR-051, decision 2); specfirst.edit.loop reads it under the same name.
+REVIEW_LOG = "reviews.log.jsonl"
 
 _ID = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
@@ -175,6 +180,10 @@ class Kit:
     references: tuple[ReferenceRecord, ...] = ()
     signoffs: str | None = None
     reference_log: str | None = None
+    # Our own file beside the decision records: the append-only review lines of the kit's
+    # records (`build.reviews`, always <the records' folder>/reviews.log.jsonl; ADR-030,
+    # ADR-051). None: no person with a role has changed a review state of the kit yet.
+    reviews: str | None = None
     # The features of the study's design (issue #38, ADR-033): `design.features` of
     # kit.yaml, a design feature of the catalog -> whether the study has it. A default of
     # the house may depend on them. None: the kit does not state them.
@@ -208,7 +217,7 @@ class Kit:
         layouts = [display.layout for spec in self.results for display in spec.displays]
         events = [spec.ars for spec in self.results if spec.ars not in self.paths()]
         named = [name for name in (self.exceptions, *self.decisions, self.sockets,
-                                   self.signoffs, self.reference_log) if name]
+                                   self.signoffs, self.reference_log, self.reviews) if name]
         return sorted({*layouts, *events, *named})
 
     def displays(self) -> dict[str, Display]:
@@ -423,6 +432,16 @@ def parse_kit(data: object) -> Kit:
             problems.append(f"build.{key}: must be a .jsonl file of our own under gold/, "
                             f"outside {', '.join(PINNED_AREAS)}")
         taken.append(name)
+    # The review log: beside the decision records, under its one name (ADR-030, ADR-051).
+    reviews = build.get("reviews")
+    folders = {posixpath.dirname(name) for name in decisions}
+    if reviews is not None and (
+            not own(reviews) or reviews in taken or not decisions or len(folders) != 1
+            or reviews != posixpath.join(folders.pop(), REVIEW_LOG)):
+        problems.append(f"build.reviews: the review log of the kit's records is a file of our "
+                        f"own named {REVIEW_LOG} in the folder of its decision records "
+                        "(build.decisions, one folder), and goes with them")
+        reviews = None
     standard, accepted = None, None
     pair = data.get("standard")
     if pair is not None:
@@ -610,6 +629,7 @@ def parse_kit(data: object) -> Kit:
         results=tuple(result_sets), exceptions=exceptions, decisions=decisions,
         standard=standard, sockets=sockets, accepted=accepted,
         references=tuple(references), signoffs=signoffs, reference_log=reference_log,
+        reviews=reviews,
         compile=compiled, mask=tuple(mask),
         keys=tuple(sorted((name, tuple(columns)) for name, columns in keys.items())),
         features=None if features is None else dict(sorted(features.items())),
