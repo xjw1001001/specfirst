@@ -654,44 +654,33 @@ def test_what_the_reader_writes_into_out_is_scanned_not_allowed(root, kit_dir, s
     assert any(hit.where == "workspace:out/notes.txt" for hit in made.hits)
 
 
-def _store_value(made_task, kit_dir):
-    """A value that a statement of the store holds, for a decision of the task, other
-    than the kit's gold value, whose slot texts the task holds (a reader could have them
-    from its task)."""
-    gold = {(r["id"], r["unit"]): r["value"] for r in genkits.read_decisions(kit_dir)}
-    known = canary.squeeze("\n".join(runs.task_texts(made_task)))
-    for line in (natural.store_dir() / "paragraphs.jsonl").read_text(
-            encoding="ascii").splitlines():
-        item = json.loads(line)
-        key = (item["entry"], item["unit"])
-        if key in made_task.keys and item["value"] != gold.get(key) and len(
-                item["value"]) > 1 and all(canary.squeeze(text) in known
-                                           for text in runs._texts_of(item["value"])):
-            return key, item["value"], item["statement"]
-    raise AssertionError("no such statement in the store")
-
-
-def test_a_wrong_value_that_the_store_states_is_no_canary(root, kit_dir, made, catalog):
-    key, value, statement = _store_value(made, kit_dir)
+def test_a_wrong_value_that_the_store_states_is_no_canary(root, kit_dir, made, monkeypatch):
+    """A reader that writes a wrong value which a statement of the store holds, and which the
+    catalog offers in no alternative or example (`gate.store_case`;
+    i40.canary-planted-store): only the reader's own records drop the store's canaries. The
+    value taken before read-3d was an example of the catalog, whose answer forms dropped them
+    alone, so a run whose own records allowed nothing passed (review of read-3a, tenth pass,
+    K57, K58)."""
+    written = gate.store_case(root, made, kit_dir)
     kit_sha = runs.sha256_file(kit_dir / "kit.yaml")
-    written = [{"id": key[0], "unit": key[1], "value": value, "status": "stated",
-                "class": "document_rule", "statement": statement}]
-    line = json.dumps(written[0], sort_keys=True)
-    # Judged without the answer forms too, as the gate read-2a judges this case: they hold
-    # what a correct answer writes of every value the catalog offers, this one included
-    # (review of read-3a, tenth pass, K58).
-    with mock.patch.object(canary, "answer_forms", lambda *answers: []):
-        plain = runs.kit_canaries(root, kit_dir, runs.task_texts(made), "R", kit_sha, None)
-    assert plain.find(line), ("the case exists: without the reader's records and without the "
-                              "answer forms it is a hit")
-    own = runs.kit_canaries(root, kit_dir, runs.task_texts(made), "R", kit_sha, None,
-                            written)
-    assert own.find(line) == []
+    line = json.dumps(written, sort_keys=True)
+    texts = runs.task_texts(made)
+    offered = runs.answers_offered(catalogs.load(catalogs.default_dir(root)), made.keys)[0]
+    assert written["value"] not in offered and (written["id"], written["unit"]) in made.keys
+    plain = runs.kit_canaries(root, kit_dir, texts, "R", kit_sha, None)
+    assert plain.find(line), "the case exists: without the reader's records it is a hit"
+
+    def own() -> list[canary.Canary]:
+        return runs.kit_canaries(root, kit_dir, texts, "R", kit_sha, None, [written]).find(line)
+
+    assert own() == []
     # What the reader typed itself is not allowed: a quote that copies the store is a hit.
-    copied = [{**written[0], "citations": [{"doc": "sap", "anchor": "1/p1", "quote": (
-        natural.store_dir() / "paragraphs.jsonl").read_text(encoding="ascii")[:400]}]}]
-    assert runs.kit_canaries(root, kit_dir, runs.task_texts(made), "R", kit_sha, None,
-                             copied).find(copied[0]["citations"][0]["quote"])
+    copied = {**written, "citations": [{"doc": "sap", "anchor": "1/p1", "quote": (
+        natural.store_dir() / "paragraphs.jsonl").read_text(encoding="ascii")[:400]}]}
+    assert runs.kit_canaries(root, kit_dir, texts, "R", kit_sha, None,
+                             [copied]).find(copied["citations"][0]["quote"])
+    monkeypatch.setattr(runs, "own_records", lambda *given: [])
+    assert own(), "a reader whose records allowed nothing is found"
 
 
 # ---- the findings of the review of read-2a ------------------------------------------------

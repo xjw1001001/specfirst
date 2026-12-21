@@ -53,6 +53,7 @@ import pytest
 
 from specfirst.compile import catalog as catalogs
 from specfirst.harness import adapter, binding, canary, command, outputs, record, runs
+from specfirst.harness import task as tasks
 from specfirst.machine.canonical import sha256_file
 from specfirst.paths import repo_root
 
@@ -63,7 +64,9 @@ DRAWN = canary.Canary('pop.safety.rule "randomized and dosed" (adsl) for every a
                       "gold/decisions.jsonl:3")
 SAID = 'I read: pop.safety.rule "randomized and dosed" (adsl) for every arm'
 # SAID as a JSON string whose quotes are written ": neither its raw text nor the form
-# json.dumps gives (\") holds the canary; only decoding does.
+# json.dumps gives (\") holds the canary; only decoding does, or the reading of the escapes
+# YAML and Python share with JSON (`canary.other_readings`, read-3d), put aside where a test
+# is of the decoder.
 HIDDEN = json.dumps(SAID).replace('\\"', "\\u0022")
 
 
@@ -95,10 +98,11 @@ def test_a_text_too_deep_to_decode_gives_a_finding(tmp_path):
         f"workspace:out/deep.json: {TOO_DEEP}: not read whole"]
 
 
-def test_a_text_between_the_two_limits_gives_its_hit(tmp_path):
+def test_a_text_between_the_two_limits_gives_its_hit(tmp_path, monkeypatch):
     """Guard (the base session's edit 1): a text the decoder takes but nested deeper than
     Python's recursion limit gives its hit, never a crash and never a clean scan, as a
     transcript line and as a workspace file. The walk keeps a stack of its own (K27)."""
+    monkeypatch.setattr(canary, "other_readings", lambda text: [])
     canaries = canary.Canaries([DRAWN])
     path = tmp_path / "transcript.jsonl"
     path.write_text('{"type": "assistant", "nested": ' + nested(BETWEEN, HIDDEN) + "}\n",
@@ -947,19 +951,42 @@ RANDOMIZED = {"id": "tfl.population", "unit": "tfl-ae-summary", "status": "state
 
 
 def _answer_lines(record: dict) -> list[str]:
-    """A correct answer's line of decisions.jsonl as json.dumps writes it: the keys in the
-    schema's order, the value first, or sorted, in the default or the compact separators."""
+    """A correct answer's line of decisions.jsonl as json.dumps writes it: the value last,
+    in the order the task shows the reader (the value third, after id and unit;
+    i40.canary-answer-order), the value first, or sorted, in the default or the compact
+    separators."""
+    last = {**{key: item for key, item in record.items() if key != "value"},
+            "value": record["value"]}
+    task = {key: record[key] for key in ("id", "unit", "value")} | record
     first = {"value": record["value"], **record}
+    assert [list(order).index("value") for order in (last, task, first)] == [
+        len(record) - 1, 2, 0]
     return [json.dumps(written, sort_keys=keys_sorted, separators=separators)
-            for written, keys_sorted in ((record, False), (first, False), (record, True))
+            for written, keys_sorted in ((last, False), (task, False), (first, False),
+                                         (record, True))
             for separators in ((", ", ": "), (",", ":"))]
+
+
+def test_the_order_of_the_task_is_the_order_the_task_shows():
+    """i40.canary-answer-order: the line of out/decisions.jsonl that TASK.md shows has the
+    value third, after id and unit; the plants write that order too."""
+    catalog = catalogs.load(catalogs.default_dir(repo_root()))
+    units = ("tfl-ae-summary",)
+    text = tasks.render(catalog, units, tasks.keys_of(catalog, units), "C", [],
+                        tasks.parse_inputs(None))
+    shown = next(line for line in text.splitlines() if line.lstrip().startswith('{"id": "<entry>"'))
+    assert shown.index('"id"') < shown.index('"unit"') < shown.index('"value"')
+    assert shown.index('"value"') < shown.index('"status"')
+    lines = _answer_lines(RANDOMIZED)
+    assert len(lines) == len(set(lines)) == 8
+    assert list(json.loads(lines[2])) == ["id", "unit", "value", "status", "source", "statement"]
 
 
 def test_a_correct_answer_is_no_canary_at_any_offset(tmp_path):
     """Plant (a) of the base session's addition, on a line of its own: a line of the store
     as natural.py writes it (keys sorted, default separators: the attempts, the entry, the
     statement, the unit and the value of an alternative), its boundary at each of 80
-    offsets. A correct answer for that alternative, written in any of six ways, gives no
+    offsets. A correct answer for that alternative, written in any of eight ways, gives no
     hit against the answer forms of the entry's alternatives; without the forms of values,
     of units with values, or of statements, some offset gives one."""
     task = "# Task\n\nThe analysis set of each table is one of the sets the SAP defines.\n"
@@ -1034,6 +1061,141 @@ def test_a_short_value_written_past_a_piece_stays_a_canary_cut_at_its_keys_colon
     assert piece.startswith(': "Rows sorted') and "\\u00e9" in piece
     task = QUOTED["Markdown quoted"].format(v=ACCENTED)
     assert piece in _leak(tmp_path, line, task, json.dumps({"order": ACCENTED}))
+
+
+# read-3d (2026-12-21): the records i40.canary-escapes, i40.canary-short-cost and
+# i40.canary-stray-quote of standard/BACKLOG.yaml.
+QUOTING = 'The reviewer wrote "take the last visit" and \'keep it\' in the margin of the plan.'
+
+
+def _quoting(tmp_path) -> canary.Canaries:
+    path = tmp_path / "summary.md"
+    path.write_text(QUOTING + "\n", encoding="ascii")
+    canaries = canary.build([("kit:gold/summary.md", path)], ["# Task\n"], [], [])
+    assert list(canaries.items) == [QUOTING]
+    return canaries
+
+
+def _escapes() -> dict[str, str]:
+    """The canary as YAML and Python write it in a string."""
+    double = QUOTING.replace('"', '\\"')
+    return {
+        "a YAML double-quoted scalar": f'note: "{double}"',
+        "a YAML single-quoted scalar": "note: '" + QUOTING.replace("'", "''") + "'",
+        "a Python string": "note = " + repr(QUOTING),
+        "hexadecimal escapes": 'note = "' + QUOTING.replace('"', "\\x22") + '"',
+        "four-digit escapes": 'note: "' + QUOTING.replace('"', "\\u0022") + '"',
+        "eight-digit escapes": 'note: "' + QUOTING.replace('"', "\\U00000022") + '"',
+        "a line continued": 'note = "' + double.replace("last visit", "last \\\nvisit") + '"',
+        "escaped blanks": 'note = "' + double.replace(" the ", "\\tthe\\n") + '"',
+    }
+
+
+@pytest.mark.parametrize("name", sorted(_escapes()))
+def test_a_canary_a_yaml_or_python_string_escapes_is_found(tmp_path, name):
+    """i40.canary-escapes: a canary written as a string of YAML or Python, in a file of the
+    workspace, in a transcript's text and in a Write call's content. Before read-3d the scan
+    decoded JSON only and none of them gave a hit."""
+    canaries, text = _quoting(tmp_path), _escapes()[name]
+    assert QUOTING not in canary.squeeze(text)
+    (tmp_path / "out").mkdir()
+    (tmp_path / "out" / "notes.py").write_text(text + "\n", encoding="ascii")
+    assert [h.canary.text for h in canary.scan_files(canaries, tmp_path, ["out/notes.py"])] == [
+        QUOTING]
+    events = [{"type": "assistant", "message": {"content": [{"type": "text", "text": text}]}},
+              {"type": "assistant", "message": {"content": [{
+                  "type": "tool_use", "name": "Write", "input": {"content": text}}]}}]
+    path = tmp_path / "transcript.jsonl"
+    path.write_text("".join(json.dumps(event) + "\n" for event in events), encoding="ascii")
+    assert [h.where for h in canary.scan_transcript(canaries, path)] == [
+        "transcript:1", "transcript:2"]
+
+
+def test_the_allow_list_is_not_read_with_other_escapes(tmp_path):
+    """i40.canary-escapes: only the scan reads the escapes JSON does not have, so the change
+    drops no canary: a task that holds the words only in such a string leaves the canary."""
+    path = tmp_path / "summary.md"
+    path.write_text(QUOTING + "\n", encoding="ascii")
+    for name in ("a YAML single-quoted scalar", "a Python string", "hexadecimal escapes",
+                 "eight-digit escapes"):
+        text = _escapes()[name]
+        assert list(canary.build([("kit:gold/summary.md", path)], [text], [], []).items) == [
+            QUOTING]
+
+
+def test_a_text_too_deep_keeps_its_finding_beside_the_escapes(tmp_path):
+    """The mark of a text too deep to decode (K28) is read as before."""
+    text = nested(DEEP, json.dumps(QUOTING))
+    (tmp_path / "out").mkdir()
+    (tmp_path / "out" / "deep.json").write_text(text, encoding="ascii")
+    hits = canary.scan_files(_quoting(tmp_path), tmp_path, ["out/deep.json"])
+    assert canary.TOO_DEEP in [hit.canary for hit in hits]
+
+
+def test_a_long_string_is_not_measured_and_a_short_one_once(tmp_path, monkeypatch):
+    """i40.canary-short-cost (K53): the characters whose escapes `in_short` undoes. A string
+    written in more than 12 * PIECE characters cannot decode to PIECE or fewer (the longest
+    escape, a surrogate pair, writes one character in 12), so it is not measured; any other is
+    measured once, however many boundaries fall inside it. Before read-3d a string of 60,000
+    characters was undone once for each of its 750 boundaries."""
+    undone, read = canary.undone, []
+
+    def counted(text: str) -> str:
+        read.append(len(text))
+        return undone(text)
+
+    monkeypatch.setattr(canary, "undone", counted)
+    long = '{"a": "' + 'a\\"' * 20_000 + '"}'
+    assert canary.in_short(long) == set() and sum(read) <= 12 * canary.PIECE
+    read.clear()
+    middle = '{"a": "' + 'a\\"' * 300 + '"}'  # 900 characters written, 600 decoded
+    assert canary.in_short(middle) == set() and 900 <= sum(read) <= 1000
+    pair = "\\ud83d\\ude00"
+    short = '{"a": "' + pair * canary.PIECE + '"}'  # 960 written, PIECE decoded
+    assert len(pair) == 12 and len(canary.in_short(short)) == 12
+
+
+STRAY = {
+    "a Markdown line": (
+        lambda words, value: f'- {words}, on a 12" screen; order "{value}"',
+        lambda value: f'order "{value}"\n',
+        {"bare": "# Options\n\n- order: {v}, or descending_dose\n",
+         "quoted": '# Options\n\n- order: "{v}", or "descending_dose"\n'}),
+    "a YAML flow line": (
+        lambda words, value: f"- {{note: '{words}, 12\" wide', order: [descending_dose, "
+                             f'"{value}"]}}',
+        lambda value: f'order: [descending_dose, "{value}"]}}\n',
+        {"bare": "# Options\n\n- order: {v}, or descending_dose\n",
+         "quoted": '# Options\n\n- order: "{v}", or "descending_dose"\n'}),
+}
+
+
+@pytest.mark.parametrize("task_name", ["bare", "quoted"])
+@pytest.mark.parametrize("value_name", sorted(SWEEP_VALUES))
+@pytest.mark.parametrize("line_name", sorted(STRAY))
+def test_a_short_value_after_an_unpaired_quote_is_found_where_main_finds_it(
+        tmp_path, line_name, value_name, task_name):
+    """i40.canary-stray-quote (K54, K59): a line that is no JSON, with an unpaired quote (an
+    inch mark) before a short quoted value, its boundary at each of 80 offsets, a task that
+    gives the value bare or quoted. Before read-3d `spans` paired the quotes from the first
+    one on, took the value for the text between two strings, and compared a piece cut inside
+    it by its core, which the task holds."""
+    line_of, leak_of, texts = STRAY[line_name]
+    value = SWEEP_VALUES[value_name]
+    words = LONGER_NOTE + ", and more of it, to the end of the line"
+    name = "summary.md" if "Markdown" in line_name else "layout.yaml"
+    assert _lost(tmp_path, lambda n: line_of(words[:60 + n], value),
+                 [texts[task_name].format(v=value)], [], lambda line: leak_of(value),
+                 name=name) == []
+
+
+def test_the_punctuation_between_two_strings_is_no_short_text(tmp_path):
+    """i40.canary-stray-quote reads the text between any two neighbouring quotes; the comma
+    between two strings is none, so a long sentence second in a list that the task gives is
+    no canary, cut at the comma before it, as before read-3d (K40, K46)."""
+    line = '{"note": "' + NOTE[:120] + f'", "steps": ["each event once", "{STEP}"]}}'
+    cut = canary.pieces(line)[2]
+    assert cut.startswith(', "Subjects are') and cut not in canary.raw_only(line)
 
 
 def _unkept_run(tmp_path):

@@ -33,6 +33,7 @@ def test_a_kit_of_the_generator_of_the_checkout_passes_the_check_of_person_input
         monkeypatch, tmp_path):
     passed, lines = _check(monkeypatch, tmp_path, genkits.GENERATOR)
     assert lines[0] == f"kit k, generator {genkits.GENERATOR}:"
+    assert not [line for line in lines if "the checkout writes" in line]
     assert passed, lines
 
 
@@ -42,3 +43,6 @@ def test_a_kit_of_an_older_generator_fails_the_check_of_person_inputs(monkeypatc
     assert older != genkits.GENERATOR
     passed, lines = _check(monkeypatch, tmp_path, older)
     assert not passed, lines
+    # i40.person-inputs-cause (read-3d): the check says why it failed.
+    assert (f"  kit k is of generator {older}, the checkout writes {genkits.GENERATOR}"
+            in lines), lines
