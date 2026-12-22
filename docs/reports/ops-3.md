@@ -220,7 +220,8 @@ totals; within a gate the parts are compared with the collection by node ID.
 
 A file that skips itself as a whole through `importorskip` passes in parts
 and in one process alike, with SPECFIRST_STRICT or without. On a clean clone
-the check "environment" is what fails when a package is missing.
+the check "environment" is what fails when a package is missing
+(`i54.module-skip-strict` in standard/BACKLOG.yaml).
 
 ## 5. Gates
 
@@ -252,7 +253,9 @@ was drafted.
   A slot after the first is taken only with the floor and 4 GB available.
 - Memory of Windows, the harder limit. With four slots at work it had 1.7 GB
   free on average (115 samples in 56 minutes), under 0.8 GB in 14 of them and
-  65 MB in the worst. WSL held up to 10.8 GB of the 31.7 GB.
+  65 MB in the worst (03:51Z). WSL held up to 10.8 GB of the 31.7 GB. The
+  base session found the cause of the worst: WSL's file cache, over 9 GB
+  while two gates installed their clones. Its guard now looks every minute.
 - Speed. test_gen_vitals_parts.py on an idle processor of 0 to 15 took 59 and
   45 s, and 71 and 61 s with eight more copies on 16 to 23, which took 74 and
   60 s themselves. So a slot gets 1.2 to 1.4 times slower when two more work,
