@@ -193,6 +193,39 @@ at once. `specfirst doctor`
 lists the waiters in the order of the queue. Until a track merges main,
 its jobs still race as before (safe: no deadlock, no lost slot).
 
+### ops-3: the unit suite of a gate in parts (ADR-034, fifth amendment)
+
+Asked by the base session on 2026-12-21, branch `track/ops`. Evidence:
+docs/reports/ops-3.md. Review: docs/reports/ops-3.review.md, signed for
+`9d300b97` in its third pass. Status: the clean-clone gate ops-1 PASS on
+`9d300b97` (5345 tests in 24 parts), planted defects 42 of 42, ci green on
+the same commit.
+
+- The check "unit tests" of every gate (`gates._unit_tests`) runs
+  `specfirst.unitparts`: it collects the suite, splits whole files into 24
+  parts by the seconds in tests/unit-weights.json, runs up to four at once
+  on the processors of the gate's slot (fewer when memory is short), and
+  compares by node ID what ran with what was collected. A test that is
+  missing or runs twice, a part without a report and 60 minutes without the
+  end of a test fail the check.
+- By hand: `python -m specfirst.unitparts`. `python -m pytest`, `make test`
+  and CI run in one process as before; CI is the control.
+- The suite takes 36 to 43 minutes in a gate in place of 107 to 115 (15 gates
+  on 2026-12-22, mean 40; 38 to 43 with four gates in parts at once). A gate
+  held at most 1.33 GB in it, four at once 3.97 GB together.
+- Two numbers behind the floors of ADR-034 are out of date, not through the
+  parts: gate std-2d held 2.99 GB (2.63 in the ADR), and what runs outside
+  the slots up to 5.0 GB (1.35 in the ADR). The floors stay for now; WSL had
+  at least 6.5 GB available all day.
+- New seconds by file: `python -m specfirst.unitparts --write-weights`,
+  under `resources hold`. A file without a weight counts as 40 s, so this
+  is for the time only, never for which tests run.
+- No fifth or sixth slot: Windows had 1.7 GB free on average with four
+  slots at work, and two more slots would bring about 10 to 20% more work.
+- Open: standard/BACKLOG.yaml, `i54.versions-read-once` (for catalog4) and
+  `i54.module-skip-strict`; review V18 (the folders of all parts stay when
+  one has failed; disk only).
+
 ## spike-csr
 
 The owner's decision of 2026-12-14 on finding 11 of base-0 (typed-in CSR
@@ -290,6 +323,31 @@ docs/reports/spike-csr.md. Review: docs/reports/spike-csr.review.md.
   i35.kit-review-lines; i36.byresult-rows, i36.plain-phrasing-dm,
   i36.randomized-undisposed-probe, i36.generator-probes;
   i42.empty-column-cell).
+- Merged on 2026-12-22, checked by the base session: real-4 (`f8482cf0`,
+  parents `f5ccd41f` and `9d300b97`, its tree that of the tip), the 16
+  descriptive tables of the CSR (ADR-044), and with it the code of ops-3
+  (ADR-034, fifth amendment). `main` moved to `b3cb91f2`, which adds
+  ops-3's report and the base session's own edits. Gates on clean clones:
+  40 of 40 PASS, 12 on `53edd58f`, 7 on `56a60487`, which adds the fixes of
+  the final review's findings, and 21 on `9d300b97`, which adds ops-3's
+  four commits; each line of the list in docs/reports/real-4.md was held
+  against its log. tests/defects strictly: 117 passed. ci and reader green
+  on `b3cb91f2` before `main` moved. The final fresh review: pass with
+  conditions, both met in `56a60487`. The base session's own edits: the 30
+  entries SME-100 to SME-119, SME-121 to SME-129 and SME-145; notes under
+  ADR-030, ADR-032 and ADR-044; README.md, CHANGELOG.md,
+  standard/BACKLOG.yaml; and lines of CLAUDE.md in place. Of the last, the
+  owner approved the exception to rule 4 (two footnotes, 2026-12-21); base
+  added the 16 grids, the words of the CSR and the scope of `recompute`
+  under the delegation of this wave. Left open, a note of the final review
+  (F6): the part tests of real-4 call `csr_against` without the kit's map
+  of arms, which the check passes; on the pilot no verdict changes.
+- Where M1 stands after that merge. D1 is on `main` (real-4 and std-3).
+  Of D2, five of the 14 tables are (14-3.01, 14-3.03, 14-3.05, 14-3.11 and
+  14-3.13), so 21 of the 30 CSR tables; the other nine are real-5's, on
+  track/real5, and come with its merge. D3 has its first scores (read-3).
+  Owner node N2, for real-4 and real-5 together, is with the owner since
+  2026-12-22; node N3 comes before any delivery is shown.
 
 ## Next
 
