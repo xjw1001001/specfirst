@@ -1041,14 +1041,14 @@ base session's word: no move of main by documents alone now).
     registry are read by PyYAML's C reader (`specfirst.repoyaml`), never a
     text from outside the repository, on which that reader can end the
     process.
+  - The headings SME-132 to SME-134 in docs/state/sme-review.md
+    (2026-12-22, after track/base with real-4's thirty points was merged).
 - Open before part catalog-5d:
   - The planters (`probes`, `plant_demog`, `plant_socpt`, `plant_vitals`)
     call the reference without a version, so they plant by the default
     pair's: a study of catalog@5 needs that pair set as the default, as
     the job of `kits.generate_apart` sets it, until part catalog-5d moves
     the default.
-  - After main has moved: the headings SME-132 to SME-134 in
-    docs/state/sme-review.md.
   - Whether the pin of catalog@5 (`probes.read_never_separated`) is
     narrowed so or removed: settled at catalog-5d, from gen-2a, gen-2b and
     gen-2c.

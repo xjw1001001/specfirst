@@ -15,8 +15,8 @@ SME-33 and SME-34 (2026-11-27), SME-35 to SME-42 (2026-12-04), SME-43 to
 SME-53 (2026-12-06), SME-54 to SME-74 (2026-12-07), SME-75 to SME-78
 (2026-12-08), SME-79 to SME-85, SME-91 and SME-92 (2026-12-09,
 -0500), SME-86 to SME-90 (2026-12-11, -0500), SME-120 (2026-12-12), SME-130 (2026-12-14),
-SME-140 (2026-12-14), SME-131 (2026-12-16), SME-100 to SME-119, SME-121 to
-SME-129 and SME-145 (2026-12-22);
+SME-140 (2026-12-14), SME-131 (2026-12-16), SME-132 to SME-134 (2026-12-21),
+SME-100 to SME-119, SME-121 to SME-129 and SME-145 (2026-12-22);
 SME-26's recommendation (the owner's answer of 2026-11-23) was recorded
 here on 2026-11-27 and is still pending SME review. Checked against
 `main` at `8cdb852` (gen-2b and real-3 merged) on 2026-12-04, and again
@@ -44,11 +44,11 @@ then a build, its stamp and the list of unconfirmed decisions read the
 record's own review, not the log (the base session for the owner,
 2026-12-21).
 
-126 points: track real 68 (SME-01 to SME-26, SME-33, SME-57 to SME-59,
+129 points: track real 68 (SME-01 to SME-26, SME-33, SME-57 to SME-59,
 SME-76 to SME-78, SME-86 to SME-90, SME-100 to SME-119, SME-121 to SME-129
 and SME-145), read 5 (SME-27, SME-54 to SME-56,
 SME-75), gen 7 (SME-28, SME-29, SME-32, SME-34, SME-91, SME-92 and
-SME-120), std 38 (SME-30, SME-31, SME-35 to SME-53, SME-60 to SME-74, SME-130 and SME-131),
+SME-120), std 41 (SME-30, SME-31, SME-35 to SME-53, SME-60 to SME-74 and SME-130 to SME-134),
 methods 6 (SME-79 to SME-84), rounds 1 (SME-85), fix 1 (SME-140).
 SME-140 to SME-144 are fix-2's block (the base session, 2026-12-14):
 SME-140 is in the list (track/fix2, not yet on `main`); SME-141 to SME-144
@@ -61,9 +61,10 @@ block, SME-121 to SME-129 real-4d's and SME-145 real-4c's, all in the list
 second block, of which it used SME-120 alone; real-4c's report and its
 review say SME-120 for the point that is SME-145 here (the base session,
 2026-12-21). SME-146 to SME-149 are held for import-1. SME-130 to SME-139 are the block of
-track catalog4 (the base session, 2026-12-14): SME-130 and SME-131 are in
+track catalog4 (the base session, 2026-12-14): SME-130 to SME-134 are in
 the list (track/catalog4: SME-130 written before the freeze of version 4,
-SME-131 in part catalog-4d2, 2026-12-16); SME-132 to SME-139 are not used.
+SME-131 in part catalog-4d2, 2026-12-16, SME-132 to SME-134 for ADR-051,
+2026-12-21); SME-135 to SME-139 are not used.
 SME-54 to SME-92 come
 from branches not yet on `main` (track/real, track/rounds, track/gen3),
 except SME-54 to SME-56 (track/score, on `main` since `377713d`),
@@ -2816,6 +2817,112 @@ Number and wording by the base session's answer of 2026-12-16.
   BACKLOG record open for catalog@5.
 - Numbers: none; no generated kit's table changes (the row decides which
   pairs a kit must separate, not a cell).
+
+#### SME-132 open-default@5: the cells of a column without subjects
+
+Written on track/catalog4 on 2026-12-21, for part catalog-5a (ADR-051,
+decision 3c); not on `main` until that part is merged.
+Number and wording by the base session's answer of 2026-12-21.
+
+- Question: From catalog@4 a planned arm without a subject in the
+  analysis set is a column of the table, with "(N=0)" under its label.
+  The house's default percent format is `one_decimal_always`
+  (zero_count count_and_percent) in the three tables with a percentage,
+  so in such a column a count with its percentage reads "0 ", its
+  percentage missing; under `one_decimal_zero_blank` the cell of a count
+  of zero already shows "0". The statistics of a continuous variable
+  (mean (SD), median, Q1 and Q3, min and max) read " ()" or ", " under
+  either. In such a column, should a count with its percentage show the
+  count alone ("0"), and a statistic show nothing?
+- Where: ADR-003, amendment under ADR-051 (the layout key `subjects`);
+  ADR-051, decision 3c; open-default@5, its four layouts
+  (layout/ae-summary.yaml, layout/ae-soc-pt.yaml,
+  layout/demographics.yaml and layout/vitals-by-visit.yaml);
+  specfirst.machine.grid and
+  specfirst.gen.reference; standard/BACKLOG.yaml, `i42.empty-column-cell`
+  (issue #42).
+- Options: A, as stated: the count alone, and the missing text "" for a
+  statistic. B, a mark for what cannot be computed (a dash, or NE for not
+  estimable) in place of each missing statistic and percentage, the
+  template kept ("0 (-)", "- (-)"). C, as open-default@4. D, the
+  percentage written as 0 ("0 (0.0)", the form the house's default gives
+  a count of zero in a column with subjects), with the statistics as in
+  A.
+- Recommended: A (Recommended, pending SME review). No source of the
+  catalog states it. A percentage over no subject cannot be computed:
+  the count alone is the form `one_decimal_zero_blank` gives a count of
+  zero, and the statistics take the house's missing text "".
+- Current state: open-default@4 (frozen) shows "0 " under its default
+  `one_decimal_always` ("0" under `one_decimal_zero_blank`) and " ()" or
+  ", " for a statistic, and the generator's reference follows it
+  (catalog-4d2); the change comes with open-default@5 (part catalog-5a).
+- Numbers: the gate kits with such a column are counted by part
+  catalog-5a. No kit of real data is reached: their layouts are their own
+  (gold/layout) and carry no key.
+
+#### SME-133 i34.conflict-tier: which decisions two documents of a generated kit may disagree on
+
+Written on track/catalog4 on 2026-12-21 (ADR-051, decision 2); the tier
+lands after part catalog-5d, on version 5.
+Number and wording by the base session's answer of 2026-12-21.
+
+- Question: ADR-030, decision 4, scores a conflict: two documents of a
+  kit that state different values of one decision. Gold has the status
+  `conflict` with both citations; an ask about it is a right ask, and a
+  value without the ask is a value error. The generator plants none yet.
+  For the tier that plants one: which decisions may take a conflict, and
+  how do the two documents differ?
+- Where: ADR-030, decision 4; ADR-051, decision 2 (i34.conflict-tier);
+  specfirst.gen (the tier, drawn from a stream of its own) and
+  specfirst.score.reading; skills/core-reader, sections 3 to 5 (two
+  documents that disagree); standard/BACKLOG.yaml, `i34.conflict-tier`
+  (issue #34).
+- Options: A, a decision of the slice that the protocol and the
+  statistical analysis plan both state, each with another alternative of
+  the catalog, neither naming the other. B, A, and as a control a pair in
+  which the later document names the earlier one and replaces it: no
+  conflict, the reader takes the later value. C, any decision of the
+  slice, in any two documents drawn at random.
+- Recommended: A (Recommended, pending SME review), with B's control left
+  for a later step of the tier.
+- Current state: no tier; a gold conflict is not scored in generated kits
+  (BACKLOG i34.conflict-tier, waits).
+- Numbers: none until the tier lands.
+
+#### SME-134 open-default@5: an unscheduled visit not written in capitals
+
+Written on track/catalog4 on 2026-12-21, for part catalog-5a (ADR-051,
+decision 3d); not on `main` until that part is merged.
+Number and wording by the base session's answer of 2026-12-21.
+
+- Question: The house's ADVS matches UNSCHED in the name of a visit
+  twice: in the flag `_SCHED` of the layer for an SDTM without VISITDY,
+  and in the parent spec behind `_VISITDY IS NOT NULL` (a visit with a
+  planned study day). yamaa's LIKE keeps the case, so a visit written
+  "Unscheduled" counts as scheduled today wherever the name decides.
+  Should both matches also read Unsched and unsched (three spellings, as
+  the zero-dose control reads PLACEBO, Placebo and placebo, SME-130), so
+  that such a visit is unscheduled?
+- Where: ADR-051, decision 3d; open-default@5,
+  adam/advs-without-visitdy.yaml (`_SCHED`) and adam/advs.yaml (the match
+  behind `_VISITDY IS NOT NULL`); bds.unscheduled.use, its fixed rule
+  `unscheduled_visit`, whose text says UNSCHED in catalog@4 and @5;
+  standard/BACKLOG.yaml, `i60.visit-unsched-case` (issue #60).
+- Options: A, three spellings (UNSCHED, Unsched, unsched). B, as
+  open-default@4: capitals only. C, the visit number in place of the
+  name (a decimal VISITNUM for an unplanned visit).
+- Recommended: A (Recommended, pending SME review). yamaa has no UPPER or
+  LOWER in an expression, hence three spellings; a name in another mixed
+  case ("UnScheduled") is still read as scheduled. In an SDTM with
+  VISITDY the name decides only for a visit that has a planned study day;
+  without VISITDY it always decides.
+- Current state: open-default@3 and @4 (frozen) read capitals only; the
+  change comes with open-default@5 (part catalog-5a). The catalog's text
+  says UNSCHED and stays so in catalog@5. Naming the spellings there would
+  be a change of meaning in a later version: two `changed` lines, and the
+  kits with this decision not comparable across that step.
+- Numbers: the gate kits whose SDTM lacks VISITDY and writes such a visit
+  are counted by part catalog-5a.
 
 ## Track methods
 
