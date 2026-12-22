@@ -121,6 +121,7 @@ from specfirst import importing
 from specfirst.gen import kits as genkits
 from specfirst.gen import splits as seenlist
 from specfirst.harness import api as apis
+from specfirst.harness import outputs
 from specfirst.harness import record as runrecord
 from specfirst.harness import runs as runsmod
 from specfirst.harness import task as tasks
@@ -276,8 +277,39 @@ def failure_kind(made: dict) -> str | None:
     return code[len("failed:"):] if code.startswith("failed:") else code
 
 
+NO_KEYS = ("a run of arm R was recorded before ADR-038's second amendment, with no "
+           "key_problems, and its folder does not give them: a round reads the keys of such "
+           "a run from its task.json and its out/decisions.jsonl. A round counts no run it "
+           "cannot read; make the run again, or leave its folder out and name it in the "
+           "round's report")
+
+
 def failure_of(run: Run) -> str | None:
-    return failure_kind(run.record)
+    """`failure_kind` of the run's record; and for a CLI run of arm R that has a score by it
+    and no `key_problems` (recorded before ADR-038's second amendment), the keys of its
+    out/decisions.jsonl held to its task.json: a key twice, or one the task does not ask, is
+    `keys` (i52.keys-before-amendment; ADR-039, amendment of read-3d). A run that lacks
+    either file refuses the round, in words that name no folder."""
+    kind, made = failure_kind(run.record), run.record
+    if (kind is not None or run.api or made.get("arm") != "R"
+            or made.get("key_problems") is not None):
+        return kind
+    out = run.folder / runsmod.WORKSPACE / tasks.OUT
+    try:
+        told = json.loads((run.folder / runsmod.TASK_JSON).read_text(encoding="utf-8"))
+        keys = tuple((str(entry), str(unit)) for entry, unit in told["keys"])
+        if not (out / "decisions.jsonl").is_file():
+            raise OSError
+    except (OSError, ValueError, KeyError, TypeError):
+        raise RoundError(NO_KEYS) from None
+    return "keys" if outputs.key_problems(out, keys) else None
+
+
+def test_only_marks(manifest: dict) -> list:
+    """The test-only families the manifest of a kit names (`documents.test_only`, ADR-049
+    decision 4); empty for a kit of no such family."""
+    marked = (manifest.get("documents") or {}).get("test_only")
+    return list(marked) if isinstance(marked, list) else [marked] if marked else []
 
 
 def line_key(made: dict) -> tuple:
@@ -684,11 +716,13 @@ def path_of_units(root: Path, scorer_of: Scorer, unit: str, kind: str,
 
 def make(root: Path, unit: str, number: int, folders: Iterable[Path],
          kits_dir: Path | None = None, freeze: str | None = None, *,
-         kit_sets: str | None = None) -> Made:
+         kit_sets: str | None = None, allow_test_only: bool = False) -> Made:
     """The round record of a unit from the runs of the folders given. The runs lie on
     kits of one split; a sealed round names its freeze tag (`freeze`). `kit_sets` says how
     the kit sets of a round outside train are held (KIT_SETS): a dev or test round needs
-    one, a sealed round needs "seeds", a train round's is null whatever is given."""
+    one, a sealed round needs "seeds", a train round's is null whatever is given. A sealed
+    round with a kit of a test-only family is refused unless `allow_test_only`, which only
+    the gate exam-2 passes, for its throwaway round (ADR-041, amendment of read-3d)."""
     if kit_sets is not None and kit_sets not in KIT_SETS:
         raise RoundError("kit_sets is 'ledger' or 'seeds' (ADR-046, decision 8)")
     if not 0 <= number <= MAX_ROUND:
@@ -735,7 +769,8 @@ def make(root: Path, unit: str, number: int, folders: Iterable[Path],
         if where not in splits:
             if importing.no_gold(folder):
                 raise RoundError(importing.no_gold(folder))
-            splits[where] = str(genkits.read_manifest(folder).get("split"))
+            manifest = genkits.read_manifest(folder)
+            splits[where] = str(manifest.get("split"))
             if len(set(splits.values())) > 1:
                 raise RoundError(f"the runs of {unit} lie on kits of the splits "
                                  f"{', '.join(sorted(set(splits.values())))}: a round "
@@ -750,6 +785,10 @@ def make(root: Path, unit: str, number: int, folders: Iterable[Path],
                 raise RoundError("a sealed round names its freeze tag, and "
                                  f"only a sealed round does; these runs are on "
                                  f"{splits[where]} kits")
+            marked = test_only_marks(manifest)
+            if splits[where] == SEALED and marked and not allow_test_only:
+                raise RoundError("a kit of the round is of the test-only family "
+                                 f"{marked[0]}: no sealed round counts it (ADR-041)")
         if not unit_hashes.selection_of(made):
             left["set_unknown"] += 1
             continue

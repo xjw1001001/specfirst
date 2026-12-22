@@ -4,6 +4,7 @@ may hold a value of the data or a sentence of a document (`made.SECRET`)."""
 
 from __future__ import annotations
 
+import inspect
 import json
 import shutil
 import socket
@@ -19,7 +20,7 @@ from test_xpt import write_xpt
 
 from specfirst import cli, importing
 from specfirst.gen import kits as genkits
-from specfirst.harness import runs
+from specfirst.harness import api, runs
 from specfirst.harness import task as tasks
 from specfirst.importing import build, tables
 from specfirst.importing import folder as importer
@@ -290,6 +291,40 @@ def test_no_task_without_the_flag(kit, root, tmp_path):
     with pytest.raises(tasks.TaskError, match="--allow-imported"):
         tasks.build(root, kit, tmp_path / "tasks")
     assert not (tmp_path / "tasks").exists() or not list((tmp_path / "tasks").iterdir())
+
+
+@pytest.mark.parametrize("changed", (False, True), ids=("whole", "changed"))
+def test_the_api_reader_asks_the_guard_before_all_else(kit, root, tmp_path, changed):
+    """The API reader looks at the kit's files before it builds the task (read-3d). The guard
+    speaks first all the same, in its own words, also on a kit that changed since the import;
+    nothing is sent, and no folder is written. So does the preview of a round, which costs
+    nothing and builds the task."""
+    copy = tmp_path / "kits" / "kit-a"
+    shutil.copytree(kit, copy)
+    if changed:
+        (copy / "inputs/docs/sap.md").write_text("# Another\n", encoding="ascii")
+    sent = api.Planted([])
+    given = (root, copy, tmp_path / "tasks")
+    cache = api.Cache(tmp_path / "cache")
+    with pytest.raises(api.ApiError, match="kit-a is an imported kit.*--allow-imported"):
+        api.run(*given, tmp_path / "runs", cache, "live", transport=sent)
+    with pytest.raises(tasks.TaskError, match="kit-a is an imported kit.*--allow-imported"):
+        api.preview(*given, cache)
+    assert sent.bodies == []
+    assert [path.name for path in tmp_path.iterdir()] == ["kits"]  # nothing written
+
+
+def test_a_preview_of_an_imported_kit_with_the_flag(kit, root, tmp_path):
+    look = api.preview(root, kit, tmp_path / "tasks", api.Cache(tmp_path / "cache"),
+                       allow_imported=True)
+    assert look and list((tmp_path / "tasks").glob("*/inputs/docs/sap.md"))
+
+
+def test_the_flag_is_given_by_its_name_only():
+    """`build` takes the hold of a run before it: a flag given by place would land there."""
+    for function in (tasks.build, runs._made):
+        parameter = inspect.signature(function).parameters["allow_imported"]
+        assert parameter.kind is inspect.Parameter.KEYWORD_ONLY
 
 
 @pytest.mark.parametrize("argv", (

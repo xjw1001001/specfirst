@@ -37,10 +37,12 @@ Refused before any kit is written:
 - a sealed seed while its kits would be written in a test-only phrasing family (until
   gen-3c every sealed seed: the held-out family is the stand-in h0-test; ADR-041, the
   amendment of 2026-12-13), unless the keyword `allow_test_only`, which only the gate
-  exam-2 passes: its driver as a constant, its check "refusals" in its own process.
+  exam-2 passes: its driver as a constant, its check "refusals" in its own process
+  (`workflow.test_only_problems` holds the package to that).
 
 Refused once a kit is written, the kits written removed: a kit of any split whose
-manifest names a test-only family (`documents.test_only`; the same amendment).
+manifest names a test-only family (`documents.test_only`; the same amendment). `record`
+makes no sealed round of such a kit either (`rounds.make`; ADR-041, amendment of read-3d).
 
 `record` writes no record, and the job uploads none, for a sealed round whose record
 of a unit scores no line, or whose checkout's code or record's hashes are not its
@@ -347,11 +349,11 @@ def _empty_outside(root: Path, out: Path, what: str) -> Path:
 
 def test_only_marks(folder: Path) -> list:
     """The test-only families the manifest of the kit in `folder` names
-    (`documents.test_only`, ADR-049 decision 4); empty for a kit of no such family."""
+    (`rounds.test_only_marks`)."""
     from specfirst.gen import kits as genkits
+    from specfirst.score import rounds
 
-    marked = (genkits.read_manifest(folder).get("documents") or {}).get("test_only")
-    return list(marked) if isinstance(marked, list) else [marked] if marked else []
+    return rounds.test_only_marks(genkits.read_manifest(folder))
 
 
 def _remove_kits(out: Path, given: bool) -> None:
@@ -530,14 +532,16 @@ def left_out(record: dict) -> int:
 
 
 def record_round(root: Path, round_text: str, kits_dir: Path, work: Path, out: Path,
-                 freeze: str | None, say: Out, repo: Path | None = None) -> int:
+                 freeze: str | None, say: Out, repo: Path | None = None, *,
+                 allow_test_only: bool = False) -> int:
     """`exam record`: the round record of #47 of each unit the runs read, written into
     `out` (an empty folder outside every checkout) after its content check, and held
     again to the check of a committed record (`rounds.content_problems`). What scoring
     prints goes to `work`/record.out; the log gets counts. No record is kept of a sealed
     round whose record of a unit scores no line (NO_LINE) or names a hash that is not
     that of the commit of its freeze tag in `repo` (default: the checkout; review N9),
-    or of a round with a line that holds some of the kits and not all (`PartialLine`)."""
+    or of a round with a line that holds some of the kits and not all (`PartialLine`).
+    `allow_test_only`, which only the gate exam-2 passes, is handed on to `rounds.make`."""
     import shutil
 
     from specfirst.score import rounds
@@ -561,7 +565,7 @@ def record_round(root: Path, round_text: str, kits_dir: Path, work: Path, out: P
             units = sorted({str(unit) for run in rounds.find_runs([runs])
                             for unit in ((run.record.get("task") or {}).get("units") or [])})
             made = [rounds.make(root, unit, number, [runs], Path(kits_dir), freeze or None,
-                                kit_sets="seeds")
+                                kit_sets="seeds", allow_test_only=allow_test_only)
                     for unit in units]
             for item in made:
                 written.append(rounds.write(root, item, out))

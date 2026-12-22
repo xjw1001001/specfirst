@@ -789,16 +789,28 @@ def replayed_files(response: dict, catalog: Catalog, docs: Iterable[str]) -> dic
     return out_files(answers.read_reply(reply, catalog, docs))
 
 
+def _task(root: Path, kit_dir: Path, tasks_dir: Path, stage: str, condition: str,
+          allow_imported: bool) -> tasks.Task:
+    """The task of an API run: one that a CLI run holds and this build would replace is
+    refused (ADR-010, amendment of read-3d); so is that of an imported kit without
+    `allow_imported` (`tasks.build`, ADR-052)."""
+    try:
+        return tasks.build(root, kit_dir, tasks_dir, stage, condition, tasks.DOCS,
+                           allow_imported=allow_imported)
+    except tasks.TaskHeld as error:
+        raise ApiError(str(error)) from None
+
+
 def preview(root: Path, kit_dir: Path, tasks_dir: Path, cache: Cache, stage: str = "C",
             condition: str = "notes", model: str = record.MODEL, repeat: int = 0,
-            fallback: str | None = None) -> dict:
+            fallback: str | None = None, allow_imported: bool = False) -> dict:
     """The request of a run before it starts: its key, whether the cache holds its answer,
     and the bound of what it costs. With the fallback `free_text` the bound is the larger
     of the request's and the fallback's (the schema in the text: a larger body), which is
     sent after an HTTP 400 that costs nothing (review of read-3a, K5)."""
     manifest = genkits.read_manifest(kit_dir)
     catalog = catalogs.load(catalogs.default_dir(root, tasks.kit_catalog(root, manifest)))
-    task = tasks.build(root, kit_dir, tasks_dir, stage, condition)
+    task = _task(root, kit_dir, tasks_dir, stage, condition, allow_imported)
     docs = [doc for doc, path in tasks.DOCUMENTS.items() if (task.folder / path).is_file()]
     request = build_request(task.folder, catalog, task.keys,
                             answers.reply_schema(catalog, task.keys, docs), model, repeat)
@@ -838,12 +850,20 @@ def run(root: Path, kit_dir: Path, tasks_dir: Path, runs_dir: Path, cache: Cache
     manifest = genkits.read_manifest(kit_dir)
     if seed is not None and genkits.seed_sha256(seed) != manifest.get("seed_sha256"):
         raise ApiError("the seed given is not the seed of the kit (its SHA-256 differs)")
+    refused = importing.guard(kit_dir, manifest, allow_imported)
+    if refused:
+        raise ApiError(refused)
+    # What the canary scan after the answer reads of the kit is read now, before a run is
+    # written, sent or paid for, as for a CLI run (i61.api-kit-before; ADR-037, amendment of
+    # read-3d); outside the trace, which holds the task's builder.
+    problems = runs.kit_problems(root, kit_dir, "R", manifest)
+    if problems:
+        raise ApiError(problems[0])
     catalog = catalogs.load(catalogs.default_dir(root, tasks.kit_catalog(root, manifest)))
     # Everything before the request is recorded: what it opens and lists is held against
     # what a task may be built from (specfirst.harness.trace; ADR-031, decision 11).
     with trace.recording() as events:
-        task = tasks.build(root, kit_dir, tasks_dir, stage, condition, tasks.DOCS,
-                           allow_imported)
+        task = _task(root, kit_dir, tasks_dir, stage, condition, allow_imported)
         run_dir = runs_dir / (name or f"A-{task.id}-{repeat}")
         shutil.rmtree(run_dir, ignore_errors=True)
         run_dir.mkdir(parents=True)

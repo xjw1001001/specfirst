@@ -50,6 +50,7 @@ import tempfile
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
+from typing import IO
 
 from specfirst import importing
 from specfirst.compile import catalog as catalogs
@@ -71,6 +72,8 @@ BIN = "bin"
 # under the lock of the tasks folder (issue #59).
 BUILD_LOCK = ".build-lock"
 STAGING = ".building-"
+STAGING_LOCK = ".lock"  # in a build's staging folder, held while the build copies
+HELD = ".held-"  # <tasks>/.held-<task ID>, held by the run of that task
 OUTPUTS = ("decisions.jsonl", "questions.jsonl", "unmapped.jsonl")
 CORE = "core-reader"
 SKILLS = "skills"
@@ -516,6 +519,55 @@ def build_lock(tasks_dir: Path) -> Iterator[None]:
         yield
 
 
+class TaskHeld(TaskError):
+    """A run of another process, or of this one, holds the task folder (`Hold`)."""
+
+
+class Hold:
+    """A run's hold of its task folder (i59.task-folder-per-run; ADR-010, amendment of
+    read-3d): the lock of flock(2) on <tasks>/.held-<task ID> that `build` takes for it
+    without waiting, until the `with` block ends. The reader is handed the descriptor
+    (`adapter.run`), so a reader that outlives its run keeps the folder held: the lock ends
+    with the last process that has it. The file stays, empty."""
+
+    def __init__(self) -> None:
+        self.handle: IO[bytes] | None = None
+
+    def __enter__(self) -> Hold:
+        return self
+
+    def __exit__(self, *raised: object) -> None:
+        if self.handle is not None:
+            self.handle.close()
+            self.handle = None
+
+
+@contextlib.contextmanager
+def _staged(tasks_dir: Path) -> Iterator[Path]:
+    """A folder of this build's own in `tasks_dir`, whose lock it holds until it is done, and
+    removes then. The folders of builds that were killed are cleared first: those whose lock
+    is free. Both under the lock of `tasks_dir`, so a folder is never seen between its making
+    and its lock (i59.building-left)."""
+    import fcntl
+
+    with build_lock(tasks_dir):
+        for left in sorted(tasks_dir.glob(f"{STAGING}*")):
+            try:
+                with open(left / STAGING_LOCK, "r+b") as handle:
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError:  # its build still copies, or it holds no lock (before read-3d)
+                continue
+            shutil.rmtree(left, ignore_errors=True)
+        own = Path(tempfile.mkdtemp(prefix=STAGING, dir=tasks_dir))
+        lock = open(own / STAGING_LOCK, "a+b")
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    try:
+        yield own
+    finally:
+        lock.close()
+        shutil.rmtree(own, ignore_errors=True)
+
+
 def _files_of(folder: Path) -> dict[str, str | None]:
     """Every file of a folder with its SHA-256 and every folder in it with None, by path:
     the whole of a task folder, bin/ and out/ included."""
@@ -525,27 +577,49 @@ def _files_of(folder: Path) -> dict[str, str | None]:
             for path in sorted(folder.rglob("*"))}
 
 
-def _place(staging: Path, folder: Path, aside: Path) -> None:
+def _place(staging: Path, folder: Path, aside: Path, hold: Hold | None) -> None:
     """Put a built task in place, under the lock of its tasks folder: a folder of its ID
     that holds the same files and folders, byte for byte, stays (a run of another process
-    may be about to use it); any other is moved aside and the new one renamed in."""
+    may be about to use it); any other is moved aside and the new one renamed in. A run
+    (`hold`) takes the lock of the task and keeps it; a folder another run holds refuses a
+    run, and any build that would replace it (`TaskHeld`)."""
+    import fcntl
+
     with build_lock(folder.parent):
-        if folder.is_dir() and _files_of(folder) == _files_of(staging):
-            return
-        if folder.exists() or folder.is_symlink():
-            folder.rename(aside)
-        staging.rename(folder)
+        handle = open(folder.parent / f"{HELD}{folder.name}", "a+b")
+        try:
+            try:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                free = True
+            except OSError:
+                free = False
+            same = folder.is_dir() and _files_of(folder) == _files_of(staging)
+            if not free and (hold is not None or not same):
+                what = "run" if hold is not None else "build"
+                raise TaskHeld(f"another run holds {folder.name} in this tasks folder; give "
+                               f"this {what} another --tasks folder, or wait")
+            if not same:
+                if folder.exists() or folder.is_symlink():
+                    folder.rename(aside)
+                staging.rename(folder)
+            if hold is not None:
+                hold.handle, handle = handle, None
+        finally:
+            if handle is not None:
+                handle.close()
 
 
 def build(root: Path, kit_dir: Path, tasks_dir: Path, stage: str = "C",
           condition: str = "notes", inputs: str | Inputs | None = None,
-          allow_imported: bool = False) -> Task:
+          hold: Hold | None = None, *, allow_imported: bool = False) -> Task:
     """Write the task folder of a kit into `tasks_dir`, as `tasks_dir/<task ID>`.
 
     The task is copied into a folder of this build's own in `tasks_dir` and put in
     place under the lock of `tasks_dir` (issue #59): a folder of that ID that is the
     task, file for file, stays; any other is replaced. Builds into one tasks folder at
-    once each give the whole task. `tasks_dir` must lie outside every checkout (section
+    once each give the whole task. A run gives `hold`: the task is held from the moment it
+    is in place, and one another run holds is refused (`TaskHeld`); so is any build that
+    would replace a held folder. `tasks_dir` must lie outside every checkout (section
     11.2). Of the kit the builder opens kit.yaml and the files `considered` takes,
     nothing else, and lists no folder of it. An imported kit is refused without
     `allow_imported`: a reader sends its documents to the provider of a model (ADR-052).
@@ -588,8 +662,7 @@ def build(root: Path, kit_dir: Path, tasks_dir: Path, stage: str = "C",
     if len(set(targets)) != len(targets):
         raise TaskError(f"the kit {kit_dir} gives two files for one path of the task")
     tasks_dir.mkdir(parents=True, exist_ok=True)
-    own = Path(tempfile.mkdtemp(prefix=STAGING, dir=tasks_dir))
-    try:
+    with _staged(tasks_dir) as own:
         staging = own / "task"
         staging.mkdir()
         for item in plan:
@@ -622,9 +695,7 @@ def build(root: Path, kit_dir: Path, tasks_dir: Path, stage: str = "C",
         found = manifest(staging)
         ident = task_id(found)
         folder = tasks_dir / ident
-        _place(staging, folder, own / "replaced")
-    finally:
-        shutil.rmtree(own, ignore_errors=True)
+        _place(staging, folder, own / "replaced", hold)
     return Task(folder, ident, stage, condition, units, keys, found, chosen, plan)
 
 

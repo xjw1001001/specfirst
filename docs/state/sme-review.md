@@ -15,7 +15,8 @@ SME-33 and SME-34 (2026-11-27), SME-35 to SME-42 (2026-12-04), SME-43 to
 SME-53 (2026-12-06), SME-54 to SME-74 (2026-12-07), SME-75 to SME-78
 (2026-12-08), SME-79 to SME-85, SME-91 and SME-92 (2026-12-09,
 -0500), SME-86 to SME-90 (2026-12-11, -0500), SME-120 (2026-12-12), SME-130 (2026-12-14),
-SME-140 (2026-12-14), SME-131 (2026-12-16);
+SME-140 (2026-12-14), SME-131 (2026-12-16), SME-100 to SME-119, SME-121 to
+SME-129 and SME-145 (2026-12-22);
 SME-26's recommendation (the owner's answer of 2026-11-23) was recorded
 here on 2026-11-27 and is still pending SME review. Checked against
 `main` at `8cdb852` (gen-2b and real-3 merged) on 2026-12-04, and again
@@ -36,19 +37,30 @@ base session adds it here. A fresh-context review checked every point
 against its sources (docs/reports/sme-review.review.md). Each point names
 its source: check the source before acting on a point.
 
-96 points: track real 38 (SME-01 to SME-26, SME-33, SME-57 to SME-59,
-SME-76 to SME-78, SME-86 to SME-90), read 5 (SME-27, SME-54 to SME-56,
+An SME's answer is written here first. It does not go into the review log of
+a kit (gold/decisions/reviews.log.jsonl) before the BACKLOG record
+`i35.kit-review-state` (track/catalog4, not yet on `main`) is done: until
+then a build, its stamp and the list of unconfirmed decisions read the
+record's own review, not the log (the base session for the owner,
+2026-12-21).
+
+126 points: track real 68 (SME-01 to SME-26, SME-33, SME-57 to SME-59,
+SME-76 to SME-78, SME-86 to SME-90, SME-100 to SME-119, SME-121 to SME-129
+and SME-145), read 5 (SME-27, SME-54 to SME-56,
 SME-75), gen 7 (SME-28, SME-29, SME-32, SME-34, SME-91, SME-92 and
 SME-120), std 38 (SME-30, SME-31, SME-35 to SME-53, SME-60 to SME-74, SME-130 and SME-131),
 methods 6 (SME-79 to SME-84), rounds 1 (SME-85), fix 1 (SME-140).
 SME-140 to SME-144 are fix-2's block (the base session, 2026-12-14):
 SME-140 is in the list (track/fix2, not yet on `main`); SME-141 to SME-144
 are not used. SME-93 to SME-99 are
-held for gen-rest, and real4's start at SME-100; they come into the list
-once each track sends its points to the base session. SME-120 to SME-129
-are gen-rest's second block (the base session, 2026-12-12): SME-120 is
-in the list (track/gen, written in docs/reports/gen-2c.md at `ea2ce4d`);
-SME-121 to SME-129 are not used. SME-130 to SME-139 are the block of
+held for gen-rest; they come into the list once the track sends its points
+to the base session. SME-120 is gen-rest's (track/gen, written in
+docs/reports/gen-2c.md at `ea2ce4d`). SME-100 to SME-119 are real-4's
+block, SME-121 to SME-129 real-4d's and SME-145 real-4c's, all in the list
+(track/real4, on `main` with its merge). SME-120 to SME-129 were gen-rest's
+second block, of which it used SME-120 alone; real-4c's report and its
+review say SME-120 for the point that is SME-145 here (the base session,
+2026-12-21). SME-146 to SME-149 are held for import-1. SME-130 to SME-139 are the block of
 track catalog4 (the base session, 2026-12-14): SME-130 and SME-131 are in
 the list (track/catalog4: SME-130 written before the freeze of version 4,
 SME-131 in part catalog-4d2, 2026-12-16); SME-132 to SME-139 are not used.
@@ -982,6 +994,561 @@ gold/exceptions.yaml, counted from 0.
   day 1, the 2 whose AEREFID names no dose; ours holds TRT01A on all of
   them. An SME should judge whether the catalog needs a decision for
   TRTA by dose.
+
+### The CSR's descriptive tables (real-4, ADR-044; at `56a60487`)
+
+Checked at `56a60487` of track/real4 (public); on `main` with the merge of
+track/real4. SME-100 to SME-119, SME-121 to SME-129 and SME-145 are choices
+of kits/cdiscpilot01 per recommendation, pending SME review: the 16
+descriptive tables of the CSR of CDISCPILOT01, built in four parts
+(docs/reports/real-4a.md to real-4d.md, "SME points" and "SME candidates";
+docs/reports/real-4.md, "The SME points of real-4"). Each part's review
+signed the words of its points, and the entries below give them in the form
+of this list; SME-110 is real-4's own. SME-120 is gen-2c's (track gen,
+below).
+
+In this section "SAP" is the kit's document of that name, by section or by
+the number of a table template (section 13.1.3 calls the templates
+examples only); "the metadata" are the analysis results metadata of
+define-adam.xml; a table number alone is a table of the CSR. A record
+`custom:...` is in kits/cdiscpilot01/gold/decisions/: csr-real-4a.jsonl
+(`real4a-`), csr-real-4b.jsonl (`r4b-` and `cm-`), csr-real-4c.jsonl
+(`r4c-`) or csr-real-4d.jsonl (`r4d-`), and its citations hold the quotes.
+Under "Numbers", a cell that "differs from the CSR" has one class and one
+proof in gold/exceptions/csr-real-4a.yaml to csr-real-4d.yaml, as
+`specfirst check cdiscpilot01` counts them; no value of the CSR is written
+here.
+
+SME-116, SME-128 and SME-129 ask one question of three tables: does gold
+print a text of a SAP template that the CSR does not print? The check
+cannot class such a text, so gold follows the CSR's printed texts and each
+place stays a recorded quirk. An answer of "the template's" to any of the
+three leads to the BACKLOG record `i43.text-the-csr-lacks`.
+
+#### SME-100 `custom:real4a-mmse-test`: the test of the baseline MMSE
+
+- Question: Is the p-value of the baseline MMSE total score in 14-2.01
+  that of a one-way analysis of variance of the treatments, or that of a
+  model with treatment and site?
+- Where: `custom:real4a-mmse-test` (status `conflict`); SAP section 9.2;
+  the metadata, Table_14-2.01.R.1.
+- Options: A, the one-way ANOVA: the metadata list MMSETOT among the
+  variables of the ANOVA of the treatment groups. B, an analysis of
+  variance with treatment and site as main effects, as SAP section 9.2
+  says; the method registry has no ANOVA with a site term, so B needs a
+  new method first.
+- Recommended: A, per recommendation, pending SME review (real-4a).
+  Source: the metadata; the CSR's p-value is that of A.
+- Current state: follows A; the record stays a conflict of two documents.
+- Numbers: one p-value of 14-2.01. B is not computed.
+
+#### SME-101 `custom:real4a-eos-tests`: the exact tests of the reasons
+
+- Question: What does the exact test of an adverse event, and that of lack
+  of efficacy, compare in 14-1.02: the subjects who stopped for that
+  reason against all other subjects of the ITT population, or against
+  those who stopped for another reason?
+- Where: `custom:real4a-eos-tests`; SAP section 9.1 (Fisher's exact test
+  for three reasons for discontinuation; it names no comparison group);
+  the metadata, Table_14-1.02.R.1.
+- Options: A, against all other subjects of the ITT population, one test
+  for each reason. B, among the subjects who terminated early only, as the
+  code of the metadata selects them.
+- Recommended: A, per recommendation, pending SME review (real-4a).
+  Source: SAP section 9.1 with the CSR's two p-values, which A reproduces
+  and B does not.
+- Current state: follows A.
+- Numbers: yes, and the reading of the table with them: for lack of
+  efficacy the p-value is 0.328 under A and 0.011 under B.
+
+#### SME-102 `custom:real4a-bmi-group`: a subject without a baseline BMI
+
+- Question: One subject of the low dose has no baseline BMI, and the
+  reference ADSL puts the subject in the category <25 (BMIBLGR1). Does the
+  subject count there?
+- Where: `custom:real4a-bmi-group`; SAP section 9.2 (the three
+  categories; nothing on a missing BMI); the metadata, Table_14-2.01.R.2
+  (ADSL.BMIBLGR1).
+- Options: A, the category as ADSL holds it. B, no category without a
+  BMI: the subject leaves the row, and the percents of the column no
+  longer add up to 100 of N.
+- Recommended: A, per recommendation, pending SME review (real-4a).
+  Source: the metadata count ADSL.BMIBLGR1 as it is.
+- Current state: follows A. Most likely the reference ADaM's program let a
+  missing value sort below 25 (not verified); the kit records it and does
+  not correct it.
+- Numbers: B changes the count and percent of <25 under the low dose, and
+  the p-value of the BMI categories.
+
+#### SME-103 `custom:real4a-origin`: race shown as origin
+
+- Question: Which categories does the row block of race have in 14-2.01,
+  and from which variables?
+- Where: `custom:real4a-origin` (status `asked`); SAP section 9.2 (race)
+  and template 3 (an origin); the evidence E15 and E24 of PLAN.md.
+- Options: A, Hispanic first, from ETHNIC, then the race of every other
+  subject from RACE (Caucasian, African Descent, Other). B, the values of
+  RACE alone, with ethnicity apart or not shown.
+- Recommended: A, per recommendation, pending SME review (real-4a). No
+  source in the documents names the categories; the counts of the CSR
+  follow from A.
+- Current state: follows A in its value; the record is still `asked`.
+- Numbers: B changes the counts, the percents and the p-value of the
+  block.
+
+#### SME-104 The identity of a CSR table that CDISC's example also has
+
+- Question: The kit holds CDISC's ARS example and the CSR, and both have a
+  table of demographics and a table of adverse events by class and term.
+  Two outputs of one variant ID are refused (ADR-033). Is the CSR's table
+  a variant of the same family, or a family of its own?
+- Where: kits/cdiscpilot01/kit.yaml, the outputs of the events csr-real-4a
+  and csr-real-4b; ADR-033 (the output identity); ADR-044.
+- Options: A, a family of its own, `custom:csr-<family>`, with the axes of
+  the example's (demographics: here the intent-to-treat population). B, one
+  family with one more axis that says whose print it is.
+- Recommended: A, per recommendation, pending SME review (real-4a and
+  real-4b). No public source: it is the naming of this project.
+- Current state: follows A: `custom:csr-demographics` and
+  `custom:csr-ae-soc-pt`; the vital signs and the laboratory tables are
+  named the same way.
+- Numbers: none; an identity, not a cell.
+
+#### SME-105 `custom:r4b-ae-sort`, `custom:r4b-cm-sort`: the order of the rows
+
+- Question: In what order do the classes and terms of 14-5.01 and 14-5.02
+  and the classes and ingredients of 14-7.04 stand?
+- Where: `custom:r4b-ae-sort` (source `house_default`),
+  `custom:r4b-cm-sort`; SAP section 11.6 (medications in descending order
+  of total incidence; equal ingredients in alphabetical order); the house
+  default of `tfl.ae.socpt.sort`.
+- Options: A, the adverse events A to Z, where the SAP is silent, and the
+  medications as SAP 11.6 says, with classes of the same total A to Z too
+  (the SAP's tie rule names ingredients only). B, the CSR's orders: terms
+  by their count under the high dose; medication classes A to Z, and
+  ingredients by their count under placebo.
+- Recommended: A, per recommendation, pending SME review (real-4b).
+  Source: SAP section 11.6 for the medications; for the adverse events the
+  house default only.
+- Current state: follows A.
+- Numbers: no cell value. The place of 200 rows of 14-5.01, 2 of 14-5.02
+  and 42 of 14-7.04 differs from the CSR's. Two medication classes of the
+  pilot tie.
+
+#### SME-106 `custom:r4b-ae-percent`, `custom:r4b-cm-percent`: percents and a count of 0
+
+- Question: Are the percents of 14-5.01, 14-5.02 and 14-7.04 shown without
+  decimals, and a count of 0 with its percent, as the SAP's templates draw
+  every cell, or as the CSR prints them?
+- Where: `custom:r4b-ae-percent`, `custom:r4b-cm-percent`; SAP templates 13
+  and 24, "xx (xx%)". The laboratory tables 14-6.02 and 14-6.03 follow the
+  same choice (`custom:r4d-freq-display`, SME-126); 14-6.04 does not
+  (SME-124).
+- Options: A, the templates: whole percents, "0 (0%)". B, the CSR: one
+  decimal in 14-5.01 and 14-5.02, and a count of 0 alone in all of them.
+- Recommended: A, per recommendation, pending SME review (real-4b).
+  Source: SAP templates 13 and 24.
+- Current state: follows A.
+- Numbers: the display only, no result: 762 cells of 14-5.01 differ from
+  the CSR (417 by the decimals, 345 by the count of 0), 12 of 14-5.02
+  (7 and 5), 45 of 14-7.04, 45 of 14-6.02 and 45 of 14-6.03 (each by the
+  count of 0).
+
+#### SME-107 `custom:r4b-pvalue-display`: the p-values of the adverse events
+
+- Question: Are the p-values of 14-5.01 and 14-5.02 shown with three
+  decimals and nothing else, or as the CSR prints them?
+- Where: `custom:r4b-pvalue-display`; SAP template 13, "0.xxx"; the
+  evidence E25 of PLAN.md; the registry entry display.pvalue.
+- Options: A, three decimals, trailing zeros kept, rounded once, with no
+  bound and no flag. B, the CSR's display: trailing zeros dropped, a bound
+  above 0.99, a flag below 0.15 that a footnote explains, and a rounding in
+  two steps (SME-110).
+- Recommended: A, per recommendation, pending SME review (real-4b).
+  Source: SAP template 13.
+- Current state: follows A.
+- Numbers: the display only: 225 p-values of 14-5.01 differ from the CSR,
+  none of 14-5.02; one sentence of a footnote in both tables.
+
+#### SME-108 `custom:r4b-label-truncation`: labels cut at 40 and 38 characters
+
+- Question: Are the labels of organ classes cut after 40 characters and
+  those of terms after 38, as the CSR prints them, or shown whole?
+- Where: `custom:r4b-label-truncation` (status `asked`); the evidence E25
+  of PLAN.md; ADAE.AEBODSYS and ADAE.AEDECOD hold them whole.
+- Options: A, cut as in the CSR (display.truncate). B, whole.
+- Recommended: A, per recommendation, pending SME review (real-4b): gold
+  copies the CSR here and does not rule it. No document asks for the cut
+  and no house default has one, so it is no pattern for a new study.
+- Current state: follows A in its value; the record is still `asked`.
+- Numbers: none. 6 labels of classes and 3 of terms are cut.
+
+#### SME-109 `custom:r4b-cm-population`: the population of 14-7.04
+
+- Question: Does the table of concomitant medications count the safety
+  population or all subjects?
+- Where: `custom:r4b-cm-population` (status `conflict`); SAP template 24
+  (all subjects); the CSR's population line (safety).
+- Options: A, the safety population. B, all subjects.
+- Recommended: A, per recommendation, pending SME review (real-4b).
+  Source: the CSR's population line.
+- Current state: follows A; the record stays a conflict.
+- Numbers: none on the pilot: all 254 subjects of ADSL are in the safety
+  population.
+
+#### SME-110 Two roundings of a p-value below the smallest one shown
+
+- Question: When a display rounds a p-value in two steps (first to four
+  decimals, then to the pattern's), is a p-value below one unit of the
+  pattern's last decimal rounded in two steps too, or once?
+- Where: the registry entry display.pvalue, statement 7 (statement 4 gives
+  the two steps); ADR-044, "Amendment of 2026-12-14 (2)"; the evidence E25
+  of PLAN.md.
+- Options: A, once (statement 7): a p-value below 0.0005 shows zero at
+  three decimals. B, two steps for every number: 0.00048 is 0.0005 and then
+  0.001.
+- Recommended: A, per recommendation, pending SME review (real-4; written
+  here by the base session). Source: one cell of 14-5.01, as E25 reads it:
+  the rule stands on that cell alone.
+- Current state: follows A, only where a layout asks for the two steps
+  (`rounding_steps: twice`); the default is one step.
+- Numbers: none in gold, since no layout of the pilot asks for two steps.
+  In the proofs that show our p-values as the CSR prints them, one p-value
+  of 14-5.01.
+
+#### SME-111 `custom:real4a-reason-terms`: the reasons for early termination
+
+- Question: Which value of ADSL.DCREASCD is which row of SAP template 2?
+- Where: `custom:real4a-reason-terms` (status `asked`); SAP template 2.
+- Options: A, each row one value: "Withdrew Consent" is the subject's own
+  decision to withdraw, "Physician Decision" the physician's, "I/E Not
+  Met" the protocol criteria not met; the other rows have the words of
+  their values. B, another mapping, as an SME gives it.
+- Recommended: A, per recommendation, pending SME review (real-4a). No
+  document maps the values to the rows; the counts of the CSR follow from
+  A.
+- Current state: follows A in its value; the record is still `asked`.
+- Numbers: B moves subjects between rows of 14-1.02.
+
+#### SME-112 `custom:real4a-pvalue-row`: where a p-value stands
+
+- Question: On which row of a continuous characteristic of 14-2.01 does its
+  p-value stand: that of n, or that of the mean?
+- Where: `custom:real4a-pvalue-row` (status `asked`); SAP template 3 shows
+  one on the row of the mean, for age, and no other continuous
+  characteristic.
+- Options: A, the row of n, as in the CSR for every one. B, the row of the
+  mean, as template 3 has it for age.
+- Recommended: A, per recommendation, pending SME review (real-4a). No
+  source but the CSR's page.
+- Current state: follows A in its value; the record is still `asked`.
+- Numbers: none; B moves the p-values of the continuous characteristics
+  one row down.
+
+#### SME-113 `custom:real4a-display`, `custom:real4a-eos-display`: counts and p-values
+
+- Question: Do 14-1.02 and 14-2.01 show whole percents, a count of 0 with
+  its percent and p-values of three decimals, or the CSR's display?
+- Where: `custom:real4a-display`, `custom:real4a-eos-display`; SAP
+  templates 1 to 3 ("xx (xx%)", "0.xxx"); the house default of
+  `tfl.pvalue.format` (a value below 0.001 is shown as <0.001).
+- Options: A, the templates, with the house's bound for a small p-value.
+  B, the CSR: p-values of four decimals with a bound of its own and, in
+  14-2.01, a count of 0 alone and a percent below 1 as a bound.
+- Recommended: A, per recommendation, pending SME review (real-4a).
+  Source: SAP templates 1 to 3; the bound is the house's, since the
+  templates state none.
+- Current state: follows A.
+- Numbers: the display only: 3 cells of 14-1.02 (p-values) and 15 of
+  14-2.01 (12 p-values, 2 counts of 0, 1 percent below 1) differ from the
+  CSR.
+
+#### SME-114 `custom:r4b-footnotes`: the footnote on treatment emergence
+
+- Question: Footnote 1 of 14-5.01 and 14-5.02 is the SAP's definition of a
+  treatment-emergent event: it starts, worsens or recurs on or after the
+  start of treatment. The counts read ADAE.TRTEMFL, which define-adam.xml
+  derives from the start date alone. Which of the two is right, and what
+  does the footnote say?
+- Where: `custom:r4b-footnotes`, `custom:r4b-ae-records`; the notes of SAP
+  templates 13 and 14; define-adam.xml, ADAE.TRTEMFL.
+- Options: A, the SAP's words, and the counts of the flag. B, a footnote
+  that says what the flag does, as the CSR's own does. C, a flag that also
+  takes an event that worsens or recurs, which the SDTM of the pilot would
+  have to show.
+- Recommended: A, per recommendation, pending SME review (real-4b).
+  Source: SAP templates 13 and 14, word for word. An SME should know that
+  the footnote then states more than the counts do.
+- Current state: follows A.
+- Numbers: none between A and B. C is not computed.
+
+#### SME-115 `custom:cm-concomitant-records`: which medications are concomitant
+
+- Question: Does 14-7.04 count every medication record of a subject, or
+  only those taken during the treatment?
+- Where: `custom:cm-concomitant-records`; SAP section 11.6, which says
+  nothing of dates; our dataset ADCM (gold/adam/adcm.yaml).
+- Options: A, every record of CM, whatever its dates. B, only records that
+  overlap the treatment, with a rule for a missing or partial date.
+- Recommended: A, per recommendation, pending SME review (real-4b).
+  Source: SAP section 11.6 states no limit; the CSR's counts are the same.
+- Current state: follows A.
+- Numbers: B would take out records. Of 7,510 records, 784 start before the
+  first dose (50 of them end before it too, 665 have no full end date) and
+  5,475 have no full start date. The counts under B are not computed.
+
+#### SME-116 `custom:r4b-cm-texts`: the note and the stub of 14-7.04
+
+- Question: Does 14-7.04 print the note of SAP template 24 and its stub
+  ("ATC Level 1" over "Ingredient"), or no note and the stub of the CSR?
+- Where: `custom:r4b-cm-texts` (status `asked`); SAP template 24; the
+  BACKLOG record `i43.text-the-csr-lacks`.
+- Options: A, the CSR's page. B, the template's texts; the check needs a
+  class for a text the CSR lacks first.
+- Recommended: A, per recommendation, pending SME review (real-4b; the
+  base session, 2026-12-20). The check forces it: it holds a grid's
+  footnotes to the CSR's number and its row label header to the CSR's
+  stub. SAP section 13.1.3 calls the templates examples.
+- Current state: follows A in its value; the record is still `asked`.
+- Numbers: none; one note and one label.
+
+#### SME-117 `custom:r4c-vs-eot`, `custom:r4c-footnotes`, `custom:r4d-lab-end`: the end of treatment
+
+- Question: Which record is the end of treatment of a subject and a
+  parameter? The documents speak of the last visit on or before Week 24
+  (SAP section 11.6), of the Week 24 or early termination visit (section
+  8) and of the last value observed on treatment (section 8.3, the note of
+  template 15). The comment on AENTMTFL in define-adam.xml opens with the
+  last observed value and then gives a rule: the record of Week 24,
+  whatever its value, or the last one of a subject who stops earlier. The
+  two part where the record of Week 24 has no value.
+- Where: `custom:r4c-vs-eot` (`asked`; our dataset ADVSEOT,
+  gold/adam/advseot.yaml) and `custom:r4c-footnotes` for the vital signs
+  and the weight, 14-7.01 to 14-7.03; `custom:r4d-lab-end` (`conflict`)
+  for the laboratory tables, 14-6.01. SME-37 asks the question of the
+  reference ADVS itself.
+- Options: A, as built, each part by the documents that its rows of the
+  CSR follow: for the vital signs and the weight the latest visit from
+  Week 2 to Week 24 with a value, for each subject, parameter and time
+  point; for the laboratory tables the record the reference ADLBC and
+  ADLBH flag, which follows the rule of the comment. B, one reading for
+  both: the last value observed. C, one reading for both: the latest
+  visit up to Week 24, with a value or not, as the rule has it. D, for the vital signs, the End of
+  Treatment records of the reference ADVS, which repeat the latest visit,
+  Week 26 included.
+- Recommended: A, per recommendation, pending SME review (real-4c and
+  real-4d; the review of real-4d, F2). Sources: SAP sections 8, 8.3 and
+  11.6; define-adam.xml, ADLBC.AENTMTFL. The footnote of 14-7.01 to
+  14-7.03 is the templates' note (the last on-treatment visit), where the
+  CSR words its own by parameter; which footnote is right goes with the
+  answer.
+- Current state: follows A in both parts, the two readings side by side.
+  The date of the end of treatment is not read.
+- Numbers: laboratory: 3 pairs of a subject and a parameter (bilirubin)
+  have no end of treatment under A and the value of Week 20 under B.
+  Vital signs and weight: under A every row of 14-7.01 to 14-7.03 has the
+  CSR's numbers (81, 54 and 15 rows). Under C, 5 of 2,496 keys of a
+  subject, a parameter and a time point change, and 79, 52 and 15 rows
+  agree; with the latest visit of the subject for every parameter, 13
+  keys, and 69, 42 and 13 rows; under D, 54, 27 and 9 rows (1,220 of the
+  2,496 End of Treatment records repeat Week 26).
+
+#### SME-118 `custom:r4c-adas-display`: the decimals of 14-3.10
+
+- Question: Are the numbers of 14-3.10 shown with the decimals of SAP
+  template 9 or with those of the CSR, one fewer each?
+- Where: `custom:r4c-adas-display`; SAP template 9.
+- Options: A, the template's decimals (mean and median 2, SD 3, minimum
+  and maximum 1) in the CSR's columns: the baseline mean and SD in two
+  columns, and no n of the change. B, the CSR's decimals. C, the
+  template's columns too: the baseline mean and SD in one column, and an n
+  of the change.
+- Recommended: A, per recommendation, pending SME review (real-4c).
+  Source: SAP template 9 for the decimals, read literally as the earlier
+  parts read the templates; the columns are the CSR's, so that every cell
+  has one to compare with.
+- Current state: follows A.
+- Numbers: the display only: 231 cells differ from the CSR by one decimal.
+
+#### SME-119 `custom:r4c-vs-display`: minimum and maximum of the vital signs
+
+- Question: Are the minimum and the maximum of 14-7.01 to 14-7.03 shown
+  without decimals, as SAP templates 21 to 23, or with one, as the CSR?
+- Where: `custom:r4c-vs-display`; SAP templates 21 to 23.
+- Options: A, the templates. B, the CSR.
+- Recommended: A, per recommendation, pending SME review (real-4c).
+  Source: SAP templates 21 to 23. A minimum or maximum of the weight loses
+  its decimals so: 2,260 of 2,276 weights are not whole numbers.
+- Current state: follows A.
+- Numbers: the display only: 300 cells differ from the CSR (162, 108 and
+  30).
+
+#### SME-121 `custom:r4d-freq-normal`: a subject with abnormal and normal values
+
+- Question: 14-6.02 counts each subject once for a parameter, as low,
+  normal or high. By which value: that of one flagged record, or any value
+  during treatment?
+- Where: `custom:r4d-freq-normal` (status `conflict`); SAP section 11.5 and
+  the note of template 16 (any scheduled value); the metadata,
+  Table_14-6.02.R.1, and define-adam.xml, ANL01FL and ALBTRVAL (one record
+  of Weeks 2 to 24).
+- Options: A, the record flagged ANL01FL: the one furthest beyond the
+  threshold range (1.5 times the upper and half the lower limit), the
+  first on a tie; its category is that of the normal range. B, the SAP's
+  rule: low or high if any scheduled value during treatment is, with a
+  rule for a subject who is both.
+- Recommended: A, per recommendation, pending SME review (real-4d).
+  Source: the metadata and the derivation in define-adam.xml, the specific
+  statement for this table; the CSR's counts are those of A.
+- Current state: follows A; the record stays a conflict.
+- Numbers: B changes counts, and with them p-values: 48 pairs of a subject
+  and a parameter count as normal under A and have a high value (47) or a
+  low one (1) at another week. An SME should look at this one: under A a
+  subject with an abnormal value can count as normal.
+
+#### SME-122 The one mean of 14-6.01 at a half in floating error
+
+- Question: A mean of 14-6.01 is a half at its last decimal in exact
+  arithmetic and a little under it in floating point. Does it round down,
+  as computed, or up, as in the CSR?
+- Where: `custom:r4d-lab-display`; SME-26 (the same question for four
+  medians of CDISC's example); ADR-032, "Amendment of 2026-12-16 (real-4,
+  S-lab2)".
+- Options: those of SME-26: A, round the value as computed and record the
+  cell. B, treat it as a half.
+- Recommended: A, as the owner picked for SME-26, pending SME review
+  (real-4d): class `rule_choice`, proof `half_in_floating_error`.
+- Current state: follows A.
+- Numbers: one cell, by one unit of its last decimal.
+
+#### SME-123 `custom:r4d-freq-previous`: low and high changes in one subject
+
+- Question: 14-6.03 counts each subject once for a parameter by the change
+  from the previous visit: low, normal or high. Where does a subject count
+  who has both a low and a high change?
+- Where: `custom:r4d-freq-previous`; SAP section 8.3 and the note of
+  template 17, which say when a subject is abnormal and nothing on which
+  of the two; define-adam.xml, ANL01FL of the parameters whose code begins
+  with an underscore.
+- Options: A, by the largest absolute change, the first on a tie: the
+  record the flag takes. B, another rule, as an SME gives it (one side
+  first, or both sides counted).
+- Recommended: A, per recommendation, pending SME review (real-4d).
+  Source: define-adam.xml; the CSR's counts are those of A.
+- Current state: follows A.
+- Numbers: 126 pairs of a subject and a parameter have both; B can move
+  them between low and high, and change p-values.
+
+#### SME-124 `custom:r4d-shift-display`: a count of 0 in 14-6.04
+
+- Question: Does 14-6.04 show a count of 0 alone or with its percent?
+- Where: `custom:r4d-shift-display` (status `asked`); SAP template 18,
+  "xx (xx%)"; SME-106.
+- Options: A, alone, as the CSR. B, with its percent, as template 18 and
+  as gold shows it in 14-5.01, 14-5.02, 14-6.02, 14-6.03 and 14-7.04; a
+  column with no subject then needs a text for a percent of none.
+- Recommended: A, per recommendation, pending SME review (real-4d). The
+  number of subjects high at baseline is often 0, and a percent of no
+  subject is no number. No source but the CSR's page; it parts from
+  SME-106 on purpose.
+- Current state: follows A in its value; the record is still `asked`.
+- Numbers: the display only. Under A every cell of 14-6.04 equals the CSR.
+
+#### SME-125 `custom:r4d-lab-display`: the sign of a mean change that rounds to zero
+
+- Question: Does 14-6.01 show a mean change that is negative and rounds to
+  zero without its sign, or with a minus sign before the zero, as the CSR?
+- Where: `custom:r4d-lab-display`; SAP template 15 ("x.x(x.xx)"); the
+  registry entry display.pattern.
+- Options: A, without the sign. B, with it (display.pattern.signed).
+- Recommended: A, per recommendation, pending SME review (real-4d). The
+  template says nothing of a sign; the registry's display.pattern drops
+  that of a value that rounds to zero in every table.
+- Current state: follows A.
+- Numbers: the display only: 182 cells of 14-6.01 differ from the CSR by
+  the sign.
+
+#### SME-126 `custom:r4d-freq-display`: what the percents of 14-6.02 and 14-6.03 are of
+
+- Question: Are the percents of 14-6.02 and 14-6.03 of the subjects with a
+  category for the parameter, or of all subjects of the arm?
+- Where: `custom:r4d-freq-display`; SAP templates 16 and 17, which do not
+  say; the footnote of the CSR, which does.
+- Options: A, of the subjects of the arm with a category for the
+  parameter. B, of the subjects of the safety population in the arm.
+- Recommended: A, per recommendation, pending SME review (real-4d).
+  Source: the CSR's footnote.
+- Current state: follows A.
+- Numbers: B makes the percents of a parameter smaller where a subject of
+  the arm has no category; not counted. The counts and the p-values are
+  the same.
+
+#### SME-127 `custom:r4d-lab-order`: the order of the parameters
+
+- Question: In what order do the laboratory parameters stand?
+- Where: `custom:r4d-lab-order` (status `asked`); SAP templates 15 to 18
+  show hematology first and give no order of the parameters.
+- Options: A, the CSR's: chemistry before hematology; A to Z by label in
+  14-6.01 and 14-6.04, by test code in 14-6.02 and 14-6.03. B, one order
+  for all four tables.
+- Recommended: A, per recommendation, pending SME review (real-4d): gold
+  copies the CSR here and does not rule it. SAP section 13.1.3 calls the
+  templates examples.
+- Current state: follows A in its value; the record is still `asked`.
+- Numbers: none; the order of the rows.
+
+#### SME-128 `custom:r4d-lab-texts`: the footnotes of 14-6.02 and 14-6.03
+
+- Question: Do 14-6.02 and 14-6.03 print the notes of SAP templates 16 and
+  17, which say how a subject is categorized, or the CSR's one note on the
+  percents?
+- Where: `custom:r4d-lab-texts` (status `asked`); SAP templates 16 and 17;
+  the BACKLOG record `i43.text-the-csr-lacks`; ADR-032, the amendment on
+  the two footnotes.
+- Options: A, the CSR's note. B, the templates' notes; the check needs a
+  class for a text the CSR lacks first, and the note of template 16 states
+  the rule of option B of SME-121, not the one the counts follow.
+- Recommended: A, per recommendation, pending SME review (real-4d; the
+  base session, 2026-12-20). No source but the CSR's page.
+- Current state: follows A in its value; the record is still `asked`. The
+  label of the column of p-values names a footnote that the CSR does not
+  print; gold copies the label.
+- Numbers: none; texts.
+
+#### SME-129 The column of the subjects low at baseline in 14-6.04
+
+- Question: SAP template 18 also has a column of the subjects low at
+  baseline for each arm. No subject of the pilot is, and the CSR prints
+  the columns normal and high and a footnote that says so. Does gold print
+  the empty column?
+- Where: `custom:r4d-lab-texts`; SAP template 18; the BACKLOG record
+  `i43.text-the-csr-lacks`.
+- Options: A, no column, with the footnote, as the CSR. B, the column, all
+  of its counts 0.
+- Recommended: A, per recommendation, pending SME review (real-4d; the
+  base session, 2026-12-20). No source but the CSR's page.
+- Current state: follows A.
+- Numbers: none; a column of zeros.
+
+#### SME-145 `custom:r4c-adas-visits`, `custom:r4c-adas-baseline`: the rows of 14-3.10
+
+- Question: Which records does a row of a week read, windowed or LOCF, and
+  do the baseline mean and SD on that row describe the subjects of the row
+  or every subject of the arm?
+- Where: `custom:r4c-adas-visits`, `custom:r4c-adas-baseline` (status
+  `asked`); SAP template 9 and sections 8.1 and 8.2; SME-20 asks the
+  question of the baseline for the tables at Weeks 8, 16 and 24.
+- Options: A, a windowed row reads the records of the week that are not
+  carried forward, a LOCF row all of them, and the baseline columns
+  describe the subjects of the row. B, the same records, with the baseline
+  of every subject of the arm on each row.
+- Recommended: A, per recommendation, pending SME review (real-4c). The
+  layout of SAP template 9, with a baseline mean on each row of a week,
+  points to it and does not say it.
+- Current state: follows A; the record on the baseline is still `asked`.
+- Numbers: B changes the baseline mean and SD of each row that lacks a
+  subject of the arm. Under A every cell of these rows equals the CSR's
+  but for its decimals (SME-118).
 
 ## Track read
 

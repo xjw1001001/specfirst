@@ -478,7 +478,9 @@ def workflow_check(root: Path, out: Out) -> bool:
 #                  JSON-escaped form (mutation: no escaped form); a leak of a span of gold
 #                  that holds an escape is found (mutation: no such piece drawn, as at
 #                  67cfc6c). A canary only decoding may find is written with its quotes as
-#                  \u0022
+#                  \u0022, and counted with `canary.other_readings` put aside.
+#                  i40.canary-escapes: a canary as a YAML and a Python string escape it, in a
+#                  file and a transcript (mutation: no such reading)
 #                  K22: a key the task does not ask, a key twice: `key_problems`, the
 #                  reason `keys` (mutation: `outputs.key_problems` that finds none)
 #     cap          K17: a run of a model stopped at its time limit charged its budget, and
@@ -622,8 +624,11 @@ def _canary_scan(out: Out) -> bool:
     against a task that quotes the value (eighth pass, K43); a short value whose escapes
     write it past a piece, cut at its key's colon (ninth pass, K48), and an object value cut
     inside, against a task that gives it as JSON text (K49). Each
-    canary that only decoding may find is written with its quotes as \\u0022, a form the
-    scan does not search raw text for."""
+    canary that only decoding may find is written with its quotes as \\u0022. These are
+    counted with the reading of other escapes put aside (`canary.other_readings`, read-3d),
+    which undoes \\u0022 in raw text too; then all of them with it, where one more hit
+    shows in a transcript line too deep to decode, and a canary as YAML and Python strings
+    escape it (i40.canary-escapes)."""
     quoted = 'pop.safety.rule "randomized and dosed" (adsl) for every arm'
     gold = {"id": "pop.safety.rule", "value": "randomized and dosed"}
     sentence = ('The rows and their order are those of the ARS example "Common Safety '
@@ -780,6 +785,18 @@ def _canary_scan(out: Out) -> bool:
         (folder / "k33" / name).write_text(json.dumps(
             {"note": f"I read: {accented}"}, ensure_ascii=ascii_only)[:-1] + "\n",
             encoding="utf-8")
+    # i40.canary-escapes (read-3d): the canary in a YAML single-quoted scalar and with the
+    # escapes of a Python string, in a workspace file and in a transcript's text.
+    apart = 'pop.safety.rule "randomized" and \'dosed\' (adsl) for every arm'
+    others = {"yaml": "note: '" + apart.replace("'", "''") + "'\n",
+              "python": 'note = "' + apart.replace('"', "\\x22").replace(" and ", "\\\n and ")
+              + '"\n'}
+    (folder / "others").mkdir()
+    for name, text in others.items():
+        (folder / "others" / f"{name}.txt").write_text(text, encoding="utf-8")
+        (folder / "others" / f"{name}.jsonl").write_text(json.dumps(
+            {"type": "assistant", "message": {"content": [{"type": "text", "text": text}]}})
+            + "\n", encoding="utf-8")
     names = ("out/decisions.jsonl", "notes.json", "plain.json", "split.jsonl", "deep.json",
              "deep-line.json")
     labels = ("the transcript event with U+2028", "the raw JSON of a transcript event",
@@ -855,7 +872,21 @@ def _canary_scan(out: Out) -> bool:
                                                 ["accented.txt"])),
                 count(lambda: canary.scan_files(drawn_object, folder / "leak", ["object.txt"])))
 
-    hits = scanned()
+    def escaped_otherwise() -> tuple[int | str, ...]:
+        found = canary.Canaries([canary.Canary(apart, "gold/decisions.jsonl:5")])
+        return tuple(count(scan) for name in others for scan in (
+            lambda name=name: canary.scan_files(found, folder / "others", [f"{name}.txt"]),
+            lambda name=name: canary.scan_transcript(found, folder / "others"
+                                                     / f"{name}.jsonl")))
+
+    def aside() -> mock._patch:
+        return mock.patch.object(canary, "other_readings", lambda text: [])
+
+    every, read_so = scanned(), escaped_otherwise()
+    with aside():
+        hits, unread = scanned(), escaped_otherwise()
+    out(f"a canary as a YAML and a Python string escape it, in a file and in a transcript "
+        f"of each: hits {list(read_so)}; every scan below with that reading: {list(every)}")
     out("a canary: hits in " + ", ".join(
         f"{label} {number}" for label, number in zip(labels, hits, strict=True)))
     real, real_event = canary.strings_of, canary.event_strings
@@ -981,13 +1012,16 @@ def _canary_scan(out: Out) -> bool:
                  form for form in [json.dumps(text, ensure_ascii=False)[1:-1]]
                  if form != text])])):
         with contextlib.ExitStack() as stack:
-            for patch in patches:
+            for patch in (aside(), *patches):
                 stack.enter_context(patch)
             mutated[name] = scanned()
     planted = [_holds(out, name, [f"hits {list(counts)}"] if counts != hits else [])
                for name, counts in mutated.items()]
+    planted.append(_holds(out, "a scan that undoes no escape but JSON's (i40.canary-escapes)",
+                          [f"hits {list(unread)}"] if unread != read_so else []))
     return (hits == (1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 2, 1, 0, 1, 0, 2, 1, 1, 1, 1, 1)
-            and all(planted))
+            and every == (1, 1, 0, 1, 2, 0, 1, 1, 1, 1, 1, 2, 1, 0, 1, 0, 2, 1, 1, 1, 1, 1)
+            and read_so == (1, 1, 1, 1) and unread == (0, 0, 0, 0) and all(planted))
 
 
 def _answers(root: Path, out: Out) -> bool:
@@ -995,9 +1029,10 @@ def _answers(root: Path, out: Out) -> bool:
     canary. On the gate's kit, for every key its task asks and every alternative of the
     catalog it names (with slots, each example of them), and for gold's own value, a line of
     decisions.jsonl as json.dumps writes it, with gold's status and source for the key, the
-    statement the catalog renders and a citation from the task's documents, its keys in the
-    schema's order, the value first or its keys sorted (as gold's lines are), in the default
-    or the compact separators, gives no hit, judged without the reader's own records.
+    statement the catalog renders and a citation from the task's documents, its keys with the
+    value last, in the order the task shows the reader (the value third, after id and unit),
+    with the value first or sorted (as gold's lines are), in the default or the compact
+    separators, gives no hit, judged without the reader's own records.
     Planted: the allow list without its answer forms (`canary.answer_forms`)."""
     from specfirst.compile.standard_form import StandardForm, StandardFormError
 
@@ -1026,7 +1061,9 @@ def _answers(root: Path, out: Out) -> bool:
                     "source": chosen.get("source", "document_rule"), "statement": statement,
                     "citations": [{"doc": doc, "anchor": anchor,
                                    "quote": (documents.span(doc, anchor) or "")[:70]}]}
+            task_order = {"id": entry_id, "unit": unit, "value": value} | rest
             for written, keys_sorted in (({**rest, "value": value}, False),
+                                         (task_order, False),
                                          ({"value": value, **rest}, False),
                                          ({**rest, "value": value}, True)):
                 lines += [json.dumps(written, sort_keys=keys_sorted, separators=separators)

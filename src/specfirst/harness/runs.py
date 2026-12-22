@@ -43,7 +43,7 @@ from pathlib import Path
 
 import yaml
 
-from specfirst import importing
+from specfirst import importing, pushcheck
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import records as recordsmod
 from specfirst.gen import decisions as gendecisions
@@ -98,10 +98,11 @@ class Run:
 
 def _windows_folder(variable: str) -> Path | None:
     """A folder the Windows user's environment names (`%USERPROFILE%`, `%TEMP%`), under
-    /mnt, from WSL; None outside WSL or when it is not a folder of a drive."""
+    /mnt, from WSL; None outside WSL or when it is not a folder of a drive. cmd.exe gets no
+    standard input: it would take the caller's, such as the ref lines of the pre-push hook."""
     try:
         done = subprocess.run(["cmd.exe", "/c", f"echo {variable}"], capture_output=True,
-                              text=True, cwd="/mnt/c", timeout=60)
+                              text=True, cwd="/mnt/c", timeout=60, stdin=subprocess.DEVNULL)
     except (OSError, subprocess.SubprocessError):
         return None
     text = done.stdout.strip()
@@ -462,7 +463,6 @@ WRITE_TOOL_NAMES = ("Write", "Edit", "MultiEdit", "NotebookEdit")
 
 def tool_writes(transcript: Path) -> list[str]:
     """Every tool use of a transcript that writes a file of the task's bin/."""
-    import re
 
     found: list[str] = []
     if not transcript.is_file():
@@ -582,8 +582,11 @@ def run(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
     `purpose` is `read`, or `probe` for the isolation probe, which is no reading run
     (`no_score`). A run under a cap holds the folder of runs (`cap_lock`) from its reading
     of what was spent to its record: the runs of a capped series are made one after
-    another (ADR-038, amendment of K11 to K14). `allow_imported`: the guard of an imported
-    kit (`tasks.build`, ADR-052), which has no gold for arm C."""
+    another (ADR-038, amendment of K11 to K14). A run holds its task folder
+    (`tasks.Hold`) until its record is written, and its reader while it lives: a second run
+    of the same task in the same tasks folder is refused before its folder is written
+    (ADR-010, amendment of read-3d). `allow_imported`: the guard of an imported kit
+    (`tasks.build`, ADR-052), which has no gold for arm C."""
     if arm not in ARMS:
         raise RunError(f"an arm is one of {', '.join(ARMS)}, not '{arm}'")
     if arm == "C" and importing.no_gold(kit_dir):
@@ -601,19 +604,21 @@ def run(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
         if home is not None:
             raise RunError(f"{folder} lies inside the checkout {home} (PLAN.md section 11.2)")
     given = (root, kit_dir, arm, tasks_dir, runs_dir, stage, condition, reader, seed,
-             seed_file, budget, env, name, chosen, repeat, cap, purpose, allow_imported)
-    if cap is not None and arm == "R":
-        with cap_lock(runs_dir):
-            return _made(*given)
-    return _made(*given)
+             seed_file, budget, env, name, chosen, repeat, cap, purpose)
+    with tasks.Hold() as hold:
+        if cap is not None and arm == "R":
+            with cap_lock(runs_dir):
+                return _made(*given, hold, allow_imported=allow_imported)
+        return _made(*given, hold, allow_imported=allow_imported)
 
 
 def _made(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
           stage: str, condition: str, reader: adapter.Reader | None, seed: str | None,
           seed_file: Path | None, budget: record.Budget | None,
           env: dict[str, str] | None, name: str | None, chosen: tasks.Inputs, repeat: int,
-          cap: float | None, purpose: str, allow_imported: bool) -> Run:
-    """The run of `run`, after its checks (and under a cap, its lock)."""
+          cap: float | None, purpose: str, hold: tasks.Hold, *, allow_imported: bool) -> Run:
+    """The run of `run`, after its checks (and under a cap, its lock). `hold` takes the
+    task folder when it is built, and `run` lets it go when this has ended."""
     manifest = genkits.read_manifest(kit_dir)
     if seed is not None and genkits.seed_sha256(seed) != manifest.get("seed_sha256"):
         raise RunError("the seed given is not the seed of the kit (its SHA-256 differs)")
@@ -636,7 +641,11 @@ def _made(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
     # Everything before the reader starts is recorded: what it opens and lists is held
     # against what a task may be built from (specfirst.harness.trace; issue #44).
     with trace.recording() as events:
-        task = tasks.build(root, kit_dir, tasks_dir, stage, condition, chosen, allow_imported)
+        try:
+            task = tasks.build(root, kit_dir, tasks_dir, stage, condition, chosen, hold,
+                               allow_imported=allow_imported)
+        except tasks.TaskHeld as error:  # two readers never share a folder (issue #59)
+            raise RunError(f"refused: {error}") from None
         protected = protected_roots(root, kit_dir, tasks_dir, runs_dir, seed_file, windows,
                                     task.folder)
         required = required_roots(root, windows, *((windows_home(), windows_temp())
@@ -691,7 +700,9 @@ def _made(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
                 {"arm": arm, "adapter": "claude-code", "budget_usd": budget.usd,
                  "run": run_dir.name}, indent=1, sort_keys=True) + "\n", encoding="ascii",
                 newline="\n")
-        outcome = adapter.run(reader, task.folder, run_dir, settings_value, budget, env)
+        assert hold.handle is not None
+        outcome = adapter.run(reader, task.folder, run_dir, settings_value, budget, env,
+                              hold.handle.fileno())
     elif arm == "S":
         _write_out(task, [])
         outcome = _no_reader(run_dir, "arm S: no record; every decision takes its house "
@@ -977,7 +988,7 @@ def redactions(task_dir: Path, run_dir: Path, kit_dir: Path, root: Path) -> list
 # A kept run names the Windows account as this word: a listing's owner column, `whoami`
 # (review of read-3c, R3C-1). A name shorter than this cannot be told from a word of the
 # text, so a run that holds it as a word is not kept.
-ACCOUNT = "<user>"
+ACCOUNT = pushcheck.ACCOUNT  # "<user>"
 ACCOUNT_MIN = 3
 
 
@@ -988,16 +999,12 @@ def account_names() -> list[str]:
     return [home.name] if home is not None else []
 
 
-def _account_word(name: str) -> re.Pattern[str]:
-    return re.compile(rf"(?<![A-Za-z0-9_.-]){re.escape(name)}(?![A-Za-z0-9_-])")
-
-
 def _mask_accounts(value: object, names: list[str]) -> object:
     """Every string of `value` with each name in `names` as a word written ACCOUNT. A name
     shorter than ACCOUNT_MIN that stands as a word raises RunError: it is not masked."""
     if isinstance(value, str):
         for name in names:
-            word = _account_word(name)
+            word = pushcheck.account_word(name)
             if word.search(value) and len(name) < ACCOUNT_MIN:
                 raise RunError(f"a file of the run names the Windows account, whose name is "
                                f"shorter than {ACCOUNT_MIN} characters and cannot be masked "
@@ -1047,7 +1054,7 @@ def account_problems(kept: Path, names: list[str] | None = None) -> list[str]:
             continue
         text = path.read_bytes().decode("utf-8", errors="replace")
         strings = [s for value in _values(path.name, text) for s in _strings(value)]
-        if any(_account_word(name).search(s) for name in names for s in strings):
+        if any(pushcheck.account_word(name).search(s) for name in names for s in strings):
             found.append(f"{path.relative_to(kept).as_posix()} names the Windows account "
                          f"(the keep writes it {ACCOUNT})")
     return found

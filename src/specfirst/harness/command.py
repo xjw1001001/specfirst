@@ -187,7 +187,8 @@ def main(root: Path, argv: list[str]) -> int:
     if args.what == "task":
         try:
             made = tasks.build(root, Path(args.kit), _folder(args.tasks, "SPECFIRST_TASKS"),
-                               args.stage, args.condition, args.inputs, args.allow_imported)
+                               args.stage, args.condition, args.inputs,
+                               allow_imported=args.allow_imported)
         except tasks.TaskError as error:
             print(f"specfirst run: {error}")
             return 2
