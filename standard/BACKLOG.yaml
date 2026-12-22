@@ -762,6 +762,10 @@ records:
      target: "specfirst.machine.csr: the proofs other_build (where it names another analysis) and other_pattern",
      kind: fix a gap, status: open, adr: ADR-053,
      reason: "both say what the CSR's cell is and not what gold's is. In 14-3.11 another value of gold in the 12 classified cells passes; where gold prints a decimal more than the CSR, another last decimal passes (21 of 21 such cells of the seven new efficacy tables; those of real-4's tables are not counted yet). ours_sha256 in those entries, as in other_records (ADR-053, decision 3), closes both. Found by the review of real-5"}
+  - {id: i43.d11-plants-stopped-early, issue: 43, layer: code,
+     target: "tests/defects (D11-efficacy-5b): the two plants of gold's week 8 p-value that is week 16's (G1 and H1 of the review of real-5b)",
+     kind: fix a gap, status: open, adr: ADR-032,
+     reason: "both swap the analysis of week 8 for that of week 16 in the layout of 14-3.13, so week 16's stands in two blocks. Since real-3 (70dc552c) a layout refuses that (specfirst.machine.layout: an analysis stands in one block), and the refusal stops the two before they reach the proof they were made for: they count as seen, and would if the proof held wrong gold. The plants beside them hold the proof on gold as it is. Plant wrong gold another way, such as a changed value of week 8 in the rows, and ask for the proof's own message. Found by real-5 (docs/reports/real-5.md, The gate's runs)"}
   # #69 (import-1): what `specfirst kit import` leaves for later (ADR-052; the base session, 2026-12-21)
   - {id: i69.kit-confirm, issue: 69, layer: code, target: "specfirst.importing (a command `kit confirm`: a person's answer to each item of design/draft.yaml)",
      kind: add a command, status: waits, for: catalog4, adr: ADR-052,
