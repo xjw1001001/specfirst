@@ -1288,16 +1288,17 @@ def _review_defects(ctx: Context) -> bool:
 
 
 # std-2a (PLAN.md section 13.4, ADR-025): the pilot's decision records over catalog@2, held by
-# result; the defects planted in the records and the sockets of the kit. From catalog-4d (part
-# 4d2) the section `rows` of the sockets, closed (B10-rows).
+# result; the defects planted in the records and the sockets of the kit, the socket of rows
+# included (B10-rows; ADR-025, the amendment under ADR-051, step 2).
 BYRESULT_DEFECTS = ("B1-value", "B2-catalog-gap", "B3-untaken", "B4-hiding", "B5-missing",
                     "B6-inert", "B7-outside", "B8-end-to-end", "B9-held", "B10-rows")
 BYRESULT_SAME = ("problems", "counts", "decisions", "groups", "joint", "others",
                  "held_by_others")
 # The pilot's counts by result over catalog@4 with the other values (catalog-4d, part 4d2;
-# ADR-025, its amendment): 16 records covered by their probe and ae.teae.no_start by its
-# other value, none not covered, pop.adsl.subjects set aside under `rows`.
-BYRESULT_COUNTS = (("adam_covered", 17), ("adam_not_covered", 0), ("rows", 1))
+# ADR-025, the amendment under ADR-051, step 2): 17 records covered by their probe, of them
+# pop.adsl.subjects through the socket of rows, ae.teae.no_start covered by its other value,
+# and none not covered.
+BYRESULT_COUNTS = (("adam_covered", 18), ("adam_not_covered", 0))
 
 
 def _by_result(ctx: Context) -> bool:

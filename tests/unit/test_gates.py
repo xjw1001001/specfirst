@@ -574,14 +574,15 @@ def test_the_matrix_checks_of_the_gate_fail(tmp_path, monkeypatch):
     assert said[-1] == "no matrix to compare with: the check 'matrix' made none in this run"
 
 
-PINNED = {"records": 75, "adam_covered": 17, "adam_not_covered": 0, "rows": 1}
+PINNED = {"records": 75, "adam_covered": 18, "adam_not_covered": 0}
 
 
 def test_the_by_result_check_of_the_gate_fails_on_a_defect(tmp_path, monkeypatch):
     """std-2a (ADR-025, review F13): the gate's check by result fails when the check fails,
     when a record of ADaM is not covered, and when a second check differs in any part of the
     report, the other values included (rule R4). From catalog-4d (part 4d2) it pins the
-    pilot's counts: 17 covered, none not covered, one set aside under `rows`."""
+    pilot's counts: 18 covered, none not covered (17 and one set aside under `rows` before
+    the socket of rows: ADR-025, the amendment under ADR-051, step 2)."""
     import json
 
     from specfirst.machine import byresult
@@ -608,13 +609,13 @@ def test_the_by_result_check_of_the_gate_fails_on_a_defect(tmp_path, monkeypatch
         for code, first, second, expected in (
                 (0, report(), report(), True),
                 (1, report(passed=False), report(passed=False), False),
-                (0, report(counts={**PINNED, "adam_covered": 16, "adam_not_covered": 1}),
-                 report(counts={**PINNED, "adam_covered": 16, "adam_not_covered": 1}), False),
-                # The set-aside record counted as covered, or not set aside.
-                (0, report(counts={**PINNED, "adam_covered": 18, "rows": 0}),
-                 report(counts={**PINNED, "adam_covered": 18, "rows": 0}), False),
-                (0, report(counts={**PINNED, "rows": 0}),
-                 report(counts={**PINNED, "rows": 0}), False),
+                (0, report(counts={**PINNED, "adam_covered": 17, "adam_not_covered": 1}),
+                 report(counts={**PINNED, "adam_covered": 17, "adam_not_covered": 1}), False),
+                # The record that selects rows not counted as covered: set aside, or gone.
+                (0, report(counts={**PINNED, "adam_covered": 17, "rows": 1}),
+                 report(counts={**PINNED, "adam_covered": 17, "rows": 1}), False),
+                (0, report(counts={**PINNED, "adam_covered": 17}),
+                 report(counts={**PINNED, "adam_covered": 17}), False),
                 (0, report(), report(others=[{"id": "x", "level": "same", "cells": 0}]), False),
                 # std-2c2: a record held by an other value in one check only.
                 (0, report(), report(held_by_others=[["x", "u"]]), False)):
@@ -634,8 +635,8 @@ def test_the_by_result_check_of_the_gate_fails_on_a_defect(tmp_path, monkeypatch
     finally:
         ctx.close()
     assert any(line.endswith("no, others differ") for line in said), said
-    assert "by result: the counts adam_covered 17, adam_not_covered 0, rows 1: as pinned" in said
-    assert any(line.endswith("no, rows 0, not 1") for line in said), said
+    assert "by result: the counts adam_covered 18, adam_not_covered 0: as pinned" in said
+    assert any(line.endswith("no, adam_covered 17, not 18") for line in said), said
 
 
 def junit(tmp_path, body: str):

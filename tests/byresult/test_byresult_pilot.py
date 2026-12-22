@@ -115,26 +115,6 @@ class Pilot:
         return outcome
 
 
-# The socket of rows of the pilot's ADSL (ADR-025, amendment under ADR-051, step 2): the
-# house's row template subjects, which pop.adsl.subjects writes, stands in for Pilot 7's
-# treated-subjects; the house's _SCRNFAILDM, which the fragment reads, is brought (from the
-# layer for an SDTM without ARMNRS).
-ROWS = {"ADSL": {"row": "treated-subjects", "house": "subjects", "why": (
-    "Pilot 7 keeps the subjects of ADSL in its row template treated-subjects; the house "
-    "keeps them in its row template subjects, which pop.adsl.subjects writes.")}}
-
-
-def with_rows(data: dict) -> dict:
-    """The kit's sockets with the socket of rows of ADSL, as the pilot's file is to hold
-    them: its change and the kit lock are the last commit of the part, after real-4."""
-    data = copy.deepcopy(data)
-    data["rows"] = copy.deepcopy(ROWS)
-    columns = data["datasets"]["ADSL"]["bring"]["columns"]
-    if "_SCRNFAILDM" not in columns:
-        columns.append("_SCRNFAILDM")
-    return data
-
-
 @pytest.fixture(scope="session")
 def pilot(tmp_path_factory) -> Pilot:
     root = repo_root()
@@ -146,7 +126,7 @@ def pilot(tmp_path_factory) -> Pilot:
     kit = kits.load_kit(root, KIT)
     catalog, house = houses.load_pair(root, *kit.standard)
     with open(root / "kits" / KIT / kit.sockets, encoding="ascii") as handle:
-        sockets = with_rows(yaml.safe_load(handle))
+        sockets = yaml.safe_load(handle)
     records = [r for name in kit.decisions
                for r in byresult.records_of.load(root / "kits" / KIT / name)]
     ref = byresult.reference(root, kit, tmp_path_factory.mktemp("byresult") / "kit")

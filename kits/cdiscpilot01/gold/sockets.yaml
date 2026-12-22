@@ -6,15 +6,19 @@
 # stands); a socket or a given column that carries a rule of Pilot 7's own names
 # the custom record it stands for (`record`). Every one gives its reason. Over
 # catalog@3 and open-default@3 (std-2c2, ADR-025 amended); over catalog@4 and
-# open-default@4 from catalog-4d (part 4d2), the same sockets, and the section `rows`.
+# open-default@4 from catalog-4d (part 4d2), the same sockets; the section `rows` maps a
+# row template of the reference to the house's (ADR-025, amendment under ADR-051, step 2).
 sockets: 0
 
 datasets:
   ADSL:
     # The house's fixed rules the fragments of the population flags read
-    # (RANDFL: a randomization recorded in DS) and Pilot 7 does not hold.
+    # (RANDFL: a randomization recorded in DS) and Pilot 7 does not hold; and
+    # _SCRNFAILDM, which the fragment of pop.adsl.subjects reads: a subject DM
+    # names a screen failure, by the planned arm code (the house's layer for an
+    # SDTM without ARMNRS).
     bring:
-      columns: [ARMCD, _RANDSEQ, _RANDSTUDYSEQ, RANDFL]
+      columns: [ARMCD, _RANDSEQ, _RANDSTUDYSEQ, RANDFL, _SCRNFAILDM]
       intermediates: [DS_RAND, DS_RANDSTUDY]
     take:
       DCDECOD:
@@ -87,19 +91,17 @@ outside:
       The analysis grouping groups on RACE, not pooled; Pilot 7's ADSL holds
       no pooled race variable (RACEGR1).
 
-# Records whose fragment writes the rows of a dataset where the reference selects
-# them in a row template of its own: set aside, never built nor covered, and named
-# on a line of the output. By result does not swap a row selection (BACKLOG
-# i36.byresult-rows); the record is held on the compiled chain instead
-# (tests/separation/test_pilot_adsl.py, the gate std-2d). Decided by the base
-# session for the owner on 2026-12-16 (catalog-4d, part 4d2).
+# Sockets of rows (ADR-025, the amendment under ADR-051, step 2): where the compiled
+# fragment of a record writes a row template of the house, the house's filter stands in
+# for the filter of the reference's own row template (`row`). Every other field of that
+# template stays the reference's, and the record is built, probed and judged by result as
+# any other.
 rows:
-  pop.adsl.subjects:
-    dataset: ADSL
+  ADSL:
     row: treated-subjects
+    house: subjects
     why: >-
-      The fragment writes the house's row template subjects (the working value
-      _ADSLHELD); Pilot 7 selects the subjects of ADSL in its own row template
-      treated-subjects (DM.ACTARM <> 'Screen Failure'), which no socket takes.
-      On the compiled chain the record holds exactly the reference ADSL's 254
-      subjects, and the house default all_dm all 306 of DM.
+      Pilot 7 keeps the subjects of ADSL in its row template treated-subjects
+      (DM.ACTARM <> 'Screen Failure'); the house keeps them in its row template
+      subjects (the working value _ADSLHELD), which the fragment of
+      pop.adsl.subjects writes. Both take their rows from DM.

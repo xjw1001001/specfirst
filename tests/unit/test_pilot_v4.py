@@ -26,13 +26,13 @@ from specfirst.score import pilot as scorepilot
 from specfirst.score.candidate import Machine
 
 KEY = ("pop.adsl.subjects", "mod-populations")
-# The rule of the 28 (review of 4d2, P5-2): a record of the pilot carries the point of the
-# heading written about that record of the pilot, its decision and, for a decision a table
-# makes, the table the heading names in parentheses; SME-01 to SME-20, SME-35 to SME-38 and
-# SME-40 to SME-42 (tracks real and std on the pilot's own records; SME-39 names no
-# decision), and SME-60 for its new record by ruling (b). A heading that names the decision
-# about a catalog entry, a house default, a generated kit or another kit gives the pilot's
-# record no point (NAMED_OTHERWISE).
+# The rule of the points (review of 4d2, P5-2): a record of the pilot carries the point of
+# the heading written about that record of the pilot, its decision and, for a decision a
+# table makes, the table the heading names in parentheses; SME-01 to SME-20, SME-35 to SME-38
+# and SME-40 to SME-42 (tracks real and std on the pilot's own records; SME-39 names no
+# decision), and SME-60 for its new record by ruling (b): 28 records. A heading that names
+# the decision about a catalog entry, a house default, a generated kit or another kit gives
+# the pilot's record no point (NAMED_OTHERWISE).
 POINTS = {
     ("trt.start.source", "mod-treatment"): "SME-01",
     ("trt.end.source", "mod-treatment"): "SME-35",
@@ -63,6 +63,46 @@ POINTS = {
     ("pop.adsl.subjects", "mod-populations"): "SME-60",
     ("custom:eff-baseline-rows", "tfl-efficacy-ancova"): "SME-20",
 }
+# real-4's records (csr-real-4a to csr-real-4d) by the same rule: the headings SME-100 to
+# SME-119, SME-121 to SME-128 and SME-145 name 32 of the 50 (ADR-030, the amendment of
+# 2026-12-22); SME-104, SME-110, SME-122 and SME-129 name no record.
+REAL4_POINTS = {
+    ("custom:real4a-mmse-test", "tfl-csr-demographics"): "SME-100",
+    ("custom:real4a-eos-tests", "tfl-disposition"): "SME-101",
+    ("custom:real4a-bmi-group", "tfl-csr-demographics"): "SME-102",
+    ("custom:real4a-origin", "tfl-csr-demographics"): "SME-103",
+    ("custom:real4a-reason-terms", "tfl-disposition"): "SME-111",
+    ("custom:real4a-pvalue-row", "tfl-csr-demographics"): "SME-112",
+    ("custom:real4a-display", "tfl-csr-demographics"): "SME-113",
+    ("custom:real4a-eos-display", "tfl-disposition"): "SME-113",
+    ("custom:r4b-ae-sort", "tfl-ae-soc-pt"): "SME-105",
+    ("custom:r4b-cm-sort", "tfl-cm-class-ingredient"): "SME-105",
+    ("custom:r4b-ae-percent", "tfl-ae-soc-pt"): "SME-106",
+    ("custom:r4b-cm-percent", "tfl-cm-class-ingredient"): "SME-106",
+    ("custom:r4b-pvalue-display", "tfl-ae-soc-pt"): "SME-107",
+    ("custom:r4b-label-truncation", "tfl-ae-soc-pt"): "SME-108",
+    ("custom:r4b-cm-population", "tfl-cm-class-ingredient"): "SME-109",
+    ("custom:r4b-footnotes", "tfl-ae-soc-pt"): "SME-114",
+    ("custom:cm-concomitant-records", "tfl-cm-class-ingredient"): "SME-115",
+    ("custom:r4b-cm-texts", "tfl-cm-class-ingredient"): "SME-116",
+    ("custom:r4c-vs-eot", "mod-bds-visits"): "SME-117",
+    ("custom:r4c-footnotes", "tfl-vitals-by-visit"): "SME-117",
+    ("custom:r4c-adas-display", "tfl-efficacy-by-visit"): "SME-118",
+    ("custom:r4c-vs-display", "tfl-vitals-by-visit"): "SME-119",
+    ("custom:r4c-adas-visits", "tfl-efficacy-by-visit"): "SME-145",
+    ("custom:r4c-adas-baseline", "tfl-efficacy-by-visit"): "SME-145",
+    ("custom:r4d-lab-end", "tfl-lab"): "SME-117",
+    ("custom:r4d-freq-normal", "tfl-lab"): "SME-121",
+    ("custom:r4d-freq-previous", "tfl-lab"): "SME-123",
+    ("custom:r4d-shift-display", "tfl-lab"): "SME-124",
+    ("custom:r4d-lab-display", "tfl-lab"): "SME-125",
+    ("custom:r4d-freq-display", "tfl-lab"): "SME-126",
+    ("custom:r4d-lab-order", "tfl-lab"): "SME-127",
+    ("custom:r4d-lab-texts", "tfl-lab"): "SME-128",
+}
+# The pilot's files of records and how many of each a heading names.
+FILES = {"safety": 27, "efficacy": 1, "csr-real-4a": 8, "csr-real-4b": 10, "csr-real-4c": 6,
+         "csr-real-4d": 8}
 # The other headings that name a decision of the pilot: about the catalog's entry or its
 # value (SME-30, SME-61 to SME-63, SME-66 to SME-68, SME-72, SME-130), the house's default
 # (SME-64, SME-74), a generated kit (SME-131) or another kit (SME-76, SME-86, SME-89).
@@ -95,44 +135,44 @@ def test_the_pilot_is_written_over_version_4_and_states_every_feature(root):
 
 def test_a_record_has_a_review_only_where_a_heading_names_it(root):
     points = reviewlist.headings(root)
-    named = 0
-    for name in ("safety", "efficacy"):
+    named = dict.fromkeys(FILES, 0)
+    for name in FILES:
         for record in _records(name):
             review = record.get("review")
             if review is None:
                 continue
-            named += 1
+            named[name] += 1
             assert set(review) == {"state", "by", "point"}, record["id"]
             assert (review["state"], review["by"]) == ("proposed", "clinical-sme")
             assert f"`{record['id']}`" in points[review["point"]], record["id"]
-    assert named == 28
+    assert named == FILES
     found, unread = reviewlist.kit_items(root)
     pilot = [item for item in found if item.where.startswith(f"kits/{rebuild.PILOT}/")]
     # safety's 57 and efficacy's 18, and real-4's 15, 13, 9 and 13 (csr-real-4a to 4d)
     assert unread == [] and len(pilot) == 57 + 18 + 15 + 13 + 9 + 13
     assert reviewlist.problems(pilot, points)[0] == []
-    assert sum(1 for item in pilot if item.point) == 28
+    assert sum(1 for item in pilot if item.point) == 28 + 32
     assert not (DECISIONS / "reviews.log.jsonl").exists()
 
 
-def test_the_28_points_are_the_pilots_and_every_other_heading_names_an_entry(root):
+def test_the_60_points_are_the_pilots_and_every_other_heading_names_an_entry(root):
     points = reviewlist.headings(root)
-    given = {(r["id"], r["unit"]): r["review"]["point"]
-             for name in ("safety", "efficacy") for r in _records(name) if r.get("review")}
-    assert given == POINTS
-    for (decision, _), point in POINTS.items():
+    records = [r for name in FILES for r in _records(name)]
+    given = {(r["id"], r["unit"]): r["review"]["point"] for r in records if r.get("review")}
+    own_points = {**POINTS, **REAL4_POINTS}
+    assert given == own_points and len(own_points) == 28 + 32
+    for (decision, _), point in own_points.items():
         assert f"`{decision}`" in points[point], point
-    records = [r for name in ("safety", "efficacy") for r in _records(name)]
     found = {}
     for point, heading in points.items():
         for decision in sorted({r["id"] for r in records}):
             if f"`{decision}`" in heading and point not in {
-                    own for (other, _), own in POINTS.items() if other == decision}:
+                    own for (other, _), own in own_points.items() if other == decision}:
                 found.setdefault(decision, set()).add(point)
     assert found == NAMED_OTHERWISE
     # The records a heading names and that carry no point: 5 (the report's open points).
     without = {(r["id"], r["unit"]) for r in records if r["id"] in NAMED_OTHERWISE
-               and r["id"] not in {decision for decision, _ in POINTS}}
+               and r["id"] not in {decision for decision, _ in own_points}}
     assert sorted(without) == [
         ("pop.safety.rule", "mod-populations"), ("tfl.ae.socpt.threshold", "tfl-ae-soc-pt"),
         ("tfl.columns.arms", "tfl-ae-soc-pt"), ("tfl.columns.arms", "tfl-ae-summary"),

@@ -988,18 +988,18 @@ base session's word: no move of main by documents alone now).
   build's state from the log; how a records file changes once the log has
   a line); no SME answer goes into a kit's log before it lands.
 - i36.byresult-rows: the socket of rows (ADR-025, amendment under
-  ADR-051, step 2). Tests first in d93d80e0, the code after it. The
+  ADR-051, step 2): done. Tests first in d93d80e0, the code after it; the
   pilot's gold/sockets.yaml (the section `rows` keyed by ADSL, and
-  _SCRNFAILDM brought), its kit lock, `gates.BYRESULT_COUNTS` (covered 18,
-  not covered 0; the count `rows` goes), A1-adsl's docstring and the
-  BACKLOG record are the last commit, after main is merged once real-4
-  has landed.
-- Interim state, accepted by the base session (2026-12-21): until that
-  last commit, tests/byresult B8 and the gate std-2a fail on the track,
-  because the code reads only the new form of the section `rows` and the
-  pilot's file still has the old one; B1 to B7, B9 and B10 take the new
-  form from the test fixture (`with_rows`). CI stays green: tests/byresult
-  runs only in the gates. Nothing of the track merges before that commit.
+  _SCRNFAILDM brought) and `gates.BYRESULT_COUNTS` (covered 18, not
+  covered 0; the count `rows` is gone) on 2026-12-22, after real-4 was
+  merged. The interim state between the two (tests/byresult B8 and the
+  gate std-2a failed on the track) has ended with it.
+- i35.real4-points: done in the same commit. Of real-4's 50 records the 32
+  a heading of docs/state/sme-review.md names carry its point; 60 of the
+  pilot's 125 records are named, 65 are not (tests/unit/test_reviewlist.py,
+  test_pilot_v4.py). `specfirst kit lock cdiscpilot01` changes nothing:
+  kit.yaml holds the hashes of the files of the fetch cache, not of the
+  kit's own files.
 - The probe of a record taken by a socket of rows builds the socket's
   dataset alone: Pilot 7's specifications refuse any other subject set of
   ADSL (ADQSNPIX looks up ADSL for every subject of QS; ADSL's TRT01PN has

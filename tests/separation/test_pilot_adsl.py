@@ -3,12 +3,11 @@
 The pilot's record pop.adsl.subjects = exclude_screen_failures (SME-60; the base session for
 the owner, 2026-12-16; Recommended, pending SME review) states the rule of Pilot 7's
 specification of ADSL, whose row template keeps DM.ACTARM <> 'Screen Failure'. The check by
-result of std-2a cannot swap its fragment into that specification: the fragment writes the
-house's row template `subjects`, and Pilot 7 selects its rows in a row template of its own
-(BACKLOG i36.byresult-rows). The check sets it aside (the section `rows` of the kit's
-sockets, decided by the base session for the owner on 2026-12-16), and it is held here on
-the compiled chain of the pilot's own vector (`edit.rebuild.study`), by subject sets
-(USUBJID), not counts only:
+result of std-2a swaps its fragment into that specification through the socket of rows of
+the kit's sockets (BACKLOG i36.byresult-rows; ADR-025, the amendment under ADR-051, step 2),
+so the record is held there by the cells of Pilot 7's own chain. Here it is held on the
+compiled chain of the pilot's own vector (`edit.rebuild.study`), by subject sets (USUBJID),
+not counts only:
 
 - A1-adsl: by the record, the chain's ADSL holds exactly the subjects of the reference
   ADSL, 254 of the 306 of DM; planted, the record taken back to the house default of

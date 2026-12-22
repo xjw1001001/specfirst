@@ -84,9 +84,10 @@ def record(entry_id: str, unit: str, review: dict | None = None) -> dict:
 
 # The pilot's records over catalog@4 (catalog-4d, part 4d2): 28 a heading of
 # docs/state/sme-review.md names, proposed by the clinical SME with their point; the other 47
-# carry no review (ruling (a) of the base session for the owner, 2026-12-16, option A), and
-# neither do real-4's 50 (csr-real-4a.jsonl to csr-real-4d.jsonl: 15, 13, 9 and 13).
-PILOT_NAMED, PILOT_UNNAMED = 28, 47 + 50
+# carry no review (ruling (a) of the base session for the owner, 2026-12-16, option A). Of
+# real-4's 50 (csr-real-4a.jsonl to csr-real-4d.jsonl: 15, 13, 9 and 13) a heading names 32
+# (8, 10, 6 and 8; ADR-030, the amendment of 2026-12-22).
+PILOT_NAMED, PILOT_UNNAMED = 28 + 32, 47 + 18
 
 
 def house_items(found: list) -> list:
