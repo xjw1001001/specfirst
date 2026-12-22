@@ -75,6 +75,7 @@ KIT = "cdiscpilot01"
 @dataclass
 class Pilot:
     root: Path
+    standard: tuple[str, str]  # the labels of the pair, from kit.yaml
     catalog: catalogs.Catalog
     house: houses.House
     sockets: dict  # the kit's sockets file, as data
@@ -130,11 +131,12 @@ def pilot(tmp_path_factory) -> Pilot:
     records = [r for name in kit.decisions
                for r in byresult.records_of.load(root / "kits" / KIT / name)]
     ref = byresult.reference(root, kit, tmp_path_factory.mktemp("byresult") / "kit")
-    return Pilot(root, catalog, house, sockets, records, ref, byresult.ars_files(kit, ref))
+    return Pilot(root, kit.standard, catalog, house, sockets, records, ref,
+                 byresult.ars_files(kit, ref))
 
 
 def emergence(pilot: Pilot, end: dict | None = None) -> list[byresult.Decision]:
-    """The records the house's TRTEMFL reads (open-default@3): the window and the event
+    """The records the house's TRTEMFL reads: the window and the event
     without an analysis start date."""
     return [pilot.decision("ae.start.imputation"), pilot.decision("ae.teae.start"),
             pilot.decision("ae.teae.end", end), pilot.decision("ae.teae.no_start")]
@@ -226,7 +228,7 @@ def b6_inert(pilot: Pilot) -> None:
     toy = dataclasses.replace(pilot, records=[*pilot.records, TOY_FLAG])
     group = emergence(pilot)
     assert toy.problems(group, sockets) == []
-    report = byresult.Report(KIT, ("catalog@3", "open-default@3"), group)
+    report = byresult.Report(KIT, pilot.standard, group)
     covered = byresult.judge(report, group, sockets, pilot.ref, pilot.house,
                              lambda children: byresult.spliced(children, pilot.ref), print)
     probes = next(g for g in report.groups
@@ -260,7 +262,7 @@ def b9_held(pilot: Pilot) -> None:
     sockets = pilot.sockets_of()
     group = emergence(pilot)
     assert pilot.problems(group, sockets) == []
-    report = byresult.Report(KIT, ("catalog@3", "open-default@3"), group)
+    report = byresult.Report(KIT, pilot.standard, group)
     covered = byresult.judge(report, group, sockets, pilot.ref, pilot.house,
                              lambda children: byresult.spliced(children, pilot.ref), print)
     key = ("ae.teae.no_start", "mod-ae-emergence")
@@ -339,7 +341,7 @@ def b10_rows(pilot: Pilot) -> None:
     assert sorted(sockets.rows) == ["ADSL"]
     assert pilot.problems([], sockets) == []
     group = [pilot.decision("pop.adsl.subjects")]
-    report = byresult.Report(KIT, ("catalog@4", "open-default@4"), group)
+    report = byresult.Report(KIT, pilot.standard, group)
     covered = byresult.judge(report, group, sockets, pilot.ref, pilot.house,
                              lambda children, alone=None: byresult.spliced(
                                  children, pilot.ref, alone), print)

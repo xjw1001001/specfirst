@@ -168,8 +168,8 @@ def record_problems(root, event_data: dict, records: list[dict]) -> list[str]:
     columns = {f"adam:{name}.{column['name']}" for name in OWN for column in yaml.safe_load(
         (root / KIT / "gold" / "adam" / f"{name.lower()}.yaml").read_text(encoding="ascii"))[
             "columns"]}
-    _, found = decisions.problems(root, records, events, known,
-                                  standard=houses.load_pair(root, "catalog@4", "open-default@4"),
+    standard = houses.load_pair(root, *kits.load_kit(root, gates.PILOT).standard)
+    _, found = decisions.problems(root, records, events, known, standard=standard,
                                   columns=columns)
     binds = {record["id"]: set(record.get("binds", [])) for record in records}
     every = set().union(*binds.values())
