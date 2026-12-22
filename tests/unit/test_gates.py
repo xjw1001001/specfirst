@@ -449,6 +449,14 @@ def test_real5_gate_asks_for_tests_that_exist(root):
         held = [name.partition("::")[2] for name in names if name.startswith(path)]
         assert [test_id for test_id in required
                 if not any(gates._ran(test_id, name) for name in held)] == []
+    # The test that holds the cells of each table, by its whole name: other tests have the
+    # table's ID as their parameter too (the review of real-5, H2).
+    asked = {test_id for required in gates.REAL5_TESTS.values() for test_id in required}
+    tables = [output for output, (name, *_) in gates.REAL5_GRIDS.items()
+              if name in ("csr-real-5c", "csr-real-5d")]
+    assert len(tables) == 9
+    assert {f"test_every_cell_equals_the_csr_or_has_its_entry[{output}]"
+            for output in tables} <= asked
 
 
 def test_a_gate_asks_for_a_test_by_its_name_or_by_its_parameters(tmp_path):
@@ -456,9 +464,10 @@ def test_a_gate_asks_for_a_test_by_its_name_or_by_its_parameters(tmp_path):
     report.write_text('<testsuites><testsuite><testcase name="test_one"/>'
                       '<testcase name="test_two[a plant]"/></testsuite></testsuites>',
                       encoding="ascii")
-    assert junit_problems(report, ("test_one", "test_two", "a plant")) == []
-    # A part of a name is no name (the review of real-5, G4).
-    for gone in ("test_three", "test_on", "plant", "one"):
+    assert junit_problems(report, ("test_one", "test_two", "a plant", "test_two[a plant]")) == []
+    # A part of a name is no name (the review of real-5, G4), and the parameters of one test
+    # do not stand for those of another (H2).
+    for gone in ("test_three", "test_on", "plant", "one", "test_one[a plant]"):
         assert junit_problems(report, (gone,)) == [f"required test [{gone}] did not run"]
 
 

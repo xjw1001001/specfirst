@@ -525,7 +525,7 @@ none was caught before.
 
 Another fresh-context agent reviewed the fixes on `21ea29b0` and the tests of
 `2d2093e0`. It found today's numbers right wherever it recomputed them, F2 to F14
-settled, and F1 settled for data subsets only. Seven findings and two notes:
+settled, and F1 settled for data subsets only. Six findings and three notes:
 
 | Finding | Settled by |
 | --- | --- |
@@ -540,16 +540,42 @@ settled, and F1 settled for data subsets only. Seven findings and two notes:
 | G9 SME-152 did not say which pairs it counts | it gives both counts |
 
 Each change of code has a planted case that fails on the code before it. The
-four plants of G1 stand in test_real5_5d.py on the pilot's own tables; the one
-by the spec of a dataset as another value of gold in an explained cell,
-whatever made it.
+plants by a group, by the analysis set and by a denominator stand in
+test_real5_5d.py on the pilot's own event; they show that the rules refuse
+them. The plant by the spec stands there as another value of gold in an
+explained cell, whatever made it.
 
-**Follow-up, not of this package.** The proof `other_build` of real-5b has the same
-hole where it names another analysis: each of the 12 classified cells of 14-3.11
-stays classified when gold's value is changed, and the check "E22 hint" does not
-hold the values either. The 21 cells of 14-3.13 are safe, since that proof starts
-from gold's value (0 of 21 stay classified). `ours_sha256` would close it for
-14-3.11 too.
+### The review, third look
+
+The same reviewer checked the fixes on `1c01a78a` and `7c2407a6`: ready. Every
+plant of the second pass is refused with the kit's own entries, and no rule
+refuses a right table. The text of each of the 805 cells of 14-3.12, 14-6.05 and
+14-6.06 was changed alone: 802 changes were refused, and the other three cells are
+those of H4. Two minor findings and four notes:
+
+| Finding | Settled by |
+| --- | --- |
+| H1 with entries taken out as well, a spec or a third dataset can still bring the CSR's rule past `specfirst check` | ADR-053, decision 2, says so; the gate's pins stop it |
+| H2 the gate could miss the test that holds the cells of 14-6.05 and 14-6.06, since another test has the same parameters | it asks for the cell test of each of the nine tables by its whole name |
+| H3 three small mutants survived | two more cases; each mutant now fails one |
+| H4 `other_pattern` holds a confidence limit to the one decimal the CSR prints, not to gold's second | a follow-up, below |
+| H5 two sentences of the second pass were not exact | corrected |
+| H6 the follow-up stood in the report only | in docs/state/real5.md too |
+
+The gate does not ask for every test of the seven files: a test that vanishes
+from them shows in the diff only. That holds for the other gates too.
+
+**Follow-up, not of this package.** Two older proofs do not hold gold's own text:
+
+- `other_build` where it names another analysis: each of the 12 classified cells
+  of 14-3.11 stays classified when gold's value is changed, and the check "E22
+  hint" does not hold the values either. The 21 cells of 14-3.13 are safe, since
+  that proof starts from gold's value (0 of 21 stay classified).
+- `other_pattern` on the confidence limits: gold prints two decimals, the CSR
+  one, and another second decimal of gold passes (21 of 21 such cells of the
+  seven new efficacy tables).
+
+`ours_sha256` would close both.
 
 ### The eight defects of F3
 

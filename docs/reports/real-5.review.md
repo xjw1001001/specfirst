@@ -1,11 +1,13 @@
 # real-5 review (rule R7)
 
 Two passes, each by an independent agent with a fresh context that did not write
-the work: the first on `4a89eab9` against `56a60487`, the second on the fixes.
+the work: the first on `4a89eab9` against `56a60487`, the second on the fixes. The
+second reviewer then took a third look, at how their own findings were settled.
 Each reviewer changed no file of the checkout and ran no build, gate or push. The
 scripts they name lay in a scratch folder outside git, `<scratch>` below; "run
 NAME.py" is that script on the checkout under WSL. How each finding was settled is
-in docs/reports/real-5.md, "The review".
+in docs/reports/real-5.md, "The review". What settled H1 to H6 of the third look
+came after it, and no reviewer has read it.
 
 ## First pass: 4a89eab9
 
@@ -394,3 +396,87 @@ It is not empty, since `problems != []` fails on the clean kit, but it does not 
 - The coordinator's run of the eight defects: I did not repeat it, as asked.
 
 No tool call was denied.
+
+## Third look: 1c01a78a and 7c2407a6
+
+Verdict: ready. G1 to G9 are settled: every plant of the second pass is refused with the kit's own entries, and no rule refuses a right table. Two minor findings (H1, H2) and four notes, and none lets a wrong table pass the gate but for the last decimal of gold's confidence limits (H4, older than this package).
+
+Date: 2026-12-21. I changed no file of the checkout, and ran no build, gate or push.
+HEAD moved to 7c2407a6 while I worked. It changes one line of `csr_against` and one section of the report; I judged both. Some runs were made before that line changed; it gives the same result for a grid built from its layout.
+"run X" is `wsl ... run.sh python <scratch>/review3/X`. All defects were planted in memory or in copies there.
+
+### G1 to G9
+
+| Finding | State | Evidence |
+| --- | --- | --- |
+| G1 gold's own value held by nothing | settled | The four plants, each run through both engines with the kit's entries, are refused (table below). kitmut.sh: test_real5_5d.py has 51 passed without a plant and 1 or 2 failed with each |
+| G2 two clauses in the same words | settled | a3.py 1, a4.py: the words now differ, "the conditions of DS_LBC_T are not those the pair states". words.py: 125760 different random clauses, with quotes, brackets and " AND " in the values, no two in the same words |
+| G3 other variable; no record | settled | a3.py 2, a5.py: "An_X_n reads ADLBC by SUBJID with a data subset the pair does not name: DS_X"; "the kit has no record custom:r5d-hy-baseline, which says which records gold reads" |
+| G4 names the gate asks for | settled but for H2 | ran.py: every required name is met; a test by its own name counts |
+| G5 the record says the opposite | settled | kitmut.sh "record value": 2 failed. "the value of the record is not the alternative the pair stands for" |
+| G6 thresholds without meaning | settled | The test counts the texts that differ from gold without a plant |
+| G7 binds dropped unseen | settled | binds.py: 69 binds dropped alone, 0 unseen (7 before) |
+| G8 branches of `conditions` untested | settled | Mutants 12, 13 and 14 are caught |
+| G9 which pairs SME-152 counts | settled | 4427 and 4428, 4385 and 4386: my numbers |
+
+The plants of G1 on this code:
+
+| Plant | Cells changed | First message |
+| --- | --- | --- |
+| A, the other side's denominators (14-6.06) | 2 | An_HYD_BH_n reads the other side of the pair |
+| B, a condition in a group (14-6.06) | 6 | the group Prm_HY_TRANS of AnlsGrouping_HY_PARAM asks for ADLBHYW.BASETYPE |
+| C, a condition in the analysis set (14-6.05) | 3 | the analysis set AnalysisSet_SAF asks for ADLBC.PARAMCD |
+| H, the spec of ADLBHYW (14-6.06) | 6 | the entry is for another text of ours (ours_sha256) than ... |
+| I, the set on ADQSNPIX (14-3.12) | 9 | the analysis set AnalysisSet_EFF_B asks for ADQSNPIX.AVISITN |
+
+### New findings
+
+#### H1 minor: with the entries taken out, gold can still take the CSR's rule
+
+src/specfirst/machine/recordpairs.py:106 (`problems`), src/specfirst/machine/build.py:815; ADR-053, decision 2, "A pair is held on every comparison of its table, with an entry or without."
+
+With the kit's own entries I found no way (question 2). With entries removed, `csr_against` passes in three cases:
+
+- b1.py spec6: one condition of adlbhyw.yaml changed (the BASETYPE that takes `_VISIT1`), so the VISIT 1 records carry the last status before dose. 14-6.06 equals the CSR in all 49 cells, no entry, no problem.
+- b2.py 5c: ADNPIMN with 19 more records, the subjects without a mean. The 7 baseline cells of 14-3.12 equal the CSR; only the 3 `other_pattern` entries are left; no problem.
+- b3.py mix: one criterion of 14-6.06 read from a third dataset, a copy of ADLBHYW, by the other baseline type. Three of the kit's six entries still hold, three are gone; no problem. This is a table made of both alternatives. If the whole table reads the third dataset it is refused ("no analysis the output shows reads gold's side").
+
+Three things outside the comparison do stop them: the gate's pins (all three), the number of proofs in test_real5_5c.py and test_real5_5d.py, and test_real5_adam_lab.py (the first; I ran its data on the changed spec). So no wrong table passes the gate, but `specfirst check` alone passes.
+The sentence of the ADR promises more than the pair can hold. Either say that a spec and a third dataset are held by the pins and the tests of the specs, or add two rules: an analysis of the table on a dataset the pair does not name fails (14-6.05 would name ADLBH), and a table with a pair and no cell explained by it fails. The second stops the first two cases, the first the third.
+
+#### H2 minor: the gate no longer asks for the test that holds the cells of 14-6.05 and 14-6.06
+
+src/specfirst/gates.py:979; tests/unit/test_real5_5d.py:285 and 471.
+
+"Out14-6-05" and "Out14-6-06" are met by the parameters of any test. Before 1c01a78a only test_every_cell_equals_the_csr_or_has_its_entry had them. The new test_the_record_of_a_pair_is_the_kits_and_says_golds_side has them too, so the first can vanish and `junit_problems` stays empty (ran.py). It is the test that caught all five plants of kitmut.sh, and the only one that caught three of them. The gate's check "tables" still holds the cells themselves.
+Naming the function in the list settles it.
+More widely, 60 of the 106 test functions of the seven files can vanish unseen, 24 of 33 in test_csr_other_records.py, and 14 of 33 single cases of test_real5_5c.py. The rules of G1, G3 and G5 are still asked for through test_real5_5d.py. The number of tests per file (33, 51, 63, 34, 96, 8, 19) as a pin would close all of it.
+
+#### Notes
+
+- H3: three mutants survive in test_csr_other_records.py and the gate's tests; I ran the first and the third on the pair tests of test_real5_5d.py as well, and they survive there. recordpairs.py:102 held for gold's dataset only; the same line comparing the variable without its dataset; recordpairs.py:120 for the analyses shown, not those they refer to. No whole rule is without a test.
+- H4: `other_pattern` holds gold's value only to the CSR's decimals. The confidence limits have two decimals in gold and one in the CSR, and the second is held by nothing: in 21 of 21 such cells of csr-real-5c another text of ours passes with the kit's entry (dec.py, steps of 0.001 to 0.004). Older than this package. It is the hole of 14-3.11 in small, and a hash would close it too.
+- H5: docs/reports/real-5.md:528 says "Seven findings and two notes". The second pass has six findings and three notes (G7 to G9). Lines 542 to 545: the plants in test_gold_reads_its_side_by_nothing_else change the event and not the results, so no cell of gold changes in them. They prove the rules, and the mutants confirm that; "the four plants of G1" is a little more than they are.
+- H6: the follow-up on `other_build` (14-3.11) stands in the report only. docs/state/real5.md and standard/BACKLOG.yaml do not have it, so the next session will not see it.
+
+### Your questions
+
+1. Yes: all refused, by the messages above. F1a, F2a, D, D2, E, E2, F, G, J, K, L and M are refused too.
+2. With the kit's own entries, no. b2.py changed the text of each of the 805 cells of the three tables alone: 802 are refused. The other 3 are the `other_pattern` cells, which are judged by their value; there H4 is what is left. A set or a group on ADSL or on a third dataset acts by subject on both sides. c1.py, nine plants on ADSL, ADLBHY and ADLBH: the three that pass change no cell; the other six are refused, by a cell that no longer equals the CSR, by the twins' table or for want of a twin. Options: L, refused. Layout: K and the mix of H1. Spec of ADLBCW or of the LAST BEFORE DOSE records: it can only change the twin's table, which must equal the CSR. The hash drops blanks, as every comparison with the CSR does: a blank between two digits passes. With entries removed: H1.
+3. No false alarm. The 14 tables have no problem and meet the pins (b3.py all). 576 unit tests of the comparison pass, with their toy events (test_csr*.py and test_arm_map.py). `kit cut` compares nothing with a CSR.
+4. 26 mutants, one at a time: 23 caught, 3 survive (H3). Without a mutant 75 passed.
+5. True where I checked, but for H1 (ADR-053) and H5 (report). SME-152 is right in A and B; I did not recompute its 15 cells by C. `other_build`: ob.py changes gold's value in each classified cell. 14-3.11: 12 of 12 stay classified. 14-3.13: 0 of 21. "E22 hint" counts equal and classified cells only, so it does not hold the values (read, not run). real-5.review.md, "Second pass", is my text but for heading levels and the sentence on `<scratch>` (diff).
+6. Skipped: no. A skip, a failure or an error is a problem whatever the test's name, and pytest's exit code counts as well (mutant 22 is caught). Missing: a named one no, but see H2.
+
+**The line of 7c2407a6** (build.py:816, `made["output_id"]`): right. `grid.build` takes the ID from `layout.output`, `build_displays` refuses a layout of another output than the kit lists, and `specfirst check` builds the grid again from the layout and compares all of it. I gave the table of the twins another ID: `csr_against` then skips the pair and passes, but `display_problems` refuses it, with 49 problems when only the grid's ID is changed and 1 when the cell IDs are changed too (b3.py id, words.py). The build and `specfirst check` cannot skip a pair by it. `other_records` still asks by `layout.output`; if the two differed it would refuse.
+
+### Checked
+
+- Ruff clean on src and tests; the added lines since d2b1936a (678): no run of six words that only the CSR has, none of 191 cell values (r4.py).
+- The 16 hashes are those of gold's texts: all 16 cells are classified on the pilot's own data.
+
+### Not checked
+
+- No build, gate, clean clone or CI run. The other unit tests, tests/defects and tests/methods were not run.
+- H1's third case only for 14-6.06. The same mix in 14-6.05 needs a layout with three blocks; my simple form of it was refused by the layout, and I did not go on.
+- SME-150, 151 and 153 to 159: unchanged since the second pass, not computed again.

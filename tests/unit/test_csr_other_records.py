@@ -350,14 +350,35 @@ def test_an_analysis_set_that_reads_a_side_fails(dataset):
     assert len(found) == 1 and "SAF" in found[0] and dataset in found[0], found
 
 
-def test_a_group_that_asks_for_more_than_its_variable_fails():
+@pytest.mark.parametrize(("dataset", "variable"), [("ADAE", "AEDECOD"), ("ADAEW", "AESOC")])
+def test_a_group_that_asks_for_more_than_its_variable_fails(dataset, variable):
+    """AESOC is the grouping's own variable, and on the other dataset it is not."""
     from specfirst.machine import recordpairs
 
     data = two_datasets()
     group = next(item for item in data["analysisGroupings"] if item["id"] == "SOC_E")["groups"][0]
-    group.update(_and(group.pop("condition"), ("ADAE", "AEDECOD", "NE", "NAUSEA")))
+    group.update(_and(group.pop("condition"), (dataset, variable, "NE", "NAUSEA")))
     found = recordpairs.problems(OF_ADAEW, data_index(data), {"A_N", "A_E"})
-    assert len(found) == 1 and "E_CARD of SOC_E" in found[0] and "AEDECOD" in found[0], found
+    assert len(found) == 1 and "E_CARD of SOC_E" in found[0], found
+    assert f"{dataset}.{variable}" in found[0], found
+
+
+def test_a_denominator_with_a_set_of_its_own_fails():
+    """No cell shows the denominator; its set cuts gold all the same."""
+    from specfirst.machine import recordpairs
+
+    of_gold = {"analysisSetId": "SAF", "dataSubsetId": "TEAE"}
+    data = event_data([
+        twin(), toy.analysis("A_CARD", "M_CAT", "ADAE", "USUBJID", [("ARM", True)], **of_gold,
+                             **toy.percent_of("A_CARD", "A_DEN")),
+        toy.analysis("A_DEN", "M_CAT", "ADAE", "USUBJID", [("ARM", True)],
+                     **{**of_gold, "analysisSetId": "SAF_E"}, **toy.percent_of("A_DEN", "A_N"))])
+    held = copy.deepcopy(next(item for item in data["analysisSets"] if item["id"] == "SAF"))
+    data["analysisSets"].append({**held, "id": "SAF_E", **_and(
+        held.pop("condition"), ("ADAE", "AESOC", "NE", "GI"))})
+    data["analysisSets"][-1].pop("condition", None)
+    found = recordpairs.problems(PAIR, data_index(data), {"A_N", "A_CARD"})
+    assert found == ["the analysis set SAF_E asks for ADAE.AESOC"]
 
 
 def test_a_percent_of_golds_side_by_the_other_sides_denominator_fails(root):

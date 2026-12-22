@@ -35,18 +35,23 @@ docs/reports/real-5.md.
 - The gate `real-5` in gates.py, all 14 tables; not run yet.
 - The report's section "For N2".
 - The first review pass, by a fresh-context agent, of `4a89eab9`: no wrong value, 14
-  findings, all settled. The second pass, by another one, of `21ea29b0` and
-  `2d2093e0`: gold's own value in an explained cell was held by nothing (G1); that
-  and eight smaller points are settled. docs/reports/real-5.md, "The review". A pair
-  of records states its conditions and its record's value and is held on every
-  comparison of its table; an entry of `other_records` names gold's text by its hash;
-  the gate pins the classified cells by proof.
+  findings, all settled. The second pass, by another one, of `21ea29b0` and `2d2093e0`:
+  gold's own value in an explained cell was held by nothing (G1); that and eight smaller
+  points are settled. The third look, at `1c01a78a` and `7c2407a6`: ready; two minor
+  findings and four notes, settled. docs/reports/real-5.md, "The review". A pair of
+  records states its conditions and its record's value and is held on every comparison
+  of its table; an entry of `other_records` names gold's text by its hash; the gate pins
+  the classified cells by proof.
 - SME-150 to SME-159 in docs/state/sme-review.md, in a section of our own (the base
   session's leave of 2026-12-21; it sets the counts at the merge).
 
 ## Next
 
-- The reviewer's word on the last fixes, in docs/reports/real-5.review.md; the push, CI.
+- The build and CI of the last commit.
 - When the base session says that real-4's chains are done: merge main, renumber the
   lessons, the gate `real-5` and the gates whose checks run a changed file, on clean
   clones; the report's commands with their output; "ready".
+- Follow-up for another package: the proofs `other_build` (14-3.11, 12 cells) and
+  `other_pattern` (the confidence limits) do not hold gold's own text;
+  docs/reports/real-5.md, "The review, third look". CLAUDE.md does not name the proof
+  kinds of ADR-053 yet.

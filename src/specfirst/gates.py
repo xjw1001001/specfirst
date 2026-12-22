@@ -963,12 +963,17 @@ REAL5_GRIDS = {**EFFICACY_GRIDS, **REAL5B_GRIDS,
 # The CMH tests of Tables 14-3.13, 14-6.05 and 14-6.06 (rule R11), those of the two proofs
 # with them: per result set the results, and those with a value.
 REAL5_CMH = {"efficacy-cibic": (3, 3), "csr-real-5d": (52, 23)}
+# The test that holds every cell of a table, by its whole name: other tests have the table's ID
+# as their parameter too (the review of real-5, H2).
+_CELLS = "test_every_cell_equals_the_csr_or_has_its_entry[{}]"
 # The tests of the tables and of their proofs, with their planted defects, run strictly: each
-# file and the tests that must have run, a test by its name or by one of its parameters.
+# file and the tests that must have run, a test by its name, with its parameters or without, or
+# by the parameters alone.
 REAL5_TESTS: dict[str, tuple[str, ...]] = {
     "tests/unit/test_real5_5c.py": (
-        "Out14-3-02", "Out14-3-04", "Out14-3-06", "Out14-3-07", "Out14-3-08", "Out14-3-09",
-        "Out14-3-12", "values carried forward among the completers",
+        *(_CELLS.format(f"Out14-3-{table}") for table in ("02", "04", "06", "07", "08", "09",
+                                                          "12")),
+        "values carried forward among the completers",
         "every efficacy subject for the completers", "the women under the table of the men",
         "Week 16 for Week 24", "the site left out of the model", "the mean ADQSNPIX brings",
         "an entry dropped", "test_the_event_and_its_layouts_fit",
@@ -976,7 +981,7 @@ REAL5_TESTS: dict[str, tuple[str, ...]] = {
         "test_the_event_fits_the_ars_schema", "test_the_seven_baseline_cells_fall_together",
         "test_a_document_states_every_note_but_one"),
     "tests/unit/test_real5_5d.py": (
-        "Out14-6-05", "Out14-6-06", "no stratum for chemistry",
+        _CELLS.format("Out14-6-05"), _CELLS.format("Out14-6-06"), "no stratum for chemistry",
         "hematology at the last visit only", "no stratum for Hy's Law",
         "Hy's Law among those high at baseline, for normal",
         "test_the_event_and_its_layouts_fit", "test_the_records_fit_and_bind_every_element",
@@ -1016,9 +1021,9 @@ REAL5_TESTS: dict[str, tuple[str, ...]] = {
 
 
 def _ran(test_id: str, name: str) -> bool:
-    """Whether the test a report names `name` is the required one: by the test's own name,
-    whatever its parameters, or by the parameters alone."""
-    return test_id == name.partition("[")[0] or name.endswith(f"[{test_id}]")
+    """Whether the test a report names `name` is the required one: by its whole name, by the
+    test's own name whatever its parameters, or by the parameters alone."""
+    return test_id in (name, name.partition("[")[0]) or name.endswith(f"[{test_id}]")
 
 
 # D16, D17 and D18 read every table of the kit with a CSR page, every sign-off and every
