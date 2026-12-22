@@ -11,8 +11,9 @@ Branch `track/import`, cut from `main` at `f5ccd41f` (2026-12-21). Issue
 - Merged into the track, as the base session asked on 2026-12-22: `9d300b97`
   (real-4, ops-3), track/base at `76f1ae63` (read-3d) and real-5's tip
   `d4b6d339`. catalog4 merges this track next, and the gates of the three run
-  once, on the last tip. Left here: CI and the clean-clone gate import-1 on
-  the pushed tip. Lessons 288 to 291 are ours.
+  once, on the last tip. The clean-clone gate import-1 and CI passed on
+  `3945d580`. Nothing is left here before the merge into `main`. Lessons 288
+  to 291 are ours.
 
 ## What is where
 
