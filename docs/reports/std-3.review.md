@@ -1001,8 +1001,8 @@ by ARD ID, nothing the edit changed was missed.
   dataset changed that is not stale. The defects P1 to P19 were planted again
   without P16, and four more (V1's rule, the results, the other parts, the
   new stop): each is seen.
-- V4: both obstacles are in the backlog record; for ADR-028 the text waits
-  for the base session's approval.
+- V4: both obstacles are in the backlog record and in ADR-028 (text approved
+  by the base session for the owner, 2026-12-22).
 - V5, V7, V10: in the same text of ADR-028, and in the report.
 - V6: the report says what the planted defect of the run shows.
 - V8: the docstring says that the output of a build that fails may name a
