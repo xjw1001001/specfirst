@@ -52,7 +52,7 @@ def event_data() -> dict:
                                           "order": 1, **cond("ADSL", "ARM", "NE", "")}]}]
     data["dataSubsets"] += [
         {"id": "LO", "name": "Under 65", **cond("ADSL", "AGE", "LT", "65")},
-        {"id": "OLD", "name": "70 or more", **cond("ADSL", "AGE", "GE", "72")}]
+        {"id": "OLD", "name": "72 or more", **cond("ADSL", "AGE", "GE", "72")}]
     saf = {"analysisSetId": "SAF"}
     both = [("ARM", True), ("ALL", True), ("SEX", True)]
     data["analyses"] += [
@@ -65,7 +65,9 @@ def event_data() -> dict:
         toy.analysis("A_N_O", "M_N", "ADSL", "USUBJID", [("ARM", True)], **saf,
                      dataSubsetId="OLD"),
         toy.analysis("A_AGE_O", "M_CONT", "ADSL", "AGE", [("ARM", True)], **saf,
-                     dataSubsetId="OLD")]
+                     dataSubsetId="OLD"),
+        toy.analysis("A_SEX_O", "M_CAT", "ADSL", "USUBJID", [("ARM", True), ("SEX", True)],
+                     **saf, dataSubsetId="OLD", **toy.percent_of("A_SEX_O", "A_N_O"))]
     return data
 
 
@@ -243,6 +245,44 @@ def test_a_column_with_subjects_and_no_data_keeps_its_cells(root, event):
     _, after = both(event, ages_layout(), rows)
     assert [row[1] for row in texts(after)] == ["(N=3)", "0", " ()", ", "]
     assert [row[2] for row in texts(after)] == ["(N=0)", "0", "", ""]
+
+
+def test_a_percentage_over_no_subject_keeps_its_cell_in_a_column_with_subjects(event, rows):
+    """tfl.denominator subjects_with_data: a percentage's own denominator may be 0 under a
+    header that counts subjects. Of the subjects of 72 or more arm A has none, so its
+    percentages have no value; A has four subjects and keeps "0 ", and only C, without a
+    subject, shows the count alone. gen.reference is held to the same choice in
+    tests/unit/test_gen_reference_v5.py."""
+    data = ages_layout(body=[{"kind": "groups", "analysis": "A_SEX_O", "grouping": "SEX",
+                              "cell": "{n} {pct}", "parts": {
+                                  "n": {"operation": "M_CAT_n", "pattern": "XX"},
+                                  "pct": {"operation": "M_CAT_pct", "pattern": "(XX.X)"}}}])
+    for arm in ("Arm_A", "Arm_C"):
+        assert rows[ard_of(event, "A_N_O", "M_N_n", ARM=arm)]["raw_value"] == 0
+        assert rows[ard_of(event, "A_SEX_O", "M_CAT_pct", ARM=arm, SEX="Sex_M")][
+            "raw_value"] is None
+    before, after = both(event, data, rows)
+    assert texts(before) == [["(N=4)", "(N=3)", "(N=0)"], ["0 ", "0 ( 0.0)", "0 "],
+                             ["0 ", "2 (100.0)", "0 "]]
+    assert texts(after) == [["(N=4)", "(N=3)", "(N=0)"], ["0 ", "0 ( 0.0)", "0"],
+                            ["0 ", "2 (100.0)", "0"]]
+    assert len(cell_of(after, "Sex_M", "c1")["ard"]) == 2
+
+
+def test_a_header_result_without_a_value_is_no_column_without_subjects(event, rows):
+    """The subjects of a column are 0 only where the header's result is 0. Planted: the count
+    of arm C is null, which says nothing about its subjects; its cells stay as they were, in
+    a plain column and in both columns of a group under columns.within."""
+    key = ard_of(event, "A_N", "M_N_n", ARM="Arm_C")
+    assert rows[key]["raw_value"] == 0
+    unknown = {**rows, key: {**rows[key], "raw_value": None}}
+    for data in (counts_layout(), ages_layout(), visits_layout()):
+        zero = both(event, data, rows)
+        assert zero[0] != zero[1]
+        before, after = both(event, data, unknown)
+        assert before == after
+    assert [row[2] for row in texts(both(event, ages_layout(), unknown)[1])] == [
+        "", "0", " ()", ", "]
 
 
 def test_the_total_column_is_held_to_its_own_count(root, event, rows):
