@@ -575,6 +575,14 @@ One plant of the file found a defect of `other_records`: with two analyses of go
 on one twin the proof stopped with an error of the grid. It now says that the two
 have the same twin (ADR-053, decision 3).
 
+### What CI found
+
+CI of `21ea29b0` failed on one test of 5372, tests/unit/test_arm_map.py: the
+comparison took the ID of the output from its layout, and that test compares a
+grid without one. It takes the grid's own ID now. The file had not been run here,
+since it was not on the list of files that read the comparison; the list is now
+made by a search for the callers of `csr_against`.
+
 ### SME points
 
 SME-150 to SME-159 stand in docs/state/sme-review.md, "Track real, work package

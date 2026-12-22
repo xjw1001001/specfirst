@@ -813,7 +813,7 @@ def csr_against(made: dict, table: dict, event: ars.Event, layout: layouts.Layou
     # a layout that shows the other side would equal the CSR and need no entry (the review of
     # real-5, F1, F2, G1, G3 and G5).
     for (name, output), pair in sorted(records_module.RECORD_PAIRS.items()):
-        if output != layout.output:
+        if output != made["output_id"]:
             continue
         if name not in decisions:
             compared.problems.append(f"{output}: the kit has no record {name}, which says "
