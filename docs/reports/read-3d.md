@@ -128,6 +128,10 @@ of read-3d: `resources.host_drive` starts reg.exe with the caller's standard
 input, so `resources hold JOB -- CMD` may lose what is piped to CMD (a
 follow-up, below).
 
+The reviewer signed `91d1ee1b` in an addendum to pass 2, which looked at
+R3D-9 to R3D-11 only. The work package has two passes at most; there was no
+third.
+
 The first fix of R3D-1 broke the hook: it read the account's name before the
 hook read git's ref lines, and under WSL that name comes from cmd.exe, which
 took the hook's standard input. The hook scanned 0 commits and let the push

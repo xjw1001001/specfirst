@@ -383,3 +383,44 @@ Not signed. Blocking: R3D-9, one sentence in three places, or two lines of
 `main` and a clause. All eight findings of pass 1 are closed, and I found
 nothing the fixes broke: the hook reads its ref lines again, and the exit
 codes its callers read hold.
+
+### Addendum to pass 2
+
+Reviewed: the tip, `91d1ee1b` (parent `837892cd`), 2026-12-21, only for
+whether it closes R3D-9 and whether its words for R3D-10 and R3D-11 are
+right. I read its whole diff but for this file, in which it adds pass 2 as I
+wrote it.
+
+What I ran:
+
+    test_pushcheck.py test_exam_workflow.py test_harness_own_tools.py   160 passed
+    test_pushcheck.py over the source of 837892cd                       1 failed, 75 passed
+      (the test of the printed lines, with the new plant)
+    pushcheck commits 837892cd..HEAD    1 commit, 8 files, 181 lines scanned; 0 findings
+    pushcheck tree HEAD                 2230 files, 662109 lines scanned; 0 findings
+    ruff check: All checks passed!      ASCII check: 2230 files checked, 0 with non-ASCII bytes
+    the hook as Git for Windows starts it, no push: 1 commit, 0 findings, exit 0
+
+The ways `main` can end again, with a made-up account: a revision, a folder, a
+file, a remote, a ref line and an allow list that cannot be read print
+`<user>`, with the exit codes of pass 2. A usage error and a name behind an
+escape print the name, as the words now say. A name on the allow list is
+printed plain, as ADR-034 has it.
+
+- **R3D-9: closed.** `main` reads the name before the allow list, and the
+  plant fails on the code before. ADR-034, the docstring and the report name
+  the two exceptions.
+- **R3D-10: closed.** ADR-041 and the docstring name the kind (a function
+  reached by other means than a dotted name) and say "such as"; every shape I
+  found falls under the words.
+- **R3D-11: closed.** The record says "none in the tasks of the one kit
+  tried", which is what was tried.
+- **R3D-12** stands in the report as a follow-up, with its line.
+
+One note, no finding: the two tracebacks named in pass 2 (an event file that
+is no JSON, an allow list with a non-ASCII byte) are Python's text and are not
+masked; by reading, they name the checkout's own paths.
+
+Verdict: **Signed.** Nothing blocks. What pass 1 and pass 2 list as not run
+(the gates, the strict suite, the three new tests of test_rounds.py, exam-2's
+plant and driver) rests with the gates that follow.
