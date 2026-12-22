@@ -918,8 +918,8 @@ Signed.
 
 ### How the second addendum was settled (by the author, 2026-12-22)
 
-- S1: open, for the freeze commit; docs/state/std.md lists the marks, the
-  test and the gate that runs again.
+- S1: done in the freeze commit `58dd6488` (the marks, the test
+  `test_version_5_says_it_is_frozen`); the gate runs again on it.
 - S2: the words are put right in docs/reports/catalog-5a.md and
   docs/state/std.md. The author counted again, over all 148 tables: 24 cells
   in 13 tables, 20 of vital signs and 4 of demographics. The message of
@@ -931,3 +931,144 @@ Signed.
 - T5: the report says how the counts were made and names the three kits of
   the gate import-1.
 - T6: no change of code; the report's section "Not covered" says it.
+
+### Third addendum: the freeze commit 58dd6488
+
+- Commit: 58dd6488 (parent 5820835f), local, on no remote branch
+- Reviewer: the reviewer of the second addendum; not the author
+- Date: 2026-12-22
+- Scope: the two folders against 8010ca27, the pinned trees, the test of the
+  marks, and the new texts of 5820835f and 58dd6488. Line numbers are of
+  58dd6488.
+
+No finding changes a file of the two folders, so their trees stand and the
+gate queued on 58dd6488 can run. Four notes (U1 to U4), all outside them.
+
+#### What I ran
+
+In the copy, brought to 58dd6488 file by file; no gate and no build.
+
+1. `git diff 8010ca27 58dd6488` over the two folders: six files, 19 lines
+   added and 14 taken away, all of them marks: both READMEs, the comments of
+   catalog.yaml and migration.yaml, the date in house.yaml:117, STANDARD.md:8
+   and :488. I also read version 5 against version 4 once more: besides
+   labels and comments it differs by the changes a to d and nothing else.
+
+2. The trees: `git ls-tree 58dd6488`, versions.yaml, `versions.PINNED` and
+   `versions.tree_hash` of the folders give the same:
+
+   ```
+   standard/catalog@5               7e972e8aa1d2cfea7fe834d25006084d126fd873
+   standard/houses/open-default@5   e3998353f89d80aecf5c28f5550bb126e568318a
+   ```
+
+   STANDARD.md is byte for byte what `house.standards_document` renders.
+   `frozen_check`: 0 problems, versions 1 to 4 and accepted@1 with their old
+   trees. `migration_check` from catalog@4: 0 changed in meaning, 0 lines, 0
+   problems. `backlog_check`: passed. `provenance.check`: no problem.
+
+3. `pytest tests/unit/test_versions.py tests/unit/test_catalog5.py
+   tests/unit/test_reviewlist.py`: `47 passed in 270.20s`.
+
+4. Twelve marks undone, one at a time, against
+   test_version_5_says_it_is_frozen alone:
+
+   ```
+   STANDARD.md: the status; the date of the change log
+   README of the catalog: the date; the gate; the last paragraph
+   catalog.yaml: the date; "each line with its record"
+   README of the house: the date
+   versions.yaml: another date for the house            9 of 9 seen
+   house.yaml: the date alone                           not seen here
+   migration.yaml: "are accepted"                       not seen here
+   versions.yaml: catalog@5 a draft                     not seen here
+   ```
+
+#### The four questions
+
+1. The folders. Every changed sentence is true, and none depends on a tag:
+   the README of catalog@5 calls a tag "an act of the owner, apart from the
+   freeze", which holds with a tag and without one. "Were accepted" in
+   migration.yaml is right: it says what happened to the two records and
+   stays true now that they are done. No file of the two folders holds the
+   word "draft". Some comments still say "pending SME review" (SME-134 in
+   the two specs of ADVS, for one); version 4 was frozen with such words too,
+   and an answer that changes something makes a new version.
+2. The trees and STANDARD.md: point 2.
+3. The test holds the marks of S1. The date in house.yaml it holds through
+   STANDARD.md alone; when the two differ, the check "house standard" of the
+   gate fails (I ran it on that plant: "STANDARD.md differs from its
+   rendering"). The status of catalog@5 is held by
+   test_the_frozen_folders_have_their_trees. The words of migration.yaml are
+   held by no test before the freeze, and by the tree from now on. Nothing
+   to add.
+4. The texts. ADR-051, the report, the state file and the message of the
+   commit say that the gates have not ended, that the approval is to come and
+   that the commit is not pushed before it. Three places outside them state
+   the approval as given: standard/versions.yaml:41 and :72, and
+   src/specfirst/compile/gate.py:200. They are true from the approval on, and
+   ADR-051:364-367 says so; so the commit must not leave this machine before
+   it. The words of S2 and T5 in the report are right: 24 cells in 13 tables,
+   20 in ten of vital signs and 4 in three of demographics, and the three
+   kits of the gate import-1.
+
+#### Findings
+
+- U1 (note; matters only if the day slips). docs/state/std.md:1133-1134
+  lists where the date changes. Missing are docs/decisions/ADR-051.md:350
+  and, with the trees, 371-372; docs/reports/catalog-5a.md:157 and, with the
+  trees, 161-162; CHANGELOG.md:271; src/specfirst/compile/gate.py:200; the
+  message of the commit. No check compares them, so an old tree would stay
+  in the ADR unseen. Fix: name them in that list, or search for the date and
+  for both trees when it slips.
+- U2 (note). CHANGELOG.md:33 still says "in four frozen versions", and line
+  271 of the same file now lists a fifth. The state file leaves README.md:189
+  and CLAUDE.md to the base session and does not name this line. Fix: with
+  those two.
+- U3 (note). ADR-051:354-362 gives the conditions of the freeze and the
+  review as signed. The second addendum is signed under one more: that the
+  log of catalog-5a is read, because no test holds that the gate runs its new
+  check (T1). Fix: whoever approves reads the log of 58dd6488 for the two
+  frozen trees above and for the four ways of "columns without subjects",
+  ten vectors each.
+- U4 (note). Two texts are behind: tests/unit/test_reviewlist.py:24 calls
+  the newest pair "the draft pair of version 5"; the section "How the second
+  addendum was settled" says "S1: open". With this addendum the review has
+  three, where docs/reports/catalog-5a.md:8 and ADR-051:360 say two.
+
+Put these right in a commit after 58dd6488 and not by amending it: the gate
+is queued on this commit, and none of them touches the two folders.
+
+#### What I did not check
+
+- No gate, build, CORE or whole unit suite. Neither the 51 gates on 8010ca27
+  nor catalog-5a on 58dd6488 is part of this verdict.
+- The owner's delegation itself. I read what ADR-051 says of it ("Who
+  decides": the freeze is the owner's, through the base session).
+- test_the_pinned_trees_are_those_of_the_tag compares constants; no tag of
+  version 5 exists to compare with.
+
+#### Verdict
+
+The freeze commit meets the conditions of the second addendum that a commit
+can meet: the corrections of S1 are made, the words of S2 are right, and the
+two folders differ from 8010ca27 by marks of the freeze and nothing else. I
+found nothing in them to correct. As far as this review goes, 58dd6488 may
+become the freeze of version 5 when the gates on 8010ca27 and the gate
+catalog-5a on 58dd6488 have passed, its log has been read (U3), and the base
+session has approved it for the owner on the day the marks name, 2026-12-23.
+On another day the date and both trees change, and this reading has to be
+made again for the new commit.
+
+Signed.
+
+### How the third addendum was settled (by the author, 2026-12-22)
+
+- U1: docs/state/std.md names every place that holds the date or a tree.
+- U2: with README.md and CLAUDE.md, left to the base session
+  (docs/state/std.md names the line).
+- U3: the log of catalog-5a on `58dd6488` is read before the base session is
+  asked for the freeze (docs/state/std.md); the sentence for ADR-051 waits
+  for the base session's approval.
+- U4: the comment of tests/unit/test_reviewlist.py, the line on S1 above and
+  the report are put right; ADR-051 with the sentence of U3.

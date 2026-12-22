@@ -1132,8 +1132,19 @@ base session's word: no move of main by documents alone now).
   owner (ADR-051, "The freeze of version 5"; docs/reports/catalog-5a.md). If
   the day slips, the date changes in versions.yaml, house.yaml, STANDARD.md,
   the READMEs, catalog.yaml, the pins and test_versions.py, and the gate runs
-  again. README.md ("four frozen versions") and the version lines of
-  CLAUDE.md are not changed: their text goes to the base session.
+  again; so do the places no check compares: ADR-051 ("The freeze of version
+  5": the date and both trees), docs/reports/catalog-5a.md (the same),
+  CHANGELOG.md ("Standard versions frozen"), src/specfirst/compile/gate.py
+  (the comment) and the message of the commit; search for the date and both
+  trees. README.md and CHANGELOG.md ("four frozen versions", under "Added")
+  and the version lines of CLAUDE.md are not changed: their text goes to the
+  base session.
+- The freeze commit was read by the reviewer of the second addendum: signed
+  (docs/reports/catalog-5a.review.md, "Third addendum"), no finding in the
+  two folders. Before the base session is asked for the freeze, read the log
+  of catalog-5a on `58dd6488` for the two frozen trees and the four ways of
+  "columns without subjects", ten vectors each (U3): no test holds that the
+  gate runs that check.
 - What that commit was held to, from the same addendum (S1; nothing in
   the two folders can be corrected after it): the date of open-default@5 in
   the change log of house.yaml, and STANDARD.md rendered from it, is the day

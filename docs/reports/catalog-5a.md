@@ -5,7 +5,7 @@ import-1 (its step 4). `catalog@5` and `open-default@5` are drafts up to
 `5820835f` and frozen by the commit after it (below, "The freeze of version
 5"); the default pair, the slice and every kit stay on version 4 until part
 catalog-5d. What the part did, commit by commit, is in docs/state/std.md
-("ADR-051, part catalog-5a"); its review, signed with two
+("ADR-051, part catalog-5a"); its review, signed with three
 addenda of 2026-12-22, in docs/reports/catalog-5a.review.md.
 
 ## What version 5 changes

@@ -21,7 +21,7 @@ from specfirst.paths import repo_root
 
 # The newest catalog and house of standard/versions.yaml, a draft too: the list is what the
 # freeze will be asked about (reviewlist.newest_houses). Taken from the file, never by its
-# number (lesson 173): from catalog-5a the newest is the draft pair of version 5.
+# number (lesson 173): from catalog-5a the newest is the pair of version 5.
 KNOWN = versions.load(repo_root(Path(__file__).resolve().parent))
 PAIR = (progress._newest(KNOWN, "catalog"), progress._newest(KNOWN, "house", "open-default"))
 DECISIONS = "gold/decisions/safety.jsonl"
