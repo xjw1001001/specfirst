@@ -6,10 +6,12 @@
 # the observed value and of the change from baseline: side by side under each
 # column, or one after the other (tfl.vs.layout). The change has no rows at
 # the visit Baseline. The decimals follow tfl.decimals.rule (the helper
-# statistic_part of specfirst.compile.template).
+# statistic_part of specfirst.compile.template). In a column without subjects
+# (`subjects`) a cell shows a count alone and no statistic.
 layout: 0
 output: Out_VS
 missing: ""
+subjects: N
 rounding: {$get: rounding}
 columns:
   grouping: "Grp_${trt_var}"

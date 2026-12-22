@@ -7,10 +7,13 @@
 # (tfl.tests.include), the p-value stands in the column p-value of the first
 # row of its characteristic. The decimals of the statistics follow
 # tfl.decimals.rule (the helper statistic_part of specfirst.compile.template),
-# the percentages tfl.percent.format, the p-values tfl.pvalue.format.
+# the percentages tfl.percent.format, the p-values tfl.pvalue.format. In a
+# column without subjects (`subjects`) a cell shows a count alone and no
+# statistic.
 layout: 0
 output: Out_DM
 missing: ""
+subjects: N
 rounding: {$get: rounding}
 columns:
   grouping: "Grp_${trt_var}"

@@ -12,10 +12,12 @@
 # (min_percent_any_arm: the percent of one column of an arm;
 # min_percent_overall, from open-default@4: the subjects with the term summed
 # over the columns of the arms, as a percentage of the subjects of those
-# columns, the counts under the column labels).
+# columns, the counts under the column labels). In a column without subjects
+# (`subjects`) a cell shows its counts alone.
 layout: 0
 output: Out_AESOCPT
 missing: ""
+subjects: N
 rounding: {$get: rounding}
 columns:
   grouping: "Grp_${trt_var}"

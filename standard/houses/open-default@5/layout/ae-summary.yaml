@@ -4,10 +4,12 @@
 # not: the column order, the total column, the rounding rule, the patterns
 # and the cell of a count of zero. Under the column labels, the number of
 # subjects of each column; then one row per kind of event, the count and the
-# percent of the subjects with at least one such event.
+# percent of the subjects with at least one such event. In a column without
+# subjects (`subjects`) a cell shows the count alone.
 layout: 0
 output: Out_AESUM
 missing: ""
+subjects: N
 rounding: {$get: rounding}
 columns:
   grouping: "Grp_${trt_var}"
