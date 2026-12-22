@@ -814,3 +814,99 @@ limits of docs/reports/import-1.md before the merge, F40 above all, since a
 study that built before now stops. F42 to F45 may stay; the sentences above
 are what I would accept for F42, F43 and F44. A change of texts alone needs
 no further pass.
+
+# Review pass 5 of import-1
+
+Commit 9da1833a, one change alone: `git diff f4925da1..9da1833a -- src tests
+docs` (planted in 13f27e7c, the rule in 9da1833a). Between 0d5176c1, which
+pass 4 signed, and f4925da1 only words changed in the sources: a docstring
+and the text of `dose_in_part`. The same reviewer, on a `git archive` of the
+commit under /tmp (`specfirst.__file__` checked). Invented data, and counts
+of public files. Passes 1 to 4 above stand as they were written.
+
+## What was run in pass 5
+
+| What | Result |
+| --- | --- |
+| `pytest tests/unit/test_import_{read,draft,kit,commands}.py test_xpt.py` | 319 passed |
+| `test_import_draft.py` of 13f27e7c on the sources of f4925da1 | 5 failed, as the report says; with the two later plants 7 |
+| `pytest tests/importing/test_import_public.py`; `test_import_table.py -k "[a]"` | 14 passed; 5 passed |
+| both inputs of F41 through `kit import` and `importing.build.run` | below |
+| 21 invented studies through the drafts of f4925da1 and 9da1833a | F46, F47 |
+| 4000 random studies through both drafts | values, notes, design findings and all other open points equal in every one; no arm that says placebo, as the ADR means it, has a dose above 0 without the point, none has the point beside a dose of 0 |
+| 13 broken forms of the rule, one at a time, against the five unit files | 8 killed, 5 survive (F48) |
+
+Not run: the gate, `make test`, studies b and c of the table tests, R, CORE,
+a live reader.
+
+## What was asked
+
+**1. F41: closed for an arm that says placebo.** Dose 0 for fewer than half
+of the subjects, and no placebo record before the extension: both give PBO
+7.5 mg as before, now with `placebo_dose` beside `order` in design/draft.yaml
+and as a line of the README. The import prints `open: design.arms
+(placebo_dose, order)`, and the build "warning: design.arms has open points
+(placebo_dose)". Neither screen shows a dose or a name of the study. The kit
+as it was, with placebo at 0, stays quiet.
+
+**2. The rule does what ADR-052 and the head of draft.py say.** The point
+comes with a name in TA alone, in DM alone (also in one record of 20), with
+two names in TA of which one says it, without TA, and with a name missing in
+either. It does not come at 0, without a record, or with a tie. No value
+changes. `given.treatments` holds the EXTRT, in capitals and with single
+blanks, of the records with a dose above 0 of the subjects treated as
+planned. When the rule reads it there is at most one: two end earlier as
+`several_treatments`, without a dose. So a treatment that says placebo on
+only some of the records with a dose leaves the arm without a dose, which
+stops the build, and a treatment on a record of 0 is not looked at: F46.
+
+**3. The texts.** ADR-052 and the head of draft.py are true. The limit is
+not quite: F46.
+
+**4. The tests.** They fail without the rule, and each of its three sources
+and the capitals are guarded. What is not: F48.
+
+## New findings, confirmed by running
+
+**F46 (minor). The limit promises more than the rule does.**
+docs/reports/import-1.md, the limit (F41): "The dose is open when the arm or
+its treatment says placebo". The arm is called "Control", or "Arm A" in a
+blinded study; EX has PLACEBO with a dose of 0 for 9 of its 20 subjects, and
+all get 7.5 mg later. The treatment says placebo, the draft gives 7.5 mg, and
+only `order` is open. The same for an arm "Arm A" whose ARMCD is PLACEBO. The
+sentence of SME-148 ("an arm whose name or treatment says placebo") has the
+same gap. With 0 for half of the subjects or more, or with blank doses,
+another point is open, so the gap is narrow. The rule can stay. The sentence
+I accept, from "The dose is open" on:
+
+> The dose is open when the name of the arm, or the treatment of a dose above
+> 0, says placebo. An arm that says it only by its code (ARMCD) or by the
+> treatment of its records of 0, or not at all ("Control", "Vehicle", "PBO"),
+> has only the order open: hold the doses of design/draft.yaml against the
+> protocol (F41).
+
+And for SME-148: "So is a dose above 0 of an arm whose name, or whose
+treatment with that dose, says placebo."
+
+**F47 (note). Where the point says less than it seems to.** An arm of a drug
+with a placebo beside it ("X 10 mg + Placebo", as in a double-dummy study),
+or an EXTRT "X or matching placebo", is open too, although its dose is right.
+It stops nothing. ADR-052 names only the sequence; I would accept "An arm of
+a sequence ("Placebo - Drug X"), or of a drug with a placebo beside it, is
+open as well, for a person to look at". And when `_alike` takes the dose
+away afterwards (0 for all, then 10 mg as in another arm), the point stands
+beside no dose. Its text speaks of the records of EX and stays true.
+
+**F48 (note). Parts of the rule without a test.** Each was broken alone and
+all 319 unit tests passed: the word at another place than the start ("Drug X
+- Placebo"); an arm with two names in TA (two forms); a tie in a placebo arm,
+which has no dose to print; the point beside `dose_levels`. The first is
+worth a plant, since a sequence can begin with the drug.
+
+## Verdict of pass 5
+
+**signed**, for 9da1833a. No blocker and no major finding is open.
+
+F46 needs its two sentences in docs/reports/import-1.md before the merge. F47
+and F48 may stay. A change of these texts, or a plant more for F48 without a
+change of the rule, needs no further pass.

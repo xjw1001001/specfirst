@@ -165,6 +165,7 @@ def test_placebo_before_an_active_dose_is_open(drafted, first):
     found = drafted(change, without=("ts",))
     kinds = open_kinds(found)
     assert "dose_levels" in kinds and ("dose_in_part" in kinds) == (first is None)
+    assert "placebo_dose" in kinds
     found = drafted(lambda s: change(s, 7.5), without=("ts",))
     assert {a[0]: a[2] for a in arms(found)} == {"PBO": None, "LOW": 5.0, "HIGH": 7.5}
 
@@ -218,10 +219,30 @@ def placebo_before_a_treatment(s):
     renamed(s, "placebo - Drug X")
 
 
+def placebo_after_a_treatment(s):
+    placebo_extension_only(s)
+    renamed(s, "Drug X - Placebo")
+
+
+def placebo_in_the_first_of_two_names(s, two=("Any placebo", "Control")):
+    """TA has two names of the arm, and DM one that does not say it."""
+    placebo_extension_only(s)
+    renamed(s, "Control", "dm")
+    s["ta"] = [(n, k, f, v[:1] + v) for n, k, f, v in s["ta"]]
+    names = made.column(s, "ta", "ARM")
+    assert names[0] == names[1] == made.ARMS[0][1] != names[2]
+    names[:2] = two
+
+
+def placebo_in_the_last_of_two_names(s):
+    placebo_in_the_first_of_two_names(s, ("Control", "Some placebo"))
+
+
 @pytest.mark.parametrize("plant", (
     placebo_extension_only, placebo_with_one_zero, placebo_of_another_name,
     placebo_by_the_name_in_dm, placebo_by_the_name_in_ta, placebo_in_a_study_without_ta,
-    placebo_before_a_treatment), ids=lambda f: f.__name__)
+    placebo_before_a_treatment, placebo_after_a_treatment, placebo_in_the_first_of_two_names,
+    placebo_in_the_last_of_two_names), ids=lambda f: f.__name__)
 def test_a_placebo_arm_with_a_dose_is_open(drafted, plant):
     """The dose of an extension is no dose of placebo, and nothing else in the records tells
     the two apart (review pass 4, F41; the base session, 2026-12-22)."""
@@ -243,6 +264,13 @@ def test_a_placebo_arm_without_a_dose_is_quiet(drafted):
         set_values(s, "ex", "EXTRT", ["PLACEBO"] * 2 + ["DRUG"] * 4 + ["PLACEBO", "DRUG"])
     found = drafted(some_go_on, without=("ts",))
     assert arms(found)[0][2] == 0.0 and "placebo_dose" not in open_kinds(found)
+
+    def tie(s):
+        placebo_extension_only(s)
+        made.column(s, "ex", "EXDOSE")[0] = 2.5
+    found = drafted(tie, without=("ts",))
+    assert {a[0]: a[2] for a in arms(found)}["PBO"] is None
+    assert "placebo_dose" not in open_kinds(found)
 
     def unsaid(s):
         placebo_extension_only(s)

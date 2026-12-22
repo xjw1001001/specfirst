@@ -10,8 +10,8 @@ Decisions: ADR-052, approved by the owner on 2026-12-21 (points A to H).
 | A draft design, `proposed` until a person confirms it | `design/draft.yaml`: 14 items, each with its source, its basis and what is open | `kit confirm`, after the review log of issue #35 is on `main` |
 | (ADR-052) A guard and a way to a table | no reader's task without `--allow-imported`; `build KIT --decisions FILE --into DIR` | one output, the summary of adverse events |
 
-Verdict: signed by a fresh-context reviewer in four passes
-(docs/reports/import-1.review.md; the last at `0d5176c1`). The clean-clone
+Verdict: signed by a fresh-context reviewer in five passes
+(docs/reports/import-1.review.md; the last at `9da1833a`). The clean-clone
 gate is run on the tip that has `main` with real-4 merged, and its result
 stands under "Gates and CI".
 
@@ -227,7 +227,9 @@ Not changed: F36 and F37 (below). Pass 4 looked at this change alone and
 signed `0d5176c1`; its F40, F43 and F44 are limits below. For F41, a placebo
 arm that takes the dose of its extension without a sign, the base session
 asked for an open point: `placebo_dose`, planted first (`13f27e7c`, five
-failed), with a placebo arm at 0 that stays quiet.
+failed), with a placebo arm at 0 that stays quiet. Pass 5 looked at that
+rule alone and signed `9da1833a`; after it only texts (F46, F47) and tests
+(F48) changed.
 
 ## Limits a user meets
 
@@ -255,10 +257,11 @@ failed), with a placebo arm at 0 that stays quiet.
   `kit confirm` (F40).
 - An arm has the dose that EX shows. An arm without treatment that EX records
   only from an extension on, or with a dose of 0 for fewer than half of its
-  subjects, has the dose of the extension. The dose is open when the arm or
-  its treatment says placebo; an arm that does not say it ("Control",
-  "Vehicle", "PBO") has only the order open: hold the doses of
-  design/draft.yaml against the protocol (F41).
+  subjects, has the dose of the extension. The dose is open when the name of
+  the arm, or the treatment of a dose above 0, says placebo. An arm that says
+  it only by its code (ARMCD) or by the treatment of its records of 0, or not
+  at all ("Control", "Vehicle", "PBO"), has only the order open: hold the
+  doses of design/draft.yaml against the protocol (F41, F46).
 - A file that a reader adds to the task folder or to bin/ is named on the
   screen (F44).
 - A document whose pages differ in the number of paragraphs by little can
@@ -320,8 +323,8 @@ For docs/state/sme-review.md, which the base session keeps.
   levels alone leave the dose open beside its value. A dose of 0 counts as a
   level when at least half of the subjects of the arm have one; a record
   without a dose counts as one of 0 for a subject who also has a dose, and
-  the dose is open. So is a dose above 0 of an arm whose name or treatment
-  says placebo.
+  the dose is open. So is a dose above 0 of an arm whose name, or whose
+  treatment with that dose, says placebo.
 - Recommended: A (Recommended, pending SME review). A titration step does
   not set the dose, as under C, and one subject with an overdose does not,
   as under B.

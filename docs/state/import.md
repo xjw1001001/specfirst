@@ -8,6 +8,14 @@ Branch `track/import`, cut from `main` at `f5ccd41f` (2026-12-21). Issue
 - import-1: a study's own folder becomes a kit (`specfirst kit import`).
   The gate, the review and CI: see the report's table.
 - The track does not merge. The base session merges into `main`.
+- Left before "ready" (2026-12-22): merge `main` once real-4 is in it (a
+  trial merge with `track/real4` at `56a60487` conflicts in
+  standard/BACKLOG.yaml alone: both add records), number the lessons after
+  main's last row, then the clean-clone gate and CI on that tip, once.
+- Lessons to add then: a refusal that covers every exception text hid a
+  defect of our own in the SAS reader until public files were read; pandas
+  drops a short last row of an XPT file; a group of tests ended by its time
+  limit is no pass.
 
 ## What is where
 
