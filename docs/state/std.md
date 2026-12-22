@@ -1126,7 +1126,15 @@ base session's word: no move of main by documents alone now).
     `emptyarms.KNOWN` that was not met is a problem, also when its vector
     was not drawn or not built (T3); test_gen_versions_given.py takes a
     version given as None or as a number for a call without one (T4).
-- For the freeze commit of version 5, from the same addendum (S1; nothing in
+- The freeze commit of version 5 (2026-12-22, dated 2026-12-23): written on
+  top of `5820835f`, local until the 51 gates on `8010ca27` and catalog-5a on
+  the freeze commit have passed and the base session has approved it for the
+  owner (ADR-051, "The freeze of version 5"; docs/reports/catalog-5a.md). If
+  the day slips, the date changes in versions.yaml, house.yaml, STANDARD.md,
+  the READMEs, catalog.yaml, the pins and test_versions.py, and the gate runs
+  again. README.md ("four frozen versions") and the version lines of
+  CLAUDE.md are not changed: their text goes to the base session.
+- What that commit was held to, from the same addendum (S1; nothing in
   the two folders can be corrected after it): the date of open-default@5 in
   the change log of house.yaml, and STANDARD.md rendered from it, is the day
   of the freeze; the README of catalog@5 lists its gate (`specfirst gate

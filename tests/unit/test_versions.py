@@ -46,7 +46,7 @@ def test_the_frozen_folders_have_their_trees(root):
     known = versions.load(root)
     for label in ("catalog@1", "open-default@1", "catalog@2", "open-default@2",
                   "catalog@3", "open-default@3", "accepted@1", "catalog@4",
-                  "open-default@4"):
+                  "open-default@4", "catalog@5", "open-default@5"):
         assert known[label].status == "frozen"
         assert versions.tree_hash(versions.folder(root, label)) == known[label].tree
     assert versions.frozen_problems(root) == []
@@ -124,6 +124,29 @@ def test_version_4_says_it_is_frozen(root):
     assert "catalog-entry.v2.schema.json" in readme  # the schema catalog.yaml names
     head = (catalog / "catalog.yaml").read_text(encoding="ascii").split("\ncatalog:")[0]
     assert "frozen on the owner's answer of" in head and "draft" not in head
+
+
+def test_version_5_says_it_is_frozen(root):
+    """The marks of the freeze of 2026-12-23 (ADR-051, "The freeze of version 5"; the
+    review of catalog-5a, second addendum, S1): the status, the date, the gate, what the
+    migration file holds. Nothing in the two folders can be corrected after the freeze."""
+    known = versions.load(root)
+    day = str(known["catalog@5"].date)
+    assert day == str(known["open-default@5"].date) == "2026-12-23"
+    house, catalog = (versions.folder(root, f"{name}@5") for name in ("open-default", "catalog"))
+    text = (house / "STANDARD.md").read_text(encoding="ascii")
+    assert f"Status: frozen on {day}." in text
+    assert f"- open-default@5 ({day}): ADR-051" in text
+    readme = (catalog / "README.md").read_text(encoding="ascii")
+    assert "This version is frozen" in readme and f"frozen on\n{day}" in readme
+    assert "specfirst gate catalog-5a" in readme
+    head = (catalog / "catalog.yaml").read_text(encoding="ascii").split("\ncatalog:")[0]
+    assert f"frozen on {day}" in head and "in the comment of migration.yaml" in head
+    assert f"frozen on {day}" in (house / "README.md").read_text(encoding="ascii")
+    for folder in (house, catalog):
+        for path in sorted(folder.rglob("*")):
+            if path.is_file():
+                assert "draft" not in path.read_text(encoding="ascii").lower(), path
 
 
 def test_labels_name_folders():
@@ -260,7 +283,8 @@ def test_the_pinned_trees_are_those_of_the_tag():
     catalog@3:standard/houses/open-default@3); that of accepted@1 as issue #43 merged it
     (ADR-032; no tag of its own); those of catalog@4 and open-default@4 as frozen on
     2026-12-14 (ADR-029, decision 9), to be tagged catalog@4 and open-default@4 on the
-    merge of the freeze."""
+    merge of the freeze; those of catalog@5 and open-default@5 as frozen on 2026-12-23
+    (ADR-051); their tags are the owner's act."""
     assert versions.PINNED == {
         "catalog@1": "a25d42c08d37352131b9320a62c7fa2ce266cb9b",
         "open-default@1": "7ac0f4fc4d76333817b6e3edf21e156afec38ef4",
@@ -270,7 +294,9 @@ def test_the_pinned_trees_are_those_of_the_tag():
         "open-default@3": "c2f4f54558cf046792a3297e5f281f36360153bf",
         "accepted@1": "fc348fae4a18f16cc3e683d103235fe13dd532cd",
         "catalog@4": "9cd2f65796657b5cb0be438b3494faf0002aaae2",
-        "open-default@4": "3391e89a46dc9e0c3174c4784a57de520e730f7b"}
+        "open-default@4": "3391e89a46dc9e0c3174c4784a57de520e730f7b",
+        "catalog@5": "7e972e8aa1d2cfea7fe834d25006084d126fd873",
+        "open-default@5": "e3998353f89d80aecf5c28f5550bb126e568318a"}
 
 
 def test_scores_are_comparable_only_over_kept_decisions(house2):

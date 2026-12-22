@@ -1,7 +1,7 @@
 # Where each item of the reading notes of catalog@5 was learned (issue #37;
 # docs/decisions/ADR-041.md). `specfirst run provenance` holds this file to the
 # notes: every paragraph and bullet by its entry and anchor, with its evidence.
-# catalog@5 (ADR-051, a draft of catalog-5a) keeps the notes of catalog@4.
+# catalog@5 (ADR-051, built by catalog-5a) keeps the notes of catalog@4.
 format: 1
 catalog: catalog@5
 items:

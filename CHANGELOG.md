@@ -268,6 +268,7 @@ first commit.
 - `catalog@2` and `open-default@2`, 2026-11-21.
 - `catalog@3` and `open-default@3`, 2026-12-05.
 - `catalog@4` and `open-default@4`, 2026-12-14.
+- `catalog@5` and `open-default@5`, 2026-12-23.
 - `accepted@1`, the catalogue of accepted text differences, 2026-12-07.
 
 ### Gates passed

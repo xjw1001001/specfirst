@@ -1,9 +1,10 @@
 # The decision catalog for the M1 families (PLAN.md section 5, appendix B).
 #
-# catalog@5 (ADR-051), built by catalog-5a; a draft until the owner freezes it;
-# standard/versions.yaml holds its status.
-# What changed from catalog@4 is in migration.yaml, each line with
-# its record of standard/BACKLOG.yaml. The defaults are not here: a house holds them
+# catalog@5 (ADR-051), built by catalog-5a; frozen on 2026-12-23;
+# standard/versions.yaml holds its status and tree.
+# What changed from catalog@4 is in the comment of migration.yaml, each change with
+# its record of standard/BACKLOG.yaml; the file has no line, since no meaning
+# changed. The defaults are not here: a house holds them
 # (standard/houses/<house>@<n>/defaults.yaml).
 catalog: specfirst-m1
 version: 5

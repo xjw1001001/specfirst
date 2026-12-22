@@ -65,6 +65,8 @@ PINNED = {
     "open-default@3": "c2f4f54558cf046792a3297e5f281f36360153bf",
     "catalog@4": "9cd2f65796657b5cb0be438b3494faf0002aaae2",
     "open-default@4": "3391e89a46dc9e0c3174c4784a57de520e730f7b",
+    "catalog@5": "7e972e8aa1d2cfea7fe834d25006084d126fd873",
+    "open-default@5": "e3998353f89d80aecf5c28f5550bb126e568318a",
     "accepted@1": "fc348fae4a18f16cc3e683d103235fe13dd532cd",
 }
 _CATALOG = re.compile(r"^catalog@([1-9][0-9]*)$")

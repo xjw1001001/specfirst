@@ -1,8 +1,10 @@
 # Decision catalog, version 5
 
 The closed list of questions a study answers (PLAN.md section 5, appendix
-B). Version 5, `catalog@5` (ADR-051): a draft built by catalog-5a;
-`standard/versions.yaml` holds its status. Version 4 is `standard/catalog@4/`
+B). Version 5, `catalog@5` (ADR-051): built by catalog-5a, frozen on
+2026-12-23; `standard/versions.yaml` holds its status, its tree and who
+approved it. A git tag is an act of the owner, apart from the freeze.
+Version 4 is `standard/catalog@4/`
 (frozen 2026-12-14, ADR-029), version 3 `standard/catalog@3/` (frozen
 2026-12-05, ADR-024), version 2 `standard/catalog@2/` (frozen 2026-11-21,
 ADR-020), version 1 `standard/catalog@1/` (frozen at owner node N1 on
@@ -28,7 +30,8 @@ specfirst catalog --roundtrip --house open-default@5                      decisi
 specfirst catalog --sources --house open-default@5                        the cited files and texts, on the fetch cache
 specfirst catalog --yamaa --run --house open-default@5                    compile every alternative; yamaa check; build a tiny study
 specfirst catalog --tables --house open-default@5                         compile every alternative; ARS schema and layouts
+specfirst gate catalog-5a                                                 all of the above with the checks of the versions
 ```
 
-This version is a draft: it may change until it is frozen, and no kit,
-task, run or score may name it (ADR-020, decision 1).
+This version is frozen: a change is a new version, `catalog@6`, with its
+own `migration.yaml` and backlog records (ADR-020, decision 4).

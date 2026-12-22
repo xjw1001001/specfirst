@@ -1,8 +1,9 @@
-# catalog-5a: version 5 of the standard as a draft
+# catalog-5a: version 5 of the standard
 
 ADR-051, decisions 1 to 3, and the merge of the part with real-5 and
-import-1 (its step 4). `catalog@5` and `open-default@5` are drafts; the
-default pair, the slice and every kit stay on version 4 until part
+import-1 (its step 4). `catalog@5` and `open-default@5` are drafts up to
+`5820835f` and frozen by the commit after it (below, "The freeze of version
+5"); the default pair, the slice and every kit stay on version 4 until part
 catalog-5d. What the part did, commit by commit, is in docs/state/std.md
 ("ADR-051, part catalog-5a"); its review, signed with two
 addenda of 2026-12-22, in docs/reports/catalog-5a.review.md.
@@ -146,6 +147,39 @@ both wait for the one lock of CDISC CORE.
 ## Gates
 
 To come: each once, on a clean clone of one fixed commit.
+
+## The freeze of version 5
+
+ADR-051, "The freeze of version 5", has the conditions and who approves. The
+freeze commit changes:
+
+- standard/versions.yaml: `catalog@5` and `open-default@5` frozen on
+  2026-12-23 with their trees; `versions.PINNED` holds the same two:
+
+  | folder | draft, at `8010ca27` | frozen |
+  | --- | --- | --- |
+  | `standard/catalog@5` | `99d25b26d98a0c41d02b79d47abfbabf1f1ff3fa` | `7e972e8aa1d2cfea7fe834d25006084d126fd873` |
+  | `standard/houses/open-default@5` | `088168863c5cc122e43f30fee296d877414284c2` | `e3998353f89d80aecf5c28f5550bb126e568318a` |
+
+- In the two folders only marks (the review's second addendum, S1): the
+  READMEs and the comment of catalog.yaml say frozen; the catalog's README
+  lists `specfirst gate catalog-5a`; the comment of catalog.yaml says that
+  migration.yaml has no line, and where the changes are told; the comment of
+  migration.yaml says "were accepted" of the two records, which are done now;
+  the change log of house.yaml has the date of the freeze, not of the draft;
+  STANDARD.md is rendered with `house.standards_document` once versions.yaml
+  says frozen (`specfirst house --write` refuses a frozen version).
+- The two trees from both sides: `versions.tree_hash` and git's
+  `git write-tree --prefix=<folder>/` of the staged folders give the same.
+- standard/BACKLOG.yaml: the four records accepted for version 5 are done.
+- tests/unit/test_versions.py: the frozen folders, the pins, and
+  `test_version_5_says_it_is_frozen`, which finds the word "draft" in any
+  file of the two folders; tests/unit/test_catalog5.py: the records are done.
+- The comments of `FIFTH` (specfirst.compile.gate) and of
+  standard/provenance/catalog@5.yaml, and the line of CHANGELOG.md.
+
+The gate catalog-5a on a clean clone of the freeze commit: to come, after
+the 51.
 
 ## Not covered
 

@@ -1,4 +1,4 @@
-"""Version 5 (catalog@5, open-default@5), a draft of part catalog-5a (ADR-051, decision 3).
+"""Version 5 (catalog@5, open-default@5), built by part catalog-5a (ADR-051, decision 3).
 
 Each change from version 4 is held here against version 4, so a case fails on a copy of
 version 4 (rule R5):
@@ -14,7 +14,7 @@ d. i60.visit-unsched-case: the house's ADVS reads a visit unscheduled when its n
    UNSCHED, Unsched or unsched (SME-134), in both matches: the flag _SCHED of the layer for
    an SDTM without VISITDY, and the match behind `_VISITDY IS NOT NULL` in the parent spec.
 
-The four records are accepted for version 5 and name ADR-051; migration.yaml of catalog@5
+The four records of version 5 are done and name ADR-051; migration.yaml of catalog@5
 has no line (a phrasing and a probe are no meaning) and names both changes in its comment;
 the change log of the house opens with open-default@5. Change c, the layout key `subjects`
 (ADR-003, amendment under ADR-051), is in tests/unit/test_layout_subjects.py, the four
@@ -229,13 +229,13 @@ def test_both_matches_of_advs_read_the_three_spellings(pairs, name, where):
 # ---- the records, the migration file and the change log ---------------------------------
 
 
-def test_the_four_records_are_accepted_for_version_5_and_name_adr_051(root):
+def test_the_four_records_of_version_5_are_done_and_name_adr_051(root):
     records = backlog.load(root)
     by_id = {record["id"]: record for record in records}
     for record_id, version in RECORDS.items():
         record = by_id[record_id]
         assert (record["status"], record["version"], record["adr"]) == (
-            "accepted", version, "ADR-051"), record_id
+            "done", version, "ADR-051"), record_id
     assert {"i36.plain-phrasing-dm", "i36.randomized-undisposed-probe"} <= backlog.accepted_for(
         records, "catalog@5")
     assert {"i42.empty-column-cell", "i60.visit-unsched-case"} <= backlog.accepted_for(
