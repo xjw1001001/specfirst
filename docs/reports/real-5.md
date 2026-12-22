@@ -331,7 +331,10 @@ Approved, with changes: the order, the events and the three datasets as
 proposed; the notes no document states stay out of gold (point 3); `cells`
 entries keep the CSR's cell in `csr:`, the only place in git for one (point
 4); 14-6.05 follows the flag (point 5). Point 2, the text of 14-6.04's note
-under two more tables, is the owner's to say and is open. The full texts of
+under two more tables: the owner said yes on 2026-12-21, through the base
+session. 14-6.05 prints that note and 14-6.06 its first sentence, the words of
+csr-real-4d.json unchanged, and tests/unit/test_kit.py holds them equal; the
+second sentence of 14-6.06's own note stays out. The full texts of
 ADR-053 and of the four amendments were sent and, with four changes, approved
 on 2026-12-21.
 
@@ -373,8 +376,8 @@ run yet.
 | 14-3.07 | 51 (40) | 48 | 3 | the title and one note classified |
 | 14-3.08, 14-3.09 | 51 (40) each | 48 each | 3 each | all identical or accepted |
 | 14-3.12 | 42 (31) | 32 | 10 | all identical or accepted |
-| 14-6.05 | 714 (440) | 711 | 3 | one note classified |
-| 14-6.06 | 49 (41) | 43 | 6 | one note classified |
+| 14-6.05 | 714 (440) | 711 | 3 | all identical or accepted |
+| 14-6.06 | 49 (41) | 43 | 6 | one sentence of a note classified |
 
 The cells are those of the grid, the counts under the column header
 included. In all: 1057 cells, 1020 equal, 37 classified, none without a class.
@@ -401,9 +404,9 @@ tables of delivery D2:
 | 14-6.06 | 6 | `rule_choice` | the baseline: Visit 1 (gold) or the last values before the first dose (CSR) | `other_records` |
 
 Together 82 cells, all `rule_choice`. No cell is a `reference_error` or
-without a class. Five texts have a class: one `reference_error` (a note of
-14-3.13 names a test its own numbers do not follow) and four `rule_choice`
-(the shortened title of 14-3.07, and one note each of 14-3.07, 14-6.05 and
+without a class. Four texts have a class: one `reference_error` (a note of
+14-3.13 names a test its own numbers do not follow) and three `rule_choice`
+(the shortened title of 14-3.07, and a note of 14-3.07 and a sentence of
 14-6.06 that no document states).
 
 Where the CSR and the reference ADaM follow different rules:

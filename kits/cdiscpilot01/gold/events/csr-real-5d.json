@@ -2928,6 +2928,14 @@
       "sectionType": "Footnote",
       "subSections": [
         {
+          "id": "Fn_LB_Shift",
+          "text": "NOTES: Only subjects with baseline results are included in the summary. There were no subjects with abnormal low values at baseline."
+        },
+        {
+          "id": "Fn_LB_Shift_First",
+          "text": "NOTES: Only subjects with baseline results are included in the summary."
+        },
+        {
           "id": "Fn_LB_Counted",
           "text": "[1] A subject is counted only once for each analyte. A change will be considered shifting from normal at baseline to abnormal or from abnormal at baseline to normal at any visit during the treatment. The treatment period is defined as any planned visit after Week 0 (Visit 3), up to and including Week 24 (Visit 12)."
         },
@@ -2988,10 +2996,14 @@
                 "orderedSubSections": [
                   {
                     "order": 1,
-                    "subSectionId": "Fn_LB_Counted"
+                    "subSectionId": "Fn_LB_Shift"
                   },
                   {
                     "order": 2,
+                    "subSectionId": "Fn_LB_Counted"
+                  },
+                  {
+                    "order": 3,
                     "subSectionId": "Fn_LB_Cmh"
                   }
                 ]
@@ -3050,10 +3062,14 @@
                 "orderedSubSections": [
                   {
                     "order": 1,
-                    "subSectionId": "Fn_LB_Counted"
+                    "subSectionId": "Fn_LB_Shift_First"
                   },
                   {
                     "order": 2,
+                    "subSectionId": "Fn_LB_Counted"
+                  },
+                  {
+                    "order": 3,
                     "subSectionId": "Fn_LB_Cmh"
                   }
                 ]

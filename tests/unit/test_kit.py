@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+import re
+
 import pytest
 import toy_kit
 import yaml
@@ -820,3 +823,31 @@ def test_a_csr_reference_over_pages_or_with_a_reading():
     ):
         with pytest.raises(kits.KitError, match=message):
             kits.parse_kit(made(**reference))
+
+
+def _notes(root, event_set: str) -> dict[str, list[str]]:
+    """The footnotes of each output of an event of the pilot, in their order."""
+    event = json.loads((root / f"kits/cdiscpilot01/gold/events/{event_set}.json").read_text(
+        encoding="ascii"))
+    texts = {part["id"]: part["text"] for section in event["globalDisplaySections"]
+             for part in section["subSections"]}
+    return {output["id"]: [texts[item["subSectionId"]]
+                           for section in output["displays"][0]["display"]["displaySections"]
+                           if section["sectionType"] == "Footnote"
+                           for item in section["orderedSubSections"]]
+            for output in event["outputs"]}
+
+
+def test_the_lab_shift_tables_share_one_note(root):
+    """The owner's one exception for a text no document states (ADR-032) is one text: Table
+    14-6.05 prints the note of Table 14-6.04 and Table 14-6.06 its first sentence, and
+    nothing else of it (the owner's answer of 2026-12-21)."""
+    shared = _notes(root, "csr-real-4d")["Out14-6-04"][0]
+    first, rest = re.split(r"(?<=[.])\s+", shared)
+    notes = _notes(root, "csr-real-5d")
+    assert notes["Out14-6-05"][0] == shared
+    assert notes["Out14-6-06"][0] == first
+    # The two numbered notes below it are the SAP's, and there is no fourth.
+    assert notes["Out14-6-05"][1:] == notes["Out14-6-06"][1:]
+    assert all(len(found) == 3 for found in notes.values())
+    assert not any(rest in note for note in notes["Out14-6-06"])

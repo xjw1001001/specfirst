@@ -58,19 +58,15 @@ cells:
       decision: custom:r5d-hy-baseline
       proof: {kind: other_records}
 
-# texts: the first note of each page, which no document of the kit states (in_no_document,
-# ADR-053, decision 5; custom:r5d-texts says what it states). Every other text of the two
-# tables is identical or accepted under accepted@1.
+# texts: the second sentence of the first note of Table 14-6.06, which no document of the
+# kit states (in_no_document, ADR-053, decision 5; custom:r5d-texts says what it is on).
+# Every other text of the two tables is identical or accepted under accepted@1; the first
+# note itself is the owner's exception (ADR-032; custom:r5d-texts).
 texts:
-  Out14-6-05:
-    - part: footnote 1
-      csr_sha256: a6ca17b0352f403d6a6b4bd9ac83de03c21f5e9b192ac68c13f13ec1915e88ab
-      class: rule_choice
-      decision: custom:r5d-texts
-      proof: {kind: in_no_document}
   Out14-6-06:
     - part: footnote 1
       csr_sha256: a0fa992970bdac52a9bdab5542855e28d58bcb1234e4973d9b73721a08ead5ea
+      ours_sha256: 56868d30ae0713ddc04feb4c2d5f34e710de9f232a9c7a63d94aadd4e5b309e9
       class: rule_choice
       decision: custom:r5d-texts
-      proof: {kind: in_no_document}
+      proof: {kind: in_no_document, sentence: 2}

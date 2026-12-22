@@ -27,8 +27,10 @@ docs/reports/real-5.md.
   and ADR-044 are in.
 - Steps 4 and 5: `csr-real-5d`, Tables 14-6.05 and 14-6.06, with ADLBHYW and, for one
   proof only, ADLBCW. Both engines on the pinned ADaM: 9 cells differ from the CSR, each
-  with an entry whose proof holds; the first note of each page is left out, under
-  `in_no_document`. **A test file of these two tables is missing**: see Open.
+  with an entry whose proof holds. 14-6.05 prints the note of 14-6.04 and 14-6.06 its
+  first sentence (the owner's yes of 2026-12-21, through the base session); one
+  sentence of 14-6.06 stays out, under `in_no_document`. **A test file of these two
+  tables is missing**: see Open.
 - The gate `real-5` in gates.py, all 14 tables; not run yet. Its check "table tests"
   names the tests of `csr-real-5c`; those of `csr-real-5d` are to be added.
 - The report's section "For N2".
@@ -40,8 +42,6 @@ docs/reports/real-5.md.
 - `tests/unit/test_real5_5d.py`, the tests of Tables 14-6.05 and 14-6.06 with their
   planted defects (R5), is not written: the permission check refused the command that
   would have made it on 2026-12-21, and gave no reason. It waits for the owner's word.
-- The note of 14-6.04 under 14-6.05 and 14-6.06: the owner's to say. Both tables leave
-  their first note out until then.
 
 ## Next
 

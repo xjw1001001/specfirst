@@ -2589,20 +2589,20 @@ ADR-015, amendment of real-5; ADR-053).
 
 - Question: is it right that these tables take their row and column labels
   from the CSR, their titles from the SAP's list of displays, and their notes
-  from the SAP's templates, and leave out three notes of the CSR that no
-  document states?
+  from the SAP's templates, and leave out one note and one sentence of the CSR
+  that no document states?
 - Where: csr-real-5c.jsonl and csr-real-5d.jsonl; ADR-053, decision 5.
-- Options: A, as built. B, also print those notes, which would be texts without
-  a source.
+- Options: A, as built. B, also print those two texts, which would be texts
+  without a source.
 - Recommended: A, pending SME review. Sources: SAP 13.1.1 and 13.1.3,
   templates 6, 7, 8, 11, 19 and 20.
 - Current state: follows A.
-- Numbers: one note each of Tables 14-3.07, 14-6.05 and 14-6.06. The first says
-  that a week's figures rest on assessments made inside the week's window; the
-  other two that a subject counts only with a result at baseline, and that no
-  subject was low then (14-6.05). Our numbers follow all of that. The one of
-  14-6.06 also names another high liver value of one subject, which is no number
-  of the table.
+- Numbers: the fourth note of Table 14-3.07 says that a week's figures rest on
+  assessments made inside the week's window, and our numbers follow that. The
+  second sentence of the first note of 14-6.06 is on another liver value of one
+  subject, which is no number of the table. The first note of 14-6.05 and the
+  first sentence of that of 14-6.06 are printed: they are the text of Table
+  14-6.04, the owner's exception (ADR-032, the section on that exception).
 
 #### SME-156 `custom:r5d-hy-criteria`: the bilirubin limit of Table 14-6.06
 
