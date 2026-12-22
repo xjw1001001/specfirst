@@ -371,6 +371,57 @@ Not run on the merge here: the long files of the generator and the scorer
 (`test_score_kit`, `test_score_hand`, `test_gen_kits`, `test_real4_real-4d`
 and others). CI and the gate run them.
 
+CI on `ae2c3f8f`, the merge and its report: 5549 passed, 100 skipped (no
+poppler, R, cache or processors there).
+
+`specfirst reproduce` reads its files through `xpt.read_one`, which this
+package changed. Both kits, from a clone of `ae2c3f8f`, in a slot:
+`pharmaverse-generic` PASS and `mrna-1273-p201-d57` PASS, each with 0
+unexplained; the 46 lines of the two summaries stand word for word in the
+reports of real-6 and phmpt-1.
+
+## The merges of track/base (read-3d) and of real-5
+
+`54fc87b2` merges track/base at `76f1ae63`, `40056890` real-5's tip
+`d4b6d339`; the base session asked for both. In the code both sides had added
+something, and both stay:
+
+| File | How it was settled |
+| --- | --- |
+| `harness/task.py` | `build` takes read-3d's `hold`, then `allow_imported` by its name only, so that no flag given by place lands in `hold` |
+| `harness/api.py` | `_task` passes the flag, for `run` and for `preview`; `run` asks the guard before it looks at the kit's files, so an imported kit is refused in the guard's words, a changed one too |
+| `harness/runs.py` | a run holds its task folder until its record is written; `_made` takes the flag by its name |
+| `harness/command.py` | both sides had written the refusal of a task that cannot be built: one stays |
+| `score/rounds.py` | a kit without gold is refused before its manifest is read; the refusal of a test-only kit stays |
+
+Planted for the merged code (`tests/unit/test_import_kit.py`): the API reader
+and the preview without the flag, on a whole kit and on one that changed,
+send nothing and write no folder; a preview with the flag; the flag by name
+only. Five broken forms of the code were noticed, and the tests pass on the
+code as it is.
+
+CHANGELOG.md, docs/lessons.md and standard/BACKLOG.yaml (219 records, each
+once) have both sides. `gates.py` merged by itself: against each side it
+differs by the lines of the other.
+
+| Check | Commit | Result |
+| --- | --- | --- |
+| harness, strict (`test_harness*`, `test_task_flags`) | `54fc87b2` | 105 passed |
+| the API reader, strict | `54fc87b2` | 76 passed |
+| the exam, strict (`test_exam*`) | `54fc87b2` | 108 passed |
+| `test_gate2b`, `test_versions`, `test_layout`, `test_schemas` | `54fc87b2` | 278 passed |
+| the rounds, strict (`test_rounds`, `test_roundledger`) | `40056890` | 71 passed in 18:45, from a clone on the disk of WSL |
+| ruff, ASCII (2361 files), lessons (1 to 291), release | `40056890` | hold |
+| A5-adapted, strict | `40056890` | 1 passed |
+| the import, strict: read and draft, kit, commands, public files | `40056890` | 147, 68, 93 and 14 passed |
+| the gate tests | `40056890` | 127 passed |
+| 16 test files near the changed modules | `40056890` | 679 passed |
+
+The rounds first ran on `54fc87b2` and ended on my limit of 40 minutes, which
+is no pass. The merge does not slow them: one run of arm C on the same kit
+takes 52 s of processor time on `9d300b97`, 57 s on `76f1ae63` and 58 s on
+`40056890`, nearly all of it in the canary scan.
+
 ## Gates and CI
 
 To be added: `scripts/clean_clone_gate.sh import-1` on the merged tip, and

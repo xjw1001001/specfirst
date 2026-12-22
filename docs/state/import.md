@@ -8,10 +8,11 @@ Branch `track/import`, cut from `main` at `f5ccd41f` (2026-12-21). Issue
 - import-1: a study's own folder becomes a kit (`specfirst kit import`).
   The gate, the review and CI: see the report's table.
 - The track does not merge. The base session merges into `main`.
-- `9d300b97` (real-4's final code and ops-3) is merged into the track, as the
-  base session asked on 2026-12-22. Left before "ready": the push once it is
-  confirmed, CI, and the clean-clone gate when the base session starts it.
-  Lessons 288 to 291 are ours.
+- Merged into the track, as the base session asked on 2026-12-22: `9d300b97`
+  (real-4, ops-3), track/base at `76f1ae63` (read-3d) and real-5's tip
+  `d4b6d339`. catalog4 merges this track next, and the gates of the three run
+  once, on the last tip. Left here: CI and the clean-clone gate import-1 on
+  the pushed tip. Lessons 288 to 291 are ours.
 
 ## What is where
 
