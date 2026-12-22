@@ -18,7 +18,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from specfirst import asciicheck, doctor, fetch, pushcheck, repogate, resources
+from specfirst import asciicheck, doctor, fetch, pushcheck, repogate, resources, unitparts
 from specfirst.compile import gate as std1
 from specfirst.paths import build_dir, git_env
 
@@ -135,7 +135,8 @@ def _lint(ctx: Context) -> bool:
 
 
 def _unit_tests(ctx: Context) -> bool:
-    return ctx.command([sys.executable, "-m", "pytest", "-m", "not evidence", "-q"]) == 0
+    """Every test of the unit suite, in parts at the same time (ADR-034, fifth amendment)."""
+    return unitparts.run(ctx.root, ctx.out)
 
 
 def _evidence(ctx: Context) -> bool:
@@ -179,6 +180,7 @@ def _progressgate(name: str) -> Callable[[Path, Callable[[str], None]], bool]:
 # passed, none skipped.
 OPS_TEST_FILES = ("tests/unit/test_resources.py", "tests/unit/test_gate_progress.py",
                   "tests/unit/test_clean_clone.py", "tests/unit/test_pushcheck.py",
+                  "tests/unit/test_unitparts.py",
                   "tests/unit/test_gen_gate.py::test_the_core_step_holds_the_core_lock_while_"
                   "core_runs",
                   "tests/unit/test_gen_gate.py::test_runs_of_core_are_counted_by_the_processors_"
@@ -236,6 +238,24 @@ OPS_ACCEPTANCE = (
     "test_a_waiter_that_cannot_write_its_ticket_says_so_and_waits_without_a_place",
     "test_no_ticket_is_written_without_the_start_of_its_process",
     "test_the_helper_of_the_script_waits_in_the_queue_for_the_script",
+    # the fifth amendment (ops-3): the unit suite in parts
+    "test_every_collected_test_runs_once_and_the_total_reads_as_pytest_writes_it",
+    "test_a_collected_test_that_did_not_run_is_named",
+    "test_a_test_that_ran_twice_is_named",
+    "test_a_file_that_the_split_leaves_out_is_named",
+    "test_a_part_that_ends_without_a_report_fails_and_names_the_test_it_was_in",
+    "test_a_part_with_a_bad_exit_code_fails_although_its_tests_passed",
+    "test_a_test_that_fails_fails_the_check_with_its_output",
+    "test_an_error_while_collecting_fails_and_no_part_starts",
+    "test_a_part_ended_by_a_signal_fails_and_is_named",
+    "test_a_part_that_hangs_is_stopped_with_every_process_under_it",
+    "test_strict_turns_a_skip_into_a_failure_in_every_part",
+    "test_the_split_depends_on_the_names_and_the_weights_alone",
+    "test_the_number_of_parts_at_a_time_changes_no_part",
+    "test_each_part_has_a_temporary_folder_of_its_own_not_beside_the_checkout",
+    "test_with_memory_short_the_parts_run_one_after_the_other_and_all_of_them",
+    "test_the_parts_stay_on_the_processors_of_the_slot",
+    "test_the_check_of_a_gate_runs_the_parts",
 )
 
 
