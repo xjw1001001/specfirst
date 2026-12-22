@@ -864,7 +864,8 @@ def planted_probe_defects(out: Out, catalog: catalogs.Catalog, design: dict, log
                   and not (r.get("detail") or {}).get("family"))
     # A subject of the calibrated column (the decisions of the log, the hand calculation)
     # with a serious treatment-emergent event loses the seriousness of every event.
-    column = probes.spared_column(counts, record["detail"]["decisions"], record["detail"]["arm"])
+    column = probes.spared_column(counts, record["detail"]["decisions"], record["detail"]["arm"],
+                                  version=probes.catalog_number(design))
     victim = column.with_serious_event[0]
     for row in counts["AE"]:
         if row["USUBJID"] == victim:

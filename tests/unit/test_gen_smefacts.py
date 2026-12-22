@@ -94,7 +94,7 @@ def test_the_subjects_without_a_race_and_who_planted_them():
 
 
 def test_the_rows_that_limit_a_claim_each_with_its_note():
-    found = smefacts.premises()
+    found = smefacts.premises(4)
     every = sorted(reaches.REACHES_M1)
     assert found["pop.safety.rule"]["families"] == list(reaches.REACHES_M1)
     assert "pending SME review" in found["pop.safety.rule"]["notes"][0]

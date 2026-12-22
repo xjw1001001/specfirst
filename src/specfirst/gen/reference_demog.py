@@ -460,16 +460,17 @@ def _subjects(tables: Tables, values: Values, arms: list[reference.Arm],
     return members, groups, sizes, characteristics
 
 
-def fisher_tables(tables: Tables, values: Values, arms: list[reference.Arm]
-                  ) -> list[tuple[str, list[list[int]]]]:
+def fisher_tables(tables: Tables, values: Values, arms: list[reference.Arm],
+                  version: int | None = None) -> list[tuple[str, list[list[int]]]]:
     """The tables of counts the demographics table compares with Fisher's exact test, by
     the label of their row, as `table` forms them; none when the study does not plan the
     table or it shows no test of anova_fisher. The kit writer holds them to the bounds of
-    the exact sum (`kits.fisher_walk`; ADR-048, the amendment of gen-2c)."""
+    the exact sum (`kits.fisher_walk`; ADR-048, the amendment of gen-2c). `version`: the
+    catalog's (None: the default pair's)."""
     if values["tfl.output.include"]["rule"] == "not_included" or \
             values["tfl.tests.include"]["rule"] != "anova_fisher":
         return []
-    members, groups, _, characteristics = _subjects(tables, values, arms)
+    members, groups, _, characteristics = _subjects(tables, values, arms, version)
     found = []
     for name in values["tfl.demog.rows"]["rows"]:
         if name in LABELS and name not in CONTINUOUS:

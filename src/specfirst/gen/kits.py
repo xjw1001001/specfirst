@@ -438,7 +438,8 @@ def fisher_walk(catalog: catalogs.Catalog, design: dict, seed: str,
     for which in study.PLACES:
         tables = _in_memory(catalog, design, seed, vector, which, memo)
         try:
-            found = reference_demog.fisher_tables(tables, view, arms)
+            found = reference_demog.fisher_tables(tables, view, arms,
+                                                  probes.catalog_number(design))
         except reference.CannotCalculate:
             return None  # P2 reports it as a defect of the kit
         for label, counts in found:
@@ -484,7 +485,7 @@ def fisher_variants(catalog: catalogs.Catalog, design: dict, seed: str,
         for which in study.PLACES:
             tables = _in_memory(catalog, design, seed, vector, which, memo)
             try:
-                found = reference_demog.fisher_tables(tables, values, arms)
+                found = reference_demog.fisher_tables(tables, values, arms, version)
             except reference.CannotCalculate:
                 return None  # P4 builds it; any defect is its own
             for label, counts in found:

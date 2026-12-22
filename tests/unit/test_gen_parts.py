@@ -115,30 +115,31 @@ def test_the_ages_move_inside_their_group_by_two_years_at_most(studies):
 
 
 def test_the_mean_of_a_vital_sign_lies_at_a_half_and_prints_apart(studies):
-    for seed, (_, vector, log, tables) in studies.items():
+    for seed, (design, vector, log, tables) in studies.items():
         record = _line(log, "statistic_at_rounding_half@tfl-vitals-by-visit")
-        detail = record["detail"]
+        detail, version = record["detail"], probes.catalog_number(design)
         assert detail["test"] not in plant_vitals.DEMOGRAPHIC_TESTS
-        values = [v for _, v, _ in plant_vitals.cells(tables, detail["decisions"])[
-            (detail["test"], detail["visit"], detail["column"])]]
+        values = [v for _, v, _ in plant_vitals.cells(
+            tables, detail["decisions"], version=version)[
+                (detail["test"], detail["visit"], detail["column"])]]
         assert len(values) == detail["n"]
         assert probes.at_half(sum(values) / len(values), detail["decimals"]), seed
         assert detail["shown"] == scopes.included(vector, plant_vitals.FAMILY), seed
         texts = plant_vitals.mean_texts(tables, detail["decisions"], detail["test"],
-                                        detail["visit"], detail["column"])
+                                        detail["visit"], detail["column"], version=version)
         assert texts is not None and texts[0] != texts[1], (seed, texts)
         for own in record["by_subject"].values():
             assert 0 < abs(own["value"] - own["drawn"]) <= plant_vitals.VALUE_STEP
 
 
-def _wider_row(tables, detail):
+def _wider_row(tables, detail, design):
     """A value of another column of the part's row gets one decimal more than the data of
     the row (2**-(d+1) more, d its decimals), so that under relative_to_data the row's mean
     takes a decimal more and the part's cell, a half at its own decimals, prints alike
     under both rules (finding J14 of the second review); None when no such value is
     there."""
     view = detail["decisions"]
-    found = plant_vitals.cells(tables, view)
+    found = plant_vitals.cells(tables, view, version=probes.catalog_number(design))
     data = reference_vitals._data([[number for (test, visit, _), items in found.items()
                                     if (test, visit) == (detail["test"], detail["visit"])
                                     for _, value, change in items
@@ -166,7 +167,7 @@ def test_a_cell_that_prints_alike_is_missed(studies):
         if detail["decisions"]["tfl.decimals.rule"]["rule"] != "relative_to_data" or \
                 detail["column"] == "Total":
             continue
-        changed = _wider_row(tables, detail)
+        changed = _wider_row(tables, detail, design)
         if changed is None:
             continue
         planted += 1
@@ -265,7 +266,8 @@ def _someone_else_older(tables, record, design):
 
 def _someone_else_higher(tables, record, design):
     detail = record["detail"]
-    found = plant_vitals.cells(tables, detail["decisions"])[
+    found = plant_vitals.cells(tables, detail["decisions"],
+                               version=probes.catalog_number(design))[
         (detail["test"], detail["visit"], detail["column"])]
     other = next(subject for subject, _, _ in found if subject not in record["subjects"])
     changed = copy.deepcopy(tables)
@@ -556,11 +558,12 @@ def test_a_hidden_cell_of_a_table_that_prints_alike_is_missed(root, catalog, mon
     while that table prints alike under both rules: the finder reports it."""
     with monkeypatch.context() as patch:
         patch.setattr(plant_vitals, "_resizable", lambda p, hidden=None: [])
-        patch.setattr(plant_vitals, "table_apart", lambda tables, view: True)
+        patch.setattr(plant_vitals, "table_apart", lambda tables, view, version: True)
         design, log, tables = _kit_twin(root, catalog, "gen-1b", 2)
     record = _line(log, "statistic_at_rounding_half@tfl-vitals-by-visit")
     assert not record["detail"]["shown"]
-    assert not plant_vitals.table_apart(tables, record["detail"]["decisions"])
+    assert not plant_vitals.table_apart(tables, record["detail"]["decisions"],
+                                        version=probes.catalog_number(design))
     problems = present.find(record, tables, design)
     assert any("the table prints alike under both rules" in problem for problem in problems)
 

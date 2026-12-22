@@ -14,6 +14,7 @@ from specfirst.gen import (
     exact,
     gold,
     kits,
+    probes,
     reaches,
     reference,
     reference_demog,
@@ -60,7 +61,8 @@ def _walks(design: dict, seed: str, vector: scopes.Vector) -> list[int]:
         people, _ = study.simulate(design, CATALOG, seed, which, study.VISIBLE_SHARE,
                                    scopes.view(vector, scopes.SLICE_OUTPUT), vector)
         sizes += [exact.walk_size(counts) for _, counts in
-                  reference_demog.fisher_tables(sdtm.build(design, people), view, arms)]
+                  reference_demog.fisher_tables(sdtm.build(design, people), view, arms,
+                                                probes.catalog_number(design))]
     return sizes
 
 
@@ -129,7 +131,7 @@ def test_a_value_refused_on_the_visible_data_alone_counts(
     design, _ = kits.sample_design(seed, LABEL, split, scenario, scopes.M1, first + 1)
     vector = kits.draw_vector(CATALOG, HOUSE, design, seed, split, scenario["values"])
 
-    def tables(found: object, values: dict, arms: object) -> list:
+    def tables(found: object, values: dict, arms: object, version: int) -> list:
         refused = found == "visible data" and \
             values["demo.race.pooling"]["rule"] == "not_pooled"
         return [("Race", TABLE)] if refused else []
@@ -152,7 +154,7 @@ def test_a_decision_no_output_claims_is_no_reason_to_draw_again(
     design, _ = kits.sample_design(seed, LABEL, split, scenario, scopes.M1, first + 1)
     vector = kits.draw_vector(CATALOG, HOUSE, design, seed, split, scenario["values"])
 
-    def tables(found: object, values: dict, arms: object) -> list:
+    def tables(found: object, values: dict, arms: object, version: int) -> list:
         refused = values["demo.race.pooling"]["rule"] == "not_pooled"
         return [("Race", TABLE)] if refused else []
 
@@ -187,7 +189,7 @@ def test_a_decision_with_one_refused_value_and_one_computed_is_kept() -> None:
                                scopes.view(vector, scopes.SLICE_OUTPUT), vector)
     fisher = {**view, "tfl.tests.include": {"rule": "anova_fisher"}}
     refusals = [kits.fisher_refusal(counts) for _, counts in reference_demog.fisher_tables(
-        sdtm.build(first, people), fisher, arms)]
+        sdtm.build(first, people), fisher, arms, probes.catalog_number(first))]
     assert any(refusals)
     assert kits.fisher_variants(CATALOG, first, seed, vector) is None
     assert kits.m1_design(CATALOG, HOUSE, seed, LABEL, split, scenario) == (

@@ -32,8 +32,8 @@ dataset:
 
 Then, from the code alone:
 
-- SME-98, the rows of `reaches.REACHES_M1` that limit a claim, each with the premise its
-  note names (taken with SME-34).
+- SME-98, the rows of `reaches.tables` that limit a claim over the catalog of the default
+  pair, each with the premise its note names (taken with SME-34).
 - SME-99, the readings of the references marked READING, by module.
 
 SME-93, the columns kept for conformance alone, has its own command on a built kit:
@@ -53,6 +53,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+from specfirst.compile import versions
 from specfirst.gen import design as designs
 from specfirst.gen import present, reaches, study
 
@@ -156,10 +157,11 @@ def missing_characteristic(tables: Tables, log: list[dict], which: str) -> dict:
             "without_sex": sum(1 for row in rows if not row.get("SEX"))}
 
 
-def premises() -> dict[str, dict]:
-    """SME-98: entry -> the families whose row limits its claim, and the note of the row."""
+def premises(version: int) -> dict[str, dict]:
+    """SME-98: entry -> the families whose row limits its claim over the catalog of
+    `version`, and the note of the row."""
     found: dict[str, dict] = {}
-    for family, rows in reaches.REACHES_M1.items():
+    for family, rows in reaches.tables(version).items():
         for entry_id, row in rows.items():
             if row["when"].get("always"):
                 continue
@@ -293,7 +295,7 @@ def _pilot_tables() -> Tables:
 
 def code_lines() -> list[str]:
     lines = []
-    found = premises()
+    found = premises(versions.catalog_number(versions.DEFAULT_CATALOG))
     lines.append(f"SME-98: {len(found)} entries whose claim a row of REACHES_M1 limits")
     for entry_id, item in found.items():
         lines.append(f"SME-98 {entry_id} ({', '.join(item['families'])}): "

@@ -228,10 +228,11 @@ def test_f8_the_column_of_the_highest_dose_is_the_one_the_table_names_it_by(f8, 
     _, design, vector = f8
     view = scopes.view(vector, plant_socpt.FAMILY)
     high = designs.dose_order(design)[-1]
+    version = probes.catalog_number(design)
     people, _ = f8_planted["visible"]
     tables = sdtm.build(design, people)
     with pytest.raises(RuntimeError, match="stand in 2 columns"):
-        probes.spared_column(tables, view, high)
+        probes.spared_column(tables, view, high, version=version)
     counts = plant_socpt.counts_of(tables, view, design)
     label = decisions.column_label(design, view, high)
     assert counts.of_arm[high] == label
@@ -251,14 +252,17 @@ def test_f8_a_named_column_is_taken_only_where_the_arm_stands_in_it(f8, f8_plant
     _, design, vector = f8
     view = scopes.view(vector, plant_socpt.FAMILY)
     high = designs.dose_order(design)[-1]
+    version = probes.catalog_number(design)
     visible = sdtm.build(design, f8_planted["visible"][0])
-    placebo = probes.spared_column(visible, view, designs.dose_order(design)[0]).label
-    assert probes.spared_column(visible, view, high, named=placebo).label == placebo
+    placebo = probes.spared_column(visible, view, designs.dose_order(design)[0],
+                                   version=version).label
+    assert probes.spared_column(visible, view, high, named=placebo,
+                                version=version).label == placebo
     with pytest.raises(RuntimeError, match="stand in 2 columns"):
-        probes.spared_column(visible, view, high, named="no such column")
+        probes.spared_column(visible, view, high, named="no such column", version=version)
     # Where the arm stands in one column (the twin: the probe drew another arm), `named`
     # changes nothing.
     twin = sdtm.build(design, f8_planted["twin"][0])
-    alone = probes.spared_column(twin, view, high)
+    alone = probes.spared_column(twin, view, high, version=version)
     for named in (placebo, "no such column"):
-        assert probes.spared_column(twin, view, high, named=named) == alone
+        assert probes.spared_column(twin, view, high, named=named, version=version) == alone

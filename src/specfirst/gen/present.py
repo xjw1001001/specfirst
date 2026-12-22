@@ -585,7 +585,8 @@ def _rounding_half(record: dict, data: Data, design: dict) -> list[str]:
     counts lie at a rounding half at the logged number of decimals."""
     detail = record["detail"]
     try:
-        column = probes.spared_column(data.tables, detail["decisions"], detail["arm"])
+        column = probes.spared_column(data.tables, detail["decisions"], detail["arm"],
+                                      version=data.version)
     except (RuntimeError, ValueError) as error:   # reference.CannotCalculate is a ValueError
         return [f"the column cannot be calculated: {error}"]
     found = (len(column.members), len(column.with_any_event), len(column.with_serious_event))

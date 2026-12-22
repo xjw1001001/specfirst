@@ -149,8 +149,9 @@ def table(tables: dict[str, list[dict]], view: dict[str, dict], design: dict) ->
     Where they stand in more than one column (by the treatment of its first exposure record
     the subject of first_exposure_other_treatment stands in the placebo column), it is the
     column the table names the arm by (`decisions.column_label`), and an arm that does not
-    stand in that column raises PlantLimit (base's follow-up of gen-f8, item 2)."""
-    members, groups, _ = reference.columns(tables, view, [])
+    stand in that column raises PlantLimit (base's follow-up of gen-f8, item 2). The
+    reference reads the rows for the catalog the design names."""
+    members, groups, _ = reference.columns(tables, view, [], probes.catalog_number(design))
     dm = {row["USUBJID"]: row for row in tables["DM"]}
     vitals: dict[str, list[dict]] = {}
     for row in tables.get("VS", []):

@@ -97,7 +97,8 @@ def _check_counted_column(design, log, tables):
     detail = record["detail"]
     values = detail["decisions"]
     decimals = values["tfl.percent.format"]["decimals"]
-    column = probes.spared_column(tables, values, detail["arm"])
+    column = probes.spared_column(tables, values, detail["arm"],
+                                  version=probes.catalog_number(design))
     total = len(column.members)
     assert (total, column.label) == (detail["subjects"], detail["column"])
     assert total % probes.half_sizes(decimals) == 0 and detail["decimals"] == decimals

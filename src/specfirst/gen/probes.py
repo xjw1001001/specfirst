@@ -1124,11 +1124,13 @@ class Column:
 
 
 def spared_column(tables: dict[str, list[dict]], values: dict[str, dict], arm: str,
-                  named: str | None = None) -> Column:
+                  named: str | None = None, *, version: int | None) -> Column:
     """The column of the arm `arm` in the adverse event summary of these SDTM rows under
-    the vector `values`, as `specfirst.gen.reference` calculates it: who is in it, who has
-    a treatment-emergent event, who a serious one. The column is the one in which the
-    subjects planned for and dosed with that arm stand (by DM.ARMCD and DM.ACTARMCD).
+    the vector `values`, as `specfirst.gen.reference` calculates it for a catalog of
+    `version`, that of the study's design (None: a design that names none, read with the
+    default pair's): who is in it, who has a treatment-emergent event, who a serious one.
+    The column is the one in which the subjects planned for and dosed with that arm stand
+    (by DM.ARMCD and DM.ACTARMCD).
 
     Where they stand in more than one column, the column is `named` when one of them is
     `named` (the label a table names the arm by, `decisions.column_label`), and the arm
@@ -1137,7 +1139,7 @@ def spared_column(tables: dict[str, list[dict]], values: dict[str, dict], arm: s
     finding F8)."""
     from specfirst.gen import reference
 
-    people = reference.people(tables, values)
+    people = reference.people(tables, values, version)
     population = values["tfl.population"]["rule"]
     flag = {"safety": "in_safety", "randomized": "in_randomized",
             "efficacy": "in_efficacy"}[population]
@@ -1173,7 +1175,8 @@ def _column_now(p: Planter) -> tuple[Column, dict[str, Subject]]:
 
     subjects.assign_identifiers(p.ctx.design, p.people)
     tables = sdtm.build(p.ctx.design, p.people, _REFERENCE_DOMAINS)
-    return spared_column(tables, p.values, p.parameters.spared_arm), \
+    return spared_column(tables, p.values, p.parameters.spared_arm,
+                         version=catalog_number(p.ctx.design)), \
         {subject.usubjid: subject for subject in p.people}
 
 

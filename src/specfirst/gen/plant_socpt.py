@@ -89,10 +89,11 @@ def counts_of(tables: dict[str, list[dict]], view: dict[str, dict], design: dict
     (base's finding F8: by the treatment of the first exposure record the subject of
     first_exposure_other_treatment stands in the placebo column). The label is asked
     for only then, so that the counts of every study that had the column before stay
-    as they were."""
+    as they were. The reference reads the rows for the catalog the design names."""
     from specfirst.gen import decisions, reference
 
-    people = reference.people(tables, view)
+    version = probes.catalog_number(design)
+    people = reference.people(tables, view, version)
     named = {(row["USUBJID"], row["AESEQ"]): (row["AESOC"], row["AEDECOD"])
              for row in tables.get("AE", [])}
     terms = {person.usubjid: {named[(person.usubjid, event["seq"])]
@@ -103,13 +104,14 @@ def counts_of(tables: dict[str, list[dict]], view: dict[str, dict], design: dict
     high = designs.dose_order(design)[-1]
     for arm in designs.arms(design):
         try:
-            column = probes.spared_column(tables, view, arm["name"])
+            column = probes.spared_column(tables, view, arm["name"], version=version)
         except RuntimeError:
             if arm["name"] != high:
                 continue
             try:
                 column = probes.spared_column(
-                    tables, view, high, named=decisions.column_label(design, view, high))
+                    tables, view, high, named=decisions.column_label(design, view, high),
+                    version=version)
             except RuntimeError:
                 continue
         of_arm[arm["name"]] = column.label
@@ -242,8 +244,9 @@ def _takers(p: probes.Planter, now: _Now, label: str, term: Term) -> list[Subjec
     members = now.counts.members_of(label) or []
     allowed = set(members)
     if label == _spared_label(p, now):
-        allowed &= set(probes.spared_column(now.tables, p.values,
-                                            p.parameters.spared_arm).with_any_event)
+        allowed &= set(probes.spared_column(
+            now.tables, p.values, p.parameters.spared_arm,
+            version=probes.catalog_number(p.ctx.design)).with_any_event)
     blind = _ae_blind()
     return [now.by_id[member] for member in sorted(allowed)
             if term not in now.counts.terms.get(member, ())

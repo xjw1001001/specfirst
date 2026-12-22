@@ -3,12 +3,12 @@ F3).
 
 From catalog-5a the reference of specfirst.gen depends on the catalog the design of a study
 names (`probes.catalog_number`). A function of it that is called without a version takes the
-default pair's. Every call without one is listed here, by the module and the function it
-stands in, as docs/state/std.md lists them for part catalog-5d; a new one anywhere in the
-package fails this test, and so does one that is gone. The names are resolved from the imports
-of each module, whatever the alias; a function reached in another way (getattr, a table of
-functions of another module) is not seen. The calls that check a kit (`verify.p2`) all name
-the design's version, never None or a number.
+default pair's, which is not that of every study. Until part catalog-5d eight calls left it
+out and were listed here; now none does, the planters and the finders of the probes among
+them, and one that does, anywhere in the package, fails this test. So does a version that is
+not the design's (`None`, a number). The names are resolved from the imports of each module,
+whatever the alias; a function reached in another way (getattr, a table of functions of
+another module) is not seen.
 
 `gen verify` also holds that name to the catalog the manifest of the kit names (F4).
 
@@ -28,11 +28,18 @@ from specfirst.compile import house as houses
 from specfirst.gen import (
     gold,
     kits,
+    plant_demog,
+    plant_socpt,
+    plant_vitals,
+    present,
+    probes,
+    reaches,
     reference,
     reference_demog,
     reference_socpt,
     reference_vitals,
     scopes,
+    smefacts,
     study,
     verify,
 )
@@ -40,26 +47,21 @@ from specfirst.gen import (
 GEN = "specfirst.gen"
 MODULES = (reference, reference_demog, reference_socpt, reference_vitals)
 NAMES = {module.__name__.rsplit(".", 1)[1]: module for module in (*MODULES, verify)}
-# The calls without a version: (module, function it stands in) -> what it calls. The planters
-# plant for the default pair, and Fisher's tables are counts; between catalog@4 and
-# catalog@5 none of them gives another result.
-OPEN = {
-    ("kits", "fisher_variants"): {"reference_demog.fisher_tables"},
-    ("kits", "fisher_walk"): {"reference_demog.fisher_tables"},
-    ("plant_demog", "table"): {"reference.columns"},
-    ("plant_socpt", "counts_of"): {"reference.people"},
-    ("plant_vitals", "cells"): {"reference.columns", "reference_vitals.analysis_records"},
-    ("plant_vitals", "mean_texts"): {"reference_vitals.table"},
-    ("plant_vitals", "table_apart"): {"reference_vitals.table"},
-    ("probes", "spared_column"): {"reference.people"},
-}
+# The functions of the planters that read the reference, and take the version by name: the
+# planters give that of the design (`p.ctx.design`), the finders that of the data.
+WRAPPERS = {"probes.spared_column", "plant_vitals.cells", "plant_vitals.mean_texts",
+            "plant_vitals.table_apart"}
+# What a version is given as: the design's, the data's (`present.Data`, the design's again),
+# the argument of the function the call stands in, or a name set to one of these.
+GIVEN = {"probes.catalog_number(design)", "probes.catalog_number(p.ctx.design)",
+         "catalog_number(p.ctx.design)", "_version(p)", "data.version", "self.version",
+         "version"}
 
 
 def _versioned() -> dict[str, int | None]:
     """The functions of the reference and of its check that take a version, with its place
-    among their arguments; `fisher_tables`, which reads the subjects of its columns by a
-    version and takes none, has no place."""
-    found: dict[str, int | None] = {"reference_demog.fisher_tables": None}
+    among their arguments, and WRAPPERS, which take it by name alone and have no place."""
+    found: dict[str, int | None] = dict.fromkeys(WRAPPERS)
     for short, module in NAMES.items():
         for name, function in inspect.getmembers(module, inspect.isfunction):
             names = list(inspect.signature(function).parameters)
@@ -170,17 +172,29 @@ def uses(root):
     return _all(root)
 
 
-def test_every_call_without_a_version_is_listed(uses):
-    # `fisher_tables` itself reads the subjects of its columns without one.
-    own = {("reference_demog", "fisher_tables"): {"reference_demog._subjects"}}
-    assert _without(uses) == {**OPEN, **own}
+def test_no_call_leaves_the_version_out(uses):
+    assert _without(uses) == {}
+
+
+def _other_versions(calls) -> set[str]:
+    """What is given as a version and is not in GIVEN: `None` or a number, say."""
+    return {ast.unparse(given) for items in calls.values() for _, _, given in items
+            if isinstance(given, ast.expr)} - GIVEN
+
+
+def test_every_version_given_is_the_designs(uses):
+    assert _other_versions(uses) == set()
+    for planted in ("None", "4", "versions.DEFAULT_CATALOG"):
+        text = ("from specfirst.gen import plant_vitals\n"
+                f"def f(tables, view):\n    plant_vitals.cells(tables, view, version={planted})\n")
+        assert _other_versions({"kits": _calls(text, "specfirst.gen.kits")}) == {planted}
 
 
 def test_only_the_generator_calls_the_reference(uses):
     """And one function hands the four tables on, which it then calls with the version of the
     design (`verify.reference_of`)."""
     assert {module for module, items in uses.items() if items} == {
-        "gate2", "kits", "plant_demog", "plant_socpt", "plant_vitals", "present", "probes",
+        "gate", "gate2", "kits", "plant_demog", "plant_socpt", "plant_vitals", "present", "probes",
         "reference", "reference_demog", "reference_socpt", "reference_vitals", "verify"}
     assert _without(uses, NOT_CALLED) == {("verify", "reference_of"): {
         "reference.table", "reference_demog.table", "reference_socpt.table",
@@ -245,6 +259,69 @@ def test_a_planted_check_without_the_version_of_the_design_is_named(version):
             f"    return verify.p2(tables, values, arms, made{version})\n")
     said = _wrong_versions({"kits": _calls(text, "specfirst.gen.kits")})
     assert said == [f"kits.check: {version.removeprefix(', ') or 'none'}"]
+
+
+class Asked(Exception):
+    """The reference was asked, for this version."""
+
+
+@pytest.mark.parametrize("version", [3, 4, 5])
+def test_the_planters_and_the_finders_hand_the_version_on(monkeypatch, version):
+    """Each function that lost its place on the list of calls without a version, for a
+    study of any catalog, whatever the default pair is."""
+    def asked(place):
+        def ask(*args):
+            raise Asked(args[place])
+        return ask
+
+    design = {"catalog": f"specfirst-m1 {version}"}
+    fisher = {"tfl.output.include": {"rule": "included"},
+              "tfl.tests.include": {"rule": "anova_fisher"}}
+    mean = {"tfl.rounding.rule": {"rule": "half_even"}, "tfl.vs.scope": {}}
+    monkeypatch.setattr(reference, "people", asked(2))
+    monkeypatch.setattr(reference, "columns", asked(3))
+    monkeypatch.setattr(reference_vitals, "table", asked(3))
+    for call in (lambda: probes.spared_column({}, {}, "A", version=version),
+                 lambda: plant_socpt.counts_of({}, {}, design),
+                 lambda: plant_demog.table({}, {}, design),
+                 lambda: plant_vitals.cells({}, {}, version=version),
+                 lambda: plant_vitals.table_apart({}, mean, version=version),
+                 lambda: plant_vitals.mean_texts({}, mean, "SYSBP", "Week 2", "A",
+                                                 version=version),
+                 lambda: reference_demog.fisher_tables({}, fisher, [], version)):
+        with pytest.raises(Asked) as given:
+            call()
+        assert given.value.args == (version,)
+
+
+def test_a_finder_reads_an_unscheduled_visit_by_the_catalog_of_the_study():
+    """Change d of catalog-5a: the name of a visit without UNSCHED in capitals, at a visit
+    with a planned day, is a planned one up to version 4."""
+    def scheduled(version, visit, day=15):
+        return plant_vitals._scheduled(present.Data({}, version),
+                                       {"VISIT": visit, "VISITDY": day})
+
+    for name in ("Unscheduled 2.1", "unscheduled 2.1"):
+        assert [scheduled(version, name) for version in (3, 4, 5)] == [True, True, False]
+    for version in (3, 4, 5):
+        assert scheduled(version, "WEEK 2") and not scheduled(version, "UNSCHEDULED 2.1")
+        assert not scheduled(version, "WEEK 2", None) and scheduled(version, None)
+
+
+def test_the_premises_are_those_of_the_catalog_asked_for():
+    """SME-98: the row of version 5 for which subjects ADSL holds (change b) among them."""
+    for version in (4, 5):
+        tables = reaches.tables(version)
+        assert smefacts.premises(version) == {
+            entry_id: {"families": [family for family, rows in tables.items()
+                                    if entry_id in rows
+                                    and not rows[entry_id]["when"].get("always")],
+                       "notes": list(dict.fromkeys(
+                           rows[entry_id]["note"] for rows in tables.values()
+                           if entry_id in rows and rows[entry_id].get("note")
+                           and not rows[entry_id]["when"].get("always")))}
+            for entry_id in smefacts.premises(version)}
+    assert smefacts.premises(4) != smefacts.premises(5)
 
 
 class Reached(Exception):

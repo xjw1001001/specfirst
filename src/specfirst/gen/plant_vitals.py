@@ -83,6 +83,11 @@ def _view(p: probes.Planter) -> dict[str, dict]:
     return p.view(FAMILY)
 
 
+def _version(p: probes.Planter) -> int:
+    """The version of the catalog the study is planted for: the reference reads by it."""
+    return probes.catalog_number(p.ctx.design)
+
+
 def _scope(p: probes.Planter) -> tuple[list[str], list[str]]:
     """The parameters and the analysis visits the table shows (tfl.vs.scope); without a
     stated scope, every test measured at more than one visit and every analysis visit."""
@@ -808,12 +813,13 @@ RECIPES: dict[str, Callable] = {
 # -- the part of statistic_at_rounding_half (decision 4 of ADR-048) -----------------------
 
 
-def cells(tables: dict[str, list[dict]], view: dict[str, dict]
+def cells(tables: dict[str, list[dict]], view: dict[str, dict], *, version: int | None
           ) -> dict[tuple[str, str, str], list[tuple[str, Fraction, Fraction | None]]]:
     """(parameter, analysis visit, column) -> (USUBJID, value, change from baseline) of the
     analyzed values of the vital signs table under a view, as `reference_vitals.table`
-    forms them from the same functions, for every parameter of tfl.vs.scope."""
-    members, groups, _ = reference.columns(tables, view, [])
+    forms them from the same functions, for every parameter of tfl.vs.scope. `version`:
+    the catalog's of the study's design, here and in the two functions below."""
+    members, groups, _ = reference.columns(tables, view, [], version)
     dm = {row["USUBJID"]: row for row in tables["DM"]}
     rows: dict[tuple[str, str], list[dict]] = {}
     for row in tables.get("VS", []):
@@ -823,7 +829,7 @@ def cells(tables: dict[str, list[dict]], view: dict[str, dict]
         for parameter in view["tfl.vs.scope"]["parameters"]:
             for visit, value, change in reference_vitals.analysis_records(
                     person, dm[person.usubjid], rows.get((person.usubjid, parameter), []),
-                    view):
+                    view, version):
                 for label, pool in groups:
                     if group in pool:
                         found.setdefault((parameter, visit, label), []).append(
@@ -948,7 +954,8 @@ def _half_in_cells(p: probes.Planter, why: Counter, before: set[str],
     whole = {t["testCode"] for t in designs.vital_signs(design) if t["decimals"] == 0} \
         - set(DEMOGRAPHIC_TESTS)
     later = [e["label"] for e in decisions.post_baseline_encounters(design)]
-    found = cells(_tables(p), view)
+    version = _version(p)
+    found = cells(_tables(p), view, version=version)
     kept = _values_kept(p)
     plans = []
     for order, ((test, visit, label), items) in enumerate(sorted(found.items())):
@@ -978,11 +985,11 @@ def _half_in_cells(p: probes.Planter, why: Counter, before: set[str],
             why["too few free values to move the sum"] += 1
             continue
         tables = _tables(p)
-        after = cells(tables, view).get((test, visit, label), [])
-        texts = mean_texts(tables, view, test, visit, label)
+        after = cells(tables, view, version=version).get((test, visit, label), [])
+        texts = mean_texts(tables, view, test, visit, label, version=version)
         if after and probes.at_half(sum(v for _, v, _ in after) / len(after), places) and \
                 (texts is None or texts[0] != texts[1]) and \
-                (not unseen or table_apart(tables, view)):
+                (not unseen or table_apart(tables, view, version=version)):
             lost = set(probes.lines_hold(p)) - before
             if not lost:
                 total = sum(v for _, v, _ in after)
@@ -1001,7 +1008,8 @@ def _half_in_cells(p: probes.Planter, why: Counter, before: set[str],
     return None
 
 
-def table_apart(tables: dict[str, list[dict]], view: dict[str, dict]) -> bool:
+def table_apart(tables: dict[str, list[dict]], view: dict[str, dict], *,
+                version: int | None) -> bool:
     """Whether the vital signs table prints apart under the two rules of tfl.rounding.rule
     (a row whose texts differ); True when the study does not plan it or it cannot be
     calculated, where the part's own cell decides (`mean_texts`). A planned table that
@@ -1011,15 +1019,15 @@ def table_apart(tables: dict[str, list[dict]], view: dict[str, dict]) -> bool:
     other = {**view, "tfl.rounding.rule":
              {"rule": _OTHER_ROUNDING[view["tfl.rounding.rule"]["rule"]]}}
     try:
-        one = reference_vitals.table(tables, view, [])
-        two = reference_vitals.table(tables, other, [])
+        one = reference_vitals.table(tables, view, [], version)
+        two = reference_vitals.table(tables, other, [], version)
     except reference.CannotCalculate:
         return True
     return one is None or two is None or one.rows != two.rows
 
 
 def mean_texts(tables: dict[str, list[dict]], view: dict[str, dict], test: str, visit: str,
-               column: str) -> tuple[str, str] | None:
+               column: str, *, version: int | None) -> tuple[str, str] | None:
     """The text of the mean of one cell of the vital signs table (parameter, analysis visit,
     column) under the view's rounding rule and under the other rule of tfl.rounding.rule,
     from the table cut to that parameter and visit (the decimals of a row rest on the data
@@ -1033,7 +1041,7 @@ def mean_texts(tables: dict[str, list[dict]], view: dict[str, dict], test: str, 
                "tfl.vs.scope": {**view["tfl.vs.scope"], "parameters": [test],
                                 "visits": [visit]}}
         try:
-            made = reference_vitals.table(tables, cut, [])
+            made = reference_vitals.table(tables, cut, [], version)
         except reference.CannotCalculate:
             return None
         labels = list(made.counts["N"])
@@ -1057,7 +1065,7 @@ def _resizable(p: probes.Planter, hidden: bool | None = None
     whole = {t["testCode"] for t in designs.vital_signs(design) if t["decimals"] == 0} \
         - set(DEMOGRAPHIC_TESTS)
     later = [e["label"] for e in decisions.post_baseline_encounters(design)]
-    found = cells(_tables(p), view)
+    found = cells(_tables(p), view, version=_version(p))
     plans = []
     for order, ((test, visit, label), items) in enumerate(sorted(found.items())):
         if test in whole and visit in later:
@@ -1077,7 +1085,7 @@ def _drop_values(p: probes.Planter, cell: tuple[str, str, str], count: int
     test, visit, label = cell
     view = _view(p)
     rule = view.get("pop.efficacy.rule") or {}
-    items = cells(_tables(p), view).get(cell, [])
+    items = cells(_tables(p), view, version=_version(p)).get(cell, [])
     dropped = []
     for subject, record in _candidates(p, items, test, visit, _values_kept(p)):
         if len(dropped) == count:
@@ -1148,7 +1156,8 @@ def _find_rounding_half(record: dict, data: present.Data, design: dict) -> list[
             f"no {wanted['test']} of {wanted['value']} at {wanted['visit']}: {values}"
 
     problems = present._each(record, check)
-    found = cells(data.tables, view).get((detail["test"], detail["visit"], detail["column"]), [])
+    found = cells(data.tables, view, version=data.version).get(
+        (detail["test"], detail["visit"], detail["column"]), [])
     if not found or not probes.at_half(sum(v for _, v, _ in found) / len(found),
                                        detail["decimals"]):
         problems.append(f"the mean of {detail['test']} at {detail['visit']} in "
@@ -1156,7 +1165,7 @@ def _find_rounding_half(record: dict, data: present.Data, design: dict) -> list[
                         "decimals")
     else:
         texts = mean_texts(data.tables, view, detail["test"], detail["visit"],
-                           detail["column"])
+                           detail["column"], version=data.version)
         if texts is None and detail["shown"]:
             problems.append("the table cannot be calculated, or has no column "
                             f"{detail['column']}")
@@ -1164,7 +1173,7 @@ def _find_rounding_half(record: dict, data: present.Data, design: dict) -> list[
             problems.append(f"the mean of {detail['test']} at {detail['visit']} in "
                             f"{detail['column']} shows {texts[0]} under both rules of "
                             "tfl.rounding.rule")
-        elif not detail["shown"] and not table_apart(data.tables, view):
+        elif not detail["shown"] and not table_apart(data.tables, view, version=data.version):
             problems.append(f"{detail['not_shown']}, and the table prints alike under both "
                             "rules of tfl.rounding.rule")
     return problems
@@ -1194,10 +1203,11 @@ def _study_day(data: present.Data, subject: str, row: dict) -> int | None:
     return sdtm.study_day(row["VSDTC"], data.dm[subject]["RFSTDTC"])
 
 
-def _scheduled(row: dict) -> bool:
-    """A record of a planned visit, as ADVS tells one (_SCHED: a planned study day, and a
-    visit name without UNSCHED)."""
-    return row["VISITDY"] is not None and "UNSCHED" not in (row["VISIT"] or "")
+def _scheduled(data: present.Data, row: dict) -> bool:
+    """A record of a planned visit, as ADVS of the study's catalog tells one (_SCHED: a
+    planned study day, and a visit name without UNSCHED, from version 5 in any of its
+    spellings)."""
+    return reference_vitals.scheduled(row, data.version)
 
 
 def _ordered(rows: list[dict]) -> list[dict]:
@@ -1269,18 +1279,18 @@ def _find_only_unscheduled(record: dict, data: present.Data, design: dict) -> li
         rows = data.vitals(subject, test)
         before = [r for r in rows if (d := _date(r["VSDTC"])) and first and d <= first]
         if own["role"] == "only_unscheduled":
-            if not before or any(_scheduled(r) for r in before):
+            if not before or any(_scheduled(data, r) for r in before):
                 return f"the values of {test} before the first dose are not all unscheduled"
             return None
         if own["role"] == "other_planned_visit":
             if any(r["VISIT"] == detail["scheduled_baseline_visit"] for r in before):
                 return f"a value of {test} at {detail['scheduled_baseline_visit']}"
-            if not any(_scheduled(r) and r["VISIT"] == own["visit"] for r in before):
+            if not any(_scheduled(data, r) and r["VISIT"] == own["visit"] for r in before):
                 return f"no value of {test} at {own['visit']} before the first dose"
             return None
         on = _ordered([r for r in rows if (d := _date(r["VSDTC"])) and first and end
                        and first < d <= end])
-        if not on or _scheduled(on[-1]):
+        if not on or _scheduled(data, on[-1]):
             return f"the last value of {test} on treatment is not unscheduled"
         if not _inside(_study_day(data, subject, on[-1]), protocol[last]):
             return f"the unscheduled value of {test} lies outside the window of {last}"
@@ -1331,7 +1341,7 @@ def _two_in_window(record: dict, data: present.Data, design: dict,
 
     def check(subject: str) -> str | None:
         rows = _ordered([r for r in data.vitals(subject, test)
-                         if r["VISIT"] == label and _scheduled(r)])
+                         if r["VISIT"] == label and _scheduled(data, r)])
         for n, one in enumerate(rows):
             for two in rows[n + 1:]:
                 first, second = _study_day(data, subject, one), _study_day(data, subject, two)
@@ -1392,12 +1402,13 @@ def _find_unscheduled_inside(record: dict, data: present.Data, design: dict) -> 
     def check(subject: str) -> str | None:
         rows = data.vitals(subject, test)
         planned = [abs(_study_day(data, subject, r) - target) for r in rows
-                   if r["VISIT"] == label and _scheduled(r)]
+                   if r["VISIT"] == label and _scheduled(data, r)]
         if not planned:
             return f"no value of {test} at {label}"
         for row in rows:
             day = _study_day(data, subject, row)
-            if not _scheduled(row) and _inside(day, window) and abs(day - target) < min(planned):
+            if not _scheduled(data, row) and _inside(day, window) and \
+                    abs(day - target) < min(planned):
                 return None
         return f"no unscheduled value of {test} in the window of {label}, closer to its " \
             "target day than its own"
@@ -1420,7 +1431,7 @@ def _find_after_end(record: dict, data: present.Data, design: dict) -> list[str]
         if not rows or end is None:
             return f"no value of {test} after the first dose, or no last dose"
         final = rows[-1]
-        if _date(final["VSDTC"]) <= end or not _scheduled(final):
+        if _date(final["VSDTC"]) <= end or not _scheduled(data, final):
             return f"the last value of {test} is not of a planned visit after the last dose"
         day = _study_day(data, subject, final)
         if not tables or not all(_inside(day, table[follow]) for table in tables):
@@ -1482,7 +1493,7 @@ def _kept_by_origin(data: present.Data, subject: str, detail: dict, design: dict
     rows = [r for r in data.vitals(subject, test)
             if (d := _date(r["VSDTC"])) and first and d > first]
     if table == "nominal_visit":
-        found = [r for r in rows if r["VISIT"] == label and _scheduled(r)]
+        found = [r for r in rows if r["VISIT"] == label and _scheduled(data, r)]
     else:
         window = windows(design)[table][label]
         found = [r for r in rows if _inside((_date(r["VSDTC"]) - origin).days + 1, window)]
@@ -1516,7 +1527,7 @@ def _find_origin(record: dict, data: present.Data, design: dict) -> list[str]:
                 (first - reference_start).days != detail["days_before"]:
             return f"DM.RFSTDTC is not {detail['days_before']} days before the first dose"
         rows = _ordered([r for r in data.vitals(subject, test)
-                         if r["VISIT"] == label and _scheduled(r)])
+                         if r["VISIT"] == label and _scheduled(data, r)])
         days = [(_date(r["VSDTC"]) - first).days + 1 for r in rows]
         if days != detail["days"]:
             return f"the records of {test} at {label} lie on the study days {days}, not " \
@@ -1623,7 +1634,7 @@ def _find_treatment_end(record: dict, data: present.Data, design: dict) -> list[
 
     def last_visit(subject: str) -> Date | None:
         return next((_date(r["VSDTC"]) for r in data.vitals(subject, test)
-                     if r["VISIT"] == last_label and _scheduled(r)), None)
+                     if r["VISIT"] == last_label and _scheduled(data, r)), None)
 
     def check(subject: str) -> str | None:
         role = record["by_subject"][subject]["role"]
