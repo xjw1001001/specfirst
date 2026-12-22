@@ -4,7 +4,9 @@ A pair of records (`decisions.RECORD_PAIRS`) names, for one decision record and 
 the dataset and the data subsets gold reads and those of the record's other alternative.
 Every analysis the output shows that reads gold's side must be bound by the record and have
 exactly one twin in the event: an analysis equal to it but for its ID, its naming, its
-dataset and its data subset, which are the other side of the pair. A reference of the
+dataset and its data subset, which are the other side of the pair. An analysis the output
+shows on gold's dataset, by a variable of the pair but another data subset or none, fails:
+a subset forgotten in the pair would leave a table made of both alternatives. A reference of the
 analysis to itself or to another analysis of gold's side (the numerator and denominator of
 a percent) is, in the twin, the reference to that analysis's own twin. Where the other side
 is another dataset, a grouping on gold's dataset is, in the twin, a grouping on the other
@@ -26,10 +28,14 @@ from specfirst.machine.decisions import RecordPair
 NAMING = ("id", "name", "description", "reason", "purpose")
 
 
-def of_golds_side(pair: RecordPair, analysis: dict) -> bool:
+def _by_the_pair(pair: RecordPair, analysis: dict) -> bool:
+    """Whether an analysis reads gold's dataset by a variable of the pair, in any records."""
     return (analysis.get("dataset") == pair.dataset[0]
-            and analysis.get("variable") in pair.variables
-            and analysis.get("dataSubsetId") in dict(pair.subsets))
+            and analysis.get("variable") in pair.variables)
+
+
+def of_golds_side(pair: RecordPair, analysis: dict) -> bool:
+    return _by_the_pair(pair, analysis) and analysis.get("dataSubsetId") in dict(pair.subsets)
 
 
 def _on(clause: object, dataset: str) -> object:
@@ -97,6 +103,12 @@ def twins(pair: RecordPair, event: ars.Event, shown: set[str], bound: set[str]
     golds = sorted(name for name in shown if name in alike)
     if not golds:
         reasons.append("no analysis the output shows reads gold's side of the pair")
+    for name in sorted(shown & set(event.analyses) - set(golds)):
+        analysis = event.analyses[name]
+        if _by_the_pair(pair, analysis):
+            reasons.append(f"{name} reads {pair.dataset[0]} by {analysis['variable']} with a "
+                           "data subset the pair does not name: "
+                           f"{analysis.get('dataSubsetId') or 'none'}")
     for name in golds:
         if f"ars:{name}" not in bound:
             reasons.append(f"{name} reads gold's side of the pair, and the record does not "

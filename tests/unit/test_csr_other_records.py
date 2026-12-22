@@ -49,6 +49,9 @@ def twin(analysis_id: str = "A_TEAE_ANY", **changed) -> dict:
 
 def event_data(twins: list[dict] | None = None) -> dict:
     data = displays.event_data()
+    # The row A_AE reads another variable of the same records, as the mean of Table 14-3.12
+    # does beside its baseline: it is no analysis of the pair.
+    next(item for item in data["analyses"] if item["id"] == "A_AE")["variable"] = "AEDECOD"
     data["dataSubsets"].append({"id": "ANY", "name": "Any event",
                                 **toy.condition("ADAE", "TRTEMFL", "IN", "Y", "N")})
     data["analyses"] += [twin()] if twins is None else twins
@@ -210,6 +213,33 @@ def test_an_analysis_of_golds_side_the_record_does_not_bind_fails(root):
     assert recordpairs_reasons(data, BOUND) == []
     found = recordpairs_reasons(data, BOUND, ("A_N", "A_TEAE", "A_TEAE2"))
     assert len(found) == 1 and "A_TEAE2" in found[0] and "does not bind" in found[0]
+
+
+@pytest.mark.parametrize(("subset", "variable", "holds"), [
+    ("SERIOUS", "USUBJID", False),  # a subset forgotten in the table of pairs
+    (None, "USUBJID", False),  # every record of the dataset
+    ("ANY", "USUBJID", False),  # the other side's own records, shown beside gold's
+    ("SERIOUS", "AEDECOD", True),  # another variable: no analysis of the pair
+])
+def test_an_analysis_on_golds_dataset_with_another_subset_fails(root, subset, variable, holds):
+    """The base session's tightening (2026-12-22): a data subset forgotten in the table of
+    pairs would leave a table made of both alternatives, and nothing would say so."""
+    changed = {} if subset is None else {"dataSubsetId": subset}
+    more = toy.analysis("A_MORE", "M_CAT", "ADAE", variable, [("ARM", True)],
+                        analysisSetId="SAF", label="More", **changed,
+                        **toy.percent_of("A_MORE", "A_N"))
+    data = event_data([twin(), more])
+    data["dataSubsets"].append({"id": "SERIOUS", "name": "Serious events",
+                                **toy.condition("ADAE", "AESOC", "EQ", "CARD")})
+    # Bound or not: the record cannot make it one of the pair.
+    for bound in (BOUND, [*BOUND, "ars:A_MORE"]):
+        assert recordpairs_reasons(data, bound) == []  # the output does not show it
+        found = recordpairs_reasons(data, bound, ("A_N", "A_TEAE", "A_AE", "A_MORE"))
+        if holds:
+            assert found == []
+        else:
+            assert len(found) == 1, found
+            assert "A_MORE" in found[0] and "a data subset the pair does not name" in found[0]
 
 
 def test_a_reference_between_two_analyses_of_the_pair_goes_to_the_twin(root):
