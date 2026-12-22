@@ -32,7 +32,10 @@ that material that a reader can only have from there:
   (a key's value), through blanks and the brackets that open a list
   (`after_key`, K36), or at or inside a string of at most PIECE
   characters, its escapes undone, that no colon follows (in JSON a short
-  value or an element of a list, not a key; `in_short`, K39, K40, K44).
+  value or an element of a list, not a key; `in_short`, K39, K40, K44);
+  a text between two neighbouring quotes counts as such a string, so a
+  quote without a partner before it in a line that is no JSON does not
+  hide it (`neighbours`, K54, K59).
   The allow list also holds, for each key the units of the kit ask and
   each alternative of its entry in the catalog the kit names, what a line
   of decisions.jsonl holds of that value written last, `, "value": V}`
@@ -47,16 +50,18 @@ that material that a reader can only have from there:
   more than one of them (an id, a citation, the machine's fields) stays a
   canary. Tested on the gate's kit (gate read-3a, `_answers`): a line for
   every alternative of every key the task asks, with gold's status and
-  source, its keys in the schema's order, the value first or its keys
-  sorted, gives no hit. Tested on the sweep
+  source, its keys with the value last, in the task's own order (the
+  value third), the value first or sorted, gives no hit. Tested on the sweep
   of read-3a (tests/unit/test_canary_forms.py: values of 23, 28, 64 and
   80 characters and two object values, at the end of a line, second in a
   list or alone in a list, a task that gives the value bare or quoted in
-  Markdown, YAML or JSON, the boundary at each of 80 offsets): the leak of
+  Markdown, YAML or JSON, an object value in Markdown or JSON, the
+  boundary at each of 80 offsets): the leak of
   a key with its value gives a hit at every offset where main's drawing
   gives one. Known misses: a piece inside a string longer than PIECE
   characters, and a piece at the opening quote of such a string that no
-  colon stands before (after a comma, an `=` or a backslash), are
+  colon stands before (after a comma, an `=`, a backslash, a blank of
+  prose or the bar of a table), are
   compared by their core, so such a value whose words the task gives is
   found only through the piece that holds its key or starts at its
   opening quote right after the key's colon;
@@ -95,18 +100,20 @@ a transcript line are split at every line boundary `str.splitlines` knows as
 well, as the scan did before, so no hit it found is lost (review of read-3a,
 fourth pass, K23). A text that does not decode is read as raw text only.
 A text nested deeper than the decoder goes is not read whole: it is read as
-raw text, and the scan reports it, so the run has no score (K28; the limit
-is standard/BACKLOG.yaml, i40.canary-depth); what the decoder takes is
-walked whole, however deep (K27), and a number too long to convert is read
-as no string (K32). A canary that another syntax escapes (a YAML or
-Python string) is not seen (standard/BACKLOG.yaml, i40.canary-escapes). Binary files
+raw text, and the scan reports it, so the run has no score (K28; no decoder
+of our own reads it: standard/BACKLOG.yaml, i40.canary-depth, rejected); what
+the decoder takes is walked whole, however deep (K27), and a number too long
+to convert is read as no string (K32). Each text is read a second time with
+the escapes YAML and Python write undone, and with '' read as '
+(`other_readings`; ADR-038, third amendment). Not seen: octal and \\N{...}
+escapes, a text split over several string literals, other encodings (base64,
+percent). Binary files
 (Parquet) are neither drawn from nor scanned: every SDTM table of a kit has
 a Dataset-JSON copy, which is drawn from; the ADaM Parquet of gold has none.
 """
 
 from __future__ import annotations
 
-import bisect
 import hashlib
 import json
 import re
@@ -397,25 +404,48 @@ def spans(line: str) -> list[tuple[int, int]]:
     return found
 
 
+# A quote that no backslash escapes, whatever stands around it.
+BARE_QUOTE = re.compile(r'(?<!\\)(?:\\\\)*"')
+# The most characters JSON writes one character in: a surrogate pair, two escapes of six. A
+# string written in more than WRITTEN * PIECE characters does not decode to PIECE or fewer.
+WRITTEN = 12
+
+
+def neighbours(line: str) -> list[tuple[int, int]]:
+    """The texts between every two neighbouring quotes of a line that no backslash escapes,
+    as `spans` gives a string, but one that holds no letter and no digit (the punctuation
+    between two strings). A line that is no JSON may hold a quote without a partner (an inch
+    mark), after which `spans` takes the text between two strings for a string
+    (i40.canary-stray-quote; review of read-3a, tenth pass, K54, eleventh pass, K59)."""
+    marks = [match.end() - 1 for match in BARE_QUOTE.finditer(line)]
+    return [(start, end + 1) for start, end in zip(marks, marks[1:], strict=False)
+            if any(map(str.isalnum, line[start + 1:end]))]
+
+
+def is_short(line: str, start: int, end: int) -> bool:
+    """Whether the string from its opening quote at `start` to `end`, past its closing one,
+    holds at most PIECE characters, its escapes undone, and is no key (no colon follows). A
+    string written in more than WRITTEN * PIECE characters is not measured
+    (i40.canary-short-cost)."""
+    return (end - start - 2 <= WRITTEN * PIECE and not KEY_END.match(line, end)
+            and len(undone(line[start + 1:end - 1])) <= PIECE)
+
+
 def in_short(line: str) -> set[int]:
     """The offsets at which `pieces` cuts a squeezed line inside a string of at most PIECE
     characters, counted with its escapes undone and without its quotes (K44), or before its
     opening quote through blanks, the brackets that open a list and commas, when no colon
     follows the string: in JSON a short value or an element of a list, not a key (K39,
-    K40)."""
-    strings = spans(line)
-    starts = [start for start, _ in strings]
+    K40). The strings are those of `spans` and the texts of `neighbours`, each measured
+    once."""
     found = set()
-    for at in range(PIECE, len(line), PIECE):
-        index = bisect.bisect_right(starts, at) - 1
-        if index < 0 or strings[index][1] <= at:
-            start = STRING_START.match(line, at, at + PIECE)
-            index = bisect.bisect_left(starts, start.end() - 1) if start else len(starts)
-            if index == len(starts) or starts[index] != start.end() - 1:
-                continue
-        start, end = strings[index]
-        if len(undone(line[start + 1:end - 1])) <= PIECE and not KEY_END.match(line, end):
-            found.add(at)
+    for start, end in sorted({*spans(line), *neighbours(line)}):
+        if not is_short(line, start, end):
+            continue
+        first = start
+        while first > 0 and start - first < PIECE - 1 and line[first - 1] in " [,":
+            first -= 1
+        found.update(range(max(PIECE, -(-first // PIECE) * PIECE), min(end, len(line)), PIECE))
     return found
 
 
@@ -600,16 +630,43 @@ def scan_files(canaries: Canaries, folder: Path, names: list[str],
 
 
 def _found(canaries: Canaries, strings: list[str]) -> dict[str, Canary]:
-    """The canaries in what a scan read of a line or a file, and `TOO_DEEP` when a text of
-    it nests deeper than the decoder goes (K28)."""
+    """The canaries in what a scan read of a line or a file, each text also read with the
+    escapes of other syntaxes undone (`other_readings`), and `TOO_DEEP` when a text of it
+    nests deeper than the decoder goes (K28)."""
     found: dict[str, Canary] = {}
     for string in strings:
         if isinstance(string, _TooDeep):
             found[TOO_DEEP.text] = TOO_DEEP
             continue
-        for canary in canaries.find(string):
-            found[canary.text] = canary
+        for reading in (string, *other_readings(string)):
+            for canary in canaries.find(reading):
+                found[canary.text] = canary
     return found
+
+
+# An escape of a YAML double-quoted scalar or of a Python string: a line end, a character by
+# its number, or one character.
+OTHER_ESCAPE = re.compile(r"\\(\r?\n|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}|.)",
+                          re.DOTALL)
+OTHER_SIMPLE = {"0": "\0", "a": "\a", "b": "\b", "t": "\t", "n": "\n", "v": "\v", "f": "\f",
+                "r": "\r", "e": "\x1b", "N": "\x85", "_": "\xa0", "L": "\u2028", "P": "\u2029",
+                "\n": "", "\r\n": ""}
+
+
+def other_readings(text: str) -> list[str]:
+    """A text as a syntax other than JSON reads it (i40.canary-escapes; ADR-038, third
+    amendment): with the escapes of YAML and Python undone, and with '' read as ', as a YAML
+    single-quoted scalar writes it. Only a scan reads a text so, never the allow list, so this
+    adds finds and drops no canary. Not read: octal and \\N{...} escapes, a text split over
+    several string literals, a text escaped twice so, other encodings."""
+    def one(match: re.Match[str]) -> str:
+        escape = match.group(1)
+        if len(escape) == 1 or escape == "\r\n":
+            return OTHER_SIMPLE.get(escape, escape)
+        code = int(escape[1:], 16)
+        return chr(code) if code <= 0x10FFFF else ""
+    readings = [OTHER_ESCAPE.sub(one, text)] if "\\" in text else []
+    return readings + ([text.replace("''", "'")] if "''" in text else [])
 
 
 def event_strings(line: str) -> list[str]:

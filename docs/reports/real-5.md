@@ -609,6 +609,18 @@ grid without one. It takes the grid's own ID now. The file had not been run here
 since it was not on the list of files that read the comparison; the list is now
 made by a search for the callers of `csr_against`.
 
+### The merges
+
+`aad0f683` took in `9d300b97` (real-4's code, ops-3's unit suite in parts), and
+the merge after `83273df6` took in `track/base` at `76f1ae63` (the texts of real-4
+and ops-3, and read-3d). The conflicts were texts: standard/BACKLOG.yaml in the
+first; the ends of ADR-032 and ADR-044 and docs/lessons.md in the second. Both
+sides are kept, and the lessons of real-5 are 280 to 287. ADR-032 says, in the
+amendment on rule 4, that a test holds the notes of 14-6.05 and 14-6.06 to the
+note of 14-6.04. There was none; it is
+`test_the_owners_exception_holds_no_word_more` in test_real5_5d.py, with three
+plants, each found.
+
 ### SME points
 
 SME-150 to SME-159 stand in docs/state/sme-review.md, "Track real, work package

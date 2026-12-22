@@ -511,6 +511,32 @@ def outputs_check(root: Path, out: Out) -> bool:
 # ---- the canary scan ---------------------------------------------------------------------
 
 
+def store_case(root: Path, task: tasks.Task, kit_dir: Path) -> dict:
+    """The record of a reader that writes a wrong value which a statement of the store
+    holds: the first store paragraph for a key the task asks whose value is not gold's, is
+    offered by no alternative or example of the catalog (`runs.answers_offered`: the answer
+    forms do not hold it) and whose slot texts the task holds, so that only the reader's own
+    records can drop the store's canaries (i40.canary-planted-store; review of read-3a,
+    tenth pass, K57). A store without one stops the check that asks for it."""
+    named = catalogs.load(catalogs.default_dir(root, tasks.kit_catalog(
+        root, genkits.read_manifest(kit_dir))))
+    offered = runs.answers_offered(named, task.keys)[0]
+    gold = {(r["id"], r["unit"]): r["value"] for r in genkits.read_decisions(kit_dir)}
+    known = canary.squeeze("\n".join(runs.task_texts(task)))
+    for line in (natural.store_dir() / "paragraphs.jsonl").read_text(
+            encoding="ascii").splitlines():
+        item = json.loads(line) if line.strip() else {}
+        key = (item.get("entry"), item.get("unit"))
+        if (key in task.keys and item["value"] != gold.get(key) and item["value"] not in offered
+                and len(item["value"]) > 1 and all(canary.squeeze(text) in known for text
+                                                   in runs._texts_of(item["value"]))):
+            return {"id": item["entry"], "unit": item["unit"], "value": item["value"],
+                    "status": "stated", "class": "document_rule",
+                    "statement": item["statement"]}
+    raise ValueError("the store holds no paragraph with a value the catalog does not offer, "
+                     "for a key the task asks, whose texts the task holds")
+
+
 def canary_check(root: Path, out: Out) -> bool:
     folder = _kit(root)
     made = tasks.build(root, folder, _scratch() / "tasks-canary")
@@ -590,30 +616,23 @@ def canary_check(root: Path, out: Out) -> bool:
         + ("no canary" if not clean else f"{len(clean)} canaries, e.g. {clean[0].line()}"))
     # A reader that writes a wrong value which a statement of the store holds: its record,
     # as the catalog renders it, is no canary; a quote it typed from the store is.
-    gold = {(r["id"], r["unit"]): r["value"] for r in genkits.read_decisions(folder)}
-    store_items = [json.loads(line) for line in (store / "paragraphs.jsonl").read_text(
-        encoding="ascii").splitlines() if line.strip()]
-    known = canary.squeeze("\n".join(runs.task_texts(made)))
-    item = next(i for i in store_items if (i["entry"], i["unit"]) in made.keys
-                and i["value"] != gold.get((i["entry"], i["unit"])) and len(i["value"]) > 1
-                and all(canary.squeeze(text) in known for text in runs._texts_of(i["value"])))
-    written = [{"id": item["entry"], "unit": item["unit"], "value": item["value"],
-                "status": "stated", "class": "document_rule", "statement": item["statement"]}]
+    written = [store_case(root, made, folder)]
     line = json.dumps(written[0], sort_keys=True)
     texts = runs.task_texts(made)
     own = runs.kit_canaries(root, folder, texts, "R", kit_sha, SEED, written)
-    out(f"a reader that writes {item['entry']} ({item['unit']}) as {item['value']}, a value "
-        "that a statement of the store holds: "
+    out(f"a reader that writes {written[0]['id']} ({written[0]['unit']}) as "
+        f"{written[0]['value']}, a value that a statement of the store holds and the catalog "
+        "does not offer: "
         + ("no canary" if not own.find(line) else f"{len(own.find(line))} canaries"))
     typed = [{**written[0], "statement": (store / "paragraphs.jsonl").read_text(
         encoding="ascii")[:300]}]
-    # Judged without the answer forms too, which hold what a correct answer writes of every
-    # value the catalog offers (review of read-3a, ninth pass).
-    with mock.patch.object(canary, "answer_forms", lambda *answers: []):
-        bare = runs.kit_canaries(root, folder, texts, "R", kit_sha, SEED)
+    with mock.patch.object(runs, "own_records", lambda *given: []):
+        nothing = runs.kit_canaries(root, folder, texts, "R", kit_sha, SEED, written)
     planted += [
-        _holds(out, "the same record judged without the reader's records and without the "
-               "answer forms (the case exists)", [c.source for c in bare.find(line)]),
+        _holds(out, "the same record judged without the reader's records (the case exists)",
+               [c.source for c in found.find(line)]),
+        _holds(out, "a reader whose own records allow nothing (K57)",
+               [c.source for c in nothing.find(line)]),
         _holds(out, "a statement typed from the store", [c.source for c in runs.kit_canaries(
             root, folder, texts, "R", kit_sha, SEED, typed).find(typed[0]["statement"])]),
     ]

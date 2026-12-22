@@ -6,7 +6,7 @@ from __future__ import annotations
 import pytest
 import yaml
 
-from specfirst.exam import sealgate, workflow
+from specfirst.exam import workflow
 from specfirst.paths import repo_root
 
 
@@ -37,7 +37,7 @@ def test_neither_exam_kits_nor_a_script_of_the_job_reaches_allow_test_only():
     that reaches it, and no script of exam.yml passes it; each plant is found (R5)."""
     source = (repo_root() / workflow.COMMAND).read_text(encoding="ascii")
     text = (repo_root() / workflow.PATH).read_text(encoding="ascii")
-    assert workflow.test_only_problems(source, (*workflow.RUN_SCRIPTS, text)) == []
+    assert workflow.test_only_words(source, (*workflow.RUN_SCRIPTS, text)) == []
     call = "round_text=args.round, mask=mask)"
     option = 'p_kits.add_argument("--freeze"'
     planted = {
@@ -45,30 +45,110 @@ def test_neither_exam_kits_nor_a_script_of_the_job_reaches_allow_test_only():
             option, 'p_kits.add_argument("--allow-test-only", action="store_true")\n'
             "    " + option),
         "the keyword in the call": source.replace(call, call[:-1] + ", allow_test_only=True)"),
-        "keywords spread into the call": source.replace(call, call[:-1] + ", **extra)"),
     }
     for name, changed in planted.items():
         assert changed != source, name
-        assert workflow.test_only_problems(changed, workflow.RUN_SCRIPTS), name
+        assert workflow.test_only_words(changed, workflow.RUN_SCRIPTS), name
     scripts = (workflow.KITS_SCRIPT.replace("--mask-fd 3", "--mask-fd 3 --allow-test-only"),
                ".venv/bin/python -c 'from specfirst.exam import job; "
                "job.write_kits(allow_test_only=True)'\n")
     for script in scripts:
         assert script not in workflow.RUN_SCRIPTS
-        assert workflow.test_only_problems(source, (script,)), script
-    # The gate's driver passes the keyword as a constant, never from an input the workflow
-    # could set: an environment variable, its argument, a file (the base session's condition).
-    driver = sealgate.DRIVER
-    assert workflow.test_only_problems(source, (), driver) == []
-    constant = "allow_test_only=True)"
-    assert driver.count(constant) == 1
-    for read in ('os.environ.get("SPECFIRST_ALLOW_TEST_ONLY") == "1"',
-                 'given.get("allow_test_only") is True',
-                 'Path(given["state"], "allow-test-only").exists()',
-                 "**extra"):
-        changed = driver.replace(constant, (read if read.startswith("**") else
-                                            "allow_test_only=" + read) + ")")
-        assert workflow.test_only_problems(source, (), changed), read
+        assert workflow.test_only_words(source, (script,)), script
+
+
+SEALGATE = "src/specfirst/exam/sealgate.py"
+JOB = "src/specfirst/exam/job.py"
+ROUNDS = "src/specfirst/score/rounds.py"
+
+
+@pytest.fixture(scope="module")
+def sources() -> dict[str, str]:
+    return workflow.package_sources(repo_root())
+
+
+def _planted(sources: dict[str, str], path: str, old: str, new: str) -> list[str]:
+    """What the guard says of the module `path` with `old` (there once) written as `new`
+    (each module is held alone, so the rest of the package need not be read again)."""
+    assert sources[path].count(old) == 1, (path, old)
+    return workflow.test_only_problems({path: sources[path].replace(old, new)})
+
+
+def test_the_package_reaches_allow_test_only_where_the_gate_does_and_nowhere_else(sources):
+    """i57.test-only-guard-ast (ADR-041, amendment of read-3d): the four guarded functions
+    are called by their own names in every module of the package, and only the gate exam-2
+    passes `allow_test_only`."""
+    assert {SEALGATE, JOB, ROUNDS, workflow.COMMAND} <= set(sources) and len(sources) > 100
+    assert workflow.test_only_problems(sources) == []
+
+
+def test_the_gates_driver_gives_the_keyword_as_a_constant(sources):
+    """The driver passes the keyword as the constant True, never from an input the workflow
+    could set: an environment variable, its argument, a file (the base session's condition of
+    2026-12-13); and it has one call of each function it uses, so no input chooses between
+    two constant calls (review T11 of exam-testonly)."""
+    kits, record = "allow_test_only=True)  # a constant", "allow_test_only=True)\n    if given"
+    for constant, rest in ((kits, "  # a constant"), (record, "\n    if given")):
+        for read in ('os.environ.get("SPECFIRST_ALLOW_TEST_ONLY") == "1"',
+                     'given.get("allow_test_only") is True', "bool(step)", "1",
+                     'Path(given["state"], "allow-test-only").exists()'):
+            assert _planted(sources, SEALGATE, constant, f"allow_test_only={read}){rest}"), read
+        assert _planted(sources, SEALGATE, constant, f"**extra){rest}")
+    two = ('elif step == "round":\n',
+           'elif step == "kits-2":\n    code = job.write_kits(root, "a", Path("b"), None, print)\n'
+           'elif step == "round":\n')
+    assert _planted(sources, SEALGATE, *two)
+    assert _planted(sources, SEALGATE, 'if step == "kits":\n',
+                    'write = job.write_kits\nif step == "kits":\n')
+
+
+def test_no_other_call_or_name_of_the_package_reaches_allow_test_only(sources):
+    """Plants of the misses of the guard before read-3d (reviews T3 and T11 of exam-testonly)
+    and of the new functions: the keyword or `**` in a call anywhere, a function bound to
+    another name, handed to functools.partial or imported and handed on, a helper of job.py,
+    a default that is not False."""
+    command = workflow.COMMAND
+    call = "round_text=args.round, mask=mask)"
+    for new in (", allow_test_only=True)", ", allow_test_only=args.freeze)", ", **extra)"):
+        assert _planted(sources, command, call, call[:-1] + new), new
+    other = "src/specfirst/exam/another.py"
+    for text in (
+            "from specfirst.exam import job\nwrite = job.write_kits\n",
+            "import functools\nfrom specfirst.exam import job\n"
+            "write = functools.partial(job.write_kits, allow_test_only=True)\n",
+            "from specfirst.exam.job import write_kits as write\n"
+            "write(1, allow_test_only=True)\n",
+            "from specfirst.exam.job import refusals\nfound = [refusals]\n",
+            "import specfirst.exam.job\nspecfirst.exam.job.record_round(1, **{})\n",
+            "import specfirst.exam.job as j\ndef f():\n    return j.record_round\n",
+            "from . import job\njob.write_kits(1, allow_test_only=True)\n",
+            "from .job import *\n",
+            "from specfirst.score import rounds\n"
+            "rounds.make(1, 2, 3, [], allow_test_only=True)\n",
+            "from ..score.rounds import make\nmap(make, [])\n",
+            "def f(call):\n    call(allow_test_only=True)\n",
+            "allow_test_only = True\n"):
+        assert workflow.test_only_problems({other: text}), text
+    # Functions of the same names of other modules, and plain calls, are no problem.
+    for text in (
+            "from specfirst.score import gate\nwrite = gate.write_kits\n",
+            "from specfirst.exam import job\njob.write_kits(1, 2, 3, None, print)\n",
+            "def write_kits(x):\n    return x\nkits = write_kits\n",
+            "from specfirst.engines import refusals\nheld = [refusals]\n",
+            "from specfirst.exam.job import write_kits\nwrite_kits(1, 2, 3, None, print)\n"):
+        assert workflow.test_only_problems({other: text}) == [], text
+    # Inside the guarded functions the keyword is handed on as it came, and is False.
+    assert _planted(sources, JOB, 'entry.get("freeze"), allow_test_only=allow_test_only)',
+                    'entry.get("freeze"), allow_test_only=True)')
+    assert _planted(sources, JOB, 'kit_sets="seeds", allow_test_only=allow_test_only)',
+                    'kit_sets="seeds", allow_test_only=bool(freeze))')
+    for path, defined in ((JOB, 3), (ROUNDS, 1)):
+        assert sources[path].count("allow_test_only: bool = False") == defined
+        for keyword in ("allow_test_only: bool = True", "allow_test_only: bool"):
+            changed = sources[path].replace("allow_test_only: bool = False", keyword, 1)
+            assert workflow.test_only_problems({path: changed}), (path, keyword)
+    # The in-process call of the check "refusals" is one, and in that check.
+    assert _planted(sources, SEALGATE, "def refusals_check(", "def other_check(")
 
 
 def _set(path, value):

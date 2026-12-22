@@ -106,6 +106,56 @@ def test_the_event_and_its_layouts_fit(event_data, layout_data):
         assert layouts.problems(layouts.parse(data, name), event) == []
 
 
+def notes_of(event_data: dict) -> dict[str, str]:
+    return {note["id"]: note["text"] for section in event_data["globalDisplaySections"]
+            for note in section["subSections"]}
+
+
+def exception_problems(event_data: dict, other: dict) -> list[str]:
+    """What the notes of the owner's exception say beyond the note of 14-6.04 (ADR-032, the
+    amendment of 2026-12-21 of real-4): 14-6.05 prints that note, 14-6.06 its first
+    sentence, and neither table any more of it."""
+    allowed = notes_of(other)["Fn_LB_Shift"]
+    want = {SHIFT: ("Fn_LB_Shift", allowed),
+            HY: ("Fn_LB_Shift_First", allowed[:allowed.index(". ") + 1])}
+    notes, found = notes_of(event_data), []
+    printed = {output["id"]: [item["subSectionId"] for display in output["displays"]
+                              for section in display["display"]["displaySections"]
+                              for item in section["orderedSubSections"]
+                              if item.get("subSectionId", "").startswith("Fn_LB_Shift")]
+               for output in event_data["outputs"]}
+    for output, (name, text) in want.items():
+        if notes.get(name) != text:
+            found.append(f"{name}: not the words the owner allowed")
+        if printed[output] != [name]:
+            found.append(f"{output}: prints {printed[output]}, not {name} alone")
+    return found
+
+
+@pytest.mark.parametrize("plant", ["none", "a word more", "other letters in 14-6.05",
+                                   "the whole note in 14-6.06"])
+def test_the_owners_exception_holds_no_word_more(root, event_data, plant):
+    other = json.loads((root / KIT / "gold" / "events" / "csr-real-4d.json").read_text(
+        encoding="ascii"))
+    event = copy.deepcopy(event_data)
+    notes = {note["id"]: note for section in event["globalDisplaySections"]
+             for note in section["subSections"]}
+    want = []
+    if plant == "a word more":
+        notes["Fn_LB_Shift_First"]["text"] += " More."
+        want = ["Fn_LB_Shift_First: not the words the owner allowed"]
+    elif plant == "other letters in 14-6.05":
+        notes["Fn_LB_Shift"]["text"] = notes["Fn_LB_Shift"]["text"].swapcase()
+        want = ["Fn_LB_Shift: not the words the owner allowed"]
+    elif plant == "the whole note in 14-6.06":
+        sections = event["outputs"][1]["displays"][0]["display"]["displaySections"]
+        for item in (item for section in sections for item in section["orderedSubSections"]):
+            if item.get("subSectionId") == "Fn_LB_Shift_First":
+                item["subSectionId"] = "Fn_LB_Shift"
+        want = [f"{HY}: prints ['Fn_LB_Shift'], not Fn_LB_Shift_First alone"]
+    assert exception_problems(event, other) == want
+
+
 def record_problems(root, event_data: dict, records: list[dict]) -> list[str]:
     """The problems of the records against the events they bind, each element of this event
     that no record binds, each element the record of its rule does not bind, and each record

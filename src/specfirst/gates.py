@@ -2788,7 +2788,7 @@ GATES: dict[str, tuple[Check, ...]] = {
               "a task that quotes the value, where a piece boundary cuts it at the key's "
               "colon, at the value's opening quote, or inside a value of at most 80 "
               "characters or an object value; a line of out/decisions.jsonl for each "
-              "alternative of each key the task asks, its keys in any of three orders: no "
+              "alternative of each key the task asks, its keys in any of four orders: no "
               "canary; a text too deep to decode: "
               "no score; a key not asked or twice: keys",
               _read3a("read_back")),

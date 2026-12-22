@@ -435,8 +435,10 @@ def test_the_record_step_writes_one_record_per_unit_and_prints_counts(tmp_path, 
 
     # read-1e's make takes `kit_sets` (ADR-046, decision 8): a stand-in without it hid
     # that the step named none (review P3-F1 of read-1e); this one requires it.
-    def make(root, unit, number, folders, kits_dir=None, freeze=None, *, kit_sets):
+    def make(root, unit, number, folders, kits_dir=None, freeze=None, *, kit_sets,
+             allow_test_only):
         asked.append(kit_sets)
+        assert allow_test_only is False  # only the gate exam-2 passes it
         record = {"unit": unit, "round": number, "kits": {"count": 5}, "lines": [],
                   "left_out": {"kit_missing": 0, "kit_differs": 0, "set_unknown": 5,
                                "not_current": 0, "failed": {}, "kits_without_run": 0}}
@@ -482,8 +484,8 @@ def test_the_record_step_writes_one_record_per_unit_and_prints_counts(tmp_path, 
                                   "exam: FAILED"]),
             ([{"kits": 5}], TAG, ["exam: FAILED (FreezeError)"]))):
         def make(root, unit, number, folders, kits_dir=None, freeze=None, *, kit_sets,
-                 lines=lines):
-            assert kit_sets == "seeds"
+                 allow_test_only, lines=lines):
+            assert kit_sets == "seeds" and allow_test_only is False
             record = {"unit": unit, "round": number, "kits": {"count": 5}, "lines": lines,
                       "left_out": {"kit_missing": 0, "kit_differs": 0, "set_unknown": 0,
                                    "not_current": 0, "failed": {}, "kits_without_run": 0}}

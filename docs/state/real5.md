@@ -47,10 +47,11 @@ docs/reports/real-5.md.
 
 ## Next
 
-- The build and CI of the last commit.
-- When the base session says that real-4's chains are done: merge main, renumber the
-  lessons, the gate `real-5` and the gates whose checks run a changed file, on clean
-  clones; the report's commands with their output; "ready".
+- The branch holds `track/base` at `76f1ae63` (real-4, ops-3 and read-3d; the merge of
+  2026-12-22), the first merge of the train real-5, import-1, catalog-5a into main.
+- The gate `real-5` once on a clean clone of the merge's tip, for the owner node N2; the
+  train runs all gates again on its last tip. Then the report's commands with their output
+  and "ready".
 - Follow-up for another package: the proofs `other_build` (14-3.11, 12 cells) and
   `other_pattern` (the confidence limits) do not hold gold's own text;
   docs/reports/real-5.md, "The review, third look". CLAUDE.md does not name the proof

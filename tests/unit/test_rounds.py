@@ -713,6 +713,107 @@ def test_the_exam_jobs_record_step_without_kit_sets_fails_through_the_real_make(
         assert (code, printed, written) == (1, ["exam: FAILED (RoundError)"], [])
 
 
+def _mark_test_only(kits: Path, marks: object) -> str:
+    """The one kit of `kits` marked test-only in its manifest; the SHA-256 of kit.yaml."""
+    (folder,) = [path for path in kits.iterdir() if path.is_dir()]
+    manifest = genkits.read_manifest(folder)
+    manifest["documents"] = {**(manifest.get("documents") or {}), "test_only": marks}
+    genkits.write_manifest(folder, manifest)
+    return sha256_file(folder / genkits.MANIFEST)
+
+
+def test_a_sealed_round_refuses_a_kit_of_a_test_only_family(root, runs_dir, kit_dir, tmp_path):
+    """i57.round-test-only (ADR-041, amendment of read-3d): `rounds.make` refuses a sealed
+    round that holds a kit whose manifest names a test-only family (`documents.test_only`,
+    ADR-049 decision 4), whoever calls it. The gate exam-2 passes `allow_test_only`, for its
+    throwaway round. Before read-3d the exam's job alone refused such a kit."""
+    kits, found = _on_split(runs_dir, kit_dir, tmp_path, "sealed")
+    sha = _mark_test_only(kits, ["h0-test"])
+    for path in found.glob(f"*/{runs.RUN_JSON}"):
+        held = json.loads(path.read_text(encoding="utf-8"))
+        held["kit"]["kit_yaml_sha256"] = sha
+        path.write_text(json.dumps(held), encoding="utf-8")
+    with pytest.raises(rounds.RoundError, match="a kit of the round is of the test-only "
+                                                "family h0-test: no sealed round counts it"):
+        rounds.make(root, UNIT, 5, [found], kits, "freeze-1", kit_sets="seeds")
+    made = rounds.make(root, UNIT, 5, [found], kits, "freeze-1", kit_sets="seeds",
+                       allow_test_only=True)
+    assert made.record["conditions"]["split"] == "sealed"
+
+
+def _old(change=None, decisions=None, drop: tuple[str, ...] = ()):
+    """A change of a run folder into one recorded before ADR-038's second amendment: no
+    `key_problems` (`change` changes the record more, `decisions` the lines of
+    out/decisions.jsonl, `drop` removes files)."""
+    def plant(folder: Path) -> Path:
+        path = folder / runs.RUN_JSON
+        made = json.loads(path.read_text(encoding="utf-8"))
+        assert made.pop("key_problems") == []
+        if change:
+            change(made)
+        path.write_text(json.dumps(made), encoding="utf-8")
+        out = folder / runs.WORKSPACE / tasks.OUT / "decisions.jsonl"
+        if decisions:
+            lines = out.read_text(encoding="utf-8").splitlines()
+            out.write_text("\n".join(decisions(lines)) + "\n", encoding="utf-8")
+        for name in drop:
+            (folder / name).unlink()
+        return folder
+    return plant
+
+
+def test_the_keys_of_a_run_recorded_before_the_amendment_are_read_from_its_files(
+        root, runs_dir, kits_dir, tmp_path):
+    """i52.keys-before-amendment (ADR-039, amendment of read-3d): a CLI run of arm R whose
+    record has no `key_problems` is held to the keys of its task.json by the round: a key
+    twice, or one the task does not ask, leaves it out under `keys`, as a run recorded since.
+    Before read-3d such a run was scored on its first record of the key."""
+    def another(lines: list[str]) -> list[str]:
+        return [*lines, json.dumps({**json.loads(lines[0]), "unit": "tfl-no-such-unit"})]
+
+    folders = {}
+    for name, decisions, kind in (("whole", None, None),
+                                  ("twice", lambda lines: [*lines, lines[0]], "keys"),
+                                  ("not-asked", another, "keys")):
+        folders[name] = _old(decisions=decisions)(
+            _copy_run(runs_dir, "R-stub-docs", tmp_path / name, lambda made: None))
+        (run,) = rounds.find_runs([folders[name]])
+        assert rounds.failure_of(run) == kind, name
+    record = rounds.make(root, UNIT, 6, [folders["twice"]], kits_dir).record
+    assert record["left_out"]["failed"] == {"keys": 1}
+    assert [line["runs"] for line in record["lines"]] == [0]
+
+
+def test_a_run_whose_keys_cannot_be_read_refuses_the_round(root, runs_dir, kits_dir, tmp_path):
+    """The same rule, fail closed: a run with neither `key_problems` nor the files that give
+    them refuses the round, in words that name no folder and no kit. A run that has no score
+    for another reason, an arm without a reader and an API run need no such file."""
+    held = f"{runs.WORKSPACE}/{tasks.OUT}/decisions.jsonl"
+    for number, drop in enumerate(((runs.TASK_JSON,), (held,))):
+        folder = _old(drop=drop)(_copy_run(runs_dir, "R-stub-docs", tmp_path / f"in-{number}",
+                                           lambda made: None))
+        with pytest.raises(rounds.RoundError, match="recorded before") as raised:
+            rounds.make(root, UNIT, 6, [folder], kits_dir)
+        assert folder.name not in str(raised.value) and str(tmp_path) not in str(raised.value)
+    folder = _copy_run(runs_dir, "R-stub-docs", tmp_path / "broken", lambda made: None)
+    _old()(folder)
+    (folder / runs.TASK_JSON).write_text("{", encoding="ascii")
+    with pytest.raises(rounds.RoundError, match="recorded before"):
+        rounds.make(root, UNIT, 6, [folder], kits_dir)
+    held_by = {
+        "no_end": _old(change=lambda made: made["end"].update({"stopped": True}),
+                       drop=(runs.TASK_JSON, held))(
+            _copy_run(runs_dir, "R-stub-docs", tmp_path / "stopped", lambda made: None)),
+        None: _copy_run(runs_dir, "S-" + _task_id(runs_dir, "S"), tmp_path / "arm-S",
+                        lambda made: made.pop("key_problems", None))}
+    (held_by[None] / runs.TASK_JSON).unlink()
+    for kind, folder in held_by.items():
+        (run,) = rounds.find_runs([folder])
+        assert rounds.failure_of(run) == kind
+    api = {"arm": "R", "reader": {"adapter": "api"}, "answers": {"records": ["x"]}}
+    assert rounds.failure_of(rounds.Run(tmp_path, api, True)) is None
+
+
 def test_round_record_refuses_a_freeze_tag_and_writes_nothing(root, runs_dir, kits_dir,
                                                               tmp_path):
     """A sealed round is written by the exam job (ADR-046, decision 8; ADR-041)."""

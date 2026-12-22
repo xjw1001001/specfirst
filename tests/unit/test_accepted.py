@@ -594,7 +594,7 @@ def test_a_footnote_without_a_fact_is_never_accepted_as_reworded(catalogue):
 
 
 def test_the_facts_of_a_footnote(catalogue):
-    text = ("[2] CMH test (Pearson Chi-Square), controlling for site group; p < 0.050; "
+    text = ("[2] Pearson chi-square and CMH tests, one stratum a clinic; p < 0.050; "
             "weeks 8-16; change (-2.5) in SITEGR1.")
     found = accepted.facts(catalogue, "footnote", text)
     assert found["marker"] == "[2]"
