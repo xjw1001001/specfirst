@@ -11,9 +11,10 @@ Decisions: ADR-052, approved by the owner on 2026-12-21 (points A to H).
 | (ADR-052) A guard and a way to a table | no reader's task without `--allow-imported`; `build KIT --decisions FILE --into DIR` | one output, the summary of adverse events |
 
 Verdict: signed by a fresh-context reviewer in five passes
-(docs/reports/import-1.review.md; the last at `9da1833a`). The clean-clone
-gate is run on the tip that has `main` with real-4 merged, and its result
-stands under "Gates and CI".
+(docs/reports/import-1.review.md; the last at `9da1833a`). The gate `import-1`
+is PASS on a clean clone of `3945d580`, and CI on it is green ("Gates and
+CI"). The code written after the signature is the settling of the conflicts
+with read-3d, in five files: the base session read it, the reviewer did not.
 
 ## The commands
 
@@ -424,5 +425,36 @@ takes 52 s of processor time on `9d300b97`, 57 s on `76f1ae63` and 58 s on
 
 ## Gates and CI
 
-To be added: `scripts/clean_clone_gate.sh import-1` on the merged tip, and
-the CI run of that commit.
+Both on `3945d580`, which holds real-4, ops-3, read-3d and real-5. The commit
+after it changes this report and docs/state/import.md only.
+
+```text
+$ scripts/clean_clone_gate.sh import-1
+heavy lock /run/lock/specfirst-heavy.2.lock: taken after 23 min (slot 2, processors 8-11)
+gate import-1 at commit 3945d580953b5c680d7ff19d9e16323db1e06751 (clean)
+PASS  environment          1.5 s
+PASS  pins                 2.5 s
+PASS  lint                 0.3 s
+PASS  unit tests        2527.0 s
+PASS  plants              39.3 s
+PASS  public files        21.3 s
+PASS  folder to table    152.2 s
+PASS  cache untouched      0.8 s
+PASS  ASCII                0.1 s
+GATE import-1: PASS
+```
+
+| Check | Tests |
+| --- | --- |
+| unit tests, 24 parts | 5971 passed |
+| plants | 308 passed |
+| public files | 14 passed |
+| folder to table | 15 passed |
+
+No test of the gate was skipped. CI (run 50999276813): `checks` 5807 passed
+and 164 skipped (no poppler, R, cache or processors there); `replay` and
+`pushcheck` passed.
+
+Not run here: the gates of other packages that read the changed files
+(docs/state/import.md names the eight). They run once, on the last tip of the
+train.
