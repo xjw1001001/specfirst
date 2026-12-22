@@ -32,7 +32,7 @@ docs/reports/real-5.md.
   first sentence (the owner's yes of 2026-12-21, through the base session); one
   sentence of 14-6.06 stays out, under `in_no_document`. Their tests and planted
   defects: tests/unit/test_real5_5d.py (written with the owner's leave of 2026-12-21).
-- The gate `real-5` in gates.py, all 14 tables; not run yet.
+- The gate `real-5` in gates.py, all 14 tables; its first run failed ("Next").
 - The report's section "For N2".
 - The first review pass, by a fresh-context agent, of `4a89eab9`: no wrong value, 14
   findings, all settled. The second pass, by another one, of `21ea29b0` and `2d2093e0`:
@@ -49,8 +49,10 @@ docs/reports/real-5.md.
 
 - The branch holds `track/base` at `76f1ae63` (real-4, ops-3 and read-3d; the merge of
   2026-12-22), the first merge of the train real-5, import-1, catalog-5a into main.
-- The gate `real-5` once on a clean clone of the merge's tip, for the owner node N2; the
-  train runs all gates again on its last tip. Then the report's commands with their output
+- The gate `real-5` failed on `d4b6d339` in one of 20 checks, D9 and D11 of tests/defects,
+  a gap of the two tests (docs/reports/real-5.md, "The gate's runs"). They are mended; the
+  gate runs again on the commit that mends them, for the owner node N2. The train runs all
+  gates again on its last tip. Then the report's commands with their output
   and "ready".
 - Follow-up for another package: the proofs `other_build` (14-3.11, 12 cells) and
   `other_pattern` (the confidence limits) do not hold gold's own text;

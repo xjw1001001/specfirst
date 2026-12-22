@@ -444,7 +444,7 @@ counts the results of the three tables, those without a value too; "planted
 defects" asks for D15 to D18 by name as well; "table tests" runs the tests of
 the nine tables and of the proofs strictly, so none may be skipped, and asks
 for them and their planted defects by name; a test holds that each of those
-names exists. It has not run yet.
+names exists. Its runs: "The gate's runs".
 
 Where each defect the plan names is planted:
 
@@ -620,6 +620,31 @@ amendment on rule 4, that a test holds the notes of 14-6.05 and 14-6.06 to the
 note of 14-6.04. There was none; it is
 `test_the_owners_exception_holds_no_word_more` in test_real5_5d.py, with three
 plants, each found.
+
+### The gate's runs
+
+| Commit | Result | Cause |
+| --- | --- | --- |
+| `d4b6d339`, 2026-12-22 | FAIL: 19 of 20 checks pass, "planted defects" fails in D9-efficacy and D11-efficacy-5b (115 passed, 2 failed) | a gap of the two tests, not of the results: they held the first of eight decisions files against two of the nine events. 41 problems: 37 of the new `binds` of six efficacy records name elements of csr-real-5c, and four records of real-5 that the check asks for stand in the files not read. The build's check reads every file and event, and passes |
+
+The two cases now hold the records as `build.decision_checks` does: 0 problems
+unchanged. Each of their five plants must be named by problems of its own record
+and of no other (9 for the ANCOVA without the baseline, 3 for each of the four of
+D11). Before, a plant counted as seen when there was any problem, so the 41 that
+stood without a plant would have hidden one that no longer worked; none had
+stopped. `test_a_plant_counts_by_its_own_record_alone` holds that. The same gap
+fails the gates real-5a, real-5b and issue-43, which ask for the two cases.
+
+The other evidence tests were read for the same gap, not run, and none has it:
+tests/edit, tests/rebuild and tests/score read the safety records, the first
+result set or generated kits; tests/separation and tests/byresult hold catalog
+records, and every record of real-5 is a custom one; tests/recompute covers the
+three events of before (ADR-021); tests/survival brings its own event.
+
+Follow-up for another package: two plants of D11 ("gold's week 8 p-value is week
+16's", G1 and H1 of real-5b) no longer reach the proof they were made for. Since
+real-3 (`70dc552c`) a layout refuses an analysis that stands in two blocks, and
+that stops them first. The plants beside them still hold the proof on gold as it is.
 
 ### SME points
 
