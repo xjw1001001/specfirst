@@ -10,7 +10,10 @@ Decisions: ADR-052, approved by the owner on 2026-12-21 (points A to H).
 | A draft design, `proposed` until a person confirms it | `design/draft.yaml`: 14 items, each with its source, its basis and what is open | `kit confirm`, after the review log of issue #35 is on `main` |
 | (ADR-052) A guard and a way to a table | no reader's task without `--allow-imported`; `build KIT --decisions FILE --into DIR` | one output, the summary of adverse events |
 
-Verdict: @VERDICT@
+Verdict: signed by a fresh-context reviewer in four passes
+(docs/reports/import-1.review.md; the last at `0d5176c1`). The clean-clone
+gate is run on the tip that has `main` with real-4 merged, and its result
+stands under "Gates and CI".
 
 ## The commands
 
@@ -220,7 +223,9 @@ them let a wrong dose stand without an open point:
 | F39 texts | TASK.md and the count of failed tests |
 | a file that the reader named after a sentence (suspected) | a hit names only the files that a task asks for |
 
-Not changed: F36 and F37 (below).
+Not changed: F36 and F37 (below). Pass 4 looked at this change alone and
+signed `0d5176c1`; its F40, F41, F43 and F44 are limits below, and only texts
+changed after it.
 
 ## Limits a user meets
 
@@ -233,13 +238,25 @@ Not changed: F36 and F37 (below).
 - PDF tables lose the relation of row and column.
 - A section title repeated above each page of its section makes two places as
   likely, so such a PDF can end without headings; every entry is listed then
-  (review, F36). A number alone on a line of the contents can give a false
-  line in that list (F37).
+  (review, F36). A number alone on a line of the contents, or a numbered line
+  of a table with a leader of dots, can give a false line in that list; an
+  entry whose page has another form (`3.1`, `a-3`) is missing from it (F37,
+  F43).
 - A sas7bdat file can hold rows that SAS marked as deleted; whether pandas
   leaves them out is not known (BACKLOG i69.sas7bdat-deleted).
 - An arm whose subjects got two treatments with a dose has no dose in the
   draft, so a study of a combination does not build until `kit confirm`. An
   EXTRT that names the strength ("X 5 MG", "X 10 MG") counts as two.
+- Two arms of one dose: when at least half of the subjects of one of them
+  have a record of 0 or without a dose, that arm has no dose in the draft,
+  also when they only missed a day, and the study does not build until
+  `kit confirm` (F40).
+- An arm has the dose that EX shows. A placebo arm that EX records only from
+  an extension on, or with a dose of 0 for fewer than half of its subjects,
+  has the dose of the extension, and only the order is open: hold the doses
+  of design/draft.yaml against the protocol (F41).
+- A file that a reader adds to the task folder or to bin/ is named on the
+  screen (F44).
 - A document whose pages differ in the number of paragraphs by little can
   still lose a cell that equals its page's number, where the page has none of
   its own and the cell stands where the number stands on other pages. The
@@ -298,7 +315,8 @@ For docs/state/sme-review.md, which the base session keeps.
   another arm comes to the same dose (an extension on one dose); several
   levels alone leave the dose open beside its value. A dose of 0 counts as a
   level when at least half of the subjects of the arm have one; a record
-  without a dose counts as one of 0, and the dose is open.
+  without a dose counts as one of 0 for a subject who also has a dose, and
+  the dose is open.
 - Recommended: A (Recommended, pending SME review). A titration step does
   not set the dose, as under C, and one subject with an overdose does not,
   as under B.
@@ -315,4 +333,5 @@ the owner's decision, since it changes what past runs read.
 
 ## Gates and CI
 
-@GATES@
+To be added: `scripts/clean_clone_gate.sh import-1` on the merged tip, and
+the CI run of that commit.

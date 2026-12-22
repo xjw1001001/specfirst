@@ -21,7 +21,8 @@ two treatments with a dose has none: the highest would be that of either. Severa
 one treatment leave the dose open beside its value, and without one when another arm comes
 to the same dose, as every arm does before an extension on one dose. A dose of 0 is a level
 where at least half of the subjects of the arm have one (a placebo arm before an extension),
-not for a day that somebody missed. A record without a dose counts as one of 0, and is open.
+not for a day that somebody missed. A record without a dose counts as one of 0 for a subject
+who also has a dose, and is open; a subject without any dose does not count.
 """
 
 from __future__ import annotations
@@ -324,7 +325,7 @@ def _arm(item: _Item, code: str, names: list[str], in_dm: list[str], given: _Giv
         return none
     if given.blank:
         item.open("dose_in_part", f"{len(given.blank)} subjects of the arm {code} have records "
-                  "without a dose, which count as a dose of 0")
+                  "without a dose, which count as a dose of 0 where the subject also has one")
     if given.several:
         item.open("dose_levels", f"subjects of the arm {code} got several doses ("
                   + ", ".join(f"{dose:g}" for dose in given.several) + ")")

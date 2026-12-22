@@ -680,3 +680,137 @@ as they are.
 
 The signature covers no later change of the code but one: the manifest read
 after the check in build.py (F32), with `build` added to the test of F30.
+
+# Review pass 4 of import-1
+
+Commit 0d5176c1, only what changed after the signature of pass 3:
+`git diff 8ddc2208..0d5176c1 -- src tests docs/decisions standard` (tests in
+e3cb0735, code in 0d5176c1; nothing under standard/ changed), and the parts
+of docs/reports/import-1.md that speak of it. The same reviewer, on a
+`git archive` of the commit under /tmp (`specfirst.__file__` checked).
+Invented data, and counts of public files. Passes 1 to 3 above stand as they
+were written.
+
+## What was run in pass 4
+
+| What | Result |
+| --- | --- |
+| `pytest tests/unit/test_import_{read,draft,kit,commands}.py test_xpt.py` | 311 passed |
+| the same files on the code of 8ddc2208 | 8 failed, 303 passed, as the report says |
+| `pytest tests/importing/test_import_public.py`; `test_import_table.py -k "[a]"` | 14 passed; 5 passed |
+| 34 invented studies through the draft, 8ddc2208 against 0d5176c1 | F33, F40, F41 |
+| kits made and given to `importing.build.run` on both commits | F32, F33, F40, F41 |
+| four public documents, with pages and as one page, 8ddc2208 against 0d5176c1 | the same text in all eight; 56, 65, 84 and 45 headings, 2, 0, 6 and 0 entries listed |
+| 1500 random texts: a word lost, added or moved, an anchor twice | none |
+| `ENTRY` on lines of 3000 to 4000 signs that do not match | 1.6 s at most, 1.0 s before |
+| five runs with a stub reader whose files carry a name of their own | F44 |
+| 17 broken guards, one at a time, against the five unit files | 14 killed, 3 survive (F45) |
+
+Not run: the gate, `make test`, studies b and c of the table tests, R, CORE,
+a live reader, the task IDs of an ordinary kit (outside the import the diff
+changes the text of `render_imported`, which only an imported kit gets, and a
+list of test names in gates.py).
+
+## The findings of pass 3 that were answered in code
+
+| Finding | State | On my own inputs |
+| --- | --- | --- |
+| F32 | closed | a sign in UTF-8 or Latin-1, a byte order mark: "kit-a is not the kit that was imported: kit.yaml: changed", nothing written; a changed Parquet file is still refused, a plain kit still builds |
+| F33, blank doses | closed | PBO 7.5 mg stands with `dose_in_part` and `dose_levels` open, and the build warns |
+| F33, 0 for half of the subjects | closed | `dose_levels` is open at 10 of 20; below half see F41 |
+| F34 | closed | `IV`, `12-3` and `A-1` are listed; contents with blanks or tabs give the README sentence. Other forms: F43 |
+| F35 | closed | no sentence about entries for `.md` or anchored files without contents |
+| F36, F37 | limits | the report states both as they are: 0 headings and all 8 entries listed on my input of F36 |
+| F38 | closed as far as asked | the four guards that I asked about and broke again (the mark in the record of `run api`, the section of the README, the split alone, the quarter of the pages) are noticed now; the others were accepted in pass 3 |
+| F39 | closed | TASK.md no longer says that a header stands once; 19 is corrected |
+
+## New findings, confirmed by running
+
+**F40 (minor). A right dose is lost, and the kit no longer builds.**
+src/specfirst/importing/draft.py, `_Given.several` and `_alike`. Two arms of
+10 mg, once and twice a day; at least half of the subjects of one of them
+have a further record with a blank dose, or exactly half have one of 0. That
+arm now has no dose (`dose_levels`, `same_dose`), and `build` stops with
+"1 of 3 arms have no dose". 8ddc2208 gave 10 mg to both and built. With fewer
+than half, or with another dose in the other arm, the dose stays. It errs on
+the safe side and says why, but nothing can fill the dose in yet. In a small
+arm one subject of two is enough. As a limit I accept:
+
+> Two arms of one dose: when at least half of the subjects of one of them
+> have a record of 0 or without a dose, that arm has no dose in the draft,
+> also when they only missed a day, and the study does not build until
+> `kit confirm`.
+
+**F41 (minor; what F33 leaves). A placebo arm can still take the dose of its
+extension with only `order` open.** The same place. Two inputs: 0 is recorded
+for 9 of 20 placebo subjects and all 20 get 7.5 mg later; or EX has no record
+of the placebo arm before the extension. Both give PBO 7.5 mg, and the second
+builds without a warning (the first was tried in the draft only). 8ddc2208
+did the same. The second cannot be seen from the doses. As a limit I accept:
+
+> An arm has the dose that EX shows. A placebo arm that EX records only from
+> an extension on, or with a dose of 0 for fewer than half of its subjects,
+> has the dose of the extension, and only the order is open: hold the doses
+> of design/draft.yaml against the protocol.
+
+**F42 (note). "A record without a dose counts as one of 0" is true only for a
+subject who also has a dose.** ADR-052, the report (SME-148), the head of
+draft.py and the text of `dose_in_part`. Blank records for all 20 placebo
+subjects, three of whom got 7.5 mg once: the arm has 7.5 mg, open, though 17
+of 20 have nothing but blanks. The code is right not to count them (an active
+arm with many blanks would come to 0). The sentence I would accept: "A record
+without a dose counts as one of 0 for a subject who also has a dose; a
+subject without any dose does not count."
+
+**F43 (note). The wider `ENTRY` at its edges.** Pages `a-3`, `3.1`, `App-3`
+and `Page 4` are still neither found nor listed when the contents have other
+entries. And a numbered line of a table or a form with a leader of dots and a
+range at its end ("10 mg ........ 1-2") is now listed in the README as an
+entry without a heading; no false heading came of it, and none of the public
+documents has one. In a `.md` with both `#` lines and contents the README
+still says that a heading is an entry. As a limit, in place of the sentence
+on F37, I accept:
+
+> A number alone on a line of the contents, or a numbered line of a table
+> with a leader of dots, can give a false line in that list; an entry whose
+> page has another form (`3.1`, `a-3`) is missing from it.
+
+**F44 (note). A name that the reader gave a file still reaches the screen.**
+The hit itself says "a file of the reader", but two other lines of `run arm`
+name the file: `task folder: NAME: not a file a task holds` for a file in the
+task folder or under inputs/, and `tools rewritten by the reader: bin/NAME`.
+`_WHERE` also takes any name of small letters under out/ that ends in
+`.jsonl`. None of this is new, and it needs a reader that names a file after
+a sentence. The ADR speaks of hits only, which is right but for the last
+case. As a limit I accept:
+
+> A file that a reader adds to the task folder or to bin/ is named on the
+> screen.
+
+**F45 (note). Three guards without a test.** `match` in place of `fullmatch`
+for `_WHERE`; the README sentence for a text without page breaks never
+printed; "no table of contents was read" printed also where entries were
+read and listed.
+
+## What held in pass 4
+
+- One blank record, or blanks in fewer than half of the subjects, never costs
+  a dose: `dose_in_part` stands beside it. An arm whose dose no other arm has
+  keeps it whatever the number of blanks or zeros.
+- `entries` in kit.yaml is a count; no sentence of a document comes with it.
+- `build`: the check of the files comes before the first reading of kit.yaml;
+  decisions, arms and the refusal without `--allow-proposed` follow as
+  before.
+- The wider `ENTRY` finds no heading that it did not find before on a public
+  document. Of 3000 random texts of nonsense entries 18 have other headings
+  than before; I did not follow each of them.
+
+## Verdict of pass 4
+
+**signed**, for 0d5176c1. No blocker and no major finding is open.
+
+F40 and F41 need no change of the code, but each needs its sentence among the
+limits of docs/reports/import-1.md before the merge, F40 above all, since a
+study that built before now stops. F42 to F45 may stay; the sentences above
+are what I would accept for F42, F43 and F44. A change of texts alone needs
+no further pass.
