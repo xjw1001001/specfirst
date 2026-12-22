@@ -187,7 +187,7 @@ tests that did not catch their defect: 0
 
 ## 3. The whole suite in parts
 
-In slot 3 on `da4b2331`, with weights that rated test_rounds.py at 63 s
+In slot 3 on `da4b2331`, with weights that rated test_rounds.py at 60 s
 in place of 652, so that its part ended last and alone:
 
 ```
@@ -201,7 +201,7 @@ Peak memory of the group (anonymous and shared, its cgroup, once a second)
 no process was left. The parts took 7476 s in all. The weights of
 `9d300b97` are the seconds of this run; with them the same work simulates
 to 32 minutes at four at a time, 43 at three, 63 at two, 125 at one. The
-gates of section 5 took 42 to 43 minutes, not 32: with other slots at work
+gates of section 5 took 36 to 43 minutes, not 32: with other slots at work
 the parts of gate ops-1 took 9589 s together, 29% more.
 
 ## 4. The same tests as CI's one process
@@ -233,6 +233,7 @@ real-4's and ran at the same time.
 | ops-1, whole gate PASS | `9d300b97` | 24 parts | 5345 | 41 min 37 s |
 | std-2a | `9d300b97` | 24 parts | 5345 | 42 min 46 s |
 | gen-1b | `9d300b97` | 24 parts | 5345 | 42 min 35 s |
+| gen-1a, from 04:28Z, beside one gate in parts for 6 minutes | `9d300b97` | 24 parts | 5345 | 35 min 45 s |
 | std-2d | `56a60487` | one process | 5301 | 114 min 43 s |
 
 gen-2a, gen-2b and gen-2c took 107 to 108 minutes in one process on
@@ -270,3 +271,12 @@ was drafted.
 `python -m pytest` and `make test` run as before, in one process. CI too:
 it is the control that the parts and one process agree. pytest-xdist: not
 used, the reasons are in the amendment.
+
+## 8. Lessons, for docs/lessons.md
+
+| Found in | What went wrong, or would have | The check that catches it |
+| --- | --- | --- |
+| ops-3, review pass 1 (V1) | The check of the unit suite passed when no test ran. With PYTEST_ADDOPTS=--setup-only in the shell every test had an end line and none had a result, and with `-k` there the collection and the parts left out the same tests, so the comparison of the two agreed. | A test that ends without a result is a problem, and the parts and the collection do not get the shell's options (`test_a_test_that_ends_without_a_result_fails`, `test_options_of_the_shell_do_not_change_which_tests_run`). Two lists that come from one source can agree and both be wrong. |
+| ops-3, review pass 1 (V2) | A test of the parts waited for two parts at once and planted no memory, so it took the machine's. Where a gate may start, with 1 to 2.5 GB available, only one part runs at a time: the gate would have run to its end and failed on this test. | The fixture `machine` plants the memory for every test of tests/unit/test_unitparts.py. The reviewer ran the file with 1.2 GB planted: 44 passed. |
+| ops-3, the measuring run | The weights came from a run in which four files had failed early: test_rounds.py stood at 60 s in place of 652. The first full run in parts gave it to the last part, which ran alone for its last minutes. The cause of the failures: the temporary folders lay beside the clone, where the harness refuses a tasks folder. | `python -m specfirst.unitparts --write-weights` writes only from a run that passed (`test_by_hand_the_exit_code_is_the_verdict_and_weights_come_from_a_run_that_passed`), and `test_each_part_has_a_temporary_folder_of_its_own_not_beside_the_checkout` holds the folders. |
+| ops-3, the expected time | 32 minutes were expected for the suite of a gate, from the seconds of a run while the other slots did less. The first three gates took 42 to 43: the parts slow each other over all slots. | None: a time is no check. The report gives the times measured in gates, with what ran beside them. |
