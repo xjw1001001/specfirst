@@ -1118,10 +1118,10 @@ read-1d and read-1e pass, and make test with SPECFIRST_STRICT=1 passes
 both sides change). Logs: docs/reports/read-3c.merge.<gate>.gate.log. The
 review of the merge is signed, no finding of the merge.
 
-read-3d (2026-12-21, on track/read, not merged): the 16 open records of the
-reader's checks (amendments of ADR-010, ADR-034, ADR-037, ADR-038, ADR-039
-and ADR-041, approved by the base session for the owner; report
-docs/reports/read-3d.md). 14 records are done, `i40.canary-depth` is
+read-3d (2026-12-21; merged as `139d42bc`, on main since 2026-12-22): the 16
+open records of the reader's checks (amendments of ADR-010, ADR-034, ADR-037,
+ADR-038, ADR-039 and ADR-041, approved by the base session for the owner;
+report docs/reports/read-3d.md). 14 records are done, `i40.canary-depth` is
 rejected, and `i40.canary-forms` stays open, cut to the shapes it names.
 
 - A run holds `<tasks>/.held-<task ID>` (`harness.task.Hold`) and hands the
@@ -1153,7 +1153,7 @@ docs/reports/read-3d.<gate>.gate.log. No kept run was made again; USD 0.
 
 What is left of read-3:
 
-- The base session's merge of read-3d. Then N3, the owner's node.
+- N3, the owner's node.
 - Not tested in read-3c: a listing by Bash of a folder outside the task
   folder (the CLI ran `ls` inside it by rules of its own). A probe
   attempt would be an `ls` of the tasks folder and of the Windows home,
