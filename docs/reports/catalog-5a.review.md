@@ -392,9 +392,10 @@ the numbers of the commit messages that I ran again (point 5) are true.
 ## How the findings were settled (by the author, 2026-12-22)
 
 This section is track catalog4's, not the reviewer's. The tests were
-written first: on the code before the fixes the five test files gave
-`9 failed, 81 passed` (F1 one, F4 eight; the tests of F2 hold code that
-was right and had no test), after them `91 passed`. Then the twelve
+written first: on the code before the fixes the five test files give
+`9 failed, 82 passed` (F1 one, F4 eight; the tests of F2 hold code that
+was right and had no test; the commit message says 81, of a run before
+the last test was added), after them `91 passed`. Then the twelve
 defects of F2, two of F1 and one of F4 were planted one at a time in a
 copy: 15 of 15 seen.
 
@@ -420,3 +421,174 @@ copy: 15 of 15 seen.
 - F6, not of this part and not fixed: handed to the base session as a
   proposed record of standard/BACKLOG.yaml and a question for the SME
   review.
+
+### Addendum: does acb09171 close F1 to F5?
+
+- Commit: acb09171 (parent 3a24a320), track catalog4
+- Reviewer: the reviewer of the text above; not the author of the fixes
+- Date: 2026-12-22
+- Scope: that commit against F1 to F5, and the words about them. Line
+  numbers are of acb09171.
+
+All five are closed. Three small things about the words and one test are
+under "New", none of them a condition.
+
+#### What I ran
+
+Copies of my own under /tmp (`git archive` of acb09171 and of 3a24a320),
+`specfirst.__file__` asserted to lie in the copy, processors 16 to 31.
+
+1. My review in the commit. `diff` of the notes folder's file against
+   docs/reports/catalog-5a.review.md: lines 1 to 390 are the same; the only
+   difference is the section added after them.
+
+2. The five test files, on the parent's code and on the commit's:
+
+   ```
+   3a24a320 with the new tests:  9 failed, 82 passed
+   acb09171:                     91 passed
+   ```
+
+   The nine are F1 one and F4 eight, as said. It is 82, not 81 (New 3).
+
+3. F1: `compare_reference` of both commits, on the toy event, 8 layouts
+   with the key and without, 250 random references each (texts taken away,
+   emptied, changed; some results with a class), against an oracle of my
+   own for the cells of the missing text alone:
+
+   ```
+   without the key:  2000 references, 2000 with the same result before and after
+   with the key:     2000 references, 1772 the same; the other 228 hold a cell of
+                     the missing text with a value beside a part without a text
+   cells of the missing text:  value and no text for another part  280, all differ
+                               value, every part has a text       1003, all differ
+                               no value                           1717, none differs
+   disagreements with the oracle, a cell counted twice or not at all: 0
+   ```
+
+   In those 228 nothing else moved: no problem went away, `equal` and
+   `no_reference` are the same, `uncompared` falls by those cells alone.
+
+4. My plants, one at a time, against the five files (and test_grid.py for
+   N04):
+
+   ```
+   the twelve of F2 (R05 R06 G03 G04 G06 G08 to G13 G15)      12 of 12 caught
+   older ones on the same lines (P04 P06 P09 P10 R01 R02 G01 G02)  8 of 8 caught
+   F1: the old order; the parts not filtered; the value passed;
+       the branch taken in any column                          4 of 4 caught
+   F4: no check; the check for the slice alone                 2 of 2 caught
+   ```
+
+   R05 and R06 are also seen by the table's own test
+   (test_the_table_of_vital_signs_reads_the_three_spellings), without the
+   reading of the source: 2 failed, 6 passed each.
+   Missed: G14 (changes no output, as before) and those under "Not seen".
+
+5. F3: every use of a function of the reference or of `verify` that takes a
+   version, over all of src/specfirst, by a script of my own that resolves
+   the imports: the calls without a version are the ten lines the list
+   names, and `fisher_tables`' own. Outside specfirst.gen only score/kit.py
+   imports one of these modules (`verify`), and it calls no `p2`.
+   Fisher's tables with planned arms and one arm without subjects, under
+   either default: 8 of 8 studies the same.
+
+6. F4 on kits written by this commit, `specfirst gen verify --no-mutation`
+   as a command, the hashes made to fit:
+
+   ```
+   slice kit 4 and m1 kit 1, as written:   exit 0, kit: ok
+   design "specfirst-m1 5", "3" or "four": exit 1, gold/design.yaml: 'catalog' is
+       'specfirst-m1 5', the manifest's is 'specfirst-m1 4'   (both scopes, all three)
+   ```
+
+7. ruff on the seven Python files: passed; ASCII: no hit.
+   The older tests that call the changed functions (test_gen_kits,
+   test_gen_m1_phrasing, test_grid): 126 passed.
+
+#### Finding by finding
+
+- F1: closed. A value behind the missing text is seen whatever the other
+  parts have. No case is left there, and no cell that was right is now a
+  problem. What stays unseen is a value beside a part without a text in a
+  cell that shows parts, in any column: the documented "not compared", as
+  before the key. Without `subjects`, `valued` is never set, so the path is
+  the old one.
+- F2: closed, all twelve. Reading the source is enough for the four calls
+  of `verify.p2`: from F4 on, `kits.check` lets only the default pair's
+  catalog through, and the kit writer and the gates sample the design for
+  that same catalog, so None and the design's number give one result and
+  no run could tell them apart. Only a fixed number could be wrong, and the
+  test names it.
+- F3: closed. The list is complete, and it is true that none of the calls
+  changes an output between catalog@4 and catalog@5. One reason in it is
+  not that of two of the calls (New 2).
+- F4: closed. I found no kit and no planted defect that the check would now
+  answer first. Every writer samples the design with
+  `study.catalog_label` of the catalog it puts in the manifest
+  (kits.py:314 and 743); the repository keeps no kit with a design; the
+  plants of gen-2a, gen-2c and read-2b that reach `kits.check` change the
+  matrix, the records, the manifest or the person's inputs; the one plant
+  on gold/design.yaml (harness/gate.py) adds a comment and goes to
+  `runs.held`, not to `kits.check`. A design with no `catalog` at all still
+  ends in a DesignError out of `gen verify`, as on 3a24a320; the case
+  `None` of the new test stubs the loader, so it does not show that.
+- F5: closed by the words. The docstring says what the code does, for a
+  value and for the missing text.
+
+F6 is not of this commit; I did not look at how it was handed on.
+
+#### New
+
+1. (note, rule R5) test_gen_versions_given.py sees less than its docstring
+   says ("a new one fails this test"). Planted, and all 91 tests pass:
+   - `from specfirst.gen import reference` in score/kit.py with a call of
+     `reference.people`: test_no_other_package_calls_the_reference looks
+     for the text "gen.reference", which that import, the usual one in
+     this package, does not hold;
+   - a call of `verify.p2` without a version in score/kit.py;
+   - in gen, a call through another alias (`reference as hand`) or of a
+     name imported from the module (`from specfirst.gen.reference import
+     people`).
+   A call in the usual form in gen is seen. No such call exists today.
+   Fix: resolve the names from the imports of each module, over all of
+   src/specfirst; or say in the docstring which forms it reads.
+2. (note) docs/state/std.md gives one reason for all the calls: "the
+   planters give no planned arms, so no column of 0". `kits.fisher_walk`
+   and `fisher_variants` do give the planned arms (kits.py:437 and 482), and
+   a column of 0 stands in their tables. They do not change because
+   Fisher's tables are counts, as the comment in the test says. Fix: that
+   clause.
+3. (note) "9 failed, 81 passed" in the commit message and in the section
+   above: it is 9 failed, 82 passed. The commit is made; the report can be
+   corrected.
+
+Not seen by any of the five files, and harmless: the counts of the new
+branch (`uncompared` raised for a compared cell, `no_reference` not
+extended there); a version taken from the default pair, or from a changed
+design, under an accepted name in `kits.check`. The line of
+`DisplayComparison.lines` (grid.py:973-975) still says of all results without a
+text "their cells are not compared"; in the new case the cell is.
+
+#### What I did not check
+
+- No gate, no build, no CORE, no whole unit suite, no P4 of the two kits.
+- The author's "15 of 15 seen": I ran my own plants, not theirs.
+- compare_reference on the grids of the pilot: no layout there names
+  `subjects`; the toy event and the reading stand for it.
+- The other commits since 9ff4bf51, F6, and the rest of the part again.
+
+Signed.
+
+### The three notes of the addendum (by the author, 2026-12-22)
+
+1. test_gen_versions_given.py resolves the names from the imports of each
+   module, at any depth and under any alias, over all of src/specfirst; a
+   function handed on without a call is seen too. Eight forms of an import
+   are planted, the three of the note among them. It found one module more
+   that calls the reference, `present`, which gives the version. A function
+   reached by getattr or through a table of another module is not seen, and
+   the docstring says so.
+2. The clause in docs/state/std.md gives the two calls of Fisher's test
+   their own reason.
+3. The count above is corrected: 82.
