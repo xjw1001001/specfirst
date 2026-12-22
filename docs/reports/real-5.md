@@ -439,10 +439,11 @@ Baseline rows of 14-3.12.
 `specfirst gate real-5` (src/specfirst/gates.py) has the checks of real-5b's
 gate, with three changed and one added: "tables" holds all 14 tables, their
 texts and the sign-offs of the reference records, and pins for each table the
-classified cells by kind of proof and the classified texts (82 and 4); "CMH" counts the results of
-the three tables, those without a value too; "planted defects" asks for D15 to
-D18 by name as well; "table tests" runs the tests of the nine tables strictly,
-so none may be skipped. It has not run yet.
+classified cells by kind of proof and the classified texts (82 and 4); "CMH"
+counts the results of the three tables, those without a value too; "planted
+defects" asks for D15 to D18 by name as well; "table tests" runs the tests of the nine tables strictly,
+so none may be skipped, and asks for their planted defects by name; a test holds
+that each of those names exists. It has not run yet.
 
 Where each defect the plan names is planted:
 
@@ -456,7 +457,8 @@ Where each defect the plan names is planted:
 | a proof whose table still differs in one cell | test_real5_5c.py, test_csr_other_records.py |
 | a note that does stand in a document | test_csr_texts_absent.py |
 | a parser that drops a part of a page | D16 (a line, a column, a footnote) on every page the kit names; test_csrparse.py and test_csr_wide.py for the two new rules |
-| 14-6.05 and 14-6.06: another CMH statistic, no stratum, the last visit in place of the worst status | open, with the test file of the two tables |
+| 14-6.05 and 14-6.06: another CMH statistic, no stratum, the last visit in place of the worst status | test_real5_5d.py; another status than the worst also test_real5_adam_lab.py |
+| one twin for two analyses of gold | test_csr_other_records.py |
 
 No case of its own was added to tests/defects: D16, D17 and D18 read every
 table with a CSR page, every sign-off and every record, and the others change
@@ -501,7 +503,7 @@ gold's. It found 14 points, four of them important:
 | --- | --- |
 | F1 a pair held its data subsets by ID alone, so gold cut to fewer records was explained by the record | the pair states the conditions, in code; the comparison holds them |
 | F2 gold on the CSR's rule and no entry left passed every table check | the comparison refuses a table that shows the other side; the gate pins the classified cells by proof |
-| F3 no test file for 14-6.05 and 14-6.06 | open |
+| F3 no test file for 14-6.05 and 14-6.06 | tests/unit/test_real5_5d.py, 43 tests; the next section |
 | F4 `custom:eff-baseline-rows` was untrue for 14-3.07 | a record of its own, SME-159 |
 | F5 a quoted title lost its signs | words and signs are compared |
 | F6 ADR-053 said more was tested than is | the sentences say what is held, and where |
@@ -517,6 +519,30 @@ The base session read the change and closed one more gap: an analysis on the
 other dataset of a pair fails whatever its data subset, so no table of gold can
 read ADLBCW or, in 14-3.12, ADQSNPIX unseen. Three planted cases; none was
 caught before.
+
+### The eight defects of F3
+
+The first review planted eight defects at once in a copy, and the unit tests saw
+none. Each was planted alone in a clone of `2d2093e0`, and test_real5_5d.py ran
+strictly on it (without a plant: 43 passed). Every one fails a test that the file
+runs on the kit as it is; the tests whose own plant starts from the changed kit
+often fail too.
+
+| Defect, planted alone | Seen by (test_real5_5d.py) |
+| --- | --- |
+| 1 another CMH statistic in 14-6.05 | the engine stops: every test on the pilot's data; and `test_the_records_fit_and_bind_every_element` |
+| 2 no stratum in 14-6.06 | `test_every_cell_equals_the_csr_or_has_its_entry[Out14-6-06]`, `test_the_records_fit_and_bind_every_element` |
+| 3 Week 26 in the subsets: chemistry | `test_every_cell_equals_the_csr_or_has_its_entry[Out14-6-05]`, by the pair's conditions: no cell changes |
+| 3 Week 26 in the subsets: hematology | `test_hematology_reads_the_records_chemistry_reads`; hematology has no pair |
+| 4 a key the ARS schema does not know | `test_the_event_fits_the_ars_schema` |
+| 5 a quote that does not stand in the SAP | `test_every_quote_stands_in_its_document` |
+| 6 a bind dropped from a record | `test_the_records_fit_and_bind_every_element` |
+| 7 an exception entry dropped | `test_every_cell_equals_the_csr_or_has_its_entry[Out14-6-06]` |
+| 8 a layout that reads ADLBCW | `test_every_cell_equals_the_csr_or_has_its_entry[Out14-6-05]`, `test_the_event_and_its_layouts_fit` |
+
+One plant of the file found a defect of `other_records`: with two analyses of gold
+on one twin the proof stopped with an error of the grid. It now says that the two
+have the same twin (ADR-053, decision 3).
 
 ### SME points
 

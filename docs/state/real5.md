@@ -10,7 +10,8 @@ docs/reports/real-5.md.
 
 ## Passed
 
-- Nothing at a gate yet. No build has run on this branch.
+- Nothing at a gate yet. `specfirst build` and `check` of the pilot, and the rule 4
+  scan, passed on clones of `4a89eab9` and `21ea29b0`.
 
 ## Done, held by unit tests
 
@@ -29,30 +30,20 @@ docs/reports/real-5.md.
   proof only, ADLBCW. Both engines on the pinned ADaM: 9 cells differ from the CSR, each
   with an entry whose proof holds. 14-6.05 prints the note of 14-6.04 and 14-6.06 its
   first sentence (the owner's yes of 2026-12-21, through the base session); one
-  sentence of 14-6.06 stays out, under `in_no_document`. **A test file of these two
-  tables is missing**: see Open.
-- The gate `real-5` in gates.py, all 14 tables; not run yet. Its check "table tests"
-  names the tests of `csr-real-5c`; those of `csr-real-5d` are to be added.
+  sentence of 14-6.06 stays out, under `in_no_document`. Their tests and planted
+  defects: tests/unit/test_real5_5d.py (written with the owner's leave of 2026-12-21).
+- The gate `real-5` in gates.py, all 14 tables; not run yet.
 - The report's section "For N2".
 - The first review pass, by a fresh-context agent, of `4a89eab9`: no wrong value, 14
-  findings, all settled but F3 (the test file below); docs/reports/real-5.md, "The
-  review, first pass". A pair of records now states the conditions of its data subsets
+  findings, all settled; docs/reports/real-5.md, "The review, first pass". A pair of records now states the conditions of its data subsets
   and is held on every comparison of its table; the gate pins the classified cells by
   proof.
 - SME-150 to SME-159 in docs/state/sme-review.md, in a section of our own (the base
   session's leave of 2026-12-21; it sets the counts at the merge).
 
-## Open
-
-- `tests/unit/test_real5_5d.py`, the tests of Tables 14-6.05 and 14-6.06 with their
-  planted defects (R5), is not written: the permission check refused the command that
-  would have made it on 2026-12-21, and gave no reason. It waits for the owner's word.
-
 ## Next
 
-- The test file above, then its line in `gates.REAL5_TESTS`.
-- The build on a clean clone of the pushed tip, `scripts/real4_rule4_scan.py`, the push, CI.
-- When the base session says that real-4's chains are done: the gate `real-5` and the
-  gates whose checks run a changed file, on clean clones. Then the second pass of the
-  review, signed in docs/reports/real-5.review.md, the report's commands with their
-  output, "ready".
+- The second pass of the review, signed in docs/reports/real-5.review.md; the push, CI.
+- When the base session says that real-4's chains are done: merge main, renumber the
+  lessons, the gate `real-5` and the gates whose checks run a changed file, on clean
+  clones; the report's commands with their output; "ready".
