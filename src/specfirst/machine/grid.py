@@ -546,6 +546,8 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
         item_of = dict(block.items)
         lead_of = dict(block.lead_row.cells) if block.lead_row is not None else {}
         extra_of = {cell.column: cell for cell in block.extra}  # real-4, K10
+        lead_extra = {cell.column: cell for cell in  # real-5
+                      (block.lead_row.extra if block.lead_row is not None else ())}
         extra_columns = {column for column, group, _ in columns if group[0] == EXTRA}
         skipped = {name: set(groups) for name, groups in block.skips}
         listed = dict(block.only)
@@ -600,13 +602,16 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
             return PlannedRow(label(combination[depth - 1]), "", cells, section, indent)
 
         def lead(combination: tuple) -> PlannedRow:
-            """The lead row under the groups above the last (K2)."""
+            """The lead row under the groups above the last (K2); its extra columns by the
+            lead's own cells, else empty (real-5)."""
             above = combination[:-1]
             groups = {name: ("id", group["id"]) for name, group in zip(block.by, above,
                                                                         strict=False)}
             ids = {group["id"] for group in above}
-            cells = tuple(item_cell(column, group, lead_of.get(within.get(column, "")),
-                                    groups, ids) for column, group, _ in columns)
+            cells = tuple(extra_cell(column, lead_extra.get(group[1]), dict(groups))
+                          if group[0] == EXTRA
+                          else item_cell(column, group, lead_of.get(within.get(column, "")),
+                                         groups, ids) for column, group, _ in columns)
             section = block.section if own else label(combination[0])
             return PlannedRow(block.lead_row.label, "", cells, section,
                               block.indent + len(headed))

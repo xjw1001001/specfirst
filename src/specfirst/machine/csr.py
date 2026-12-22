@@ -1114,9 +1114,11 @@ def _stacked(ours: list[tuple[str, object]], mine: int, theirs: list[dict], they
     """The grid's lines from `mine` up to the first row with a result outside the stub
     columns, against the CSR's line `they` and as few lines without cells after it as the
     texts need (real-4, K4): each heading, each row's label and the texts of its cells in
-    the stub columns, in order. The lines, and the text the CSR prints for each such cell."""
-    if theirs[they]["cells"] is None:
-        return None
+    the stub columns, in order. Where the line `they` has no cells, it and the lines after it
+    down to the first with cells, when their texts in order are exactly those (real-5; CSR
+    Table 14-6.06, a label that begins above the line of its cells). The lines, and the text
+    the CSR prints for each such cell."""
+    above = theirs[they]["cells"] is None  # real-5: the label begins above its cells
     items = []
     for kind, item in ours[mine:]:
         items.append((kind, item))
@@ -1134,6 +1136,13 @@ def _stacked(ours: list[tuple[str, object]], mine: int, theirs: list[dict], they
                     fields.append(cell)
                     cells.append(cell)
     literal = [field if isinstance(field, str) else field["text"] for field in fields]
+    if above:
+        end = next((number for number in range(they, len(theirs))
+                    if theirs[number]["cells"] is not None), None)
+        if end is None or "".join(squeeze(line["label"]) for line in theirs[they:end + 1]
+                                  ) != "".join(squeeze(text) for text in literal):
+            return None
+        return items, theirs[they:end + 1], {cell["id"]: cell["text"] for cell in cells}
     unread = [field if isinstance(field, str) else None for field in fields]
     end = they + 1
     while True:
@@ -1155,11 +1164,12 @@ def _paired(ours: list[tuple[str, object]], theirs: list[dict], stub: int = 0
     one ("one"); but a section heading and the first row of its section against one line of
     the CSR with cells whose label is the heading, one blank and the row's label (real-4,
     K4; "joined"); and, where neither fits, the grid's headings and heading rows above a row
-    against the row's line and the lines that go on with its stub (`_stacked`, real-4, K4;
-    "stacked"). A section heading on a line of its own and the rule the CSR prints under it,
-    a line without cells of dashes or underscores alone, are one pair (real-4, K2;
-    "ruled"). Each pair: its kind, the grid's lines, the CSR's lines, and the texts the CSR
-    prints in its stub for the cells of the stub columns."""
+    against the row's line and the lines that go on with its stub, or that begin it above
+    (`_stacked`, real-4, K4, and real-5; "stacked"). A section heading on a line of its own
+    and the rule the CSR prints under it, a line without cells of dashes or underscores
+    alone, are one pair (real-4, K2; "ruled"). Each pair: its kind, the grid's lines, the
+    CSR's lines, and the texts the CSR prints in its stub for the cells of the stub
+    columns."""
     found: list[tuple[str, list, list[dict], dict[str, str]]] = []
     mine = they = 0
     while mine < len(ours) and they < len(theirs):
@@ -1343,7 +1353,8 @@ def compare(grid: dict, reference: dict, catalogue: accepted.Catalogue | None = 
     for number, (mode, items, lines, read) in enumerate(pairs, start=1):
         where = f"line {number}"
         kind, item = items[-1]
-        line = lines[0]
+        # the line with the cells: the first, but where a label begins above it (real-5)
+        line = next((given for given in lines if given["cells"] is not None), lines[0])
         if kind == "heading":
             if line["cells"] is not None or squeeze(str(item)) != squeeze(line["label"]):
                 found.problems.append(f"{where}: the grid has the heading {item!r}, the CSR "
