@@ -371,8 +371,8 @@ What differs from the plan since:
 ### Where each table stands
 
 Both engines on the pinned ADaM, each grid against its CSR page, through
-`build.csr_against`, as `specfirst check` holds them. No build and no gate has
-run yet.
+`build.csr_against`, as `specfirst check` holds them. The gate on `b1af0d7a`
+gives the same numbers ("The gate's runs").
 
 | Table | Cells (printed) | Equal | Classified | Texts |
 | --- | --- | --- | --- | --- |
@@ -626,6 +626,7 @@ plants, each found.
 | Commit | Result | Cause |
 | --- | --- | --- |
 | `d4b6d339`, 2026-12-22 | FAIL: 19 of 20 checks pass, "planted defects" fails in D9-efficacy and D11-efficacy-5b (115 passed, 2 failed) | a gap of the two tests, not of the results: they held the first of eight decisions files against two of the nine events. 41 problems: 37 of the new `binds` of six efficacy records name elements of csr-real-5c, and four records of real-5 that the check asks for stand in the files not read. The build's check reads every file and event, and passes |
+| `b1af0d7a`, 2026-12-22 | PASS: 20 of 20 checks, 121 passed in "planted defects" | the two tests mended; its output is below |
 
 The two cases now hold the records as `build.decision_checks` does: 0 problems
 unchanged. Each of their five plants must be named by problems of its own record
@@ -645,6 +646,77 @@ Follow-up for another package: two plants of D11 ("gold's week 8 p-value is week
 16's", G1 and H1 of real-5b) no longer reach the proof they were made for. Since
 real-3 (`70dc552c`) a layout refuses an analysis that stands in two blocks, and
 that stops them first. The plants beside them still hold the proof on gold as it is.
+
+The gate that passed ran on a clean clone of `b1af0d7a`, with its own install and
+fetch: queued at 08:19Z on 2026-12-22, in its slot after 42 minutes, ended at
+10:14Z with exit code 0. Its output, whole lines, with `...` where lines are left
+out; none of them holds a value of the CSR:
+
+```
+$ scripts/clean_clone_gate.sh real-5
+commit:     b1af0d7aa7cd1590806476926cea3b79ba8e7b9c
+...
+gate real-5 at commit b1af0d7aa7cd1590806476926cea3b79ba8e7b9c (clean)
+...
+5663 passed, 116 deselected in 2564.46s (0:42:44)
+...
+P1 determinism: 200 of 200 files have the same SHA-256 in both builds
+P2 reproduction: 10 of 10 datasets equal their reference (numeric tolerance 1e-10)
+...
+trace: complete
+...
+results csr-real-5c, engines: 282 results in both, 0 disagree; largest relative difference 2.0e-16 (allowed 1e-09)
+results csr-real-5d, engines: 2191 results in both, 0 disagree; largest relative difference 7.9e-16 (allowed 1e-09)
+...
+grids: 35 outputs, pass
+efficacy: 14 tables, 1334 cells; 1252 equal the CSR; classified differences: 82 rule_choice
+references: 30 records for 30 outputs with a reference; 30 of them signed off at their present grid (grid sign-offs by role: reviewer 30; by a person's role: 0); 0 cells signed off by a person's role; pass
+...
+E22: the LS means of Table 14-3.11 are averages over the weeks: the hint holds
+CMH: 55 results in both engines, 29 of them without a value in either; largest relative difference 9.7e-16 (allowed 1e-09)
+decisions: pass
+...
+121 passed in 667.45s (0:11:07)
+...
+PASS  environment          1.2 s
+PASS  pins                 2.4 s
+PASS  lint                 0.3 s
+PASS  registry             0.2 s
+PASS  unit tests        2564.5 s
+PASS  method vectors      52.8 s
+PASS  table tests        109.2 s
+PASS  kit                  0.9 s
+PASS  P1 determinism     385.7 s
+PASS  P2 reproduction      1.6 s
+PASS  trace               42.2 s
+PASS  results             32.4 s
+PASS  tables              57.0 s
+PASS  E22 hint            35.9 s
+PASS  CMH                  0.0 s
+PASS  decisions            5.5 s
+PASS  pilot tests        163.5 s
+PASS  planted defects    669.0 s
+PASS  cache untouched      1.1 s
+PASS  ASCII                0.9 s
+GATE real-5: PASS
+
+clean clone gate real-5: PASS (clone: /tmp/specfirst-clean-UOON64/specfirst)
+...
+clone deleted: /tmp/specfirst-clean-UOON64
+```
+
+Counted from the lines per table of that log:
+
+| Tables | Cells | Equal | Classified | Cells with results | of them with a complete trace |
+| --- | --- | --- | --- | --- | --- |
+| the 14 of delivery D2 | 1334 | 1252 | 82 | 930 | 930 |
+| all 30 with a CSR page | 14657 | 12708 | 1949 | - | - |
+| all 35 grids of the pilot | - | - | - | 15025 | 15025 |
+
+No cell differs without a class. A run of D9 and D11 alone with
+`SPECFIRST_STRICT=1`, on the same code and with a build of its own, passed
+before the gate (6 passed in 357.84 s). CI succeeds on `b1af0d7a`: checks,
+pushcheck and the reader's replay.
 
 ### SME points
 
