@@ -1141,6 +1141,13 @@ rejected, and `i40.canary-forms` stays open, cut to the shapes it names.
 - `pushcheck` refuses the local account name as a word
   (`pushcheck.account_name`, read when the scan runs).
 
+The review is signed at `91d1ee1b` (two passes and an addendum). After it:
+A5 counts the type test of a syntax tree's node as an idiom (lesson 278),
+and `9d300b97` (real-4's final code and ops-3) is merged into track/read,
+two conflicts, both sides kept (ADR-034, standard/BACKLOG.yaml); lessons
+277 to 279. The 14 gates and the strict suite run on the merge, on the base
+session's word.
+
 What is left of read-3:
 
 - The base session's merge of read-3d. Then N3, the owner's node.

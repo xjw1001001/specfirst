@@ -146,9 +146,10 @@ changes. The list was made from the code, not from memory:
 
 1. A changed unit is a function, class or constant at the top of a module
    under src/specfirst whose syntax tree, docstrings left out, differs from
-   `f5ccd41f`. There are 65 in 14 modules, the names taken away counted: exam.{job, sealgate, workflow},
-   gates, harness.{adapter, api, canary, gate, gate2b, gate3a, runs, task},
-   pushcheck and score.rounds.
+   `f5ccd41f`. There were 65 in 14 modules before the review: exam.{job,
+   sealgate, workflow}, gates, harness.{adapter, api, canary, gate, gate2b,
+   gate3a, runs, task}, pushcheck and score.rounds. The review's fixes made
+   it 70 in 15 (harness.command, and more of runs and pushcheck).
 2. The call graph: each unit points to every unit its body names, by a name
    of its own module, an import (one inside a function too) or a dotted name.
 3. From the function of each check of each of the 47 gates, the units it
@@ -175,6 +176,19 @@ So 14 gates: the nine of the plan and five more, site-1, site-2, read-1a,
 read-1b and read-1c. The AST guard of `exam.workflow` runs in the unit tests;
 no check of a gate calls it by itself. The reviewer's own call graph gave the
 same 14.
+
+Derived again on the merge of `9d300b97` (real-4 and ops-3; 48 gates), against
+that commit: the 70 units and the same 14 gates.
+
+What both lists missed: the test A5-adapted of tests/pilot reads the text of
+every Python file under src/ and tests/ and compares it with the cached
+sources (lesson 231). exam/workflow.py shared three lines of more than 30
+characters with yamaa's tools, where two are allowed; the base session found
+it after the review was signed. Any program that walks a syntax tree has such
+lines, so A5 now counts the type test of a node as an idiom (`IDIOMS` in
+tests/pilot/test_pilot.py). Eight gates run tests/pilot: real-1, real-2,
+real-3a, real-3, real-5a, real-5b, gen-2a and gen-2b. Nothing else of theirs
+reaches a change of read-3d, so A5 was run alone, not these gates.
 
 Checks shared by every gate (environment, pins, lint, unit tests, ASCII) are
 held by the strict suite and by each of the 14.
