@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import textwrap
 
+import pytest
+
 from specfirst import gates
 from specfirst.gates import Check, junit_problems, run_gate
 
@@ -454,6 +456,55 @@ def test_catalog4c_gate_adds_the_stated_design():
     assert names.index("stated design") == names.index("review list") + 1
     commands = {check.name: check.shows for check in gates.GATES["catalog-4c"]}
     assert commands["stated design"] == "specfirst.kitdesign.run: cdiscpilot01"
+
+
+def test_catalog5a_gate_has_the_checks_of_the_standard_on_version_5():
+    """ADR-051, decision 3: the gate of version 5 is that of catalog-4b on its pair, with the
+    migration from version 4 and the tables of a planned arm without subjects (decision 3c)."""
+    names = [check.name for check in gates.GATES["catalog-5a"]]
+    before = [check.name for check in gates.GATES["catalog-4b"]]
+    assert [name for name in names if name != "columns without subjects"] == before
+    assert names.index("columns without subjects") == names.index("review list") + 1
+    commands = {check.name: check.shows for check in gates.GATES["catalog-5a"]}
+    for name in ("catalog", "public sources", "round trip", "yamaa check", "yamaa run",
+                 "ARS schema", "house standard"):
+        assert commands[name].endswith("--catalog catalog@5 --house open-default@5")
+    assert commands["migration"].endswith("catalog@4 to catalog@5")
+    assert "open-default@5" in commands["defaults"]
+    assert commands["templates"].endswith("catalog@5, open-default@5")
+    assert commands["columns without subjects"].startswith("specfirst.gen.emptyarms.check")
+
+
+@pytest.mark.parametrize("gate, pair", [("catalog-4a", 4), ("catalog-4b", 4), ("catalog-4c", 4),
+                                        ("catalog-5a", 5)])
+def test_a_gate_of_a_version_runs_its_checks_on_the_pair_it_shows(monkeypatch, gate, pair):
+    """What a check shows and what it runs are two texts: planted, a check of catalog-5a that
+    runs on version 4 while it shows version 5."""
+    from specfirst.compile import gate as std1
+
+    ran = {}
+
+    def record(name):
+        def check(root, out, *args):
+            ran[name] = args
+            return True
+        return check
+
+    for name in ("catalog_check", "sources_check", "roundtrip_check", "yamaa_check",
+                 "run_check", "tables_check", "house_check", "migration_check",
+                 "defaults_check", "templates_check"):
+        monkeypatch.setattr(std1, name, record(name))
+    made = (gates._catalog5() if pair == 5 else gates._catalog4(
+        review=gate != "catalog-4a", design=gate == "catalog-4c"))
+    context = type("Context", (), {"root": None, "out": print})()
+    wanted = (f"catalog@{pair}", f"open-default@{pair}")
+    for check in made:
+        if check.name in ("catalog", "public sources", "round trip", "yamaa check", "yamaa run",
+                          "ARS schema", "house standard", "migration", "defaults", "templates"):
+            assert check.run(context) is True
+    assert len(ran) == 10
+    assert {args[0] for args in ran.values()} == {wanted}
+    assert ran["migration_check"] == (wanted, f"catalog@{pair - 1}")
 
 
 def test_std2a_gate_has_the_checks_of_adr_025():

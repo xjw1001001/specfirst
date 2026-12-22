@@ -1043,6 +1043,50 @@ base session's word: no move of main by documents alone now).
     process.
   - The headings SME-132 to SME-134 in docs/state/sme-review.md
     (2026-12-22, after track/base with real-4's thirty points was merged).
+- The gate catalog-5a (2026-12-22; specfirst.gates `_catalog5`): the checks
+  of catalog-4b on the pair of version 5, the migration from version 4, and
+  "columns without subjects" (specfirst.gen.emptyarms), the check of change
+  c on data that have such a column.
+  - One study of m1 over catalog@5 in memory, 321 subjects, four planned
+    arms; four ways of emptying an arm (the last arm gone, the first gone,
+    all but the control gone, the last arm never dosed), ten vectors each,
+    the machine's four tables against gen.reference. By its first run at
+    this size: 37 of 40 vectors built (two stop at the bound of Fisher's
+    exact test, one is refused by the hand calculation too), 148 tables,
+    134 with a column of (N=0), one cell of one table different; 5.6
+    minutes on processors shared with other jobs.
+  - The one cell is no rule of version 5: a mean of body mass indexes with
+    ten decimals, in a column of 74 subjects, whose exact value lies one
+    double beside a half (BACKLOG `pv.p2-beside-a-half`). It is listed with
+    its text in `emptyarms.KNOWN`; the check prints it and fails once it is
+    gone.
+  - Planted (tests/unit/test_gen_emptyarms.py): the machine without the
+    rule, the reference of version 4, data without an empty arm, a build
+    that fails, too few builds, a known difference that is gone; and in the
+    check itself each table from its layout without `subjects`.
+- The counts of the part over the gate seeds (2026-12-22; in memory, no kit
+  written; each study under both pairs): the ten studies each of gen-1a and
+  gen-1b, the ten kits each of gen-2a and gen-2c, kit 1 of read-1d, and the
+  ten kits of the exam gate's jobs (five sealed, five dev): 51 studies, 102
+  SDTM datasets, the same counts under catalog@4 and catalog@5:
+  - tables with a column of (N=0): 0 of 215. Not counted: three
+    demographics tables above the bound of the hand calculation (the race
+    table it names has subjects in every column), and the vital signs of
+    two studies whose vector leaves that table out. No gate kit reaches
+    change c; the gate catalog-5a does.
+  - SDTM without VISITDY: 0 of 102. An unscheduled visit: 68 of 102, all
+    named UNSCHEDULED, none with a planned study day: change d changes
+    nothing in them. HAND01, SEP01, the pilot and mrna-1273-p201-d57 have
+    VISITDY in VS too.
+  - documents that take the phrasing 'plain' because no rewrite is accepted:
+    0 of the 31 kits and 0 of the 26 sets of gen-3b (0 paragraphs
+    `missing`). The one decision whose 'plain' changes (change a) is stated
+    in an open family by 20 of the 31, in a sentence of the store that is
+    neither the old nor the new 'plain', the same under both pairs.
+  - Beside the counts: between the two pairs the number of rows of VS and SV
+    differs in the twin of all 51 studies and in the visible data of 22. In
+    the two studies looked at (gen-1a-3, gen-1b-1) the one difference in
+    the probe log is randomized_without_disposition_or_dose, change b.
 - Open before part catalog-5d:
   - Calls of the reference without a version, which take the default
     pair's: `probes.spared_column`, `plant_demog.table`,
@@ -1053,23 +1097,16 @@ base session's word: no move of main by documents alone now).
     keep version 4's rule without a call: `plant_vitals._scheduled`
     (UNSCHED in capitals only) and `smefacts.premises` (the rows of
     `REACHES_M1`). Between catalog@4 and catalog@5 none of them changes an
-    output today: the planters give no planned arms, so no column of 0,
-    and a generated visit is always named UNSCHEDULED (the review, question
-    4: ten studies of each version, planted under either default, the
-    same). A study of catalog@3 or older needs its own pair as the
+    output today: the planters give no planned arms, so no column of 0;
+    the two of Fisher's test do, but its tables are counts, which the
+    versions show alike; a generated visit is always named UNSCHEDULED (the
+    review, question 4: ten studies of each version, planted under either
+    default, the same). A study of catalog@3 or older needs its own pair as the
     default, as the job of `kits.generate_apart` sets it.
   - Whether the pin of catalog@5 (`probes.read_never_separated`) is
     narrowed so or removed: settled at catalog-5d, from gen-2a, gen-2b and
     gen-2c.
-  - The counts of the part (the gate kits with a column without subjects,
-    the SDTMs without VISITDY with a visit named unscheduled), no kit that
-    takes the phrasing 'plain', the gate of catalog-5a and its gates on
-    clean clones. The review wrote the ten slice kits of gen-2a's seed and
-    the m1 kits 1, 3 and 5 of gen-2c's under version 5: none has a column
-    of (N=0). If the other gate kits have none either, no gate reaches
-    change c, and it rests on the unit tests alone
-    (test_layout_subjects.py, test_gen_subjects_v5.py,
-    test_gen_reference_v5.py).
+  - The gates of the part on clean clones, catalog-5a among them.
 
 ## std-3 (the edit loop; issue #45)
 

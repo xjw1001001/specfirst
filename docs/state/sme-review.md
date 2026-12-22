@@ -2922,8 +2922,10 @@ Number and wording by the base session's answer of 2026-12-21.
   says UNSCHED and stays so in catalog@5. Naming the spellings there would
   be a change of meaning in a later version: two `changed` lines, and the
   kits with this decision not comparable across that step.
-- Numbers: the gate kits whose SDTM lacks VISITDY and writes such a visit
-  are counted by part catalog-5a.
+- Numbers: none of today's outputs moves. Part catalog-5a counted the 51
+  studies of the gate seeds, 102 SDTM datasets: none lacks VISITDY, 68 hold
+  an unscheduled visit, all named UNSCHEDULED and without a planned study
+  day (docs/state/std.md, part catalog-5a).
 
 #### SME-135 `bds.baseline.rule` and `bds.window.table`: a baseline record dated after the treatment start
 

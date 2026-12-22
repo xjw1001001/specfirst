@@ -363,6 +363,42 @@ def _catalog3() -> tuple[Check, ...]:
     )
 
 
+def _standard(pair: tuple[str, str], before: str, *more: Check) -> tuple[Check, ...]:
+    """The checks of the standard on a version pair by label, the migration from the version
+    `before` among them; `more` are the gate's own, before the last two."""
+    named = f"--catalog {pair[0]} --house {pair[1]}"
+    return (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("frozen", "specfirst.compile.gate.frozen_check", _root_check(std1.frozen_check)),
+        Check("catalog", f"specfirst catalog {named}", _pair_check(std1.catalog_check, pair)),
+        Check("public sources", f"specfirst catalog --sources {named}",
+              _pair_check(std1.sources_check, pair)),
+        Check("round trip", f"specfirst catalog --roundtrip {named}",
+              _pair_check(std1.roundtrip_check, pair)),
+        Check("yamaa check", f"specfirst catalog --yamaa {named}",
+              _pair_check(std1.yamaa_check, pair)),
+        Check("yamaa run", f"specfirst catalog --run {named}",
+              _pair_check(std1.run_check, pair)),
+        Check("ARS schema", f"specfirst catalog --tables {named}",
+              _pair_check(std1.tables_check, pair)),
+        Check("house standard", f"specfirst house {named}",
+              _pair_check(std1.house_check, pair)),
+        Check("migration", f"specfirst.compile.gate.migration_check: {before} to {pair[0]}",
+              lambda ctx: std1.migration_check(ctx.root, ctx.out, pair, before)),
+        Check("backlog", "specfirst.compile.gate.backlog_check", _root_check(std1.backlog_check)),
+        Check("defaults", f"specfirst.compile.gate.defaults_check: {pair[1]}",
+              lambda ctx: std1.defaults_check(ctx.root, ctx.out, pair)),
+        Check("templates", f"specfirst.compile.gate.templates_check: {pair[0]}, {pair[1]}",
+              lambda ctx: std1.templates_check(ctx.root, ctx.out, pair)),
+        *more,
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    )
+
+
 def _catalog4(review: bool = False, design: bool = False) -> tuple[Check, ...]:
     """The checks of the gate catalog-4a (ADR-029, ADR-030): those of the standard on the
     pair of version 4 (a draft then, frozen on 2026-12-14) and the migration from version 3.
@@ -374,40 +410,29 @@ def _catalog4(review: bool = False, design: bool = False) -> tuple[Check, ...]:
     check "review list" of ADR-030, decision 3: every point the data name is a heading of
     docs/state/sme-review.md that names the same decision. With `design` (catalog-4c),
     the check "stated design" of ADR-030, decision 5 on the pilot (`kitdesign.run`)."""
-    pair = "--catalog catalog@4 --house open-default@4"
-    fourth = std1.FOURTH
-    return (
-        Check("environment", "specfirst doctor", _environment),
-        Check("pins", "specfirst fetch --verify", _pins),
-        Check("lint", "ruff check .", _lint),
-        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
-        Check("frozen", "specfirst.compile.gate.frozen_check", _root_check(std1.frozen_check)),
-        Check("catalog", f"specfirst catalog {pair}", _pair_check(std1.catalog_check, fourth)),
-        Check("public sources", f"specfirst catalog --sources {pair}",
-              _pair_check(std1.sources_check, fourth)),
-        Check("round trip", f"specfirst catalog --roundtrip {pair}",
-              _pair_check(std1.roundtrip_check, fourth)),
-        Check("yamaa check", f"specfirst catalog --yamaa {pair}",
-              _pair_check(std1.yamaa_check, fourth)),
-        Check("yamaa run", f"specfirst catalog --run {pair}",
-              _pair_check(std1.run_check, fourth)),
-        Check("ARS schema", f"specfirst catalog --tables {pair}",
-              _pair_check(std1.tables_check, fourth)),
-        Check("house standard", f"specfirst house {pair}",
-              _pair_check(std1.house_check, fourth)),
-        Check("migration", "specfirst.compile.gate.migration_check: catalog@3 to catalog@4",
-              lambda ctx: std1.migration_check(ctx.root, ctx.out, fourth, std1.THIRD[0])),
-        Check("backlog", "specfirst.compile.gate.backlog_check", _root_check(std1.backlog_check)),
-        Check("defaults", "specfirst.compile.gate.defaults_check: open-default@4",
-              lambda ctx: std1.defaults_check(ctx.root, ctx.out, fourth)),
-        Check("templates", "specfirst.compile.gate.templates_check: catalog@4, open-default@4",
-              lambda ctx: std1.templates_check(ctx.root, ctx.out, fourth)),
+    return _standard(
+        std1.FOURTH, std1.THIRD[0],
         *((Check("review list", "specfirst status --review", _review_list),) if review else ()),
         *((Check("stated design", f"specfirst.kitdesign.run: {PILOT}", _stated_design),)
-          if design else ()),
-        Check("cache untouched", "specfirst fetch --verify", _pins),
-        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
-    )
+          if design else ()))
+
+
+def _catalog5() -> tuple[Check, ...]:
+    """The checks of the gate catalog-5a (ADR-051, decision 3): those of catalog-4b on the
+    pair of version 5, a draft until it is frozen, with the migration from version 4; and the
+    check "columns without subjects" of its change c, whose data no gate kit has
+    (`gen.emptyarms`). The slice and the kits stay on version 4 until part catalog-5d."""
+    return _standard(
+        std1.FIFTH, std1.FOURTH[0],
+        Check("review list", "specfirst status --review", _review_list),
+        Check("columns without subjects", "specfirst.gen.emptyarms.check: the tables of a "
+              "planned arm without subjects against the hand calculation", _empty_arms))
+
+
+def _empty_arms(ctx: Context) -> bool:
+    from specfirst.gen import emptyarms
+
+    return emptyarms.check(ctx.root, ctx.out)
 
 
 def _stated_design(ctx: Context) -> bool:
@@ -2247,6 +2272,10 @@ GATES: dict[str, tuple[Check, ...]] = {
     # catalog-4b and the pilot's design record held to its SAP and its data. The asks, the
     # paragraph and the record are held to planted defects by the unit tests.
     "catalog-4c": _catalog4(review=True, design=True),
+    # catalog-5a (ADR-051, decisions 1 to 3; issue #60): the checks of catalog-4b on the pair
+    # (catalog@5, open-default@5) and the migration from version 4; the four tables of a
+    # planned arm without subjects, on data made for them, against the hand calculation.
+    "catalog-5a": _catalog5(),
     # PLAN.md section 13.4: the round trip is exact for every alternative;
     # compiled fragments pass yamaa check and the ARS schema; every entry has
     # at least one public source.
