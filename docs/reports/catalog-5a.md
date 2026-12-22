@@ -4,8 +4,8 @@ ADR-051, decisions 1 to 3, and the merge of the part with real-5 and
 import-1 (its step 4). `catalog@5` and `open-default@5` are drafts; the
 default pair, the slice and every kit stay on version 4 until part
 catalog-5d. What the part did, commit by commit, is in docs/state/std.md
-("ADR-051, part catalog-5a"); its review, signed with the addendum of
-2026-12-22, in docs/reports/catalog-5a.review.md.
+("ADR-051, part catalog-5a"); its review, signed with two
+addenda of 2026-12-22, in docs/reports/catalog-5a.review.md.
 
 ## What version 5 changes
 
@@ -36,6 +36,14 @@ Not counted: three demographics tables above the bound of the hand
 calculation of Fisher's exact test, and the vital signs of two studies whose
 vector leaves that table out. So no kit of a gate reaches change c or d.
 
+How it was counted: by scripts of the author that are not in the repository,
+over studies made in memory; nothing was built, and a column of (N=0) is one
+of the hand calculation (specfirst.gen.reference), not of the machine's grid.
+The gate import-1 builds three slice kits more, from seeds of its own
+(import-1/train/a, b and c); the reviewer counted them under both pairs: no
+column of (N=0), VISITDY in every VS, every unscheduled visit named
+UNSCHEDULED and without a planned day (second addendum, T5).
+
 ## The gate catalog-5a
 
 The checks of catalog-4b on the pair of version 5, the migration from version
@@ -61,6 +69,17 @@ with subjects: 26.77349964554999827 in exact arithmetic, 26.77349964555 as
 the engines' double, so the last digit printed is 5 or 6. ADR-048 lets P2
 accept the other neighbour of an exact half only, and a kit of m1 that meets
 such a cell is not written. BACKLOG `pv.p2-beside-a-half`.
+
+"0 differ" leaves out one thing that the check does not print: 24 cells in 13
+of the 148 tables (20 cells in ten tables of vital signs, 4 in three of
+demographics) whose value lies exactly on a half, which the grid and the hand
+calculation print as its two neighbours, 126.1 beside 126.2 for example. P2
+accepts such a cell and asks that it be named and counted (ADR-048, P2 at an
+exact half); the check hands `verify.p2_output` no list to put them in. Found
+by the review (second addendum, S2) and counted again by the author. Each is
+a mean, a median or a quartile, which a column without subjects does not
+have, so none touches the rule of version 5 and the verdict stands. The count
+in the line of each way comes with part catalog-5d.
 
 ## Which gates (the derivation)
 
@@ -132,5 +151,9 @@ To come: each once, on a clean clone of one fixed commit.
 
 - The R engine on a column without subjects: the check builds with Python
   (the rule is one of the display).
+- "columns without subjects" checks change c alone, and not that the rule is
+  keyed on N rather than on a denominator. That and changes a, b and d are
+  held by unit tests, which the gate runs; the coverage by pair on kits of
+  version 5 comes with part catalog-5d (second addendum, T6).
 - P2 beside a half (above), and SME-131, SME-132, SME-134 and SME-135, which
   wait for a clinical SME.

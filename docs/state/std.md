@@ -1054,7 +1054,9 @@ base session's word: no move of main by documents alone now).
     this size: 37 of 40 vectors built (two stop at the bound of Fisher's
     exact test, one is refused by the hand calculation too), 148 tables,
     134 with a column of (N=0), one cell of one table different; 5.6
-    minutes on processors shared with other jobs.
+    minutes on processors shared with other jobs. Not printed by the check:
+    24 cells in 13 tables at an exact half, printed as the two neighbours,
+    which P2 accepts (ADR-048; the review's second addendum, S2).
   - The one cell is no rule of version 5: a mean of body mass indexes with
     ten decimals, in a column of 74 subjects, whose exact value lies one
     double beside a half (BACKLOG `pv.p2-beside-a-half`). It is listed with
@@ -1114,6 +1116,27 @@ base session's word: no move of main by documents alone now).
     narrowed so or removed: settled at catalog-5d, from gen-2a, gen-2b and
     gen-2c.
   - The gates of the part on clean clones, catalog-5a among them.
+  - From the review's second addendum (2026-12-22, signed; no blocker), for
+    the code of catalog-5d: the check "columns without subjects" prints the
+    count of the cells at an exact half (S2); a test holds that the gate
+    runs that check with every way and vector, and "review list", "frozen"
+    and "backlog" on their pair, and four branches of the check get a
+    planted defect (T1); a vector is excused as refused by the hand
+    calculation only for the error of that refusal (T2); an entry of
+    `emptyarms.KNOWN` that was not met is a problem, also when its vector
+    was not drawn or not built (T3); test_gen_versions_given.py takes a
+    version given as None or as a number for a call without one (T4).
+- For the freeze commit of version 5, from the same addendum (S1; nothing in
+  the two folders can be corrected after it): the date of open-default@5 in
+  the change log of house.yaml, and STANDARD.md rendered from it, is the day
+  of the freeze; the README of catalog@5 lists its gate (`specfirst gate
+  catalog-5a`); the head of catalog.yaml says that migration.yaml has no line
+  and why is in its comment; every word "draft" goes (catalog.yaml, both
+  READMEs, STANDARD.md, versions.yaml); a test
+  `test_version_5_says_it_is_frozen` holds all of it; `versions.PINNED` gets
+  the two trees. The diff of the two folders against `8010ca27` shows these
+  marks and nothing else, and the gate catalog-5a runs again on that commit,
+  since it pins two new trees.
 
 ## std-3 (the edit loop; issue #45)
 

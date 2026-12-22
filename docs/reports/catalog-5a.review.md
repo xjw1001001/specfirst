@@ -592,3 +592,342 @@ Signed.
 2. The clause in docs/state/std.md gives the two calls of Fisher's test
    their own reason.
 3. The count above is corrected: 82.
+
+### Second addendum: the commits after acb09171, up to 8010ca27
+
+- Commits: the first parent line acb09171..8010ca27: 3dbb55b6, 72b772d7,
+  46163ffb, c0208a4a (its hand-made resolution), e1c88d6a, f2d9c760,
+  8010ca27. The merges d2185b1e and 61adb437 have no hand edit
+  (`git show --remerge-diff` of both is empty).
+- Reviewer: a fresh context; not the author of any of it, and not the
+  reviewer of the text above
+- Date: 2026-12-22
+- Scope: the gate catalog-5a (gates.py, gen/emptyarms.py and their tests)
+  above all; the three notes of the first addendum; the tests that read the
+  version from kit.yaml; the resolution of c0208a4a; the words. Not what the
+  first review covered, and not what other sessions merged in. Line numbers
+  are of 8010ca27.
+
+No blocker. Two findings to fix before the freeze or in its commit (S1, S2),
+six notes (T1 to T6). None changes a rule of version 5 or needs a change of
+code before the freeze, so the gates that run on 8010ca27 are not wasted.
+
+#### Version 5 is unchanged
+
+`git ls-tree` at acb09171 and at 8010ca27, the same on both, and no commit
+between them (merged ones included) touches the paths:
+
+```
+standard/catalog@5               99d25b26d98a0c41d02b79d47abfbabf1f1ff3fa
+standard/houses/open-default@5   088168863c5cc122e43f30fee296d877414284c2
+standard/versions.yaml (blob)    8553b5ee6e81fa9f324b21685858c17378e72a8c
+```
+
+catalog@4, open-default@4 and standard/schemas are the same on both too.
+These are the trees of the draft. The frozen trees will be others: S1.
+
+#### What I ran
+
+In a copy of 8010ca27 without history, `specfirst.__file__` asserted to lie
+in it, on processors 16 to 31 under nice, one run at a time. No gate, no
+build, no CORE, no model call.
+
+1. `pytest tests/unit/test_gates.py tests/unit/test_gen_versions_given.py
+   tests/unit/test_gen_emptyarms.py`: `84 passed in 193.57s`.
+   `ruff check` over ten of the changed files: `All checks passed!`.
+
+2. `emptyarms.check(root, print)` in full, with what it does not print
+   written beside it: the lines of docs/reports/catalog-5a.md again, each
+   the same, `0 problems`, 335 s. The three vectors that did not build:
+
+   ```
+   two:  MethodError test.fisher.exact: more than 10000000 tables to sum
+   one:  GoldError the sort descending_in_column names the column 'High Dose',
+         which the grid has 0 times; the hand calculation: the column
+         'High Dose' is 0 columns of the table
+   ```
+
+   Both reasons are what the check calls them. Beside them: 24 cells at an
+   exact half, of which the check says nothing (S2).
+   With version 4 as the default pair while the tables are built and
+   compared (only the study made under version 5), two ways, three vectors
+   each: `0 problems`. There the check does not lean on the default pair.
+
+3. The cell of KNOWN, from the data: the exact mean is
+   26.773499645549998265792961, the engine's double is 26.77349964555 (the
+   row An_DM_BMIBL_Summ/Mth_ContSummQ_mean of the arm TNB50: 74 subjects, 73
+   of them with a value).
+   With the key `subjects` taken from the layout and the reference of
+   version 4, the same cell and no other differs. It is listed rightly.
+
+4. Defects planted in what the check reads, one at a time, each against two
+   ways of emptying an arm and two vectors:
+
+   ```
+   `subjects: N` taken from each of the four layouts        4 of 4 found
+   the machine takes the first empty column only            found, 7 problems
+   the rule in every column, not the empty ones alone       found, 2 problems
+   the reference keyed on the denominator, not on N         not found here
+   ```
+
+   The last is found by a unit test, tests/unit/test_gen_reference_v5.py
+   (with test_gen_subjects_v5.py: `1 failed, 23 passed`).
+
+5. Defects planted in the gate's list, against tests/unit/test_gates.py
+   whole or its tests of these gates:
+
+   ```
+   the migration from version 3; a check on the default pair;
+   catalog-5a made as catalog-4b                            3 of 3 found
+   _empty_arms returns True; it runs one vector a way;
+   "review list" runs the pins; "frozen" runs the backlog   0 of 4 found: T1
+   ```
+
+6. Defects planted in the check itself, against test_gen_emptyarms.py:
+
+   ```
+   unplanted                                                16 passed
+   any failed build excused; the control run with the key   2 of 2 found
+   a table that was not built is not said; NOT FOUND of
+   the control is no problem; a table without a hand
+   calculation is no problem; a table may be left out of
+   the vector                                               0 of 4 found: T1
+   DRAWN at 8                                               not found: T3
+   ```
+
+7. The three notes: the forms of New 1 planted in the package's own files
+   (score/kit.py: an alias, the usual import, `verify.p2` without a version,
+   a call in a class; gen/kits.py: an alias, an imported name; a listed
+   call that is gone): 7 of 7 found by test_gen_versions_given.py.
+   Three other forms are not found: T4.
+
+8. The tests of f2d9c760 (`-k record` over its six files of tests/unit):
+   `69 passed`. With catalog@3 and open-default@3 in the pilot's kit.yaml:
+   `6 failed, 63 passed`, one in each file. With catalog@5 and
+   open-default@5: `69 passed`.
+
+9. test_layout_subjects_lead.py: `4 passed`. An extra column taken for one
+   without subjects: 1 failed. The rule left out on the lead row: 2 failed.
+
+10. The slice kits of the gate import-1 (seeds import-1/train/a, b and c),
+    in memory, visible data and twin, under both pairs: no column of (N=0),
+    VISITDY in every VS, every unscheduled visit UNSCHEDULED and without a
+    planned day (T5).
+
+#### Findings
+
+##### S1 (should fix, in the freeze commit): what the freeze makes permanent
+
+The two folders carry marks of a draft, so the freeze must change them, as
+4237f9ad did for version 4, and after it nothing in them can be corrected.
+Three marks are easy to miss, and no test asks for them:
+
+- standard/houses/open-default@5/house.yaml:117 (and STANDARD.md:488,
+  rendered from it): the change log gives version 5 the date 2026-12-21,
+  the day of the draft. Versions 2 to 4 have the day of their freeze there;
+  the draft of version 4 said `date: draft`, which nobody could overlook.
+- standard/catalog@5/README.md:30: version 4 lists its gate after this line
+  (`specfirst gate catalog-4c`), version 5 lists none. The gate catalog-5a
+  did not exist when the draft was written.
+- standard/catalog@5/catalog.yaml:5-6: "What changed from catalog@4 is in
+  migration.yaml, each line with its record". That file has no line; the
+  README says it rightly ("and its comment").
+
+The others say "draft": catalog.yaml:3, the README at 4 and 33, the house's
+README at 5, STANDARD.md:8.
+
+Fix: these in the freeze commit; a test_version_5_says_it_is_frozen beside
+test_versions.py:112, with the date of the change log and the gate's line.
+
+##### S2 (should fix, the words before the freeze): 24 cells not said
+
+Where: src/specfirst/gen/emptyarms.py:277; docs/reports/catalog-5a.md:48-51;
+docs/state/std.md:1055-1058; the message of 46163ffb.
+
+`verify.p2_output` accepts a cell whose value lies on an exact half and
+was printed as the other neighbour, and names it in `halves` when the caller
+gives a list. The check gives none, so such cells vanish. Over the 148
+tables there are 24 of them in 13 tables, 20 of vital signs and 4 of
+demographics, for example:
+
+```
+row 'Mean (SD)', column 'Observed':
+    the grid '126.1 (12.456)', the reference '126.2 (12.456)'
+row 'Median', column 'Total': the grid ' 0.0', the reference ' 0.1'
+```
+
+ADR-048 (P2 at an exact half) accepts them, and says that each is named with
+its proof and counted; gen/kits.py does so for a written kit. Here the log
+says "0 differ", the state file "one cell of one table different", the
+commit "none different but one listed cell". The verdict of the check is
+right: such a cell shows a value (a mean, a median, a quartile), which a
+column without subjects never has, so none touches the rule of version 5.
+
+Fix: say it in the report and the state file now. In the code, hand over a
+list and print its count in the line of each way. That line can wait for
+part catalog-5d: it changes no verdict, and the gates that run now stand.
+
+##### T1 (note, rule R5): nothing holds that the gate runs its new check
+
+Where: src/specfirst/gates.py:514; tests/unit/test_gates.py:652;
+src/specfirst/gen/emptyarms.py:185, 233, 271, 291.
+
+test_a_gate_of_a_version_runs_its_checks_on_the_pair_it_shows says that what
+a check shows and what it runs are two texts, and then leaves out "columns
+without subjects", "review list", "frozen" and "backlog". The four plants of
+point 5 pass all 44 tests of the file. As it stands the code is right.
+Fix: put the four in that test, "columns without subjects" with no `kinds`
+and no `drawn`. Until then the gate's log is the proof: it must hold the
+four lines of docs/reports/catalog-5a.md:48-51.
+
+The same holds for four branches of the check itself (point 6). The one that
+matters is line 233: with it gone the log says NOT FOUND and the check
+passes. Fix: a test that takes the key from every layout beforehand and asks
+for the problem of the control by its words.
+
+##### T2 (note): the second reason for a refusal excuses any failure
+
+Where: src/specfirst/gen/emptyarms.py:201-206.
+
+A vector whose build fails is "refused by the hand calculation too" when the
+reference refuses any of the four tables, whatever made the build fail.
+Planted: every build fails with a RuntimeError that no decision causes. Of
+the 40 vectors 39 are problems; vector 5 of "the control alone is left" is
+counted as refused, because the reference cannot sort its table.
+Today the one such vector fails for the reference's own reason (point 2).
+Fix: ask for the error of the build too, as `verify.refused_by` reads it for
+P4, or print the error in the line of the way.
+
+##### T3 (note): a known difference that is not looked for is not missed
+
+Where: src/specfirst/gen/emptyarms.py:19 and 282.
+
+The docstring says that an entry of KNOWN is a problem once it is gone. It
+is looked for only when its vector is drawn, builds and has the table. With
+DRAWN at 8 the entry of vector 10 is never looked for, and all 16 tests of
+test_gen_emptyarms.py pass. The same when Fisher's bound stops vector 10. At
+8010ca27 the entry is met (point 2). Fix: after the ways, every entry of a
+way that ran and that was not met is a problem.
+
+##### T4 (note): None or a number as the version: seen for `verify.p2` alone
+
+Where: tests/unit/test_gen_versions_given.py:158 and 173.
+
+`reference.people(tables, values, None)` and `reference.people(tables,
+values, 4)`, planted in gen/kits.py, pass all 16 tests. The first takes the
+default pair's version as a call without one does. The docstring's list of
+plants ("one with None, and one with a number") holds for `verify.p2` only.
+A call through the import of another module (`verify.reference.people`) is
+not seen either; the docstring's "reached in another way" covers it, though
+its examples do not name it. I found no such call today, by the modules' own
+names. Fix: count a literal None or number as a call without a version, or
+say so.
+
+##### T5 (note, rule R8): the counts over the gate seeds
+
+Where: docs/reports/catalog-5a.md:19-37; docs/state/std.md:1068-1075;
+src/specfirst/gen/emptyarms.py:6.
+
+- "So no kit of a gate reaches change c or d" stands in a report written
+  after the merge of import-1, whose gate builds three slice kits from seeds
+  of its own. They are not among the 51 studies. I counted them (point 10):
+  the sentence is true, its count is short of three.
+- The table shows results without a command. The script is a scratch file of
+  the author's, not of the repository, and its (N=0) are those of the hand
+  calculation, not of the machine's tables: nothing is built. Fix: say
+  both, and add the three kits.
+
+##### T6 (note): what the gate's own check does not reach
+
+Not a defect; for whoever counts on it. "columns without subjects" checks
+change c alone, and not that the rule is keyed on N rather than on a
+denominator (point 4). That, change a, the rows by pair of change b and the
+three spellings of change d have no check of their own: the unit tests hold
+them, which the gate runs. That no kit takes 'plain' (ADR-051, the table)
+was counted once and is no check. The coverage by pair on kits of version 5
+comes with catalog-5d.
+
+#### The three notes of the first addendum
+
+Settled, all three. New 1: point 7. New 2: the clause of docs/state/std.md
+gives the two calls of Fisher's test their own reason. New 3: the count
+reads 82, and the section says what the commit message says.
+
+#### f2d9c760
+
+The tests test what they tested. They hold the records to the pair the kit
+names, and fail when that pair is wrong for them (point 8). The one thing
+taken out, that the kit names version 4, is held by test_pilot_v4.py:143 and
+test_kit.py:191. In tests/byresult the pair is only the label of the report
+(byresult.py:1123, 1358); I read those three cases and did not run them.
+
+#### The merge c0208a4a
+
+Nothing is lost. In the six files edited by hand I looked in the result for
+every line that a side added since the merge base 76f1ae63. Absent are only
+the counts, and the names and comments that hold them, which the merge had
+to add up, and they are added up rightly. The seventh file,
+test_layout_subjects_lead.py, is new (point 9).
+
+```
+BACKLOG.yaml     216 records and 219: 223, none twice; i34.per-comparison
+                 is gone because ADR-051 renames it i23.per-comparison
+the pilot        141 records, 72 with a point: 27, 1, 8, 10, 6, 8, 5, 7
+sme-review.md    140 headings, none twice; 78+5+7+42+6+1+1 = 140
+ADR-003.md       both amendments whole, real-5's first
+CHANGELOG.md     ADR-051, ADR-052, ADR-053
+```
+
+#### The words
+
+True as far as I could check: the 215 records and 130 headings of 3dbb55b6;
+the figures of SME-135 and of `i17.baseline-in-window` against F6; the 51
+gates of the report's table, each gate of `gates.GATES` once; that a layout
+refuses an analysis in two blocks since 70dc552c, and what 8010ca27 says of
+the two plants, against docs/reports/real-5.md and the test. The refactoring
+of `_catalog4` keeps the names, the order and the commands of the gates
+catalog-4a to catalog-4c. Not exact: S2 and T5.
+
+#### What I did not check
+
+- No gate, build, CORE, clean clone, R engine or whole unit suite. The gates
+  that run on 8010ca27 are not part of this verdict.
+- tests/byresult, tests/importing and tests/defects: read, not run.
+- The counts over the 51 studies, the 426 and 139 changed units and the
+  column "Through" of the gate list: the author's scripts and their output
+  were read, not run again. The output files of the 51 studies, added up
+  again, give the 215, 102 and 68 of the report.
+- The tests that need git history cannot run in the copy.
+- The clinical choices (SME-131, 132, 134, 135) are for an SME.
+
+#### Verdict
+
+As far as this review goes, version 5 (catalog@5, open-default@5) may be
+frozen. No finding is in its rules, and the gate catalog-5a sees the defects
+it was made for: each layout without the key, a machine or a reference that
+does not follow the rule, data without an empty arm. The conditions: the
+gates that run on 8010ca27 pass, and the log of catalog-5a names the two
+trees above as drafts and shows the four ways of "columns without subjects"
+(T1); the words of S2 are put right before the owner is asked; the freeze
+commit makes the corrections of S1, `git diff 8010ca27` over the two folders
+shows marks of the freeze and nothing else, and the gate catalog-5a passes on
+that commit too, because it pins two new trees. T1 to T6 may wait for part
+catalog-5d.
+
+Signed.
+
+### How the second addendum was settled (by the author, 2026-12-22)
+
+- S1: open, for the freeze commit; docs/state/std.md lists the marks, the
+  test and the gate that runs again.
+- S2: the words are put right in docs/reports/catalog-5a.md and
+  docs/state/std.md. The author counted again, over all 148 tables: 24 cells
+  in 13 tables, 20 of vital signs and 4 of demographics. The message of
+  46163ffb stays as it was pushed. The line in the check's output comes with
+  part catalog-5d.
+- T1 to T4: open, for part catalog-5d (docs/state/std.md, "Open before part
+  catalog-5d"). No code changes before the freeze, so that the gates stand
+  on 8010ca27.
+- T5: the report says how the counts were made and names the three kits of
+  the gate import-1.
+- T6: no change of code; the report's section "Not covered" says it.
