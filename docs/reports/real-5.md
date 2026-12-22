@@ -332,7 +332,8 @@ proposed; the notes no document states stay out of gold (point 3); `cells`
 entries keep the CSR's cell in `csr:`, the only place in git for one (point
 4); 14-6.05 follows the flag (point 5). Point 2, the text of 14-6.04's note
 under two more tables, is the owner's to say and is open. The full texts of
-ADR-053 and of the four amendments were sent on 2026-12-21.
+ADR-053 and of the four amendments were sent and, with four changes, approved
+on 2026-12-21.
 
 Three things differ from the plan since:
 
@@ -341,9 +342,10 @@ Three things differ from the plan since:
   the SAP and the data have not.
 - `quoted` for a title is narrower than outlined: the same words in the same
   order, where a word of the CSR's may be a shortening of ours.
-- In ADLBCW no subject has both a low and a high category in one parameter (0
-  of 4,386 pairs of subject and parameter in ADLBC, 0 of 2,887 in ADLBH), so
-  its rule for such a subject decides nothing.
+- In the parameters of 14-6.05 no subject has both a low and a high category in
+  Weeks 2 to 24, so ADLBCW's rule for such a subject decides nothing. In the
+  change-from-previous parameters of the same datasets 98 (ADLBC) and 28 (ADLBH)
+  pairs of subject and parameter have both; no table reads them.
 
 ### Where each table stands
 
@@ -353,9 +355,9 @@ against its CSR page. No build and no gate has run yet.
 | Table | Cells | Differ | Classified | Waits for |
 | --- | --- | --- | --- | --- |
 | 14-3.02, 14-3.04, 14-3.06 | 33 each | 3 each | 3 each | - |
-| 14-3.07 | 51 | 3 | 3 | ADR-053: its title and one note |
+| 14-3.07 | 51 | 3 | 3; its title and one note too | - |
 | 14-3.08, 14-3.09 | 51 each | 3 each | 3 each | - |
-| 14-3.12 | 42 | 10 | 3 | ADR-053: `other_records` for 7 cells |
+| 14-3.12 | 42 | 10 | 10: 3 by `other_pattern`, 7 by `other_records` | - |
 | 14-6.05, 14-6.06 | - | - | - | steps 4 and 5 |
 
 The cells are those of the grid, the counts under the column header
@@ -376,65 +378,7 @@ their order (compared key by key).
 | `custom:eff-baseline-rows` | 3 |
 | `custom:eff-cibic-records` | 6 |
 
-### SME points, for docs/state/sme-review.md
+### SME points
 
-#### SME-150 `custom:r5c-npi-mean`: the weeks of the mean NPI-X total score
-
-- Question: over which weeks is the mean NPI-X total score of Table 14-3.12
-  taken?
-- Where: csr-real-5c.jsonl; gold/adam/adnpimn.yaml; ADR-053, decision 1.
-- Options: A, the total scores flagged for Weeks 4 to 24 (the SAP's words). B,
-  those of Weeks 6 to 12, as the reference ADQSNPIX has it.
-- Recommended: A, pending SME review. Sources: SAP 10.2.1 and 8.2, template
-  11, and the Define-XML's description of NPTOTMN.
-- Current state: follows A, in ADNPIMN, a dataset of our own. ADQSNPIX is not
-  changed.
-- Numbers: 214 of 214 mean records of ADQSNPIX equal B, 39 also equal A; 21
-  subjects have a score by A and no mean record (evidence/npix_mean_spike.py).
-  The CSR's rows of the mean and its model follow A.
-
-#### SME-151 `custom:r5c-npi-baseline`: the Baseline rows of the NPI-X table
-
-- Question: do the Baseline rows of Table 14-3.12 summarize the subjects who
-  have a mean of Weeks 4 to 24, or every subject of the efficacy population
-  with a baseline score?
-- Where: csr-real-5c.jsonl; ADR-053, decision 2.
-- Options: A, the subjects with a mean. B, every subject with a baseline score.
-- Recommended: A, pending SME review. Source: the Define-XML's metadata of the
-  table (14-3.12 R.1) read both from the same records.
-- Current state: follows A.
-- Numbers: 222 subjects by A, 234 by B; 7 cells differ from the CSR by A, none
-  by B.
-- With SME-20, the same question for the ANCOVA tables of ADAS-Cog: in 14-3.07
-  the CSR follows A (4 cells differ by B); in 14-3.08 and 14-3.09 both give the
-  same cells.
-
-#### SME-155 `custom:r5c-texts`: the texts of the efficacy tables
-
-- Question: is it right that these tables take their row and column labels
-  from the CSR, their titles from the SAP's list of displays, and their notes
-  from the SAP's templates in our words, and leave out one note of the CSR's
-  Table 14-3.07 that no document states?
-- Where: csr-real-5c.jsonl; ADR-053, decision 5.
-- Options: A, as built. B, also print the note, which would be a text without a
-  source.
-- Recommended: A, pending SME review. Sources: SAP 13.1.1 and 13.1.3,
-  templates 6, 7, 8 and 11.
-- Current state: follows A.
-- Numbers: one note of one table. It says that a week's figures rest on
-  assessments made inside the week's window; our numbers follow that.
-
-#### SME-158 `custom:r5c-cibic-model`: the model of CIBIC+
-
-- Question: does the linear model of the CIBIC+ value (Tables 14-3.02, 14-3.04
-  and 14-3.06) have a covariate?
-- Where: csr-real-5c.jsonl; ADR-015, amendment of real-5.
-- Options: A, treatment and pooled site group, no covariate. B, a baseline
-  value as covariate too.
-- Recommended: A, pending SME review. Sources for A: SAP 3.3, 10.1.2 and
-  template 6, and the code of the Define-XML's metadata of 14-3.02 (R.1 and
-  R.2). For B: the text of the metadata of R.2 alone.
-- Current state: follows A. B cannot be built: CIBIC+ rates a change, and
-  ADQSCIBC has no baseline value.
-- Numbers: by A every printed cell of the three tables equals the CSR but the
-  confidence limits, which differ in their decimals only.
+SME-150, 151, 155 and 158 stand in docs/state/sme-review.md, "Track real, work
+package real-5", each added with its records.

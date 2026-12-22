@@ -17,27 +17,27 @@ docs/reports/real-5.md.
 - The inventory and the plan, approved with changes by the base session for
   the owner on 2026-12-21 (docs/reports/real-5.md).
 - Step 1: two parser rules, the references locked again (no grid changed).
-- Step 2: `csr-real-5c`, Tables 14-3.02, .04, .06, .08 and .09 equal the CSR or
-  have their entries; the cells of 14-3.07 too.
-- Step 3, first half: ADNPIMN, evidence/npix_mean_spike.py and Table 14-3.12;
-  3 of its 10 differing cells are classified.
+- Steps 2 and 3: `csr-real-5c`, seven tables (14-3.02, .04, .06 to .09, .12). Every
+  cell equals the CSR or has one entry whose proof holds, every text is identical,
+  accepted or proved (tests/unit/test_real5_5c.py). ADNPIMN and
+  evidence/npix_mean_spike.py.
+- ADR-053, approved on 2026-12-21, with its proofs: `other_records`
+  (recordpairs.py, build.py), `in_no_document` (nodocument.py), `quoted` for a title.
+  The amendments of ADR-015, ADR-032 and ADR-044 are in; ADR-003's comes with
+  `lead.extra`.
+- SME-150, 151, 155 and 158 in docs/state/sme-review.md, in a section of our own (the
+  base session's leave of 2026-12-21; it sets the counts at the merge).
 
 ## Open
 
-- ADR-053 and the amendments of ADR-003, ADR-015, ADR-032 and ADR-044: the
-  texts are with the base session. The proofs `other_records` (7 cells of
-  14-3.12) and `in_no_document`, `quoted` for a title (14-3.07) and
-  `lead.extra` wait for them.
-- `docs/state/sme-review.md` needs the headings SME-150, 151, 155 and 158, from
-  the report. Until it has them tests/unit/test_reviewlist.py (2 tests),
-  tests/unit/test_pilot_v4.py (1 test) and the check "review list" fail.
-- The note of 14-6.04 under 14-6.05 and 14-6.06: the owner's to say.
+- The note of 14-6.04 under 14-6.05 and 14-6.06: the owner's to say. Without an answer
+  at step 4 both tables leave it out, under `in_no_document`.
 
 ## Next
 
-- `other_records`, then steps 4 to 7 of the plan.
-- Before the next push: a build, for scripts/real4_rule4_scan.py, which reads
-  build/csr and build/kits. Its method was run from scratch on every new file.
+- Step 4: `lead.extra` (merge main first if catalog4's change of `columns.within` has
+  landed), ADLBCW, Table 14-6.05. Step 5: ADLBHYW, a label above its cells, Table 14-6.06.
+  Then the gate, the plants, the review and the report.
 
 ## Notes
 

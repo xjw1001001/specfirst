@@ -1,0 +1,269 @@
+"""real-5 (ADR-053, decisions 2 and 3): the proof `other_records` of a cell of a grid.
+
+The CSR's program read other records than gold does. A pair in code
+(`decisions.RECORD_PAIRS`) names both sides for one record and one output; the whole table
+is built again with every analysis of gold's side replaced by its twin, and every cell of
+that table equals the CSR or has an entry of another decision whose proof holds.
+
+On the toy event of tests/toy_results.py with two subjects more who have an event that is
+not treatment-emergent, S3 in arm A and S7 in arm B (worked out by hand):
+
+    arm                        A          B
+    subjects of the set        4          3
+    treatment-emergent         S1, S2     S5, S6       gold
+    any event                  S1 to S3   S5 to S7     the other alternative
+"""
+
+from __future__ import annotations
+
+import copy
+
+import pytest
+import toy_displays as displays
+import toy_results as toy
+import yaml
+
+from specfirst.machine import ars, build, csr, decisions, grid, layout
+
+RECORD = "custom:which-events"
+OUTPUT = displays.OUTPUT
+PAIR = decisions.RecordPair(dataset=("ADAE", "ADAE"), subsets=(("TEAE", "ANY"),),
+                            variable="USUBJID")
+ADAE = {key: [*values, *more] for (key, values), more in zip(toy.ADAE.items(), (
+    ["S3", "S7"], ["N", "N"], ["GI", "GI"], ["NAUSEA", "NAUSEA"]), strict=True)}
+LAYOUT = {"layout": 0, "output": OUTPUT, "columns": {"grouping": "ARM"}, "rows": [
+    {"kind": "header", "cell": "{N}",
+     "parts": {"N": {"analysis": "A_N", "operation": "M_N_n", "pattern": "(N=XX)"}}},
+    {"kind": "analyses", "cell": "{n} {pct}",
+     "parts": {"n": {"operation": "M_CAT_n", "pattern": "XX"}, "pct": {"operation": "M_CAT_pct"}},
+     "analyses": ["A_TEAE", "A_AE"]}]}
+# The cells of the row of A_TEAE in arms A and B: the pair changes them, and no other.
+CELLS = (f"cell:{OUTPUT}/r2/c1", f"cell:{OUTPUT}/r2/c2")
+
+
+def twin(analysis_id: str = "A_TEAE_ANY", **changed) -> dict:
+    return {**toy.analysis(analysis_id, "M_CAT", "ADAE", "USUBJID", [("ARM", True)],
+                           analysisSetId="SAF", dataSubsetId="ANY",
+                           **toy.percent_of(analysis_id, "A_N")), **changed}
+
+
+def event_data(twins: list[dict] | None = None) -> dict:
+    data = displays.event_data()
+    data["dataSubsets"].append({"id": "ANY", "name": "Any event",
+                                **toy.condition("ADAE", "TRTEMFL", "IN", "Y", "N")})
+    data["analyses"] += [twin()] if twins is None else twins
+    return data
+
+
+class Case:
+    """A toy event run by the engine, its grid, and the CSR's print of a layout's table."""
+
+    def __init__(self, root, twins: list[dict] | None = None):
+        data = event_data(twins)
+        self.event = ars.index(data)
+        assert self.event.problems == []
+        self.rows = toy.run(root, data, given=toy.tables(adae=ADAE))
+        self.layout = layout.parse(copy.deepcopy(LAYOUT))
+        self.made = grid.build(self.event, self.layout, self.rows)
+
+    def printed(self, changed: dict[str, str] | None = None) -> dict:
+        """The CSR's table: the twin's texts in the row of A_TEAE, a cell of `changed` (its
+        ID) printed otherwise."""
+        texts = {CELLS[0]: "3 ( 75.0)", CELLS[1]: "3 (100.0)", **(changed or {})}
+        header, *lines = self.made["rows"]
+        return {"table": "9-9.99", "titles": list(self.made["titles"]),
+                "population": "Safety set", "stub": header["label"],
+                "columns": [{"label": column["label"], "count": cell["text"]} for column, cell
+                            in zip(self.made["columns"], header["cells"], strict=True)],
+                "lines": [{"label": row["label"], "cells": [
+                    texts.get(f"cell:{OUTPUT}/r{number}/c{at}", cell["text"])
+                    for at, cell in enumerate(row["cells"], start=1)]}
+                    for number, row in enumerate(lines, start=2)],
+                "footnotes": list(self.made["footnotes"])}
+
+    def against(self, entries: list[dict], table: dict | None = None,
+                records: dict | None = None) -> csr.Comparison:
+        return build.csr_against(self.made, table or self.printed(), self.event, self.layout,
+                                 self.rows, entries, records or RECORDS)
+
+
+RECORDS = {RECORD: {"id": RECORD, "binds": ["ars:A_TEAE", "ars:A_TEAE_ANY"]},
+           "custom:other": {"id": "custom:other", "binds": ["ars:A_AE"]}}
+
+
+def entry(cell: str, theirs: str, **changed) -> dict:
+    return {"cell": cell, "csr": theirs, "class": "rule_choice", "decision": RECORD,
+            "proof": {"kind": "other_records"}, **changed}
+
+
+ENTRIES = [entry(CELLS[0], "3 ( 75.0)"), entry(CELLS[1], "3 (100.0)")]
+
+
+@pytest.fixture(autouse=True)
+def pairs(monkeypatch):
+    monkeypatch.setattr(decisions, "RECORD_PAIRS", {(RECORD, OUTPUT): PAIR})
+
+
+@pytest.fixture(scope="module")
+def case(root):
+    return Case(root)
+
+
+def test_the_cells_of_the_other_records_are_classified(case):
+    kept = copy.deepcopy(case.made)
+    found = case.against(ENTRIES)
+    assert found.problems == [] and case.made == kept
+    assert found.classified == dict.fromkeys(CELLS, "rule_choice")
+    assert set(found.proofs.values()) == {"other_records"}
+    assert any("by other_records: 2" in line for line in found.lines())
+
+
+def test_without_an_entry_the_cells_have_no_class(case):
+    found = case.against([])
+    assert len(found.problems) == 2 and found.classified == {}
+    assert not any("other_records" in line for line in found.lines())
+
+
+def test_a_cell_that_still_differs_fails_every_entry_of_the_pair(case):
+    """The CSR follows gold in arm B: the pair would mend one cell and break another."""
+    ours = case.made["rows"][1]["cells"][1]["text"]
+    found = case.against(ENTRIES[:1], case.printed({CELLS[1]: ours}))
+    assert found.classified == {}
+    assert any("the table of the other records" in p and CELLS[1] in p for p in found.problems)
+
+
+def test_a_cell_of_another_decision_may_differ_in_that_table_too(case):
+    """An entry of another decision holds in the table of the other records as in ours."""
+    other = f"cell:{OUTPUT}/r3/c1"
+    text = case.made["rows"][2]["cells"][0]["text"]  # the row A_AE, "n ( xx.x)"
+    printed = text.replace(".0)", ")")
+    assert printed != text
+    table = case.printed({other: printed})
+    more = entry(other, printed, decision="custom:other",
+                 proof={"kind": "other_pattern", "patterns": {"pct": "( XX)"}})
+    assert case.against([*ENTRIES, more], table).problems == []
+    assert case.against(ENTRIES, table).classified == {}
+
+
+def test_an_entry_for_a_cell_that_equals_the_csr_is_a_problem(case):
+    equal = f"cell:{OUTPUT}/r3/c1"
+    found = case.against([*ENTRIES, entry(equal, "x")])
+    assert any(equal in p and "does not differ" in p for p in found.problems)
+
+
+def test_an_entry_names_the_text_the_csr_prints(case):
+    found = case.against([entry(CELLS[0], "2 ( 50.0)"), ENTRIES[1]])
+    assert set(found.classified) == {CELLS[1]}
+
+
+# Plant -> (the twins of the event, the binds of the record, what the reason says).
+BOUND = ["ars:A_TEAE", "ars:A_TEAE_ANY"]
+PLANTS = {
+    "no twin": ([], BOUND[:1], "no twin"),
+    "two twins": ([twin(), twin("A_TEAE_ANY2")], BOUND, "2 twins"),
+    "a twin of another set": ([twin(analysisSetId=None)], BOUND, "no twin"),
+    "a twin of another method": ([twin(methodId="M_N", referencedAnalysisOperations=[])], BOUND,
+                                 "no twin"),
+    "a twin of another variable": ([twin(variable="AEDECOD")], BOUND, "no twin"),
+    "a twin with another grouping": ([twin(orderedGroupings=[
+        {"order": 1, "groupingId": "SEX", "resultsByGroup": True}])], BOUND, "no twin"),
+    "a twin with a parameter": ([twin(programmingCode={
+        "context": "x", "parameters": [{"name": "p", "value": ["1"]}]})], BOUND, "no twin"),
+    "a twin whose percent refers to the analysis it is for": (
+        [twin(**toy.percent_of("A_TEAE", "A_N"))], BOUND, "no twin"),
+}
+
+
+@pytest.mark.parametrize("plant", list(PLANTS))
+def test_a_twin_differs_in_its_records_alone(root, plant):
+    twins, bound, said = PLANTS[plant]
+    data = event_data(twins)
+    if plant == "a twin of another set":
+        for item in data["analyses"]:
+            if item["id"] == "A_TEAE_ANY":
+                del item["analysisSetId"]
+    found = recordpairs_reasons(data, bound)
+    assert len(found) == 1 and said in found[0] and "A_TEAE" in found[0]
+
+
+def recordpairs_reasons(data: dict, bound: list[str], shown=("A_N", "A_TEAE", "A_AE")
+                        ) -> list[str]:
+    from specfirst.machine import recordpairs
+
+    _, reasons = recordpairs.twins(PAIR, data_index(data), set(shown), set(bound))
+    return reasons
+
+
+def data_index(data: dict) -> ars.Event:
+    event = ars.index(data)
+    assert event.problems == []
+    return event
+
+
+def test_an_analysis_of_golds_side_the_record_does_not_bind_fails(root):
+    """The base session's second change: a record cannot leave out the analysis that does
+    not fit."""
+    second = dict(toy.analysis("A_TEAE2", "M_CAT", "ADAE", "USUBJID", [("ARM", True)],
+                               analysisSetId="SAF", dataSubsetId="TEAE",
+                               **toy.percent_of("A_TEAE2", "A_N")))
+    data = event_data([twin(), second])
+    assert recordpairs_reasons(data, BOUND) == []
+    found = recordpairs_reasons(data, BOUND, ("A_N", "A_TEAE", "A_TEAE2"))
+    assert len(found) == 1 and "A_TEAE2" in found[0] and "does not bind" in found[0]
+
+
+def test_a_reference_between_two_analyses_of_the_pair_goes_to_the_twin(root):
+    """A percent whose denominator is itself an analysis of gold's side."""
+    of_teae = toy.analysis("A_CARD", "M_CAT", "ADAE", "USUBJID", [("ARM", True)],
+                           analysisSetId="SAF", dataSubsetId="TEAE",
+                           label="x", **toy.percent_of("A_CARD", "A_TEAE"))
+    right = dict(twin("A_CARD_ANY"), label="x", **toy.percent_of("A_CARD_ANY", "A_TEAE_ANY"))
+    wrong = dict(twin("A_CARD_ANY"), label="x", **toy.percent_of("A_CARD_ANY", "A_TEAE"))
+    bound = [*BOUND, "ars:A_CARD", "ars:A_CARD_ANY"]
+    shown = ("A_N", "A_TEAE", "A_CARD")
+    data = event_data([twin(), of_teae, right])
+    assert recordpairs_reasons(data, bound, shown) == []
+    found = recordpairs_reasons(event_data([twin(), of_teae, wrong]), bound, shown)
+    assert len(found) == 1 and "A_CARD" in found[0]
+
+
+def test_a_record_that_binds_nothing_on_golds_side_fails(case):
+    records = {RECORD: {"id": RECORD, "binds": ["ars:A_AE"]}}
+    found = case.against(ENTRIES, records=records)
+    assert found.classified == {}
+
+
+@pytest.mark.parametrize("key", [("custom:other", OUTPUT), (RECORD, "Out_Other")])
+def test_a_record_without_a_pair_for_the_output_fails(case, monkeypatch, key):
+    monkeypatch.setattr(decisions, "RECORD_PAIRS", {key: PAIR})
+    found = case.against(ENTRIES)
+    assert found.classified == {} and all("no pair of records" in p for p in found.problems)
+
+
+def test_other_build_still_refuses_the_twin(case):
+    """K1 (the owner's answer of 2026-11-20) stands: an entry cannot name other records."""
+    entries = [dict(item, proof={"kind": "other_build", "analyses": {"A_TEAE": "A_TEAE_ANY"}})
+               for item in ENTRIES]
+    found = case.against(entries)
+    assert found.classified == {} and len(found.problems) == 2
+
+
+def test_the_comparison_alone_cannot_hold_the_proof():
+    """`judge` without the table built again."""
+    found = csr.Comparison("Out", "T")
+    found.differing = {"cell:Out/r1/c1": ("1", "2")}
+    csr.judge(found, [entry("cell:Out/r1/c1", "2")], {}, {}, {RECORD})
+    assert found.classified == {} and "was not given" in found.problems[0]
+
+
+@pytest.mark.parametrize(("changed", "said"), [
+    ({"class": "reference_error"}, "proves a rule_choice"),
+    ({"proof": {"kind": "other_records", "analyses": {"A": "B"}}}, "no key besides its kind"),
+    ({"decision": [RECORD, "custom:other"]}, "one record"),
+])
+def test_the_loader_refuses_another_form(tmp_path, changed, said):
+    path = tmp_path / "exceptions.yaml"
+    path.write_text(yaml.safe_dump({"cells": {OUTPUT: [entry(CELLS[0], "3", **changed)]}}),
+                    encoding="ascii")
+    with pytest.raises(csr.CsrError, match=said):
+        csr.load_exceptions(path)

@@ -16,6 +16,7 @@ import copy
 import json
 import os
 import shutil
+from types import SimpleNamespace
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -34,6 +35,7 @@ from specfirst.machine import (
     decisions,
     grid,
     kitexceptions,
+    nodocument,
     references,
     rengine,
     runner,
@@ -251,6 +253,7 @@ def pilot(root, event_data, tmp_path_factory) -> dict:
                 for name in DATASETS},
              "CSR": _cached(root, kit, "gold/reference/csr/CSR.pdf"),
              "SAP": _cached(root, kit, "inputs/docs/sap.pdf")}
+    documents = {item.id: _cached(root, kit, item.file) for item in kit.documents}
     r_engine.need()
     folder = tmp_path_factory.mktemp("real5c")
     adam = folder / "adam"
@@ -271,6 +274,8 @@ def pilot(root, event_data, tmp_path_factory) -> dict:
                        for display in spec.displays},
             "cells": kitexceptions.cells(root / KIT, [EXCEPTIONS]),
             "texts": kitexceptions.texts(root / KIT, [EXCEPTIONS]),
+            "documents": nodocument.whole_documents(SimpleNamespace(documents=[
+                SimpleNamespace(id=key, file=path) for key, path in documents.items()]), folder),
             "pages": lambda doc, number: csrparse.page_text(found[doc.upper()], number)}
 
 
@@ -286,15 +291,12 @@ def compared(pilot: dict, layout: dict, output: str, event: ars.Event | None = N
     against = build.csr_against(
         made, pilot["tables"][output], event, parsed, rows, cells.get(output, []),
         pilot["records"], pilot["texts"].get(output, []), pilot["catalogue"], set(), None,
-        pilot["pages"], kit_cells=cells)
+        pilot["pages"], kit_cells=cells, documents=pilot["documents"])
     return listed, against
 
 
-# Waiting for the proofs of ADR-053: the texts of Table 14-3.07 (its title, and the fourth
-# note of the page) and the seven Baseline cells of Table 14-3.12 (custom:r5c-npi-baseline).
-WAITING = {"Out14-3-07": set(), "Out14-3-12": {
-    f"cell:Out14-3-12/{cell}" for cell in ("r2/c1", "r2/c2", "r2/c3", "r3/c1", "r3/c2",
-                                           "r3/c3", "r4/c3")}}
+# Output -> the cells of its other records (ADR-053), besides three confidence limits.
+OTHER_RECORDS = {"Out14-3-12": 7}
 
 
 @pytest.mark.parametrize("output", list(TABLES))
@@ -302,12 +304,13 @@ def test_every_cell_equals_the_csr_or_has_its_entry(pilot, layout_data, output):
     listed, against = compared(pilot, layout_data[output], output)
     assert listed == []
     assert (against.cells, against.printed) == TABLES[output][2:]
-    # The three confidence limits, each with a proof that holds.
-    assert len(against.classified) == 3
-    assert set(against.differing) - set(against.classified) == WAITING.get(output, set())
-    if output not in WAITING:
-        assert against.problems == []
-        assert all(text.verdict.status != "differs" for text in against.texts)
+    assert against.problems == []
+    assert set(against.classified) == set(against.differing)
+    assert sorted(against.proofs.values()) == (
+        ["other_pattern"] * 3 + ["other_records"] * OTHER_RECORDS.get(output, 0))
+    # The texts: identical or accepted, but for the title and the fourth note of 14-3.07.
+    assert against.texts_classified == ({"title 2": "rule_choice", "footnote 4": "rule_choice"}
+                                        if output == "Out14-3-07" else {})
 
 
 def _subset(event: dict, name: str) -> list[dict]:
@@ -381,3 +384,70 @@ def test_a_planted_defect_of_the_entries_is_found(pilot, layout_data, plant):
         cells[output].append({**cells[output][0], "cell": f"cell:{output}/r2/c1"})
     _, against = compared(pilot, layout_data[output], output, cells=cells)
     assert against.problems != []
+
+
+# ---- the proofs of ADR-053 on the pilot's own table and documents -----------------------
+
+NPI, BASELINE = "Out14-3-12", "custom:r5c-npi-baseline"
+
+
+@pytest.mark.parametrize(("plant", "said"), [
+    ("the baseline analysis unbound", "does not bind"),
+    ("the pair of another subset", "no twin"),
+    ("the pair gone", "no pair of records"),
+    ("a cell of the CSR otherwise", "in the table of the other records"),
+    ("the twin by other_build", "set no option of an analysis"),
+])
+def test_the_seven_baseline_cells_fall_together(pilot, layout_data, monkeypatch, plant, said):
+    changed = {**pilot, "tables": copy.deepcopy(pilot["tables"]),
+               "records": copy.deepcopy(pilot["records"]), "cells": copy.deepcopy(pilot["cells"])}
+    pair = decisions.RECORD_PAIRS[BASELINE, NPI]
+    if plant == "the baseline analysis unbound":
+        changed["records"][BASELINE]["binds"].remove("ars:An_NPIM_Base")
+        # the entry's own check needs a bind of the cell: its method
+        changed["records"][BASELINE]["binds"].append("ars:Mth_ContSumm")
+    elif plant == "the pair of another subset":
+        monkeypatch.setitem(decisions.RECORD_PAIRS, (BASELINE, NPI), decisions.RecordPair(
+            pair.dataset, (("DS_NPIM", "DS_NPIM"),), pair.variable))
+    elif plant == "the pair gone":
+        monkeypatch.delitem(decisions.RECORD_PAIRS, (BASELINE, NPI))
+    elif plant == "a cell of the CSR otherwise":
+        lines = [line for line in changed["tables"][NPI]["lines"] if line["cells"] is not None]
+        assert lines[3]["cells"][0]  # a row of the mean, which the pair does not change
+        lines[3]["cells"][0] = "1"
+    else:
+        for item in changed["cells"][NPI]:
+            if item["decision"] == BASELINE:
+                item["proof"] = {"kind": "other_build",
+                                 "analyses": {"An_NPIM_Base": "An_NPIM_Base_All"}}
+    _, against = compared(changed, layout_data[NPI], NPI)
+    assert "other_records" not in against.proofs.values()
+    problems = [problem for problem in against.problems if f"{NPI}/r2/c1" in problem]
+    assert len(problems) == 1 and said in problems[0], problems
+
+
+def test_a_document_states_every_note_but_one(pilot):
+    """The bound of five words in a row on the notes of the seven pages: each note template
+    6, 7, 8 or 11 has is found in the SAP, and the fourth of Table 14-3.07 nowhere. Counts
+    only: no word of the CSR is here (rule 4)."""
+    found = {}
+    for output, table in pilot["tables"].items():
+        for number, note in enumerate(table["footnotes"], start=1):
+            stating, unread = nodocument.stating(accepted.footnote_body(note),
+                                                 pilot["documents"]())
+            assert unread == []
+            found[output, number] = "sap" in stating
+    assert len(found) == 22
+    assert [key for key, stated in found.items() if not stated] == [("Out14-3-07", 4)]
+
+
+def test_the_pairs_of_records_are_the_kits(pilot, layout_data):
+    """A pair names a record of the kit, an output it is for and subsets of the event; its
+    proof twin stands in no layout of the kit."""
+    subsets = set(pilot["event"].subsets)
+    for (name, output), pair in decisions.RECORD_PAIRS.items():
+        if output not in TABLES:
+            continue
+        assert name in pilot["records"]
+        assert {subset for sides in pair.subsets for subset in sides} <= subsets
+    assert all("An_NPIM_Base_All" not in json.dumps(data) for data in layout_data.values())

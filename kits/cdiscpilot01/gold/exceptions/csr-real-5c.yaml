@@ -8,6 +8,8 @@ results: {}
 # two decimals of SAP templates 6, 7, 8 and 11 (custom:eff-display-decimals); the CSR prints
 # one, as in Tables 14-3.01, 14-3.03 and 14-3.05. Our results under the pattern "X.X" give
 # the CSR's text (other_pattern).
+# In Table 14-3.12 also the seven cells of the Baseline rows where the CSR counts every
+# efficacy subject with a baseline score (custom:r5c-npi-baseline; other_records, ADR-053).
 cells:
   Out14-3-02:
     - cell: cell:Out14-3-02/r8/c2
@@ -106,6 +108,41 @@ cells:
       decision: custom:eff-display-decimals
       proof: {kind: other_pattern, patterns: {lower: X.X, upper: X.X}}
   Out14-3-12:
+    - cell: cell:Out14-3-12/r2/c1
+      csr: "79"
+      class: rule_choice
+      decision: custom:r5c-npi-baseline
+      proof: {kind: other_records}
+    - cell: cell:Out14-3-12/r2/c2
+      csr: "81"
+      class: rule_choice
+      decision: custom:r5c-npi-baseline
+      proof: {kind: other_records}
+    - cell: cell:Out14-3-12/r2/c3
+      csr: "74"
+      class: rule_choice
+      decision: custom:r5c-npi-baseline
+      proof: {kind: other_records}
+    - cell: cell:Out14-3-12/r3/c1
+      csr: "9.5 (12.10)"
+      class: rule_choice
+      decision: custom:r5c-npi-baseline
+      proof: {kind: other_records}
+    - cell: cell:Out14-3-12/r3/c2
+      csr: "8.7 (9.82)"
+      class: rule_choice
+      decision: custom:r5c-npi-baseline
+      proof: {kind: other_records}
+    - cell: cell:Out14-3-12/r3/c3
+      csr: "11.9 (13.70)"
+      class: rule_choice
+      decision: custom:r5c-npi-baseline
+      proof: {kind: other_records}
+    - cell: cell:Out14-3-12/r4/c3
+      csr: "8.0 (0;61)"
+      class: rule_choice
+      decision: custom:r5c-npi-baseline
+      proof: {kind: other_records}
     - cell: cell:Out14-3-12/r11/c2
       csr: "(-1.9;2.6)"
       class: rule_choice
@@ -121,3 +158,20 @@ cells:
       class: rule_choice
       decision: custom:eff-display-decimals
       proof: {kind: other_pattern, patterns: {lower: X.X, upper: X.X}}
+
+# texts: Table 14-3.07. Its title is the SAP's (13.1.1, page 18), one word of which the CSR
+# abbreviates; and its fourth note stands in no document of the kit (ADR-053, decisions 4
+# and 5). Every other text of the seven tables is identical or accepted under accepted@1.
+texts:
+  Out14-3-07:
+    - part: title 2
+      csr_sha256: 7a808fabb39cefb5fb29deabc3fe934a56c5db6a53f90e9b07a3adccc0cfd17b
+      ours_sha256: 3cb1749bf2522dac3efff75931df0455d2e7abc364cda16c85e0ee5ba9c4e9b6
+      class: rule_choice
+      decision: custom:r5c-texts
+      proof: {kind: quoted, doc: sap, page: 18}
+    - part: footnote 4
+      csr_sha256: 8259f70bd3f0b30122f27b39a752b66b2ba2459d81523a5b2a79370d82670623
+      class: rule_choice
+      decision: custom:r5c-texts
+      proof: {kind: in_no_document}

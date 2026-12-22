@@ -51,6 +51,7 @@ import html
 import json
 import shutil
 import subprocess
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -76,6 +77,26 @@ PARAMETERS: dict[str, dict[str, str]] = {
     "custom:eff-cmh": {"rule": "statistic", "scores": "scores", "strata": "strata"},
     "custom:r5c-cibic-model": {"factors": "factors", "covariates": "covariates"},
     "custom:r5c-npi-model": {"factors": "factors", "covariates": "covariates"},
+}
+
+
+@dataclass(frozen=True)
+class RecordPair:
+    """The records gold reads for one decision record and one output, and those of the
+    record's other alternative (ADR-053, decision 2): what the proof `other_records` builds
+    the table again with (`specfirst.machine.recordpairs`)."""
+
+    dataset: tuple[str, str]  # gold's, the other's
+    subsets: tuple[tuple[str, str], ...]  # gold's data subset, the other's
+    variable: str  # the analysis variable of the analyses that read gold's side
+
+
+# (Decision, output) -> its pair of records. One pair for each record and output; another
+# study that needs one adds it through an ADR. An entry of an exceptions file cannot name,
+# add or change a pair.
+RECORD_PAIRS: dict[tuple[str, str], RecordPair] = {
+    ("custom:r5c-npi-baseline", "Out14-3-12"): RecordPair(
+        dataset=("ADNPIMN", "ADQSNPIX"), subsets=(("DS_NPIM", "DS_NPI_BL"),), variable="BASE"),
 }
 
 # The decision whose rule `last` names the visit of the LS means: `label` is a column of

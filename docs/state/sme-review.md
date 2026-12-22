@@ -2504,6 +2504,72 @@ the merge of track/fix2. The numbers are in docs/reports/fix-2.md.
   catalog file changes: every generated SDTM has every carried variable,
   and the pilot's AE has all of them.
 
+## Track real, work package real-5
+
+The points of the nine model-based CSR tables of delivery D2 (docs/reports/real-5.md;
+ADR-015, amendment of real-5; ADR-053).
+
+#### SME-150 `custom:r5c-npi-mean`: the weeks of the mean NPI-X total score
+
+- Question: over which weeks is the mean NPI-X total score of Table 14-3.12
+  taken?
+- Where: csr-real-5c.jsonl; gold/adam/adnpimn.yaml; ADR-053, decision 1.
+- Options: A, the total scores flagged for Weeks 4 to 24 (the SAP's words). B,
+  those of Weeks 6 to 12, as the reference ADQSNPIX has it.
+- Recommended: A, pending SME review. Sources: SAP 10.2.1 and 8.2, template
+  11, and the Define-XML's description of NPTOTMN.
+- Current state: follows A, in ADNPIMN, a dataset of our own. ADQSNPIX is not
+  changed.
+- Numbers: 214 of 214 mean records of ADQSNPIX equal B, 39 also equal A; 21
+  subjects have a score by A and no mean record (evidence/npix_mean_spike.py).
+  The CSR's rows of the mean and its model follow A.
+
+#### SME-151 `custom:r5c-npi-baseline`: the Baseline rows of the NPI-X table
+
+- Question: do the Baseline rows of Table 14-3.12 summarize the subjects who
+  have a mean of Weeks 4 to 24, or every subject of the efficacy population
+  with a baseline score?
+- Where: csr-real-5c.jsonl; ADR-053, decision 2.
+- Options: A, the subjects with a mean. B, every subject with a baseline score.
+- Recommended: A, pending SME review. Source: the Define-XML's metadata of the
+  table (14-3.12 R.1) read both from the same records.
+- Current state: follows A.
+- Numbers: 222 subjects by A, 234 by B; 7 cells differ from the CSR by A, none
+  by B.
+- With SME-20, the same question for the ANCOVA tables of ADAS-Cog: in 14-3.07
+  the CSR follows A (4 cells differ by B); in 14-3.08 and 14-3.09 both give the
+  same cells.
+
+#### SME-155 `custom:r5c-texts`: the texts of the efficacy tables
+
+- Question: is it right that these tables take their row and column labels
+  from the CSR, their titles from the SAP's list of displays, and their notes
+  from the SAP's templates in our words, and leave out one note of the CSR's
+  Table 14-3.07 that no document states?
+- Where: csr-real-5c.jsonl; ADR-053, decision 5.
+- Options: A, as built. B, also print the note, which would be a text without a
+  source.
+- Recommended: A, pending SME review. Sources: SAP 13.1.1 and 13.1.3,
+  templates 6, 7, 8 and 11.
+- Current state: follows A.
+- Numbers: one note of one table. It says that a week's figures rest on
+  assessments made inside the week's window; our numbers follow that.
+
+#### SME-158 `custom:r5c-cibic-model`: the model of CIBIC+
+
+- Question: does the linear model of the CIBIC+ value (Tables 14-3.02, 14-3.04
+  and 14-3.06) have a covariate?
+- Where: csr-real-5c.jsonl; ADR-015, amendment of real-5.
+- Options: A, treatment and pooled site group, no covariate. B, a baseline
+  value as covariate too.
+- Recommended: A, pending SME review. Sources for A: SAP 3.3, 10.1.2 and
+  template 6, and the code of the Define-XML's metadata of 14-3.02 (R.1 and
+  R.2). For B: the text of the metadata of R.2 alone.
+- Current state: follows A. B cannot be built: CIBIC+ rates a change, and
+  ADQSCIBC has no baseline value.
+- Numbers: by A every printed cell of the three tables equals the CSR but the
+  confidence limits, which differ in their decimals only.
+
 ## Answered by the owner before the rule (not counted above)
 
 These domain points were answered by the owner, each time with the
