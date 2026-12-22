@@ -374,3 +374,21 @@ def test_another_title_is_not_quoted(arguments, message):
 
 def test_the_table_of_abbreviations_is_closed():
     assert csr.SHORTENED == {"wk": "week"}
+
+
+@pytest.mark.parametrize(("theirs", "ours"), [
+    (" (> Baseline)", " (< Baseline)"), (" by Score+", " by Score"),
+    (" by Score", " by Score+"), (" by Score", " by Score %"), (" - Final", " + Final"),
+])
+def test_a_title_with_another_sign_is_not_quoted(theirs, ours):
+    """The review of real-5, F5: the words alone were compared, so a sign more, less or in
+    the place of another passed."""
+    found = title(SHORT + theirs, TITLE + ours, TITLE + ours)
+    assert found.texts_classified == {} and len(found.problems) == 1
+    assert "the titles do not have the same words and signs" in found.problems[0]
+
+
+def test_the_blanks_of_a_title_do_not_count():
+    more = (" (> Baseline)", " ( >  Baseline )")
+    found = title(SHORT + more[1], TITLE + more[0], TITLE + more[0])
+    assert found.problems == [], found.problems

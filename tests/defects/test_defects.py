@@ -79,8 +79,8 @@ the kit's exceptions, `results.agreement` for rule R11).
                  earlier line of the file changed or removed in a checkout
                  with history
     D18-unconfirmed  the unconfirmed decisions the build lists in its manifest
-                 (ADR-030, decisions 1 and 7: 140 records, real-4's 50
-                 and real-5's 15 among them, and 1 provisional rule)
+                 (ADR-030, decisions 1 and 7: 141 records, real-4's 50
+                 and real-5's 16 among them, and 1 provisional rule)
                  against the pinned list: a decision added, and one
                  that gained a confirmed review, each named (catalog-4d2;
                  base, 2026-12-20)
@@ -156,9 +156,9 @@ NO_P_VALUE = ("ard:An07_10_SocPt_Comp_ByTrt_PlacLow/Mth03_CatVar_Comp_FishEx_1_p
 # whose columns the build writes: the 75 records of safety.jsonl and efficacy.jsonl over
 # catalog@4 (ADR-030, decision 7, option A for the pilot), the 50 of real-4's four files
 # (csr-real-4a.jsonl to csr-real-4d.jsonl: 15, 13, 9 and 13; all custom:, none with a
-# review), the seven of real-5's csr-real-5c.jsonl and adae.population-flags. A record that
-# gains a confirmed review, or a new record or rule nobody confirmed, changes this list on
-# purpose.
+# review), the 16 of real-5 (csr-real-5c.jsonl and csr-real-5d.jsonl, 8 each) and
+# adae.population-flags. A record that gains a confirmed review, or a new record or rule
+# nobody confirmed, changes this list on purpose.
 PILOT_UNCONFIRMED = (
     "ae.related.values (mod-ae-emergence)",
     "ae.start.imputation (mod-ae-emergence)",
@@ -227,6 +227,7 @@ PILOT_UNCONFIRMED = (
     "custom:r4d-shift-display (tfl-lab)",
     "custom:r5c-cibic-model (tfl-efficacy-ancova)",
     "custom:r5c-completers (tfl-efficacy-ancova)",
+    "custom:r5c-completers-baseline (tfl-efficacy-ancova)",
     "custom:r5c-npi-baseline (tfl-efficacy-ancova)",
     "custom:r5c-npi-mean (mod-bds-visits)",
     "custom:r5c-npi-model (tfl-efficacy-ancova)",

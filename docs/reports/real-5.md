@@ -360,9 +360,13 @@ What differs from the plan since:
 - The CMH test has two records, `custom:r5d-cmh` (14-6.05) and
   `custom:r5d-hy-cmh` (14-6.06), both under SME-157: their strata are other
   columns, and a record sets the option for every analysis it binds.
-- A pair of records names several data subsets and analysis variables, and a
-  twin on another dataset takes that dataset's own groupings (ADR-053,
-  decisions 2 and 3).
+- A pair of records names several data subsets and analysis variables and
+  states the conditions of each subset, and a twin on another dataset takes
+  that dataset's own groupings (ADR-053, decisions 2 and 3).
+- The Baseline rows of 14-3.07 have a record of their own,
+  `custom:r5c-completers-baseline` (SME-159). The plan bound them to
+  `custom:eff-baseline-rows`, whose text says that the other reading gives the
+  same cells: it does in 14-3.08 and 14-3.09, not in 14-3.07.
 
 ### Where each table stands
 
@@ -434,7 +438,8 @@ Baseline rows of 14-3.12.
 
 `specfirst gate real-5` (src/specfirst/gates.py) has the checks of real-5b's
 gate, with three changed and one added: "tables" holds all 14 tables, their
-texts and the sign-offs of the reference records; "CMH" counts the results of
+texts and the sign-offs of the reference records, and pins for each table the
+classified cells by kind of proof and the classified texts (82 and 4); "CMH" counts the results of
 the three tables, those without a value too; "planted defects" asks for D15 to
 D18 by name as well; "table tests" runs the tests of the nine tables strictly,
 so none may be skipped. It has not run yet.
@@ -446,6 +451,7 @@ Where each defect the plan names is planted:
 | gold on the reference's mean NPI-X score | test_real5_5c.py |
 | values carried forward in 14-3.07; every efficacy subject for the completers | test_real5_5c.py |
 | a covariate in the CIBIC+ model; the site left out; the other sex | test_real5_5c.py |
+| other conditions of a data subset of a pair; a table that shows the other side | test_csr_other_records.py |
 | a pair that is not the record's, or none; a twin that differs in more than its records | test_real5_5c.py, test_csr_other_records.py |
 | a proof whose table still differs in one cell | test_real5_5c.py, test_csr_other_records.py |
 | a note that does stand in a document | test_csr_texts_absent.py |
@@ -468,14 +474,46 @@ their order (compared key by key).
 | `custom:eff-model-terms` | 9 |
 | `custom:eff-dose-response` | 7 |
 | `custom:eff-pairwise` | 14 |
-| `custom:eff-baseline-rows` | 3 |
+| `custom:eff-baseline-rows` | 2 |
 | `custom:eff-cibic-records` | 6 |
 
 `csr-real-5d` changed no record of before: its eight records are new, and the
 safety set, the arms and the header counts are bound by real-4's
 `custom:r4d-lab-records` under the same IDs, a file this track leaves alone.
 
+### The page images
+
+A fresh-context agent read the images of all 14 pages of the nine tables
+against the parsed grids before the sign-off lines were written: every line and
+cell agreed. Its one remark, that two unmarked lines of the notes of 14-6.05 and
+14-6.06 are one footnote of the grid, stands in the lines of both tables. The
+reviewer of the package read 6 of the 14 again (55, 60, 134, 135, 136, 138) and
+agreed.
+
+### The review, first pass
+
+A fresh-context agent reviewed `4a89eab9` with code of its own, from the
+documents and the reference ADaM. It found no wrong value in the nine tables:
+364 results of the efficacy tables, 2064 of 14-6.05 and all of 14-6.06 equal
+gold's. It found 14 points, four of them important:
+
+| Finding | Settled by |
+| --- | --- |
+| F1 a pair held its data subsets by ID alone, so gold cut to fewer records was explained by the record | the pair states the conditions, in code; the comparison holds them |
+| F2 gold on the CSR's rule and no entry left passed every table check | the comparison refuses a table that shows the other side; the gate pins the classified cells by proof |
+| F3 no test file for 14-6.05 and 14-6.06 | open |
+| F4 `custom:eff-baseline-rows` was untrue for 14-3.07 | a record of its own, SME-159 |
+| F5 a quoted title lost its signs | words and signs are compared |
+| F6 ADR-053 said more was tested than is | the sentences say what is held, and where |
+| F7, F8, F11, F12 options and sources missing in SME-150, 154, 156, 157 | added |
+| F9 who read the page images | the section above |
+| F10 four conditions without a test | a planted case for three; the fourth, the order of rows, is refused |
+| F13 the proof of 14-6.05 covers the chemistry parameters only | as ADR-053, decision 2, says; no change |
+| F14 a stale count and a date in two tests | corrected |
+
+The attacks of the review were run again on the changed code: each is refused.
+
 ### SME points
 
-SME-150 to SME-158 stand in docs/state/sme-review.md, "Track real, work package
-real-5", each added with its records. SME-159 to SME-169 are free.
+SME-150 to SME-159 stand in docs/state/sme-review.md, "Track real, work package
+real-5", each added with its records. SME-160 to SME-169 are free.

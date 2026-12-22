@@ -11,7 +11,7 @@
 #   LAST BEFORE DOSE   the status of the last values before the first dose, unscheduled
 #                      visits included. It is that decision's other alternative and serves
 #                      one proof (other_records, gold/exceptions/csr-real-5d.yaml); no table
-#                      of gold reads these records (tests/unit/test_real5_5d.py).
+#                      of gold reads these records (`recordpairs.problems`).
 # The reference ADaM of Pilot 7 has no ADLBHYW, so P2 compares nothing for it. This file is
 # our own (MIT).
 yamaa: "1.0"

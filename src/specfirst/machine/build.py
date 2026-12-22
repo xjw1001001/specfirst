@@ -809,6 +809,13 @@ def csr_against(made: dict, table: dict, event: ars.Event, layout: layouts.Layou
     if population is None and table.get("population") is not None:
         compared.problems.append("the CSR prints a population line, and the analyses the "
                                  "grid shows name no analysis set")
+    # Each pair of records of this output holds, whether an entry asks for its proof or not:
+    # a layout that shows the other side would equal the CSR and need no entry (the review of
+    # real-5, F1 and F2).
+    for (name, output), pair in sorted(records_module.RECORD_PAIRS.items()):
+        if output == layout.output and name in decisions:
+            compared.problems += [f"{output}, the records of {name}: {reason}"
+                                  for reason in recordpairs.problems(pair, event, shown)]
     values = {key: row["raw_value"] for key, row in rows.items()}
     again: dict[str, tuple[list[str], dict[str, str]]] = {}
 
@@ -838,6 +845,8 @@ def other_records(name: str, made: dict, table: dict, event: ars.Event, layout: 
     pair = records_module.RECORD_PAIRS.get((name, layout.output))
     if pair is None:
         return [f"{name} has no pair of records for {layout.output}"], {}
+    if order is not None:
+        return ["the proof is not made for a table with its rows in another order"], {}
     if not isinstance(decisions, dict):
         return ["the proof is held against the decision records, which the check was not "
                 "given"], {}
@@ -853,13 +862,7 @@ def other_records(name: str, made: dict, table: dict, event: ars.Event, layout: 
     there = grid.build(event, layout, other)
     if [row["label"] for row in there["rows"]] != [row["label"] for row in made["rows"]]:
         return ["the other records give the table other rows than the build's"], {}
-    target = there
-    if order is not None:
-        target, reasons, _, _ = in_other_order(there, table, event, layout, other, order,
-                                               decisions)
-        if reasons:
-            return reasons, {}
-    compared = csr.compare(target, table, catalogue,
+    compared = csr.compare(there, table, catalogue,
                            csr.population_of(event.sets, event.analyses, shown), arms, absent)
     cells = {f"cell:{layout.output}/r{number}/{cell.column}":
              (grid.template_of(row, cell, other), cell.shown)
@@ -1097,6 +1100,7 @@ def display_checks(root: Path, kit_id: str, folder: Path | None = None,
                         "equal": against.equal, "differing": len(against.differing),
                         "classified": len(against.classified),
                         "classes": dict(Counter(against.classified.values())),
+                        "proofs": dict(Counter(against.proofs.values())),
                         "texts": {**against.by_status(), "entries": against.by_entry(),
                                   "classified": len(against.texts_classified)},
                         "problems": len(problems)})

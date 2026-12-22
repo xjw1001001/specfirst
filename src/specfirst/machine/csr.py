@@ -1599,9 +1599,9 @@ def _quoted(entry: dict, text: Text, catalogue: accepted.Catalogue | None,
     entry is a rule_choice of a custom decision; the text is a footnote; the two differ in
     their words alone and neither holds a fact; ours, without its marker and its blanks,
     stands on the page the proof names. Or the text is a title, no fact of the verdict
-    differs, and the two have the same words in the same order but for an abbreviation of
-    SHORTENED in the CSR's (ADR-053, decision 4). The reasons name the part, never its
-    words."""
+    differs, and the two have the same words and signs in the same order but for an
+    abbreviation of SHORTENED in the CSR's (ADR-053, decision 4). The reasons name the
+    part, never its words."""
     proof, reasons = entry["proof"], []
     if entry["class"] != "rule_choice":
         reasons.append("quoted proves a rule_choice")
@@ -1613,12 +1613,15 @@ def _quoted(entry: dict, text: Text, catalogue: accepted.Catalogue | None,
     if text.kind == "title":
         if text.verdict.facts:
             return reasons + ["the titles differ in " + ", ".join(text.verdict.facts)]
-        theirs, ours = nodocument.words(text.theirs), nodocument.words(text.ours)
+        # Each word and each sign, blanks and case aside: a sign may carry the title's sense
+        # (the review of real-5, F5).
+        theirs, ours = (re.findall(r"[^\W_]+|[^\w\s]|_", accepted.typeset_folded(words).casefold())
+                        for words in (text.theirs, text.ours))
         if len(theirs) != len(ours) or any(
                 word != own and SHORTENED.get(word) != own
                 for word, own in zip(theirs, ours, strict=True)):
-            return reasons + ["the titles do not have the same words, an abbreviation of the "
-                              "proof's table read as its word"]
+            return reasons + ["the titles do not have the same words and signs, an "
+                              "abbreviation of the proof's table read as its word"]
         return reasons + _stands_on_page(proof, text, pages)
     catalogue = catalogue or accepted.load()
     differing = [fact for fact in text.verdict.facts

@@ -434,6 +434,46 @@ def test_real5_gate_holds_the_14_model_based_tables():
                for output, (_, table, _, _) in gates.REAL5_GRIDS.items())
 
 
+def test_real5_gate_pins_the_differences_of_each_table_by_proof(tmp_path, monkeypatch):
+    """The review of real-5, F2: gold on the CSR's rule and no entry left would have the
+    cells and the printed cells the gate asks for, all equal. So the gate asks for the
+    number of classified cells by proof, and of classified texts, of each table."""
+    from specfirst.machine import build
+
+    assert set(gates.REAL5_DIFFERENCES) == set(gates.REAL5_GRIDS)
+    assert sum(sum(proofs.values()) for proofs, _ in gates.REAL5_DIFFERENCES.values()) == 82
+    assert sum(texts for _, texts in gates.REAL5_DIFFERENCES.values()) == 4
+
+    def counts(output: str = "", **changed) -> list[dict]:
+        made = []
+        for name, (event_set, _, cells, printed) in gates.REAL5_GRIDS.items():
+            proofs, texts = gates.REAL5_DIFFERENCES[name]
+            held = sum(proofs.values())
+            row = {"set": event_set, "output": name, "reference": "csr", "cells": cells,
+                   "printed": printed, "equal": cells - held, "differing": held,
+                   "classified": held, "classes": {"rule_choice": held} if held else {},
+                   "proofs": dict(proofs), "texts": {"classified": texts}, "problems": 0}
+            made.append({**row, **changed} if name == output else row)
+        return made
+
+    ctx = gates.Context(tmp_path, "demo", lambda line: None)
+    none = {"differing": 0, "classified": 0, "classes": {}, "proofs": {}}
+    try:
+        for given, expected in (
+            (counts(), True),
+            (counts("Out14-6-05", equal=714, **none), False),  # gold took the CSR's rule
+            (counts("Out14-6-06", equal=49, **none), False),
+            (counts("Out14-6-05", proofs={"other_build": 3}), False),  # by another proof
+            (counts("Out14-3-07", texts={"classified": 1}), False),
+            (counts("Out14-6-05", texts={"classified": 1}), False),
+        ):
+            monkeypatch.setattr(build, "display_checks",
+                                lambda *args, g=given, **kwargs: (True, g))
+            assert gates._model_grids(ctx) is expected
+    finally:
+        ctx.close()
+
+
 def test_real5_gate_asks_that_the_sign_offs_hold(tmp_path, monkeypatch):
     from specfirst.machine import references
 

@@ -91,6 +91,17 @@ class RecordPair:
     dataset: tuple[str, str]  # gold's, the other's
     subsets: tuple[tuple[str, str], ...]  # gold's data subset, the other's
     variables: tuple[str, ...]  # the analysis variables of the analyses of gold's side
+    # Each data subset of both sides and its conditions, as `recordpairs.conditions` writes
+    # them: the IDs alone would let gold read other records under the same name.
+    where: tuple[tuple[str, str], ...]
+
+
+# The conditions of the pairs below, but for the last one of each subset.
+_LBC = "ADLBC.ANL01FL EQ Y AND ADLBC.AVISITN GE 2 AND ADLBC.AVISITN LE 24 AND " \
+       "ADLBC.ANRIND IN L, N, H AND ADLBC.BNRIND "
+_LBCW = "ADLBCW.ANRIND IN L, N, H AND ADLBCW.BNRIND "
+_HY = "ADLBHYW.BASETYPE EQ VISIT 1 AND ADLBHYW.BASE "
+_HYD = "ADLBHYW.BASETYPE EQ LAST BEFORE DOSE AND ADLBHYW.BASE "
 
 
 # (Decision, output) -> its pair of records. One pair for each record and output; another
@@ -98,16 +109,26 @@ class RecordPair:
 # add or change a pair.
 RECORD_PAIRS: dict[tuple[str, str], RecordPair] = {
     ("custom:r5c-npi-baseline", "Out14-3-12"): RecordPair(
-        dataset=("ADNPIMN", "ADQSNPIX"), subsets=(("DS_NPIM", "DS_NPI_BL"),), variables=("BASE",)),
+        dataset=("ADNPIMN", "ADQSNPIX"), subsets=(("DS_NPIM", "DS_NPI_BL"),), variables=("BASE",),
+        where=(("DS_NPIM", "ADNPIMN.PARAMCD EQ NPTOTMN AND ADNPIMN.ANL01FL EQ Y AND "
+                           "ADNPIMN.AVISIT EQ Weeks 4-24"),
+               ("DS_NPI_BL", "ADQSNPIX.PARAMCD EQ NPTOT AND ADQSNPIX.AVISITN EQ 0 AND "
+                             "ADQSNPIX.ANL01FL EQ Y"))),
     ("custom:r5d-shift-record", "Out14-6-05"): RecordPair(
         dataset=("ADLBC", "ADLBCW"),
         subsets=(("DS_LBC_T", "DS_LBCW"), ("DS_LBC_T_BN", "DS_LBCW_BN"),
                  ("DS_LBC_T_BH", "DS_LBCW_BH")),
-        variables=("USUBJID", "ANRIND")),
+        variables=("USUBJID", "ANRIND"),
+        where=(("DS_LBC_T", f"{_LBC}IN L, N, H"), ("DS_LBCW", f"{_LBCW}IN L, N, H"),
+               ("DS_LBC_T_BN", f"{_LBC}EQ N"), ("DS_LBCW_BN", f"{_LBCW}EQ N"),
+               ("DS_LBC_T_BH", f"{_LBC}EQ H"), ("DS_LBCW_BH", f"{_LBCW}EQ H"))),
     ("custom:r5d-hy-baseline", "Out14-6-06"): RecordPair(
         dataset=("ADLBHYW", "ADLBHYW"),
         subsets=(("DS_HY", "DS_HYD"), ("DS_HY_BN", "DS_HYD_BN"), ("DS_HY_BH", "DS_HYD_BH")),
-        variables=("USUBJID", "AVAL")),
+        variables=("USUBJID", "AVAL"),
+        where=(("DS_HY", f"{_HY}IN 0, 1"), ("DS_HYD", f"{_HYD}IN 0, 1"),
+               ("DS_HY_BN", f"{_HY}EQ 0"), ("DS_HYD_BN", f"{_HYD}EQ 0"),
+               ("DS_HY_BH", f"{_HY}EQ 1"), ("DS_HYD_BH", f"{_HYD}EQ 1"))),
 }
 
 # The decision whose rule `last` names the visit of the LS means: `label` is a column of

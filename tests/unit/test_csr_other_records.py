@@ -28,7 +28,9 @@ from specfirst.machine import ars, build, csr, decisions, grid, layout
 RECORD = "custom:which-events"
 OUTPUT = displays.OUTPUT
 PAIR = decisions.RecordPair(dataset=("ADAE", "ADAE"), subsets=(("TEAE", "ANY"),),
-                            variables=("USUBJID",))
+                            variables=("USUBJID",),
+                            where=(("TEAE", "ADAE.TRTEMFL EQ Y"),
+                                   ("ANY", "ADAE.TRTEMFL IN Y, N")))
 ADAE = {key: [*values, *more] for (key, values), more in zip(toy.ADAE.items(), (
     ["S3", "S7"], ["N", "N"], ["GI", "GI"], ["NAUSEA", "NAUSEA"]), strict=True)}
 LAYOUT = {"layout": 0, "output": OUTPUT, "columns": {"grouping": "ARM"}, "rows": [
@@ -218,11 +220,10 @@ def test_an_analysis_of_golds_side_the_record_does_not_bind_fails(root):
 @pytest.mark.parametrize(("subset", "variable", "holds"), [
     ("SERIOUS", "USUBJID", False),  # a subset forgotten in the table of pairs
     (None, "USUBJID", False),  # every record of the dataset
-    ("ANY", "USUBJID", False),  # the other side's own records, shown beside gold's
     ("SERIOUS", "AEDECOD", True),  # another variable: no analysis of the pair
 ])
 def test_an_analysis_on_golds_dataset_with_another_subset_fails(root, subset, variable, holds):
-    """The base session's tightening (2026-12-22): a data subset forgotten in the table of
+    """The base session's tightening (2026-12-21): a data subset forgotten in the table of
     pairs would leave a table made of both alternatives, and nothing would say so."""
     changed = {} if subset is None else {"dataSubsetId": subset}
     more = toy.analysis("A_MORE", "M_CAT", "ADAE", variable, [("ARM", True)],
@@ -240,6 +241,133 @@ def test_an_analysis_on_golds_dataset_with_another_subset_fails(root, subset, va
         else:
             assert len(found) == 1, found
             assert "A_MORE" in found[0] and "a data subset the pair does not name" in found[0]
+
+
+# ---- what a pair holds on every comparison of its output (the review of real-5, F1, F2) ----
+
+@pytest.mark.parametrize(("subset", "change", "said"), [
+    ("TEAE", {"condition": {"dataset": "ADAE", "variable": "AESOC", "comparator": "EQ",
+                            "value": ["CARD"]}}, "TEAE"),
+    ("ANY", {"condition": {"dataset": "ADAE", "variable": "TRTEMFL", "comparator": "NE",
+                           "value": ["X"]}}, "ANY"),
+    ("TEAE", {"compoundExpression": {"logicalOperator": "AND", "whereClauses": [
+        {"level": 2, "order": 1, "condition": {"dataset": "ADAE", "variable": "TRTEMFL",
+                                               "comparator": "EQ", "value": ["Y"]}},
+        {"level": 2, "order": 2, "condition": {"dataset": "ADAE", "variable": "AESOC",
+                                               "comparator": "EQ", "value": ["CARD"]}}]}},
+     "TEAE"),
+])
+def test_other_conditions_of_a_side_fail(root, subset, change, said):
+    """F1: the subsets were held by their IDs alone, so gold cut to fewer records was
+    explained by the record, once its cells had entries."""
+    data = event_data()
+    held = next(item for item in data["dataSubsets"] if item["id"] == subset)
+    held.pop("condition")
+    held.update(change)
+    found = recordpairs_reasons(data, BOUND)
+    assert len(found) == 1 and f"the conditions of {said}" in found[0], found
+
+
+def test_a_pair_states_the_conditions_of_each_of_its_subsets():
+    from specfirst.machine import recordpairs
+
+    event = data_index(event_data())
+    for left_out in ("TEAE", "ANY"):
+        short = decisions.RecordPair(PAIR.dataset, PAIR.subsets, PAIR.variables, tuple(
+            item for item in PAIR.where if item[0] != left_out))
+        found = recordpairs.problems(short, event, {"A_N", "A_TEAE", "A_AE"})
+        assert len(found) == 1 and left_out in found[0]
+
+
+def test_a_table_that_shows_the_other_side_fails_without_an_entry(case):
+    """F2: with the twin in the layout every cell equals the CSR and no entry is left, so
+    gold would have the CSR's rule against its own record, and nothing would say so."""
+    other = copy.deepcopy(LAYOUT)
+    label = case.made["rows"][1]["label"]
+    other["rows"][1]["analyses"] = [{"id": "A_TEAE_ANY", "label": label}, "A_AE"]
+    shown = layout.parse(other)
+    made = grid.build(case.event, shown, case.rows)
+
+    def compared(records: dict) -> csr.Comparison:
+        return build.csr_against(made, case.printed(), case.event, shown, case.rows, [],
+                                 records)
+
+    found = compared(RECORDS)
+    assert found.differing == {}
+    assert any("A_TEAE_ANY reads the other side" in problem for problem in found.problems)
+    assert any("no analysis the output shows reads gold's side" in p for p in found.problems)
+    assert all(RECORD in problem for problem in found.problems)
+    # A pair is held for the kit that has its record.
+    assert compared({"custom:other": RECORDS["custom:other"]}).problems == []
+
+
+def test_golds_side_cut_fails_without_an_entry_too(root):
+    data = event_data()
+    held = next(item for item in data["dataSubsets"] if item["id"] == "TEAE")
+    held["condition"]["value"] = ["Y", "N"]
+    held["condition"]["comparator"] = "IN"
+    event = data_index(data)
+    rows = toy.run(root, data, given=toy.tables(adae=ADAE))
+    shown = layout.parse(copy.deepcopy(LAYOUT))
+    made = grid.build(event, shown, rows)
+    found = build.csr_against(made, Case(root).printed(), event, shown, rows, [], RECORDS)
+    assert found.differing == {}
+    assert len(found.problems) == 1 and "the conditions of TEAE" in found.problems[0]
+
+
+# ---- four conditions no test needed (the review of real-5, F10) ----------------------------
+
+def test_a_twin_without_a_result_fails(case):
+    rows = {key: row for key, row in case.rows.items() if row["analysis_id"] != "A_TEAE_ANY"}
+    found = build.csr_against(case.made, case.printed(), case.event, case.layout, rows, ENTRIES,
+                              RECORDS)
+    assert found.classified == {}
+    assert all("A_TEAE_ANY has no result" in problem for problem in found.problems)
+
+
+def test_other_records_that_give_other_rows_fail(root):
+    """The rows of a table by the terms of its data: the other records have one term more."""
+    data = event_data([])
+    data["analysisGroupings"].append({
+        "id": "TERM", "name": "Term", "groupingDataset": "ADAE", "groupingVariable": "AEDECOD",
+        "dataDriven": True})
+    data["analyses"] += [
+        toy.analysis(name, "M_N", "ADAE", "USUBJID", [("ARM", True), ("TERM", True)],
+                     analysisSetId="SAF", dataSubsetId=subset)
+        for name, subset in (("A_T", "TEAE"), ("A_T_ANY", "ANY"))]
+    event = data_index(data)
+    rows = toy.run(root, data, given=toy.tables(adae=ADAE))
+    shown = layout.parse({"layout": 0, "output": OUTPUT, "columns": {"grouping": "ARM"},
+                          "rows": [LAYOUT["rows"][0], {
+                              "kind": "groups", "analysis": "A_T", "grouping": "TERM",
+                              "cell": "{n}", "parts": {"n": {"operation": "M_N_n",
+                                                             "pattern": "XX"}}}]})
+    made = grid.build(event, shown, rows)
+    reasons, _ = build.other_records(
+        RECORD, made, {}, event, shown, rows, [], {RECORD: {"binds": ["ars:A_T"]}}, None, None,
+        None, ())
+    assert reasons == ["the other records give the table other rows than the build's"]
+
+
+def test_an_entry_of_the_same_decision_does_not_hold_in_the_other_table(case):
+    """The cells of one record fall together: one of them cannot have a proof of its own."""
+    other = f"cell:{OUTPUT}/r3/c1"
+    text = case.made["rows"][2]["cells"][0]["text"]
+    printed = text.replace(".0)", ")")
+    more = entry(other, printed, proof={"kind": "other_pattern", "patterns": {"pct": "( XX)"}})
+    records = {RECORD: {"id": RECORD, "binds": [*RECORDS[RECORD]["binds"], "ars:A_AE"]}}
+    found = case.against([*ENTRIES, more], case.printed({other: printed}), records)
+    assert set(found.classified) == {other}
+    assert any("in the table of the other records" in p and other in p for p in found.problems)
+
+
+def test_a_table_in_another_order_takes_no_other_records(case):
+    """No table needs both proofs: a `rows` entry sets another order, and this proof does not
+    read one."""
+    reasons, _ = build.other_records(
+        RECORD, case.made, case.printed(), case.event, case.layout, case.rows, ENTRIES, RECORDS,
+        None, None, {"proof": {}}, ())
+    assert len(reasons) == 1 and "another order" in reasons[0]
 
 
 def test_a_reference_between_two_analyses_of_the_pair_goes_to_the_twin(root):
@@ -305,7 +433,9 @@ def test_the_loader_refuses_another_form(tmp_path, changed, said):
 ADAEW = {"USUBJID": ["S1", "S2", "S3", "S5", "S6"], "WORSTFL": ["Y"] * 5,
          "AESOC": ["CARD", "SKIN", "CARD", "CARD", "SKIN"]}
 OF_ADAEW = decisions.RecordPair(dataset=("ADAE", "ADAEW"), subsets=(("TEAE", "WORST"),),
-                                variables=("USUBJID",))
+                                variables=("USUBJID",),
+                                where=(("TEAE", "ADAE.TRTEMFL EQ Y"),
+                                       ("WORST", "ADAEW.WORSTFL EQ Y")))
 
 
 def grouping(name: str, dataset: str, prefix: str, values=("CARD", "SKIN"), **changed) -> dict:

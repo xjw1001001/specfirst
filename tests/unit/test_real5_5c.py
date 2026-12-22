@@ -38,7 +38,8 @@ TABLES = {"Out14-3-02": ("14-3.02", 50, 33, 22), "Out14-3-04": ("14-3.04", 52, 3
           "Out14-3-06": ("14-3.06", 54, 33, 22), "Out14-3-07": ("14-3.07", 55, 51, 40),
           "Out14-3-08": ("14-3.08", 56, 51, 40), "Out14-3-09": ("14-3.09", 57, 51, 40),
           "Out14-3-12": ("14-3.12", 60, 42, 31)}
-RECORDS = ("custom:r5c-cibic-model", "custom:r5c-completers", "custom:r5c-sex",
+RECORDS = ("custom:r5c-cibic-model", "custom:r5c-completers",
+           "custom:r5c-completers-baseline", "custom:r5c-sex",
            "custom:r5c-npi-mean", "custom:r5c-npi-model", "custom:r5c-npi-baseline",
            "custom:r5c-texts")
 ELEMENTS = ("analysisSets", "dataSubsets", "analyses", "outputs")
@@ -301,7 +302,7 @@ def test_the_seven_baseline_cells_fall_together(pilot, layout_data, monkeypatch,
         changed["records"][BASELINE]["binds"].append("ars:Mth_ContSumm")
     elif plant == "the pair of another subset":
         monkeypatch.setitem(decisions.RECORD_PAIRS, (BASELINE, NPI), decisions.RecordPair(
-            pair.dataset, (("DS_NPIM", "DS_NPIM"),), pair.variables))
+            pair.dataset, (("DS_NPIM", "DS_NPIM"),), pair.variables, pair.where))
     elif plant == "the pair gone":
         monkeypatch.delitem(decisions.RECORD_PAIRS, (BASELINE, NPI))
     elif plant == "a cell of the CSR otherwise":

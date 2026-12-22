@@ -34,7 +34,12 @@ docs/reports/real-5.md.
 - The gate `real-5` in gates.py, all 14 tables; not run yet. Its check "table tests"
   names the tests of `csr-real-5c`; those of `csr-real-5d` are to be added.
 - The report's section "For N2".
-- SME-150 to SME-158 in docs/state/sme-review.md, in a section of our own (the base
+- The first review pass, by a fresh-context agent, of `4a89eab9`: no wrong value, 14
+  findings, all settled but F3 (the test file below); docs/reports/real-5.md, "The
+  review, first pass". A pair of records now states the conditions of its data subsets
+  and is held on every comparison of its table; the gate pins the classified cells by
+  proof.
+- SME-150 to SME-159 in docs/state/sme-review.md, in a section of our own (the base
   session's leave of 2026-12-21; it sets the counts at the merge).
 
 ## Open
@@ -48,5 +53,6 @@ docs/reports/real-5.md.
 - The test file above, then its line in `gates.REAL5_TESTS`.
 - The build on a clean clone of the pushed tip, `scripts/real4_rule4_scan.py`, the push, CI.
 - When the base session says that real-4's chains are done: the gate `real-5` and the
-  gates whose checks run a changed file, on clean clones. Then the review by a
-  fresh-context agent, the report's commands with their output, "ready".
+  gates whose checks run a changed file, on clean clones. Then the second pass of the
+  review, signed in docs/reports/real-5.review.md, the report's commands with their
+  output, "ready".

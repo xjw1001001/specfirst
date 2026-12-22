@@ -639,9 +639,12 @@ REAL5B_GRIDS = {"Out14-3-11": (EFFICACY_SET, "14-3.11", 24, 15),
 REAL5B_DEFECTS = (*REAL5A_DEFECTS, "D11-efficacy-5b", "D12-cmh-engines")
 
 
-def _efficacy_of(grids: dict[str, tuple[str, str, int, int]]) -> Callable[[Context], bool]:
+def _efficacy_of(grids: dict[str, tuple[str, str, int, int]],
+                 differences: dict[str, tuple[dict[str, int], int]] | None = None
+                 ) -> Callable[[Context], bool]:
     """Every printed cell of the tables equals the CSR, or has exactly one class with a
-    proof that holds."""
+    proof that holds. `differences`: per output the cells classified by each kind of proof
+    and the texts with a class, when a gate pins them (real-5)."""
     def check(ctx: Context) -> bool:
         from specfirst.machine import build
 
@@ -662,6 +665,13 @@ def _efficacy_of(grids: dict[str, tuple[str, str, int, int]]) -> Callable[[Conte
                         f"CSR Table {table}, {printed} of them printed, each equal or with one "
                         "classified difference, and no problem")
                 passed = False
+            if differences is not None:
+                held = (count["proofs"], count["texts"]["classified"])
+                if held != differences[output]:
+                    ctx.out(f"efficacy: {output}: classified cells by proof and classified "
+                            f"texts {held}. The gate asks for {differences[output]}: gold's "
+                            "rule and the CSR's differ there")
+                    passed = False
             for name, number in count["classes"].items():
                 classes[name] = classes.get(name, 0) + number
         ctx.out(f"efficacy: {len(found)} tables, {sum(c['cells'] for c in found.values())} "
@@ -966,7 +976,21 @@ REAL5_TESTS = {"tests/unit/test_real5_5c.py": (
 # records, entries and proofs are in REAL5_TESTS.
 REAL5_DEFECTS = (*REAL5B_DEFECTS, "D15-texts", "D16-completeness", "D17-references",
                  "D18-unconfirmed")
-_model_grids = _efficacy_of(REAL5_GRIDS)
+# The cells that differ from the CSR, by the proof of their entry, and the texts with a class
+# (the review of real-5, F2): 82 cells and 4 texts, as the report's section "For N2" has them.
+# Fewer is no better: gold would have taken a rule of the CSR that no document states.
+_LIMITS = {"other_pattern": 3}  # the decimals of the confidence limits
+REAL5_DIFFERENCES: dict[str, tuple[dict[str, int], int]] = {
+    **{output: (_LIMITS, 0) for output in (
+        "Out14-3-01", "Out14-3-02", "Out14-3-03", "Out14-3-04", "Out14-3-05", "Out14-3-06",
+        "Out14-3-08", "Out14-3-09")},
+    "Out14-3-07": (_LIMITS, 2),
+    "Out14-3-11": ({"other_build": 12}, 0),
+    "Out14-3-12": ({"other_pattern": 3, "other_records": 7}, 0),
+    "Out14-3-13": ({"other_pattern": 3, "other_build": 21}, 1),
+    "Out14-6-05": ({"other_records": 3}, 0),
+    "Out14-6-06": ({"other_records": 6}, 1)}
+_model_grids = _efficacy_of(REAL5_GRIDS, REAL5_DIFFERENCES)
 
 
 def _model_based(ctx: Context) -> bool:

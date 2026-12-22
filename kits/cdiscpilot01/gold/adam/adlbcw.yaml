@@ -3,8 +3,8 @@
 # NO TABLE OF GOLD READS IT. It is the other alternative of the decision
 # custom:r5d-shift-record (gold/decisions/csr-real-5d.jsonl) and serves one proof, that of
 # CSR Table 14-6.05 (other_records, gold/exceptions/csr-real-5d.yaml): gold of that table
-# reads the record ADLBC flags ANL01FL = Y. A test holds that no layout of the kit names an
-# analysis of this dataset (tests/unit/test_real5_5d.py).
+# reads the record ADLBC flags ANL01FL = Y. The comparison with the CSR fails for a table
+# that shows an analysis of this dataset (`recordpairs.problems`).
 # Written by specfirst from SAP section 11.5 ("the most extreme value will be used to
 # categorize a patient as normal or abnormal during the treatment phase"; Weeks 2 to 24).
 # ANRIND is the worst category of the threshold range of a planned visit of Weeks 2 to 24: one

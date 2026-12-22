@@ -2514,14 +2514,17 @@ ADR-015, amendment of real-5; ADR-053).
 - Question: over which weeks is the mean NPI-X total score of Table 14-3.12
   taken?
 - Where: csr-real-5c.jsonl; gold/adam/adnpimn.yaml; ADR-053, decision 1.
-- Options: A, the total scores flagged for Weeks 4 to 24 (the SAP's words). B,
-  those of Weeks 6 to 12, as the reference ADQSNPIX has it.
+- Options: A, the total scores flagged for Weeks 4 to 24 (the SAP's words, with
+  its rule for a week that has more than one score). B, those of Weeks 6 to 12,
+  as the reference ADQSNPIX has it. C, every total score of Weeks 4 to 24,
+  flagged or not: SAP 10.2.1 speaks of all available ones.
 - Recommended: A, pending SME review. Sources: SAP 10.2.1 and 8.2, template
   11, and the Define-XML's description of NPTOTMN.
 - Current state: follows A, in ADNPIMN, a dataset of our own. ADQSNPIX is not
   changed.
 - Numbers: 214 of 214 mean records of ADQSNPIX equal B, 39 also equal A; 21
   subjects have a score by A and no mean record (evidence/npix_mean_spike.py).
+  By C 37 of 222 subjects have another mean and 10 cells of the table change.
   The CSR's rows of the mean and its model follow A.
 
 #### SME-151 `custom:r5c-npi-baseline`: the Baseline rows of the NPI-X table
@@ -2536,9 +2539,8 @@ ADR-015, amendment of real-5; ADR-053).
 - Current state: follows A.
 - Numbers: 222 subjects by A, 234 by B; 7 cells differ from the CSR by A, none
   by B.
-- With SME-20, the same question for the ANCOVA tables of ADAS-Cog: in 14-3.07
-  the CSR follows A (4 cells differ by B); in 14-3.08 and 14-3.09 both give the
-  same cells.
+- With SME-20, the same question for the ANCOVA tables of ADAS-Cog, and SME-159,
+  for 14-3.07.
 
 #### SME-152 `custom:r5d-shift-record`: which category on treatment Table 14-6.05 counts
 
@@ -2579,11 +2581,13 @@ ADR-015, amendment of real-5; ADR-053).
 - Where: csr-real-5d.jsonl; gold/adam/adlbhyw.yaml; ADR-053, decision 2.
 - Options: A, Visit 1; a subject without a result there is in no row. B, the
   last values before the first dose.
-- Recommended: A, pending SME review. Source: SAP 11.5.
+- Recommended: A, pending SME review. Sources: SAP 11.5; SAP 8.3, by which
+  additional and unscheduled laboratory values enter no analysis.
 - Current state: follows A.
 - Numbers: 244 of 246 subjects have a status at Visit 1, and by B it is the
   same one; the 2 others have one by B only. 6 cells differ from the CSR by A,
-  none by B.
+  none by B. The CSR does not hold B throughout: its Table 14-6.05 leaves the
+  same 2 subjects out, who have no category at Visit 1.
 
 #### SME-155 `custom:r5c-texts`, `custom:r5d-texts`: the texts of the tables of real-5
 
@@ -2611,8 +2615,9 @@ ADR-015, amendment of real-5; ADR-053).
   rows show the status on treatment, or change and no change?
 - Where: csr-real-5d.jsonl; gold/adam/adlbhyw.yaml.
 - Options: A, 1.5 times, rows by status. B, 2 times. C, rows by change.
-- Recommended: A, pending SME review. Sources for A: SAP 8.3 (the limit),
-  template 19 (the rows). For B and C: SAP template 20.
+- Recommended: A, pending SME review. Sources for A: SAP 8.3 and the
+  Define-XML's label of the parameter HYLAW (the limit), template 19 (the
+  rows). For B and C: SAP template 20.
 - Current state: follows A.
 - Numbers: 4 subjects have a bilirubin above 1.5 times the limit in Weeks 2 to
   24, 2 of them above 2 times; the table is the same by A and B.
@@ -2629,7 +2634,8 @@ ADR-015, amendment of real-5; ADR-053).
   of both tables.
 - Current state: follows A.
 - Numbers: 13 p-values. By A 10 equal the CSR, and the other 3 do with the
-  CSR's records (SME-152, SME-154). By B none does.
+  CSR's records (SME-152, SME-154). By B none does. The metadata's code reads the
+  planned treatment, gold the actual one: they are the same in all 254 subjects.
 
 #### SME-158 `custom:r5c-cibic-model`: the model of CIBIC+
 
@@ -2645,6 +2651,18 @@ ADR-015, amendment of real-5; ADR-053).
   ADQSCIBC has no baseline value.
 - Numbers: by A every printed cell of the three tables equals the CSR but the
   confidence limits, which differ in their decimals only.
+
+#### SME-159 `custom:r5c-completers-baseline`: the Baseline rows of the completers
+
+- Question: do the Baseline rows of Table 14-3.07 summarize the completers with
+  an observed record at Week 24, or every completer?
+- Where: csr-real-5c.jsonl.
+- Options: A, the subjects of the week's records. B, every completer.
+- Recommended: A, pending SME review, as SME-20 has it for the other tables of
+  the ADAS-Cog. No source in the documents.
+- Current state: follows A.
+- Numbers: 116 subjects by A, 118 by B; 4 cells differ between the two, and the
+  CSR has those of A. In the other ADAS-Cog tables both give the same cells.
 
 ## Answered by the owner before the rule (not counted above)
 
