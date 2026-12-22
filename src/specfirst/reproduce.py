@@ -1146,7 +1146,8 @@ def check(root: Path, kit: kits.Kit, folder: Path, sdtm: dict[str, object],
         for name, table in tables.items():
             outcome.diffs[name] = compare(name, table, made.adam[name], kit.keys_of(name))
         if entries is None:
-            entries = load_exceptions(folder / kit.exceptions) if kit.exceptions else []
+            entries = [entry for name in kit.exceptions
+                       for entry in load_exceptions(folder / name)]
         outcome.explanation = explain(outcome.diffs, entries)
         if kit.mask:
             outcome.explanation.unexplained += participant_problems(

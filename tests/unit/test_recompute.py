@@ -6,6 +6,7 @@ No fetch cache is needed. The tests that run R are skipped when Rscript is missi
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import os
 import shutil
@@ -17,7 +18,8 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from specfirst.recompute import common, pywrite, rwrite, static
+from specfirst import kit as kits
+from specfirst.recompute import common, generate, pywrite, rwrite, static
 from specfirst.recompute import run as recompute_run
 from specfirst.recompute.bundle import compare
 from specfirst.recompute.reading import Event, NotCovered, decisions_binding, first_sentence
@@ -459,6 +461,64 @@ def test_compare_vacuous_and_failed(tmp_path):
     assert "no row" in reasons["Empty"] and "more groupings" in reasons["Wide"]
     assert "two ARD rows" in reasons["Twice"] and "the script failed: exit 3" in reasons["Failed"]
     assert compare.text_lines(report)[-1] == "E9 T: not built"
+
+
+THREE_EVENTS = ("common-safety-displays", "efficacy-adas", "efficacy-cibic")
+REAL4_EVENTS = ("csr-real-4a", "csr-real-4b", "csr-real-4c", "csr-real-4d")
+
+
+def test_the_pilot_recomputes_its_three_reporting_events_only():
+    """The lead review of real-4, I5: the recomputation covers the pilot's three reporting
+    events (ADR-021, decision 2, the owner's answer to Q1; 69 analyses), not real-4's four,
+    which it names as left out."""
+    kit = kits.load_kit(Path(__file__).resolve().parents[2], "cdiscpilot01")
+    covered, left_out = generate.covered_results(kit)
+    assert tuple(spec.id for spec in covered) == THREE_EVENTS
+    assert tuple(spec.id for spec in left_out) == REAL4_EVENTS
+
+
+def test_a_scope_that_names_an_event_the_kit_lacks_is_refused(monkeypatch):
+    kit = kits.load_kit(Path(__file__).resolve().parents[2], "cdiscpilot01")
+    monkeypatch.setitem(generate.COVERED_EVENTS, "cdiscpilot01",
+                        (*THREE_EVENTS[:2], "efficacy-cibik"))
+    with pytest.raises(generate.GenerateError, match="efficacy-cibik"):
+        generate.covered_results(kit)
+
+
+def test_a_kit_the_scope_does_not_name_is_covered_whole():
+    kit = kits.load_kit(Path(__file__).resolve().parents[2], "cdiscpilot01")
+    covered, left_out = generate.covered_results(dataclasses.replace(kit, id="toy-kit"))
+    assert covered == list(kit.results) and left_out == []
+
+
+def test_compare_names_the_events_left_out(tmp_path):
+    """Nothing is left out silently: the report names each event the plan leaves out, with
+    its number of analyses, after the counts, which hold only the plan's analyses."""
+    bundle, outputs, ard = tmp_path / "b", tmp_path / "o", tmp_path / "a"
+    for folder in (bundle, outputs / "e", ard):
+        folder.mkdir(parents=True)
+    ops = {"N": {"result": "integer"}}
+    entries = [{"analysis": "Ok", "event": "e", "groupings": ["G"], "operations": ops,
+                "tolerance": 1e-9}]
+    left_out = [{"event": "f", "analyses": 12, "why": "not in scope"},
+                {"event": "g", "analyses": 3, "why": "not in scope"}]
+    evidence = [{"evidence": "E9", "table": "T", "where": "not built"}]
+    (bundle / "plan.json").write_text(json.dumps({
+        "kit": "k", "analyses": entries, "left_out": left_out, "evidence": evidence}),
+        encoding="ascii")
+    (ard / "e.jsonl").write_text(json.dumps({"analysis_id": "Ok", "operation_id": "N",
+                                             "group1_groupId": "A", "raw_value": 3}) + "\n",
+                                 encoding="ascii")
+    (outputs / "e" / "Ok.csv").write_text("operation_id,group1,value\nN,A,3.0\n",
+                                          encoding="ascii")
+    report = compare.compare(bundle, outputs, ard)
+    assert report["counts"] == {"reproduced": 1}
+    assert report["left_out"] == left_out
+    lines = compare.text_lines(report)
+    assert lines[-4:] == ["k: 1 analyses: reproduced 1",
+                          "left out: f, 12 analyses: not in scope",
+                          "left out: g, 3 analyses: not in scope",
+                          "E9 T: not built"]
 
 
 def test_generator_is_independent_of_the_engine():

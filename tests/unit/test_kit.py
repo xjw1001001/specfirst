@@ -104,10 +104,15 @@ def test_the_pilot_kit_is_pinned_like_the_sources(root):
     # The ARS example is the file PLAN.md appendix A pins by its hash.
     example = next(entry for entry in kit.files if entry.path.endswith("displays.json"))
     assert example.sha256 in {pin.sha256 for pin in manifest_of_sources.files}
+    # The fourth entry holds the ADSL tables of the CSR (real-4a, merged into track/real4),
+    # the fifth the AE and concomitant medication tables (real-4b), the sixth the statistics
+    # by visit (real-4c), the seventh the laboratory tables (real-4d).
     assert [spec.id for spec in kit.results] == ["common-safety-displays", "efficacy-adas",
-                                                 "efficacy-cibic"]
-    assert kit.results[0].ars == example.path and kit.exceptions == "gold/exceptions.yaml"
-    assert (root / "kits" / "cdiscpilot01" / kit.exceptions).is_file()
+                                                 "efficacy-cibic", "csr-real-4a", "csr-real-4b",
+                                                 "csr-real-4c", "csr-real-4d"]
+    assert kit.results[0].ars == example.path and kit.exceptions == (
+        "gold/exceptions.yaml", *(f"gold/exceptions/csr-real-4{part}.yaml" for part in "abcd"))
+    assert all((root / "kits" / "cdiscpilot01" / name).is_file() for name in kit.exceptions)
     # real-5a: the reporting event is our own file; each grid has its CSR table.
     efficacy = kit.results[1]
     assert efficacy.ars == "gold/events/efficacy-adas.json" and efficacy.ars in kit.own_files()
@@ -119,8 +124,43 @@ def test_the_pilot_kit_is_pinned_like_the_sources(root):
     assert cibic.ars == "gold/events/efficacy-cibic.json" and cibic.ars in kit.own_files()
     assert [(d.output, d.reference.page, d.reference.table) for d in cibic.displays] == [
         ("Out14-3-13", 61, "14-3.13")]
+    # real-4a: the ADSL tables of the CSR in an event of their own, with their own records.
+    adsl = kit.results[3]
+    assert adsl.ars == "gold/events/csr-real-4a.json" and adsl.ars in kit.own_files()
+    assert [(d.output, d.reference.page, d.reference.table) for d in adsl.displays] == [
+        ("Out14-1-01", 43, "14-1.01"), ("Out14-1-02", 44, "14-1.02"),
+        ("Out14-1-03", 45, "14-1.03"), ("Out14-2-01", 46, "14-2.01"),
+        ("Out14-4-01", 62, "14-4.01")]
+    # real-4b: the AE tables by organ class and term and the concomitant medications, in an
+    # event of their own on ADAE and ADCM, a dataset of our own, with their own records.
+    ae_cm = kit.results[4]
+    assert ae_cm.ars == "gold/events/csr-real-4b.json" and ae_cm.ars in kit.own_files()
+    assert [(d.output, d.reference.page, d.reference.table) for d in ae_cm.displays] == [
+        ("Out14-5-01", 63, "14-5.01"), ("Out14-5-02", 79, "14-5.02"),
+        ("Out14-7-04", 149, "14-7.04")]
+    # real-4c: ADAS-Cog over time, the vital signs and the weight at the end of treatment,
+    # in an event of their own on ADQSADAS and ADVSEOT, a dataset of our own, with their own
+    # records.
+    by_visit = kit.results[5]
+    assert by_visit.ars == "gold/events/csr-real-4c.json" and by_visit.ars in kit.own_files()
+    assert [(d.output, d.reference.page, d.reference.table) for d in by_visit.displays] == [
+        ("Out14-3-10", 58, "14-3.10"), ("Out14-7-01", 139, "14-7.01"),
+        ("Out14-7-02", 144, "14-7.02"), ("Out14-7-03", 148, "14-7.03")]
+    # real-4d: the laboratory tables, in an event of their own on ADLBC and ADLBH, with their
+    # own records; each table on pages of its own.
+    lab = next(entry for entry in kit.results if entry.id == "csr-real-4d")
+    assert lab.ars == "gold/events/csr-real-4d.json" and lab.ars in kit.own_files()
+    assert [(d.output, d.reference.page, d.reference.last, d.reference.table)
+            for d in lab.displays] == [("Out14-6-01", 80, 94, "14-6.01"),
+                                       ("Out14-6-02", 95, 96, "14-6.02"),
+                                       ("Out14-6-03", 97, 98, "14-6.03"),
+                                       ("Out14-6-04", 99, 131, "14-6.04")]
     # Issue #31: the records of the demographics and AE tables over the standard it names.
-    assert kit.decisions == ("gold/decisions/efficacy.jsonl", "gold/decisions/safety.jsonl")
+    assert kit.decisions == ("gold/decisions/efficacy.jsonl", "gold/decisions/safety.jsonl",
+                             "gold/decisions/csr-real-4a.jsonl",
+                             "gold/decisions/csr-real-4b.jsonl",
+                             "gold/decisions/csr-real-4c.jsonl",
+                             "gold/decisions/csr-real-4d.jsonl")
     assert set(kit.decisions) <= set(kit.own_files())
     # From catalog-4d (part 4d2) the pilot is on the default pair of version 4.
     assert kit.standard == ("catalog@4", "open-default@4")
@@ -131,14 +171,14 @@ def test_the_own_files_of_the_pilot_kit_can_be_read(root):
     """The exceptions file and the layouts of the pilot are read as a build reads them. An edit
     that joined two entries of the exceptions file passed the unit suite (real-3); only the
     tests that need the fetch cache read the file."""
-    from specfirst.machine import csr, results
+    from specfirst.machine import kitexceptions
     from specfirst.machine import layout as layouts
 
     kit = kits.load_kit(root, "cdiscpilot01")
     folder = root / "kits" / "cdiscpilot01"
-    listed = results.load_exceptions(folder / kit.exceptions)
-    formats = results.load_formats(folder / kit.exceptions)
-    cells = csr.load_exceptions(folder / kit.exceptions)
+    listed = kitexceptions.results_entries(folder, kit.exceptions)
+    formats = kitexceptions.formats(folder, kit.exceptions)
+    cells = kitexceptions.cells(folder, kit.exceptions)
     assert set(listed) == {"common-safety-displays"} and len(listed["common-safety-displays"]) == 25
     assert set(formats) == {"common-safety-displays"}
     kinds = [entry["proof"]["kind"] for entry in formats["common-safety-displays"].values()]
@@ -153,7 +193,7 @@ def test_the_own_files_of_the_pilot_kit_can_be_read(root):
 
     with_reference = [d.output for spec in kit.results for d in spec.displays
                       if d.reference is not None]
-    texts = csr.load_text_exceptions(folder / kit.exceptions)
+    texts = kitexceptions.texts(folder, kit.exceptions)
     assert set(texts) <= set(with_reference)
     assert accepted.load(root, kit.accepted).label == kit.accepted == "accepted@1"
     assert [record.output for record in kit.references] == sorted(with_reference)
@@ -184,9 +224,9 @@ def test_result_sets_and_the_exceptions_file_of_a_kit():
         "quantile_definition": "sas5"}}}))
     assert kit.results == (kits.ResultSet("event", "gold/spec/ars/event.json", None, "USUBJID", {
         "options": {"summary.continuous": {"quantile_definition": "sas5"}}}),)
-    assert kit.exceptions is None
+    assert kit.exceptions == ()
     build = {**manifest()["build"], "exceptions": "gold/exceptions.yaml"}
-    assert kits.parse_kit(manifest(build=build)).exceptions == "gold/exceptions.yaml"
+    assert kits.parse_kit(manifest(build=build)).exceptions == ("gold/exceptions.yaml",)
     for data, message in (
         (with_results(ars="gold/spec/ars/none.json"),
          "ars 'gold/spec/ars/none.json' is neither in"),
@@ -620,7 +660,7 @@ def test_the_pilot_kit_says_which_output_each_is_and_states_its_design(root):
 
     kit = kits.load_kit(root, "cdiscpilot01")
     variants = kit.variants()
-    assert len(variants) == len(kit.displays()) == 10
+    assert len(variants) == len(kit.displays()) == 26
     assert {name: one.id for name, one in variants.items()} == {
         "Out14-1-1": "tfl-demographics",
         "Out14-3-1-1": "tfl-ae-summary",
@@ -631,7 +671,29 @@ def test_the_pilot_kit_says_which_output_each_is_and_states_its_design(root):
         "Out14-3-03": "custom:efficacy-ancova[period=week-8]",
         "Out14-3-05": "custom:efficacy-ancova[period=week-16]",
         "Out14-3-11": "custom:efficacy-mmrm",
-        "Out14-3-13": "custom:efficacy-categorical"}
+        "Out14-3-13": "custom:efficacy-categorical",
+        # real-4a: the ADSL tables of the CSR, each a family of its own.
+        "Out14-1-01": "custom:populations",
+        "Out14-1-02": "custom:disposition",
+        "Out14-1-03": "custom:subjects-by-site",
+        "Out14-2-01": "custom:csr-demographics[population=intent-to-treat]",
+        "Out14-4-01": "custom:exposure",
+        # real-4b: the CSR's AE tables in a family of their own (CDISC's example holds
+        # tfl-ae-soc-pt), the serious events its subset; the concomitant medications.
+        "Out14-5-01": "custom:csr-ae-soc-pt",
+        "Out14-5-02": "custom:csr-ae-soc-pt[subset=serious]",
+        "Out14-7-04": "custom:cm-class-ingredient",
+        # real-4c: ADAS-Cog over time; the CSR's vital signs and weight at the end of
+        # treatment, each a family of its own (CDISC's example holds tfl-vitals-by-visit).
+        "Out14-3-10": "custom:efficacy-by-visit",
+        "Out14-7-01": "custom:csr-vitals-eot",
+        "Out14-7-02": "custom:csr-vitals-eot-change",
+        "Out14-7-03": "custom:csr-weight-eot",
+        # real-4d: the laboratory tables, each a family of its own.
+        "Out14-6-01": "custom:csr-lab-summary",
+        "Out14-6-02": "custom:csr-lab-frequency",
+        "Out14-6-03": "custom:csr-lab-frequency[subset=change-from-previous-visit]",
+        "Out14-6-04": "custom:csr-lab-shift"}
     # A family is a table family of the catalog the kit names, or custom:<slug>.
     catalog = catalogs.load(root / "standard" / kit.standard[0])
     families = {unit for unit, record in catalog.units.items() if record.kind == "table_family"}
@@ -673,7 +735,7 @@ def test_the_cut_command_prints_the_outputs_or_refuses(root):
     assert said == [
         "kit cdiscpilot01: Out14-3-3-1a = tfl-vitals-by-visit[component=horizontal]",
         "kit cdiscpilot01: Out14-3-3-1b = tfl-vitals-by-visit[component=vertical]",
-        "kit cdiscpilot01: the cut takes 2 of 10 outputs, every component of each table it "
+        "kit cdiscpilot01: the cut takes 2 of 26 outputs, every component of each table it "
         "takes"]
     said.clear()
     assert kits.run_cut(root, "cdiscpilot01", ["Out14-3-3-1a"], said.append) == 1
@@ -683,3 +745,44 @@ def test_the_cut_command_prints_the_outputs_or_refuses(root):
     assert kits.run_cut(root, "cdiscpilot01", [], said.append) == 1
     assert said == ["kit cdiscpilot01: cut refused: name the outputs the cut takes "
                     "(--outputs ID...)"]
+
+
+def test_a_csr_reference_over_pages_or_with_a_reading():
+    """real-4 (ADR-044, decisions 2 and 3): a table over pages, a reading of its pages."""
+    files = [*manifest()["files"], {"path": "gold/reference/csr/CSR.pdf", "source": "p7",
+                                    "from": "a/CSR.pdf", "sha256": SHA}]
+
+    def made(**reference) -> dict:
+        entry = {"id": "eff", "ars": "gold/events/eff.json", "outputs": [
+            {"id": "Out1", "layout": "gold/layout/Out1.yaml",
+             "reference": {"csr": "gold/reference/csr/CSR.pdf", "table": "14-5.01",
+                           **reference}}]}
+        return manifest(files=files, results=[entry])
+
+    def read(**reference) -> kits.CsrTable:
+        return kits.parse_kit(made(**reference)).results[0].displays[0].reference
+
+    over = read(pages=[63, 78], reading={"words": [2, 2, 2]})
+    assert (over.page, over.last, over.reading) == (63, 78, (("words", (2, 2, 2)),))
+    assert over.reading_dict() == {"words": [2, 2, 2]}
+    one = read(page=79, reading={"stub": 0, "footnotes": 1})
+    assert (one.page, one.last, one.reading_dict()) == (79, None, {"footnotes": 1, "stub": 0})
+    assert read(page=79) == kits.CsrTable("gold/reference/csr/CSR.pdf", 79, "14-5.01")
+    assert read(page=79).reading_dict() is None
+    empty = read(page=79, reading={})  # one page, the wide reader without a reading
+    assert (empty.reading, empty.reading_dict()) == ((), {})
+    hash(over)  # a display stays hashable
+    for reference, message in (
+        ({"page": 63, "pages": [63, 78]}, "a reference names the 'csr'"),
+        ({"pages": [63]}, "'pages' lists the first page and a later last one"),
+        ({"pages": [63, 63]}, "'pages' lists the first page and a later last one"),
+        ({"pages": [64, 63]}, "'pages' lists the first page and a later last one"),
+        ({"pages": [0, 3]}, "'pages' lists the first page and a later last one"),
+        ({"pages": "63-78"}, "'pages' lists the first page and a later last one"),
+        ({"pages": [63, 78], "reading": {}}, "an empty reading over pages: leave it out"),
+        ({"page": 79, "reading": {"rows": 1}}, "the reading has no option 'rows'"),
+        ({"page": 79, "reading": {"stub": -1}}, "'stub' is a number of labels"),
+        ({"page": 79, "reading": [1]}, "a reading is a mapping"),
+    ):
+        with pytest.raises(kits.KitError, match=message):
+            kits.parse_kit(made(**reference))

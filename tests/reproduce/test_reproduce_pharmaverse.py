@@ -123,7 +123,7 @@ def pv(tmp_path_factory) -> Pv:
     sdtm = rp.read_folder(root, kit, kit.sdtm, work, folder)
     reference = rp.read_folder(root, kit, kit.reference, work, folder)
     records = rp.records(root, kit)
-    entries = rp.load_exceptions(folder / kit.exceptions)
+    entries = [entry for name in kit.exceptions for entry in rp.load_exceptions(folder / name)]
     machine = candidate.Machine(root, datasets=kit.compile, pair=kit.standard)
     made = Pv(root, kit, folder, sdtm, reference, records, entries, machine, None)
     made.outcome = made.check()

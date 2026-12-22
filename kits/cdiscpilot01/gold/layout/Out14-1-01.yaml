@@ -1,0 +1,31 @@
+# Layout of the output Out14-1-01: CSR Table 14-1.01, Summary of Populations.
+#
+# Layout spec v0 (specfirst.machine.layout, ADR-003 and its amendments). This file is
+# ours. It holds what the ARS file (gold/events/csr-real-4a.json) does not: which
+# analysis stands in which row, the cell templates and the row labels. Every analysis
+# is of the analysis set "All Subjects" (the subjects entered, N of the column
+# headers); a row's subjects are those of its data subset, and its percent is of N.
+# The patterns are those of the ARS operations: "xx (xx%)" of SAP template 1
+# (custom:real4a-display). The row labels are the CSR's; the reference of the grid is
+# the CSR page (kit.yaml).
+layout: 0
+output: Out14-1-01
+columns:
+  grouping: AnlsGrouping_TRT01P
+  total: {grouping: AnlsGrouping_TOT, label: Total, suffix: _Tot}
+rows:
+  - kind: header
+    cell: "{N}"
+    parts:
+      N: {analysis: An_ALL_N, operation: Mth_Count_1_n}
+  - kind: analyses
+    cell: "{n} ({pct})"
+    parts:
+      n: {operation: Mth_CatPct_1_n}
+      pct: {operation: Mth_CatPct_2_pct}
+    analyses:
+      - {id: An_POP_ITT, label: Intent-To-Treat (ITT)}
+      - {id: An_POP_SAF, label: Safety}
+      - {id: An_POP_EFF, label: Efficacy}
+      - {id: An_POP_COM24, label: Complete Week 24}
+      - {id: An_POP_COMSTD, label: Complete Study}

@@ -1,0 +1,38 @@
+# Layout of the output Out14-7-01: CSR Table 14-7.01, Summary of Vital Signs at Baseline and
+# End of Treatment.
+#
+# Layout spec v0 with statistics as columns and the levels of the stub (real-4, K1 and K4;
+# ADR-003, the amendment of real-4). This file is ours. It holds what the ARS file
+# (gold/events/csr-real-4c.json) does not: the statistic of each column, the cell patterns
+# and the row labels. Under each measure (the section) a heading row per position, under it
+# a heading row per actual treatment with the number of its subjects in the safety
+# population (the column N, which the CSR prints in its stub: `at`), and under it one row per
+# planned relative time: baseline, Week 24 and the end of treatment
+# (custom:r4c-vs-eot). The decimals are those of SAP template 21 (custom:r4c-vs-display);
+# the labels are the CSR's.
+layout: 0
+output: Out14-7-01
+columns:
+  statistics:
+    - {id: N, label: N}
+    - {id: n, label: n}
+    - {id: mean, label: Mean}
+    - {id: sd, label: SD}
+    - {id: median, label: Median}
+    - {id: min, label: Min.}
+    - {id: max, label: Max.}
+rows:
+  - kind: header
+  - kind: group_rows
+    by: [AnlsGrouping_VSPARAM, AnlsGrouping_VSPOS, AnlsGrouping_TRT01A, AnlsGrouping_VSTIME]
+    labels: {Grp_SYSBP: Systolic Blood Pressure(mmHg), Grp_DIABP: Diastolic Blood Pressure(mmHg),
+             Grp_PULSE: Pulse(bpm), Grp_LowA: Xan.Low, Grp_HighA: Xan.High,
+             Grp_EOT: End of Trt.}
+    cells:
+      N: {analysis: An_VS_N, operation: Mth_Count_1_n, pattern: "X", at: AnlsGrouping_TRT01A}
+      n: {analysis: An_VS_Aval, operation: Mth_ContSumm_1_n, pattern: "X"}
+      mean: {analysis: An_VS_Aval, operation: Mth_ContSumm_2_Mean, pattern: "X.X"}
+      sd: {analysis: An_VS_Aval, operation: Mth_ContSumm_3_SD, pattern: "X.XX"}
+      median: {analysis: An_VS_Aval, operation: Mth_ContSumm_4_Median, pattern: "X.X"}
+      min: {analysis: An_VS_Aval, operation: Mth_ContSumm_5_Min, pattern: "X"}
+      max: {analysis: An_VS_Aval, operation: Mth_ContSumm_6_Max, pattern: "X"}

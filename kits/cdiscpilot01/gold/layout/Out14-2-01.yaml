@@ -1,0 +1,343 @@
+# Layout of the output Out14-2-01: CSR Table 14-2.01, Summary of Demographic and Baseline
+# Characteristics.
+#
+# Layout spec v0 with the lead row of a groups block of real-4 (K5; ADR-003, the
+# amendment of real-4). This file is ours. It holds what the ARS file
+# (gold/events/csr-real-4a.json) does not: which analysis stands in which rows, the
+# cell templates, the row labels, and the column of the p-values, which is no treatment
+# group. A continuous characteristic has its statistic rows, with the p-value of the
+# one-way ANOVA on its n row; a categorical one its rows by category, with the p-value of
+# Pearson's chi-square test on its first row, or on its n row (sex, race) where it has
+# one. The patterns are those of the ARS operations: the decimals of SAP template 3, and
+# a p-value below 0.001 shown as <0.001 (custom:real4a-display). The row labels and the
+# headings are the CSR's; the reference of the grid is the CSR pages (kit.yaml).
+layout: 0
+output: Out14-2-01
+columns:
+  grouping: AnlsGrouping_TRT01P
+  total: {grouping: AnlsGrouping_TOT, label: Total, suffix: _Tot}
+  extra:
+    - {id: pvalue, label: "p-value [1]"}
+rows:
+  - kind: header
+    cell: "{N}"
+    parts:
+      N: {analysis: An_ITT_N, operation: Mth_Count_1_n}
+  - kind: statistics
+    analysis: An_AGE
+    section: Age (y)
+    indent: 1
+    rows:
+      - label: n
+        cell: "{n}"
+        parts:
+          n: {operation: Mth_ContSumm_1_n}
+        extra:
+          pvalue:
+            cell: "{p}"
+            parts:
+              p: {analysis: An_AGE_Anova, operation: Mth_Anova_1_pval, below: "<0.001"}
+      - label: Mean
+        cell: "{mean}"
+        parts:
+          mean: {operation: Mth_ContSumm_2_Mean}
+      - label: SD
+        cell: "{sd}"
+        parts:
+          sd: {operation: Mth_ContSumm_3_SD}
+      - label: Median
+        cell: "{median}"
+        parts:
+          median: {operation: Mth_ContSumm_4_Median}
+      - label: Min
+        cell: "{min}"
+        parts:
+          min: {operation: Mth_ContSumm_5_Min}
+      - label: Max
+        cell: "{max}"
+        parts:
+          max: {operation: Mth_ContSumm_6_Max}
+  - kind: groups
+    analysis: An_AGEGR1
+    grouping: AnlsGrouping_AGEGR1
+    section: Age (y)
+    indent: 1
+    cell: "{n} ({pct})"
+    parts:
+      n: {operation: Mth_CatPct_1_n}
+      pct: {operation: Mth_CatPct_2_pct}
+    extra:
+      pvalue:
+        cell: "{p}"
+        parts:
+          p: {analysis: An_AGEGR1_ChiSq, operation: Mth_ChiSq_1_pval, below: "<0.001"}
+  - kind: groups
+    analysis: An_SEX
+    grouping: AnlsGrouping_SEX
+    section: Sex
+    indent: 1
+    cell: "{n} ({pct})"
+    parts:
+      n: {operation: Mth_CatPct_1_n}
+      pct: {operation: Mth_CatPct_2_pct}
+    lead:
+      label: n
+      cell: "{n}"
+      parts:
+        n: {analysis: An_SEX_N, operation: Mth_Count_1_n, pattern: "X"}
+    extra:
+      pvalue:
+        cell: "{p}"
+        parts:
+          p: {analysis: An_SEX_ChiSq, operation: Mth_ChiSq_1_pval, below: "<0.001"}
+  - kind: groups
+    analysis: An_ORIGIN
+    grouping: AnlsGrouping_ORIGIN
+    section: Race (Origin)
+    indent: 1
+    cell: "{n} ({pct})"
+    parts:
+      n: {operation: Mth_CatPct_1_n}
+      pct: {operation: Mth_CatPct_2_pct}
+    lead:
+      label: n
+      cell: "{n}"
+      parts:
+        n: {analysis: An_ORIGIN_N, operation: Mth_Count_1_n, pattern: "X"}
+    extra:
+      pvalue:
+        cell: "{p}"
+        parts:
+          p: {analysis: An_ORIGIN_ChiSq, operation: Mth_ChiSq_1_pval, below: "<0.001"}
+  - kind: statistics
+    analysis: An_MMSE
+    section: MMSE
+    indent: 1
+    rows:
+      - label: n
+        cell: "{n}"
+        parts:
+          n: {operation: Mth_ContSumm_1_n}
+        extra:
+          pvalue:
+            cell: "{p}"
+            parts:
+              p: {analysis: An_MMSE_Anova, operation: Mth_Anova_1_pval, below: "<0.001"}
+      - label: Mean
+        cell: "{mean}"
+        parts:
+          mean: {operation: Mth_ContSumm_2_Mean}
+      - label: SD
+        cell: "{sd}"
+        parts:
+          sd: {operation: Mth_ContSumm_3_SD}
+      - label: Median
+        cell: "{median}"
+        parts:
+          median: {operation: Mth_ContSumm_4_Median}
+      - label: Min
+        cell: "{min}"
+        parts:
+          min: {operation: Mth_ContSumm_5_Min}
+      - label: Max
+        cell: "{max}"
+        parts:
+          max: {operation: Mth_ContSumm_6_Max}
+  - kind: statistics
+    analysis: An_DURDIS
+    section: Duration of disease
+    indent: 1
+    rows:
+      - label: n
+        cell: "{n}"
+        parts:
+          n: {operation: Mth_ContSumm_1_n}
+        extra:
+          pvalue:
+            cell: "{p}"
+            parts:
+              p: {analysis: An_DURDIS_Anova, operation: Mth_Anova_1_pval, below: "<0.001"}
+      - label: Mean
+        cell: "{mean}"
+        parts:
+          mean: {operation: Mth_ContSumm_2_Mean}
+      - label: SD
+        cell: "{sd}"
+        parts:
+          sd: {operation: Mth_ContSumm_3_SD}
+      - label: Median
+        cell: "{median}"
+        parts:
+          median: {operation: Mth_ContSumm_4_Median}
+      - label: Min
+        cell: "{min}"
+        parts:
+          min: {operation: Mth_ContSumm_5_Min}
+      - label: Max
+        cell: "{max}"
+        parts:
+          max: {operation: Mth_ContSumm_6_Max}
+  - kind: groups
+    analysis: An_DURDSGR1
+    grouping: AnlsGrouping_DURDSGR1
+    section: Duration of disease
+    indent: 1
+    cell: "{n} ({pct})"
+    parts:
+      n: {operation: Mth_CatPct_1_n}
+      pct: {operation: Mth_CatPct_2_pct}
+    extra:
+      pvalue:
+        cell: "{p}"
+        parts:
+          p: {analysis: An_DURDSGR1_ChiSq, operation: Mth_ChiSq_1_pval, below: "<0.001"}
+  - kind: statistics
+    analysis: An_EDUC
+    section: Years of education
+    indent: 1
+    rows:
+      - label: n
+        cell: "{n}"
+        parts:
+          n: {operation: Mth_ContSumm_1_n}
+        extra:
+          pvalue:
+            cell: "{p}"
+            parts:
+              p: {analysis: An_EDUC_Anova, operation: Mth_Anova_1_pval, below: "<0.001"}
+      - label: Mean
+        cell: "{mean}"
+        parts:
+          mean: {operation: Mth_ContSumm_2_Mean}
+      - label: SD
+        cell: "{sd}"
+        parts:
+          sd: {operation: Mth_ContSumm_3_SD}
+      - label: Median
+        cell: "{median}"
+        parts:
+          median: {operation: Mth_ContSumm_4_Median}
+      - label: Min
+        cell: "{min}"
+        parts:
+          min: {operation: Mth_ContSumm_5_Min}
+      - label: Max
+        cell: "{max}"
+        parts:
+          max: {operation: Mth_ContSumm_6_Max}
+  - kind: statistics
+    analysis: An_WEIGHT
+    section: Baseline weight(kg)
+    indent: 1
+    rows:
+      - label: n
+        cell: "{n}"
+        parts:
+          n: {operation: Mth_ContSumm_1_n}
+        extra:
+          pvalue:
+            cell: "{p}"
+            parts:
+              p: {analysis: An_WEIGHT_Anova, operation: Mth_Anova_1_pval, below: "<0.001"}
+      - label: Mean
+        cell: "{mean}"
+        parts:
+          mean: {operation: Mth_ContSumm_2_Mean}
+      - label: SD
+        cell: "{sd}"
+        parts:
+          sd: {operation: Mth_ContSumm_3_SD}
+      - label: Median
+        cell: "{median}"
+        parts:
+          median: {operation: Mth_ContSumm_4_Median}
+      - label: Min
+        cell: "{min}"
+        parts:
+          min: {operation: Mth_ContSumm_5_Min}
+      - label: Max
+        cell: "{max}"
+        parts:
+          max: {operation: Mth_ContSumm_6_Max}
+  - kind: statistics
+    analysis: An_HEIGHT
+    section: Baseline height(cm)
+    indent: 1
+    rows:
+      - label: n
+        cell: "{n}"
+        parts:
+          n: {operation: Mth_ContSumm_1_n}
+        extra:
+          pvalue:
+            cell: "{p}"
+            parts:
+              p: {analysis: An_HEIGHT_Anova, operation: Mth_Anova_1_pval, below: "<0.001"}
+      - label: Mean
+        cell: "{mean}"
+        parts:
+          mean: {operation: Mth_ContSumm_2_Mean}
+      - label: SD
+        cell: "{sd}"
+        parts:
+          sd: {operation: Mth_ContSumm_3_SD}
+      - label: Median
+        cell: "{median}"
+        parts:
+          median: {operation: Mth_ContSumm_4_Median}
+      - label: Min
+        cell: "{min}"
+        parts:
+          min: {operation: Mth_ContSumm_5_Min}
+      - label: Max
+        cell: "{max}"
+        parts:
+          max: {operation: Mth_ContSumm_6_Max}
+  - kind: statistics
+    analysis: An_BMI
+    section: Baseline BMI
+    indent: 1
+    rows:
+      - label: n
+        cell: "{n}"
+        parts:
+          n: {operation: Mth_ContSumm_1_n}
+        extra:
+          pvalue:
+            cell: "{p}"
+            parts:
+              p: {analysis: An_BMI_Anova, operation: Mth_Anova_1_pval, below: "<0.001"}
+      - label: Mean
+        cell: "{mean}"
+        parts:
+          mean: {operation: Mth_ContSumm_2_Mean}
+      - label: SD
+        cell: "{sd}"
+        parts:
+          sd: {operation: Mth_ContSumm_3_SD}
+      - label: Median
+        cell: "{median}"
+        parts:
+          median: {operation: Mth_ContSumm_4_Median}
+      - label: Min
+        cell: "{min}"
+        parts:
+          min: {operation: Mth_ContSumm_5_Min}
+      - label: Max
+        cell: "{max}"
+        parts:
+          max: {operation: Mth_ContSumm_6_Max}
+  - kind: groups
+    analysis: An_BMIGR1
+    grouping: AnlsGrouping_BMIBLGR1
+    section: Baseline BMI
+    indent: 1
+    cell: "{n} ({pct})"
+    parts:
+      n: {operation: Mth_CatPct_1_n}
+      pct: {operation: Mth_CatPct_2_pct}
+    extra:
+      pvalue:
+        cell: "{p}"
+        parts:
+          p: {analysis: An_BMIGR1_ChiSq, operation: Mth_ChiSq_1_pval, below: "<0.001"}

@@ -78,7 +78,19 @@ def record(display: kits.Display, pinned: str, table: dict) -> kits.ReferenceRec
     reference = display.reference
     return kits.ReferenceRecord(
         display.output, reference.file, pinned, reference.page, reference.table, PARSER,
-        csrparse.parser_sha256(), csrparse.poppler_version(), csrparse.grid_sha256(table))
+        csrparse.parser_sha256(), csrparse.poppler_version(), csrparse.grid_sha256(table),
+        reference.last)
+
+
+def _pages(item: kits.ReferenceRecord) -> str:
+    return str(item.page) if item.last is None else f"{item.page}-{item.last}"
+
+
+def read(origin: Path, reference: kits.CsrTable) -> dict:
+    """The grid of a reference, parsed from its source now: its page (format 1), or its
+    pages or its reading, `reading: {}` included, by the wide reader (format 2; ADR-044)."""
+    return csrparse.read_reference(origin, reference.table, reference.page, reference.last,
+                                   reference.reading_dict())
 
 
 def _short(digest: str) -> str:
@@ -106,7 +118,9 @@ def problems(kit: kits.Kit, display: kits.Display, table: dict) -> list[str]:
                 + f"); re-pin with {again} and sign off"]
     stale = [f"{name} {_short(old)} -> {_short(new)}" for name, old, new in (
         ("parser", kept.parser_sha256, now.parser_sha256), ("poppler", kept.poppler, now.poppler),
-        ("source", kept.sha256, now.sha256), ("page", str(kept.page), str(now.page)),
+        ("source", kept.sha256, now.sha256),
+        ("page" if kept.last is None and now.last is None else "pages", _pages(kept),
+         _pages(now)),
         ("table", kept.table, now.table), ("file", kept.file, now.file),
         ("module", kept.parser, now.parser)) if old != new]
     if stale:
@@ -170,8 +184,7 @@ def lock(root: Path, kit_id: str, reason: str) -> list[str]:
                     f"the file kit.yaml pins; run `specfirst fetch`, or `specfirst kit lock "
                     f"{kit_id}` after a pin changed on purpose")
             try:
-                table = csrparse.read_table(origin, display.reference.page,
-                                            display.reference.table)
+                table = read(origin, display.reference)
             except csrparse.CsrError as error:
                 raise ReferencesError(f"{display.output}: {error}") from error
             now = record(display, entry.sha256, table)

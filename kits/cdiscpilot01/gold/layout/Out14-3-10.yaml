@@ -1,0 +1,50 @@
+# Layout of the output Out14-3-10: CSR Table 14-3.10, ADAS Cog (11) - Mean and Mean Change
+# from Baseline over Time.
+#
+# Layout spec v0 with statistics as columns (real-4, K1; ADR-003, the amendment of real-4).
+# This file is ours. It holds what the ARS file (gold/events/csr-real-4c.json) does not:
+# the statistic of each column, the cell patterns and the row labels. The rows are the
+# groups of the visit grouping (baseline, the three windowed visits, the three LOCF
+# visits) under each planned treatment, which is the section of its rows. The baseline
+# mean and SD of a row are those of the subjects of that row (custom:r4c-adas-baseline);
+# the baseline row has no change and no baseline of its own (`skip`). The decimals are
+# those of SAP template 9 (custom:r4c-adas-display); the columns, their labels and the
+# row labels are the CSR's, which prints the baseline mean and SD in two columns and one n.
+layout: 0
+output: Out14-3-10
+columns:
+  statistics:
+    - {id: n, label: nc}
+    - {id: mean, label: Mean}
+    - {id: sd, label: Std}
+    - {id: median, label: Med.}
+    - {id: min, label: Min.}
+    - {id: max, label: Max.}
+    - {id: bmean, label: Bsln Mean}
+    - {id: bsd, label: Bsln Std}
+    - {id: cmean, label: Mean, spanner: Change from baseline}
+    - {id: csd, label: Std, spanner: Change from baseline}
+    - {id: cmedian, label: Med., spanner: Change from baseline}
+    - {id: cmin, label: Min., spanner: Change from baseline}
+    - {id: cmax, label: Max., spanner: Change from baseline}
+rows:
+  - kind: header
+    label: ""
+  - kind: group_rows
+    by: [AnlsGrouping_TRT01P, AnlsGrouping_ADASVIS]
+    labels: {Grp_Low: Xan.Low, Grp_High: Xan.High}
+    cells:
+      n: {analysis: An_ADAS_Vis_Aval, operation: Mth_ContSumm_1_n, pattern: "X"}
+      mean: {analysis: An_ADAS_Vis_Aval, operation: Mth_ContSumm_2_Mean, pattern: "X.XX"}
+      sd: {analysis: An_ADAS_Vis_Aval, operation: Mth_ContSumm_3_SD, pattern: "X.XXX"}
+      median: {analysis: An_ADAS_Vis_Aval, operation: Mth_ContSumm_4_Median, pattern: "X.XX"}
+      min: {analysis: An_ADAS_Vis_Aval, operation: Mth_ContSumm_5_Min, pattern: "X.X"}
+      max: {analysis: An_ADAS_Vis_Aval, operation: Mth_ContSumm_6_Max, pattern: "X.X"}
+      bmean: {analysis: An_ADAS_Vis_Base, operation: Mth_ContSumm_2_Mean, pattern: "X.XX"}
+      bsd: {analysis: An_ADAS_Vis_Base, operation: Mth_ContSumm_3_SD, pattern: "X.XXX"}
+      cmean: {analysis: An_ADAS_Vis_Chg, operation: Mth_ContSumm_2_Mean, pattern: "X.XX"}
+      csd: {analysis: An_ADAS_Vis_Chg, operation: Mth_ContSumm_3_SD, pattern: "X.XXX"}
+      cmedian: {analysis: An_ADAS_Vis_Chg, operation: Mth_ContSumm_4_Median, pattern: "X.XX"}
+      cmin: {analysis: An_ADAS_Vis_Chg, operation: Mth_ContSumm_5_Min, pattern: "X.X"}
+      cmax: {analysis: An_ADAS_Vis_Chg, operation: Mth_ContSumm_6_Max, pattern: "X.X"}
+    skip: {An_ADAS_Vis_Base: [Grp_Bl], An_ADAS_Vis_Chg: [Grp_Bl]}

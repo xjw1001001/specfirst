@@ -37,7 +37,7 @@ def test_the_comparison_with_a_csr_is_given_the_arm_map(monkeypatch):
     monkeypatch.setattr(build.grid, "plan", lambda *_: SimpleNamespace(rows=[]))
     monkeypatch.setattr(csr, "compare", compare)
     monkeypatch.setattr(csr, "judge", lambda *_: None)
-    monkeypatch.setattr(csr, "judge_texts", lambda *_: None)
+    monkeypatch.setattr(csr, "judge_texts", lambda *_, **__: None)  # real-4: keywords too
     arms = (accepted.Arm("Pbo", "Placebo"),)
     event = SimpleNamespace(sets={}, analyses={}, methods={})
     build.csr_against({"output_id": "Out"}, {"table": "T", "population": None}, event,
@@ -62,20 +62,22 @@ def test_the_kit_check_passes_the_comparison_its_arm_map(tmp_path, monkeypatch):
     """csr_comparison, the kit check's comparison of a grid with its CSR table, gives
     csr_against the kit's arm map (review F3 of catalog-4d1: wiring held by a test)."""
     given = {}
-    monkeypatch.setattr(build.csr, "read_table", lambda path, page, table: {"t": table})
+    # real-4 reads the reference through references.read (format 2, ADR-044)
+    monkeypatch.setattr(build.references, "read", lambda path, reference: {"t": reference})
     monkeypatch.setattr(build, "write_json", lambda path, data: None)
     monkeypatch.setattr(build, "csr_reference_dir", lambda root, kit_id: tmp_path)
     monkeypatch.setattr(build.references, "cell_signoffs", lambda root, kit: {})
     monkeypatch.setattr(build.references, "problems", lambda kit, display, table: [])
 
     def against(made, table, event, layout, rows, entries, decisions, texts, catalogue,
-                signoffs, arms):
+                signoffs, order, pages, kit_cells, arms):
         given["arms"] = arms
         return SimpleNamespace(problems=[])
 
     monkeypatch.setattr(build, "csr_against", against)
     arms = (kitdesign.Arm("Pbo", "Placebo", 0.0, "mg"), kitdesign.Arm("Hi", "High", 9.0, "mg"))
-    kit = SimpleNamespace(id="K", decisions=[], design=kitdesign.Design(arms=arms))
+    kit = SimpleNamespace(id="K", decisions=[], documents=[],
+                          design=kitdesign.Design(arms=arms))
     display = SimpleNamespace(reference=SimpleNamespace(file="csr.pdf", page=1, table="T1"))
     build.csr_comparison(tmp_path, kit, tmp_path, display, None, None, {}, None, [])
     assert given["arms"] == (accepted.Arm("Pbo", "Placebo"), accepted.Arm("Hi", "High"))

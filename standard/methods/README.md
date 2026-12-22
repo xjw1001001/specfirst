@@ -19,6 +19,8 @@ Version 0, started by real-2 (ADR-002).
 | `display.round.half_even` | display | text |
 | `display.pattern` | display | text |
 | `display.pattern.signed` | display | text |
+| `display.pvalue` | display | text |
+| `display.truncate` | display | text |
 | `model.ancova.lsmeans` | model | lsmean, se, lower_cl, upper_cl |
 | `model.ancova.pairwise` | model | estimate, se, lower_cl, upper_cl, p_value |
 | `model.ancova.dose_response` | model | p_value, estimate |
@@ -38,7 +40,12 @@ the Kaplan-Meier estimate with its median and the limits of the median
 stratified (`test.logrank`, Python and R), and the Cox model with its numbered
 handling of tied event times (`model.cox_ph`, R only).
 ADR-048's amendment of gen-2c adds the count of records (`count.records`, Python
-and R), which the house open-default@3 binds for a count of adverse events.
+and R), which the house open-default@3 binds for a count of adverse events;
+real-4 (ADR-044) counts with it the events of a term. real-4 adds two display
+rules of the CSR's descriptive tables: a p-value with the texts of its bounds, a
+flag, its trailing zeros and its rounding in two steps (`display.pvalue`), and a
+row label cut after a number of characters (`display.truncate`). Their texts and
+numbers are keys of the layout (`specfirst.machine.layout`).
 
 `specfirst methods` lists the entries and checks `registry.json`.
 

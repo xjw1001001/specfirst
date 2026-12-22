@@ -33,8 +33,10 @@ from specfirst.machine import (
     ars,
     compare,
     csr,
+    csrparse,
     graph,
     grid,
+    kitexceptions,
     methods,
     references,
     render,
@@ -123,6 +125,8 @@ def build(root: Path, kit_id: str, into: Path | None = None, out: Out = print,
             target.unlink()
     try:
         plans = runner.run_project(dest, kit.project, kit.sdtm)
+        own = run_own_project(kit, dest, plans)
+        plans = [*plans, *own]
         trace = graph.build_graph(kit, dest, plans)
     except (runner.RunnerError, graph.GraphError) as error:
         out(f"build {kit_id}: FAIL ({error})")
@@ -141,6 +145,8 @@ def build(root: Path, kit_id: str, into: Path | None = None, out: Out = print,
         "engines": {runner.ENGINE: installed, "pyarrow": pyarrow.__version__},
         "datasets": [plan.name for plan in plans],
     }
+    if own:  # datasets of our own: no reference ADaM, P2 compares nothing (ADR-044, 5)
+        record["own_datasets"] = [plan.name for plan in own]
     displays: list[graph.Display] = []
     if kit.results:
         try:
@@ -175,6 +181,21 @@ def build(root: Path, kit_id: str, into: Path | None = None, out: Out = print,
         out(f"build {kit_id}: FAIL under --strict ({len(record['warnings'])} warnings)")
         return 1
     return 0
+
+
+def run_own_project(kit: kits.Kit, dest: Path, first: list) -> list:
+    """The datasets of the kit's project of our own (`build.own_project`, ADR-044 decision
+    5), built after the first project on the kit's SDTM and the datasets `first` built;
+    none for a kit without one. Every file `build.own_project.specs` lists is one the
+    project runs."""
+    if kit.own_project is None:
+        return []
+    own = runner.run_project(dest, kit.own_project.project, kit.sdtm, upstream=first)
+    unused = runner.unused_specs(own, kit.own_project.specs)
+    if unused:
+        raise runner.RunnerError(f"{kit.own_project.project} does not run {', '.join(unused)}, "
+                                 "which build.own_project lists")
+    return own
 
 
 def strict_failure(record: dict, strict: bool) -> bool:
@@ -542,7 +563,7 @@ def result_checks(root: Path, kit_id: str, folder: Path | None = None,
         return True, []
     passed, counts = True, []
     try:
-        listed = results.load_exceptions(folder / kit.exceptions) if kit.exceptions else {}
+        listed = kitexceptions.results_entries(folder, kit.exceptions)
         stray = sorted(set(listed) - {spec.id for spec in kit.results})
         if stray:
             raise results.ResultsError(f"exceptions for {', '.join(stray)}: no such result set")
@@ -592,7 +613,9 @@ def result_checks(root: Path, kit_id: str, folder: Path | None = None,
                            if row["method_id"] not in r_only} for name, found in rows.items()}
             modelled = {name: {key: row for key, row in results.by_id(found).items()
                                if row["method_id"] in r_only} for name, found in rows.items()}
-            lines, disagreements = results.agreement(both["Python"], both["R"])
+            lines, disagreements = results.agreement(
+                both["Python"], both["R"],
+                counts=results.counts_of(inputs.binding, inputs.registry))
             # Only R stamps these rows: their options hash is held against the registry's.
             stamps = [
                 f"{key}: the R engine stamps the options hash {row['method_options_hash']}, "
@@ -686,22 +709,46 @@ def csr_reference_dir(root: Path, kit_id: str) -> Path:
 def csr_comparison(root: Path, kit: kits.Kit, folder: Path, display: kits.Display,
                    event: ars.Event, layout: layouts.Layout, made: dict, rows: results.Rows,
                    entries: list[dict], texts: list[dict] | None = None,
-                   catalogue: accepted.Catalogue | None = None) -> csr.Comparison:
+                   catalogue: accepted.Catalogue | None = None,
+                   order: dict | None = None,
+                   kit_cells: dict[str, list[dict]] | None = None) -> csr.Comparison:
     """P2 for a grid whose reference is a CSR table: parse the page again, compare every
     cell and every text, and hold each difference against its one entry
-    (specfirst.machine.csr)."""
+    (specfirst.machine.csr); `kit_cells`: the cell entries of every output of the kit."""
     reference = display.reference
-    table = csr.read_table(folder / reference.file, reference.page, reference.table)
+    table = references.read(folder / reference.file, reference)
     write_json(csr_reference_dir(root, kit.id) / f"{reference.table}.json", table)
     decisions: dict[str, dict] = {}
     for name in kit.decisions:
         decisions.update({record["id"]: record for record in read_jsonl(folder / name)})
     compared = csr_against(made, table, event, layout, rows, entries, decisions, texts,
-                           catalogue, references.cell_signoffs(root, kit), arm_map(kit))
+                           catalogue, references.cell_signoffs(root, kit), order,
+                           document_pages(kit, folder), kit_cells, arm_map(kit))
     # The parse made now against the kit's record of the reference (issue #39, ADR-032):
     # a reference that moved with the parser fails here, before its cells count.
     compared.problems[:0] = references.problems(kit, display, table)
     return compared
+
+
+def document_pages(kit: kits.Kit, folder: Path) -> Callable[[str, int], str]:
+    """The text of a page of a document of the kit, by its ID and number, as poppler reads
+    it from the build's file, which holds the kit's pin (`_built` checks the files of the
+    folder against the manifest): what a quoted proof of a footnote reads (real-4, S4).
+    A document the kit has not, or one that is no PDF, raises a CsrError, and so does a
+    page pdftotext cannot read. Each page is read once."""
+    files = {document.id: folder / document.file for document in kit.documents}
+    read: dict[tuple[str, int], str] = {}
+
+    def page(doc: str, number: int) -> str:
+        if doc not in files:
+            raise csr.CsrError(f"the kit has no document {doc}")
+        if files[doc].suffix.lower() != ".pdf":
+            raise csr.CsrError(f"{doc} is no PDF, whose pages a quoted proof names")
+        if (doc, number) not in read:
+            read[doc, number] = csrparse.page_text(files[doc], number)
+        return read[doc, number]
+
+    return page
 
 
 def arm_map(kit: kits.Kit) -> tuple[accepted.Arm, ...]:
@@ -716,6 +763,9 @@ def csr_against(made: dict, table: dict, event: ars.Event, layout: layouts.Layou
                 decisions: set[str] | dict[str, dict], texts: list[dict] | None = None,
                 catalogue: accepted.Catalogue | None = None,
                 signed: set[tuple[str, str]] | None = None,
+                order: dict | None = None,
+                pages: Callable[[str, int], str] | None = None,
+                kit_cells: dict[str, list[dict]] | None = None,
                 arms: tuple[accepted.Arm, ...] = ()) -> csr.Comparison:
     """A grid against a parsed CSR table, each difference held against its entry.
 
@@ -725,21 +775,157 @@ def csr_against(made: dict, table: dict, event: ars.Event, layout: layouts.Layou
     exceptions file); `catalogue`: the catalogue of accepted text differences
     (ADR-032; the default version when none is given); `signed`: the cells a person's
     role signed off (`references.cell_signoffs`), which a printed_counts proof needs;
-    `arms`: the kit's arm map (`arm_map`), which the entry arm_code_vs_name reads."""
+    `order`: the output's entry of the `rows` section, whose other_order proof, when it
+    holds, sets the order the grid's rows are compared in (`in_other_order`); `pages`: the
+    pages of the kit's documents a quoted proof reads (`document_pages`); `kit_cells`: the
+    entries of the cells of every output of the kit, which a display_flag proof reads when
+    the flag marks nothing on the page (real-4, S7); `arms`: the kit's arm map
+    (`arm_map`), which the entry arm_code_vs_name reads."""
     planned = grid.plan(event, layout, rows)
     cells = {f"cell:{made['output_id']}/r{number}/{cell.column}":
              (grid.template_of(row, cell, rows), cell.shown)
              for number, row in enumerate(planned.rows, start=1) for cell in row.cells}
     shown = {item.analysis for _, parts in cells.values() for item in parts}
     population = csr.population_of(event.sets, event.analyses, shown)
-    compared = csr.compare(made, table, catalogue, population, arms)
+    target, reasons, moved, tied = made, [], 0, 0
+    if order is not None:
+        target, reasons, moved, tied = in_other_order(made, table, event, layout, rows, order,
+                                                      decisions)
+    compared = csr.compare(made if reasons else target, table, catalogue, population,
+                           arms)
+    if order is not None and reasons:
+        compared.problems.append(f"rows of {made['output_id']}: the proof does not hold: "
+                                 + "; ".join(reasons))
+    elif order is not None:
+        compared.reordered, compared.ties = moved, tied
     if population is None and table.get("population") is not None:
         compared.problems.append("the CSR prints a population line, and the analyses the "
                                  "grid shows name no analysis set")
-    csr.judge(compared, entries, cells, {key: row["raw_value"] for key, row in rows.items()},
-              decisions, event.analyses, event.methods, signed)
-    csr.judge_texts(compared, texts or [], cells, entries, decisions, event.analyses)
+    values = {key: row["raw_value"] for key, row in rows.items()}
+    csr.judge(compared, entries, cells, values, decisions, event.analyses, event.methods, signed)
+    csr.judge_texts(compared, texts or [], cells, entries, decisions, event.analyses,
+                    catalogue, pages, values=values, kit_cells=kit_cells)
     return compared
+
+
+def _tree(planned: list[grid.PlannedRow]) -> list[dict]:
+    """The rows of a plan as a tree: a row's children are the rows after it of a greater
+    indent in its section, up to the next row of its indent or less."""
+    top: list[dict] = []
+    stack: list[tuple[int, dict]] = []
+    section: object = None
+    for number, row in enumerate(planned):
+        if row.section != section:
+            stack, section = [], row.section
+        while stack and stack[-1][0] >= row.indent:
+            stack.pop()
+        node = {"row": number, "children": []}
+        (stack[-1][1]["children"] if stack else top).append(node)
+        stack.append((row.indent, node))
+    return top
+
+
+def _keys(planned: list[grid.PlannedRow]) -> list[tuple]:
+    """Each row of a plan by its section, the labels of the rows above it in its tree,
+    its label, and how many rows before it have all three."""
+    found, seen = [], Counter()
+
+    def walk(nodes: list[dict], path: tuple) -> None:
+        for node in nodes:
+            row = planned[node["row"]]
+            key = (row.section, path, row.label)
+            found.append((node["row"], (*key, seen[key])))
+            seen[key] += 1
+            walk(node["children"], (*path, row.label))
+
+    walk(_tree(planned), ())
+    return [key for _, key in sorted(found)]
+
+
+def in_other_order(made: dict, table: dict, event: ars.Event, layout: layouts.Layout,
+                   rows: results.Rows, entry: dict, decisions: set[str] | dict[str, dict]
+                   ) -> tuple[dict, list[str], int, int]:
+    """The build's grid with its rows in the order of an other_order proof (ADR-032,
+    amendment of 2026-12-14 by real-4, S2): the plan made again with every terms block
+    sorted by the proof's keys, each row of the grid where that plan puts the row of its
+    label under the same rows above it; a run of rows of the same rank (`PlannedRow.rank`)
+    in the order the CSR prints their labels after their parent's line, where it prints
+    them all. Returns the grid, why the proof does not hold, the rows that moved and the
+    runs of equal rank that stand in another order than A to Z."""
+    reasons = [f"no decision record {name}" for name in csr.names_of(entry)
+               if name not in decisions]
+    other_layout, problems = layouts.resorted(layout, entry["proof"])
+    reasons += problems
+    if reasons:
+        return made, reasons, 0, 0
+    # Keys that are those of every terms block are the grid's own order, whatever order the
+    # CSR gives its ties (the final review of real-4, C5; ADR-032, amendment of 2026-12-20).
+    keys = (entry["proof"].get("sort"), entry["proof"].get("by"), entry["proof"].get("column"))
+    if all((block.sort, block.sort_by, block.sort_column) == keys
+           for block in layout.blocks if block.kind == "terms"):
+        return made, ["the other order is the build's own: it changes nothing"], 0, 0
+    try:
+        ours = list(grid.plan(event, layout, rows).rows)
+        other = list(grid.plan(event, other_layout, rows).rows)
+    except grid.GridError as error:
+        return made, [f"the other order: {error}"], 0, 0
+    mine = {key: number for number, key in enumerate(_keys(ours))}
+    theirs = _keys(other)
+    if len(ours) != len(other) or set(mine) != set(theirs):
+        return made, ["the other order plans other rows than the build's"], 0, 0
+    labels = []  # (line, its label, its label and the lines without cells after it)
+    for number, line in enumerate(table["lines"]):
+        if line["cells"] is None:
+            continue
+        going = [line["label"]]
+        for after in table["lines"][number + 1:]:
+            if after["cells"] is not None:
+                break
+            going.append(after["label"])
+        labels.append((number, csr.squeeze(line["label"]), csr.squeeze(" ".join(going))))
+
+    def line_of(label: str, after: int) -> int | None:
+        wanted = csr.squeeze(label)
+        return next((number for number, own, whole in labels
+                     if number > after and wanted in (own, whole)), None)
+
+    tied = 0
+
+    def ordered(nodes: list[dict], parent: int) -> list[dict]:
+        nonlocal tied
+        runs: list[list[dict]] = []
+        for node in nodes:
+            rank = other[node["row"]].rank
+            if runs and rank is not None and other[runs[-1][0]["row"]].rank == rank:
+                runs[-1].append(node)
+            else:
+                runs.append([node])
+        found = []
+        for run in runs:
+            at = [line_of(other[node["row"]].label, parent) for node in run]
+            if len(run) > 1 and None not in at and len(set(at)) == len(at):
+                placed = [node for _, node in sorted(zip(at, run, strict=True),
+                                                     key=lambda pair: pair[0])]
+                tied += placed != run
+                run = placed
+            found += run
+        for node in found:
+            here = line_of(other[node["row"]].label, parent)
+            node["children"] = ordered(node["children"], -1 if here is None else here)
+        return found
+
+    sequence: list[int] = []
+
+    def flat(nodes: list[dict]) -> None:
+        for node in nodes:
+            sequence.append(mine[theirs[node["row"]]])
+            flat(node["children"])
+
+    flat(ordered(_tree(other), -1))
+    moved = sum(1 for place, number in enumerate(sequence) if place != number)
+    if not moved:
+        return made, ["the other order is the build's own: it changes nothing"], 0, 0
+    return {**made, "rows": [made["rows"][number] for number in sequence]}, [], moved, tied
 
 
 def catalogue_problem(kit: kits.Kit) -> str | None:
@@ -770,11 +956,11 @@ def display_checks(root: Path, kit_id: str, folder: Path | None = None,
     kit, folder = found
     passed, counts = True, []
     try:
-        listed = results.load_exceptions(folder / kit.exceptions) if kit.exceptions else {}
-        cell_entries = csr.load_exceptions(folder / kit.exceptions) if kit.exceptions else {}
-        text_entries = csr.load_text_exceptions(
-            folder / kit.exceptions) if kit.exceptions else {}
-        formats = results.load_formats(folder / kit.exceptions) if kit.exceptions else {}
+        listed = kitexceptions.results_entries(folder, kit.exceptions)
+        cell_entries = kitexceptions.cells(folder, kit.exceptions)
+        text_entries = kitexceptions.texts(folder, kit.exceptions)
+        row_entries = kitexceptions.rows(folder, kit.exceptions)
+        formats = kitexceptions.formats(folder, kit.exceptions)
         outputs = {display.output for spec in kit.results for display in spec.displays
                    if display.reference is not None}
         # The catalogue of accepted text differences the kit names (ADR-032): the default
@@ -783,9 +969,10 @@ def display_checks(root: Path, kit_id: str, folder: Path | None = None,
             out(f"grids: {unnamed}")
             passed = False
         catalogue = accepted.load(root, kit.accepted or accepted.DEFAULT) if outputs else None
-        for output in sorted((set(cell_entries) | set(text_entries)) - outputs):
-            out(f"grids: the exceptions name cells or texts of {output}, which has no CSR "
-                "reference")
+        for output in sorted((set(cell_entries) | set(text_entries) | set(row_entries))
+                             - outputs):
+            out(f"grids: the exceptions name cells, texts or rows of {output}, which has no "
+                "CSR reference")
             passed = False
         # A difference of display is read for the result sets with grids only: an entry of
         # any other key would be read by nothing (the review of issue #31, F5).
@@ -828,7 +1015,8 @@ def display_checks(root: Path, kit_id: str, folder: Path | None = None,
                                              made, rows["Python"],
                                              cell_entries.get(display.output, []),
                                              text_entries.get(display.output, []),
-                                             catalogue)
+                                             catalogue, row_entries.get(display.output),
+                                             cell_entries)
                     problems += against.problems
                     for line in against.lines():
                         out(line)
@@ -1033,7 +1221,9 @@ def _built(root: Path, kit_id: str, folder: Path | None, out: Out):
 
 
 def reproduction(root: Path, kit_id: str, folder: Path | None = None, out: Out = print) -> bool:
-    """P2: every built ADaM dataset equals the reference dataset of the same name."""
+    """P2: every built ADaM dataset equals the reference dataset of the same name. A
+    dataset of our own (`build.own_project`) has none and is listed as such (ADR-044,
+    decision 5)."""
     import pyarrow.parquet as pq
 
     found = _built(root, kit_id, folder, out)
@@ -1041,7 +1231,9 @@ def reproduction(root: Path, kit_id: str, folder: Path | None = None, out: Out =
         return False
     kit, folder = found
     dest = folder
-    datasets = read_manifest(folder)["datasets"]
+    record = read_manifest(folder)
+    own = record.get("own_datasets", [])
+    datasets = [name for name in record["datasets"] if name not in own]
     references = sorted(
         Path(entry.path).stem.upper() for entry in kit.files
         if entry.path.startswith(kit.reference + "/") and entry.path.endswith(".parquet")
@@ -1049,6 +1241,8 @@ def reproduction(root: Path, kit_id: str, folder: Path | None = None, out: Out =
     problems = []
     if sorted(datasets) != references:
         problems.append(f"built {sorted(datasets)}, the kit has references for {references}")
+    for name in own:
+        out(f"{name}: no reference (a dataset of our own, ADR-044 decision 5)")
     results = []
     for name in datasets:
         reference = dest / kit.reference / f"{name.lower()}.parquet"
