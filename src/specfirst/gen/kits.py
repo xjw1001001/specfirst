@@ -924,9 +924,14 @@ def check(root: Path, kit_dir: Path, say: Out = lambda line: None,
         problems.append(f"{MANIFEST}: no split")
     if problems:
         return problems
+    # The catalog the design names picks the reference and the rows of REACHES
+    # (`probes.catalog_number`): it is the manifest's, as `study.generate` asks of a design.
+    design = designs.load(kit_dir / "gold" / "design.yaml")
+    if design.get("catalog") != study.catalog_label(catalog):
+        return [f"gold/design.yaml: 'catalog' is {design.get('catalog')!r}, the manifest's is "
+                f"{study.catalog_label(catalog)!r}"]
     if m1:
         return _check_m1(root, kit_dir, manifest, catalog, house, say, mutation, engines)
-    design = designs.load(kit_dir / "gold" / "design.yaml")
     records = read_decisions(kit_dir)
     values = decisions.as_values(records)
     arms = gold.arms_of(design, values)

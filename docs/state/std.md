@@ -1044,18 +1044,32 @@ base session's word: no move of main by documents alone now).
   - The headings SME-132 to SME-134 in docs/state/sme-review.md
     (2026-12-22, after track/base with real-4's thirty points was merged).
 - Open before part catalog-5d:
-  - The planters (`probes`, `plant_demog`, `plant_socpt`, `plant_vitals`)
-    call the reference without a version, so they plant by the default
-    pair's: a study of catalog@5 needs that pair set as the default, as
-    the job of `kits.generate_apart` sets it, until part catalog-5d moves
-    the default.
+  - Calls of the reference without a version, which take the default
+    pair's: `probes.spared_column`, `plant_demog.table`,
+    `plant_socpt.counts_of`, `plant_vitals.cells`, `.table_apart` and
+    `.mean_texts`, and `kits.fisher_walk` and `.fisher_variants` through
+    `reference_demog.fisher_tables`, which takes none
+    (tests/unit/test_gen_versions_given.py holds the list). Two places
+    keep version 4's rule without a call: `plant_vitals._scheduled`
+    (UNSCHED in capitals only) and `smefacts.premises` (the rows of
+    `REACHES_M1`). Between catalog@4 and catalog@5 none of them changes an
+    output today: the planters give no planned arms, so no column of 0,
+    and a generated visit is always named UNSCHEDULED (the review, question
+    4: ten studies of each version, planted under either default, the
+    same). A study of catalog@3 or older needs its own pair as the
+    default, as the job of `kits.generate_apart` sets it.
   - Whether the pin of catalog@5 (`probes.read_never_separated`) is
     narrowed so or removed: settled at catalog-5d, from gen-2a, gen-2b and
     gen-2c.
   - The counts of the part (the gate kits with a column without subjects,
     the SDTMs without VISITDY with a visit named unscheduled), no kit that
-    takes the phrasing 'plain', the gate of catalog-5a, its gates on clean
-    clones and the review.
+    takes the phrasing 'plain', the gate of catalog-5a and its gates on
+    clean clones. The review wrote the ten slice kits of gen-2a's seed and
+    the m1 kits 1, 3 and 5 of gen-2c's under version 5: none has a column
+    of (N=0). If the other gate kits have none either, no gate reaches
+    change c, and it rests on the unit tests alone
+    (test_layout_subjects.py, test_gen_subjects_v5.py,
+    test_gen_reference_v5.py).
 
 ## std-3 (the edit loop; issue #45)
 

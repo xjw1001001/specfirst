@@ -1061,7 +1061,10 @@ def compare_reference(event: ars.Event, layout: layouts.Layout, grid: dict, rows
     catalog-5a) a cell leaves out its parts without a value: the reference may
     have no text for such a part or the missing text, and any other text is a
     problem; where the cell shows the missing text alone, a value the reference
-    shows for one of its parts is a difference.
+    shows for one of its parts is a difference, whatever it has for the others.
+    A cell of a count of zero with a template of its own (`zero`) is held as in
+    any column: a text of the reference for a part that template leaves out,
+    the missing text too, is a result no cell shows.
 
     What this cannot see: formatted values are of results, not of cells.
     Which results share a cell, in which order, and with what text between
@@ -1132,16 +1135,18 @@ def compare_reference(event: ars.Event, layout: layouts.Layout, grid: dict, rows
                 continue
             without = [key for key in wanted
                        if key not in embedded or embedded[key].formatted is None]
-            if without:
-                found.no_reference += without
-                found.uncompared += 1
-                continue
-            theirs = cell_text(template_of(row, cell, rows), parts, {
-                (item.ard, item.pattern): embedded[item.ard].formatted for item in parts})
+            given = []
             if cell.valued == ():  # the missing text alone: a value the reference has shows here
+                parts = tuple(item for item in parts if item.ard not in without)
                 given = [embedded[item.ard].formatted for item in parts
                          if embedded[item.ard].formatted != planned.missing]
-                theirs = " ".join(given) if given else theirs
+            if without:
+                found.no_reference += without
+                if not given:
+                    found.uncompared += 1
+                    continue
+            theirs = " ".join(given) if given else cell_text(template_of(row, cell, rows), parts, {
+                (item.ard, item.pattern): embedded[item.ard].formatted for item in parts})
             if there["text"] == theirs:
                 found.equal += 1
                 continue

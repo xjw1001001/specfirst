@@ -30,6 +30,7 @@ from specfirst.compile import catalog as catalogs
 from specfirst.compile import house as houses
 from specfirst.compile import versions
 from specfirst.gen import (
+    decisions,
     gate2,
     gate2c,
     gold,
@@ -246,6 +247,23 @@ def test_the_probe_is_planted_and_found_in_a_study_of_catalog_5(twin5):
     assert problems == [f"{other['subjects'][0]}: a disposition event"]
 
 
+def test_the_finder_refuses_a_subject_the_probe_does_not_describe(twin5):
+    """Planted in the data of the probe's own subject: an exposure record, no randomization
+    record, no planned arm (review of catalog-5a, F2)."""
+    design, _, log, tables = twin5
+    record = next(line for line in log if line["probe"] == PROBE)
+    subject = record["subjects"][0]
+    dosed = next(row for row in tables["EX"] if row["USUBJID"] != subject)
+    planted = {
+        "an exposure record": {"EX": [*tables["EX"], {**dosed, "USUBJID": subject}]},
+        "no randomization record": {"DS": [row for row in tables["DS"] if not (
+            row["USUBJID"] == subject and row["DSDECOD"] == "RANDOMIZED")]},
+        "ARMCD is missing": {"DM": [{**row, "ARMCD": ""} if row["USUBJID"] == subject else row
+                                    for row in tables["DM"]]}}
+    for why, change in planted.items():
+        assert present.find(record, {**tables, **change}, design) == [f"{subject}: {why}"], why
+
+
 def test_the_probe_tells_apart_the_three_pairs_on_the_randomized_set_alone(twin5):
     """The reference on the twin under each rule of the entry: the adverse event summary
     differs exactly for the three pairs with disposition_or_dosed, on the randomized set
@@ -291,6 +309,70 @@ def kits_of_catalog_5(monkeypatch, catalog5):
     monkeypatch.setattr(gate2.designs, "load", lambda path: {"catalog": "specfirst-m1 5"})
     monkeypatch.setattr(gate2.decisions, "entries",
                         lambda catalog_, design: [catalog5.entries[SUBJECTS]])
+
+
+def test_a_gate_takes_the_kits_of_one_catalog():
+    """Planted: a kit of catalog@4 among those of catalog@5 (review of catalog-5a, F2)."""
+    four, five = {"catalog": "specfirst-m1 4"}, {"catalog": "specfirst-m1 5"}
+    assert gate2.one_catalog([five, five]) == 5 and gate2.one_catalog([four]) == 4
+    with pytest.raises(ValueError, match=r"name the catalogs \[4, 5\]"):
+        gate2.one_catalog([five, four, five])
+
+
+# ---- P4 of m1 by pair -------------------------------------------------------------------
+
+
+class Bench:
+    """A stand-in for gold.Workbench: the grid of the summary follows the rule of
+    pop.adsl.subjects, `disposition_or_dosed` alone apart."""
+
+    runs = 0
+
+    def __init__(self, *args, **options):
+        pass
+
+    def show(self, records, arms):
+        rule = next(r["value"]["rule"] for r in records if r["id"] == SUBJECTS)
+        text = "47" if rule == "disposition_or_dosed" else "48"
+        grid = {"columns": [{"label": "A"}],
+                "rows": [{"label": "Any", "cells": [{"text": text}]}]}
+        return type("Shown", (), {"grids": {"Out_AE": grid}})()
+
+
+@pytest.mark.parametrize("version, claimed", [(5, TOLD_APART), (4, set())])
+def test_p4_of_m1_claims_the_pairs_of_the_catalog_of_the_design(
+        root, catalog5, monkeypatch, version, claimed):
+    """`verify.mutate_outputs` takes the rows of the catalog the design names, and of a row
+    by pair the condition of the pair (review of catalog-5a, F2). On the randomized set
+    under all_randomized a kit of catalog@5 claims the three pairs with
+    disposition_or_dosed; planted, the same outputs under a design that names catalog@4
+    claim none, and the pairs that change the summary are defects."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(versions, "DEFAULT_CATALOG", FIFTH[0])
+        patch.setattr(versions, "DEFAULT_HOUSE", FIFTH[1])
+        house = houses.load(houses.default_dir(root, FIFTH[1]))
+        seed = kits.kit_seed("gen-1b", 1)
+        scenario = decisions.m1_scenario(0)
+        design, _ = kits.sample_design(seed, study.catalog_label(catalog5), "train", scenario,
+                                       scopes.M1)
+        vector = kits.draw_vector(catalog5, house, design, seed, "train", scenario["values"])
+    family = scopes.SLICE_OUTPUT
+    vector[("tfl.population", family)] = {"rule": "randomized"}
+    vector[("pop.randomized.rule", UNIT)] = ALL_RANDOMIZED
+    vector[(SUBJECTS, UNIT)] = {"rule": RULES[0]}
+    monkeypatch.setattr(gold, "Workbench", Bench)
+    name = gold.decision_id({"id": SUBJECTS, "unit": UNIT}, catalog5)
+    matrix, defects, unfit = verify.mutate_outputs(
+        root, catalog5, house, root, "twin", {**design, "catalog": f"specfirst-m1 {version}"},
+        scopes.records_of(vector, catalog5), {name: {"Out_AE": ["adam:ADSL.USUBJID"]}},
+        {family: "Out_AE"}, [{"data": "twin", "parameters": {}}], root,
+        only={(SUBJECTS, UNIT)}, variant_reads=lambda shown, key, output: True)
+    pairs = matrix["decisions"][0]["pairs"]
+    assert {frozenset((pair["first"], pair["second"])) for pair in pairs
+            if pair["claimed"]} == claimed
+    assert {frozenset((pair["first"], pair["second"])) for pair in pairs
+            if pair["separated"]} == TOLD_APART
+    assert unfit == [] and len(defects) == (0 if version == 5 else 1)
 
 
 PINNED_5 = ("read, never separated, pinned: pop.adsl.subjects (SME-131: "

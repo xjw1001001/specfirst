@@ -429,6 +429,35 @@ def test_a_planted_value_of_the_reference_for_a_missing_text_is_a_difference(eve
         assert f"reference {planted!r}" in said[0]
 
 
+@pytest.mark.parametrize("other", [None, "", "1.00"])
+def test_a_planted_value_beside_a_part_the_reference_has_no_text_for_is_a_difference(
+        event, rows, other):
+    """The mean of a column without subjects shows the missing text alone. A mean the
+    reference shows there is a difference whatever it says of the standard deviation: no text
+    at all too, which sent the cell away as not compared (review of catalog-5a, F1)."""
+    data = {**ages_layout(), "output": displays.OUTPUT}
+    parsed = layout.parse(data)
+    built = grid.build(event, parsed, rows)
+    cell = cell_of(built, "Mean (SD)", "c3")
+    assert cell["text"] == ""
+
+    def reference(mean):
+        def change(by_key):
+            by_key[("A_AGE", "M_CONT_mean", ("Arm_C",))].update(formattedValue=mean)
+            by_key[("A_AGE", "M_CONT_sd", ("Arm_C",))].update(formattedValue=other)
+        return displays.reference(rows, event_data(), change)
+
+    found = grid.compare_reference(reference("5.0"), parsed, built, rows, {})
+    said = [text for text in found.problems if text.startswith(cell["id"])]
+    assert len(said) == 1 and "a difference with no class" in said[0], found.problems
+    assert "reference '5.0" in said[0]
+    # The control: where the reference shows no mean either, the cell is not compared (no
+    # text for the standard deviation) or equal (the missing text).
+    if other != "1.00":
+        same = grid.compare_reference(reference(other), parsed, built, rows, {})
+        assert not [text for text in same.problems if text.startswith(cell["id"])]
+
+
 def test_a_reference_without_the_result_left_out_is_compared(event, rows):
     """A reference may hold no result at all where there is none: the count is compared."""
     embedded = displays.reference(rows, event_data())

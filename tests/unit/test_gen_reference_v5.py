@@ -26,7 +26,7 @@ import pytest
 
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import house as houses
-from specfirst.gen import decisions, gold, kits, reference, scopes, sdtm, study
+from specfirst.gen import decisions, gold, kits, reference, scopes, sdtm, study, verify
 from specfirst.gen import reference_demog as demog
 from specfirst.gen import reference_socpt as socpt
 from specfirst.gen import reference_vitals as vitals
@@ -163,3 +163,27 @@ def test_a_visit_named_unsched_in_three_spellings_is_unscheduled(name, five, fou
     assert vitals.scheduled({**row, "VISITDY": None}, 4) is False
     assert vitals.scheduled({**row, "VISITDY": 15}, 5) is five
     assert vitals.scheduled({**row, "VISITDY": 15}, 4) is four
+
+
+@pytest.mark.parametrize("name, five, four", [("UNSCHEDULED", True, True),
+                                              ("Unscheduled", True, False),
+                                              ("unscheduled", True, False)])
+def test_the_table_of_vital_signs_reads_the_three_spellings(made, name, five, four):
+    """The version reaches the name of a visit through the table (review of catalog-5a, F2):
+    an SDTM without VISITDY, whose unscheduled visits are left out by their names, gives the
+    same table in each spelling under version 5, and in capitals alone under version 4."""
+    design, views, tables, arms = made
+    windows = {slot: given[0] for slot, given in decisions.slot_values(
+        "bds.window.table", "midpoint_windows", design, {}).items()}
+    view = {**views["tfl-vitals-by-visit"], "bds.unscheduled.use": {"rule": "excluded"},
+            "bds.window.table": {"rule": "midpoint_windows", **windows},
+            "bds.window.tiebreak": {"rule": "last_record"}}
+
+    def table(spelled: str, version: int) -> dict:
+        rows = [{key: value.replace("UNSCHEDULED", spelled) if key == "VISIT" else value
+                 for key, value in row.items() if key != "VISITDY"} for row in tables["VS"]]
+        assert any(spelled in row["VISIT"] for row in rows)
+        return verify.reference_view(vitals.table({**tables, "VS": rows}, view, arms, version))
+
+    assert (table(name, 5) == table("UNSCHEDULED", 5)) is five
+    assert (table(name, 4) == table("UNSCHEDULED", 4)) is four

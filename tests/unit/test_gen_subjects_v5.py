@@ -20,7 +20,18 @@ import pytest
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import house as houses
 from specfirst.compile import versions
-from specfirst.gen import decisions, display, gold, kits, reference, scopes, sdtm, study, verify
+from specfirst.gen import (
+    decisions,
+    display,
+    gold,
+    kits,
+    reaches,
+    reference,
+    scopes,
+    sdtm,
+    study,
+    verify,
+)
 from specfirst.gen import reference_demog as demog
 from specfirst.gen import reference_socpt as socpt
 from specfirst.gen import reference_vitals as vitals
@@ -191,3 +202,19 @@ def test_verify_takes_the_version_from_the_design(emptied, shown):
     for version in (4, None):
         assert bool(verify.p2(tables, view, arms, made, version)) is (
             scopes.SLICE_OUTPUT in _changed(vector))
+
+
+def test_the_bounds_of_fisher_take_the_claims_of_the_catalog_of_the_design(
+        pair, emptied, monkeypatch):
+    """`kits.fisher_variants` asks which decisions the demographics table claims by the rows
+    of the catalog the design names (review of catalog-5a, F2)."""
+    design, vector, _, _, _ = emptied
+    asked: set[int] = set()
+
+    def claimed(family, entry_id, view, parameters, version):
+        asked.add(version)
+        return False
+
+    monkeypatch.setattr(reaches, "claimed", claimed)
+    assert kits.fisher_variants(pair[0], design, "planted", vector) is None
+    assert asked == {5}
