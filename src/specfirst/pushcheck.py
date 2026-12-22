@@ -27,7 +27,8 @@ It looks for:
 scripts/pushcheck-allow.txt holds the safe placeholders, and the name of an account
 that is an ordinary word (its owner adds it). A finding names the commit, the file and
 the line; the name, the address or the secret itself is not printed, since reports quote
-this output, and in every line the command prints `<user>` stands for the account's name.
+this output. In what the command prints `<user>` stands for the account's name, a usage
+error of its arguments and a name behind an escape (`\\n`) aside.
 
     specfirst pushcheck hook REMOTE [URL]   the pre-push hook: ref lines on standard input
     specfirst pushcheck commits REV...      the commits `git rev-list REV...` gives
@@ -252,11 +253,10 @@ def _account(allow: Allow) -> re.Pattern[str] | None:
     return None if name is None or name in allow.user else account_word(name)
 
 
-def _printer(root: Path) -> Callable[[str], None]:
+def _printer(name: str | None) -> Callable[[str], None]:
     """`print` for the command: the account's name is written ACCOUNT where it stands as a
     word, in the names of revisions, refs, remotes and paths of the summary and the errors."""
-    account = _account(load_allow(root))
-    return print if account is None else lambda line: print(account.sub(ACCOUNT, line))
+    return print if name is None else lambda line: print(account_word(name).sub(ACCOUNT, line))
 
 
 def _with_account(findings: list[Finding], commit: str, names: Iterable[str],
@@ -768,7 +768,10 @@ def main(argv: Sequence[str] | None = None, root: Path | None = None) -> int:
     out: Callable[[str], None] = print
     try:
         root = repo_root() if root is None else root
-        out = _printer(root)
+        account = account_name()
+        out = _printer(account)  # before the allow-list: an error of reading it names a path
+        if account in load_allow(root).user:
+            out = print
         if args.command == "hook":
             if not args.remote.strip():
                 # `--remotes=` with no name would leave out the commits of every remote.

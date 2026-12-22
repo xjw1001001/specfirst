@@ -499,8 +499,11 @@ def test_no_line_the_scan_prints_holds_the_account_name(repo, git, alice, monkey
 
     def denied(*args, **more):
         raise PermissionError(13, "Permission denied", home() + "/a.md")
-    monkeypatch.setattr(pushcheck, "scan_tree", denied)
-    assert "cannot scan: [Errno 13]" in said(2, "tree")
+    # The second is read before the scan starts (R3D-9).
+    for name in ("scan_tree", "load_allow"):
+        with monkeypatch.context() as patch:
+            patch.setattr(pushcheck, name, denied)
+            assert "cannot scan: [Errno 13]" in said(2, "tree"), name
 
 
 def test_every_scan_looks_for_the_account(repo, git, tmp_path, alice, capsys):

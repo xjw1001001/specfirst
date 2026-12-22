@@ -34,7 +34,7 @@ USD 0. No kept run was made again.
 | i59.task-folder-per-run | done | a run holds its task folder until its reader has ended; a second run of the task there is refused |
 | i59.building-left | done | a build removes the staging folders whose lock is free |
 | i61.api-kit-before | done | the API reader holds the kit to its kit.yaml before it writes a run or sends anything |
-| i70.account-name-word | done | pushcheck refuses the local account name as a word; the name is read when the scan runs, and what the command prints has `<user>` for it |
+| i70.account-name-word | done | pushcheck refuses the local account name as a word; the name is read when the scan runs, and what the command prints has `<user>` for it (two exceptions, ADR-034) |
 
 Code: `2aee001c` (the leak scan), `915c720a` (task folders, the API reader),
 `b24cdd97` (rounds, the exam's guards, pushcheck, the documents).
@@ -49,8 +49,8 @@ The base session approved the six ADR texts. Writing the code and the review
 (R3D-1 to R3D-4, R3D-6 and R3D-7) showed places where they said less, or more,
 than the code does:
 
-- ADR-034: every line the command prints has `<user>` in place of the name; no
-  finding gives a length any more, of a home folder's name, a host or an
+- ADR-034: what the command prints has `<user>` in place of the name, a usage
+  error of its arguments and a name behind an escape aside; no finding gives a length any more, of a home folder's name, a host or an
   address; "or in another case" and "the name of a pushed ref" are among what
   is not seen.
 - ADR-037: "no run folder written" for "no folder written", since a live
@@ -117,6 +117,16 @@ They are closed, and so are R3D-5 (`run task` on a held task prints the
 refusal and exits 2), R3D-6 (the refusal printed once; ADR-037 says the round
 has no ledger), R3D-7 (the shape named in i40.canary-forms and ADR-038) and
 R3D-8 (exam-2's plant says what it holds and which test holds the words).
+
+Pass 2 of `837892cd` found all eight closed and was not signed either, for
+one sentence: "every line the command prints" had three exceptions (R3D-9).
+The account's name is now read before the allow list, so an error of reading
+that list is masked too; the other two, a usage error and a name behind an
+escape, stand in the words. R3D-10 (more shapes the AST guard does not see)
+and R3D-11 (what was tried for shape 7) are words, corrected. R3D-12 is not
+of read-3d: `resources.host_drive` starts reg.exe with the caller's standard
+input, so `resources hold JOB -- CMD` may lose what is piped to CMD (a
+follow-up, below).
 
 The first fix of R3D-1 broke the hook: it read the account's name before the
 hook read git's ref lines, and under WSL that name comes from cmd.exe, which
@@ -191,12 +201,14 @@ CHANGELOG.md and the ADRs, and the strict suite follow the review.
   `.` before it, or in another case, nor in the message, author or address
   of a commit or the name of a pushed ref; in CI it knows only CI's own
   account.
-- The AST guard does not see the shapes ADR-041 names: a function reached
-  through `getattr`, `vars`, `importlib` or a text that is run; `**` or a new
+- The AST guard does not see the shapes ADR-041 names: a function reached by
+  other means than a dotted name, or by a text that is run; `**` or a new
   name through another module that imported the job; the keyword's name taken
   again inside a guarded function. None stands in the package.
 - A live round stopped by a refused kit or a held task writes no ledger.
 - The lock was tried with stub readers and a small Windows program, not with
   a live reader.
+- Follow-up, not done here: `stdin=subprocess.DEVNULL` in
+  `resources.host_drive` (src/specfirst/resources.py:242; R3D-12).
 - Not part of read-3d: N1 and the small points of read-3c's review
   (docs/state/read.md, "What is left of read-3").

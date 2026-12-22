@@ -245,3 +245,141 @@ canary scan, the round's guards and the API reader's check does what its
 records ask, and no blocking finding lies in the canary scan. What blocks is
 pushcheck's output (R3D-1, R3D-2) and the words of ADR-041 and ADR-037
 (R3D-3, R3D-4). R3D-5 to R3D-8 can follow.
+
+## Pass 2
+
+Reviewed: `95c93276..837892cd`, one commit, by the same reviewer,
+2026-12-21, under the same rules. Not opened and not changed: as in pass 1.
+
+### What I read (pass 2)
+
+The whole diff (19 files). Around it: pushcheck.py (`parse_allow`,
+`load_allow`, `account_name`, `Git`, `report`, `main`, the checks of ops-1),
+scripts/hooks/pre-push, paths.git_env, resources.host_drive, cli.main, the
+start of the reader in adapter.run, apicommand.py, the `run task` branch and
+its callers, reproduce.backlog_problems, every other reader of the changed
+texts (`git grep` for the old wording of the findings, `ApiError`,
+`refused: `, `.exe`).
+
+### What I ran (pass 2)
+
+- Unit tests of `837892cd`:
+
+      test_pushcheck.py test_exam_workflow.py test_harness_own_tools.py
+        test_canary_forms.py test_gate2b.py                     305 passed
+      test_harness.py, two by name (the held task)              2 passed
+      test_api.py, the two changed tests by name                2 passed
+      ruff check src/specfirst tests/unit      All checks passed!
+      python -m specfirst.asciicheck           2230 files checked, 0 with non-ASCII bytes
+
+- The new tests over the source of `95c93276`: test_pushcheck.py 21 failed,
+  as the report says, and the test of test_harness_own_tools.py failed.
+- A scratch copy with `stdin=subprocess.DEVNULL` taken out: two tests of
+  test_pushcheck.py fail (the hook with a planted path, the hook run again in
+  WSL) and the one of test_harness_own_tools.py, as the report tells it.
+- The hook as Git for Windows starts it, with the ref line of this commit (no
+  push): exit 0, the name not in the output, and the commit is counted:
+
+      pushcheck: push to origin: 1 commit, 19 files, 429 lines scanned; 0 findings
+
+- `pushcheck commits 95c93276..837892cd`: 1 commit, 19 files, 429 lines, 0
+  findings, exit 0. `pushcheck tree HEAD`: 2230 files, 0 findings, exit 0.
+- The cases of R3D-1 again with this machine's name (a remote, a folder, a
+  file, two revisions, a ref line): `<user>` in each, the name in none.
+- Every way `main` can end, with a made-up account: R3D-9.
+- The AST guard on 18 more shapes: R3D-10. The package: no problem, 195
+  modules.
+- Standard input left to a caller after each start of a Windows program:
+
+      no Windows program              'one\ntwo\n'
+      pushcheck.account_name()        'one\ntwo\n'
+      resources.host_drive()          ''
+
+- `specfirst unit current` on the kept run: as in pass 1.
+
+Not run: any gate, the strict suite, the three new tests of test_rounds.py,
+exam-2's plant and driver.
+
+### The findings of pass 1
+
+| Finding | State |
+| --- | --- |
+| R3D-1 | closed for every case it names; what is left of "every line" is R3D-9 |
+| R3D-2 | closed: no finding gives a length but that of a token, and a test holds it |
+| R3D-3 | closed: ADR-041, the docstring and the report name the shapes; R3D-10 adds to them |
+| R3D-4 | closed: ADR-037 and docs/state/read.md say what a live round's preview writes |
+| R3D-5 | closed: `run task` prints the refusal and exits 2; no caller read the traceback |
+| R3D-6 | closed: "refused: " once; ADR-037 and the report say that no ledger is written |
+| R3D-7 | closed: shape (7) of i40.canary-forms and ADR-038; one word of it is R3D-11 |
+| R3D-8 | closed: the comment says what the plant holds and what the unit test holds |
+
+### Checked and found right (pass 2)
+
+- Nothing the hook starts before `sys.stdin.read()` takes the ref lines any
+  more: in the script `uname`, `git rev-parse`, `dirname`, env.sh and
+  `python -c` do not read them, in `main` cmd.exe is the one program started
+  before the read, and git is started after it. The reader of a run has had
+  DEVNULL all along.
+- Exit codes: 0, 1 and 2 as documented. An OSError was a traceback with exit
+  1 and is now exit 2; the hook, ci.yml and pages.yml stop on any code but 0,
+  and ops-1's own checks call `hook_check` and `tree_check`, not `main`. An
+  event file that is no JSON and an allow list with a non-ASCII byte still end
+  in a traceback with exit 1, as before; no other path I tried does, and none
+  ends in silence.
+- No check, gate or test reads the old wording of a finding or the "refused: "
+  that ApiError lost.
+- standard/BACKLOG.yaml changes in i40.canary-forms alone.
+
+### Findings (pass 2)
+
+**R3D-9. "Every line the command prints" is not every line. Blocking.**
+docs/decisions/ADR-034.md:561-563 ("in every line the command prints (a file
+name, a revision, a remote, an error) `<user>` stands in its place"), the
+docstring at src/specfirst/pushcheck.py:30, docs/reports/read-3d.md:52;
+against pushcheck.py:768-801. Reproduced with a made-up account `alice`:
+
+    pushcheck: cannot scan: [Errno 13] Permission denied: '.../alice/repo/scripts/pushcheck-allow.txt'
+    specfirst pushcheck: error: unrecognized arguments: alice/topic
+    pushcheck: cannot scan: a file name with a line break: '...:x\nalice'
+
+The first: `_printer` reads the allow list before it knows the name, so an
+error of that read is printed by the plain `print`; this commit made it a
+line of the command (it was a traceback). The path is the checkout's own, so
+it holds the name wherever the checkout lies in a home folder. The second is
+argparse's usage error on standard error, for one argument too many or an
+unknown command. The third: `{name!r}` writes a line break or a tab as
+`\n` or `\t`, whose letter then stands before the name, so it is no word; a
+ref line with a tab does the same. All three exit 2 and need a mistake or a
+broken file first, so the harm is small. It blocks for the reason R3D-4 did:
+the documents say what the code does not do. Closed by reading the name
+before the allow list (or masking the error with the name alone), and by
+words that leave out usage errors and a name behind an escape; or by words
+alone.
+
+**R3D-10. More shapes of the kinds ADR-041 now names. Not blocking.**
+src/specfirst/exam/workflow.py:428-433, ADR-041:966-971. Not seen either:
+`job.__dict__["write_kits"](1, **kw)`, `sys.modules[...].write_kits(1,
+**kw)`, `(job or None).write_kits(1, **kw)`, and in a guarded function the
+keyword's name taken by `except ... as`, a `match` capture or a class. A
+loop's target, `:=` and `with ... as` are found. The kinds are named, the
+lists in brackets are short. Closed by "such as" before each list.
+
+**R3D-11. "No task of a kit gives such a text" is more than was tried. Not
+blocking.** standard/BACKLOG.yaml:669, shape (7). I looked at the texts of
+one kit's tasks (input sets `docs` and `person`) and read the catalog, the
+house and gen/person.py; no other kit, and no task with an `extra:` set.
+Closed by "none was found in the tasks of the kit tried".
+
+**R3D-12. `resources.host_drive` has the fault the hook had. Not blocking,
+not part of read-3d.** src/specfirst/resources.py:242 starts reg.exe without
+`stdin`, and a caller's piped input is gone after it (reproduced above). It
+is not on the path of pushcheck. A command that takes a slot, such as
+`python -m specfirst.resources hold JOB -- CMD`, may lose what is piped to
+CMD; I read that and did not run it. A follow-up: `stdin=subprocess.DEVNULL`.
+
+### Verdict (pass 2)
+
+Not signed. Blocking: R3D-9, one sentence in three places, or two lines of
+`main` and a clause. All eight findings of pass 1 are closed, and I found
+nothing the fixes broke: the hook reads its ref lines again, and the exit
+codes its callers read hold.
