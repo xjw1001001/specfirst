@@ -1129,7 +1129,8 @@ rejected, and `i40.canary-forms` stays open, cut to the shapes it names.
   keeps it. The path `<tasks>/<task ID>` is unchanged. A build clears the
   `.building-*` folders whose lock is free; one made before read-3d holds no
   lock file and is left alone (remove it by hand).
-- The API reader holds the kit to its kit.yaml before it builds the task.
+- The API reader holds the kit to its kit.yaml before it writes a run or
+  sends anything; in a live round the preview has built the task by then.
 - The canary scan: `canary.other_readings` (the escapes of YAML and Python
   undone), `canary.neighbours` and `is_short` (the raw-only rule between two
   neighbouring quotes, each measured once).

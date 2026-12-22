@@ -186,8 +186,9 @@ first commit.
     round refuses a kit of a test-only family, and a check of every module
     of the package holds the keyword that lets the gate exam-2 pass one;
   - `specfirst pushcheck` refuses the name of the local account as a word,
-    read when the scan runs and never printed; the check "person inputs"
-    of the gate read-2b names the generator when it is the cause.
+    read when the scan runs, and prints `<user>` for it; a finding no longer
+    gives the length of a name, a host or an address; the check "person
+    inputs" of the gate read-2b names the generator when it is the cause.
 
 ### Decision records
 

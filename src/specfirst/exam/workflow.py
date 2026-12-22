@@ -425,8 +425,12 @@ def test_only_problems(sources: Mapping[str, str]) -> list[str]:
     refusals (IN_PROCESS) and the gate's driver (`sealgate.DRIVER`), which has at most one
     call of each and gives the keyword as the constant True, so no environment variable,
     file or argument the workflow could set reaches it. A function of the same name in
-    another module is told apart by import. Not seen: a call through `getattr` or
-    `importlib`, or `**` in a call of a module bound to another name."""
+    another module is told apart by import. Not seen (review of read-3d, R3D-3): a function
+    reached through `getattr`, `vars` or `importlib`, or by a text that is run (`exec`,
+    `python -c`) other than the driver; `**`, or a binding to another name, of a function
+    reached through a module bound to another name, through a module of the package that
+    imported the job, or where another import takes the job's name; the keyword's name
+    taken again inside a guarded function (a lambda, an import, a nested function)."""
     found: list[str] = []
     for path, source in sources.items():
         tree, module = ast.parse(source), _module_of(path)

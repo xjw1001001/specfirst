@@ -27,7 +27,7 @@ It looks for:
 scripts/pushcheck-allow.txt holds the safe placeholders, and the name of an account
 that is an ordinary word (its owner adds it). A finding names the commit, the file and
 the line; the name, the address or the secret itself is not printed, since reports quote
-this output.
+this output, and in every line the command prints `<user>` stands for the account's name.
 
     specfirst pushcheck hook REMOTE [URL]   the pre-push hook: ref lines on standard input
     specfirst pushcheck commits REV...      the commits `git rev-list REV...` gives
@@ -37,9 +37,10 @@ this output.
     specfirst pushcheck ci                  the event of a GitHub Actions run
 
 Exit 0: nothing found. Exit 1: findings. Exit 2: the scan could not run.
-Not covered: commit messages and the names in them, a secret without one of
-the known shapes, anything encoded or compressed; the account's name in another case, or
-joined to a word by `-`, `_` or a `.` before it, and in CI any account's but the runner's.
+Not covered: commit messages and the names in them, the name of a pushed ref, a secret
+without one of the known shapes, anything encoded or compressed; the account's name in
+another case, or joined to a word by `-`, `_` or a `.` before it, and in CI any account's
+but the runner's.
 """
 
 from __future__ import annotations
@@ -186,7 +187,8 @@ def _letters(count: int) -> str:
 
 
 def scan_line(line: str, allow: Allow) -> list[tuple[str, str]]:
-    """What a line holds that may not be pushed, as (kind, words that do not repeat it)."""
+    """What a line holds that may not be pushed, as (kind, words that do not repeat it): of a
+    name, a host or an address not its length either, since it can be the local account's."""
     if _TRIGGER.search(line) is None:
         return []
     found: list[tuple[str, str]] = []
@@ -197,19 +199,18 @@ def scan_line(line: str, allow: Allow) -> list[tuple[str, str]]:
         start = line[match.start():match.start(1)]
         # The name comes first: the output of the scan is quoted in reports, and
         # a folder followed by a placeholder of our own would be found again.
-        found.append(("host path", f"a name of {_letters(len(name))} under {start}"))
+        found.append(("host path", f"a name under {start}"))
     for match in UNC_PATH.finditer(line):
         host = match.group(1) or match.group(2)
         if host not in allow.host:
-            found.append(("UNC path", f"a share on <a host of {_letters(len(host))}>"))
+            found.append(("UNC path", "a share on <a host>"))
     for match in EMAIL.finditer(line):
         local, domain = match.group(1), match.group(2).lower()
         address = f"{local}@{domain}".lower()
         if (_NOREPLY.search(local) or domain.endswith("noreply.github.com")
                 or address in allow.email or domain.split(".")[0].isdigit()):
             continue
-        found.append(("e-mail address",
-                      f"<{_letters(len(local))}>@<a domain of {_letters(len(domain))}>"))
+        found.append(("e-mail address", "<a name>@<a domain>"))
     for name, pattern in TOKENS:
         for match in pattern.finditer(line):
             found.append(("token", f"{name}, {_letters(len(match.group(0)))}"))
@@ -249,6 +250,13 @@ def account_word(name: str) -> re.Pattern[str]:
 def _account(allow: Allow) -> re.Pattern[str] | None:
     name = account_name()
     return None if name is None or name in allow.user else account_word(name)
+
+
+def _printer(root: Path) -> Callable[[str], None]:
+    """`print` for the command: the account's name is written ACCOUNT where it stands as a
+    word, in the names of revisions, refs, remotes and paths of the summary and the errors."""
+    account = _account(load_allow(root))
+    return print if account is None else lambda line: print(account.sub(ACCOUNT, line))
 
 
 def _with_account(findings: list[Finding], commit: str, names: Iterable[str],
@@ -757,25 +765,27 @@ def main(argv: Sequence[str] | None = None, root: Path | None = None) -> int:
     p_files.add_argument("paths", nargs="+", type=Path, metavar="FILE")
     commands.add_parser("ci", help="the commits of the GitHub Actions event")
     args = parser.parse_args(argv)
+    out: Callable[[str], None] = print
     try:
         root = repo_root() if root is None else root
+        out = _printer(root)
         if args.command == "hook":
             if not args.remote.strip():
                 # `--remotes=` with no name would leave out the commits of every remote.
                 raise PushcheckError("the hook was called without the name of the remote")
             commits = hook_commits(root, args.remote, sys.stdin.read())
-            return report(scan_commits(root, commits), f"push to {args.remote}")
+            return report(scan_commits(root, commits), f"push to {args.remote}", out)
         if args.command == "commits":
             commits = rev_list(Git(root), *args.revs)
-            return report(scan_commits(root, commits), " ".join(args.revs))
+            return report(scan_commits(root, commits), " ".join(args.revs), out)
         if args.command == "tree":
-            return report(scan_tree(root, args.rev), f"the tree of {args.rev}")
+            return report(scan_tree(root, args.rev), f"the tree of {args.rev}", out)
         if args.command == "folder":
             if not args.folder.is_dir():
                 raise PushcheckError(f"no folder {args.folder}")
-            return report(scan_folder(args.folder, load_allow(root)), "the folder")
+            return report(scan_folder(args.folder, load_allow(root)), "the folder", out)
         if args.command == "files":
-            return report(scan_files(root, args.paths), "the named files")
+            return report(scan_files(root, args.paths), "the named files", out)
         name = os.environ.get("GITHUB_EVENT_NAME", "")
         path = os.environ.get("GITHUB_EVENT_PATH", "")
         if not name or not path:
@@ -783,11 +793,11 @@ def main(argv: Sequence[str] | None = None, root: Path | None = None) -> int:
         with open(path, encoding="utf-8") as handle:
             commits = ci_commits(root, name, json.load(handle))
         if commits is None:
-            print(f"pushcheck: the event '{name}' names no commits; nothing scanned")
+            out(f"pushcheck: the event '{name}' names no commits; nothing scanned")
             return 0
-        return report(scan_commits(root, commits), f"the event '{name}'")
-    except PushcheckError as error:
-        print(f"pushcheck: cannot scan: {error}")
+        return report(scan_commits(root, commits), f"the event '{name}'", out)
+    except (PushcheckError, OSError) as error:
+        out(f"pushcheck: cannot scan: {error}")
         return 2
 
 

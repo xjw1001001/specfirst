@@ -794,7 +794,7 @@ def _task(root: Path, kit_dir: Path, tasks_dir: Path, stage: str, condition: str
     try:
         return tasks.build(root, kit_dir, tasks_dir, stage, condition, tasks.DOCS)
     except tasks.TaskHeld as error:
-        raise ApiError(f"refused: {error}") from None
+        raise ApiError(str(error)) from None
 
 
 def preview(root: Path, kit_dir: Path, tasks_dir: Path, cache: Cache, stage: str = "C",
@@ -846,12 +846,12 @@ def run(root: Path, kit_dir: Path, tasks_dir: Path, runs_dir: Path, cache: Cache
     manifest = genkits.read_manifest(kit_dir)
     if seed is not None and genkits.seed_sha256(seed) != manifest.get("seed_sha256"):
         raise ApiError("the seed given is not the seed of the kit (its SHA-256 differs)")
-    # What the canary scan after the answer reads of the kit is read now, before anything is
+    # What the canary scan after the answer reads of the kit is read now, before a run is
     # written, sent or paid for, as for a CLI run (i61.api-kit-before; ADR-037, amendment of
     # read-3d); outside the trace, which holds the task's builder.
     problems = runs.kit_problems(root, kit_dir, "R", manifest)
     if problems:
-        raise ApiError(f"refused: {problems[0]}")
+        raise ApiError(problems[0])
     catalog = catalogs.load(catalogs.default_dir(root, tasks.kit_catalog(root, manifest)))
     # Everything before the request is recorded: what it opens and lists is held against
     # what a task may be built from (specfirst.harness.trace; ADR-031, decision 11).

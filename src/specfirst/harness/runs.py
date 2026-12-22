@@ -98,10 +98,11 @@ class Run:
 
 def _windows_folder(variable: str) -> Path | None:
     """A folder the Windows user's environment names (`%USERPROFILE%`, `%TEMP%`), under
-    /mnt, from WSL; None outside WSL or when it is not a folder of a drive."""
+    /mnt, from WSL; None outside WSL or when it is not a folder of a drive. cmd.exe gets no
+    standard input: it would take the caller's, such as the ref lines of the pre-push hook."""
     try:
         done = subprocess.run(["cmd.exe", "/c", f"echo {variable}"], capture_output=True,
-                              text=True, cwd="/mnt/c", timeout=60)
+                              text=True, cwd="/mnt/c", timeout=60, stdin=subprocess.DEVNULL)
     except (OSError, subprocess.SubprocessError):
         return None
     text = done.stdout.strip()

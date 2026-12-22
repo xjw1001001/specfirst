@@ -1667,7 +1667,7 @@ def test_a_second_run_of_a_task_in_one_tasks_folder_is_refused(root, kit_dir, sc
     assert runs.run(root, kit_dir, "S", work, second).record["task"]["id"] == ident
 
 
-def test_builds_of_a_held_task_that_change_nothing_go_on(root, kit_dir, scratch):
+def test_builds_of_a_held_task_that_change_nothing_go_on(root, kit_dir, scratch, capsys):
     """A build that finds the folder it would write, file for file, replaces nothing: it is
     not refused while the folder is held (the API reader's builds), a run is."""
     work = scratch / "tasks-held-same"
@@ -1677,6 +1677,12 @@ def test_builds_of_a_held_task_that_change_nothing_go_on(root, kit_dir, scratch)
         assert tasks.build(root, kit_dir, work).id == task.id
         with tasks.Hold() as other, pytest.raises(tasks.TaskHeld):
             tasks.build(root, kit_dir, work, hold=other)
+        # One that would replace it is refused in words, not a traceback (R3D-5).
+        (task.folder / tasks.BIN).mkdir()
+        (task.folder / tasks.BIN / "check").write_text("#!/bin/sh\n", encoding="ascii")
+        capsys.readouterr()
+        assert command.main(root, ["task", str(kit_dir), "--tasks", str(work)]) == 2
+        assert capsys.readouterr().out.startswith("specfirst run: another run holds task-")
     with tasks.Hold() as other:
         assert tasks.build(root, kit_dir, work, hold=other).id == task.id
 

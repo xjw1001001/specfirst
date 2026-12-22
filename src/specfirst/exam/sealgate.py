@@ -676,6 +676,8 @@ def _sealed_round(root: Path, out: Out, state: Path, environ: dict[str, str]) ->
                   "kept", [differs] if code == 1 and not kept and differs in
                   text.splitlines() else text.splitlines()[-3:], differs) and good
     if _sealed_marks():  # until gen-3c
+        # The job prints the class of an error alone, so this plant holds that a RoundError
+        # stops the step; tests/unit/test_rounds.py holds the refusal's own words.
         printed: list[str] = []
         folder, stopped = _scratch() / "sealed-rounds-test-only", "exam: FAILED (RoundError)"
         code = job.record_round(root, "2", kits, work, folder, FREEZE, printed.append, repo)

@@ -25,7 +25,7 @@ USD 0. No kept run was made again.
 | i40.canary-answer-order | done | both plants write the task's own order (the value third) beside the other three |
 | i40.canary-words | done | the words of CHANGELOG.md, ADR-038, canary.py, the record and the test module; the count below |
 | i40.canary-planted-store | done | the planted case takes a store paragraph whose value the catalog does not offer, so the reader's own records alone allow it |
-| i40.canary-forms | open | cut to the shapes it names: six false alarms, each failing closed, and the misses |
+| i40.canary-forms | open | cut to the shapes it names: seven false alarms, each failing closed, and the misses |
 | i40.canary-depth | rejected | a text too deep to decode is reported and its run has no score: it fails closed already |
 | i40.person-inputs-cause | done | the check "person inputs" names the kit's generator and the checkout's when they differ |
 | i52.keys-before-amendment | done | a round reads the keys of a CLI run recorded before `key_problems` from its files, and refuses a run it cannot read |
@@ -33,8 +33,8 @@ USD 0. No kept run was made again.
 | i57.test-only-guard-ast | done | every module of the package is read by AST for a call that hands on `allow_test_only` |
 | i59.task-folder-per-run | done | a run holds its task folder until its reader has ended; a second run of the task there is refused |
 | i59.building-left | done | a build removes the staging folders whose lock is free |
-| i61.api-kit-before | done | the API reader holds the kit to its kit.yaml before it builds the task and sends anything |
-| i70.account-name-word | done | pushcheck refuses the local account name as a word; the name is read when the scan runs and never printed |
+| i61.api-kit-before | done | the API reader holds the kit to its kit.yaml before it writes a run or sends anything |
+| i70.account-name-word | done | pushcheck refuses the local account name as a word; the name is read when the scan runs, and what the command prints has `<user>` for it |
 
 Code: `2aee001c` (the leak scan), `915c720a` (task folders, the API reader),
 `b24cdd97` (rounds, the exam's guards, pushcheck, the documents).
@@ -43,17 +43,24 @@ The message of `144a658` (read-3a) says "main 50" for the plant of light72.
 50 is the count of `4a0b4e7`, not of main (K56). A pushed message does not
 change, so the correction stands here.
 
-## Four sentences beyond the approved texts
+## Words beyond the approved texts
 
-The base session approved the six ADR texts. Writing the code showed four
-places where they said less than the code does; each is one sentence or less:
+The base session approved the six ADR texts. Writing the code and the review
+(R3D-1 to R3D-4, R3D-6 and R3D-7) showed places where they said less, or more,
+than the code does:
 
-- ADR-034: a file name that holds the name is printed with `<user>` in its
-  place; and "or in another case" among what is not seen.
+- ADR-034: every line the command prints has `<user>` in place of the name; no
+  finding gives a length any more, of a home folder's name, a host or an
+  address; "or in another case" and "the name of a pushed ref" are among what
+  is not seen.
+- ADR-037: "no run folder written" for "no folder written", since a live
+  round's preview has built the task folder by then; the round then has no
+  ledger, and its earlier run records and cached answers stay.
+- ADR-038: what follows from an allow list that is not read with other escapes
+  undone, and the miss of an escaped text of gold written plain.
 - ADR-039: a run that has no score for another reason is counted under that
   reason; its keys are not read.
-- ADR-041: "or `**` in a call of a module bound to another name" among what
-  the guard does not see.
+- ADR-041: the shapes the guard does not see, by name.
 - ADR-010: why the reader is handed the lock (the base session's change 1).
 
 ## The three canaries
@@ -96,9 +103,27 @@ Each new test ran on the code before its fix:
 | tests/unit/test_rounds.py (3) | `915c720a` | 3 | 3 passed |
 | tests/unit/test_pushcheck.py, the account (4) | `915c720a` | 4 | 4 passed |
 | tests/unit/test_exam_workflow.py, the AST guard | `915c720a` | 4 plants found nothing | each named |
+| tests/unit/test_pushcheck.py, what the command prints (R3D-1, R3D-2) | `95c93276` | 21 | 76 passed |
+| tests/unit/test_api.py, test_harness.py, the words of a refusal (R3D-5, R3D-6) | `95c93276` | 3 | 3 passed |
 
 The test of the killed run (base's change 1): a run is killed while a stub
 reader sleeps; the second run is refused; it starts once the stub has ended.
+
+## The review
+
+Pass 1 of `95c93276` was not signed: R3D-1 and R3D-2 (lines and lengths that
+pushcheck printed), R3D-3 and R3D-4 (two sentences of ADR-041 and ADR-037).
+They are closed, and so are R3D-5 (`run task` on a held task prints the
+refusal and exits 2), R3D-6 (the refusal printed once; ADR-037 says the round
+has no ledger), R3D-7 (the shape named in i40.canary-forms and ADR-038) and
+R3D-8 (exam-2's plant says what it holds and which test holds the words).
+
+The first fix of R3D-1 broke the hook: it read the account's name before the
+hook read git's ref lines, and under WSL that name comes from cmd.exe, which
+took the hook's standard input. The hook scanned 0 commits and let the push
+through. Two tests of test_pushcheck.py failed at once; cmd.exe is now
+started without standard input, and test_harness_own_tools.py holds that. No
+push was made with that state.
 
 ## Which gates (the derivation)
 
@@ -133,8 +158,9 @@ changes. The list was made from the code, not from memory:
 | read-1a, read-1b, read-1c | pilot tests (step 4: tests/score builds the pilot's task) | task.build |
 
 So 14 gates: the nine of the plan and five more, site-1, site-2, read-1a,
-read-1b and read-1c. exam-2's check of the workflow file reads
-`exam.workflow` through the unit tests, not through a check of the gate.
+read-1b and read-1c. The AST guard of `exam.workflow` runs in the unit tests;
+no check of a gate calls it by itself. The reviewer's own call graph gave the
+same 14.
 
 Checks shared by every gate (environment, pins, lint, unit tests, ASCII) are
 held by the strict suite and by each of the 14.
@@ -142,7 +168,7 @@ held by the strict suite and by each of the 14.
 Changed files that are no module: standard/BACKLOG.yaml is read by the
 checks backlog, migration, defaults and templates of std-2c1, catalog-2a,
 catalog-2b and catalog-4a to catalog-4c, and by the reproduce checks of
-real-6 and phmpt-1 through the constant that names the file; CHANGELOG.md and
+real-6 and phmpt-1, which ask only whether an id exists; CHANGELOG.md and
 the ADRs by repo-1's check "release". read-3d changes the `status`, `version`
 and `reason` of records there, no kind, target or issue. Those checks were
 run alone (below), not their gates.
@@ -154,7 +180,7 @@ CHANGELOG.md and the ADRs, and the strict suite follow the review.
 
 ## Not covered
 
-- i40.canary-forms stays open: its six false alarms fail closed (the run has
+- i40.canary-forms stays open: its seven false alarms fail closed (the run has
   no score); its misses are named by shape in the record.
 - The second reading does not see octal and `\N{...}` escapes, a text split
   over several string literals, or other encodings (base64, percent).
@@ -163,9 +189,13 @@ CHANGELOG.md and the ADRs, and the strict suite follow the review.
 - A staging folder made before read-3d holds no lock file and is left alone.
 - pushcheck does not see the account name joined to a word by `-`, `_` or a
   `.` before it, or in another case, nor in the message, author or address
-  of a commit; in CI it knows only CI's own account.
-- The AST guard does not see a call through `getattr` or `importlib`, or `**`
-  in a call of a module bound to another name.
+  of a commit or the name of a pushed ref; in CI it knows only CI's own
+  account.
+- The AST guard does not see the shapes ADR-041 names: a function reached
+  through `getattr`, `vars`, `importlib` or a text that is run; `**` or a new
+  name through another module that imported the job; the keyword's name taken
+  again inside a guarded function. None stands in the package.
+- A live round stopped by a refused kit or a held task writes no ledger.
 - The lock was tried with stub readers and a small Windows program, not with
   a live reader.
 - Not part of read-3d: N1 and the small points of read-3c's review

@@ -70,7 +70,7 @@ def kinds(line: str, allow: Allow = NONE) -> list[str]:
 def test_a_home_folder_with_a_name_is_a_host_path(line):
     found = scan_line(line, NONE)
     assert [kind for kind, _ in found] == ["host path"], line
-    assert "alice" not in found[0][1] and found[0][1].startswith("a name of 5 characters under ")
+    assert "alice" not in found[0][1] and found[0][1].startswith("a name under ")
 
 
 @pytest.mark.parametrize("line", [
@@ -92,7 +92,7 @@ def test_a_linux_home_folder_behind_a_wsl_share_is_found(root):
                 + slash + "x")
         found = scan_line(line, allow)
         assert [kind for kind, _ in found] == ["host path"], line
-        assert found[0][1].startswith("a name of 5 characters under ")
+        assert found[0][1].startswith("a name under ")
         assert scan_line(line.replace("alice", "<home>"), allow) == []
 
 
@@ -108,12 +108,12 @@ def test_placeholders_pass_by_the_allow_list_only(root):
     assert {"<home>", "<task>"} <= allow.user
 
 
-@pytest.mark.parametrize("line, hosts", [
-    ("open " + unc("fileserver", "projects") + "\\plan", 10),
-    ('"path": "' + unc("nas01", "share$", "\\\\") + '"', 5),
+@pytest.mark.parametrize("line", [
+    "open " + unc("fileserver", "projects") + "\\plan",
+    '"path": "' + unc("nas01", "share$", "\\\\") + '"',
 ])
-def test_a_unc_path_is_found_plain_and_with_doubled_backslashes(line, hosts):
-    assert scan_line(line, NONE) == [("UNC path", f"a share on <a host of {hosts} characters>")]
+def test_a_unc_path_is_found_plain_and_with_doubled_backslashes(line):
+    assert scan_line(line, NONE) == [("UNC path", "a share on <a host>")]
 
 
 def test_what_only_looks_like_a_unc_path_is_not_one(root):
@@ -133,7 +133,7 @@ def test_an_address_is_a_finding_unless_it_is_a_noreply_address(root):
     # Neither the name nor the domain is printed (review F7 of ops-1: the domain can
     # name an employer, and reports quote this output).
     assert scan_line("Reported by " + address() + ".", NONE) == [
-        ("e-mail address", "<8 characters>@<a domain of 11 characters>")]
+        ("e-mail address", "<a name>@<a domain>")]
     assert kinds("<" + address("a.b+c", "mail.example.co.uk") + ">") == ["e-mail address"]
     for line in ["Co-Authored-By: X <" + address("noreply", "anthropic.com") + ">",
                  address("no-reply", "example.org"),
@@ -253,9 +253,9 @@ def test_a_planted_host_path_in_a_new_commit_is_found(repo, git, remote):
     result = push_scan(repo, git, "main")
     assert result.commits == 1 and result.files == 1 and result.lines == 2
     assert result.findings == [Finding(new, "notes/run.md", 2, "host path",
-                                       "a name of 5 characters under /" + "home/")]
+                                       "a name under /" + "home/")]
     assert result.findings[0].render() == (
-        f"{new[:12]} notes/run.md:2: host path: a name of 5 characters under /" + "home/")
+        f"{new[:12]} notes/run.md:2: host path: a name under /" + "home/")
 
 
 def test_the_same_path_already_on_the_remote_does_not_fail_after_a_rebase(repo, git, remote):
@@ -467,6 +467,40 @@ def test_a_file_named_after_the_account_is_found_and_its_name_masked(repo, git, 
         ("<user>/x.dat", 0, "account name"),
         ("notes/<user>.md", 0, "account name"), ("notes/<user>.md", 1, "host path")]
     assert "alice" not in "".join(finding.render() for finding in result.findings)
+
+
+def test_no_line_the_scan_prints_holds_the_account_name(repo, git, alice, monkeypatch, capsys):
+    """The summary and the errors name revisions, refs, remotes and paths (review of read-3d,
+    R3D-1), and a finding of another kind beside the account's gives no length (R3D-2)."""
+    commit(git, repo, {"a.md": "at " + home() + "/x\nmail " + address("alice") + "\n"
+                       + unc("alice", "share") + "\n"})
+    git(repo, "branch", "alice/topic")
+
+    def said(code: int, *argv: str, stdin: str = "") -> str:
+        monkeypatch.setattr("sys.stdin", io.StringIO(stdin))
+        assert pushcheck.main(list(argv), root=repo) == code, argv
+        out = capsys.readouterr().out
+        assert "alice" not in out and "<user>" in out, argv
+        return out
+
+    out = said(1, "tree", "alice/topic")
+    assert "the tree of <user>/topic: 1 commit" in out
+    assert "a.md:1: host path: a name under " in out and " 5 " not in out
+    assert "characters" not in out
+    for shape in ("e-mail address: <a name>@<a domain>", "UNC path: a share on <a host>"):
+        assert shape in out
+    said(1, "commits", "alice/topic")
+    said(1, "hook", "/mnt/x/alice/bare.git", stdin=f"r {git(repo, 'rev-parse', 'HEAD')} r {ZERO}\n")
+    said(2, "hook", "origin", stdin="refs/heads/alice/topic x\n")
+    said(2, "commits", "alice/none")
+    said(2, "tree", "alice/none")
+    said(2, "folder", home() + "/none")
+    said(2, "files", home() + "/none.md")
+
+    def denied(*args, **more):
+        raise PermissionError(13, "Permission denied", home() + "/a.md")
+    monkeypatch.setattr(pushcheck, "scan_tree", denied)
+    assert "cannot scan: [Errno 13]" in said(2, "tree")
 
 
 def test_every_scan_looks_for_the_account(repo, git, tmp_path, alice, capsys):
