@@ -125,6 +125,7 @@ def test_files_that_are_no_sdtm_are_left_out_by_name(source, do):
             for item in genkits.read_manifest(out)["imported"]["not_taken"]}
     assert set(left) == {"package.json", "adsl.xpt", "adae.xpt", "sap.txt"}
     assert "ADaM" in left["adsl.xpt"] and left["adsl.xpt"] == left["adae.xpt"]
+    assert "name alone" in left["adsl.xpt"] and "rename" in left["adsl.xpt"]
     assert "Dataset-JSON" in left["package.json"] and "plan.txt" in left["sap.txt"]
 
 
@@ -199,6 +200,12 @@ def plant_a_code_as_a_number(source):
     return ["ta.xpt", "ARMCD"]
 
 
+def plant_records_under_the_name_of_a_domain(source):
+    (source / "ae.xpt").unlink()
+    (source / "ae.json").write_text('[{"DOMAIN": "AE"}]', encoding="ascii")
+    return ["ae.json", "Dataset-JSON"]
+
+
 def plant_two_problems(source):
     plant_cut(source)
     made.write_dataset_json(source / "ae.json", "AE", made.small_study()["ae"])
@@ -207,7 +214,8 @@ def plant_two_problems(source):
 
 @pytest.mark.parametrize("plant", (
     plant_two_files, plant_cut, plant_no_dm, plant_half_anchored, plant_two_saps, plant_docx,
-    plant_dm_without_rows, plant_a_code_as_a_number, plant_two_problems),
+    plant_dm_without_rows, plant_a_code_as_a_number, plant_records_under_the_name_of_a_domain,
+    plant_two_problems),
     ids=lambda f: f.__name__.removeprefix("plant_"))
 def test_a_refused_folder_leaves_nothing(source, do, plant):
     words = plant(source)
@@ -324,9 +332,18 @@ def test_a_task_that_an_imported_kit_cannot_give(kit, tmp_path, more, capsys):
     assert "specfirst run: " in capsys.readouterr().out
 
 
-def test_the_screen_shows_no_text_that_a_reader_quotes(kit, tmp_path, capsys):
+@pytest.mark.parametrize("split", ("imported", "train"))
+def test_the_screen_shows_no_text_that_a_reader_quotes(kit, tmp_path, split, capsys):
     """A reader that puts a sentence of the plan into a wrong field: the problems of its
-    files quote it. The screen names the line and the kind (review, F2)."""
+    files quote it. The screen names the line and the kind (review, F2), whichever mark of
+    the kit was edited away (review pass 2, F18)."""
+    copy = tmp_path / "kits/kit-a"
+    shutil.copytree(kit, copy)
+    held = (copy / "kit.yaml").read_text(encoding="ascii")
+    assert held.count("split: imported") == 1
+    (copy / "kit.yaml").write_text(held.replace("split: imported", f"split: {split}"),
+                                   encoding="ascii")
+    kit = copy
     words = made.SAP[0]
     plan = tmp_path / "plan.json"
     record = {"id": "pop.safety.rule", "unit": "study", "value": words, "status": words,
@@ -345,10 +362,62 @@ def test_the_screen_shows_no_text_that_a_reader_quotes(kit, tmp_path, capsys):
     assert words in record_file.read_text(encoding="utf-8")
 
 
+def stub_run(kit, tmp_path, note: str) -> int:
+    plan = tmp_path / "plan.json"
+    plan.write_text(json.dumps({"records": [], "unmapped": [
+        {"doc": "sap", "anchor": "1/p1", "note": note}]}), encoding="ascii")
+    return cli.main(["run", "arm", str(kit), "--arm", "R", "--stub", str(plan),
+                     "--allow-imported", "--tasks", str(tmp_path / "tasks"), "--runs",
+                     str(tmp_path / "runs")])
+
+
+def test_a_reader_may_write_what_the_readme_repeats_of_the_documents(root, tmp_path, capsys):
+    """The README names the entries of the contents without a heading, and what was left out:
+    text of the documents, which the reader has, is no canary (review pass 2, F18)."""
+    title = f"Handling of missing values {SECRET}"
+    pages = [f"1. {title} ........ 2\n\nRunning header of ACME {SECRET}\n",
+             f"Missing values\n\nRunning header of ACME {SECRET}\n",
+             f"More.\n\nRunning header of ACME {SECRET}\n"]
+    (tmp_path / "kits").mkdir()
+    source = made.write_study(tmp_path / "study", sap="\f".join(pages))
+    assert importer.run(root, source, tmp_path / "kits/kit-b", {}) == 0
+    assert f"  - 1 {title}\n" in (tmp_path / "kits/kit-b/README.md").read_text(encoding="ascii")
+    capsys.readouterr()
+    for number, note in enumerate((f"- 1 {title}",
+                                   f"- pages 2 to 3: Running header of ACME {SECRET}")):
+        (tmp_path / str(number)).mkdir()
+        code = stub_run(tmp_path / "kits/kit-b", tmp_path / str(number), note)
+        said = capsys.readouterr().out
+        assert "; clean" in said and "output files: valid" in said and code == 0, said
+        assert SECRET not in said
+
+
+@pytest.mark.parametrize("split", ("imported", "train"))
+def test_a_canary_of_an_imported_kit_is_named_and_not_shown(root, tmp_path, split, capsys):
+    """What only the kit holds and the reader wrote: the place and the file, no text."""
+    study = made.small_study()
+    name = f"High dose of the study {SECRET}"
+    for domain, column in (("dm", "ARM"), ("ta", "ARM")):
+        values = made.column(study, domain, column)
+        values[:] = [name if value == made.ARMS[2][1] else value for value in values]
+    (tmp_path / "kits").mkdir()
+    source = made.write_study(tmp_path / "study", study)
+    assert importer.run(root, source, tmp_path / "kits/kit-b", {}) == 0
+    path = tmp_path / "kits/kit-b/kit.yaml"
+    path.write_text(path.read_text(encoding="ascii").replace(
+        "split: imported", f"split: {split}"), encoding="ascii")
+    capsys.readouterr()
+    code = stub_run(tmp_path / "kits/kit-b", tmp_path, f"name: {name}")
+    said = capsys.readouterr().out
+    assert code == 1 and "from kit:design/draft.yaml" in said and SECRET not in said, said
+    [record] = (tmp_path / "runs").glob("*/run.json")
+    assert SECRET in record.read_text(encoding="utf-8")
+
+
 def test_the_lines_of_an_api_run_show_no_text_either():
     from specfirst.harness import api
 
-    rec = {"run": "A-1", "kit": {"split": "imported"}, "task": {"id": "t"},
+    rec = {"run": "A-1", "kit": {"split": "train", "imported": True}, "task": {"id": "t"},
            "provenance": {"kind": "fresh"}, "api": {"mode": "live", "answer_mode": "schema",
                                                   "request_sha256": []},
            "calls": {"live": 1, "stored": 0, "retries": 0}, "cost": {"usd": 0.0},
@@ -371,6 +440,7 @@ def test_the_task_has_the_documents_and_no_data(kit, root, tmp_path):
     words = (made_task.folder / tasks.TASK_FILE).read_text(encoding="ascii")
     assert "inputs/data" not in words and "protocol.md" not in words
     assert "The protocol is not given" in " ".join(words.split())
+    assert "stands once" in " ".join(words.split())  # a page header (review pass 2, F31)
     assert tasks.problems(made_task.folder, kit, "C") == []
 
 

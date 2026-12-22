@@ -274,3 +274,247 @@ same file is taken as protocol and as SAP when `--doc` names it twice.
 **not signed.** To be answered before a signature: F1 (blocker), and F2, F3,
 F4, F5, F6 and F7 (major). F8 to F13 need a fix or a record in
 standard/BACKLOG.yaml. F14 to F17, S1 and S2 are for the track to weigh.
+
+# Review pass 2 of import-1
+
+Commit 5293198e, all of `git diff f5ccd41f..5293198e`; new since pass 1:
+8997b7da, 49c2b706, 3391615a, 5df37400, 5293198e. The same reviewer, on a
+`git archive` of the commit under /tmp (`specfirst.__file__` checked).
+Every input is invented, but for public files of the fetch cache, of which
+this report gives counts only. Pass 1 above stands as it was written.
+
+## What was run in pass 2
+
+| What | Result |
+| --- | --- |
+| `pytest tests/unit/test_import_{read,draft,kit,commands}.py test_xpt.py` | 288 passed |
+| `pytest tests/importing/test_import_public.py -k "p2 or p3 or p4"`, then `-k p1` | 12 passed, 2 passed |
+| `pytest tests/importing/test_import_table.py -k "[a]"` | 5 passed |
+| all inputs of pass 1 again, unchanged | the table below |
+| 682 public transport files: the rows of `rows_in` against pandas | 10 differ, each by one row more |
+| 679 of the 704 files with the suffix (all but 25 above 20 MB; pandas opens 682 of the 704) through `read_one` of 7ecd6593 and of 5293198e | 648 equal in every value, 10 longer with the old rows as their head, 21 refused by both, none newly refused; none of the 10 is pinned by a kit |
+| four public documents with `NEAR` at 0, 1 and 2, and as one page without form feeds | F20, F21 |
+| task IDs of one generated kit against f5ccd41f (C notes, C catalog, T notes) | the same three |
+| 56 broken guards, one at a time, against the five unit files | 52 killed, 4 survive (F27) |
+
+Not run: the gate, `make test`, studies b and c of the table tests, R, CORE,
+a live API call. `build` ran with the heavy lock replaced by a direct call.
+
+## The findings of pass 1
+
+| Finding | Now | What my own input gives |
+| --- | --- | --- |
+| F1 | closed | TV and RELREC keep every row at every row count tried; the claim "10 of 682" holds |
+| F2 | closed in part | my plan prints the line and the kind. Two other ways still print a sentence: F18 |
+| F3 | closed in part | "Table n" and "Visit n" stay; the README names what went. A value equal to the page number still goes, and nothing says so: F19 |
+| F4 | closed | both inputs give no dose and an open point. The rule now also takes doses that were right: F25 |
+| F5 | closed in part | my input is right now. A false heading is still possible: F20 |
+| F6 | closed | said on the screen and in the README, by file and by domain |
+| F7 | closed | all ten survivors of pass 1 are killed now |
+| F8 | closed | refused by variable; a fraction in an `integer` column is kept, as the ADR now says |
+| F9 | closed | each input ends in one line that names the file |
+| F10 | closed | also `#` in a `.txt` |
+| F11 | closed | all five inputs are open or refused |
+| F12 | closed in part | my input is read whole. "Listed when not found" claims too much: F22 |
+| F13 | closed | the three files stop nothing. The new rules leave out files that are SDTM: F24 |
+| F14 | closed | each of the five marks alone is enough |
+| F15 | as declared | not changed |
+| F16 | closed in part | every command refuses. A kit.yaml with one non-ASCII byte still gives a traceback in `run task` and `run arm`, and `score kit` prints the start of the file (F30) |
+| F17 | closed | mu before g, L, mol, M, s and the like; one file as both documents is declared |
+| S1 | closed | refused by name (the error was planted, since the tests run as root) |
+| S2 | recorded | i69.sas7bdat-deleted |
+
+## New findings, confirmed by running
+
+**F18 (major; the rest of F2). `run arm` still prints a sentence of a
+document, and fails a run that did nothing wrong.**
+`src/specfirst/harness/runs.py:857` with `harness/canary.py:186`.
+
+- The scan takes README.md, design/draft.yaml and kit.yaml of the kit as
+  secret text, and prints the first 70 characters of what it finds. The
+  README lists the entries of the contents without a heading as
+  "  - <number> <title>".
+- Input: a SAP whose contents name "1. Handling of missing values <secret>",
+  while the section is headed "Missing values"; a stub plan with the note
+  "- 1 Handling of missing values <secret>". The document has "1." with a
+  point, so the text is not on the allow list. Two lines of the screen hold
+  the title ("transcript:4: holds '- 1 Handling ...'", and the same for
+  out/unmapped.jsonl), and the run is FAIL with 2 hits and 0 problems. With
+  another note the same run passes.
+- A list of sections in that form is ordinary Markdown, so a paid run can be
+  lost to it.
+- Also: `shown_problems` (runs.py:850, api.py:1048), the asks (runs.py:846)
+  and the API error (api.py:1039) look at the split alone. With `split`
+  edited in kit.yaml and the key, the tier, the generator and the draft
+  still there, `run arm --allow-imported` prints the sentences of F2 again.
+  The ADR says that any one of five marks is enough.
+- Should: for an imported kit print where a hit is and from which file, never
+  its text; ask `is_imported` when the record is made; and draw no canary
+  from what the README repeats of the documents.
+
+**F19 (major; the rest of F3). A value that equals the number of its page is
+taken out of the text, and nothing says so.**
+`src/specfirst/importing/text.py:277-295`, `folder.py:405`.
+
+- Input: eight pages with the bare page number at the foot; page 5 begins
+  "Dose levels (mg)", "5", "10", "20", one paragraph each, as pdftotext
+  gives the cells of a table. The reader's text has [5/p1], [5/p3] 10,
+  [5/p4] 20: the dose 5 is gone. In the same way "3" goes from the visits 1,
+  2, 3, 4 at the top of page 3.
+- The README says "pages 2 to 8: <page>". `_ranges` drops the second 5 of
+  the list, so the README looks as if only the foot of each page went. The
+  ADR says that each paragraph left out is named.
+- It was so in 7ecd6593 too, and I did not see it then. None of the four
+  public documents has a page with two such paragraphs.
+- Should: leave out at most one paragraph of a page for one sign, the one at
+  the place (first or last, counted from the edge) where the sign stands on
+  the other pages; else keep both.
+
+**F20 (minor; the rest of F5). A heading can still stand in the wrong
+section, with `not_found` empty.** `text.py:42`, `:360`, `:368`.
+
+- `NEAR = 1`. Input: contents with "1. Objectives" on page 3, a synopsis on
+  page 2 that lists "1. Objectives", and a section headed "1. Objectives and
+  purpose" on page 3. The heading goes to the synopsis. With `NEAR = 0` it
+  is listed as not found, which is right.
+- `NEAR` buys nothing on the public files: at 0, 1 and 2 the four documents
+  give the same 56, 65, 81 and 45 headings. 0 is the safe value.
+- The shift: when two differences are as common, the smaller one wins
+  without a word. Input: a title page, the contents, a synopsis on file page
+  3, the sections on file page 4, the contents say 3 for both of the two
+  sections. Both headings stand in the synopsis. A third section elsewhere
+  settles it, so this needs a very short document. A tie should give no
+  heading.
+
+**F21 (minor; new with the fix of F5). A text without form feeds loses most
+of its headings.** `text.py:334-376`. Such a file is one page, while its
+contents name pages 3, 7 and 12. Input: three sections, contents with their
+pages: one heading, two not found; 7ecd6593 found all three. The text of the
+four public documents as one page: 12, 7, 4 and 10 headings, against 48, 63,
+81 and 41 before. They are listed as not found, but with the reason that no
+page carries them. Should: with one page, use the order alone, as before, or
+give none and say why.
+
+**F22 (minor; the rest of F12). Entries of the contents still vanish
+unlisted.** `text.py:303-331`. Three inputs, each without heading and absent
+from `not_found`: a title over four lines; a title that fills its line, so
+that the leader and the page stand alone on the next; an entry with a page
+in roman numbers. The contents of a second part whose numbers the first part
+has are passed over too. The report says "read whole, and listed when not
+found".
+
+**F23 (minor; new). `compile` is refused when it is started inside the
+kit.** `cli.py:247` and `:537`, `importing/__init__.py:142`.
+
+- Input: `cd KIT`, then `specfirst compile --decisions FILE --sdtm-columns
+  inputs/data/sdtm --out DIR`: "refused:  is an imported kit: `specfirst
+  compile` does not take one", exit 2. The default of `--adam` is `.`, which
+  is the kit. From another folder the same command goes on. ADR-052,
+  decision 1: compile "works unchanged".
+- The name is empty in this message, in the refusal of `run task .` and in
+  the last line of `build .`, whose build.json then has `kit: ""`.
+- Should: look only at values the user gave (or leave `--adam` and `--sdtm`
+  out, which are written into the specs and not opened), and take the name
+  from the resolved path. No test starts a command inside a kit.
+
+**F24 (minor; new with the fix of F13). SDTM can be left out with exit 0.**
+`importing/tables.py:253` and `:174`.
+
+- `adverse.xpt` with DOMAIN AE: "not taken: ... ADaM, not SDTM", and a kit
+  without AE. 7ecd6593 refused it. Any name of three letters or more that
+  begins with "ad" goes the same way (`admin.xpt`).
+- `ae.json` as a list of records: "a JSON file that is no Dataset-JSON", and
+  a kit without AE.
+- Should: refuse a JSON file whose name is that of a domain; and for a file
+  with a DOMAIN whose name is no known ADaM name say that the name alone
+  decided, and how to have it taken.
+
+**F25 (minor; new with the fix of F4). A dose that is not in doubt is
+dropped, and the study cannot be built.** `importing/draft.py:249-252`,
+`:283`, `:329`.
+
+- Two arms of 10 mg (once and twice a day) build with an open point. One
+  record of 0 mg for a missed day in one of them makes "several levels", so
+  that arm has no dose: "cannot build: design.arms is open: 1 of 3 arms have
+  no dose". A dose of 0 never sets the highest dose; it should not count as
+  a level beside a dose above 0. It also opens `dose_levels` for a
+  double-dummy design with placebo records of 0.
+- One record of 20 subjects with EXTRT in another case ("x" for "X"), or an
+  EXTRT that names the strength ("X 5 MG", "X 10 MG" in a titration), counts
+  as two treatments and takes the dose of the arm. Compare without case at
+  least; the strengths belong in the limits of the report.
+- No command can fill the dose in before `kit confirm`, so these studies end
+  here. What the rule leaves open is safe: no wrong dose without an open
+  point was found in 22 designs tried, crossover, double-dummy, run-in and
+  extension among them.
+
+**F26 (minor). Texts that are not what the code does.**
+
+- docs/state/import.md:27: "what `read_one` gives did not change". Its rows
+  and its TIME did (F1, F8), as CHANGELOG.md says.
+- standard/BACKLOG.yaml, i69.pdf-tables: "the lines of its text layer, with
+  the blanks that part its columns ... a reader that needs a cell reads it
+  from the line". pdftotext runs without `-layout`; ADR-052, the README and
+  TASK.md say short paragraphs in reading order, the relation lost.
+- SME-148: "ARMCD = ACTARMCD"; the code also takes a blank ACTARMCD. The
+  list of cases without a dose lacks a negative dose and several units.
+- The report's sample output (lines 27 and 50) is that of an older version
+  ("0 repeated ones left out" and the hint in the last line are missing).
+  Line 123 gives 43 entries for the last document, ADR-052 line 163 gives 42.
+- ADR-052 and F2 of the table: see F18.
+
+**F27 (note). Four broken guards of 56 survive.** `NEAR = 3`; the order of
+the headings (`spot[:2] > last`); the rule that a line with a number and a
+title of its own goes first in `_contents`; `<` against `<=` in `rows_in`
+(a blank row of exactly 80 bytes). The first three also pass the public test
+of the documents. The other 52, the marks, the rows, the time, UTF-8, the
+dose rules, `shown_problems` in both runs, `holds` in both refusals, the
+folder without rights and the rounds among them, are each killed.
+
+**F28 (note). A transport file with one blank record too many gains blank
+rows.** A file of 3 rows of 27 bytes with 80 more blanks reads as 6 rows; the
+count of pandas, used before, was 5, so this is no step back. The import
+refuses such a file, with the reason that the name and the DOMAIN disagree;
+`reproduce` would take the rows. No file of the 682 ends in this way.
+
+**F29 (note). The refusal at its edges.** Links, `..`, a slash at the end,
+`--kits=.`, `--kits` as a link and the short form `--ki` are all refused. No
+way was found to have an imported kit scored, rebuilt, or given to a reader
+without the flag. Two things remain: a word that is the name of an imported
+kit in the current folder is refused wherever it stands (`edit sep01
+--reason kit-a`, `render --title kit-a`, a question of `ask`); and
+`SPECFIRST_TASKS=KIT` or `render --out KIT/README.md` writes into the kit,
+which every later command then refuses as changed.
+
+**F30 (note; the rest of F16).** See the table. No value of the study is
+shown.
+
+**F31 (note). The reader is not told that paragraphs were left out.** TASK.md
+of an imported kit explains anchors, headings, tables and signs, but not that
+a repeated paragraph stands once. With F19 open, the reader has no reason to
+doubt the gap in the anchors.
+
+## What held in pass 2
+
+- PLAN.md: the row and the paragraph equal ADR-052, decision 1, word for word
+  (compared by script), at the places it names; "five tiers" in the heading of
+  section 6; nothing else changed. docs/state/base.md:278 still says "four
+  tiers"; that file is the base session's.
+- SME-146 to SME-148: the numbers hold on the pilot (first dose 54 mg and
+  highest dose 81 mg for all 72 subjects of the high arm treated as planned;
+  one frequency in all records).
+- The records i69.*: complete, but for the wording in F26.
+- `kit import`, `build` and `compile` showed no planted value in any input of
+  either pass.
+- Wrapped contents: a page number before an entry without one gives a false
+  line in the README ("12 Appendix A"), and no false heading in any input
+  tried.
+- Roman front matter, a title page and a shift of four pages give the right
+  headings; pages put in between lose the later ones, which are listed.
+
+## Verdict of pass 2
+
+**not signed.** To be answered before a signature: F18 and F19 (major).
+F20 to F26 (minor) need a fix or a record in standard/BACKLOG.yaml; the
+fixes of F20 (`NEAR = 0`), F23 and F26 are a few lines each. F27 to F31 are
+for the track to weigh.

@@ -82,6 +82,13 @@ def test_a_last_row_that_ends_in_blank_texts_is_read(tmp_path):
         assert read.column("VISITNUM").to_pylist() == [n + 1 for n in range(rows)], rows
 
 
+def test_a_blank_row_that_no_fill_can_be_is_read(tmp_path):
+    """Blanks fill a record, so at most 79 of them: a blank row of 80 bytes is a row."""
+    path = tmp_path / "xx.xpt"
+    write_xpt(path, "XX", [("A", "char", "", ["y" * 80, ""])])
+    assert tables.read(path).data.num_rows == 2
+
+
 def test_a_transport_file_without_rows_reads_as_none(tmp_path):
     path = tmp_path / "ce.xpt"
     write_xpt(path, "CE", [("DOMAIN", "char", "", []), ("CESEQ", "num", "", [])])
@@ -386,6 +393,27 @@ def test_the_forms_of_a_page_number(words):
     assert text.of_pages(pages).repeated == 5
 
 
+def test_a_value_that_equals_the_number_of_its_page_stays():
+    """The cells of a table are paragraphs of their own: one of them can hold the number of
+    the page (review pass 2, F19). The page number is the one at the foot, as elsewhere."""
+    pages = [f"Body {n * n}.\n\n{n}\n" for n in range(1, 9)]
+    pages[2] = "1\n\n2\n\n3\n\n4\n\nVisits.\n\n3\n"
+    pages[4] = "Dose levels (mg)\n\n5\n\n10\n\n20\n\n5\n"
+    pages[6] = "Count\n\n7\n\nThis page has no number.\n"
+    found = text.of_pages(pages)
+    for kept in ("[5/p2] 5\n", "[5/p3] 10\n", "[3/p3] 3\n", "[7/p2] 7\n"):
+        assert kept in found.text, kept
+    assert found.left_out == [("<page>", [2, 3, 4, 5, 6, 8])] and found.repeated == 6
+
+
+def test_a_constant_header_goes_once_a_page():
+    pages = [f"ACME plan\n\nBody {n * n}.\n\nFoot\n" for n in range(1, 7)]
+    pages[3] = "ACME plan\n\nWritten for the\n\nACME plan\n\nBody.\n\nFoot\n"
+    found = text.of_pages(pages)
+    assert "[4/p3] ACME plan\n" in found.text
+    assert found.left_out == [("ACME plan", [2, 3, 4, 5, 6]), ("Foot", [2, 3, 4, 5, 6])]
+
+
 def test_numbers_that_do_not_count_the_pages_are_no_footer():
     """The last cell of a table ends every page: another number each time."""
     pages = [f"Text {n}{n}\n\nTable\n\n{value}\n" for n, value in
@@ -446,6 +474,73 @@ def test_a_title_far_from_the_page_of_its_entry_gets_no_heading():
     assert [line for line in found.text.split("\n") if line.startswith("## ")] == [
         "## 2 Endpoints", "## 3 Analysis"]
     assert found.not_found == ["1 Objectives"]
+
+
+def headings_of(found) -> list[str]:
+    return [line[3:] for line in found.text.split("\n") if line.startswith("## ")]
+
+
+def test_a_title_on_the_page_before_that_of_its_entry_gets_no_heading():
+    """The synopsis stands right before the section, which is worded otherwise (review pass
+    2, F20)."""
+    found = text.of_pages([
+        "1. Objectives ........ 3\n2. Endpoints ........ 3\n3. Analysis ........ 4\n",
+        "Synopsis\n\n1. Objectives\n\nTo show.\n",
+        "1. Objectives and purpose\n\nTo show.\n\n2. Endpoints\n\nDeath.\n",
+        "3. Analysis\n\nBy arm.\n"])
+    assert headings_of(found) == ["2 Endpoints", "3 Analysis"]
+    assert found.not_found == ["1 Objectives"]
+
+
+def test_pages_that_the_contents_do_not_settle_give_no_heading():
+    """A title page, the contents, a synopsis on page 3 and the sections on page 4: the
+    printed page 3 can be either."""
+    found = text.of_pages([
+        "Title\n", "1. Objectives ........ 3\n2. Endpoints ........ 3\n",
+        "1. Objectives\n\n2. Endpoints\n", "1. Objectives\n\nTo show.\n\n2. Endpoints\n"])
+    assert headings_of(found) == [] and found.not_found == ["1 Objectives", "2 Endpoints"]
+
+
+def test_the_headings_follow_the_order_of_the_contents():
+    found = text.of_pages([
+        "1. Objectives ........ 2\n2. Endpoints ........ 2\n",
+        "See also\n\n2. Endpoints\n\n1. Objectives\n\nTo show.\n\n2. Endpoints\n\nDeath.\n"])
+    lines = found.text.split("\n")
+    assert headings_of(found) == ["1 Objectives", "2 Endpoints"]
+    assert lines[lines.index("## 2 Endpoints") + 2] == "[2/p5] 2. Endpoints"
+
+
+def test_a_text_without_pages_has_the_headings_that_stand_once():
+    """A text file has no page breaks, so the pages of its contents say nothing (review pass
+    2, F21)."""
+    contents = "1. Objectives ........ 3\n2. Endpoints ........ 7\n3. Analysis ........ 12\n"
+    body = "1. Objectives\n\nTo show.\n\n2. Endpoints\n\nDeath.\n\n3. Analysis\n\nBy arm.\n"
+    found = text.of_pages([f"{contents}\n{body}"])
+    assert headings_of(found) == ["1 Objectives", "2 Endpoints", "3 Analysis"]
+    assert found.not_found == []
+    found = text.of_pages([f"{contents}\nSynopsis\n\n1. Objectives\n\n{body}"])
+    assert headings_of(found) == ["2 Endpoints", "3 Analysis"]
+    assert found.not_found == ["1 Objectives"]
+
+
+def test_no_numbered_entry_of_the_contents_goes_unsaid():
+    """A title over five lines, one that fills its line, a page in roman numbers, and the
+    numbers of a second part (review pass 2, F22)."""
+    long = "Analysis of the\nprimary endpoint\nof the first part\nin the full\nanalysis set"
+    contents = (f"1. {long} ........ 3\n2. A title that fills its line\n................ 3\n"
+                "3. Preface ........ iv\n")
+    part = "1. Another part ........ 3\n"
+    found = text.of_pages([contents, part, f"1. {long}\n\nBy arm.\n\n"
+                           "2. A title that fills its line\n\nText.\n"])
+    assert headings_of(found) == [f"1 {' '.join(long.split())}", "2 A title that fills its line"]
+    assert sorted(found.not_found) == ["1 Another part", "3 Preface"]
+
+
+def test_an_entry_with_its_own_number_goes_before_a_number_that_stood_alone():
+    """The number of the page above an entry without one reads as its number."""
+    found = text.of_pages(["12\n\nAppendix ........ 2\n\n12. Listings ........ 2\n",
+                           "12. Listings\n\nBy subject.\n"])
+    assert headings_of(found) == ["12 Listings"] and found.not_found == ["12 Appendix"]
 
 
 def test_a_title_twice_on_the_page_of_its_entry_gets_no_heading():

@@ -144,6 +144,18 @@ def test_several_levels_of_one_treatment_are_open_with_the_highest(drafted):
     assert open_kinds(found) == ["dose_levels", "order"]
 
 
+def test_a_missed_day_is_no_level_and_a_treatment_has_one_case(drafted):
+    """One record of 0 mg, and one in another case, leave the dose as it was (review pass 2,
+    F25): once and twice a day 10 mg are two arms of one dose."""
+    def change(s):
+        s["ex"] = [(n, k, f, v + v[2:3]) for n, k, f, v in s["ex"]]
+        set_values(s, "ex", "EXDOSE", [0.0, 0.0] + [10.0] * 4 + [0.0])
+        set_values(s, "ex", "EXTRT", ["PLACEBO"] * 2 + ["Drug", "DRUG", "Drug ", "Drug", "Drug"])
+    found = drafted(change, without=("ts",))
+    assert [a[2] for a in arms(found)] == [0.0, 10.0, 10.0]
+    assert open_kinds(found) == ["same_dose", "order"]
+
+
 def test_two_arms_of_one_dose_are_open(drafted):
     found = drafted(lambda s: set_values(s, "ex", "EXDOSE", [0.0, 0.0] + [10.0] * 4),
                     without=("ts",))

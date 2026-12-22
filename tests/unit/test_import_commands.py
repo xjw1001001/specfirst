@@ -9,6 +9,7 @@ tested one by one. A command or an argument added later is tried without a chang
 from __future__ import annotations
 
 import argparse
+import shutil
 import socket
 import subprocess
 
@@ -135,6 +136,43 @@ def test_every_argument_refuses_an_imported_kit_or_is_named(kit, sealed, name, c
     assert importing.changed(kit) == [] and not list(sealed.iterdir())
 
 
+def test_a_command_started_inside_the_kit(kit, tmp_path, monkeypatch, capsys):
+    """What nobody wrote is no use of the kit: `compile --adam` is `.` by default, a path
+    written into the specs (review pass 2, F23). A kit given as `.` is named."""
+    monkeypatch.chdir(kit)
+    for name, parser in COMMANDS.items():
+        values = {a.dest: a.default for a in parser._actions if a.dest != "help"}
+        assert importing.refused_values(name, values) is None, name
+    decisions = tmp_path / "d.jsonl"
+    decisions.write_text("", encoding="ascii")
+    cli.main(["compile", "--decisions", str(decisions), "--defaults", "--allow-proposed",
+              "--sdtm-columns", "inputs/data/sdtm", "--out", str(tmp_path / "out")])
+    assert "the SDTM VS has no USUBJID" in capsys.readouterr().out
+    for argv in (["run", "task", ".", "--tasks", str(tmp_path / "t")], ["score", "kit", "."],
+                 ["build", "."], ["rebuild", ".", "--edit", "all"]):
+        assert cli.main(argv) == 2, argv
+        assert "kit-a is an imported kit" in capsys.readouterr().out, argv
+
+
+def test_a_kit_yaml_with_a_character_that_is_not_ascii(kit, tmp_path, capsys):
+    """Edited by hand: it is still an imported kit, and no longer the one that was written
+    (review pass 2, F30)."""
+    copy = tmp_path / "kit-a"
+    shutil.copytree(kit, copy)
+    with open(copy / "kit.yaml", "ab") as handle:
+        handle.write(b"# caf\xe9\n")
+    to_task = ["--tasks", str(tmp_path / "t")]
+    for argv, said in ((["score", "kit", str(copy)], "it has no gold"),
+                       (["run", "task", str(copy), *to_task], "add --allow-imported"),
+                       (["run", "task", str(copy), "--allow-imported", *to_task], "kit.yaml"),
+                       (["run", "arm", str(copy), "--arm", "S", "--allow-imported", *to_task,
+                         "--runs", str(tmp_path / "r")], "kit.yaml")):
+        assert cli.main(argv) != 0, argv
+        out = capsys.readouterr().out
+        assert "kit-a is" in out and said in out, (argv, out)
+    assert not (tmp_path / "t").exists() and not (tmp_path / "r").exists()
+
+
 def test_an_option_written_with_an_equals_sign(kit, sealed, capsys):
     for argv in (["score", "defects", f"--kit={kit}"], ["rebuild", "sep01", f"--out={kit}"],
                  ["exam", "round", "1", f"--kits={kit.parent}", "--work=w"],
@@ -155,7 +193,8 @@ def test_the_commands_that_take_an_imported_kit():
     """`run task`, `run arm`, `build` and `kit import --out`: tests/unit/test_import_kit.py
     and the gate import-1. The other two are below."""
     assert importing.TAKES == {"run task": {"kit"}, "run arm": {"kit"}, "run api": {"kit"},
-                               "build": {"kit"}, "kit import": {"out"}}
+                               "build": {"kit"}, "kit import": {"out"},
+                               "compile": {"adam", "sdtm"}}
 
 
 def test_run_api_makes_the_task_with_the_flag(kit, tmp_path, monkeypatch, capsys):
