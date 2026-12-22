@@ -1,0 +1,105 @@
+# ADCM: one record per concomitant medication record of SDTM CM, with the
+# subject's actual treatment and safety flag from ADSL (real-4b, ADR-044
+# decision 5; for CSR Table 14-7.04). Written by specfirst from SAP section 11
+# (the paragraph on concomitant medications): "The number and percent of
+# subjects receiving each concomitant medication will be summarized ... by Body
+# System and ingredient." No record is left out by its dates: what counts as a
+# concomitant medication is the decision custom:cm-concomitant-records
+# (gold/decisions/csr-real-4b.jsonl). The body system is CM's CMCLAS and the
+# ingredient CM's CMDECOD, as coded in SDTM (uncoded drugs carry "UNCODED").
+# The reference ADaM of Pilot 7 has no ADCM, so P2 compares nothing for it.
+# This file is our own (MIT).
+yamaa: "1.0"
+type: spec
+model: ADaM
+domain: ADCM
+keys:
+  - STUDYID
+  - USUBJID
+  - CMSEQ
+input:
+  CM:
+    path: ../data/sdtm/cm.parquet
+    relative_to: entry
+    empty_string: present
+  ADSL:
+    path: ../data/adam/adsl.parquet
+    relative_to: entry
+    empty_string: present
+base: CM
+
+output:
+  path: ../data/adam/adcm.parquet
+  relative_to: entry
+  columns:
+    - STUDYID
+    - USUBJID
+    - TRTA
+    - TRTAN
+    - SAFFL
+    - CMSEQ
+    - CMTRT
+    - CMDECOD
+    - CMCLAS
+  order_by:
+    - variable: USUBJID
+      nulls: last
+    - variable: CMSEQ
+      nulls: last
+
+intermediates:
+  - id: ADSL_SBJ
+    dataset: ADSL
+    key:
+      - STUDYID
+      - USUBJID
+    order_by:
+      - variable: ADSL.USUBJID
+        nulls: last
+    keep: first
+
+columns:
+  - name: STUDYID
+    type: str
+    label: Study Identifier
+    derivation: CM.STUDYID
+
+  - name: USUBJID
+    type: str
+    label: Unique Subject Identifier
+    derivation: CM.USUBJID
+
+  - name: TRTA
+    type: str
+    label: Actual Treatment
+    derivation: ADSL_SBJ.TRT01A
+
+  - name: TRTAN
+    type: float
+    label: Actual Treatment (N)
+    derivation: ADSL_SBJ.TRT01AN
+
+  - name: SAFFL
+    type: str
+    label: Safety Population Flag
+    derivation: ADSL_SBJ.SAFFL
+
+  - name: CMSEQ
+    type: float
+    label: Sequence Number
+    derivation: CM.CMSEQ
+
+  - name: CMTRT
+    type: str
+    label: Reported Name of Drug, Med, or Therapy
+    derivation: CM.CMTRT
+
+  - name: CMDECOD
+    type: str
+    label: Standardized Medication Name
+    derivation: CM.CMDECOD
+
+  - name: CMCLAS
+    type: str
+    label: Medication Class
+    derivation: CM.CMCLAS

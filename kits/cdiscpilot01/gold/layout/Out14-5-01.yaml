@@ -1,0 +1,93 @@
+# Layout of CSR Table 14-5.01 of the pilot: Incidence of Treatment Emergent Adverse
+# Events by Treatment Group (real-4b, ADR-044). The reporting event is our own file,
+# gold/events/csr-real-4b.json; the reference is the table on pages 63 to 78 of the CSR,
+# parsed on every check, never kept in git.
+#
+# Layout spec v0 (specfirst.machine.layout, ADR-003 and its amendments). This file is our
+# own (MIT). What a decision governs follows the documents (PLAN.md decision 17): the
+# records of gold/decisions/csr-real-4b.jsonl. What no decision governs follows the CSR
+# page: the column labels, the composition of a cell (subjects, percent and events in one
+# column, as the CSR prints them) and the label of the first row.
+#
+# - The percent has no decimal and a count of zero is shown with its percent: SAP
+#   template 13, "xx (xx%)" (custom:r4b-ae-percent; the CSR prints one decimal and a
+#   zero alone, rule_choice differences with their proof).
+# - The p-values have three decimals, SAP template 13, "0.xxx" (custom:r4b-pvalue-display;
+#   the CSR drops trailing zeros, prints ">0.99" and flags values below 0.15, E25).
+# - Organ classes and terms A to Z (custom:r4b-ae-sort, the house default of
+#   tfl.ae.socpt.sort: the SAP is silent; the CSR's order is a rule_choice).
+# - The labels of organ classes are cut after 40 characters, those of terms after 38, as
+#   the CSR prints them; ADAE holds them whole (custom:r4b-label-truncation, a gold quirk:
+#   no source, no house default; gold copies the CSR here, it does not rule it).
+# - A p-value cell is empty where the comparison has no result: no subject of the two
+#   compared arms has the term (its data subset keeps the two arms).
+#
+# Per recommendation, pending SME review.
+layout: 0
+output: Out14-5-01
+columns:
+  grouping: AnlsGrouping_TRT01A
+  labels:
+    Grp_Pbo: "Placebo n(%) [AEs]"
+    Grp_Low: "Xanomeline Low n(%) [AEs]"
+    Grp_High: "Xanomeline High n(%) [AEs]"
+  extra:
+    - {id: vs_low, label: "Placebo vs. Low Dose", spanner: "Fisher's Exact p-values"}
+    - {id: vs_high, label: "Placebo vs. High Dose", spanner: "Fisher's Exact p-values"}
+rounding: half_away_from_zero
+rows:
+  - kind: header
+    cell: "{N}"
+    parts:
+      N: {analysis: An_SAF_N, operation: Mth_Count_1_n, pattern: "(N=XX)"}
+  - kind: statistics
+    analysis: An_TEAE_Any_Summ
+    rows:
+      - label: ANY BODY SYSTEM
+        cell: "{n} ({pct}%) [{e}]"
+        parts:
+          n: {operation: Mth_AeSumm_1_n, pattern: "XX"}
+          pct: {operation: Mth_AeSumm_2_pct, pattern: "XX"}
+          e: {operation: Mth_AeSumm_3_e, pattern: "XX"}
+        extra:
+          vs_low:
+            cell: "{p}"
+            parts:
+              p: {analysis: An_TEAE_Any_PboLow, operation: Mth_Fisher_1_pval, pattern: "X.XXX"}
+          vs_high:
+            cell: "{p}"
+            parts:
+              p: {analysis: An_TEAE_Any_PboHigh, operation: Mth_Fisher_1_pval, pattern: "X.XXX"}
+  - kind: terms
+    analysis: An_TEAE_Soc_Summ
+    grouping: AnlsGrouping_AEBODSYS
+    sort: alphabetical
+    truncate: 40
+    cell: "{n} ({pct}%) [{e}]"
+    parts:
+      n: {operation: Mth_AeSumm_1_n, pattern: "XX"}
+      pct: {operation: Mth_AeSumm_2_pct, pattern: "XX"}
+      e: {operation: Mth_AeSumm_3_e, pattern: "XX"}
+    extra:
+      vs_low:
+        cell: "{p}"
+        parts:
+          p: {analysis: An_TEAE_Soc_PboLow, operation: Mth_Fisher_1_pval, pattern: "X.XXX"}
+      vs_high:
+        cell: "{p}"
+        parts:
+          p: {analysis: An_TEAE_Soc_PboHigh, operation: Mth_Fisher_1_pval, pattern: "X.XXX"}
+    nested:
+      analysis: An_TEAE_SocPt_Summ
+      grouping: AnlsGrouping_AEDECOD
+      indent: 1
+      truncate: 38
+      extra:
+        vs_low:
+          cell: "{p}"
+          parts:
+            p: {analysis: An_TEAE_SocPt_PboLow, operation: Mth_Fisher_1_pval, pattern: "X.XXX"}
+        vs_high:
+          cell: "{p}"
+          parts:
+            p: {analysis: An_TEAE_SocPt_PboHigh, operation: Mth_Fisher_1_pval, pattern: "X.XXX"}

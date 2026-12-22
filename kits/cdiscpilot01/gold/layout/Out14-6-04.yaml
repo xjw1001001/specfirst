@@ -1,0 +1,122 @@
+# Layout of CSR Table 14-6.04 of the pilot: Shifts of Laboratory Values During Treatment,
+# Categorized Based on Threshold Ranges, by Visit (real-4d, ADR-044). The reporting event
+# is our own file, gold/events/csr-real-4d.json, on the reference ADLBC and ADLBH; the
+# reference is the table on pages 99 to 131 of the CSR, parsed on every check, never kept
+# in git.
+#
+# Layout spec v0 (specfirst.machine.layout, ADR-003 and its amendments). This file is our
+# own (MIT). What a decision governs follows the documents (PLAN.md decision 17): the
+# records of gold/decisions/csr-real-4d.jsonl. What no decision governs follows the CSR
+# page: the column labels, the labels of the arms, of the parameters, the weeks and the
+# categories.
+#
+# - Per arm the subjects normal and high at baseline, each a column (layout kind K2); only
+#   subjects with a baseline category (custom:r4d-lab-shift).
+# - Per parameter and week a row "n" (the subjects with a category that week) and a row
+#   per category of the threshold range reached in some column (K7); weeks 2 to 26 (SAP
+#   template 18; custom:r4d-lab-visits).
+# - Chemistry from ADLBC, then hematology from ADLBH, each a section (K9;
+#   custom:r4d-lab-order); the parameters A to Z by the label the CSR prints.
+# - The percent of the row "n" without decimals; a count of zero alone
+#   (custom:r4d-shift-display).
+#
+# Per recommendation, pending SME review.
+layout: 0
+output: Out14-6-04
+columns:
+  grouping: AnlsGrouping_TRT01A
+  labels:
+    Grp_Pbo: Placebo
+    Grp_Low: Xan. Low
+    Grp_High: Xan. High
+  within:
+    - {id: normal, label: Normal at Baseline}
+    - {id: high, label: High at Baseline}
+rounding: half_away_from_zero
+rows:
+  - kind: header
+    cell: "{N}"
+    parts:
+      N: {analysis: An_SAF_N, operation: Mth_Count_1_n, pattern: "(N=XX)"}
+  - kind: group_rows
+    section: CHEMISTRY
+    by: [AnlsGrouping_LBC_PARAM, AnlsGrouping_LBC_WEEK, AnlsGrouping_LBC_ANRIND]
+    labels:
+      Wk_LBC_2: "2"
+      Wk_LBC_4: "4"
+      Wk_LBC_6: "6"
+      Wk_LBC_8: "8"
+      Wk_LBC_12: "12"
+      Wk_LBC_16: "16"
+      Wk_LBC_20: "20"
+      Wk_LBC_24: "24"
+      Wk_LBC_26: "26"
+    cells:
+      normal:
+        analysis: An_LBC_BN_Shift
+        cell: "{n} ({pct}%)"
+        parts:
+          n: {operation: Mth_Shift_1_n, pattern: "XX"}
+          pct: {operation: Mth_Shift_2_pct, pattern: "XXX"}
+      high:
+        analysis: An_LBC_BH_Shift
+        cell: "{n} ({pct}%)"
+        parts:
+          n: {operation: Mth_Shift_1_n, pattern: "XX"}
+          pct: {operation: Mth_Shift_2_pct, pattern: "XXX"}
+    lead:
+      label: n
+      cells:
+        normal:
+          analysis: An_LBC_BN_n
+          cell: "{n}"
+          parts:
+            n: {operation: Mth_Count_1_n, pattern: "XX"}
+        high:
+          analysis: An_LBC_BH_n
+          cell: "{n}"
+          parts:
+            n: {operation: Mth_Count_1_n, pattern: "XX"}
+    zero: {part: n, cell: "{n}"}
+    occurring: n
+  - kind: group_rows
+    section: HEMATOLOGY
+    by: [AnlsGrouping_LBH_PARAM, AnlsGrouping_LBH_WEEK, AnlsGrouping_LBH_ANRIND]
+    labels:
+      Wk_LBH_2: "2"
+      Wk_LBH_4: "4"
+      Wk_LBH_6: "6"
+      Wk_LBH_8: "8"
+      Wk_LBH_12: "12"
+      Wk_LBH_16: "16"
+      Wk_LBH_20: "20"
+      Wk_LBH_24: "24"
+      Wk_LBH_26: "26"
+    cells:
+      normal:
+        analysis: An_LBH_BN_Shift
+        cell: "{n} ({pct}%)"
+        parts:
+          n: {operation: Mth_Shift_1_n, pattern: "XX"}
+          pct: {operation: Mth_Shift_2_pct, pattern: "XXX"}
+      high:
+        analysis: An_LBH_BH_Shift
+        cell: "{n} ({pct}%)"
+        parts:
+          n: {operation: Mth_Shift_1_n, pattern: "XX"}
+          pct: {operation: Mth_Shift_2_pct, pattern: "XXX"}
+    lead:
+      label: n
+      cells:
+        normal:
+          analysis: An_LBH_BN_n
+          cell: "{n}"
+          parts:
+            n: {operation: Mth_Count_1_n, pattern: "XX"}
+        high:
+          analysis: An_LBH_BH_n
+          cell: "{n}"
+          parts:
+            n: {operation: Mth_Count_1_n, pattern: "XX"}
+    zero: {part: n, cell: "{n}"}
+    occurring: n

@@ -11,7 +11,8 @@ more groupings than the plan reads, two ARD rows of one key, a script that
 failed (<analysis>.failed next to its output) or wrote no output: `differs`.
 Each analysis is reported `reproduced`, `differs` (with its rows or the
 reason) or `not covered` (with the reason). The report is JSON; a line per
-analysis is printed, then the plan's evidence lines.
+analysis is printed, then the counts, a line per result set of the kit the plan
+leaves out (with its number of analyses), and the plan's evidence lines.
 """
 
 from __future__ import annotations
@@ -134,7 +135,7 @@ def compare(bundle: Path, outputs: Path, ard_dir: Path) -> dict:
     for line in lines:
         counts[line["status"]] = counts.get(line["status"], 0) + 1
     return {"kit": plan["kit"], "counts": counts, "analyses": lines,
-            "evidence": plan.get("evidence", [])}
+            "left_out": plan.get("left_out", []), "evidence": plan.get("evidence", [])}
 
 
 def text_lines(report: dict) -> list[str]:
@@ -155,6 +156,8 @@ def text_lines(report: dict) -> list[str]:
             lines.append(f"{head}: {line['reason']}")
     counts = ", ".join(f"{k} {v}" for k, v in sorted(report["counts"].items()))
     lines.append(f"{report['kit']}: {sum(report['counts'].values())} analyses: {counts}")
+    for item in report.get("left_out", []):
+        lines.append(f"left out: {item['event']}, {item['analyses']} analyses: {item['why']}")
     for item in report.get("evidence", []):
         lines.append(f"{item['evidence']} {item['table']}: {item['where']}")
     return lines

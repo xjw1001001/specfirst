@@ -1,0 +1,61 @@
+# Layout of the output Out14-1-02: CSR Table 14-1.02, Summary of End of Study Data.
+#
+# Layout spec v0 with the cells of extra columns in named rows of real-4 (K5; ADR-003,
+# the amendment of real-4). This file is ours. It holds what the ARS file
+# (gold/events/csr-real-4a.json) does not: which analysis stands in which rows, the
+# cell templates, the row labels and the column of the p-values, which is no treatment
+# group. The completion status at Week 24 of every subject of the intent-to-treat
+# population, with the Fisher exact test of the treatments on its first row; the reasons
+# for early termination of the subjects who did not complete Week 24, with the Fisher
+# exact test of the subjects who terminated early for that reason against all other
+# subjects on the rows of an adverse event and of lack of efficacy (SAP section 9.1,
+# custom:real4a-eos-tests). Every percent is of N of the column headers. The patterns are
+# those of the ARS operations: "xx (xx%)" and "0.xxx" of SAP template 2, a p-value below
+# 0.001 shown as <0.001 (custom:real4a-eos-display). The row labels and the headings are the
+# CSR's; the reference of the grid is the CSR page (kit.yaml).
+layout: 0
+output: Out14-1-02
+columns:
+  grouping: AnlsGrouping_TRT01P
+  total: {grouping: AnlsGrouping_TOT, label: Total, suffix: _Tot}
+  extra:
+    - {id: pvalue, label: "p-value[1]"}
+rows:
+  - kind: header
+    cell: "{N}"
+    parts:
+      N: {analysis: An_ITT_N, operation: Mth_Count_1_n}
+  - kind: groups
+    analysis: An_COMPL
+    grouping: AnlsGrouping_COMP24
+    section: "Completion Status:"
+    indent: 1
+    cell: "{n} ({pct})"
+    parts:
+      n: {operation: Mth_CatPct_1_n}
+      pct: {operation: Mth_CatPct_2_pct}
+    extra:
+      pvalue:
+        cell: "{p}"
+        parts:
+          p: {analysis: An_COMPL_Fisher, operation: Mth_Fisher_1_pval, below: "<0.001"}
+  - kind: groups
+    analysis: An_REASON
+    grouping: AnlsGrouping_DCREAS
+    section: "Reason for Early Termination (prior to Week 24):"
+    indent: 1
+    cell: "{n} ({pct})"
+    parts:
+      n: {operation: Mth_CatPct_1_n}
+      pct: {operation: Mth_CatPct_2_pct}
+    extra_rows:
+      Grp_Rsn_AE:
+        pvalue:
+          cell: "{p}"
+          parts:
+            p: {analysis: An_AE_Fisher, operation: Mth_Fisher_1_pval, below: "<0.001"}
+      Grp_Rsn_LoE:
+        pvalue:
+          cell: "{p}"
+          parts:
+            p: {analysis: An_LOE_Fisher, operation: Mth_Fisher_1_pval, below: "<0.001"}

@@ -1,0 +1,76 @@
+# Layout of CSR Table 14-6.02 of the pilot: Frequency of Normal and Abnormal (Beyond
+# Normal Range) Laboratory Values During Treatment (real-4d, ADR-044). The reporting event
+# is our own file, gold/events/csr-real-4d.json, on the reference ADLBC and ADLBH; the
+# reference is the table on pages 95 and 96 of the CSR, parsed on every check, never kept
+# in git.
+#
+# Layout spec v0 (specfirst.machine.layout, ADR-003 and its amendments). This file is our
+# own (MIT). What a decision governs follows the documents (PLAN.md decision 17): the
+# records of gold/decisions/csr-real-4d.jsonl. What no decision governs follows the CSR
+# page: the column labels, the labels of the arms and of the parameters.
+#
+# - Per arm a column for each category of the range (low, normal, high; layout kind K6): the
+#   category of the normal range of the record flagged ANL01FL at Weeks 2 to 24
+#   (custom:r4d-freq-normal).
+# - Per parameter one row; chemistry from ADLBC, then hematology from ADLBH, each a
+#   section (K9); the parameters in the order of their test codes (custom:r4d-lab-order).
+# - Each count with its percent of the subjects of the arm with a category, also a count
+#   of 0 (custom:r4d-freq-display; SME-106).
+# - Per parameter the p-value of Fisher's exact test of the arms by the category, in a
+#   column after the arms (layout kind K10; custom:r4d-freq-test), with three decimals
+#   (custom:r4d-freq-display); a table with one category or one arm has no p-value, and
+#   the cell is empty.
+#
+# Per recommendation, pending SME review.
+layout: 0
+output: Out14-6-02
+columns:
+  grouping: AnlsGrouping_TRT01A
+  labels:
+    Grp_Pbo: Placebo
+    Grp_Low: Xan. Low
+    Grp_High: Xan. High
+  within:
+    - {id: low, label: Low}
+    - {id: normal, label: Normal}
+    - {id: high, label: High}
+  extra:
+    - {id: p, label: "p-val [1]"}
+rounding: half_away_from_zero
+rows:
+  - kind: header
+    cell: "{N}"
+    parts:
+      N: {analysis: An_SAF_N, operation: Mth_Count_1_n, pattern: "(N=XX)"}
+  - kind: groups
+    section: CHEMISTRY
+    grouping: AnlsGrouping_LBC_LBN_PARAM
+    analyses:
+      - {analysis: An_LBC_LBN_Low, column: low}
+      - {analysis: An_LBC_LBN_Normal, column: normal}
+      - {analysis: An_LBC_LBN_High, column: high}
+    cell: "{n} ({pct}%)"
+    parts:
+      n: {operation: Mth_Shift_1_n, pattern: "XX"}
+      pct: {operation: Mth_Shift_2_pct, pattern: "XXX"}
+    extra:
+      p:
+        cell: "{p}"
+        parts:
+          p: {analysis: An_LBC_LBN_Fisher, operation: Mth_Fisher_1_pval, pattern: "X.XXX"}
+  - kind: groups
+    section: HEMATOLOGY
+    grouping: AnlsGrouping_LBH_LBN_PARAM
+    analyses:
+      - {analysis: An_LBH_LBN_Low, column: low}
+      - {analysis: An_LBH_LBN_Normal, column: normal}
+      - {analysis: An_LBH_LBN_High, column: high}
+    cell: "{n} ({pct}%)"
+    parts:
+      n: {operation: Mth_Shift_1_n, pattern: "XX"}
+      pct: {operation: Mth_Shift_2_pct, pattern: "XXX"}
+    extra:
+      p:
+        cell: "{p}"
+        parts:
+          p: {analysis: An_LBH_LBN_Fisher, operation: Mth_Fisher_1_pval, pattern: "X.XXX"}

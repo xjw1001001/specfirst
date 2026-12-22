@@ -231,6 +231,10 @@ failed), with a placebo arm at 0 that stays quiet. Pass 5 looked at that
 rule alone and signed `9da1833a`; after it only texts (F46, F47) and tests
 (F48) changed.
 
+The rule of `placebo_dose` was broken in twelve ways, one at a time, and the
+tests noticed each. The last six were run twice: the first time over plants
+that failed on the right code too, which showed nothing (lesson 280).
+
 ## Limits a user meets
 
 - A transport file cut at the end of a record and of a row reads as a whole
@@ -338,6 +342,15 @@ The pilot's task text (ADR-016) comes from `pdftotext -enc ASCII7`, which
 drops "not equal", "at least" and alpha from the SAP without a word. The
 import reads UTF-8 and writes them in words. Whether to remake that text is
 the owner's decision, since it changes what past runs read.
+
+## The merge of 9d300b97
+
+The base session asked for it on 2026-12-22, before `main` had it: real-4's
+final code (`56a60487`) and ops-3's change of the check "unit tests". One
+conflict, standard/BACKLOG.yaml, where both sides added records: every ID of
+both sides stands once (217). CHANGELOG.md, PLAN.md, `cli.py` and `gates.py`
+merged by themselves; against each side they differ by the lines of the other
+and nothing else. Lessons 277 to 280 are of this package.
 
 ## Gates and CI
 
