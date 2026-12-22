@@ -9,54 +9,73 @@ results: {}
 # only category on treatment stands on a record without a value (custom:r5d-shift-record).
 # Table 14-6.06: six cells of one arm and the tests. The CSR takes two subjects without a
 # result at Visit 1 by their last values before the first dose (custom:r5d-hy-baseline).
+# `ours_sha256`: gold's own text of the cell, which the proof's table says nothing about.
 cells:
   Out14-6-05:
     - cell: cell:Out14-6-05/r18/c3
       csr: "80"
       class: rule_choice
       decision: custom:r5d-shift-record
-      proof: {kind: other_records}
+      proof:
+        kind: other_records
+        ours_sha256: 98a3ab7c340e8a033e7b37b6ef9428751581760af67bbab2b9e05d4964a8874a
     - cell: cell:Out14-6-05/r18/c7
       csr: "0.353"
       class: rule_choice
       decision: custom:r5d-shift-record
-      proof: {kind: other_records}
+      proof:
+        kind: other_records
+        ours_sha256: 1c85e70616f3a557b766734cadc32a342af443529df36fd9e24c9ea43214bf46
     - cell: cell:Out14-6-05/r19/c3
       csr: "80(100%)"
       class: rule_choice
       decision: custom:r5d-shift-record
-      proof: {kind: other_records}
+      proof:
+        kind: other_records
+        ours_sha256: 57a4ef7c10e39f03521cddfaa619e88b61399d7b33faaa4c41de86dfc85f308c
   Out14-6-06:
     - cell: cell:Out14-6-06/r2/c3
       csr: "80"
       class: rule_choice
       decision: custom:r5d-hy-baseline
-      proof: {kind: other_records}
+      proof:
+        kind: other_records
+        ours_sha256: 349c41201b62db851192665c504b350ff98c6b45fb62a8a2161f78b6534d8de9
     - cell: cell:Out14-6-06/r2/c7
       csr: "0.392"
       class: rule_choice
       decision: custom:r5d-hy-baseline
-      proof: {kind: other_records}
+      proof:
+        kind: other_records
+        ours_sha256: fa8d300ca11e80e0158b56b7dbfeace296634caf9a894be6c8a1889169615bc1
     - cell: cell:Out14-6-06/r3/c3
       csr: "79( 99%)"
       class: rule_choice
       decision: custom:r5d-hy-baseline
-      proof: {kind: other_records}
+      proof:
+        kind: other_records
+        ours_sha256: 029cd245372b4b03f354d8e99371f65dd918ee2ae0e756e01a45189f46c62f22
     - cell: cell:Out14-6-06/r5/c3
       csr: "82"
       class: rule_choice
       decision: custom:r5d-hy-baseline
-      proof: {kind: other_records}
+      proof:
+        kind: other_records
+        ours_sha256: 48449a14a4ff7d79bb7a1b6f3d488eba397c36ef25634c111b49baf362511afc
     - cell: cell:Out14-6-06/r5/c7
       csr: "0.381"
       class: rule_choice
       decision: custom:r5d-hy-baseline
-      proof: {kind: other_records}
+      proof:
+        kind: other_records
+        ours_sha256: 54f945d82bd9e2fc0cfcb13bc41d06b062b74180f1bcb6de46b5578a5c632585
     - cell: cell:Out14-6-06/r6/c3
       csr: "82(100%)"
       class: rule_choice
       decision: custom:r5d-hy-baseline
-      proof: {kind: other_records}
+      proof:
+        kind: other_records
+        ours_sha256: ebaac64446a2980121f493e2c7de26bc218bb5d12e01710324d3f04e70e5d2e6
 
 # texts: the second sentence of the first note of Table 14-6.06, which no document of the
 # kit states (in_no_document, ADR-053, decision 5; custom:r5d-texts says what it is on).

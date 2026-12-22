@@ -811,11 +811,19 @@ def csr_against(made: dict, table: dict, event: ars.Event, layout: layouts.Layou
                                  "grid shows name no analysis set")
     # Each pair of records of this output holds, whether an entry asks for its proof or not:
     # a layout that shows the other side would equal the CSR and need no entry (the review of
-    # real-5, F1 and F2).
+    # real-5, F1, F2, G1, G3 and G5).
     for (name, output), pair in sorted(records_module.RECORD_PAIRS.items()):
-        if output == layout.output and name in decisions:
-            compared.problems += [f"{output}, the records of {name}: {reason}"
-                                  for reason in recordpairs.problems(pair, event, shown)]
+        if output != layout.output:
+            continue
+        if name not in decisions:
+            compared.problems.append(f"{output}: the kit has no record {name}, which says "
+                                     "which records gold reads")
+            continue
+        reasons = recordpairs.problems(pair, event, shown)
+        if isinstance(decisions, dict) and decisions[name].get("value") != pair.value:
+            reasons.append("the value of the record is not the alternative the pair stands for")
+        compared.problems += [f"{output}, the records of {name}: {reason}"
+                              for reason in reasons]
     values = {key: row["raw_value"] for key, row in rows.items()}
     again: dict[str, tuple[list[str], dict[str, str]]] = {}
 

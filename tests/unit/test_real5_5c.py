@@ -305,7 +305,8 @@ def test_the_seven_baseline_cells_fall_together(pilot, layout_data, monkeypatch,
         changed["records"][BASELINE]["binds"].append("ars:Mth_ContSumm")
     elif plant == "the pair of another subset":
         monkeypatch.setitem(decisions.RECORD_PAIRS, (BASELINE, NPI), decisions.RecordPair(
-            pair.dataset, (("DS_NPIM", "DS_NPIM"),), pair.variables, pair.where))
+            pair.dataset, (("DS_NPIM", "DS_NPIM"),), pair.variables, pair.where,
+            pair.value))
     elif plant == "the pair gone":
         monkeypatch.delitem(decisions.RECORD_PAIRS, (BASELINE, NPI))
     elif plant == "a cell of the CSR otherwise":

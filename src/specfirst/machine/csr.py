@@ -122,7 +122,8 @@ of records is in code (`decisions.RECORD_PAIRS`), never in the entry: the whole
 table is built again with every analysis of gold's side replaced by its twin
 (`specfirst.machine.recordpairs`, `build.other_records`), and every cell of that
 table equals the CSR's or has an entry of another decision whose proof holds
-in it.
+in it. The entry names gold's own text by its hash (`ours_sha256`): that table
+says nothing about it.
 
 The texts (issue #43, ADR-032). The titles, the column labels, the population
 line and the footnotes each get a verdict under the catalogue of accepted
@@ -421,21 +422,26 @@ def _other_records_form(entry: dict) -> list[str]:
     reasons = []
     if entry["class"] != "rule_choice":
         reasons.append(f"{OTHER_RECORDS} proves a rule_choice")
-    if entry["proof"] != {"kind": OTHER_RECORDS}:
-        reasons.append(f"{OTHER_RECORDS} takes no key besides its kind")
+    if set(entry["proof"]) != {"kind", "ours_sha256"} or not re.fullmatch(
+            "[0-9a-f]{64}", str(entry["proof"]["ours_sha256"])):
+        reasons.append(f"{OTHER_RECORDS} names gold's text by its hash, ours_sha256, and no "
+                       "other key")
     if not isinstance(entry["decision"], str):
         reasons.append(f"{OTHER_RECORDS} is for one record")
     return reasons
 
 
-def _other_records(entry: dict, cell_id: str, theirs: str,
+def _other_records(entry: dict, cell_id: str, ours: str, theirs: str,
                    rebuilt: Callable[[str], tuple[list[str], dict[str, str]]] | None
                    ) -> list[str]:
     """Why an other_records proof does not hold; nothing when it does: the table of the
-    record's other records holds as a whole, and in it the cell has the CSR's text."""
+    record's other records holds as a whole, and in it the cell has the CSR's text; and the
+    cell of gold has the text the entry names, since that table says nothing about it."""
     reasons = _other_records_form(entry)
     if reasons:
         return reasons
+    if entry["proof"]["ours_sha256"] != text_sha256(ours):
+        return [f"the entry is for another text of ours (ours_sha256) than {ours!r}"]
     if rebuilt is None:
         return [f"{OTHER_RECORDS} reads the table built again, which the check was not given"]
     reasons, texts = rebuilt(entry["decision"])
@@ -527,7 +533,7 @@ def judge(found: Comparison, entries: list[dict], planned: dict[str, tuple[str, 
         elif proof["kind"] == HALF:
             reasons += _half(entry, proof, template, shown, ours, text, theirs)
         elif proof["kind"] == OTHER_RECORDS:
-            reasons += _other_records(entry, cell_id, theirs, rebuilt)
+            reasons += _other_records(entry, cell_id, text, theirs, rebuilt)
         if proof.get("kind") not in PROOFS:  # load_exceptions refuses it too
             reasons.append(f"no proof of a cell is called {proof.get('kind')}")
         if (entry["class"] == OTHER_METHOD) != (proof["kind"] == "printed_counts"):

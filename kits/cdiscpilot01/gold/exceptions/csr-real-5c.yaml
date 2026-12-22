@@ -10,6 +10,7 @@ results: {}
 # the CSR's text (other_pattern).
 # In Table 14-3.12 also the seven cells of the Baseline rows where the CSR counts every
 # efficacy subject with a baseline score (custom:r5c-npi-baseline; other_records, ADR-053).
+# `ours_sha256`: gold's own text of such a cell, which the proof's table says nothing about.
 cells:
   Out14-3-02:
     - cell: cell:Out14-3-02/r8/c2
@@ -112,37 +113,51 @@ cells:
       csr: "79"
       class: rule_choice
       decision: custom:r5c-npi-baseline
-      proof: {kind: other_records}
+      proof:
+        kind: other_records
+        ours_sha256: 349c41201b62db851192665c504b350ff98c6b45fb62a8a2161f78b6534d8de9
     - cell: cell:Out14-3-12/r2/c2
       csr: "81"
       class: rule_choice
       decision: custom:r5c-npi-baseline
-      proof: {kind: other_records}
+      proof:
+        kind: other_records
+        ours_sha256: f369cb89fc627e668987007d121ed1eacdc01db9e28f8bb26f358b7d8c4f08ac
     - cell: cell:Out14-3-12/r2/c3
       csr: "74"
       class: rule_choice
       decision: custom:r5c-npi-baseline
-      proof: {kind: other_records}
+      proof:
+        kind: other_records
+        ours_sha256: c75cb66ae28d8ebc6eded002c28a8ba0d06d3a78c6b5cbf9b2ade051f0775ac4
     - cell: cell:Out14-3-12/r3/c1
       csr: "9.5 (12.10)"
       class: rule_choice
       decision: custom:r5c-npi-baseline
-      proof: {kind: other_records}
+      proof:
+        kind: other_records
+        ours_sha256: 54eedfd9126dbadfd87664a57a955705b40deee23404cb1615786f8527c35c3a
     - cell: cell:Out14-3-12/r3/c2
       csr: "8.7 (9.82)"
       class: rule_choice
       decision: custom:r5c-npi-baseline
-      proof: {kind: other_records}
+      proof:
+        kind: other_records
+        ours_sha256: 14080e6d1c21db776ec0dd1e681c632126f8b21ed4484f79721e2981f5b8e19a
     - cell: cell:Out14-3-12/r3/c3
       csr: "11.9 (13.70)"
       class: rule_choice
       decision: custom:r5c-npi-baseline
-      proof: {kind: other_records}
+      proof:
+        kind: other_records
+        ours_sha256: 8fa4c6de398087cccb29dd07933a527950eeb01b632d7346989a347d55153ef8
     - cell: cell:Out14-3-12/r4/c3
       csr: "8.0 (0;61)"
       class: rule_choice
       decision: custom:r5c-npi-baseline
-      proof: {kind: other_records}
+      proof:
+        kind: other_records
+        ours_sha256: 5698155c7c451937fdfca09f3180495248fb388272830537922710e987dbce0a
     - cell: cell:Out14-3-12/r11/c2
       csr: "(-1.9;2.6)"
       class: rule_choice

@@ -12,12 +12,13 @@ one that equals it but for its naming: the same variable and the same groups in 
 order, by the same conditions.
 
 `problems` is what a pair holds on every comparison of its output, with an entry or without
-(`build.csr_against`): the conditions of its data subsets are those it states, so gold's side
-is what the record says and not what its cells need; the output shows an analysis of gold's
+(`build.csr_against`), for the analyses the output shows and those they refer to: the
+conditions of its data subsets are those it states; the output shows an analysis of gold's
 side and none of the other's, which is any analysis on the other dataset where the two sides
-are two datasets; and an analysis the output shows on gold's dataset, by a variable of the
-pair but another data subset or none, fails: a subset forgotten in the pair would leave a
-table made of both alternatives.
+are two datasets; an analysis on gold's dataset with another data subset or none fails, since
+a subset forgotten in the pair would leave a table made of both alternatives; and no analysis
+set and no group reads a dataset of the pair by another condition. What gold makes of these
+records its spec decides: an entry therefore names gold's own text (`csr._other_records`).
 
 `swapped` gives the ARD with the results of the twins in the place of gold's, from which the
 build makes the whole table again (`build.other_records`).
@@ -25,6 +26,8 @@ build makes the whole table again (`build.other_records`).
 
 from __future__ import annotations
 
+import json
+from collections.abc import Iterator
 from urllib.parse import quote
 
 from specfirst.machine import ars
@@ -46,17 +49,58 @@ def of_golds_side(pair: RecordPair, analysis: dict) -> bool:
 
 def conditions(clause: dict) -> str:
     """The conditions of a data subset as a pair states them: `DATASET.VARIABLE COMPARATOR
-    value, value`, joined by the operator of their compound, a compound inside one in
-    brackets."""
+    ["value", "value"]`, joined by the operator of their compound, a compound inside one in
+    brackets. The values are JSON, so no two clauses have the same words."""
     if "condition" in clause:
         held = clause["condition"]
         return (f"{held['dataset']}.{held['variable']} {held['comparator']} "
-                + ", ".join(str(value) for value in held.get("value") or []))
+                + json.dumps(held.get("value") or []))
     compound = clause["compoundExpression"]
     operator = compound["logicalOperator"]
     parts = [conditions(item) if "condition" in item else f"({conditions(item)})"
              for item in compound["whereClauses"]]
-    return f"NOT {' AND '.join(parts)}" if operator == "NOT" else f" {operator} ".join(parts)
+    return f"NOT ({' AND '.join(parts)})" if operator == "NOT" else f" {operator} ".join(parts)
+
+
+def _asked(clause: dict) -> Iterator[tuple[str, str]]:
+    """The dataset and the variable of each condition of a set, a subset or a group."""
+    if "condition" in clause:
+        yield clause["condition"]["dataset"], clause["condition"]["variable"]
+    for item in (clause.get("compoundExpression") or {}).get("whereClauses") or []:
+        yield from _asked(item)
+
+
+def _read_with(event: ars.Event, shown: set[str]) -> set[str]:
+    """The analyses of `shown` and those their operations refer to: a denominator stands in
+    no cell of its own."""
+    found, ahead = set(), [name for name in shown if name in event.analyses]
+    while ahead:
+        name = ahead.pop()
+        if name not in found:
+            found.add(name)
+            ahead += [to for _, to in _references(event.analyses[name]) if to in event.analyses]
+    return found
+
+
+def _beside_the_subset(pair: RecordPair, event: ars.Event, golds: list[str]) -> list[str]:
+    """What the analyses of gold's side read a dataset of the pair by besides their data
+    subset. Such a condition holds by record on the analysis's own dataset and by subject on
+    another, and it may name the side: the same set or group would take other records from
+    gold than from the twin."""
+    found = []
+    for name in sorted({event.analyses[item].get("analysisSetId") for item in golds} - {None}):
+        found += [f"the analysis set {name} asks for {dataset}.{variable}"
+                  for dataset, variable in _asked(event.sets.get(name) or {})
+                  if dataset in pair.dataset]
+    groupings = {entry["groupingId"]: event.groupings.get(entry["groupingId"]) or {}
+                 for item in golds for entry in event.groupings_of(event.analyses[item])}
+    for name, grouping in sorted(groupings.items()):
+        own = (grouping.get("groupingDataset"), grouping.get("groupingVariable"))
+        found += [f"the group {group['id']} of {name} asks for {dataset}.{variable}"
+                  for group in grouping.get("groups") or []
+                  for dataset, variable in _asked(group)
+                  if dataset in pair.dataset and (dataset, variable) != own]
+    return found
 
 
 def problems(pair: RecordPair, event: ars.Event, shown: set[str]) -> list[str]:
@@ -69,17 +113,19 @@ def problems(pair: RecordPair, event: ars.Event, shown: set[str]) -> list[str]:
             found.append(f"the pair does not state the conditions of {subset}")
         elif held is None or conditions(held) != stated[subset]:
             found.append(f"the conditions of {subset} are not those the pair states")
-    if not any(name in event.analyses and of_golds_side(pair, event.analyses[name])
-               for name in shown):
+    read = _read_with(event, shown)
+    ours = [name for name in read if of_golds_side(pair, event.analyses[name])]
+    if not ours:
         found.append("no analysis the output shows reads gold's side of the pair")
+    found += _beside_the_subset(pair, event, ours)
     golds, other_one = pair.dataset
-    others = {other for _, other in pair.subsets}
-    for name in sorted(shown & set(event.analyses)):
+    named, others = dict(pair.subsets), {other for _, other in pair.subsets}
+    for name in sorted(read):
         analysis = event.analyses[name]
         if analysis.get("dataset") == other_one and (
                 other_one != golds or analysis.get("dataSubsetId") in others):
             found.append(f"{name} reads the other side of the pair")
-        elif _by_the_pair(pair, analysis) and not of_golds_side(pair, analysis):
+        elif analysis.get("dataset") == golds and analysis.get("dataSubsetId") not in named:
             found.append(f"{name} reads {golds} by {analysis['variable']} with a "
                          "data subset the pair does not name: "
                          f"{analysis.get('dataSubsetId') or 'none'}")

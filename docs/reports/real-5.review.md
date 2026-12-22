@@ -273,3 +273,124 @@ Settles it: a plant for each, or the code out.
 - tests/unit/test_recompute.py was run without plants only.
 
 No tool call was denied.
+
+## Second pass: 21ea29b0 and 2d2093e0
+
+Date: 2026-12-21. Fresh context. I changed no file of the checkout, and ran no build, gate or push.
+HEAD moved while I worked: 21ea29b0, 2d2093e0, d2b1936a. The last one changes three documents only (`git diff` of src, tests and kits: empty).
+"run X" is `wsl ... run.sh python <scratch>/X`. All defects were planted in memory.
+
+### Verdict
+
+**Not ready: F1 is settled for data subsets only (G1). Gold of 14-6.05 and 14-6.06 can still be cut or mixed, with the kit's own entries unchanged. The comparison, the gate's pins and all 43 tests of test_real5_5d.py then pass.**
+The kit's numbers of today are right wherever I recomputed them. The other findings are settled.
+
+### F1 to F14
+
+| Finding | State | Evidence |
+| --- | --- | --- |
+| F1 | partly | The old plant (Weeks 2 to 12) is refused by the conditions (a4.py: 131 problems). The same cut through a group, the analysis set, a denominator or the ADaM spec is not: G1 |
+| F2 | settled at the gate | Twins in the layout, no entry: refused in both tables (a3.py, a4.py). Pins read: mutants 19 to 21 are caught. Two ways past `csr_against` alone are left, and the pins stop both: G3 |
+| F3 | settled | 43 passed, strict. From the code, each of the eight defects is seen alone. What the file misses: G1, G4, G5, G6 |
+| F4 | settled | num.py: 116 and 118 subjects, 4 cells. In 14-3.01, .03, .05, .08 and .09 no cell differs, so the old record is true again |
+| F5 | settled | t5.py, 17 invented titles: signs, numbers and relations are refused. What holds differs in case, blanks or a combining mark, or has "WK" as another word: G8 |
+| F6 | settled | The sentence now names the twin of 14-3.12 and an invented one. Both tests exist |
+| F7 | settled | num.py: 37 of 222 subjects, 10 cells (2 of the mean rows, 8 of the model) |
+| F8 | settled | num.py: the 2 subjects have 36 flagged chemistry records in Weeks 2 to 24, none with a baseline category |
+| F9 | settled as text | The report says who read the images. I cannot verify that, and read none |
+| F10 | settled | Mutants 13 to 16: each caught by one test |
+| F11 | settled | num.py: planned is actual for 254 of 254 subjects, and on every record of ADLBC |
+| F12 | settled | hy.py: the Define-XML label of HYLAW has 1.5 for bilirubin |
+| F13 | no change needed | As ADR-053, decision 2, says |
+| F14 | settled | 141 records: 75, 50 and 16. The date is corrected |
+
+### New findings
+
+#### G1 important: gold's cells under other_records are held by nothing (21ea29b0 and 2d2093e0)
+
+Where: recordpairs.py:62 (`problems`), :140 (`refers`), csr.py:431 (`_other_records`), gates.py REAL5_DIFFERENCES.
+
+The pair pins the data subsets. Three other parts of the event, and the spec of our own dataset, also decide which records gold reads.
+The proof checks the twin's table against the CSR, and of gold's cell only that it differs. The entry does not hold gold's text, and the pins count cells.
+
+| Plant (kit's entries unchanged) | Table | Gold cells changed | csr_against | Pins | test_real5_5d.py |
+| --- | --- | --- | --- | --- | --- |
+| A: gold's percents refer to the other side's denominators (An_HYD_BN_n, An_HYD_BH_n) | 14-6.06 | 2 | passes | pass | 43 passed |
+| B: the groups of AnlsGrouping_HY_PARAM also ask for BASETYPE LAST BEFORE DOSE, or not one of 5 subjects | 14-6.06 | 6 | passes | pass | 43 passed |
+| C: AnalysisSet_SAF has a condition on ADLBC (by record for gold, by subject for the twin): 17 subjects lost in one parameter | 14-6.05 | 3 | passes | pass | 43 passed |
+| H: adlbhyw.yaml gives those 5 subjects (8 in a3.py) no baseline at Visit 1 | 14-6.06 | 6 | passes | pass | 43 passed |
+
+- A mixes both alternatives in one cell. `refers` accepts it, because gold and the twin then name the same analysis. `problems` sees only analyses a cell shows, and a denominator is not one.
+- Limits: a larger cut changes a seventh cell and is refused (15 subjects in B). A does not work in 14-6.05: the engine stops.
+- With entries written for every cell that differs, larger cuts pass `csr_against` too, and only the pins stop them: 138 cells of 14-6.05 (Week 8, by the set), 23 of 14-6.06, 9 Baseline cells of 14-3.12 (a set that reads ADQSNPIX).
+- So two sentences are too wide: "gold's side is what the record says" (recordpairs.py, docstring), and the report's "no table of gold can read ADLBCW or, in 14-3.12, ADQSNPIX unseen".
+
+Reproduce: run a5.py (A, B, C), a3.py 3 (H), a1.py and a3.py 4 (larger cuts); `kitmut.sh "a condition in a group" ...` for the test file.
+
+I would change: (1) an `other_records` entry holds gold's text by hash, as a `texts` entry has `ours_sha256`. This alone stops all four plants. (2) `problems` refuses, for each analysis of gold's side: a set with a condition on a dataset of the pair; a group with a condition on such a dataset other than on the grouping's own variable; a reference to an analysis of the other side. (3) The four plants as tests.
+
+#### G2 minor: `conditions` writes different clauses in the same words
+
+Where: recordpairs.py:47. Values are joined by ", " without quotes, so ["L", "N, H"] reads as ["L", "N", "H"].
+- Planted in the strata of DS_LBC_T: index clean, words the same, 8 p-values of gold change. With entries `csr_against` passes; the pins fail (a4.py, D2).
+- A value that contains the next condition passes everything, with no cell changed (E2).
+
+I would change: compare the clause itself, or write the values as JSON.
+
+#### G3 minor: two ways to the CSR's rule that only the gate's pins stop
+
+- An analysis on gold's dataset by a variable the pair does not name, under a new data subset. By SUBJID in 14-6.05 one cell takes the CSR's rule (a5.py, F). In 14-6.06 four do, with a column added to our dataset (a3.py 2).
+- A kit without the pair's record: `name in decisions` is false, no pair is held, and the twins in the layout give no problem (a3.py 2, G). The table tests ask for the record; `specfirst check` alone does not.
+
+I would change: refuse a subset the pair does not name whatever the variable, and make a missing record of a pair a problem.
+
+#### G4 minor: the names in REAL5_TESTS cover the plants, not the tests that hold the kit
+
+`junit_problems` matches only names in brackets. Five tests of test_real5_5d.py have no parameter and are never asked for.
+Two of them catch defects 5 and 6 of F3: test_every_quote_stands_in_its_document and test_the_records_fit_and_bind_every_element.
+With a report that holds only the 18 named tests, `junit_problems` returns [] (binds.py). So if those two were removed, neither the gate nor test_real5_gate_asks_for_tests_that_exist would notice.
+No list names test_csr_other_records.py, test_csr_texts_quoted.py or the two test_real5_adam files either. "unit tests" runs what is there.
+The gate's check "decisions" still reads the quotes. The plants that matter are named, except G1's.
+
+I would change: let the gate ask for tests by function name too.
+
+#### G5 minor: a record may say the opposite of its pair
+
+With the `value` of custom:r5d-hy-baseline and custom:r5d-shift-record set to the other alternative, all 43 tests pass (`kitmut.sh "record value"`). By reading, `decisions.problems` compares a value only for the records of PARAMETERS and the last visit.
+I would change: the pair names the `value` it stands for.
+
+#### G6 minor: two thresholds of test_real5_5d.py say nothing
+
+PLANTS asks for at least 2 and 6 differing cells of 14-6.06. The table without a plant has 6.
+"no stratum for Hy's Law" makes no further cell differ (a4.py, L: still 6). The test passes because gold's test then has no twin.
+It is not empty, since `problems != []` fails on the clean kit, but it does not show what its name says. I would compare with the clean table's differing cells.
+
+#### Notes
+
+- G7: of 69 binds of the eight records dropped one at a time, 7 are unseen: methods and outputs that another record also binds (binds.py).
+- G8: mutants 8 and 9 survive (a compound in brackets, NOT, in `conditions`). No pair uses either. Titles: a letter with a strike or bar over it equals the plain letter; none is in the kit.
+- G9: SME-152's 4427 and 4428 are right for pairs with a category on treatment. Those with a baseline category too, which the table counts, are 4385 and 4386. The point does not say which it means.
+
+### Your questions on 2d2093e0
+
+1. F3 is settled. My own defects it misses are G1's four and G5.
+2. No test is empty. The weakest are those of G6.
+3. The names cover the eight defects of F3, not the tests of G4.
+
+### Checked
+
+- **Other attacks, all refused:** other_build with the twins, an analysis of another event, a test without strata on gold's side, names of two groups exchanged.
+- **Mutants:** 22 changes of recordpairs, build, csr and gates against three test files. 19 caught, 3 survived: 8, 9, and 22 (the build's count of proofs left empty), which the gate's pins would fail.
+- **ADR-053:** each case its decisions 3 and 4 list as planted has a test. Decision 5 I left to the first pass.
+- **SME numbers recomputed:** 150 (214, 39, 21, 222, 37, 10), 151 (222, 234), 152 (4427, 4428; 3 and 0 cells), 153 (no Week 26 record), 154 (244 of 246, the 2 others; 6 and 0 cells), 156 (4, 2), 157 (254), 159 (116, 118, 4).
+- **Rule 4:** r4.py over the 945 added lines to 2d2093e0 and the 317 to d2b1936a. No run of six words that only the CSR has, and none of 191 cell values with decimals or brackets. It does not see plain counts.
+- **Pins:** a table with fewer differences, another proof or fewer classified texts fails (mutants 19 to 21).
+
+### Not checked
+
+- No build, gate, trace, P1, P2 or `decision_checks` on a build. "Pins pass" means I compared the counts with REAL5_GRIDS and REAL5_DIFFERENCES in process.
+- test_real5_5c.py, tests/defects, tests/pilot and the whole unit suite were not run.
+- Not recomputed: 7 cells of SME-151, 15 of SME-152 C, 10 of SME-153 C, that B gives the 244 the same status (SME-154), the same table by both limits (SME-156), the 13 p-values of SME-157, SME-158.
+- The coordinator's run of the eight defects: I did not repeat it, as asked.
+
+No tool call was denied.

@@ -441,9 +441,10 @@ gate, with three changed and one added: "tables" holds all 14 tables, their
 texts and the sign-offs of the reference records, and pins for each table the
 classified cells by kind of proof and the classified texts (82 and 4); "CMH"
 counts the results of the three tables, those without a value too; "planted
-defects" asks for D15 to D18 by name as well; "table tests" runs the tests of the nine tables strictly,
-so none may be skipped, and asks for their planted defects by name; a test holds
-that each of those names exists. It has not run yet.
+defects" asks for D15 to D18 by name as well; "table tests" runs the tests of
+the nine tables and of the proofs strictly, so none may be skipped, and asks
+for them and their planted defects by name; a test holds that each of those
+names exists. It has not run yet.
 
 Where each defect the plan names is planted:
 
@@ -459,6 +460,7 @@ Where each defect the plan names is planted:
 | a parser that drops a part of a page | D16 (a line, a column, a footnote) on every page the kit names; test_csrparse.py and test_csr_wide.py for the two new rules |
 | 14-6.05 and 14-6.06: another CMH statistic, no stratum, the last visit in place of the worst status | test_real5_5d.py; another status than the worst also test_real5_adam_lab.py |
 | one twin for two analyses of gold | test_csr_other_records.py |
+| another value of gold in an explained cell; gold read by a set, a group or a denominator of the other side | test_csr_other_records.py, test_real5_5d.py |
 
 No case of its own was added to tests/defects: D16, D17 and D18 read every
 table with a CSR page, every sign-off and every record, and the others change
@@ -503,7 +505,7 @@ gold's. It found 14 points, four of them important:
 | --- | --- |
 | F1 a pair held its data subsets by ID alone, so gold cut to fewer records was explained by the record | the pair states the conditions, in code; the comparison holds them |
 | F2 gold on the CSR's rule and no entry left passed every table check | the comparison refuses a table that shows the other side; the gate pins the classified cells by proof |
-| F3 no test file for 14-6.05 and 14-6.06 | tests/unit/test_real5_5d.py, 43 tests; the next section |
+| F3 no test file for 14-6.05 and 14-6.06 | tests/unit/test_real5_5d.py, 51 tests; "The eight defects of F3" |
 | F4 `custom:eff-baseline-rows` was untrue for 14-3.07 | a record of its own, SME-159 |
 | F5 a quoted title lost its signs | words and signs are compared |
 | F6 ADR-053 said more was tested than is | the sentences say what is held, and where |
@@ -516,9 +518,38 @@ gold's. It found 14 points, four of them important:
 The attacks of the review were run again on the changed code: each is refused.
 
 The base session read the change and closed one more gap: an analysis on the
-other dataset of a pair fails whatever its data subset, so no table of gold can
-read ADLBCW or, in 14-3.12, ADQSNPIX unseen. Three planted cases; none was
-caught before.
+other dataset of a pair fails whatever its data subset. Three planted cases;
+none was caught before.
+
+### The review, second pass
+
+Another fresh-context agent reviewed the fixes on `21ea29b0` and the tests of
+`2d2093e0`. It found today's numbers right wherever it recomputed them, F2 to F14
+settled, and F1 settled for data subsets only. Seven findings and two notes:
+
+| Finding | Settled by |
+| --- | --- |
+| G1 gold's own value in a cell a record explains was held by nothing: gold cut by a group, by the analysis set, by a denominator or by the spec of our own dataset passed every check with the kit's own entries | the entry names gold's text by its hash (`ours_sha256`, 16 entries); a pair refuses a set, a group or a reference that reads one of its datasets by another way |
+| G2 two conditions could read alike | the values are written as JSON |
+| G3 an analysis by a variable the pair does not name, or a kit without the record, was not refused | both are |
+| G4 the gate did not ask for the tests that read the kit as it is, nor for those of the proofs | it asks for a test by its name too, and for five more files |
+| G5 a record could say the opposite of its pair | the pair states the record's value |
+| G6 two thresholds of test_real5_5d.py were met without a plant | the test counts the texts that the plant changes |
+| G7 seven binds that another record has too were not missed | the test names them |
+| G8 two branches of `conditions` without a test | tested |
+| G9 SME-152 did not say which pairs it counts | it gives both counts |
+
+Each change of code has a planted case that fails on the code before it. The
+four plants of G1 stand in test_real5_5d.py on the pilot's own tables; the one
+by the spec of a dataset as another value of gold in an explained cell,
+whatever made it.
+
+**Follow-up, not of this package.** The proof `other_build` of real-5b has the same
+hole where it names another analysis: each of the 12 classified cells of 14-3.11
+stays classified when gold's value is changed, and the check "E22 hint" does not
+hold the values either. The 21 cells of 14-3.13 are safe, since that proof starts
+from gold's value (0 of 21 stay classified). `ours_sha256` would close it for
+14-3.11 too.
 
 ### The eight defects of F3
 

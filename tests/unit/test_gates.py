@@ -443,11 +443,23 @@ def test_real5_gate_asks_for_tests_that_exist(root):
                           *gates.REAL5_TESTS], cwd=root, capture_output=True, text=True,
                          check=True)
     names = run.stdout.splitlines()
-    assert set(gates.REAL5_TESTS) == {"tests/unit/test_real5_5c.py",
-                                      "tests/unit/test_real5_5d.py"}
+    assert {"tests/unit/test_real5_5c.py", "tests/unit/test_real5_5d.py",
+            "tests/unit/test_csr_other_records.py"} <= set(gates.REAL5_TESTS)
     for path, required in gates.REAL5_TESTS.items():
-        assert [test_id for test_id in required if not any(
-            name.startswith(path) and name.endswith(f"[{test_id}]") for name in names)] == []
+        held = [name.partition("::")[2] for name in names if name.startswith(path)]
+        assert [test_id for test_id in required
+                if not any(gates._ran(test_id, name) for name in held)] == []
+
+
+def test_a_gate_asks_for_a_test_by_its_name_or_by_its_parameters(tmp_path):
+    report = tmp_path / "report.xml"
+    report.write_text('<testsuites><testsuite><testcase name="test_one"/>'
+                      '<testcase name="test_two[a plant]"/></testsuite></testsuites>',
+                      encoding="ascii")
+    assert junit_problems(report, ("test_one", "test_two", "a plant")) == []
+    # A part of a name is no name (the review of real-5, G4).
+    for gone in ("test_three", "test_on", "plant", "one"):
+        assert junit_problems(report, (gone,)) == [f"required test [{gone}] did not run"]
 
 
 def test_real5_gate_pins_the_differences_of_each_table_by_proof(tmp_path, monkeypatch):

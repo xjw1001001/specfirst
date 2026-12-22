@@ -29,8 +29,9 @@ RECORD = "custom:which-events"
 OUTPUT = displays.OUTPUT
 PAIR = decisions.RecordPair(dataset=("ADAE", "ADAE"), subsets=(("TEAE", "ANY"),),
                             variables=("USUBJID",),
-                            where=(("TEAE", "ADAE.TRTEMFL EQ Y"),
-                                   ("ANY", "ADAE.TRTEMFL IN Y, N")))
+                            where=(("TEAE", 'ADAE.TRTEMFL EQ ["Y"]'),
+                                   ("ANY", 'ADAE.TRTEMFL IN ["Y", "N"]')),
+                            value={"rule": "treatment_emergent"})
 ADAE = {key: [*values, *more] for (key, values), more in zip(toy.ADAE.items(), (
     ["S3", "S7"], ["N", "N"], ["GI", "GI"], ["NAUSEA", "NAUSEA"]), strict=True)}
 LAYOUT = {"layout": 0, "output": OUTPUT, "columns": {"grouping": "ARM"}, "rows": [
@@ -53,7 +54,8 @@ def event_data(twins: list[dict] | None = None) -> dict:
     data = displays.event_data()
     # The row A_AE reads another variable of the same records, as the mean of Table 14-3.12
     # does beside its baseline: it is no analysis of the pair.
-    next(item for item in data["analyses"] if item["id"] == "A_AE")["variable"] = "AEDECOD"
+    next(item for item in data["analyses"] if item["id"] == "A_AE").update(
+        variable="AEDECOD", dataSubsetId="TEAE")
     data["dataSubsets"].append({"id": "ANY", "name": "Any event",
                                 **toy.condition("ADAE", "TRTEMFL", "IN", "Y", "N")})
     data["analyses"] += [twin()] if twins is None else twins
@@ -92,13 +94,17 @@ class Case:
                                  self.rows, entries, records or RECORDS)
 
 
-RECORDS = {RECORD: {"id": RECORD, "binds": ["ars:A_TEAE", "ars:A_TEAE_ANY"]},
+RECORDS = {RECORD: {"id": RECORD, "value": {"rule": "treatment_emergent"},
+                    "binds": ["ars:A_TEAE", "ars:A_TEAE_ANY"]},
            "custom:other": {"id": "custom:other", "binds": ["ars:A_AE"]}}
+# Gold's texts of the two cells, which their entries name by hash.
+OURS = {CELLS[0]: "2 ( 50.0)", CELLS[1]: "2 ( 66.7)"}
 
 
 def entry(cell: str, theirs: str, **changed) -> dict:
     return {"cell": cell, "csr": theirs, "class": "rule_choice", "decision": RECORD,
-            "proof": {"kind": "other_records"}, **changed}
+            "proof": {"kind": "other_records",
+                      "ours_sha256": csr.text_sha256(OURS.get(cell, "x"))}, **changed}
 
 
 ENTRIES = [entry(CELLS[0], "3 ( 75.0)"), entry(CELLS[1], "3 (100.0)")]
@@ -231,7 +237,8 @@ def test_two_analyses_of_golds_side_do_not_share_a_twin(root):
 @pytest.mark.parametrize(("subset", "variable", "holds"), [
     ("SERIOUS", "USUBJID", False),  # a subset forgotten in the table of pairs
     (None, "USUBJID", False),  # every record of the dataset
-    ("SERIOUS", "AEDECOD", True),  # another variable: no analysis of the pair
+    ("SERIOUS", "AEDECOD", False),  # by a variable the pair does not name (review, G3)
+    ("TEAE", "AEDECOD", True),  # no analysis of the pair, on gold's side
 ])
 def test_an_analysis_on_golds_dataset_with_another_subset_fails(root, subset, variable, holds):
     """The base session's tightening (2026-12-21): a data subset forgotten in the table of
@@ -285,7 +292,7 @@ def test_a_pair_states_the_conditions_of_each_of_its_subsets():
     event = data_index(event_data())
     for left_out in ("TEAE", "ANY"):
         short = decisions.RecordPair(PAIR.dataset, PAIR.subsets, PAIR.variables, tuple(
-            item for item in PAIR.where if item[0] != left_out))
+            item for item in PAIR.where if item[0] != left_out), PAIR.value)
         found = recordpairs.problems(short, event, {"A_N", "A_TEAE", "A_AE"})
         assert len(found) == 1 and left_out in found[0]
 
@@ -308,8 +315,94 @@ def test_a_table_that_shows_the_other_side_fails_without_an_entry(case):
     assert any("A_TEAE_ANY reads the other side" in problem for problem in found.problems)
     assert any("no analysis the output shows reads gold's side" in p for p in found.problems)
     assert all(RECORD in problem for problem in found.problems)
-    # A pair is held for the kit that has its record.
-    assert compared({"custom:other": RECORDS["custom:other"]}).problems == []
+    # A kit without the record has no reason for either side (review, G3).
+    found = compared({"custom:other": RECORDS["custom:other"]})
+    assert any(f"the kit has no record {RECORD}" in problem for problem in found.problems)
+
+
+def test_the_record_says_what_the_pair_stands_for(case):
+    """Review, G5: a record with the other alternative as its value would explain the cells
+    of gold that does not follow it."""
+    changed = {**RECORDS, RECORD: {**RECORDS[RECORD], "value": {"rule": "any"}}}
+    found = case.against(ENTRIES, records=changed)
+    assert len(found.problems) == 1 and "the value of the record" in found.problems[0]
+
+
+# ---- what else decides which records gold reads (the review of real-5, G1) -------------------
+
+def _and(first: dict, *more: tuple) -> dict:
+    """A condition with others beside it."""
+    return {"compoundExpression": {"logicalOperator": "AND", "whereClauses": [
+        {"level": 2, "order": order, "condition": held} for order, held in enumerate(
+            (first, *(toy.condition(*item)["condition"] for item in more)), start=1)]}}
+
+
+@pytest.mark.parametrize("dataset", ["ADAE", "ADAEW"])
+def test_an_analysis_set_that_reads_a_side_fails(dataset):
+    """Its condition holds by record on the analysis's own dataset and by subject on another
+    one, so the two sides would lose other records by the same set."""
+    from specfirst.machine import recordpairs
+
+    data = two_datasets()
+    held = next(item for item in data["analysisSets"] if item["id"] == "SAF")
+    held.update(_and(held.pop("condition"), (dataset, "AESOC", "NE", "GI")))
+    found = recordpairs.problems(OF_ADAEW, data_index(data), {"A_E"})
+    assert len(found) == 1 and "SAF" in found[0] and dataset in found[0], found
+
+
+def test_a_group_that_asks_for_more_than_its_variable_fails():
+    from specfirst.machine import recordpairs
+
+    data = two_datasets()
+    group = next(item for item in data["analysisGroupings"] if item["id"] == "SOC_E")["groups"][0]
+    group.update(_and(group.pop("condition"), ("ADAE", "AEDECOD", "NE", "NAUSEA")))
+    found = recordpairs.problems(OF_ADAEW, data_index(data), {"A_N", "A_E"})
+    assert len(found) == 1 and "E_CARD of SOC_E" in found[0] and "AEDECOD" in found[0], found
+
+
+def test_a_percent_of_golds_side_by_the_other_sides_denominator_fails(root):
+    """No cell shows the denominator, so it is no analysis of the layout; gold and the twin
+    would refer to the same one."""
+    mixed = toy.analysis("A_CARD", "M_CAT", "ADAE", "USUBJID", [("ARM", True)],
+                         analysisSetId="SAF", dataSubsetId="TEAE", label="x",
+                         **toy.percent_of("A_CARD", "A_TEAE_ANY"))
+    other = dict(twin("A_CARD_ANY"), label="x", **toy.percent_of("A_CARD_ANY", "A_TEAE_ANY"))
+    found = recordpairs_reasons(event_data([twin(), mixed, other]),
+                                [*BOUND, "ars:A_CARD", "ars:A_CARD_ANY"],
+                                ("A_N", "A_TEAE", "A_CARD"))
+    assert found == ["A_TEAE_ANY reads the other side of the pair"]
+
+
+def test_an_entry_names_golds_text(case):
+    """The table of the other records says nothing about gold's own cell: another value there
+    would differ from the CSR too."""
+    kept = entry(CELLS[0], "3 ( 75.0)")
+    kept["proof"]["ours_sha256"] = csr.text_sha256("1 ( 25.0)")
+    found = case.against([kept, ENTRIES[1]])
+    assert set(found.classified) == {CELLS[1]}
+    assert len(found.problems) == 1 and "another text of ours" in found.problems[0]
+
+
+@pytest.mark.parametrize(("clause", "text"), [
+    (toy.condition("A", "X", "IN", "L", "N, H"), 'A.X IN ["L", "N, H"]'),
+    (toy.condition("A", "X", "IN", "L", "N", "H"), 'A.X IN ["L", "N", "H"]'),
+    (toy.condition("A", "X", "EQ", "1 AND A.Y EQ 2"), 'A.X EQ ["1 AND A.Y EQ 2"]'),
+    ({"compoundExpression": {"logicalOperator": "OR", "whereClauses": [
+        {"level": 2, "order": 1, **toy.condition("A", "X", "EQ", "1")},
+        {"level": 2, "order": 2, "compoundExpression": {
+            "logicalOperator": "AND", "whereClauses": [
+                {"level": 3, "order": 1, **toy.condition("A", "Y", "EQ", "2")},
+                {"level": 3, "order": 2, **toy.condition("A", "Z", "EQ", "3")}]}}]}},
+     'A.X EQ ["1"] OR (A.Y EQ ["2"] AND A.Z EQ ["3"])'),
+    ({"compoundExpression": {"logicalOperator": "NOT", "whereClauses": [
+        {"level": 2, "order": 1, **toy.condition("A", "X", "EQ", "1")}]}},
+     'NOT (A.X EQ ["1"])'),
+])
+def test_two_clauses_never_have_the_same_words(clause, text):
+    """Review, G2: values joined by a comma read alike for two values and for one."""
+    from specfirst.machine import recordpairs
+
+    assert recordpairs.conditions(clause) == text
 
 
 def test_golds_side_cut_fails_without_an_entry_too(root):
@@ -321,7 +414,10 @@ def test_golds_side_cut_fails_without_an_entry_too(root):
     rows = toy.run(root, data, given=toy.tables(adae=ADAE))
     shown = layout.parse(copy.deepcopy(LAYOUT))
     made = grid.build(event, shown, rows)
-    found = build.csr_against(made, Case(root).printed(), event, shown, rows, [], RECORDS)
+    # Both rows read the subset, so both have the numbers of every event.
+    table = Case(root).printed({f"cell:{OUTPUT}/r3/c1": "3 ( 75.0)",
+                                f"cell:{OUTPUT}/r3/c2": "3 (100.0)"})
+    found = build.csr_against(made, table, event, shown, rows, [], RECORDS)
     assert found.differing == {}
     assert len(found.problems) == 1 and "the conditions of TEAE" in found.problems[0]
 
@@ -406,7 +502,9 @@ def test_a_record_that_binds_nothing_on_golds_side_fails(case):
 def test_a_record_without_a_pair_for_the_output_fails(case, monkeypatch, key):
     monkeypatch.setattr(decisions, "RECORD_PAIRS", {key: PAIR})
     found = case.against(ENTRIES)
-    assert found.classified == {} and all("no pair of records" in p for p in found.problems)
+    said = [problem for problem in found.problems if problem.startswith("cell:")]
+    assert found.classified == {} and len(said) == 2
+    assert all("no pair of records" in problem for problem in said)
 
 
 def test_other_build_still_refuses_the_twin(case):
@@ -421,13 +519,17 @@ def test_the_comparison_alone_cannot_hold_the_proof():
     """`judge` without the table built again."""
     found = csr.Comparison("Out", "T")
     found.differing = {"cell:Out/r1/c1": ("1", "2")}
-    csr.judge(found, [entry("cell:Out/r1/c1", "2")], {}, {}, {RECORD})
+    proof = {"kind": "other_records", "ours_sha256": csr.text_sha256("1")}
+    csr.judge(found, [entry("cell:Out/r1/c1", "2", proof=proof)], {}, {}, {RECORD})
     assert found.classified == {} and "was not given" in found.problems[0]
 
 
 @pytest.mark.parametrize(("changed", "said"), [
     ({"class": "reference_error"}, "proves a rule_choice"),
-    ({"proof": {"kind": "other_records", "analyses": {"A": "B"}}}, "no key besides its kind"),
+    ({"proof": {"kind": "other_records"}}, "gold's text by its hash, ours_sha256"),
+    ({"proof": {"kind": "other_records", "ours_sha256": "x"}}, "by its hash, ours_sha256"),
+    ({"proof": {"kind": "other_records", "ours_sha256": "0" * 64, "analyses": {"A": "B"}}},
+     "and no other key"),
     ({"decision": [RECORD, "custom:other"]}, "one record"),
 ])
 def test_the_loader_refuses_another_form(tmp_path, changed, said):
@@ -445,8 +547,8 @@ ADAEW = {"USUBJID": ["S1", "S2", "S3", "S5", "S6"], "WORSTFL": ["Y"] * 5,
          "AESOC": ["CARD", "SKIN", "CARD", "CARD", "SKIN"]}
 OF_ADAEW = decisions.RecordPair(dataset=("ADAE", "ADAEW"), subsets=(("TEAE", "WORST"),),
                                 variables=("USUBJID",),
-                                where=(("TEAE", "ADAE.TRTEMFL EQ Y"),
-                                       ("WORST", "ADAEW.WORSTFL EQ Y")))
+                                where=(("TEAE", 'ADAE.TRTEMFL EQ ["Y"]'),
+                                       ("WORST", 'ADAEW.WORSTFL EQ ["Y"]')), value={})
 
 
 def grouping(name: str, dataset: str, prefix: str, values=("CARD", "SKIN"), **changed) -> dict:

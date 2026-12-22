@@ -2555,8 +2555,9 @@ ADR-015, amendment of real-5; ADR-053).
 - Recommended: A, pending SME review. Sources for A: SAP 11.5 and the metadata
   of the table (14-6.05 R.1). For C: the note of SAP template 19.
 - Current state: follows A.
-- Numbers: 4427 pairs of subject and chemistry parameter by A, 4428 by B. Cells
-  that differ from the CSR: 3 by A, 0 by B, 15 by C.
+- Numbers: 4427 pairs of subject and chemistry parameter with a category on
+  treatment by A, 4428 by B; with a baseline category too, which the table
+  counts, 4385 and 4386. Cells that differ from the CSR: 3 by A, 0 by B, 15 by C.
 
 #### SME-153 `custom:r5d-hy-record`: which status on treatment Table 14-6.06 counts
 

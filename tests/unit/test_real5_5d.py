@@ -22,7 +22,7 @@ import yaml
 from specfirst import gates
 from specfirst import kit as kits
 from specfirst.compile import house as houses
-from specfirst.machine import ard, ars, decisions, recordpairs
+from specfirst.machine import ard, ars, decisions, grid, recordpairs
 from specfirst.machine import layout as layouts
 from specfirst.machine import registry as registries
 from tests import pilot_tables
@@ -143,6 +143,7 @@ def by_rule(event: dict) -> dict[str, set[str]]:
                 if item["id"].split("_", 1)[1].startswith(prefixes)}
 
     tests = {f"ars:{item['id']}" for item in event["analyses"] if item["methodId"] == "Mth_Cmh"}
+    outputs = {f"ars:{output}" for output in TABLES}
     hy = of("HY_") | {"ars:DS_HY"}
     others = of("HYD_") | {"ars:DS_HYD"}
     return {"custom:r5d-shift-record": of("LB") | {"adam:ADLBCW.ANRIND"},
@@ -150,7 +151,10 @@ def by_rule(event: dict) -> dict[str, set[str]]:
             "custom:r5d-hy-baseline": hy | others | {"adam:ADLBHYW.BASE",
                                                      "adam:ADLBHYW.BASETYPE"},
             "custom:r5d-hy-criteria": {"adam:ADLBHYW.PARAMCD"},
-            "custom:r5d-cmh": tests & of("LB"), "custom:r5d-hy-cmh": tests & (hy | others)}
+            "custom:r5d-cmh": tests & of("LB") | {"ars:Mth_Cmh"},
+            "custom:r5d-hy-cmh": tests & (hy | others),
+            "custom:r5d-display": {"ars:Mth_Shift", "ars:Mth_Cmh", *outputs},
+            "custom:r5d-texts": outputs}
 
 
 def test_the_records_fit_and_bind_every_element(root, event_data, records):
@@ -172,6 +176,7 @@ RECORD_PLANTS = {
     "a bind only one record has": "ars:AnlsGrouping_HY_STATUS: no record binds it",
     "a bind another record has too": "custom:r5d-hy-record: does not bind ars:An_HY_Cmh",
     "a column unbound": "custom:r5d-hy-record: does not bind adam:ADLBHYW.AVAL",
+    "an output unbound": "custom:r5d-texts: does not bind ars:Out14-6-05",
     "a bind of nothing": "binds ars:An_LBC_T_Mean",
     "a record gone": "custom:r5d-hy-criteria: missing",
 }
@@ -191,6 +196,8 @@ def test_a_planted_defect_of_a_record_or_a_test_is_found(root, event_data, recor
         _record(changed, "custom:r5d-hy-record")["binds"].remove("ars:An_HY_Cmh")
     elif plant == "a column unbound":
         _record(changed, "custom:r5d-hy-record")["binds"].remove("adam:ADLBHYW.AVAL")
+    elif plant == "an output unbound":
+        _record(changed, "custom:r5d-texts")["binds"].remove("ars:Out14-6-05")
     elif plant == "a bind of nothing":
         _record(changed, "custom:r5d-cmh")["binds"].append("ars:An_LBC_T_Mean")
     else:
@@ -286,11 +293,12 @@ def test_every_cell_equals_the_csr_or_has_its_entry(pilot, layout_data, output):
     assert against.texts_classified == ({"footnote 1": "rule_choice"} if output == HY else {})
 
 
-# Plant -> the output that must see it, and at least how many of its cells differ.
+# Plant -> the output that must see it, and at least how many of its cells have a text gold
+# has not: six cells of Table 14-6.06 differ from the CSR without a plant too.
 PLANTS = {"no stratum for chemistry": (SHIFT, 5),
           "hematology at the last visit only": (SHIFT, 20),
-          "no stratum for Hy's Law": (HY, 2),
-          "Hy's Law among those high at baseline, for normal": (HY, 6)}
+          "no stratum for Hy's Law": (HY, 1),
+          "Hy's Law among those high at baseline, for normal": (HY, 12)}
 
 
 def _run_of(plant: str) -> str:
@@ -317,12 +325,43 @@ def planted(root, pilot, event_data) -> dict[str, tuple]:
             for name, data in made.items()}
 
 
+def texts_of(layout: dict, output: str, event: ars.Event, rows: dict) -> dict[str, str]:
+    made = grid.build(event, layouts.parse(layout, output), rows)
+    return {cell["id"]: cell["text"] for row in made["rows"] for cell in row["cells"]}
+
+
 @pytest.mark.parametrize("plant", list(PLANTS))
 def test_a_planted_defect_of_the_event_differs_from_the_csr(pilot, planted, layout_data, plant):
     output, least = PLANTS[plant]
-    _, against = compared(pilot, layout_data[output], output, *planted[_run_of(plant)])
-    assert len(against.differing) >= least
+    event, rows = planted[_run_of(plant)]
+    ours = texts_of(layout_data[output], output, pilot["event"], pilot["rows"])
+    theirs = texts_of(layout_data[output], output, event, rows)
+    changed = {cell for cell, text in theirs.items() if text != ours.get(cell)}
+    assert len(changed) >= least
+    _, against = compared(pilot, layout_data[output], output, event, rows)
+    assert changed & set(against.differing)
     assert against.problems != []
+
+
+@pytest.mark.parametrize(("output", "analysis"), [(SHIFT, "An_LBC_T_BN_n"), (HY, "An_HY_BN_n")])
+def test_a_cell_the_record_explains_has_golds_text(pilot, layout_data, output, analysis):
+    """The table of the other records says nothing about gold's own cell. Gold with another
+    value there, by its spec for one, would still differ from the CSR and be explained: the
+    entry names gold's text (the review of real-5, G1)."""
+    entry = next(entry for entry in pilot["cells"][output]
+                 if entry["proof"]["kind"] == "other_records")
+    planned = grid.plan(pilot["event"], layouts.parse(layout_data[output], output),
+                        pilot["rows"])
+    shown = next(cell.shown for number, row in enumerate(planned.rows, start=1)
+                 for cell in row.cells if f"cell:{output}/r{number}/{cell.column}"
+                 == entry["cell"])
+    assert [part.analysis for part in shown] == [analysis]
+    rows = copy.deepcopy(pilot["rows"])
+    rows[shown[0].ard]["raw_value"] -= 5
+    _, against = compared(pilot, layout_data[output], output, rows=rows)
+    assert entry["cell"] in against.differing and entry["cell"] not in against.classified
+    assert any(entry["cell"] in problem and "another text of ours" in problem
+               for problem in against.problems), against.problems
 
 
 @pytest.mark.parametrize("plant", ["an entry dropped", "an entry for a cell that is equal",
@@ -389,6 +428,55 @@ def test_the_conditions_of_both_sides_are_the_pairs(pilot, event_data, layout_da
     said = (f"{output}, the records of {PAIRS[output][0]}: the conditions of {subset} are not "
             "those the pair states")
     assert said in against.problems, against.problems
+
+
+def _more(clause: dict, *conditions: dict) -> None:
+    """The one condition of a set or a group with others beside it."""
+    clause["compoundExpression"] = {"logicalOperator": "AND", "whereClauses": [
+        {"level": 2, "order": order, "condition": held}
+        for order, held in enumerate((clause.pop("condition"), *conditions), start=1)]}
+
+
+# The parts of an event that decide which records gold reads besides the data subsets: each
+# passed every check with the kit's own entries (the review of real-5, G1).
+SIDES = {"the other side's denominators": (HY, "An_HYD_BN_n reads the other side of the pair"),
+         "a condition in a group": (HY, "asks for ADLBHYW.BASETYPE"),
+         "a condition in the analysis set": (SHIFT, "asks for ADLBC.PARAMCD")}
+
+
+@pytest.mark.parametrize("plant", list(SIDES))
+def test_gold_reads_its_side_by_nothing_else(pilot, event_data, layout_data, plant):
+    output, said = SIDES[plant]
+    event = copy.deepcopy(event_data)
+    if plant == "the other side's denominators":
+        for name in ("An_HY_BN_Shift", "An_HY_BH_Shift"):
+            for item in _analysis(event, name)["referencedAnalysisOperations"]:
+                item["analysisId"] = {"An_HY_BN_n": "An_HYD_BN_n", "An_HY_BH_n": "An_HYD_BH_n"
+                                      }.get(item["analysisId"], item["analysisId"])
+    elif plant == "a condition in a group":
+        grouping = next(item for item in event["analysisGroupings"]
+                        if item["id"] == "AnlsGrouping_HY_PARAM")
+        for group in grouping["groups"]:
+            _more(group, {"dataset": "ADLBHYW", "variable": "BASETYPE", "comparator": "EQ",
+                          "value": ["VISIT 1"]})
+    else:
+        _more(event["analysisSets"][0], {"dataset": "ADLBC", "variable": "PARAMCD",
+                                         "comparator": "NE", "value": ["BILI"]})
+    _, against = compared(pilot, layout_data[output], output, ars.index(event))
+    assert any(problem.startswith(f"{output}, the records of ") and said in problem
+               for problem in against.problems), against.problems
+
+
+@pytest.mark.parametrize("output", list(TABLES))
+def test_the_record_of_a_pair_is_the_kits_and_says_golds_side(pilot, layout_data, output):
+    name = PAIRS[output][0]
+    for records, said in (
+            ({**pilot["records"], name: {**pilot["records"][name], "value": {"rule": "other"}}},
+             "the value of the record is not the alternative the pair stands for"),
+            ({key: value for key, value in pilot["records"].items() if key != name},
+             f"the kit has no record {name}")):
+        _, against = compared({**pilot, "records": records}, layout_data[output], output)
+        assert any(said in problem for problem in against.problems), against.problems
 
 
 def test_the_pairs_of_records_are_the_kits(pilot):

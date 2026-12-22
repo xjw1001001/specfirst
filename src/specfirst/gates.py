@@ -114,7 +114,7 @@ def junit_problems(xml_path: Path, required: tuple[str, ...]) -> list[str]:
         outcome[case.get("name", "")] = bad[0] if bad else "passed"
     problems = [f"{name}: {state}" for name, state in sorted(outcome.items()) if state != "passed"]
     for test_id in required:
-        if not any(name.endswith(f"[{test_id}]") for name in outcome):
+        if not any(_ran(test_id, name) for name in outcome):
             problems.append(f"required test [{test_id}] did not run")
     return problems
 
@@ -963,22 +963,64 @@ REAL5_GRIDS = {**EFFICACY_GRIDS, **REAL5B_GRIDS,
 # The CMH tests of Tables 14-3.13, 14-6.05 and 14-6.06 (rule R11), those of the two proofs
 # with them: per result set the results, and those with a value.
 REAL5_CMH = {"efficacy-cibic": (3, 3), "csr-real-5d": (52, 23)}
-# The tests of the tables, with their planted defects, run strictly: each file and the tests
-# that must have run.
-REAL5_TESTS = {"tests/unit/test_real5_5c.py": (
-    "Out14-3-02", "Out14-3-04", "Out14-3-06", "Out14-3-07", "Out14-3-08", "Out14-3-09",
-    "Out14-3-12", "values carried forward among the completers",
-    "every efficacy subject for the completers", "the women under the table of the men",
-    "Week 16 for Week 24", "the site left out of the model", "the mean ADQSNPIX brings",
-    "an entry dropped"), "tests/unit/test_real5_5d.py": (
-    "Out14-6-05", "Out14-6-06", "no stratum for chemistry", "hematology at the last visit only",
-    "no stratum for Hy's Law", "Hy's Law among those high at baseline, for normal",
-    # The eight defects the review of real-5 planted and no test saw (F3).
-    "another statistic of the CMH test", "another statistic for hematology",
-    "no stratum in Table 14-6.06", "chemistry to Week 26", "hematology to Week 26",
-    "a key the schema does not know", "a quote of the SAP changed", "a column unbound",
-    "Out14-6-05-an entry dropped", "Out14-6-06-an entry dropped",
-    "Out14-6-05-no entry left", "Out14-6-06-no entry left")}
+# The tests of the tables and of their proofs, with their planted defects, run strictly: each
+# file and the tests that must have run, a test by its name or by one of its parameters.
+REAL5_TESTS: dict[str, tuple[str, ...]] = {
+    "tests/unit/test_real5_5c.py": (
+        "Out14-3-02", "Out14-3-04", "Out14-3-06", "Out14-3-07", "Out14-3-08", "Out14-3-09",
+        "Out14-3-12", "values carried forward among the completers",
+        "every efficacy subject for the completers", "the women under the table of the men",
+        "Week 16 for Week 24", "the site left out of the model", "the mean ADQSNPIX brings",
+        "an entry dropped", "test_the_event_and_its_layouts_fit",
+        "test_the_records_fit_and_bind_every_element", "test_every_quote_stands_in_its_document",
+        "test_the_event_fits_the_ars_schema", "test_the_seven_baseline_cells_fall_together",
+        "test_a_document_states_every_note_but_one"),
+    "tests/unit/test_real5_5d.py": (
+        "Out14-6-05", "Out14-6-06", "no stratum for chemistry",
+        "hematology at the last visit only", "no stratum for Hy's Law",
+        "Hy's Law among those high at baseline, for normal",
+        "test_the_event_and_its_layouts_fit", "test_the_records_fit_and_bind_every_element",
+        "test_every_quote_stands_in_its_document",
+        # The eight defects the review of real-5 planted and no test saw (F3).
+        "another statistic of the CMH test", "another statistic for hematology",
+        "no stratum in Table 14-6.06", "chemistry to Week 26", "hematology to Week 26",
+        "a key the schema does not know", "a quote of the SAP changed", "a column unbound",
+        "Out14-6-05-an entry dropped", "Out14-6-06-an entry dropped",
+        "Out14-6-05-no entry left", "Out14-6-06-no entry left",
+        # Gold cut or mixed with the kit's own entries (its second pass, G1 and G5).
+        "the other side's denominators", "a condition in a group",
+        "a condition in the analysis set", "test_a_cell_the_record_explains_has_golds_text",
+        "test_the_record_of_a_pair_is_the_kits_and_says_golds_side"),
+    "tests/unit/test_csr_other_records.py": (
+        "test_the_cells_of_the_other_records_are_classified",
+        "test_a_cell_that_still_differs_fails_every_entry_of_the_pair",
+        "test_a_twin_differs_in_its_records_alone", "test_other_conditions_of_a_side_fail",
+        "test_a_table_that_shows_the_other_side_fails_without_an_entry",
+        "test_an_analysis_on_golds_dataset_with_another_subset_fails",
+        "test_an_analysis_on_the_other_dataset_fails_whatever_it_reads",
+        "test_an_entry_names_golds_text", "test_two_clauses_never_have_the_same_words"),
+    "tests/unit/test_csr_texts_absent.py": (
+        "test_a_note_no_document_states_is_classified", "test_the_bound_is_five_words_in_a_row",
+        "test_one_sentence_of_a_note", "test_a_proof_that_does_not_hold_is_a_problem"),
+    "tests/unit/test_csr_texts_quoted.py": (
+        "test_a_title_that_shortens_a_word_of_ours_is_quoted", "test_another_title_is_not_quoted",
+        "test_a_title_with_another_sign_is_not_quoted"),
+    "tests/unit/test_real5_adam.py": (
+        "test_adnpimn_is_the_mean_of_the_flagged_scores_of_weeks_4_to_24",
+        "test_adnpimn_with_a_planted_defect"),
+    "tests/unit/test_real5_adam_lab.py": (
+        "test_adlbcw_is_the_worst_category_of_weeks_2_to_24",
+        "test_adlbcw_with_a_planted_defect", "test_adlbhyw_with_a_planted_defect",
+        "test_adlbhyw_is_the_worst_status_and_two_baselines",
+        "test_no_parameter_of_the_table_has_both_categories")}
+
+
+def _ran(test_id: str, name: str) -> bool:
+    """Whether the test a report names `name` is the required one: by the test's own name,
+    whatever its parameters, or by the parameters alone."""
+    return test_id == name.partition("[")[0] or name.endswith(f"[{test_id}]")
+
+
 # D16, D17 and D18 read every table of the kit with a CSR page, every sign-off and every
 # record, so they hold the nine tables of real-5 too; the defects planted in their event,
 # records, entries and proofs are in REAL5_TESTS.
