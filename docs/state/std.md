@@ -1036,6 +1036,11 @@ base session's word: no move of main by documents alone now).
     gen.reference (`probes.catalog_number`): `verify.reference_of` reads
     the design, `verify.p2` takes the version from its caller. A kit of
     catalog@4 is held to the reference it had.
+  - i54.versions-read-once: `versions.load` parses standard/versions.yaml
+    once for the bytes it holds; the standard's files and the method
+    registry are read by PyYAML's C reader (`specfirst.repoyaml`), never a
+    text from outside the repository, on which that reader can end the
+    process.
 - Open before part catalog-5d:
   - The planters (`probes`, `plant_demog`, `plant_socpt`, `plant_vitals`)
     call the reference without a version, so they plant by the default

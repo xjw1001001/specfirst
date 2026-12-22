@@ -34,10 +34,12 @@ import os
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 import yaml
 
+from specfirst import repoyaml
 from specfirst.paths import repo_root
 
 VERSIONS = "standard/versions.yaml"
@@ -112,10 +114,17 @@ def relative(label: str) -> str:
 
 
 def load(root: Path | None = None) -> dict[str, Version]:
-    """Every version of `standard/versions.yaml`, by label."""
-    path = (root or repo_root()) / VERSIONS
-    with open(path, encoding="ascii") as handle:
-        raw = yaml.safe_load(handle) or {}
+    """Every version of `standard/versions.yaml`, by label. The file is read on every call and
+    parsed once for the bytes it holds (BACKLOG i54.versions-read-once): a file changed in the
+    same second, or another root's, is never taken for it. The dict is the caller's own."""
+    return dict(_listed(((root or repo_root()) / VERSIONS).read_bytes()))
+
+
+@lru_cache(maxsize=16)
+def _listed(body: bytes) -> dict[str, Version]:
+    """The versions the bytes of a versions.yaml list. Kept by those bytes alone; `load`
+    hands out a copy, and a `Version` cannot be changed."""
+    raw = repoyaml.load(body.decode("ascii")) or {}
     found: dict[str, Version] = {}
     for kind, key in (("catalog", "catalogs"), ("house", "houses"), ("accepted", "accepted")):
         for label, body in (raw.get(key) or {}).items():
@@ -250,7 +259,7 @@ def record_schema(root: Path | None, label: str) -> str:
 def _read(path: Path) -> dict:
     try:
         with open(path, encoding="ascii") as handle:
-            raw = yaml.safe_load(handle)
+            raw = repoyaml.load(handle)
     except (OSError, UnicodeDecodeError, yaml.YAMLError):
         return {}
     return raw if isinstance(raw, dict) else {}
