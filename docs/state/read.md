@@ -1145,8 +1145,11 @@ The review is signed at `91d1ee1b` (two passes and an addendum). After it:
 A5 counts the type test of a syntax tree's node as an idiom (lesson 278),
 and `9d300b97` (real-4's final code and ops-3) is merged into track/read,
 two conflicts, both sides kept (ADR-034, standard/BACKLOG.yaml); lessons
-277 to 279. The 14 gates and the strict suite run on the merge, on the base
-session's word.
+277 to 279. On clean clones of the merge `2e333513` the 14 gates pass
+(read-2a, read-2b, read-2c, read-3a, gen-3b, exam-2, read-1d, read-1e, ops-1,
+site-1, site-2, read-1a, read-1b, read-1c), and the strict suite passes in the
+worktree (5392 passed, 112 deselected; 2026-12-22). Logs:
+docs/reports/read-3d.<gate>.gate.log. No kept run was made again; USD 0.
 
 What is left of read-3:
 
