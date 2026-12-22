@@ -48,7 +48,11 @@ Branch `track/import`, cut from `main` at `f5ccd41f` (2026-12-21). Issue
 - Which gates to run again: `harness/task.py`, `harness/runs.py`,
   `harness/api.py`, `score/kit.py`, `score/rounds.py` and `edit/rebuild.py`
   changed by a few lines each, so read-2a, read-2b, read-2c, read-1a,
-  read-1d and std-3 are the ones that read them.
+  read-1d and std-3 are the ones that read them. `specfirst.xpt.read_one`
+  changed too, and `specfirst reproduce` reads its files through it: real-6
+  and phmpt-1 (the base session, 2026-12-22). Of the two kits only
+  mrna-1273-p201-d57 has transport files, 9 with 100290 rows: the reader of
+  `f5ccd41f` and ours give the same schema and the same values.
 
 ## Open, not in this package
 
