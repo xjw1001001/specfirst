@@ -2540,20 +2540,96 @@ ADR-015, amendment of real-5; ADR-053).
   the CSR follows A (4 cells differ by B); in 14-3.08 and 14-3.09 both give the
   same cells.
 
-#### SME-155 `custom:r5c-texts`: the texts of the efficacy tables
+#### SME-152 `custom:r5d-shift-record`: which category on treatment Table 14-6.05 counts
+
+- Question: a subject's category on treatment, per laboratory parameter: that
+  of the most extreme value of Weeks 2 to 24, or a shift as soon as one visit
+  differs from the baseline? And does a category count that stands on a record
+  without a value?
+- Where: csr-real-5d.jsonl; ADR-053, decisions 1 and 2.
+- Options: A, the record flagged as the most extreme value (ANL01FL = Y), so a
+  value is needed. B, the worst category, also of a record without a value. C,
+  any visit that differs from the baseline.
+- Recommended: A, pending SME review. Sources for A: SAP 11.5 and the metadata
+  of the table (14-6.05 R.1). For C: the note of SAP template 19.
+- Current state: follows A.
+- Numbers: 4427 pairs of subject and chemistry parameter by A, 4428 by B. Cells
+  that differ from the CSR: 3 by A, 0 by B, 15 by C.
+
+#### SME-153 `custom:r5d-hy-record`: which status on treatment Table 14-6.06 counts
+
+- Question: a subject's status on treatment, per criterion of Hy's Law: the
+  worst of Weeks 2 to 24, or a shift as soon as one visit differs from the
+  baseline? And does Week 26 count as on treatment?
+- Where: csr-real-5d.jsonl; gold/adam/adlbhyw.yaml.
+- Options: A, the worst status of Weeks 2 to 24. B, the same with Week 26. C,
+  any visit that differs from the baseline.
+- Recommended: A, pending SME review. Sources for A: SAP 11.5. For B: the list
+  of visits in the metadata of the table (14-6.06 R.1). For C: the note of SAP
+  template 20.
+- Current state: follows A.
+- Numbers: ADLBHY has no record of a criterion at Week 26, so B gives the same
+  table. Cells that differ from the CSR: 6 by A and B, all of the baseline
+  (SME-154); 10 by C.
+
+#### SME-154 `custom:r5d-hy-baseline`: the baseline of Table 14-6.06
+
+- Question: is a subject's status at baseline that of Visit 1, or that of the
+  last values before the first dose, unscheduled visits included?
+- Where: csr-real-5d.jsonl; gold/adam/adlbhyw.yaml; ADR-053, decision 2.
+- Options: A, Visit 1; a subject without a result there is in no row. B, the
+  last values before the first dose.
+- Recommended: A, pending SME review. Source: SAP 11.5.
+- Current state: follows A.
+- Numbers: 244 of 246 subjects have a status at Visit 1, and by B it is the
+  same one; the 2 others have one by B only. 6 cells differ from the CSR by A,
+  none by B.
+
+#### SME-155 `custom:r5c-texts`, `custom:r5d-texts`: the texts of the tables of real-5
 
 - Question: is it right that these tables take their row and column labels
   from the CSR, their titles from the SAP's list of displays, and their notes
-  from the SAP's templates in our words, and leave out one note of the CSR's
-  Table 14-3.07 that no document states?
-- Where: csr-real-5c.jsonl; ADR-053, decision 5.
-- Options: A, as built. B, also print the note, which would be a text without a
-  source.
+  from the SAP's templates, and leave out three notes of the CSR that no
+  document states?
+- Where: csr-real-5c.jsonl and csr-real-5d.jsonl; ADR-053, decision 5.
+- Options: A, as built. B, also print those notes, which would be texts without
+  a source.
 - Recommended: A, pending SME review. Sources: SAP 13.1.1 and 13.1.3,
-  templates 6, 7, 8 and 11.
+  templates 6, 7, 8, 11, 19 and 20.
 - Current state: follows A.
-- Numbers: one note of one table. It says that a week's figures rest on
-  assessments made inside the week's window; our numbers follow that.
+- Numbers: one note each of Tables 14-3.07, 14-6.05 and 14-6.06. The first says
+  that a week's figures rest on assessments made inside the week's window; the
+  other two that a subject counts only with a result at baseline, and that no
+  subject was low then (14-6.05). Our numbers follow all of that. The one of
+  14-6.06 also names another high liver value of one subject, which is no number
+  of the table.
+
+#### SME-156 `custom:r5d-hy-criteria`: the bilirubin limit of Table 14-6.06
+
+- Question: is the second criterion a transaminase and a bilirubin above 1.5
+  times their upper limits, or a bilirubin above 2 times its limit? And do the
+  rows show the status on treatment, or change and no change?
+- Where: csr-real-5d.jsonl; gold/adam/adlbhyw.yaml.
+- Options: A, 1.5 times, rows by status. B, 2 times. C, rows by change.
+- Recommended: A, pending SME review. Sources for A: SAP 8.3 (the limit),
+  template 19 (the rows). For B and C: SAP template 20.
+- Current state: follows A.
+- Numbers: 4 subjects have a bilirubin above 1.5 times the limit in Weeks 2 to
+  24, 2 of them above 2 times; the table is the same by A and B.
+
+#### SME-157 `custom:r5d-cmh`, `custom:r5d-hy-cmh`: the test of the shift tables
+
+- Question: are the treatments compared by the Cochran-Mantel-Haenszel test of
+  general association with the baseline as strata, or by Fisher's exact test?
+- Where: csr-real-5d.jsonl; `decisions.PARAMETERS`.
+- Options: A, CMH, general association. B, Fisher's exact test of the category
+  on treatment.
+- Recommended: A, pending SME review. Sources for A: SAP 11.5, templates 19 and
+  20, and the code of the metadata of 14-6.05. For B: the texts of the metadata
+  of both tables.
+- Current state: follows A.
+- Numbers: 13 p-values. By A 10 equal the CSR, and the other 3 do with the
+  CSR's records (SME-152, SME-154). By B none does.
 
 #### SME-158 `custom:r5c-cibic-model`: the model of CIBIC+
 

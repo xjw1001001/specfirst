@@ -79,8 +79,9 @@ def record(entry_id: str, unit: str, review: dict | None = None) -> dict:
 # docs/state/sme-review.md names, proposed by the clinical SME with their point; the other 47
 # carry no review (ruling (a) of the base session for the owner, 2026-12-16, option A), and
 # neither do real-4's 50 (csr-real-4a.jsonl to csr-real-4d.jsonl: 15, 13, 9 and 13). Of
-# real-5's seven (csr-real-5c.jsonl) four name a point: SME-150, 151, 155 and 158.
-PILOT_NAMED, PILOT_UNNAMED = 28 + 4, 47 + 50 + 3
+# real-5's 7 in csr-real-5c.jsonl 4 name a point (SME-150, 151, 155 and 158), of its 8 in
+# csr-real-5d.jsonl 7 (SME-152 to 157; two records name SME-157).
+PILOT_NAMED, PILOT_UNNAMED = 28 + 4 + 7, 47 + 50 + 3 + 1
 
 
 def house_items(found: list) -> list:
@@ -138,8 +139,8 @@ def test_the_list_is_written_as_markdown(root):
     found, _ = reviewlist.items(root)
     text = reviewlist.render(found)
     assert text.isascii() and text.endswith("\n") and "\n\n\n" not in text
-    assert "Items: 137; provisional defaults: 4; provisional rules of the parent specs: 1; " \
-           "decision records nobody confirmed: 132." in text
+    assert "Items: 145; provisional defaults: 4; provisional rules of the parent specs: 1; " \
+           "decision records nobody confirmed: 140." in text
     assert "## Provisional defaults\n" in text
     assert "## Decision records nobody confirmed\n" in text
     assert reviewlist.render(house_items(found)).count("## Decision records") == 0
@@ -162,8 +163,8 @@ def test_every_point_of_the_repository_is_a_heading_of_its_review_file(root):
     assert wrong == [] and len(unnumbered) == PILOT_UNNAMED
     lines: list[str] = []
     assert reviewlist.check(root, lines.append)
-    assert lines[0] == ("review list: items from the data 137 (provisional defaults 4, "
-                        "provisional rules 1, records nobody confirmed 132); "
+    assert lines[0] == ("review list: items from the data 145 (provisional defaults 4, "
+                        "provisional rules 1, records nobody confirmed 140); "
                         f"with a point of docs/state/sme-review.md: {5 + PILOT_NAMED}")
     assert lines[1:-1] == [f"  no number yet: {said}" for said in unnumbered]
     assert lines[-1] == "review list: 0 problems"

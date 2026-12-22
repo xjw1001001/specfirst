@@ -1,0 +1,76 @@
+# The differences of the laboratory shift tables of real-5 from the CSR (ADR-053). The
+# sections and their entries are those of gold/exceptions.yaml, whose comments say what
+# each holds; an entry for the same thing stands in one file only.
+exceptions: 0
+results: {}
+
+# cells: the CSR read other records than gold (other_records, ADR-053, decisions 2 and 3).
+# Table 14-6.05: three cells of one parameter and one arm. The CSR counts a subject whose
+# only category on treatment stands on a record without a value (custom:r5d-shift-record).
+# Table 14-6.06: six cells of one arm and the tests. The CSR takes two subjects without a
+# result at Visit 1 by their last values before the first dose (custom:r5d-hy-baseline).
+cells:
+  Out14-6-05:
+    - cell: cell:Out14-6-05/r18/c3
+      csr: "80"
+      class: rule_choice
+      decision: custom:r5d-shift-record
+      proof: {kind: other_records}
+    - cell: cell:Out14-6-05/r18/c7
+      csr: "0.353"
+      class: rule_choice
+      decision: custom:r5d-shift-record
+      proof: {kind: other_records}
+    - cell: cell:Out14-6-05/r19/c3
+      csr: "80(100%)"
+      class: rule_choice
+      decision: custom:r5d-shift-record
+      proof: {kind: other_records}
+  Out14-6-06:
+    - cell: cell:Out14-6-06/r2/c3
+      csr: "80"
+      class: rule_choice
+      decision: custom:r5d-hy-baseline
+      proof: {kind: other_records}
+    - cell: cell:Out14-6-06/r2/c7
+      csr: "0.392"
+      class: rule_choice
+      decision: custom:r5d-hy-baseline
+      proof: {kind: other_records}
+    - cell: cell:Out14-6-06/r3/c3
+      csr: "79( 99%)"
+      class: rule_choice
+      decision: custom:r5d-hy-baseline
+      proof: {kind: other_records}
+    - cell: cell:Out14-6-06/r5/c3
+      csr: "82"
+      class: rule_choice
+      decision: custom:r5d-hy-baseline
+      proof: {kind: other_records}
+    - cell: cell:Out14-6-06/r5/c7
+      csr: "0.381"
+      class: rule_choice
+      decision: custom:r5d-hy-baseline
+      proof: {kind: other_records}
+    - cell: cell:Out14-6-06/r6/c3
+      csr: "82(100%)"
+      class: rule_choice
+      decision: custom:r5d-hy-baseline
+      proof: {kind: other_records}
+
+# texts: the first note of each page, which no document of the kit states (in_no_document,
+# ADR-053, decision 5; custom:r5d-texts says what it states). Every other text of the two
+# tables is identical or accepted under accepted@1.
+texts:
+  Out14-6-05:
+    - part: footnote 1
+      csr_sha256: a6ca17b0352f403d6a6b4bd9ac83de03c21f5e9b192ac68c13f13ec1915e88ab
+      class: rule_choice
+      decision: custom:r5d-texts
+      proof: {kind: in_no_document}
+  Out14-6-06:
+    - part: footnote 1
+      csr_sha256: a0fa992970bdac52a9bdab5542855e28d58bcb1234e4973d9b73721a08ead5ea
+      class: rule_choice
+      decision: custom:r5d-texts
+      proof: {kind: in_no_document}

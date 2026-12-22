@@ -6,7 +6,10 @@ Every analysis the output shows that reads gold's side must be bound by the reco
 exactly one twin in the event: an analysis equal to it but for its ID, its naming, its
 dataset and its data subset, which are the other side of the pair. A reference of the
 analysis to itself or to another analysis of gold's side (the numerator and denominator of
-a percent) is, in the twin, the reference to that analysis's own twin.
+a percent) is, in the twin, the reference to that analysis's own twin. Where the other side
+is another dataset, a grouping on gold's dataset is, in the twin, a grouping on the other
+one that equals it but for its naming: the same variable and the same groups in the same
+order, by the same conditions.
 
 `swapped` gives the ARD with the results of the twins in the place of gold's, from which the
 build makes the whole table again (`build.other_records`).
@@ -25,15 +28,38 @@ NAMING = ("id", "name", "description", "reason", "purpose")
 
 def of_golds_side(pair: RecordPair, analysis: dict) -> bool:
     return (analysis.get("dataset") == pair.dataset[0]
-            and analysis.get("variable") == pair.variable
+            and analysis.get("variable") in pair.variables
             and analysis.get("dataSubsetId") in dict(pair.subsets))
 
 
-def _form(analysis: dict, dataset: str, subset: str | None) -> dict:
-    """An analysis without its naming and its references, on a dataset and a data subset."""
+def _on(clause: object, dataset: str) -> object:
+    """A where clause, each condition on `dataset` without its name."""
+    if isinstance(clause, dict):
+        return {key: "" if key == "dataset" and value == dataset else _on(value, dataset)
+                for key, value in clause.items()}
+    return [_on(item, dataset) for item in clause] if isinstance(clause, list) else clause
+
+
+def _grouping(event: ars.Event, name: str, dataset: str) -> object:
+    """A grouping as the two sides must agree on it: its ID; a grouping on the analysis's own
+    dataset by its variable and its groups in order, without names."""
+    grouping = event.groupings.get(name) or {}
+    if grouping.get("groupingDataset") != dataset:
+        return name
+    groups = [{key: value for key, value in _on(group, dataset).items()
+               if key not in (*NAMING, "label")} for group in grouping.get("groups") or []]
+    return {**{key: value for key, value in grouping.items()
+               if key not in (*NAMING, "label", "groupingDataset")}, "groups": groups}
+
+
+def _form(event: ars.Event, analysis: dict) -> dict:
+    """An analysis without its naming, its references, its dataset and its data subset."""
+    dataset = analysis["dataset"]
     kept = {key: value for key, value in analysis.items()
-            if key not in (*NAMING, "referencedAnalysisOperations")}
-    return {**kept, "dataset": dataset, "dataSubsetId": subset}
+            if key not in (*NAMING, "dataset", "dataSubsetId", "referencedAnalysisOperations")}
+    return {**kept, "orderedGroupings": [
+        {**entry, "groupingId": _grouping(event, entry["groupingId"], dataset)}
+        for entry in analysis.get("orderedGroupings") or []]}
 
 
 def _references(analysis: dict) -> list[tuple[str, str]]:
@@ -49,10 +75,10 @@ def twins(pair: RecordPair, event: ars.Event, shown: set[str], bound: set[str]
     alike: dict[str, list[str]] = {}  # an analysis of gold's side -> those of its form
     for name, analysis in event.analyses.items():
         if of_golds_side(pair, analysis):
-            wanted = _form(analysis, pair.dataset[1], subsets[analysis["dataSubsetId"]])
+            side = (pair.dataset[1], subsets[analysis["dataSubsetId"]])
             alike[name] = [other for other, item in event.analyses.items() if other != name
-                           and _form(item, item.get("dataset"), item.get("dataSubsetId"))
-                           == wanted]
+                           and (item.get("dataset"), item.get("dataSubsetId")) == side
+                           and _form(event, item) == _form(event, analysis)]
 
     def refers(name: str, other: str, on: frozenset) -> bool:
         """Whether the references of `other` are those of `name`, each to an analysis of
@@ -85,9 +111,22 @@ def twins(pair: RecordPair, event: ars.Event, shown: set[str], bound: set[str]
     return found, reasons
 
 
-def swapped(rows: dict[str, dict], found: dict[str, str]) -> tuple[dict[str, dict], list[str]]:
+def _golds_names(event: ars.Event, name: str, twin: str) -> list[dict[str, str]]:
+    """For each grouping of the twin, in order: its ID and those of its groups -> gold's."""
+    names = []
+    for own, other in zip(event.groupings_of(event.analyses[name]),
+                          event.groupings_of(event.analyses[twin]), strict=True):
+        mine, theirs = (event.groupings[entry["groupingId"]] for entry in (own, other))
+        names.append({theirs["id"]: mine["id"], **{
+            its["id"]: group["id"] for group, its in zip(
+                mine.get("groups") or [], theirs.get("groups") or [], strict=True)}})
+    return names
+
+
+def swapped(rows: dict[str, dict], found: dict[str, str], event: ars.Event
+            ) -> tuple[dict[str, dict], list[str]]:
     """The ARD with every result of an analysis of gold's side replaced by its twin's, under
-    the IDs of gold's; and the twins without a result."""
+    the IDs of gold's, its groupings and groups too; and the twins without a result."""
     golds = {twin: name for name, twin in found.items()}
     made = {key: row for key, row in rows.items() if row["analysis_id"] not in found}
     seen = set()
@@ -96,7 +135,14 @@ def swapped(rows: dict[str, dict], found: dict[str, str]) -> tuple[dict[str, dic
         if name is None:
             continue
         seen.add(row["analysis_id"])
-        rest = key[len("ard:" + quote(row["analysis_id"], safe="")):]
-        own = "ard:" + quote(name, safe="") + rest
-        made[own] = {**row, "id": own, "analysis_id": name}
+        parts = key[len("ard:"):].split("/")
+        own = {**row, "analysis_id": name}
+        for number, names in enumerate(_golds_names(event, name, row["analysis_id"]), start=1):
+            for field in (f"group{number}_groupingId", f"group{number}_groupId"):
+                if row.get(field) is not None:
+                    own[field] = names[row[field]]
+            if own.get(f"group{number}_groupId") is not None:
+                parts[number + 1] = quote(own[f"group{number}_groupId"], safe="")
+        own["id"] = "ard:" + "/".join([quote(name, safe=""), *parts[1:]])
+        made[own["id"]] = own
     return made, [f"the twin {twin} has no result" for twin in sorted(set(golds) - seen)]

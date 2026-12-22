@@ -847,7 +847,7 @@ def other_records(name: str, made: dict, table: dict, event: ars.Event, layout: 
                                        set((decisions.get(name) or {}).get("binds") or []))
     if reasons:
         return reasons, {}
-    other, reasons = recordpairs.swapped(rows, found)
+    other, reasons = recordpairs.swapped(rows, found, event)
     if reasons:
         return reasons, {}
     there = grid.build(event, layout, other)

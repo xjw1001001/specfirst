@@ -1,0 +1,157 @@
+# ADLBCW: the worst category of each chemistry parameter on treatment, one record per subject
+# and parameter (real-5, ADR-053, decision 1).
+# NO TABLE OF GOLD READS IT. It is the other alternative of the decision
+# custom:r5d-shift-record (gold/decisions/csr-real-5d.jsonl) and serves one proof, that of
+# CSR Table 14-6.05 (other_records, gold/exceptions/csr-real-5d.yaml): gold of that table
+# reads the record ADLBC flags ANL01FL = Y. A test holds that no layout of the kit names an
+# analysis of this dataset (tests/unit/test_real5_5d.py).
+# Written by specfirst from SAP section 11.5 ("the most extreme value will be used to
+# categorize a patient as normal or abnormal during the treatment phase"; Weeks 2 to 24).
+# ANRIND is the worst category of the threshold range of a planned visit of Weeks 2 to 24: one
+# outside the normal range before one inside it, whether the record has a value or not; of a
+# low and a high one the earlier (no subject has both in one of these parameters). It holds
+# the 18 chemistry parameters of the table only. The reference ADaM of Pilot 7 has no
+# ADLBCW, so P2 compares nothing for it. This file is our own (MIT).
+yamaa: "1.0"
+type: spec
+model: ADaM
+domain: ADLBCW
+keys:
+  - STUDYID
+  - USUBJID
+  - PARAMCD
+input:
+  ADLBC:
+    path: ../data/adam/adlbc.parquet
+    relative_to: entry
+    empty_string: present
+base: ADLBC
+
+output:
+  path: ../data/adam/adlbcw.parquet
+  relative_to: entry
+  columns:
+    - STUDYID
+    - USUBJID
+    - SAFFL
+    - TRTA
+    - TRTAN
+    - PARCAT1
+    - PARAMCD
+    - PARAM
+    - BNRIND
+    - ANRIND
+  order_by:
+    - variable: USUBJID
+      nulls: last
+    - variable: PARAMCD
+      nulls: last
+
+rows:
+  - id: worst
+    dataset: ADLBC
+    group_by:
+      - ADLBC.STUDYID
+      - ADLBC.USUBJID
+      - ADLBC.PARAMCD
+    filter: "_NRECORDS > 0"
+    derivations:
+      _NRECORDS:
+        aggregate:
+          expr: "COUNT(ADLBC.*)"
+          filter: "ADLBC.PARAMCD IN ('ALB', 'ALP', 'ALT', 'AST', 'BILI', 'BUN', 'CA', 'CHOL', 'CK', 'CL', 'CREAT', 'GGT', 'GLUC', 'K', 'PHOS', 'PROT', 'SODIUM', 'URATE') AND ADLBC.AVISITN >= 2 AND ADLBC.AVISITN <= 24 AND ADLBC.ANRIND IN ('L', 'N', 'H')"
+      _LOW:
+        aggregate:
+          expr: "MIN(ADLBC.AVISITN)"
+          filter: "ADLBC.AVISITN >= 2 AND ADLBC.AVISITN <= 24 AND ADLBC.ANRIND = 'L'"
+      _HIGH:
+        aggregate:
+          expr: "MIN(ADLBC.AVISITN)"
+          filter: "ADLBC.AVISITN >= 2 AND ADLBC.AVISITN <= 24 AND ADLBC.ANRIND = 'H'"
+      STUDYID: ADLBC.STUDYID
+      USUBJID: ADLBC.USUBJID
+      PARAMCD: ADLBC.PARAMCD
+      SAFFL:
+        aggregate:
+          expr: "MIN(ADLBC.SAFFL)"
+          filter: "ADLBC.AVISITN >= 2 AND ADLBC.AVISITN <= 24 AND ADLBC.ANRIND IN ('L', 'N', 'H')"
+      TRTA:
+        aggregate:
+          expr: "MIN(ADLBC.TRTA)"
+          filter: "ADLBC.AVISITN >= 2 AND ADLBC.AVISITN <= 24 AND ADLBC.ANRIND IN ('L', 'N', 'H')"
+      TRTAN:
+        aggregate:
+          expr: "MIN(ADLBC.TRTAN)"
+          filter: "ADLBC.AVISITN >= 2 AND ADLBC.AVISITN <= 24 AND ADLBC.ANRIND IN ('L', 'N', 'H')"
+      PARAM:
+        aggregate:
+          expr: "MIN(ADLBC.PARAM)"
+          filter: "ADLBC.AVISITN >= 2 AND ADLBC.AVISITN <= 24 AND ADLBC.ANRIND IN ('L', 'N', 'H')"
+      PARCAT1:
+        aggregate:
+          expr: "MIN(ADLBC.PARCAT1)"
+          filter: "ADLBC.AVISITN >= 2 AND ADLBC.AVISITN <= 24 AND ADLBC.ANRIND IN ('L', 'N', 'H')"
+      BNRIND:
+        aggregate:
+          expr: "MIN(ADLBC.BNRIND)"
+          filter: "ADLBC.AVISITN >= 2 AND ADLBC.AVISITN <= 24 AND ADLBC.ANRIND IN ('L', 'N', 'H')"
+      ANRIND:
+        case:
+          - when: "_LOW IS NOT NULL AND (_HIGH IS NULL OR _LOW < _HIGH)"
+            then: "'L'"
+          - when: "_HIGH IS NOT NULL"
+            then: "'H'"
+          - otherwise: "'N'"
+
+columns:
+  - name: _NRECORDS
+    type: int
+    label: "Working value: the number of records with a category"
+
+  - name: _LOW
+    type: float
+    label: "Working value: the first week with a low category"
+
+  - name: _HIGH
+    type: float
+    label: "Working value: the first week with a high category"
+
+  - name: STUDYID
+    type: str
+    label: Study Identifier
+
+  - name: USUBJID
+    type: str
+    label: Unique Subject Identifier
+
+  - name: SAFFL
+    type: str
+    label: Safety Population Flag
+
+  - name: TRTA
+    type: str
+    label: Actual Treatment
+
+  - name: TRTAN
+    type: float
+    label: Actual Treatment (N)
+
+  - name: PARCAT1
+    type: str
+    label: Parameter Category 1
+
+  - name: PARAMCD
+    type: str
+    label: Parameter Code
+
+  - name: PARAM
+    type: str
+    label: Parameter
+
+  - name: BNRIND
+    type: str
+    label: Baseline Reference Range Indicator
+
+  - name: ANRIND
+    type: str
+    label: Analysis Reference Range Indicator

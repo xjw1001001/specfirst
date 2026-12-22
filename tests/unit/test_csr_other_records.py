@@ -28,7 +28,7 @@ from specfirst.machine import ars, build, csr, decisions, grid, layout
 RECORD = "custom:which-events"
 OUTPUT = displays.OUTPUT
 PAIR = decisions.RecordPair(dataset=("ADAE", "ADAE"), subsets=(("TEAE", "ANY"),),
-                            variable="USUBJID")
+                            variables=("USUBJID",))
 ADAE = {key: [*values, *more] for (key, values), more in zip(toy.ADAE.items(), (
     ["S3", "S7"], ["N", "N"], ["GI", "GI"], ["NAUSEA", "NAUSEA"]), strict=True)}
 LAYOUT = {"layout": 0, "output": OUTPUT, "columns": {"grouping": "ARM"}, "rows": [
@@ -267,3 +267,86 @@ def test_the_loader_refuses_another_form(tmp_path, changed, said):
                     encoding="ascii")
     with pytest.raises(csr.CsrError, match=said):
         csr.load_exceptions(path)
+
+
+# ---- the other alternative in another dataset, with groupings of its own (14-6.05) ---------
+
+# ADAEW, one record per subject and organ class; S3 has one the events of ADAE do not flag.
+ADAEW = {"USUBJID": ["S1", "S2", "S3", "S5", "S6"], "WORSTFL": ["Y"] * 5,
+         "AESOC": ["CARD", "SKIN", "CARD", "CARD", "SKIN"]}
+OF_ADAEW = decisions.RecordPair(dataset=("ADAE", "ADAEW"), subsets=(("TEAE", "WORST"),),
+                                variables=("USUBJID",))
+
+
+def grouping(name: str, dataset: str, prefix: str, values=("CARD", "SKIN"), **changed) -> dict:
+    return {"id": name, "name": f"Organ class of {dataset}", "groupingDataset": dataset,
+            "groupingVariable": "AESOC", "dataDriven": False,
+            "groups": [toy.group(f"{prefix}{value}", dataset, "AESOC", value)
+                       for value in values], **changed}
+
+
+def two_datasets(other: dict | None = None) -> dict:
+    """The toy event with the subjects by arm and organ class: A_E of the flagged events of
+    ADAE, A_W of the records of ADAEW, by the grouping `other`."""
+    data = displays.event_data()
+    data["dataSubsets"].append({"id": "WORST", "name": "The records of ADAEW",
+                                **toy.condition("ADAEW", "WORSTFL", "EQ", "Y")})
+    data["analysisGroupings"] += [grouping("SOC_E", "ADAE", "E_"),
+                                  other or grouping("SOC_W", "ADAEW", "W_")]
+    data["analyses"] += [
+        toy.analysis("A_E", "M_N", "ADAE", "USUBJID", [("ARM", True), ("SOC_E", True)],
+                     analysisSetId="SAF", dataSubsetId="TEAE"),
+        toy.analysis("A_W", "M_N", "ADAEW", "USUBJID", [("ARM", True), ("SOC_W", True)],
+                     analysisSetId="SAF", dataSubsetId="WORST")]
+    return data
+
+
+def test_a_grouping_on_the_other_dataset_is_the_twin_of_golds(root):
+    import pyarrow as pa
+
+    from specfirst.machine import ard, recordpairs
+
+    data = two_datasets()
+    event = data_index(data)
+    found, reasons = recordpairs.twins(OF_ADAEW, event, {"A_N", "A_E"}, {"ars:A_E"})
+    assert (found, reasons) == ({"A_E": "A_W"}, [])
+    given = {**toy.tables(), "ADAEW": ard.table_from_arrow("ADAEW", pa.table(ADAEW))}
+    rows = toy.run(root, data, given=given)
+    shown = layout.parse({"layout": 0, "output": OUTPUT, "columns": {"grouping": "ARM"},
+                          "rows": [LAYOUT["rows"][0], {
+                              "kind": "groups", "analysis": "A_E", "grouping": "SOC_E",
+                              "cell": "{n}", "parts": {"n": {"operation": "M_N_n",
+                                                             "pattern": "XX"}}}]})
+
+    def texts(of: dict) -> list[list[str]]:
+        return [[cell["text"] for cell in row["cells"]][:2]
+                for row in grid.build(event, shown, of)["rows"][1:]]
+
+    assert texts(rows) == [["1", "1"], ["1", "1"]]  # S1; S5 and S2; S6
+    other, reasons = recordpairs.swapped(rows, found, event)
+    assert reasons == []
+    assert texts(other) == [["2", "1"], ["1", "1"]]  # S1, S3; S5 and S2; S6
+    assert set(other) == set(rows)
+    for key, row in other.items():  # each under the names of gold's analysis
+        if row["analysis_id"] == "A_W":  # the twin's own rows stay
+            continue
+        assert row["id"] == key and "W_" not in key
+        assert "SOC_W" not in row.values() and not any(
+            str(value).startswith("W_") for value in row.values())
+
+
+@pytest.mark.parametrize("other", [
+    grouping("SOC_W", "ADAEW", "W_", groupingVariable="AEDECOD"),
+    grouping("SOC_W", "ADAEW", "W_", values=("CARD",)),
+    grouping("SOC_W", "ADAEW", "W_", values=("CARD", "SKIN", "GI")),
+    grouping("SOC_W", "ADAEW", "W_", values=("SKIN", "CARD")),
+    grouping("SOC_W", "ADAEW", "W_", values=("CARD", "GI")),
+    grouping("SOC_W", "ADAE", "W_"),
+    grouping("SOC_W", "ADAEW", "W_", dataDriven=True, groups=[]),
+])
+def test_a_grouping_that_differs_in_more_than_its_dataset_is_no_twin(other):
+    from specfirst.machine import recordpairs
+
+    _, reasons = recordpairs.twins(OF_ADAEW, data_index(two_datasets(other)), {"A_N", "A_E"},
+                                   {"ars:A_E"})
+    assert len(reasons) == 1 and "A_E has no twin" in reasons[0]

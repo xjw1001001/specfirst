@@ -79,9 +79,9 @@ the kit's exceptions, `results.agreement` for rule R11).
                  earlier line of the file changed or removed in a checkout
                  with history
     D18-unconfirmed  the unconfirmed decisions the build lists in its manifest
-                 (ADR-030, decisions 1 and 7: 125 records, real-4's 50
-                 among them, and 1 provisional rule) against the pinned
-                 list: a decision added, and one
+                 (ADR-030, decisions 1 and 7: 140 records, real-4's 50
+                 and real-5's 15 among them, and 1 provisional rule)
+                 against the pinned list: a decision added, and one
                  that gained a confirmed review, each named (catalog-4d2;
                  base, 2026-12-20)
 
@@ -232,6 +232,14 @@ PILOT_UNCONFIRMED = (
     "custom:r5c-npi-model (tfl-efficacy-ancova)",
     "custom:r5c-sex (tfl-efficacy-ancova)",
     "custom:r5c-texts (tfl-efficacy-ancova)",
+    "custom:r5d-cmh (tfl-lab)",
+    "custom:r5d-display (tfl-lab)",
+    "custom:r5d-hy-baseline (tfl-lab)",
+    "custom:r5d-hy-cmh (tfl-lab)",
+    "custom:r5d-hy-criteria (tfl-lab)",
+    "custom:r5d-hy-record (tfl-lab)",
+    "custom:r5d-shift-record (tfl-lab)",
+    "custom:r5d-texts (tfl-lab)",
     "custom:real4a-bmi-group (tfl-csr-demographics)",
     "custom:real4a-demog-rows (tfl-csr-demographics)",
     "custom:real4a-demog-tests (tfl-csr-demographics)",

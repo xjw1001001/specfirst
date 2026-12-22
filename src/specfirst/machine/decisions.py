@@ -77,6 +77,8 @@ PARAMETERS: dict[str, dict[str, str]] = {
     "custom:eff-cmh": {"rule": "statistic", "scores": "scores", "strata": "strata"},
     "custom:r5c-cibic-model": {"factors": "factors", "covariates": "covariates"},
     "custom:r5c-npi-model": {"factors": "factors", "covariates": "covariates"},
+    "custom:r5d-cmh": {"rule": "statistic", "strata": "strata"},
+    "custom:r5d-hy-cmh": {"rule": "statistic", "strata": "strata"},
 }
 
 
@@ -88,7 +90,7 @@ class RecordPair:
 
     dataset: tuple[str, str]  # gold's, the other's
     subsets: tuple[tuple[str, str], ...]  # gold's data subset, the other's
-    variable: str  # the analysis variable of the analyses that read gold's side
+    variables: tuple[str, ...]  # the analysis variables of the analyses of gold's side
 
 
 # (Decision, output) -> its pair of records. One pair for each record and output; another
@@ -96,7 +98,16 @@ class RecordPair:
 # add or change a pair.
 RECORD_PAIRS: dict[tuple[str, str], RecordPair] = {
     ("custom:r5c-npi-baseline", "Out14-3-12"): RecordPair(
-        dataset=("ADNPIMN", "ADQSNPIX"), subsets=(("DS_NPIM", "DS_NPI_BL"),), variable="BASE"),
+        dataset=("ADNPIMN", "ADQSNPIX"), subsets=(("DS_NPIM", "DS_NPI_BL"),), variables=("BASE",)),
+    ("custom:r5d-shift-record", "Out14-6-05"): RecordPair(
+        dataset=("ADLBC", "ADLBCW"),
+        subsets=(("DS_LBC_T", "DS_LBCW"), ("DS_LBC_T_BN", "DS_LBCW_BN"),
+                 ("DS_LBC_T_BH", "DS_LBCW_BH")),
+        variables=("USUBJID", "ANRIND")),
+    ("custom:r5d-hy-baseline", "Out14-6-06"): RecordPair(
+        dataset=("ADLBHYW", "ADLBHYW"),
+        subsets=(("DS_HY", "DS_HYD"), ("DS_HY_BN", "DS_HYD_BN"), ("DS_HY_BH", "DS_HYD_BH")),
+        variables=("USUBJID", "AVAL")),
 }
 
 # The decision whose rule `last` names the visit of the LS means: `label` is a column of

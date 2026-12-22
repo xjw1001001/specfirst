@@ -14,36 +14,19 @@ from __future__ import annotations
 
 import copy
 import json
-import os
 import shutil
-from types import SimpleNamespace
 
-import pyarrow as pa
-import pyarrow.parquet as pq
 import pytest
 import yaml
 
 from specfirst import gates
 from specfirst import kit as kits
 from specfirst.compile import house as houses
-from specfirst.machine import (
-    accepted,
-    ard,
-    ars,
-    build,
-    csrparse,
-    decisions,
-    grid,
-    kitexceptions,
-    nodocument,
-    references,
-    rengine,
-    runner,
-)
+from specfirst.machine import accepted, ard, ars, decisions, nodocument
 from specfirst.machine import layout as layouts
 from specfirst.machine import registry as registries
-from specfirst.paths import cache_dir
-from tests import r_engine
+from tests import pilot_tables
+from tests.pilot_tables import cached, compared, missing, rows_of
 
 KIT = "kits/cdiscpilot01"
 SET = "csr-real-5c"
@@ -119,8 +102,10 @@ def record_problems(root, event_data: dict, records: list[dict]) -> list[str]:
     bound = {element for record in records for element in record.get("binds", [])}
     unbound = sorted(f"ars:{item['id']}" for key in ELEMENTS for item in event_data[key]
                      if f"ars:{item['id']}" not in bound)
+    # Two records of csr-real-5d set options too; they bind nothing of these events.
     return [problem for problem in found if "the last visit is held on the built data"
-            not in problem] + [f"{element}: no record binds it" for element in unbound] + [
+            not in problem and not problem.startswith("custom:r5d-")] + [
+        f"{element}: no record binds it" for element in unbound] + [
         f"{name}: missing" for name in RECORDS if name not in {r["id"] for r in records}]
 
 
@@ -170,26 +155,11 @@ def test_a_planted_defect_of_a_record_or_a_model_is_found(root, event_data, reco
 # ---- the records and the event against the pinned documents ---------------------------------
 
 
-def _missing(why: str) -> None:
-    if os.environ.get("SPECFIRST_STRICT") == "1":
-        pytest.fail(why)
-    pytest.skip(why)
-
-
-def _cached(root, kit, path: str):
-    """A pinned public file of the kit in the fetch cache; the test is skipped without it."""
-    entry = next(entry for entry in kit.files if entry.path == path)
-    found = cache_dir(root) / entry.source / entry.origin
-    if not found.is_file():
-        _missing(f"not in the fetch cache: {entry.source}:{entry.origin}")
-    return found
-
-
 def test_every_quote_stands_in_its_document(root, event_data, records):
     kit = kits.load_kit(root, gates.PILOT)
     if shutil.which("pdftotext") is None:
-        _missing("pdftotext (poppler) is not installed")
-    quotes = decisions.Quotes({doc.id: _cached(root, kit, doc.file) for doc in kit.documents})
+        missing("pdftotext (poppler) is not installed")
+    quotes = decisions.Quotes({doc.id: cached(root, kit, doc.file) for doc in kit.documents})
     cited = [(record["id"], quote["doc"], quote["quote"]) for record in records
              if record["id"] in RECORDS for quote in record.get("citations", [])]
     assert len(cited) == 20 and {name for name, _, _ in cited} == set(RECORDS)
@@ -201,7 +171,7 @@ def test_every_quote_stands_in_its_document(root, event_data, records):
 
 def test_the_event_fits_the_ars_schema(root, event_data):
     kit = kits.load_kit(root, gates.PILOT)
-    schema = json.loads(_cached(root, kit, "gold/spec/ars/ars_ldm.schema.json").read_text(
+    schema = json.loads(cached(root, kit, "gold/spec/ars/ars_ldm.schema.json").read_text(
         encoding="utf-8"))
     assert ars.schema_problems(event_data, schema) == []
     planted = copy.deepcopy(event_data)
@@ -212,87 +182,10 @@ def test_the_event_fits_the_ars_schema(root, event_data):
 # ---- the tables on the pilot's data, against the CSR --------------------------------------
 
 
-def rows_of(root, work, data: dict, tables: dict, subject_key: str) -> tuple[ars.Event, dict]:
-    """The event of `data` and its gold rows, as the build makes them: the Python engine's,
-    and the R engine's of the model-based methods."""
-    event, known = ars.index(data), registries.load(root)
-    assert event.problems == [], event.problems
-    binding = ars.bind(event, known, {})
-    work.mkdir(parents=True, exist_ok=True)
-    path = work / "event.json"
-    path.write_text(json.dumps(data), encoding="ascii")
-    python = ard.run(event, known, binding, tables, subject_key)
-    other, meta, _ = rengine.run(root, work / "r", path, registries.json_path(root), binding,
-                                 tables, subject_key)
-    assert rengine.data_problems(meta, tables) == []
-    return event, {row["id"]: row for row in build.gold_rows(python, other, known)}
-
-
-def own_dataset(root, folder, name: str, inputs: dict[str, pa.Table]) -> pa.Table:
-    """A dataset of our own (ADR-044, decision 5), built by its spec from built datasets."""
-    spec = f"{name.lower()}.yaml"
-    place = folder / "own" / "gold" / "adam"
-    place.mkdir(parents=True)
-    (folder / "own" / "sdtm").mkdir()
-    shutil.copy(root / KIT / "gold" / "adam" / spec, place / spec)
-    (place / "project.yaml").write_text(
-        f'yamaa: "1.0"\ntype: project\nadam:\n  specs:\n    - {spec}\n', encoding="ascii")
-    plans = runner.run_project(folder / "own", "gold/adam/project.yaml", "sdtm", upstream=[
-        runner.SpecPlan(key, key.lower(), {}, {}, {}, (), table)
-        for key, table in inputs.items()])
-    return plans[0].table
-
-
 @pytest.fixture(scope="module")
 def pilot(root, event_data, tmp_path_factory) -> dict:
-    kit = kits.load_kit(root, gates.PILOT)
-    if shutil.which("pdftotext") is None:
-        _missing("pdftotext (poppler) is not installed")
-    # The kit's pinned public files, read from the fetch cache.
-    found = {**{name: _cached(root, kit, f"gold/reference/adam/{name.lower()}.parquet")
-                for name in DATASETS},
-             "CSR": _cached(root, kit, "gold/reference/csr/CSR.pdf"),
-             "SAP": _cached(root, kit, "inputs/docs/sap.pdf")}
-    documents = {item.id: _cached(root, kit, item.file) for item in kit.documents}
-    r_engine.need()
-    folder = tmp_path_factory.mktemp("real5c")
-    adam = folder / "adam"
-    adam.mkdir()
-    for name in DATASETS:
-        shutil.copy(found[name], adam / f"{name.lower()}.parquet")
-    pq.write_table(own_dataset(root, folder, "ADNPIMN", {"ADQSNPIX": pq.read_table(
-        adam / "adqsnpix.parquet")}), adam / "adnpimn.parquet")
-    spec = next(spec for spec in kit.results if spec.id == SET)
-    tables = ard.load_tables(adam, ars.columns(ars.index(event_data), spec.subject_key))
-    event, rows = rows_of(root, folder / "gold", event_data, tables, spec.subject_key)
-    held = {}
-    for name in kit.decisions:
-        held.update({record["id"]: record for record in decisions.load(root / KIT / name)})
-    return {"spec": spec, "folder": folder, "event": event, "rows": rows,
-            "records": held, "catalogue": accepted.load(root, kit.accepted or accepted.DEFAULT),
-            "tables": {display.output: references.read(found["CSR"], display.reference)
-                       for display in spec.displays},
-            "cells": kitexceptions.cells(root / KIT, [EXCEPTIONS]),
-            "texts": kitexceptions.texts(root / KIT, [EXCEPTIONS]),
-            "documents": nodocument.whole_documents(SimpleNamespace(documents=[
-                SimpleNamespace(id=key, file=path) for key, path in documents.items()]), folder),
-            "pages": lambda doc, number: csrparse.page_text(found[doc.upper()], number)}
-
-
-def compared(pilot: dict, layout: dict, output: str, event: ars.Event | None = None,
-             rows: dict | None = None, cells: dict | None = None) -> tuple:
-    """The problems of the event's list of contents against the grid's order, and the
-    comparison of the grid with the CSR."""
-    event, rows = event or pilot["event"], rows or pilot["rows"]
-    cells = pilot["cells"] if cells is None else cells
-    parsed = layouts.parse(layout, output)
-    made = grid.build(event, parsed, rows)
-    listed = grid.compare_reference(event, parsed, made, rows, {}).problems
-    against = build.csr_against(
-        made, pilot["tables"][output], event, parsed, rows, cells.get(output, []),
-        pilot["records"], pilot["texts"].get(output, []), pilot["catalogue"], set(), None,
-        pilot["pages"], kit_cells=cells, documents=pilot["documents"])
-    return listed, against
+    return pilot_tables.pilot(root, tmp_path_factory.mktemp("real5c"), SET, event_data, DATASETS,
+                              {"ADNPIMN": ("ADQSNPIX",)})
 
 
 # Output -> the cells of its other records (ADR-053), besides three confidence limits.
@@ -408,7 +301,7 @@ def test_the_seven_baseline_cells_fall_together(pilot, layout_data, monkeypatch,
         changed["records"][BASELINE]["binds"].append("ars:Mth_ContSumm")
     elif plant == "the pair of another subset":
         monkeypatch.setitem(decisions.RECORD_PAIRS, (BASELINE, NPI), decisions.RecordPair(
-            pair.dataset, (("DS_NPIM", "DS_NPIM"),), pair.variable))
+            pair.dataset, (("DS_NPIM", "DS_NPIM"),), pair.variables))
     elif plant == "the pair gone":
         monkeypatch.delitem(decisions.RECORD_PAIRS, (BASELINE, NPI))
     elif plant == "a cell of the CSR otherwise":

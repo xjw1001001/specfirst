@@ -465,7 +465,7 @@ def test_compare_vacuous_and_failed(tmp_path):
 
 THREE_EVENTS = ("common-safety-displays", "efficacy-adas", "efficacy-cibic")
 REAL4_EVENTS = ("csr-real-4a", "csr-real-4b", "csr-real-4c", "csr-real-4d")
-REAL5_EVENTS = ("csr-real-5c",)
+REAL5_EVENTS = ("csr-real-5c", "csr-real-5d")
 
 
 def test_the_pilot_recomputes_its_three_reporting_events_only():

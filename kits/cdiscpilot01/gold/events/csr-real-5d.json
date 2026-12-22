@@ -1,0 +1,3067 @@
+{
+  "id": "RE_CDISCPILOT01_CSR_REAL_5D",
+  "name": "CDISCPILOT01: the shift tables of the laboratory values with a CMH test",
+  "description": "Written by specfirst (real-5, ADR-053) from the SAP (sections 8.3 and 11.5; templates 19 and 20) and the analysis results metadata of the pilot's Define-XML, for CSR Tables 14-6.05 and 14-6.06. It embeds no result. MIT license.",
+  "version": 1,
+  "mainListOfContents": {
+    "name": "Laboratory shift tables of real-5",
+    "contentsList": {
+      "listItems": [
+        {
+          "name": "Table 14-6.05: Shifts of Laboratory Values During Treatment, Categorized Based on Threshold Ranges",
+          "level": 1,
+          "order": 1,
+          "outputId": "Out14-6-05",
+          "sublist": {
+            "listItems": [
+              {
+                "name": "Number of subjects in the safety population by actual treatment",
+                "level": 2,
+                "order": 1,
+                "analysisId": "An_SAF_N"
+              },
+              {
+                "name": "Subjects normal at baseline with the threshold range category of the flagged record on treatment, by chemistry parameter and actual treatment",
+                "level": 2,
+                "order": 2,
+                "analysisId": "An_LBC_T_BN_n"
+              },
+              {
+                "name": "Subjects high at baseline with the threshold range category of the flagged record on treatment, by chemistry parameter and actual treatment",
+                "level": 2,
+                "order": 3,
+                "analysisId": "An_LBC_T_BH_n"
+              },
+              {
+                "name": "The threshold range category of the flagged record on treatment by actual treatment, per chemistry parameter: CMH test of general association, controlling for the status at baseline",
+                "level": 2,
+                "order": 4,
+                "analysisId": "An_LBC_T_Cmh"
+              },
+              {
+                "name": "Subjects normal at baseline by the threshold range category of the flagged record on treatment, chemistry parameter and actual treatment: subjects and percent",
+                "level": 2,
+                "order": 5,
+                "analysisId": "An_LBC_T_BN_Shift"
+              },
+              {
+                "name": "Subjects high at baseline by the threshold range category of the flagged record on treatment, chemistry parameter and actual treatment: subjects and percent",
+                "level": 2,
+                "order": 6,
+                "analysisId": "An_LBC_T_BH_Shift"
+              },
+              {
+                "name": "Subjects normal at baseline with the threshold range category of the flagged record on treatment, by hematology parameter and actual treatment",
+                "level": 2,
+                "order": 7,
+                "analysisId": "An_LBH_T_BN_n"
+              },
+              {
+                "name": "Subjects high at baseline with the threshold range category of the flagged record on treatment, by hematology parameter and actual treatment",
+                "level": 2,
+                "order": 8,
+                "analysisId": "An_LBH_T_BH_n"
+              },
+              {
+                "name": "The threshold range category of the flagged record on treatment by actual treatment, per hematology parameter: CMH test of general association, controlling for the status at baseline",
+                "level": 2,
+                "order": 9,
+                "analysisId": "An_LBH_T_Cmh"
+              },
+              {
+                "name": "Subjects normal at baseline by the threshold range category of the flagged record on treatment, hematology parameter and actual treatment: subjects and percent",
+                "level": 2,
+                "order": 10,
+                "analysisId": "An_LBH_T_BN_Shift"
+              },
+              {
+                "name": "Subjects high at baseline by the threshold range category of the flagged record on treatment, hematology parameter and actual treatment: subjects and percent",
+                "level": 2,
+                "order": 11,
+                "analysisId": "An_LBH_T_BH_Shift"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Table 14-6.06: Shifts of Hy's Law Values During Treatment",
+          "level": 1,
+          "order": 2,
+          "outputId": "Out14-6-06",
+          "sublist": {
+            "listItems": [
+              {
+                "name": "Number of subjects in the safety population by actual treatment",
+                "level": 2,
+                "order": 1,
+                "analysisId": "An_SAF_N"
+              },
+              {
+                "name": "Subjects normal at baseline with the worst status on treatment, by criterion of Hy's Law and actual treatment",
+                "level": 2,
+                "order": 2,
+                "analysisId": "An_HY_BN_n"
+              },
+              {
+                "name": "Subjects high at baseline with the worst status on treatment, by criterion of Hy's Law and actual treatment",
+                "level": 2,
+                "order": 3,
+                "analysisId": "An_HY_BH_n"
+              },
+              {
+                "name": "The worst status on treatment by actual treatment, per criterion of Hy's Law: CMH test of general association, controlling for the status at baseline",
+                "level": 2,
+                "order": 4,
+                "analysisId": "An_HY_Cmh"
+              },
+              {
+                "name": "Subjects normal at baseline by the worst status on treatment, criterion of Hy's Law and actual treatment: subjects and percent",
+                "level": 2,
+                "order": 5,
+                "analysisId": "An_HY_BN_Shift"
+              },
+              {
+                "name": "Subjects high at baseline by the worst status on treatment, criterion of Hy's Law and actual treatment: subjects and percent",
+                "level": 2,
+                "order": 6,
+                "analysisId": "An_HY_BH_Shift"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "analysisSets": [
+    {
+      "id": "AnalysisSet_SAF",
+      "name": "Safety population",
+      "level": 1,
+      "order": 1,
+      "condition": {
+        "dataset": "ADSL",
+        "variable": "SAFFL",
+        "comparator": "EQ",
+        "value": [
+          "Y"
+        ]
+      }
+    }
+  ],
+  "dataSubsets": [
+    {
+      "id": "DS_LBC_T",
+      "name": "Records of ADLBC flagged for the analysis, Weeks 2 to 24, of a subject with a baseline category",
+      "level": 1,
+      "order": 1,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "ANL01FL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "AVISITN",
+              "comparator": "GE",
+              "value": [
+                "2"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 3,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "AVISITN",
+              "comparator": "LE",
+              "value": [
+                "24"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 4,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "ANRIND",
+              "comparator": "IN",
+              "value": [
+                "L",
+                "N",
+                "H"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 5,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "BNRIND",
+              "comparator": "IN",
+              "value": [
+                "L",
+                "N",
+                "H"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_LBC_T_BN",
+      "name": "Records of ADLBC flagged for the analysis, Weeks 2 to 24, of a subject normal at baseline",
+      "level": 1,
+      "order": 2,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "ANL01FL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "AVISITN",
+              "comparator": "GE",
+              "value": [
+                "2"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 3,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "AVISITN",
+              "comparator": "LE",
+              "value": [
+                "24"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 4,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "ANRIND",
+              "comparator": "IN",
+              "value": [
+                "L",
+                "N",
+                "H"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 5,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "BNRIND",
+              "comparator": "EQ",
+              "value": [
+                "N"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_LBC_T_BH",
+      "name": "Records of ADLBC flagged for the analysis, Weeks 2 to 24, of a subject high at baseline",
+      "level": 1,
+      "order": 3,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "ANL01FL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "AVISITN",
+              "comparator": "GE",
+              "value": [
+                "2"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 3,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "AVISITN",
+              "comparator": "LE",
+              "value": [
+                "24"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 4,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "ANRIND",
+              "comparator": "IN",
+              "value": [
+                "L",
+                "N",
+                "H"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 5,
+            "condition": {
+              "dataset": "ADLBC",
+              "variable": "BNRIND",
+              "comparator": "EQ",
+              "value": [
+                "H"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_LBH_T",
+      "name": "Records of ADLBH flagged for the analysis, Weeks 2 to 24, of a subject with a baseline category",
+      "level": 1,
+      "order": 4,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "ANL01FL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "AVISITN",
+              "comparator": "GE",
+              "value": [
+                "2"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 3,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "AVISITN",
+              "comparator": "LE",
+              "value": [
+                "24"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 4,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "ANRIND",
+              "comparator": "IN",
+              "value": [
+                "L",
+                "N",
+                "H"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 5,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "BNRIND",
+              "comparator": "IN",
+              "value": [
+                "L",
+                "N",
+                "H"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_LBH_T_BN",
+      "name": "Records of ADLBH flagged for the analysis, Weeks 2 to 24, of a subject normal at baseline",
+      "level": 1,
+      "order": 5,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "ANL01FL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "AVISITN",
+              "comparator": "GE",
+              "value": [
+                "2"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 3,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "AVISITN",
+              "comparator": "LE",
+              "value": [
+                "24"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 4,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "ANRIND",
+              "comparator": "IN",
+              "value": [
+                "L",
+                "N",
+                "H"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 5,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "BNRIND",
+              "comparator": "EQ",
+              "value": [
+                "N"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_LBH_T_BH",
+      "name": "Records of ADLBH flagged for the analysis, Weeks 2 to 24, of a subject high at baseline",
+      "level": 1,
+      "order": 6,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "ANL01FL",
+              "comparator": "EQ",
+              "value": [
+                "Y"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "AVISITN",
+              "comparator": "GE",
+              "value": [
+                "2"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 3,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "AVISITN",
+              "comparator": "LE",
+              "value": [
+                "24"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 4,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "ANRIND",
+              "comparator": "IN",
+              "value": [
+                "L",
+                "N",
+                "H"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 5,
+            "condition": {
+              "dataset": "ADLBH",
+              "variable": "BNRIND",
+              "comparator": "EQ",
+              "value": [
+                "H"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_LBCW",
+      "name": "Records of ADLBCW of a subject with a baseline category (a proof only)",
+      "level": 1,
+      "order": 7,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADLBCW",
+              "variable": "ANRIND",
+              "comparator": "IN",
+              "value": [
+                "L",
+                "N",
+                "H"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADLBCW",
+              "variable": "BNRIND",
+              "comparator": "IN",
+              "value": [
+                "L",
+                "N",
+                "H"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_LBCW_BN",
+      "name": "Records of ADLBCW of a subject normal at baseline (a proof only)",
+      "level": 1,
+      "order": 8,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADLBCW",
+              "variable": "ANRIND",
+              "comparator": "IN",
+              "value": [
+                "L",
+                "N",
+                "H"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADLBCW",
+              "variable": "BNRIND",
+              "comparator": "EQ",
+              "value": [
+                "N"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_LBCW_BH",
+      "name": "Records of ADLBCW of a subject high at baseline (a proof only)",
+      "level": 1,
+      "order": 9,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADLBCW",
+              "variable": "ANRIND",
+              "comparator": "IN",
+              "value": [
+                "L",
+                "N",
+                "H"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADLBCW",
+              "variable": "BNRIND",
+              "comparator": "EQ",
+              "value": [
+                "H"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_HY",
+      "name": "Records of ADLBHYW with a baseline, the status at Visit 1",
+      "level": 1,
+      "order": 10,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADLBHYW",
+              "variable": "BASETYPE",
+              "comparator": "EQ",
+              "value": [
+                "VISIT 1"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADLBHYW",
+              "variable": "BASE",
+              "comparator": "IN",
+              "value": [
+                "0",
+                "1"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_HY_BN",
+      "name": "Records of ADLBHYW of a subject normal at baseline, the status at Visit 1",
+      "level": 1,
+      "order": 11,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADLBHYW",
+              "variable": "BASETYPE",
+              "comparator": "EQ",
+              "value": [
+                "VISIT 1"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADLBHYW",
+              "variable": "BASE",
+              "comparator": "EQ",
+              "value": [
+                "0"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_HY_BH",
+      "name": "Records of ADLBHYW of a subject high at baseline, the status at Visit 1",
+      "level": 1,
+      "order": 12,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADLBHYW",
+              "variable": "BASETYPE",
+              "comparator": "EQ",
+              "value": [
+                "VISIT 1"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADLBHYW",
+              "variable": "BASE",
+              "comparator": "EQ",
+              "value": [
+                "1"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_HYD",
+      "name": "Records of ADLBHYW with a baseline, the last status before the first dose (a proof only)",
+      "level": 1,
+      "order": 13,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADLBHYW",
+              "variable": "BASETYPE",
+              "comparator": "EQ",
+              "value": [
+                "LAST BEFORE DOSE"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADLBHYW",
+              "variable": "BASE",
+              "comparator": "IN",
+              "value": [
+                "0",
+                "1"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_HYD_BN",
+      "name": "Records of ADLBHYW of a subject normal at baseline, the last status before the first dose (a proof only)",
+      "level": 1,
+      "order": 14,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADLBHYW",
+              "variable": "BASETYPE",
+              "comparator": "EQ",
+              "value": [
+                "LAST BEFORE DOSE"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADLBHYW",
+              "variable": "BASE",
+              "comparator": "EQ",
+              "value": [
+                "0"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DS_HYD_BH",
+      "name": "Records of ADLBHYW of a subject high at baseline, the last status before the first dose (a proof only)",
+      "level": 1,
+      "order": 15,
+      "compoundExpression": {
+        "logicalOperator": "AND",
+        "whereClauses": [
+          {
+            "level": 2,
+            "order": 1,
+            "condition": {
+              "dataset": "ADLBHYW",
+              "variable": "BASETYPE",
+              "comparator": "EQ",
+              "value": [
+                "LAST BEFORE DOSE"
+              ]
+            }
+          },
+          {
+            "level": 2,
+            "order": 2,
+            "condition": {
+              "dataset": "ADLBHYW",
+              "variable": "BASE",
+              "comparator": "EQ",
+              "value": [
+                "1"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "analysisGroupings": [
+    {
+      "id": "AnlsGrouping_TRT01A",
+      "name": "Actual treatment",
+      "groupingDataset": "ADSL",
+      "groupingVariable": "TRT01A",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Grp_Pbo",
+          "name": "Placebo",
+          "level": 1,
+          "order": 1,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "TRT01A",
+            "comparator": "EQ",
+            "value": [
+              "Placebo"
+            ]
+          }
+        },
+        {
+          "id": "Grp_Low",
+          "name": "Xanomeline Low Dose",
+          "level": 1,
+          "order": 2,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "TRT01A",
+            "comparator": "EQ",
+            "value": [
+              "Xanomeline Low Dose"
+            ]
+          }
+        },
+        {
+          "id": "Grp_High",
+          "name": "Xanomeline High Dose",
+          "level": 1,
+          "order": 3,
+          "condition": {
+            "dataset": "ADSL",
+            "variable": "TRT01A",
+            "comparator": "EQ",
+            "value": [
+              "Xanomeline High Dose"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AnlsGrouping_LBC_PARAM",
+      "name": "Parameter of ADLBC, A to Z by label",
+      "groupingDataset": "ADLBC",
+      "groupingVariable": "PARAMCD",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Prm_LBC_ALT",
+          "name": "ALANINE AMINOTRANSFERASE",
+          "level": 1,
+          "order": 1,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "ALT"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_ALB",
+          "name": "ALBUMIN",
+          "level": 1,
+          "order": 2,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "ALB"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_ALP",
+          "name": "ALKALINE PHOSPHATASE",
+          "level": 1,
+          "order": 3,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "ALP"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_AST",
+          "name": "ASPARTATE AMINOTRANSFERASE",
+          "level": 1,
+          "order": 4,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "AST"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_BILI",
+          "name": "BILIRUBIN",
+          "level": 1,
+          "order": 5,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "BILI"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_CA",
+          "name": "CALCIUM",
+          "level": 1,
+          "order": 6,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "CA"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_CL",
+          "name": "CHLORIDE",
+          "level": 1,
+          "order": 7,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "CL"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_CHOL",
+          "name": "CHOLESTEROL",
+          "level": 1,
+          "order": 8,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "CHOL"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_CK",
+          "name": "CREATINE KINASE",
+          "level": 1,
+          "order": 9,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "CK"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_CREAT",
+          "name": "CREATININE",
+          "level": 1,
+          "order": 10,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "CREAT"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_GGT",
+          "name": "GAMMA GLUTAMYL TRANSFERASE",
+          "level": 1,
+          "order": 11,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "GGT"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_GLUC",
+          "name": "GLUCOSE",
+          "level": 1,
+          "order": 12,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "GLUC"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_PHOS",
+          "name": "PHOSPHATE",
+          "level": 1,
+          "order": 13,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "PHOS"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_K",
+          "name": "POTASSIUM",
+          "level": 1,
+          "order": 14,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "K"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_PROT",
+          "name": "PROTEIN",
+          "level": 1,
+          "order": 15,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "PROT"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_SODIUM",
+          "name": "SODIUM",
+          "level": 1,
+          "order": 16,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "SODIUM"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_URATE",
+          "name": "URATE",
+          "level": 1,
+          "order": 17,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "URATE"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBC_BUN",
+          "name": "UREA NITROGEN",
+          "level": 1,
+          "order": 18,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "BUN"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AnlsGrouping_LBC_ANRIND",
+      "name": "Threshold range indicator of ADLBC",
+      "groupingDataset": "ADLBC",
+      "groupingVariable": "ANRIND",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Ind_LBC_N",
+          "name": "Normal",
+          "level": 1,
+          "order": 1,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "ANRIND",
+            "comparator": "EQ",
+            "value": [
+              "N"
+            ]
+          }
+        },
+        {
+          "id": "Ind_LBC_H",
+          "name": "High",
+          "level": 1,
+          "order": 2,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "ANRIND",
+            "comparator": "EQ",
+            "value": [
+              "H"
+            ]
+          }
+        },
+        {
+          "id": "Ind_LBC_L",
+          "name": "Low",
+          "level": 1,
+          "order": 3,
+          "condition": {
+            "dataset": "ADLBC",
+            "variable": "ANRIND",
+            "comparator": "EQ",
+            "value": [
+              "L"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AnlsGrouping_LBH_PARAM",
+      "name": "Parameter of ADLBH, A to Z by label",
+      "groupingDataset": "ADLBH",
+      "groupingVariable": "PARAMCD",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Prm_LBH_BASO",
+          "name": "BASOPHILS",
+          "level": 1,
+          "order": 1,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "BASO"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBH_EOS",
+          "name": "EOSINOPHILS",
+          "level": 1,
+          "order": 2,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "EOS"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBH_MCHC",
+          "name": "ERY. MEAN CORPUSCULAR HB CONCENTRATION",
+          "level": 1,
+          "order": 3,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "MCHC"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBH_MCH",
+          "name": "ERY. MEAN CORPUSCULAR HEMOGLOBIN",
+          "level": 1,
+          "order": 4,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "MCH"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBH_MCV",
+          "name": "ERY. MEAN CORPUSCULAR VOLUME",
+          "level": 1,
+          "order": 5,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "MCV"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBH_RBC",
+          "name": "ERYTHROCYTES",
+          "level": 1,
+          "order": 6,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "RBC"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBH_HCT",
+          "name": "HEMATOCRIT",
+          "level": 1,
+          "order": 7,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "HCT"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBH_HGB",
+          "name": "HEMOGLOBIN",
+          "level": 1,
+          "order": 8,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "HGB"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBH_WBC",
+          "name": "LEUKOCYTES",
+          "level": 1,
+          "order": 9,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "WBC"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBH_LYM",
+          "name": "LYMPHOCYTES",
+          "level": 1,
+          "order": 10,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "LYM"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBH_MONO",
+          "name": "MONOCYTES",
+          "level": 1,
+          "order": 11,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "MONO"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBH_PLAT",
+          "name": "PLATELET",
+          "level": 1,
+          "order": 12,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "PLAT"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AnlsGrouping_LBH_ANRIND",
+      "name": "Threshold range indicator of ADLBH",
+      "groupingDataset": "ADLBH",
+      "groupingVariable": "ANRIND",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Ind_LBH_N",
+          "name": "Normal",
+          "level": 1,
+          "order": 1,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "ANRIND",
+            "comparator": "EQ",
+            "value": [
+              "N"
+            ]
+          }
+        },
+        {
+          "id": "Ind_LBH_H",
+          "name": "High",
+          "level": 1,
+          "order": 2,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "ANRIND",
+            "comparator": "EQ",
+            "value": [
+              "H"
+            ]
+          }
+        },
+        {
+          "id": "Ind_LBH_L",
+          "name": "Low",
+          "level": 1,
+          "order": 3,
+          "condition": {
+            "dataset": "ADLBH",
+            "variable": "ANRIND",
+            "comparator": "EQ",
+            "value": [
+              "L"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AnlsGrouping_LBCW_PARAM",
+      "name": "Parameter of ADLBCW, A to Z by label",
+      "groupingDataset": "ADLBCW",
+      "groupingVariable": "PARAMCD",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Prm_LBCW_ALT",
+          "name": "ALANINE AMINOTRANSFERASE",
+          "level": 1,
+          "order": 1,
+          "condition": {
+            "dataset": "ADLBCW",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "ALT"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBCW_ALB",
+          "name": "ALBUMIN",
+          "level": 1,
+          "order": 2,
+          "condition": {
+            "dataset": "ADLBCW",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "ALB"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBCW_ALP",
+          "name": "ALKALINE PHOSPHATASE",
+          "level": 1,
+          "order": 3,
+          "condition": {
+            "dataset": "ADLBCW",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "ALP"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBCW_AST",
+          "name": "ASPARTATE AMINOTRANSFERASE",
+          "level": 1,
+          "order": 4,
+          "condition": {
+            "dataset": "ADLBCW",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "AST"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBCW_BILI",
+          "name": "BILIRUBIN",
+          "level": 1,
+          "order": 5,
+          "condition": {
+            "dataset": "ADLBCW",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "BILI"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBCW_CA",
+          "name": "CALCIUM",
+          "level": 1,
+          "order": 6,
+          "condition": {
+            "dataset": "ADLBCW",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "CA"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBCW_CL",
+          "name": "CHLORIDE",
+          "level": 1,
+          "order": 7,
+          "condition": {
+            "dataset": "ADLBCW",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "CL"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBCW_CHOL",
+          "name": "CHOLESTEROL",
+          "level": 1,
+          "order": 8,
+          "condition": {
+            "dataset": "ADLBCW",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "CHOL"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBCW_CK",
+          "name": "CREATINE KINASE",
+          "level": 1,
+          "order": 9,
+          "condition": {
+            "dataset": "ADLBCW",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "CK"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBCW_CREAT",
+          "name": "CREATININE",
+          "level": 1,
+          "order": 10,
+          "condition": {
+            "dataset": "ADLBCW",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "CREAT"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBCW_GGT",
+          "name": "GAMMA GLUTAMYL TRANSFERASE",
+          "level": 1,
+          "order": 11,
+          "condition": {
+            "dataset": "ADLBCW",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "GGT"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBCW_GLUC",
+          "name": "GLUCOSE",
+          "level": 1,
+          "order": 12,
+          "condition": {
+            "dataset": "ADLBCW",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "GLUC"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBCW_PHOS",
+          "name": "PHOSPHATE",
+          "level": 1,
+          "order": 13,
+          "condition": {
+            "dataset": "ADLBCW",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "PHOS"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBCW_K",
+          "name": "POTASSIUM",
+          "level": 1,
+          "order": 14,
+          "condition": {
+            "dataset": "ADLBCW",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "K"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBCW_PROT",
+          "name": "PROTEIN",
+          "level": 1,
+          "order": 15,
+          "condition": {
+            "dataset": "ADLBCW",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "PROT"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBCW_SODIUM",
+          "name": "SODIUM",
+          "level": 1,
+          "order": 16,
+          "condition": {
+            "dataset": "ADLBCW",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "SODIUM"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBCW_URATE",
+          "name": "URATE",
+          "level": 1,
+          "order": 17,
+          "condition": {
+            "dataset": "ADLBCW",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "URATE"
+            ]
+          }
+        },
+        {
+          "id": "Prm_LBCW_BUN",
+          "name": "UREA NITROGEN",
+          "level": 1,
+          "order": 18,
+          "condition": {
+            "dataset": "ADLBCW",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "BUN"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AnlsGrouping_LBCW_ANRIND",
+      "name": "Threshold range indicator of ADLBCW",
+      "groupingDataset": "ADLBCW",
+      "groupingVariable": "ANRIND",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Ind_LBCW_N",
+          "name": "Normal",
+          "level": 1,
+          "order": 1,
+          "condition": {
+            "dataset": "ADLBCW",
+            "variable": "ANRIND",
+            "comparator": "EQ",
+            "value": [
+              "N"
+            ]
+          }
+        },
+        {
+          "id": "Ind_LBCW_H",
+          "name": "High",
+          "level": 1,
+          "order": 2,
+          "condition": {
+            "dataset": "ADLBCW",
+            "variable": "ANRIND",
+            "comparator": "EQ",
+            "value": [
+              "H"
+            ]
+          }
+        },
+        {
+          "id": "Ind_LBCW_L",
+          "name": "Low",
+          "level": 1,
+          "order": 3,
+          "condition": {
+            "dataset": "ADLBCW",
+            "variable": "ANRIND",
+            "comparator": "EQ",
+            "value": [
+              "L"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AnlsGrouping_HY_PARAM",
+      "name": "Criterion of ADLBHYW",
+      "groupingDataset": "ADLBHYW",
+      "groupingVariable": "PARAMCD",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Prm_HY_TRANS",
+          "name": "Transaminase 1.5 x ULN",
+          "level": 1,
+          "order": 1,
+          "condition": {
+            "dataset": "ADLBHYW",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "TRANSHY"
+            ]
+          }
+        },
+        {
+          "id": "Prm_HY_LAW",
+          "name": "Total Bili 1.5 x ULN and Transaminase 1.5 x ULN",
+          "level": 1,
+          "order": 2,
+          "condition": {
+            "dataset": "ADLBHYW",
+            "variable": "PARAMCD",
+            "comparator": "EQ",
+            "value": [
+              "HYLAW"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "AnlsGrouping_HY_STATUS",
+      "name": "Worst status on treatment of ADLBHYW",
+      "groupingDataset": "ADLBHYW",
+      "groupingVariable": "AVAL",
+      "dataDriven": false,
+      "groups": [
+        {
+          "id": "Sts_HY_N",
+          "name": "Normal",
+          "level": 1,
+          "order": 1,
+          "condition": {
+            "dataset": "ADLBHYW",
+            "variable": "AVAL",
+            "comparator": "EQ",
+            "value": [
+              "0"
+            ]
+          }
+        },
+        {
+          "id": "Sts_HY_H",
+          "name": "High",
+          "level": 1,
+          "order": 2,
+          "condition": {
+            "dataset": "ADLBHYW",
+            "variable": "AVAL",
+            "comparator": "EQ",
+            "value": [
+              "1"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "id": "Mth_Count",
+      "name": "Count of subjects",
+      "label": "Count of subjects",
+      "description": "Method registry: count.subjects",
+      "operations": [
+        {
+          "id": "Mth_Count_1_n",
+          "name": "Count of subjects",
+          "order": 1,
+          "resultPattern": "X"
+        }
+      ]
+    },
+    {
+      "id": "Mth_Shift",
+      "name": "Subjects and percent of subjects",
+      "label": "n (%)",
+      "description": "Count and percent of subjects with a record; the operations are bound by their names (rule B3)",
+      "operations": [
+        {
+          "id": "Mth_Shift_1_n",
+          "name": "Count of subjects",
+          "label": "n",
+          "order": 1,
+          "resultPattern": "X"
+        },
+        {
+          "id": "Mth_Shift_2_pct",
+          "name": "Percent of subjects",
+          "label": "%",
+          "order": 2,
+          "referencedOperationRelationships": [
+            {
+              "id": "Mth_Shift_2_pct_NUM",
+              "referencedOperationRole": {
+                "controlledTerm": "NUMERATOR"
+              },
+              "operationId": "Mth_Shift_1_n"
+            },
+            {
+              "id": "Mth_Shift_2_pct_DEN",
+              "referencedOperationRole": {
+                "controlledTerm": "DENOMINATOR"
+              },
+              "operationId": "Mth_Count_1_n"
+            }
+          ],
+          "resultPattern": "XX"
+        }
+      ]
+    },
+    {
+      "id": "Mth_Cmh",
+      "name": "Cochran-Mantel-Haenszel test",
+      "label": "CMH test",
+      "description": "Method registry: test.cmh",
+      "operations": [
+        {
+          "id": "Mth_Cmh_1_pval",
+          "name": "P-value",
+          "order": 1,
+          "resultPattern": "X.XXX"
+        }
+      ]
+    }
+  ],
+  "analyses": [
+    {
+      "id": "An_SAF_N",
+      "name": "Number of subjects in the safety population by actual treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADSL",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_LBC_T_BN_n",
+      "name": "Subjects normal at baseline with the threshold range category of the flagged record on treatment, by chemistry parameter and actual treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBC",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBC_T_BN",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_LBC_PARAM",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_LBC_T_BH_n",
+      "name": "Subjects high at baseline with the threshold range category of the flagged record on treatment, by chemistry parameter and actual treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBC",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBC_T_BH",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_LBC_PARAM",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_LBC_T_BN_Shift",
+      "name": "Subjects normal at baseline by the threshold range category of the flagged record on treatment, chemistry parameter and actual treatment: subjects and percent",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBC",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBC_T_BN",
+      "methodId": "Mth_Shift",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_LBC_PARAM",
+          "resultsByGroup": true
+        },
+        {
+          "order": 3,
+          "groupingId": "AnlsGrouping_LBC_ANRIND",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_NUM",
+          "analysisId": "An_LBC_T_BN_Shift"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_DEN",
+          "analysisId": "An_LBC_T_BN_n"
+        }
+      ]
+    },
+    {
+      "id": "An_LBC_T_BH_Shift",
+      "name": "Subjects high at baseline by the threshold range category of the flagged record on treatment, chemistry parameter and actual treatment: subjects and percent",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBC",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBC_T_BH",
+      "methodId": "Mth_Shift",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_LBC_PARAM",
+          "resultsByGroup": true
+        },
+        {
+          "order": 3,
+          "groupingId": "AnlsGrouping_LBC_ANRIND",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_NUM",
+          "analysisId": "An_LBC_T_BH_Shift"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_DEN",
+          "analysisId": "An_LBC_T_BH_n"
+        }
+      ]
+    },
+    {
+      "id": "An_LBC_T_Cmh",
+      "name": "The threshold range category of the flagged record on treatment by actual treatment, per chemistry parameter: CMH test of general association, controlling for the status at baseline",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBC",
+      "variable": "ANRIND",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBC_T",
+      "methodId": "Mth_Cmh",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_LBC_PARAM",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": false
+        }
+      ],
+      "programmingCode": {
+        "context": "specfirst method registry",
+        "parameters": [
+          {
+            "name": "statistic",
+            "value": [
+              "general_association"
+            ]
+          },
+          {
+            "name": "strata",
+            "value": [
+              "BNRIND"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "An_LBH_T_BN_n",
+      "name": "Subjects normal at baseline with the threshold range category of the flagged record on treatment, by hematology parameter and actual treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBH",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBH_T_BN",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_LBH_PARAM",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_LBH_T_BH_n",
+      "name": "Subjects high at baseline with the threshold range category of the flagged record on treatment, by hematology parameter and actual treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBH",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBH_T_BH",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_LBH_PARAM",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_LBH_T_BN_Shift",
+      "name": "Subjects normal at baseline by the threshold range category of the flagged record on treatment, hematology parameter and actual treatment: subjects and percent",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBH",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBH_T_BN",
+      "methodId": "Mth_Shift",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_LBH_PARAM",
+          "resultsByGroup": true
+        },
+        {
+          "order": 3,
+          "groupingId": "AnlsGrouping_LBH_ANRIND",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_NUM",
+          "analysisId": "An_LBH_T_BN_Shift"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_DEN",
+          "analysisId": "An_LBH_T_BN_n"
+        }
+      ]
+    },
+    {
+      "id": "An_LBH_T_BH_Shift",
+      "name": "Subjects high at baseline by the threshold range category of the flagged record on treatment, hematology parameter and actual treatment: subjects and percent",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBH",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBH_T_BH",
+      "methodId": "Mth_Shift",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_LBH_PARAM",
+          "resultsByGroup": true
+        },
+        {
+          "order": 3,
+          "groupingId": "AnlsGrouping_LBH_ANRIND",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_NUM",
+          "analysisId": "An_LBH_T_BH_Shift"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_DEN",
+          "analysisId": "An_LBH_T_BH_n"
+        }
+      ]
+    },
+    {
+      "id": "An_LBH_T_Cmh",
+      "name": "The threshold range category of the flagged record on treatment by actual treatment, per hematology parameter: CMH test of general association, controlling for the status at baseline",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBH",
+      "variable": "ANRIND",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBH_T",
+      "methodId": "Mth_Cmh",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_LBH_PARAM",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": false
+        }
+      ],
+      "programmingCode": {
+        "context": "specfirst method registry",
+        "parameters": [
+          {
+            "name": "statistic",
+            "value": [
+              "general_association"
+            ]
+          },
+          {
+            "name": "strata",
+            "value": [
+              "BNRIND"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "An_LBCW_BN_n",
+      "name": "Subjects normal at baseline with the worst threshold range category on treatment, by chemistry parameter and actual treatment (a proof only)",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBCW",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBCW_BN",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_LBCW_PARAM",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_LBCW_BH_n",
+      "name": "Subjects high at baseline with the worst threshold range category on treatment, by chemistry parameter and actual treatment (a proof only)",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBCW",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBCW_BH",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_LBCW_PARAM",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_LBCW_BN_Shift",
+      "name": "Subjects normal at baseline by the worst threshold range category on treatment, chemistry parameter and actual treatment: subjects and percent (a proof only)",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBCW",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBCW_BN",
+      "methodId": "Mth_Shift",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_LBCW_PARAM",
+          "resultsByGroup": true
+        },
+        {
+          "order": 3,
+          "groupingId": "AnlsGrouping_LBCW_ANRIND",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_NUM",
+          "analysisId": "An_LBCW_BN_Shift"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_DEN",
+          "analysisId": "An_LBCW_BN_n"
+        }
+      ]
+    },
+    {
+      "id": "An_LBCW_BH_Shift",
+      "name": "Subjects high at baseline by the worst threshold range category on treatment, chemistry parameter and actual treatment: subjects and percent (a proof only)",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBCW",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBCW_BH",
+      "methodId": "Mth_Shift",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_LBCW_PARAM",
+          "resultsByGroup": true
+        },
+        {
+          "order": 3,
+          "groupingId": "AnlsGrouping_LBCW_ANRIND",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_NUM",
+          "analysisId": "An_LBCW_BH_Shift"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_DEN",
+          "analysisId": "An_LBCW_BH_n"
+        }
+      ]
+    },
+    {
+      "id": "An_LBCW_Cmh",
+      "name": "The worst threshold range category on treatment by actual treatment, per chemistry parameter: CMH test of general association, controlling for the status at baseline (a proof only)",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBCW",
+      "variable": "ANRIND",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_LBCW",
+      "methodId": "Mth_Cmh",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_LBCW_PARAM",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": false
+        }
+      ],
+      "programmingCode": {
+        "context": "specfirst method registry",
+        "parameters": [
+          {
+            "name": "statistic",
+            "value": [
+              "general_association"
+            ]
+          },
+          {
+            "name": "strata",
+            "value": [
+              "BNRIND"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "An_HY_BN_n",
+      "name": "Subjects normal at baseline with the worst status on treatment, by criterion of Hy's Law and actual treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBHYW",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_HY_BN",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_HY_PARAM",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_HY_BH_n",
+      "name": "Subjects high at baseline with the worst status on treatment, by criterion of Hy's Law and actual treatment",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBHYW",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_HY_BH",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_HY_PARAM",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_HY_BN_Shift",
+      "name": "Subjects normal at baseline by the worst status on treatment, criterion of Hy's Law and actual treatment: subjects and percent",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBHYW",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_HY_BN",
+      "methodId": "Mth_Shift",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_HY_PARAM",
+          "resultsByGroup": true
+        },
+        {
+          "order": 3,
+          "groupingId": "AnlsGrouping_HY_STATUS",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_NUM",
+          "analysisId": "An_HY_BN_Shift"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_DEN",
+          "analysisId": "An_HY_BN_n"
+        }
+      ]
+    },
+    {
+      "id": "An_HY_BH_Shift",
+      "name": "Subjects high at baseline by the worst status on treatment, criterion of Hy's Law and actual treatment: subjects and percent",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBHYW",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_HY_BH",
+      "methodId": "Mth_Shift",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_HY_PARAM",
+          "resultsByGroup": true
+        },
+        {
+          "order": 3,
+          "groupingId": "AnlsGrouping_HY_STATUS",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_NUM",
+          "analysisId": "An_HY_BH_Shift"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_DEN",
+          "analysisId": "An_HY_BH_n"
+        }
+      ]
+    },
+    {
+      "id": "An_HY_Cmh",
+      "name": "The worst status on treatment by actual treatment, per criterion of Hy's Law: CMH test of general association, controlling for the status at baseline",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBHYW",
+      "variable": "AVAL",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_HY",
+      "methodId": "Mth_Cmh",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_HY_PARAM",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": false
+        }
+      ],
+      "programmingCode": {
+        "context": "specfirst method registry",
+        "parameters": [
+          {
+            "name": "statistic",
+            "value": [
+              "general_association"
+            ]
+          },
+          {
+            "name": "strata",
+            "value": [
+              "BASE"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "An_HYD_BN_n",
+      "name": "Subjects normal at baseline with the worst status on treatment, the baseline the last status before the first dose, by criterion of Hy's Law and actual treatment (a proof only)",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBHYW",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_HYD_BN",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_HY_PARAM",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_HYD_BH_n",
+      "name": "Subjects high at baseline with the worst status on treatment, the baseline the last status before the first dose, by criterion of Hy's Law and actual treatment (a proof only)",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBHYW",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_HYD_BH",
+      "methodId": "Mth_Count",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_HY_PARAM",
+          "resultsByGroup": true
+        }
+      ]
+    },
+    {
+      "id": "An_HYD_BN_Shift",
+      "name": "Subjects normal at baseline by the worst status on treatment, the baseline the last status before the first dose, criterion of Hy's Law and actual treatment: subjects and percent (a proof only)",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBHYW",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_HYD_BN",
+      "methodId": "Mth_Shift",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_HY_PARAM",
+          "resultsByGroup": true
+        },
+        {
+          "order": 3,
+          "groupingId": "AnlsGrouping_HY_STATUS",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_NUM",
+          "analysisId": "An_HYD_BN_Shift"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_DEN",
+          "analysisId": "An_HYD_BN_n"
+        }
+      ]
+    },
+    {
+      "id": "An_HYD_BH_Shift",
+      "name": "Subjects high at baseline by the worst status on treatment, the baseline the last status before the first dose, criterion of Hy's Law and actual treatment: subjects and percent (a proof only)",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBHYW",
+      "variable": "USUBJID",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_HYD_BH",
+      "methodId": "Mth_Shift",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_HY_PARAM",
+          "resultsByGroup": true
+        },
+        {
+          "order": 3,
+          "groupingId": "AnlsGrouping_HY_STATUS",
+          "resultsByGroup": true
+        }
+      ],
+      "referencedAnalysisOperations": [
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_NUM",
+          "analysisId": "An_HYD_BH_Shift"
+        },
+        {
+          "referencedOperationRelationshipId": "Mth_Shift_2_pct_DEN",
+          "analysisId": "An_HYD_BH_n"
+        }
+      ]
+    },
+    {
+      "id": "An_HYD_Cmh",
+      "name": "The worst status on treatment, the baseline the last status before the first dose by actual treatment, per criterion of Hy's Law: CMH test of general association, controlling for the status at baseline (a proof only)",
+      "version": 1,
+      "reason": {
+        "controlledTerm": "SPECIFIED IN SAP"
+      },
+      "purpose": {
+        "controlledTerm": "PRIMARY OUTCOME MEASURE"
+      },
+      "dataset": "ADLBHYW",
+      "variable": "AVAL",
+      "analysisSetId": "AnalysisSet_SAF",
+      "dataSubsetId": "DS_HYD",
+      "methodId": "Mth_Cmh",
+      "orderedGroupings": [
+        {
+          "order": 1,
+          "groupingId": "AnlsGrouping_HY_PARAM",
+          "resultsByGroup": true
+        },
+        {
+          "order": 2,
+          "groupingId": "AnlsGrouping_TRT01A",
+          "resultsByGroup": false
+        }
+      ],
+      "programmingCode": {
+        "context": "specfirst method registry",
+        "parameters": [
+          {
+            "name": "statistic",
+            "value": [
+              "general_association"
+            ]
+          },
+          {
+            "name": "strata",
+            "value": [
+              "BASE"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "globalDisplaySections": [
+    {
+      "sectionType": "Footnote",
+      "subSections": [
+        {
+          "id": "Fn_LB_Counted",
+          "text": "[1] A subject is counted only once for each analyte. A change will be considered shifting from normal at baseline to abnormal or from abnormal at baseline to normal at any visit during the treatment. The treatment period is defined as any planned visit after Week 0 (Visit 3), up to and including Week 24 (Visit 12)."
+        },
+        {
+          "id": "Fn_LB_Cmh",
+          "text": "[2] CMH test for general association, controlling for status at baseline."
+        }
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "Out14-6-05",
+      "name": "Table 14-6.05",
+      "version": 1,
+      "displays": [
+        {
+          "order": 1,
+          "display": {
+            "id": "Disp14-6-05",
+            "name": "Table 14-6.05",
+            "version": 1,
+            "displayTitle": "Shifts of Laboratory Values During Treatment, Categorized Based on Threshold Ranges",
+            "displaySections": [
+              {
+                "sectionType": "Title",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSection": {
+                      "id": "Out14-6-05_T1",
+                      "text": "Table 14-6.05"
+                    }
+                  },
+                  {
+                    "order": 2,
+                    "subSection": {
+                      "id": "Out14-6-05_T2",
+                      "text": "Shifts of Laboratory Values During Treatment, Categorized Based on Threshold Ranges"
+                    }
+                  }
+                ]
+              },
+              {
+                "sectionType": "Rowlabel Header",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSection": {
+                      "id": "Out14-6-05_R1",
+                      "text": "Shift [1]"
+                    }
+                  }
+                ]
+              },
+              {
+                "sectionType": "Footnote",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSectionId": "Fn_LB_Counted"
+                  },
+                  {
+                    "order": 2,
+                    "subSectionId": "Fn_LB_Cmh"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "Out14-6-06",
+      "name": "Table 14-6.06",
+      "version": 1,
+      "displays": [
+        {
+          "order": 1,
+          "display": {
+            "id": "Disp14-6-06",
+            "name": "Table 14-6.06",
+            "version": 1,
+            "displayTitle": "Shifts of Hy's Law Values During Treatment",
+            "displaySections": [
+              {
+                "sectionType": "Title",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSection": {
+                      "id": "Out14-6-06_T1",
+                      "text": "Table 14-6.06"
+                    }
+                  },
+                  {
+                    "order": 2,
+                    "subSection": {
+                      "id": "Out14-6-06_T2",
+                      "text": "Shifts of Hy's Law Values During Treatment"
+                    }
+                  }
+                ]
+              },
+              {
+                "sectionType": "Rowlabel Header",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSection": {
+                      "id": "Out14-6-06_R1",
+                      "text": "Shift [1]"
+                    }
+                  }
+                ]
+              },
+              {
+                "sectionType": "Footnote",
+                "orderedSubSections": [
+                  {
+                    "order": 1,
+                    "subSectionId": "Fn_LB_Counted"
+                  },
+                  {
+                    "order": 2,
+                    "subSectionId": "Fn_LB_Cmh"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

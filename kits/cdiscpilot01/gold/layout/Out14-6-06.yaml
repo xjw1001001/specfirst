@@ -1,0 +1,71 @@
+# Layout of CSR Table 14-6.06 of the pilot: Shifts of Hy's Law Values During Treatment
+# (real-5, ADR-053). The reporting event is our own file, gold/events/csr-real-5d.json, on
+# ADLBHYW, a dataset of our own (gold/adam/adlbhyw.yaml); the reference is the table on page
+# 138 of the CSR, parsed on every check, never kept in git.
+#
+# Layout spec v0 (specfirst.machine.layout, ADR-003 and its amendments). This file is our
+# own (MIT). What a decision governs follows the documents (PLAN.md decision 17): the
+# records of gold/decisions/csr-real-5d.jsonl. What no decision governs follows the CSR
+# page: the column labels, the labels of the arms and the categories.
+#
+# - Per arm the subjects normal and high at baseline, each a column (layout kind K2): the
+#   status at Visit 1 (custom:r5d-hy-baseline).
+# - Two criteria (custom:r5d-hy-criteria), each with a row "n" that holds the p-value of the
+#   CMH test of general association, by the status at baseline (custom:r5d-hy-cmh), and a row
+#   per worst status of Weeks 2 to 24 (custom:r5d-hy-record).
+# - The percent of the row "n" without decimals; a count of zero alone (custom:r5d-display).
+#
+# Per recommendation, pending SME review.
+layout: 0
+output: Out14-6-06
+columns:
+  grouping: AnlsGrouping_TRT01A
+  labels:
+    Grp_Pbo: Placebo
+    Grp_Low: Xan. Low
+    Grp_High: Xan. High
+  within:
+    - {id: normal, label: Normal at Baseline}
+    - {id: high, label: High at Baseline}
+  extra:
+    - {id: p, label: "p-value [2]"}
+rounding: half_away_from_zero
+rows:
+  - kind: header
+    cell: "{N}"
+    parts:
+      N: {analysis: An_SAF_N, operation: Mth_Count_1_n, pattern: "(N=XX)"}
+  - kind: group_rows
+    by: [AnlsGrouping_HY_PARAM, AnlsGrouping_HY_STATUS]
+    cells:
+      normal:
+        analysis: An_HY_BN_Shift
+        cell: "{n} ({pct}%)"
+        parts:
+          n: {operation: Mth_Shift_1_n, pattern: "XX"}
+          pct: {operation: Mth_Shift_2_pct, pattern: "XXX"}
+      high:
+        analysis: An_HY_BH_Shift
+        cell: "{n} ({pct}%)"
+        parts:
+          n: {operation: Mth_Shift_1_n, pattern: "XX"}
+          pct: {operation: Mth_Shift_2_pct, pattern: "XXX"}
+    lead:
+      label: n
+      cells:
+        normal:
+          analysis: An_HY_BN_n
+          cell: "{n}"
+          parts:
+            n: {operation: Mth_Count_1_n, pattern: "XX"}
+        high:
+          analysis: An_HY_BH_n
+          cell: "{n}"
+          parts:
+            n: {operation: Mth_Count_1_n, pattern: "XX"}
+      extra:
+        p:
+          cell: "{p}"
+          parts:
+            p: {analysis: An_HY_Cmh, operation: Mth_Cmh_1_pval, pattern: "X.XXX"}
+    zero: {part: n, cell: "{n}"}
