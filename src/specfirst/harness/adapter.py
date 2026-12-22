@@ -270,8 +270,11 @@ class Outcome:
 
 
 def run(reader: Reader, task_dir: Path, run_dir: Path, settings_value: dict, budget: Budget,
-        env: dict[str, str] | None = None) -> Outcome:
-    """Run a reader in a task folder; its events go to <run>/transcript.jsonl."""
+        env: dict[str, str] | None = None, held: int | None = None) -> Outcome:
+    """Run a reader in a task folder; its events go to <run>/transcript.jsonl. `held` is the
+    descriptor of the run's lock on the task folder (`task.Hold`): the reader is handed it,
+    so the folder stays held while the reader lives, also when the run is killed (ADR-010,
+    amendment of read-3d). Under WSL the relay of a Windows reader has it."""
     settings_file = run_dir / SETTINGS
     settings_file.write_text(json.dumps(settings_value, indent=1, sort_keys=True) + "\n",
                              encoding="ascii", newline="\n")
@@ -282,7 +285,8 @@ def run(reader: Reader, task_dir: Path, run_dir: Path, settings_value: dict, bud
     started = time.monotonic()
     process = subprocess.Popen(argv, cwd=task_dir, stdin=subprocess.DEVNULL,
                                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                               env={**os.environ, **(env or {})})
+                               env={**os.environ, **(env or {})},
+                               pass_fds=() if held is None else (held,))
 
     def read_out() -> None:
         assert process.stdout is not None

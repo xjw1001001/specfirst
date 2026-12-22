@@ -63,7 +63,9 @@ COMPARED_SOURCES = ("p7", "yamaa", "p6", "ars")
 SHARED_LINES_ALLOWED = 2
 # Lines every Python program has; they are not counted. The except clause of the two
 # builtins json.loads raises came with read-3a's K28 (harness/api.py, yamaa has it too).
-IDIOMS = (".mkdir(", "except(ValueError,RecursionError)")
+# The test of a node's type, which any program that walks Python's syntax tree has, came
+# with read-3d's import guard (exam/workflow.py; yamaa's tools have it too).
+IDIOMS = (".mkdir(", "except(ValueError,RecursionError)", "isinstance(node,ast.")
 ADAPTED_ROW = re.compile(r"^\| `([^`|]+\.(?:py|R))` \| https://github\.com/", re.MULTILINE)
 
 

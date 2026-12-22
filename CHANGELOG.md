@@ -30,7 +30,7 @@ first commit.
   each reference by hash with append-only sign-offs by role and a class of
   its own for a reference made by a method the registry does not hold.
 - The decision catalog, its standard form, the compiler, and the house
-  standard `open-default`, in three frozen versions.
+  standard `open-default`, in four frozen versions.
 - The method registry with numbered semantics and test vectors, the
   model-based methods and the repeated-measures model included; the
   survival methods (the Kaplan-Meier estimate, the log-rank test, the Cox
@@ -85,14 +85,16 @@ first commit.
   gives after it, as an honest reader's JSON notes may, or a piece that
   starts inside an escape. Tested: on the gate's kit, a line of
   out/decisions.jsonl that json.dumps writes for each alternative of each
-  key the task asks, with gold's status and source, its keys in the
-  schema's order, the value first or its keys sorted, gives no hit; on the sweep of read-3a (values of 23,
-  28, 64 and 80 characters and two object values, at the end of a line,
-  second in a list or alone in a list, bare or quoted in Markdown, YAML
-  or JSON) a leak of a key with its value is found at every offset where
-  main's drawing finds it. Known misses: a piece inside a value longer
-  than 80 characters, or at its opening quote after a comma, an `=` or a
-  backslash, is compared by its core, so such a value whose words the
+  key the task asks, with gold's status and source, its keys with the
+  value last, the value first or its keys sorted, gives no hit; on the
+  sweep of read-3a (values of 23, 28, 64 and 80 characters, bare or
+  quoted in Markdown, YAML or JSON, and two object values in Markdown or
+  JSON, at the end of a line, second in a list or alone in a list) a
+  leak of a key with its value is found at every offset where main's
+  drawing finds it. Known misses: a piece inside a value longer than 80
+  characters, or at its opening quote where no colon stands before it
+  (after a comma, an `=`, a backslash, a blank or the bar of a table),
+  is compared by its core, so such a value whose words the
   task gives is found only through the piece that holds its key or
   starts at its opening quote right after the key's colon.
 - Fixes of fix-1 (issues #59, #61, #62, #63): task builds into one tasks
@@ -174,6 +176,23 @@ first commit.
   kept run writes the Windows account name `<user>` where it stands as a
   word, and `specfirst run check` names a kept file that holds it (issue
   #70, the amendment of ADR-010 of read-3c).
+- The reader's checks (read-3d; amendments of ADR-010, ADR-034, ADR-037,
+  ADR-038, ADR-039 and ADR-041):
+  - a run holds its task folder until its reader has ended, and a second
+    run of the task in the same tasks folder is refused; a build clears the
+    staging folders of builds that were killed; the API reader refuses a kit
+    that is not the kit its kit.yaml lists before it sends anything;
+  - the canary scan reads each text a second time with the escapes of YAML
+    and Python undone, and compares a short quoted text raw only also after
+    a quote without a partner;
+  - a round reads the keys of a CLI run recorded before `key_problems` from
+    its files, and leaves out or refuses what it cannot count; a sealed
+    round refuses a kit of a test-only family, and a check of every module
+    of the package holds the keyword that lets the gate exam-2 pass one;
+  - `specfirst pushcheck` refuses the name of the local account as a word,
+    read when the scan runs, and prints `<user>` for it; a finding no longer
+    gives the length of a name, a host or an address; the check "person
+    inputs" of the gate read-2b names the generator when it is the cause.
 
 ### Decision records
 
@@ -233,6 +252,7 @@ first commit.
 - `catalog@1` and `open-default@1`, 2026-11-17.
 - `catalog@2` and `open-default@2`, 2026-11-21.
 - `catalog@3` and `open-default@3`, 2026-12-05.
+- `catalog@4` and `open-default@4`, 2026-12-14.
 - `accepted@1`, the catalogue of accepted text differences, 2026-12-07.
 
 ### Gates passed
@@ -241,10 +261,10 @@ Each on a clean clone, with its report and its signed review under
 docs/reports/:
 
 - base: `base-0`
-- real: `real-1`, `real-2`, `real-3a`, `real-3`, `real-5a`, `real-5b`,
-  `real-6`, `issue-29`, `issue-31`, `issue-43`, `issue-39`
+- real: `real-1`, `real-2`, `real-3a`, `real-3`, `real-4`, `real-5a`,
+  `real-5b`, `real-6`, `issue-29`, `issue-31`, `issue-43`, `issue-39`
 - std: `std-1`, `catalog-2a`, `catalog-2b`, `std-2a`, `std-2b`, `std-2c1`,
-  `std-2d`, `std-3`, `catalog-4a`
+  `std-2d`, `std-3`, `catalog-4a`, `catalog-4b`, `catalog-4c`
 - gen: `gen-1a`, `gen-1b`, `gen-2a`, `gen-2b`, `gen-2c`, `gen-3a`, `gen-3b`
 - read: `read-1a`, `read-1b`, `read-1c`, `read-1d`, `read-1e`, `read-2a`,
   `read-2b`, `read-2c`, `read-3a`
@@ -258,15 +278,15 @@ docs/reports/:
 ### Schema versions
 
 - `decision-record`: version 0, version 1 from `catalog@3`, and version 2
-  in the draft `catalog@4`.
-- `catalog-entry`: version 0, version 1 from `catalog@2`, and version 2 in
-  the draft `catalog@4`.
-- `house-defaults`: version 0, and version 1 in the draft `open-default@4`.
+  from `catalog@4`.
+- `catalog-entry`: version 0, version 1 from `catalog@2`, and version 2
+  from `catalog@4`.
+- `house-defaults`: version 0, and version 1 from `open-default@4`.
 - `ard`, `grid`, `graph`: version 0.
 - `round` (the round record, docs/rounds/): version 0.
 - Kit manifest (`kit.yaml`): format 0 for a kit of real data, format 1 for
   a generated kit.
-- Layout: version 0. Binding of a kept run: format 1.
+- Layout: version 0. Binding of a kept run: format 2.
 - Engine manifest (`env/engines.json`): format 1.
 
 [Unreleased]: https://github.com/xjw1001001/specfirst/commits/main
