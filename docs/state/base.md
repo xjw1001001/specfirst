@@ -346,8 +346,10 @@ docs/reports/spike-csr.md. Review: docs/reports/spike-csr.review.md.
   Of D2, five of the 14 tables are (14-3.01, 14-3.03, 14-3.05, 14-3.11 and
   14-3.13), so 21 of the 30 CSR tables; the other nine are real-5's, on
   track/real5, and come with its merge. D3 has its first scores (read-3).
-  Owner node N2, for real-4 and real-5 together, is with the owner since
-  2026-12-22; node N3 comes before any delivery is shown.
+  Owner node N2, for real-4 and real-5 together: on 2026-12-22 the owner
+  took the classes of all differences and the five rules as built (ADR-053,
+  "Owner node N2", which comes with real-5's merge). Node N3 comes before
+  any delivery is shown.
 
 ## Next
 
