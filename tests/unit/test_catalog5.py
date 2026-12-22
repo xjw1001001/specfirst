@@ -16,8 +16,9 @@ d. i60.visit-unsched-case: the house's ADVS reads a visit unscheduled when its n
 
 The four records are accepted for version 5 and name ADR-051; migration.yaml of catalog@5
 has no line (a phrasing and a probe are no meaning) and names both changes in its comment;
-the change log of the house opens with open-default@5. Change c, the layout key, comes
-after real-4's merge (ADR-003); the generator's reference of it is in
+the change log of the house opens with open-default@5. Change c, the layout key `subjects`
+(ADR-003, amendment under ADR-051), is in tests/unit/test_layout_subjects.py, the four
+layouts and the generator's reference of them in tests/unit/test_gen_subjects_v5.py and
 tests/unit/test_gen_reference_v5.py.
 """
 

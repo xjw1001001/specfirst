@@ -1020,15 +1020,30 @@ base session's word: no move of main by documents alone now).
   matches of ADVS). No kit of catalog@4 changes: GENERATOR stays, the
   rows of catalog@4 keep their hashes, and test_gen_scopes keeps the pins
   of the slice.
+- Done after real-4's code (9d300b97) was merged into the track
+  (2026-12-21):
+  - the layout key `subjects` (specfirst.machine.layout, machine.grid), in
+    the four layouts of open-default@5, with the amendment of ADR-003.
+    A comparison with a reference (`grid.compare_reference`) reads such a
+    cell by the parts that have a value: a value the reference shows for a
+    part left out is a problem, or a difference where our cell is empty.
+    Tests: tests/unit/test_layout_subjects.py (the toy event).
+  - tests/unit/test_gen_subjects_v5.py: the four grids of a study of
+    catalog@5 with a planned arm without subjects equal gen.reference, in
+    both forms of the percentage and of the table of vital signs.
+  - `specfirst gen verify`, the kit writer and the gates gen-2a to gen-2c
+    pass the version of the catalog the kit's design names to
+    gen.reference (`probes.catalog_number`): `verify.reference_of` reads
+    the design, `verify.p2` takes the version from its caller. A kit of
+    catalog@4 is held to the reference it had.
 - Open before part catalog-5d:
-  - `specfirst gen verify` passes the kit's catalog version to
-    gen.reference (with the layout key, after real-4); until then a kit is
-    verified against the reference of the default pair.
-  - After main is merged once real-4 has landed: the layout key's code and
-    tests (specfirst.machine.layout, machine.grid), `subjects` in the four
-    layouts of open-default@5, the amendment of ADR-003, the test that
-    holds gen.reference equal to machine.grid, and the headings SME-132 to
-    SME-134 in docs/state/sme-review.md.
+  - The planters (`probes`, `plant_demog`, `plant_socpt`, `plant_vitals`)
+    call the reference without a version, so they plant by the default
+    pair's: a study of catalog@5 needs that pair set as the default, as
+    the job of `kits.generate_apart` sets it, until part catalog-5d moves
+    the default.
+  - After main has moved: the headings SME-132 to SME-134 in
+    docs/state/sme-review.md.
   - Whether the pin of catalog@5 (`probes.read_never_separated`) is
     narrowed so or removed: settled at catalog-5d, from gen-2a, gen-2b and
     gen-2c.

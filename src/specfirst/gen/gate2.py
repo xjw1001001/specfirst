@@ -169,13 +169,14 @@ def planted_p2(out: Out, kit_dir: Path) -> bool:
     arms = gold.arms_of(design, values)
     tables = study.read_tables(kit_dir, "twin")
     made = verify.grid_of(kit_dir, "twin")
-    if verify.p2(tables, values, arms, made):
+    version = probes.catalog_number(design)
+    if verify.p2(tables, values, arms, made, version):
         out("the grid of the kit does not equal its reference: nothing can be planted")
         return False
     broken = copy.deepcopy(made)
     cell = broken["rows"][1]["cells"][0]
     cell["text"] = cell["text"].replace(cell["text"][0], "9" if cell["text"][0] != "9" else "8", 1)
-    found = verify.p2(tables, values, arms, broken)
+    found = verify.p2(tables, values, arms, broken, version)
     if len(found) != 1:
         out(f"the comparison did not report one changed cell, but {found[:3]}")
         return False
@@ -189,7 +190,7 @@ def planted_p2(out: Out, kit_dir: Path) -> bool:
                             ("pop.safety.rule", [{"rule": "randomized_and_dosed"},
                                                  {"rule": "at_least_one_dose"}])):
         value = next(v for v in other if v["rule"] != values[entry_id]["rule"])
-        found = verify.p2(tables, {**values, entry_id: value}, arms, made)
+        found = verify.p2(tables, {**values, entry_id: value}, arms, made, version)
         if found:
             seen += 1
             out(f"planted defect: the hand calculation follows {entry_id} = {value['rule']}, "

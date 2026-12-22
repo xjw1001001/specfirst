@@ -7,8 +7,8 @@ c. A column without subjects (ADR-003, amendment under ADR-051; SME-132): the fo
    with the count of events), a statistic the layout's missing text "". Every other column
    keeps its cells, a percentage over no subject with data too (tfl.denominator
    subjects_with_data): the rule is keyed on the subjects of the column, never on the
-   denominator of a percentage. The test that holds this reference equal to the grid of
-   specfirst.machine.grid comes with the layout key, after real-4's merge.
+   denominator of a percentage. tests/unit/test_gen_subjects_v5.py holds this reference
+   equal to the grids of specfirst.machine.grid.
 d. An unscheduled visit not written in capitals (SME-134): a visit is unscheduled when its
    name holds UNSCHED, Unsched or unsched, as both matches of the house's ADVS read it: the
    flag _SCHED of the layer for an SDTM without VISITDY, and the match behind
