@@ -58,7 +58,7 @@ def write_xpt(path, name: str, columns: list[tuple[str, str, str, list]]) -> Non
         record(f"HEADER RECORD*******NAMESTR HEADER RECORD!!!!!!!000000{len(columns):04d}"
                + "0" * 20 + "  "),
     ]
-    lengths = [8 if kind == "num" else max(1, max(len(v or "") for v in values))
+    lengths = [8 if kind == "num" else max([1, *(len(v or "") for v in values)])
                for _, kind, _, values in columns]
     names = b""
     position = 0

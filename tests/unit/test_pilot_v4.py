@@ -100,9 +100,25 @@ REAL4_POINTS = {
     ("custom:r4d-lab-order", "tfl-lab"): "SME-127",
     ("custom:r4d-lab-texts", "tfl-lab"): "SME-128",
 }
+# real-5's records (csr-real-5c and csr-real-5d) by the same rule: the headings SME-150 to
+# SME-159 name 12 of the 16, SME-155 and SME-157 two each.
+REAL5_POINTS = {
+    ("custom:r5c-npi-mean", "mod-bds-visits"): "SME-150",
+    ("custom:r5c-npi-baseline", "tfl-efficacy-ancova"): "SME-151",
+    ("custom:r5d-shift-record", "tfl-lab"): "SME-152",
+    ("custom:r5d-hy-record", "tfl-lab"): "SME-153",
+    ("custom:r5d-hy-baseline", "tfl-lab"): "SME-154",
+    ("custom:r5c-texts", "tfl-efficacy-ancova"): "SME-155",
+    ("custom:r5d-texts", "tfl-lab"): "SME-155",
+    ("custom:r5d-hy-criteria", "tfl-lab"): "SME-156",
+    ("custom:r5d-cmh", "tfl-lab"): "SME-157",
+    ("custom:r5d-hy-cmh", "tfl-lab"): "SME-157",
+    ("custom:r5c-cibic-model", "tfl-efficacy-ancova"): "SME-158",
+    ("custom:r5c-completers-baseline", "tfl-efficacy-ancova"): "SME-159",
+}
 # The pilot's files of records and how many of each a heading names.
 FILES = {"safety": 27, "efficacy": 1, "csr-real-4a": 8, "csr-real-4b": 10, "csr-real-4c": 6,
-         "csr-real-4d": 8}
+         "csr-real-4d": 8, "csr-real-5c": 5, "csr-real-5d": 7}
 # The other headings that name a decision of the pilot: about the catalog's entry or its
 # value (SME-30, SME-61 to SME-63, SME-66 to SME-68, SME-72, SME-130), the house's default
 # (SME-64, SME-74), a generated kit (SME-131) or another kit (SME-76, SME-86, SME-89).
@@ -148,19 +164,20 @@ def test_a_record_has_a_review_only_where_a_heading_names_it(root):
     assert named == FILES
     found, unread = reviewlist.kit_items(root)
     pilot = [item for item in found if item.where.startswith(f"kits/{rebuild.PILOT}/")]
-    # safety's 57 and efficacy's 18, and real-4's 15, 13, 9 and 13 (csr-real-4a to 4d)
-    assert unread == [] and len(pilot) == 57 + 18 + 15 + 13 + 9 + 13
+    # safety's 57 and efficacy's 18, real-4's 15, 13, 9 and 13 (csr-real-4a to 4d), real-5's
+    # 8 and 8 (csr-real-5c and 5d)
+    assert unread == [] and len(pilot) == 57 + 18 + 15 + 13 + 9 + 13 + 8 + 8
     assert reviewlist.problems(pilot, points)[0] == []
-    assert sum(1 for item in pilot if item.point) == 28 + 32
+    assert sum(1 for item in pilot if item.point) == 28 + 32 + 5 + 7
     assert not (DECISIONS / "reviews.log.jsonl").exists()
 
 
-def test_the_60_points_are_the_pilots_and_every_other_heading_names_an_entry(root):
+def test_the_72_points_are_the_pilots_and_every_other_heading_names_an_entry(root):
     points = reviewlist.headings(root)
     records = [r for name in FILES for r in _records(name)]
     given = {(r["id"], r["unit"]): r["review"]["point"] for r in records if r.get("review")}
-    own_points = {**POINTS, **REAL4_POINTS}
-    assert given == own_points and len(own_points) == 28 + 32
+    own_points = {**POINTS, **REAL4_POINTS, **REAL5_POINTS}
+    assert given == own_points and len(own_points) == 28 + 32 + 5 + 7
     for (decision, _), point in own_points.items():
         assert f"`{decision}`" in points[point], point
     found = {}

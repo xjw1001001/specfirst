@@ -76,7 +76,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from specfirst import kitdesign, outputid
+from specfirst import importing, kitdesign, outputid
 from specfirst.compile import house as houses
 from specfirst.compile.catalog import Catalog
 from specfirst.gen import decisions, splits, verify
@@ -131,6 +131,8 @@ def load(folder: Path) -> Kit:
     """Read a kit folder. Raises `KitError`."""
     import pyarrow.parquet as pq
 
+    if importing.no_gold(folder):
+        raise KitError(importing.no_gold(folder))
     try:
         manifest = genkits.read_manifest(folder)
         if manifest.get("kit") != genkits.FORMAT or manifest.get("slice") != genkits.SLICE:

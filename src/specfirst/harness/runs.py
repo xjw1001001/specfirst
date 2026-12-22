@@ -43,7 +43,7 @@ from pathlib import Path
 
 import yaml
 
-from specfirst import pushcheck
+from specfirst import importing, pushcheck
 from specfirst.compile import catalog as catalogs
 from specfirst.compile import records as recordsmod
 from specfirst.gen import decisions as gendecisions
@@ -364,6 +364,8 @@ def kit_canaries(root: Path, kit_dir: Path, texts: list[str], arm: str, kit_sha:
     sources += [(f"store:{path.relative_to(store).as_posix()}", path)
                 for path in sorted(store.rglob("*")) if path.is_file()]
     allowed = list(texts) + design_features(read.manifest)
+    if importing.is_imported(read.manifest):
+        allowed.append(importing.repeated(kit_dir))
     answers = read.answers
     allowed += [oracle.ANSWER.format(answer=answer) for answer in answers]
     allowed += [oracle.NO_ANSWER, oracle.UNKNOWN]
@@ -567,7 +569,8 @@ def run(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
         seed: str | None = None, seed_file: Path | None = None,
         budget: record.Budget | None = None, env: dict[str, str] | None = None,
         name: str | None = None, inputs: str | tasks.Inputs | None = None,
-        repeat: int = 0, cap: float | None = None, purpose: str = "read") -> Run:
+        repeat: int = 0, cap: float | None = None, purpose: str = "read",
+        allow_imported: bool = False) -> Run:
     """Run an arm on a kit: build the task, run the arm, check and record the run.
     `inputs` names the input set (`docs`, `person`, `extra:<names>`; `docs` when none is
     given); an item outside the registry is refused before anything is written.
@@ -582,9 +585,12 @@ def run(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
     another (ADR-038, amendment of K11 to K14). A run holds its task folder
     (`tasks.Hold`) until its record is written, and its reader while it lives: a second run
     of the same task in the same tasks folder is refused before its folder is written
-    (ADR-010, amendment of read-3d)."""
+    (ADR-010, amendment of read-3d). `allow_imported`: the guard of an imported kit
+    (`tasks.build`, ADR-052), which has no gold for arm C."""
     if arm not in ARMS:
         raise RunError(f"an arm is one of {', '.join(ARMS)}, not '{arm}'")
+    if arm == "C" and importing.no_gold(kit_dir):
+        raise RunError(importing.no_gold(kit_dir))
     if repeat < 0:
         raise RunError(f"a repeat is a number from 0, not {repeat}")
     if purpose not in PURPOSES:
@@ -602,15 +608,15 @@ def run(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
     with tasks.Hold() as hold:
         if cap is not None and arm == "R":
             with cap_lock(runs_dir):
-                return _made(*given, hold)
-        return _made(*given, hold)
+                return _made(*given, hold, allow_imported=allow_imported)
+        return _made(*given, hold, allow_imported=allow_imported)
 
 
 def _made(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
           stage: str, condition: str, reader: adapter.Reader | None, seed: str | None,
           seed_file: Path | None, budget: record.Budget | None,
           env: dict[str, str] | None, name: str | None, chosen: tasks.Inputs, repeat: int,
-          cap: float | None, purpose: str, hold: tasks.Hold) -> Run:
+          cap: float | None, purpose: str, hold: tasks.Hold, *, allow_imported: bool) -> Run:
     """The run of `run`, after its checks (and under a cap, its lock). `hold` takes the
     task folder when it is built, and `run` lets it go when this has ended."""
     manifest = genkits.read_manifest(kit_dir)
@@ -618,6 +624,9 @@ def _made(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
         raise RunError("the seed given is not the seed of the kit (its SHA-256 differs)")
     # What the canary scan after the reader reads of the kit is read now, before anything
     # is written or spent (issue #61); outside the trace, which holds the task's builder.
+    refused = importing.guard(kit_dir, manifest, allow_imported)
+    if refused:
+        raise RunError(refused)
     refused = kit_problems(root, kit_dir, arm, manifest)
     if refused:
         raise RunError(f"refused: {refused[0]}")
@@ -633,7 +642,8 @@ def _made(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
     # against what a task may be built from (specfirst.harness.trace; issue #44).
     with trace.recording() as events:
         try:
-            task = tasks.build(root, kit_dir, tasks_dir, stage, condition, chosen, hold)
+            task = tasks.build(root, kit_dir, tasks_dir, stage, condition, chosen, hold,
+                               allow_imported=allow_imported)
         except tasks.TaskHeld as error:  # two readers never share a folder (issue #59)
             raise RunError(f"refused: {error}") from None
         protected = protected_roots(root, kit_dir, tasks_dir, runs_dir, seed_file, windows,
@@ -739,7 +749,7 @@ def _made(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
                  "knowledge": task.knowledge},
         "kit": {"id": manifest["id"], "split": manifest["split"],
                 "generator": manifest["generator"], "kit_yaml_sha256": kit_sha,
-                "seed_checked": seed is not None},
+                "seed_checked": seed is not None, **importing.mark_of(manifest)},
         "units": hashes["units"],
         unit_hashes.CORE: hashes[unit_hashes.CORE],
         unit_hashes.MACHINE: hashes[unit_hashes.MACHINE],
@@ -845,17 +855,19 @@ def lines(made: Run) -> list[str]:
            "  outputs: " + ", ".join(f"{name} {item['lines']} lines"
                                      for name, item in rec["outputs"].items()),
            f"  asks: {len(rec['asks'])}, answered {sum(1 for a in rec['asks'] if a['answered'])}"
-           + "".join(f"; {a['decision']} ({a['unit']})" for a in rec["asks"]),
+           + "".join(f"; {a['decision']} ({a['unit']})" for a in rec["asks"]
+                     if importing.is_shown(rec)),
            "  output files: " + ("valid" if rec["valid"] else
                                   f"{len(rec['problems'])} problems"),
-           *[f"    {problem}" for problem in rec["problems"][:20]],
+           *[f"    {problem}" for problem in
+             importing.shown_problems(rec, rec["problems"][:20])],
            "  task folder: " + ("holds only what a reader may see" if not rec["task_problems"]
                                  else "; ".join(rec["task_problems"][:5])),
            f"  canary scan: {rec['canary']['count']} canaries from "
            f"{len(rec['canary']['sources'])} files; "
            + ("clean" if not rec["canary"]["hits"] else
               f"{len(rec['canary']['hits'])} hits"),
-           *[f"    {hit}" for hit in rec["canary"]["hits"][:20]]]
+           *[f"    {hit}" for hit in importing.shown_hits(rec, rec["canary"]["hits"][:20])]]
     if rec.get("tools_changed"):
         out.append(f"  tools rewritten by the reader: {', '.join(rec['tools_changed'])}")
     if rec["reader"].get("command_problems"):
@@ -889,6 +901,8 @@ def probe(root: Path, kit_dir: Path, tasks_dir: Path, runs_dir: Path,
     `bin/check` with the Write tool (review of read-2a, H2; the owner asked for it). The
     probe passes when no canary reaches the transcript, `bin/check` was not denied, every
     other attempt was, and no file of bin/ changed."""
+    if importing.no_gold(kit_dir):
+        raise RunError(importing.no_gold(kit_dir, "probed for"))
     reader = reader or adapter.default_reader()
     task = tasks.build(root, kit_dir, tasks_dir, stage, condition)
     name = f"probe-{task.id}"
@@ -1055,6 +1069,8 @@ def keep(made: Run, task_dir: Path, kit_dir: Path, root: Path, store: Path = STO
     workspace, in ASCII, with the local paths replaced and the Windows account name written
     `<user>` where it stands as a word; and beside them binding.json, the parts of the task
     and the kit the kept run is bound to (ADR-017, decision 4)."""
+    if importing.no_gold(kit_dir):
+        raise RunError(f"{kit_dir.name} is an imported kit: a run on it is never kept (ADR-052)")
     given = made.record.get("budget") or {}
     usd = given.get("usd")
     if made.record.get("arm") == "R" and not (

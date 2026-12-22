@@ -16,7 +16,8 @@ SME-53 (2026-12-06), SME-54 to SME-74 (2026-12-07), SME-75 to SME-78
 (2026-12-08), SME-79 to SME-85, SME-91 and SME-92 (2026-12-09,
 -0500), SME-86 to SME-90 (2026-12-11, -0500), SME-120 (2026-12-12), SME-130 (2026-12-14),
 SME-140 (2026-12-14), SME-131 (2026-12-16), SME-132 to SME-134 (2026-12-21),
-SME-100 to SME-119, SME-121 to SME-129, SME-135 and SME-145 (2026-12-22);
+SME-100 to SME-119, SME-121 to SME-129, SME-135, SME-145 and SME-150 to
+SME-159 (2026-12-22);
 SME-26's recommendation (the owner's answer of 2026-11-23) was recorded
 here on 2026-11-27 and is still pending SME review. Checked against
 `main` at `8cdb852` (gen-2b and real-3 merged) on 2026-12-04, and again
@@ -44,9 +45,9 @@ then a build, its stamp and the list of unconfirmed decisions read the
 record's own review, not the log (the base session for the owner,
 2026-12-21).
 
-130 points: track real 68 (SME-01 to SME-26, SME-33, SME-57 to SME-59,
-SME-76 to SME-78, SME-86 to SME-90, SME-100 to SME-119, SME-121 to SME-129
-and SME-145), read 5 (SME-27, SME-54 to SME-56,
+140 points: track real 78 (SME-01 to SME-26, SME-33, SME-57 to SME-59,
+SME-76 to SME-78, SME-86 to SME-90, SME-100 to SME-119, SME-121 to SME-129,
+SME-145 and SME-150 to SME-159), read 5 (SME-27, SME-54 to SME-56,
 SME-75), gen 7 (SME-28, SME-29, SME-32, SME-34, SME-91, SME-92 and
 SME-120), std 42 (SME-30, SME-31, SME-35 to SME-53, SME-60 to SME-74 and SME-130 to SME-135),
 methods 6 (SME-79 to SME-84), rounds 1 (SME-85), fix 1 (SME-140).
@@ -60,7 +61,8 @@ block, SME-121 to SME-129 real-4d's and SME-145 real-4c's, all in the list
 (track/real4, on `main` with its merge). SME-120 to SME-129 were gen-rest's
 second block, of which it used SME-120 alone; real-4c's report and its
 review say SME-120 for the point that is SME-145 here (the base session,
-2026-12-21). SME-146 to SME-149 are held for import-1. SME-130 to SME-139 are the block of
+2026-12-21). SME-146 to SME-149 are held for import-1. SME-150 to SME-159
+are real-5's block, all in the list. SME-130 to SME-139 are the block of
 track catalog4 (the base session, 2026-12-14): SME-130 to SME-135 are in
 the list (track/catalog4: SME-130 written before the freeze of version 4,
 SME-131 in part catalog-4d2, 2026-12-16, SME-132 to SME-134 for ADR-051,
@@ -3212,6 +3214,167 @@ the merge of track/fix2. The numbers are in docs/reports/fix-2.md.
   as gold (tests/unit/test_sdtm_gaps.py). No generated kit, house file or
   catalog file changes: every generated SDTM has every carried variable,
   and the pilot's AE has all of them.
+
+## Track real, work package real-5
+
+The points of the nine model-based CSR tables of delivery D2 (docs/reports/real-5.md;
+ADR-015, amendment of real-5; ADR-053).
+
+#### SME-150 `custom:r5c-npi-mean`: the weeks of the mean NPI-X total score
+
+- Question: over which weeks is the mean NPI-X total score of Table 14-3.12
+  taken?
+- Where: csr-real-5c.jsonl; gold/adam/adnpimn.yaml; ADR-053, decision 1.
+- Options: A, the total scores flagged for Weeks 4 to 24 (the SAP's words, with
+  its rule for a week that has more than one score). B, those of Weeks 6 to 12,
+  as the reference ADQSNPIX has it. C, every total score of Weeks 4 to 24,
+  flagged or not: SAP 10.2.1 speaks of all available ones.
+- Recommended: A, pending SME review. Sources: SAP 10.2.1 and 8.2, template
+  11, and the Define-XML's description of NPTOTMN.
+- Current state: follows A, in ADNPIMN, a dataset of our own. ADQSNPIX is not
+  changed.
+- Numbers: 214 of 214 mean records of ADQSNPIX equal B, 39 also equal A; 21
+  subjects have a score by A and no mean record (evidence/npix_mean_spike.py).
+  By C 37 of 222 subjects have another mean and 10 cells of the table change.
+  The CSR's rows of the mean and its model follow A.
+
+#### SME-151 `custom:r5c-npi-baseline`: the Baseline rows of the NPI-X table
+
+- Question: do the Baseline rows of Table 14-3.12 summarize the subjects who
+  have a mean of Weeks 4 to 24, or every subject of the efficacy population
+  with a baseline score?
+- Where: csr-real-5c.jsonl; ADR-053, decision 2.
+- Options: A, the subjects with a mean. B, every subject with a baseline score.
+- Recommended: A, pending SME review. Source: the Define-XML's metadata of the
+  table (14-3.12 R.1) read both from the same records.
+- Current state: follows A.
+- Numbers: 222 subjects by A, 234 by B; 7 cells differ from the CSR by A, none
+  by B.
+- With SME-20, the same question for the ANCOVA tables of ADAS-Cog, and SME-159,
+  for 14-3.07.
+
+#### SME-152 `custom:r5d-shift-record`: which category on treatment Table 14-6.05 counts
+
+- Question: a subject's category on treatment, per laboratory parameter: that
+  of the most extreme value of Weeks 2 to 24, or a shift as soon as one visit
+  differs from the baseline? And does a category count that stands on a record
+  without a value?
+- Where: csr-real-5d.jsonl; ADR-053, decisions 1 and 2.
+- Options: A, the record flagged as the most extreme value (ANL01FL = Y), so a
+  value is needed. B, the worst category, also of a record without a value. C,
+  any visit that differs from the baseline.
+- Recommended: A, pending SME review. Sources for A: SAP 11.5 and the metadata
+  of the table (14-6.05 R.1). For C: the note of SAP template 19.
+- Current state: follows A.
+- Numbers: 4427 pairs of subject and chemistry parameter with a category on
+  treatment by A, 4428 by B; with a baseline category too, which the table
+  counts, 4385 and 4386. Cells that differ from the CSR: 3 by A, 0 by B, 15 by C.
+
+#### SME-153 `custom:r5d-hy-record`: which status on treatment Table 14-6.06 counts
+
+- Question: a subject's status on treatment, per criterion of Hy's Law: the
+  worst of Weeks 2 to 24, or a shift as soon as one visit differs from the
+  baseline? And does Week 26 count as on treatment?
+- Where: csr-real-5d.jsonl; gold/adam/adlbhyw.yaml.
+- Options: A, the worst status of Weeks 2 to 24. B, the same with Week 26. C,
+  any visit that differs from the baseline.
+- Recommended: A, pending SME review. Sources for A: SAP 11.5. For B: the list
+  of visits in the metadata of the table (14-6.06 R.1). For C: the note of SAP
+  template 20.
+- Current state: follows A.
+- Numbers: ADLBHY has no record of a criterion at Week 26, so B gives the same
+  table. Cells that differ from the CSR: 6 by A and B, all of the baseline
+  (SME-154); 10 by C.
+
+#### SME-154 `custom:r5d-hy-baseline`: the baseline of Table 14-6.06
+
+- Question: is a subject's status at baseline that of Visit 1, or that of the
+  last values before the first dose, unscheduled visits included?
+- Where: csr-real-5d.jsonl; gold/adam/adlbhyw.yaml; ADR-053, decision 2.
+- Options: A, Visit 1; a subject without a result there is in no row. B, the
+  last values before the first dose.
+- Recommended: A, pending SME review. Sources: SAP 11.5; SAP 8.3, by which
+  additional and unscheduled laboratory values enter no analysis.
+- Current state: follows A.
+- Numbers: 244 of 246 subjects have a status at Visit 1, and by B it is the
+  same one; the 2 others have one by B only. 6 cells differ from the CSR by A,
+  none by B. The CSR does not hold B throughout: its Table 14-6.05 leaves the
+  same 2 subjects out, who have no category at Visit 1.
+
+#### SME-155 `custom:r5c-texts`, `custom:r5d-texts`: the texts of the tables of real-5
+
+- Question: is it right that these tables take their row and column labels
+  from the CSR, their titles from the SAP's list of displays, and their notes
+  from the SAP's templates, and leave out one note and one sentence of the CSR
+  that no document states?
+- Where: csr-real-5c.jsonl and csr-real-5d.jsonl; ADR-053, decision 5.
+- Options: A, as built. B, also print those two texts, which would be texts
+  without a source.
+- Recommended: A, pending SME review. Sources: SAP 13.1.1 and 13.1.3,
+  templates 6, 7, 8, 11, 19 and 20.
+- Current state: follows A.
+- Numbers: the fourth note of Table 14-3.07 says that a week's figures rest on
+  assessments made inside the week's window, and our numbers follow that. The
+  second sentence of the first note of 14-6.06 is on another liver value of one
+  subject, which is no number of the table. The first note of 14-6.05 and the
+  first sentence of that of 14-6.06 are printed: they are the text of Table
+  14-6.04, the owner's exception (ADR-032, the section on that exception).
+
+#### SME-156 `custom:r5d-hy-criteria`: the bilirubin limit of Table 14-6.06
+
+- Question: is the second criterion a transaminase and a bilirubin above 1.5
+  times their upper limits, or a bilirubin above 2 times its limit? And do the
+  rows show the status on treatment, or change and no change?
+- Where: csr-real-5d.jsonl; gold/adam/adlbhyw.yaml.
+- Options: A, 1.5 times, rows by status. B, 2 times. C, rows by change.
+- Recommended: A, pending SME review. Sources for A: SAP 8.3 and the
+  Define-XML's label of the parameter HYLAW (the limit), template 19 (the
+  rows). For B and C: SAP template 20.
+- Current state: follows A.
+- Numbers: 4 subjects have a bilirubin above 1.5 times the limit in Weeks 2 to
+  24, 2 of them above 2 times; the table is the same by A and B.
+
+#### SME-157 `custom:r5d-cmh`, `custom:r5d-hy-cmh`: the test of the shift tables
+
+- Question: are the treatments compared by the Cochran-Mantel-Haenszel test of
+  general association with the baseline as strata, or by Fisher's exact test?
+- Where: csr-real-5d.jsonl; `decisions.PARAMETERS`.
+- Options: A, CMH, general association. B, Fisher's exact test of the category
+  on treatment.
+- Recommended: A, pending SME review. Sources for A: SAP 11.5, templates 19 and
+  20, and the code of the metadata of 14-6.05. For B: the texts of the metadata
+  of both tables.
+- Current state: follows A.
+- Numbers: 13 p-values. By A 10 equal the CSR, and the other 3 do with the
+  CSR's records (SME-152, SME-154). By B none does. The metadata's code reads the
+  planned treatment, gold the actual one: they are the same in all 254 subjects.
+
+#### SME-158 `custom:r5c-cibic-model`: the model of CIBIC+
+
+- Question: does the linear model of the CIBIC+ value (Tables 14-3.02, 14-3.04
+  and 14-3.06) have a covariate?
+- Where: csr-real-5c.jsonl; ADR-015, amendment of real-5.
+- Options: A, treatment and pooled site group, no covariate. B, a baseline
+  value as covariate too.
+- Recommended: A, pending SME review. Sources for A: SAP 3.3, 10.1.2 and
+  template 6, and the code of the Define-XML's metadata of 14-3.02 (R.1 and
+  R.2). For B: the text of the metadata of R.2 alone.
+- Current state: follows A. B cannot be built: CIBIC+ rates a change, and
+  ADQSCIBC has no baseline value.
+- Numbers: by A every printed cell of the three tables equals the CSR but the
+  confidence limits, which differ in their decimals only.
+
+#### SME-159 `custom:r5c-completers-baseline`: the Baseline rows of the completers
+
+- Question: do the Baseline rows of Table 14-3.07 summarize the completers with
+  an observed record at Week 24, or every completer?
+- Where: csr-real-5c.jsonl.
+- Options: A, the subjects of the week's records. B, every completer.
+- Recommended: A, pending SME review, as SME-20 has it for the other tables of
+  the ADAS-Cog. No source in the documents.
+- Current state: follows A.
+- Numbers: 116 subjects by A, 118 by B; 4 cells differ between the two, and the
+  CSR has those of A. In the other ADAS-Cog tables both give the same cells.
 
 ## Answered by the owner before the rule (not counted above)
 

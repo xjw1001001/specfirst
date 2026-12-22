@@ -114,7 +114,7 @@ def junit_problems(xml_path: Path, required: tuple[str, ...]) -> list[str]:
         outcome[case.get("name", "")] = bad[0] if bad else "passed"
     problems = [f"{name}: {state}" for name, state in sorted(outcome.items()) if state != "passed"]
     for test_id in required:
-        if not any(name.endswith(f"[{test_id}]") for name in outcome):
+        if not any(_ran(test_id, name) for name in outcome):
             problems.append(f"required test [{test_id}] did not run")
     return problems
 
@@ -165,6 +165,88 @@ def _ascii(ctx: Context) -> bool:
 def _root_check(run: Callable[[Path, Callable[[str], None]], bool]) -> Callable[[Context], bool]:
     """A check that takes the checkout and a line printer."""
     return lambda ctx: run(ctx.root, ctx.out)
+
+
+# import-1 (issue #69, docs/decisions/ADR-052.md): the tests that must have run, by name.
+IMPORT1_PLANTS = (
+    "test_an_arm_in_dm_but_not_in_ta",
+    "test_dose_units_that_differ_within_an_arm_are_not_converted",
+    "test_dose_units_that_differ_between_the_arms",
+    "test_a_refused_folder_leaves_nothing",  # two files of one domain among its plants
+    "test_a_truncated_transport_file_is_refused",
+    "test_a_file_changed_after_the_import_stops_every_command",
+    "test_a_pdf_without_text_and_a_damaged_one_are_refused",
+    "test_an_out_that_is_refused",
+    "test_a_paragraph_without_an_anchor_is_found",
+    "test_every_character_is_written_or_marked",
+    "test_a_numbered_list_is_no_heading_without_a_table_of_contents",
+    "test_a_failure_half_way_leaves_nothing",
+    "test_no_connection_is_opened",
+    "test_no_task_without_the_flag",
+    "test_each_reader_command_stops_without_the_flag",
+    "test_what_needs_gold_refuses_an_imported_kit",
+    "test_a_last_row_that_ends_in_blank_texts_is_read",
+    "test_a_transport_file_in_utf_8_is_said_to_be_one",
+    "test_a_number_that_would_change_is_refused",
+    "test_a_number_that_rises_with_the_pages_is_no_page_number_by_itself",
+    "test_what_is_left_out_is_named_with_its_pages",
+    "test_a_synopsis_that_lists_the_sections_does_not_take_their_headings",
+    "test_a_title_far_from_the_page_of_its_entry_gets_no_heading",
+    "test_a_value_that_equals_the_number_of_its_page_stays",
+    "test_a_constant_header_goes_once_a_page",
+    "test_a_title_on_the_page_before_that_of_its_entry_gets_no_heading",
+    "test_pages_that_the_contents_do_not_settle_give_no_heading",
+    "test_a_text_without_pages_has_the_headings_that_stand_once",
+    "test_no_numbered_entry_of_the_contents_goes_unsaid",
+    "test_a_place_on_few_pages_is_no_place_of_the_page_number",
+    "test_placebo_before_an_active_dose_is_open",
+    "test_a_placebo_arm_with_a_dose_is_open",
+    "test_a_placebo_arm_without_a_dose_is_quiet",
+    "test_one_record_without_a_dose_is_open_beside_the_dose",
+    "test_a_missed_day_is_no_level_and_a_treatment_has_one_case",
+    "test_a_hit_is_shown_by_its_place_and_its_file",
+    "test_a_reader_may_write_what_the_readme_repeats_of_the_documents",
+    "test_a_canary_of_an_imported_kit_is_named_and_not_shown",
+    "test_a_command_started_inside_the_kit",
+    "test_a_kit_yaml_with_a_character_that_is_not_ascii",
+    "test_a_second_treatment_leaves_the_dose_open",
+    "test_an_extension_on_one_dose_leaves_the_arms_it_levels_open",
+    "test_any_mark_alone_makes_a_kit_an_imported_one",
+    "test_a_build_that_cannot_start",
+    "test_no_round_is_run_or_recorded_on_an_imported_kit",
+    "test_the_screen_shows_no_text_that_a_reader_quotes",
+    "test_the_walk_finds_the_commands",
+    "test_every_argument_refuses_an_imported_kit_or_is_named")
+IMPORT1_PUBLIC = (
+    "test_p1_the_tables_of_the_pilot_are_those_of_its_kit",
+    "test_p1_the_drafted_arms_are_those_the_pilot_states",
+    "test_p2_dataset_json_and_transport_files_of_lzzt_agree",
+    "test_p3_public_sas7bdat_files", "test_p3_a_cut_sas7bdat_file_is_refused",
+    "test_p4_public_documents")
+IMPORT1_TABLE = (
+    "test_g1_the_tables_are_those_of_the_kit",
+    "test_g2_the_same_folder_twice_gives_the_same_bytes",
+    "test_g3_the_gold_decisions_give_the_gold_table",
+    "test_g4_what_nobody_confirmed_is_not_built", "test_g5_compile_takes_the_columns_of_the_kit")
+
+
+def _import1(report: str, required: tuple[str, ...], *files: str) -> Callable[[Context], bool]:
+    """Test files of import-1, strictly: none may fail or be skipped (CI has no poppler, so
+    its run skips the PDF tests), and each test named must have run."""
+    def run(ctx: Context) -> bool:
+        xml = ctx.log_dir / report
+        xml.unlink(missing_ok=True)
+        code = ctx.command([sys.executable, "-m", "pytest", *files, "-s", "-q",
+                            f"--junitxml={xml}"], env={"SPECFIRST_STRICT": "1"})
+        problems = junit_problems(xml, ())
+        if xml.is_file():
+            ran = {case.get("name", "").split("[")[0]
+                   for case in ET.parse(xml).getroot().iter("testcase")}
+            problems += [f"{name} did not run" for name in required if name not in ran]
+        for problem in problems:
+            ctx.out(f"import-1: {problem}")
+        return code == 0 and not problems
+    return run
 
 
 def _progressgate(name: str) -> Callable[[Path, Callable[[str], None]], bool]:
@@ -685,9 +767,12 @@ REAL5B_GRIDS = {"Out14-3-11": (EFFICACY_SET, "14-3.11", 24, 15),
 REAL5B_DEFECTS = (*REAL5A_DEFECTS, "D11-efficacy-5b", "D12-cmh-engines")
 
 
-def _efficacy_of(grids: dict[str, tuple[str, str, int, int]]) -> Callable[[Context], bool]:
+def _efficacy_of(grids: dict[str, tuple[str, str, int, int]],
+                 differences: dict[str, tuple[dict[str, int], int]] | None = None
+                 ) -> Callable[[Context], bool]:
     """Every printed cell of the tables equals the CSR, or has exactly one class with a
-    proof that holds."""
+    proof that holds. `differences`: per output the cells classified by each kind of proof
+    and the texts with a class, when a gate pins them (real-5)."""
     def check(ctx: Context) -> bool:
         from specfirst.machine import build
 
@@ -708,6 +793,13 @@ def _efficacy_of(grids: dict[str, tuple[str, str, int, int]]) -> Callable[[Conte
                         f"CSR Table {table}, {printed} of them printed, each equal or with one "
                         "classified difference, and no problem")
                 passed = False
+            if differences is not None:
+                held = (count["proofs"], count["texts"]["classified"])
+                if held != differences[output]:
+                    ctx.out(f"efficacy: {output}: classified cells by proof and classified "
+                            f"texts {held}. The gate asks for {differences[output]}: gold's "
+                            "rule and the CSR's differ there")
+                    passed = False
             for name, number in count["classes"].items():
                 classes[name] = classes.get(name, 0) + number
         ctx.out(f"efficacy: {len(found)} tables, {sum(c['cells'] for c in found.values())} "
@@ -836,37 +928,52 @@ def _e22_hint(ctx: Context) -> bool:
     return holds
 
 
-def _cmh_engines(ctx: Context) -> bool:
-    """Rule R11 for the CMH test: the R engine's results are the Python engine's."""
-    from specfirst.machine.canonical import read_jsonl
+def _cmh_engines_of(asked: dict[str, tuple[int, int]]) -> Callable[[Context], bool]:
+    """Rule R11 for the CMH test: the R engine's results are the Python engine's. `asked`:
+    per result set the number of results, and of those with a value; the others have none
+    in either engine (a parameter with one category on treatment, real-5)."""
+    def check(ctx: Context) -> bool:
+        from specfirst.machine.canonical import read_jsonl
 
-    folder = _first_build(ctx) / "gold" / "ard"
-    found: dict[str, dict[str, object]] = {}
-    for engine, suffix in (("Python", ""), ("R", ".r")):
-        path = folder / f"efficacy-cibic{suffix}.jsonl"
-        if not path.is_file():
-            ctx.out(f"CMH: no ARD of the {engine} engine at {path}")
-            return False
-        found[engine] = {row["id"]: row["raw_value"] for row in read_jsonl(path)
-                         if row["method_id"] == "test.cmh"}
-    python, r = found["Python"], found["R"]
-    worst = 0.0
-    problems = []
-    if set(python) != set(r) or len(python) != 3:
-        problems.append(f"the engines give {sorted(python)} and {sorted(r)}; three p-values "
-                        "are asked for, one per week")
-    for key in sorted(set(python) & set(r)):
-        a, b = python[key], r[key]
-        if not isinstance(a, float) or not isinstance(b, float):
-            problems.append(f"{key}: {a!r} and {b!r}")
-            continue
-        worst = max(worst, abs(a - b) / max(abs(a), abs(b)))
-        ctx.out(f"CMH: {key}: Python {a!r}, R {b!r}")
-    if worst > 1e-9:
-        problems.append(f"the largest relative difference is {worst:.1e} (allowed 1e-09)")
-    ctx.out(f"CMH: {len(python)} results in both engines; largest relative difference "
-            f"{worst:.1e} (allowed 1e-09)" + "".join(f"; {p}" for p in problems))
-    return not problems
+        folder = _first_build(ctx) / "gold" / "ard"
+        number = empty = 0
+        worst = 0.0
+        problems = []
+        for name, (results, valued) in asked.items():
+            found: dict[str, dict[str, object]] = {}
+            for engine, suffix in (("Python", ""), ("R", ".r")):
+                path = folder / f"{name}{suffix}.jsonl"
+                if not path.is_file():
+                    ctx.out(f"CMH: no ARD of the {engine} engine at {path}")
+                    return False
+                found[engine] = {row["id"]: row["raw_value"] for row in read_jsonl(path)
+                                 if row["method_id"] == "test.cmh"}
+            python, r = found["Python"], found["R"]
+            without = {key for key in set(python) & set(r) if python[key] is None is r[key]}
+            if set(python) != set(r) or (len(python), len(python) - len(without)) != (
+                    results, valued):
+                problems.append(f"{name}: the engines give {len(python)} and {len(r)} results, "
+                                f"{len(without)} of them without a value in either; the gate "
+                                f"asks for the same {results}, {valued} of them with a value")
+            for key in sorted((set(python) & set(r)) - without):
+                a, b = python[key], r[key]
+                if not isinstance(a, float) or not isinstance(b, float):
+                    problems.append(f"{key}: {a!r} and {b!r}")
+                    continue
+                worst = max(worst, abs(a - b) / max(abs(a), abs(b)))
+                ctx.out(f"CMH: {key}: Python {a!r}, R {b!r}")
+            number, empty = number + len(python), empty + len(without)
+        if worst > 1e-9:
+            problems.append(f"the largest relative difference is {worst:.1e} (allowed 1e-09)")
+        ctx.out(f"CMH: {number} results in both engines, {empty} of them without a value in "
+                f"either; largest relative difference {worst:.1e} (allowed 1e-09)"
+                + "".join(f"; {p}" for p in problems))
+        return not problems
+    return check
+
+
+# real-5b: the three p-values of Table 14-3.13, one per week.
+_cmh_engines = _cmh_engines_of({"efficacy-cibic": (3, 3)})
 
 
 def _decisions(ctx: Context) -> bool:
@@ -966,6 +1073,127 @@ def _phmpt_defects(ctx: Context) -> bool:
 
 def _defects_5b(ctx: Context) -> bool:
     return _pytest(ctx, "tests/defects", "defects.xml", REAL5B_DEFECTS)
+
+
+# real-5 (ADR-012, ADR-015 and its amendment of real-5, ADR-053): the 14 model-based tables
+# of the CSR (delivery D2): the five of real-5a and real-5b, and the nine of csr-real-5c and
+# csr-real-5d. Each: its result set, its CSR table, its cells and the cells the CSR prints.
+REAL5_GRIDS = {**EFFICACY_GRIDS, **REAL5B_GRIDS,
+               "Out14-3-02": ("csr-real-5c", "14-3.02", 33, 22),
+               "Out14-3-04": ("csr-real-5c", "14-3.04", 33, 22),
+               "Out14-3-06": ("csr-real-5c", "14-3.06", 33, 22),
+               "Out14-3-07": ("csr-real-5c", "14-3.07", 51, 40),
+               "Out14-3-08": ("csr-real-5c", "14-3.08", 51, 40),
+               "Out14-3-09": ("csr-real-5c", "14-3.09", 51, 40),
+               "Out14-3-12": ("csr-real-5c", "14-3.12", 42, 31),
+               "Out14-6-05": ("csr-real-5d", "14-6.05", 714, 440),
+               "Out14-6-06": ("csr-real-5d", "14-6.06", 49, 41)}
+# The CMH tests of Tables 14-3.13, 14-6.05 and 14-6.06 (rule R11), those of the two proofs
+# with them: per result set the results, and those with a value.
+REAL5_CMH = {"efficacy-cibic": (3, 3), "csr-real-5d": (52, 23)}
+# The test that holds every cell of a table, by its whole name: other tests have the table's ID
+# as their parameter too (the review of real-5, H2).
+_CELLS = "test_every_cell_equals_the_csr_or_has_its_entry[{}]"
+# The tests of the tables and of their proofs, with their planted defects, run strictly: each
+# file and the tests that must have run, a test by its name, with its parameters or without, or
+# by the parameters alone.
+REAL5_TESTS: dict[str, tuple[str, ...]] = {
+    "tests/unit/test_real5_5c.py": (
+        *(_CELLS.format(f"Out14-3-{table}") for table in ("02", "04", "06", "07", "08", "09",
+                                                          "12")),
+        "values carried forward among the completers",
+        "every efficacy subject for the completers", "the women under the table of the men",
+        "Week 16 for Week 24", "the site left out of the model", "the mean ADQSNPIX brings",
+        "an entry dropped", "test_the_event_and_its_layouts_fit",
+        "test_the_records_fit_and_bind_every_element", "test_every_quote_stands_in_its_document",
+        "test_the_event_fits_the_ars_schema", "test_the_seven_baseline_cells_fall_together",
+        "test_a_document_states_every_note_but_one"),
+    "tests/unit/test_real5_5d.py": (
+        _CELLS.format("Out14-6-05"), _CELLS.format("Out14-6-06"), "no stratum for chemistry",
+        "hematology at the last visit only", "no stratum for Hy's Law",
+        "Hy's Law among those high at baseline, for normal",
+        "test_the_event_and_its_layouts_fit", "test_the_records_fit_and_bind_every_element",
+        "test_every_quote_stands_in_its_document",
+        # The eight defects the review of real-5 planted and no test saw (F3).
+        "another statistic of the CMH test", "another statistic for hematology",
+        "no stratum in Table 14-6.06", "chemistry to Week 26", "hematology to Week 26",
+        "a key the schema does not know", "a quote of the SAP changed", "a column unbound",
+        "Out14-6-05-an entry dropped", "Out14-6-06-an entry dropped",
+        "Out14-6-05-no entry left", "Out14-6-06-no entry left",
+        # Gold cut or mixed with the kit's own entries (its second pass, G1 and G5).
+        "the other side's denominators", "a condition in a group",
+        "a condition in the analysis set", "test_a_cell_the_record_explains_has_golds_text",
+        "test_the_record_of_a_pair_is_the_kits_and_says_golds_side"),
+    "tests/unit/test_csr_other_records.py": (
+        "test_the_cells_of_the_other_records_are_classified",
+        "test_a_cell_that_still_differs_fails_every_entry_of_the_pair",
+        "test_a_twin_differs_in_its_records_alone", "test_other_conditions_of_a_side_fail",
+        "test_a_table_that_shows_the_other_side_fails_without_an_entry",
+        "test_an_analysis_on_golds_dataset_with_another_subset_fails",
+        "test_an_analysis_on_the_other_dataset_fails_whatever_it_reads",
+        "test_an_entry_names_golds_text", "test_two_clauses_never_have_the_same_words"),
+    "tests/unit/test_csr_texts_absent.py": (
+        "test_a_note_no_document_states_is_classified", "test_the_bound_is_five_words_in_a_row",
+        "test_one_sentence_of_a_note", "test_a_proof_that_does_not_hold_is_a_problem"),
+    "tests/unit/test_csr_texts_quoted.py": (
+        "test_a_title_that_shortens_a_word_of_ours_is_quoted", "test_another_title_is_not_quoted",
+        "test_a_title_with_another_sign_is_not_quoted"),
+    "tests/unit/test_real5_adam.py": (
+        "test_adnpimn_is_the_mean_of_the_flagged_scores_of_weeks_4_to_24",
+        "test_adnpimn_with_a_planted_defect"),
+    "tests/unit/test_real5_adam_lab.py": (
+        "test_adlbcw_is_the_worst_category_of_weeks_2_to_24",
+        "test_adlbcw_with_a_planted_defect", "test_adlbhyw_with_a_planted_defect",
+        "test_adlbhyw_is_the_worst_status_and_two_baselines",
+        "test_no_parameter_of_the_table_has_both_categories")}
+
+
+def _ran(test_id: str, name: str) -> bool:
+    """Whether the test a report names `name` is the required one: by its whole name, by the
+    test's own name whatever its parameters, or by the parameters alone."""
+    return test_id in (name, name.partition("[")[0]) or name.endswith(f"[{test_id}]")
+
+
+# D16, D17 and D18 read every table of the kit with a CSR page, every sign-off and every
+# record, so they hold the nine tables of real-5 too; the defects planted in their event,
+# records, entries and proofs are in REAL5_TESTS.
+REAL5_DEFECTS = (*REAL5B_DEFECTS, "D15-texts", "D16-completeness", "D17-references",
+                 "D18-unconfirmed")
+# The cells that differ from the CSR, by the proof of their entry, and the texts with a class
+# (the review of real-5, F2): 82 cells and 4 texts, as the report's section "For N2" has them.
+# Fewer is no better: gold would have taken a rule of the CSR that no document states.
+_LIMITS = {"other_pattern": 3}  # the decimals of the confidence limits
+REAL5_DIFFERENCES: dict[str, tuple[dict[str, int], int]] = {
+    **{output: (_LIMITS, 0) for output in (
+        "Out14-3-01", "Out14-3-02", "Out14-3-03", "Out14-3-04", "Out14-3-05", "Out14-3-06",
+        "Out14-3-08", "Out14-3-09")},
+    "Out14-3-07": (_LIMITS, 2),
+    "Out14-3-11": ({"other_build": 12}, 0),
+    "Out14-3-12": ({"other_pattern": 3, "other_records": 7}, 0),
+    "Out14-3-13": ({"other_pattern": 3, "other_build": 21}, 1),
+    "Out14-6-05": ({"other_records": 3}, 0),
+    "Out14-6-06": ({"other_records": 6}, 1)}
+_model_grids = _efficacy_of(REAL5_GRIDS, REAL5_DIFFERENCES)
+
+
+def _model_based(ctx: Context) -> bool:
+    """Every printed cell of the 14 tables equals the CSR or has exactly one class with a
+    proof that holds, and their texts are held under the kit's catalogue of accepted
+    differences (`_efficacy_of`); and the sign-offs of the kit's reference records and their
+    append-only change log hold, as `specfirst check` holds them."""
+    from specfirst.machine import references
+
+    passed = _model_grids(ctx)
+    return references.checks(ctx.root, PILOT, ctx.out) and passed
+
+
+def _defects_5(ctx: Context) -> bool:
+    return _pytest(ctx, "tests/defects", "defects.xml", REAL5_DEFECTS)
+
+
+def _table_tests_5(ctx: Context) -> bool:
+    return all([_pytest(ctx, path, f"{Path(path).stem}.xml", required)
+                for path, required in REAL5_TESTS.items()])
 
 
 # Issue #43 (ADR-032): the whole delivered output is compared. For each output with a CSR
@@ -1998,6 +2226,39 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),
+    # real-5 (ADR-015 and its amendment of real-5, ADR-053): the 14 model-based tables of the
+    # CSR (delivery D2; PLAN.md section 13.3): everything the gate of real-5b checks, for all
+    # 14; the sign-offs of the reference records (tables); the tests of the nine tables of
+    # real-5 with their planted defects, run strictly (table tests); the two engines agree on
+    # the three CMH tables (CMH, rule R11).
+    "real-5": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("registry", "specfirst methods", _registry),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("method vectors", "SPECFIRST_STRICT=1 pytest tests/methods -s -q",
+              _method_vectors_5a),
+        Check("table tests", f"SPECFIRST_STRICT=1 pytest {' '.join(REAL5_TESTS)} -s -q",
+              _table_tests_5),
+        Check("kit", f"specfirst kit assemble {PILOT}", _kit),
+        Check("P1 determinism", P1_COMMAND, _p1),
+        Check("P2 reproduction", f"{_REAL1_CHECK} (its second part)", _p2),
+        Check("trace", f"{_REAL1_CHECK} (its third part)", _trace),
+        Check("results", f"{_REAL1_CHECK} (its fourth part)", _results),
+        Check("tables", f"{_REAL1_CHECK} (its last part), the 14 tables of the CSR and the "
+              "kit's reference records", _model_based),
+        Check("E22 hint", "the LS means of 14-3.11 against the CSR, at Week 24 and averaged",
+              _e22_hint),
+        Check("CMH", f"the test.cmh rows of build/p1/{PILOT}/first, Python against R",
+              _cmh_engines_of(REAL5_CMH)),
+        Check("decisions", f"specfirst.machine.build.decision_checks on build/p1/{PILOT}/first",
+              _decisions),
+        Check("pilot tests", "SPECFIRST_STRICT=1 pytest tests/pilot -s -q", _pilot_tests_2),
+        Check("planted defects", "SPECFIRST_STRICT=1 pytest tests/defects -s -q", _defects_5),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
     # real-6 (ADR-042): a reproduction kit on pharmaverse's public test data. The kit
     # assembles from the cache and git holds none of its data (kit); its decisions compiled
     # over catalog@3 and open-default@3 build ADSL, ADAE and ADVS on pharmaversesdtm, held
@@ -2744,6 +3005,32 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("rounds frozen", "specfirst round check; planted on a repository of its own",
               _rounds("frozen")),
         Check("scratch removed", "the kits, tasks and runs of the gate", _rounds("done")),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # Issue #69 (docs/decisions/ADR-052.md): a study's own folder as a kit. No check calls a
+    # model, and the kits it writes lie in the temporary folder of the tests.
+    "import-1": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("plants", "SPECFIRST_STRICT=1 pytest tests/unit/test_import_read.py "
+              "tests/unit/test_import_draft.py tests/unit/test_import_kit.py "
+              "tests/unit/test_import_commands.py -s -q: each plant of ADR-052, and every "
+              "command of every parser; none skipped",
+              _import1("import-plants.xml", IMPORT1_PLANTS, "tests/unit/test_import_read.py",
+                       "tests/unit/test_import_draft.py", "tests/unit/test_import_kit.py",
+                       "tests/unit/test_import_commands.py")),
+        Check("public files", "SPECFIRST_STRICT=1 pytest tests/importing/test_import_public.py "
+              "-s -q: the pilot, LZZT, SAS files and four documents of the cache",
+              _import1("import-public.xml", IMPORT1_PUBLIC,
+                       "tests/importing/test_import_public.py")),
+        Check("folder to table", "SPECFIRST_STRICT=1 pytest tests/importing/"
+              "test_import_table.py -s -q: three generated studies as XPT and as Dataset-JSON, "
+              "imported, and built from the gold decisions",
+              _import1("import-table.xml", IMPORT1_TABLE,
+                       "tests/importing/test_import_table.py")),
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),

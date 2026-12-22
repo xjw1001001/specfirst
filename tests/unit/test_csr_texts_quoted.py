@@ -53,7 +53,7 @@ def judged(entry=ENTRY, ours=OURS, theirs=THEIRS, kind="footnote", reader=pages,
            records=(DECISION,), verdict=None) -> csr.Comparison:
     """`judge_texts` on one text of a comparison, its verdict the catalogue's unless given;
     the entry names the two texts by their hashes."""
-    part = entry["part"] if kind == "footnote" else "title 1"
+    part = {"footnote": entry["part"], "title": "title 1"}.get(kind, kind)
     found = csr.Comparison("Out1", "9-1.01")
     found.texts.append(csr.Text(part, kind, ours, theirs, verdict or accepted.verdict(
         accepted.load(), kind, theirs, ours)))
@@ -88,7 +88,8 @@ TEXT_ONLY = accepted.Verdict(accepted.DIFFERS, reason="text")
      "the kit has no document dataguide"),
     ({"reader": None}, "the proof reads a page of a document of the kit, which the check was "
                        "not given"),
-    ({"kind": "title"}, "quoted is the proof for a footnote"),
+    ({"kind": "title"}, "the titles do not have the same words"),
+    ({"kind": "population"}, "quoted is the proof for a footnote or a title"),
     # the footnotes differ in a fact or a mark: the catalogue's rules hold
     ({"ours": OURS.replace("once", "twice")}, "the footnotes differ in mark"),
     ({"ours": "[2]" + OURS[3:]}, "the footnotes differ in marker"),
@@ -334,3 +335,60 @@ def test_every_relation_word_outside_s5s_list_fails(word):
     assert refused_as_a_mark(quoted_alone(ours, theirs))
     # the word on their side
     assert refused_as_a_mark(quoted_alone(theirs, ours))
+
+
+# real-5 (ADR-053, decision 4): a title of the CSR's that shortens a word of ours.
+TITLE = "Table 9: Score at Week 12 - Median of Completers"
+SHORT = "Table 9: Score at Wk 12-Median of Completers"
+TITLE_PAGE = "Displays\n   Table 9:  Score at Week 12 -\n   Median of Completers\n"
+
+
+def title(theirs: str = SHORT, ours: str = TITLE, page: str = TITLE_PAGE) -> csr.Comparison:
+    return judged(kind="title", ours=ours, theirs=theirs, reader=lambda doc, number: page)
+
+
+def test_a_title_that_shortens_a_word_of_ours_is_quoted():
+    assert accepted.verdict(accepted.load(), "title", SHORT, TITLE).status == accepted.DIFFERS
+    found = title()
+    assert found.problems == [] and found.texts_classified == {"title 1": "rule_choice"}
+
+
+@pytest.mark.parametrize(("arguments", "message"), [
+    # the base session's first change: a word that begins another is no abbreviation of it
+    ({"theirs": SHORT.replace("Median", "Mean")}, "do not have the same words"),
+    ({"theirs": SHORT.replace("Completers", "Compl")}, "do not have the same words"),
+    ({"theirs": SHORT.replace("Completers", "Patients")}, "do not have the same words"),
+    ({"theirs": SHORT + " Only"}, "do not have the same words"),
+    ({"theirs": SHORT.replace("Median of ", "")}, "do not have the same words"),
+    ({"theirs": "Table 9: Score at 12 Wk-Median of Completers"}, "do not have the same words"),
+    ({"theirs": SHORT.replace("12", "16")}, "the titles differ in number"),
+    # the abbreviation is the CSR's, not ours: ours is the document's
+    ({"theirs": TITLE, "ours": SHORT}, "do not have the same words"),
+    ({"page": TITLE_PAGE.replace("Median", "Mean")}, "our title does not stand on page 4"),
+])
+def test_another_title_is_not_quoted(arguments, message):
+    found = title(**arguments)
+    assert len(found.problems) == 1 and message in found.problems[0], found.problems
+    assert found.texts_classified == {}
+
+
+def test_the_table_of_abbreviations_is_closed():
+    assert csr.SHORTENED == {"wk": "week"}
+
+
+@pytest.mark.parametrize(("theirs", "ours"), [
+    (" (> Baseline)", " (< Baseline)"), (" by Score+", " by Score"),
+    (" by Score", " by Score+"), (" by Score", " by Score %"), (" - Final", " + Final"),
+])
+def test_a_title_with_another_sign_is_not_quoted(theirs, ours):
+    """The review of real-5, F5: the words alone were compared, so a sign more, less or in
+    the place of another passed."""
+    found = title(SHORT + theirs, TITLE + ours, TITLE + ours)
+    assert found.texts_classified == {} and len(found.problems) == 1
+    assert "the titles do not have the same words and signs" in found.problems[0]
+
+
+def test_the_blanks_of_a_title_do_not_count():
+    more = (" (> Baseline)", " ( >  Baseline )")
+    found = title(SHORT + more[1], TITLE + more[0], TITLE + more[0])
+    assert found.problems == [], found.problems

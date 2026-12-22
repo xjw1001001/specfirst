@@ -1,0 +1,112 @@
+# Layout of CSR Table 14-6.05 of the pilot: Shifts of Laboratory Values During Treatment,
+# Categorized Based on Threshold Ranges (real-5, ADR-053). The reporting event is our own
+# file, gold/events/csr-real-5d.json, on the reference ADLBC and ADLBH; the reference is the
+# table on pages 132 to 137 of the CSR, parsed on every check, never kept in git.
+#
+# Layout spec v0 (specfirst.machine.layout, ADR-003 and its amendments). This file is our
+# own (MIT). What a decision governs follows the documents (PLAN.md decision 17): the
+# records of gold/decisions/csr-real-5d.jsonl. What no decision governs follows the CSR
+# page: the column labels, the labels of the arms, of the parameters and the categories.
+#
+# - Per arm the subjects normal and high at baseline, each a column (layout kind K2); one
+#   record per subject and parameter, the one flagged for Weeks 2 to 24
+#   (custom:r5d-shift-record).
+# - Per parameter a row "n" with the p-value of the CMH test of general association, by the
+#   status at baseline (custom:r5d-cmh; `lead.extra`, ADR-003, amendment of real-5), and a
+#   row per category reached in some column (K7).
+# - Chemistry from ADLBC, then hematology from ADLBH, each a section; the parameters A to Z
+#   by the label the CSR prints, as in Table 14-6.04.
+# - The percent of the row "n" without decimals; a count of zero alone (custom:r5d-display).
+#
+# Per recommendation, pending SME review.
+layout: 0
+output: Out14-6-05
+columns:
+  grouping: AnlsGrouping_TRT01A
+  labels:
+    Grp_Pbo: Placebo
+    Grp_Low: Xan. Low
+    Grp_High: Xan. High
+  within:
+    - {id: normal, label: Normal at Baseline}
+    - {id: high, label: High at Baseline}
+  extra:
+    - {id: p, label: "p-value [2]"}
+rounding: half_away_from_zero
+rows:
+  - kind: header
+    cell: "{N}"
+    parts:
+      N: {analysis: An_SAF_N, operation: Mth_Count_1_n, pattern: "(N=XX)"}
+  - kind: group_rows
+    section: CHEMISTRY
+    by: [AnlsGrouping_LBC_PARAM, AnlsGrouping_LBC_ANRIND]
+    cells:
+      normal:
+        analysis: An_LBC_T_BN_Shift
+        cell: "{n} ({pct}%)"
+        parts:
+          n: {operation: Mth_Shift_1_n, pattern: "XX"}
+          pct: {operation: Mth_Shift_2_pct, pattern: "XXX"}
+      high:
+        analysis: An_LBC_T_BH_Shift
+        cell: "{n} ({pct}%)"
+        parts:
+          n: {operation: Mth_Shift_1_n, pattern: "XX"}
+          pct: {operation: Mth_Shift_2_pct, pattern: "XXX"}
+    lead:
+      label: n
+      cells:
+        normal:
+          analysis: An_LBC_T_BN_n
+          cell: "{n}"
+          parts:
+            n: {operation: Mth_Count_1_n, pattern: "XX"}
+        high:
+          analysis: An_LBC_T_BH_n
+          cell: "{n}"
+          parts:
+            n: {operation: Mth_Count_1_n, pattern: "XX"}
+      extra:
+        p:
+          cell: "{p}"
+          parts:
+            p: {analysis: An_LBC_T_Cmh, operation: Mth_Cmh_1_pval, pattern: "X.XXX"}
+    zero: {part: n, cell: "{n}"}
+    occurring: n
+  - kind: group_rows
+    section: HEMATOLOGY
+    by: [AnlsGrouping_LBH_PARAM, AnlsGrouping_LBH_ANRIND]
+    cells:
+      normal:
+        analysis: An_LBH_T_BN_Shift
+        cell: "{n} ({pct}%)"
+        parts:
+          n: {operation: Mth_Shift_1_n, pattern: "XX"}
+          pct: {operation: Mth_Shift_2_pct, pattern: "XXX"}
+      high:
+        analysis: An_LBH_T_BH_Shift
+        cell: "{n} ({pct}%)"
+        parts:
+          n: {operation: Mth_Shift_1_n, pattern: "XX"}
+          pct: {operation: Mth_Shift_2_pct, pattern: "XXX"}
+    lead:
+      label: n
+      cells:
+        normal:
+          analysis: An_LBH_T_BN_n
+          cell: "{n}"
+          parts:
+            n: {operation: Mth_Count_1_n, pattern: "XX"}
+        high:
+          analysis: An_LBH_T_BH_n
+          cell: "{n}"
+          parts:
+            n: {operation: Mth_Count_1_n, pattern: "XX"}
+      extra:
+        p:
+          cell: "{p}"
+          parts:
+            p: {analysis: An_LBH_T_Cmh, operation: Mth_Cmh_1_pval, pattern: "X.XXX"}
+    zero: {part: n, cell: "{n}"}
+    occurring: n

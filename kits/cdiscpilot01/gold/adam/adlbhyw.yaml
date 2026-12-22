@@ -1,0 +1,242 @@
+# ADLBHYW: the worst status of each Hy's Law criterion on treatment, one record per subject,
+# criterion and baseline type (real-5, ADR-053, decision 1; for CSR Table 14-6.06). Written
+# by specfirst from SAP section 11.5: "the most extreme value will be used to categorize a
+# patient as normal or abnormal during the treatment phase", any planned visit after Week 0
+# up to and including Week 24. AVAL is that status of ADLBHY's criteria TRANSHY and HYLAW,
+# 1 where the criterion is met at one of these visits (the decision custom:r5d-hy-record).
+# BASETYPE names the baseline of the record:
+#   VISIT 1            the status at Visit 1, which ADLBHY carries (SAP section 11.5: "the
+#                      baseline values will be those collected at Week -2 (Visit 1)"; the
+#                      decision custom:r5d-hy-baseline). Gold reads these records.
+#   LAST BEFORE DOSE   the status of the last values before the first dose, unscheduled
+#                      visits included. It is that decision's other alternative and serves
+#                      one proof (other_records, gold/exceptions/csr-real-5d.yaml); no table
+#                      of gold reads these records (`recordpairs.problems`).
+# The reference ADaM of Pilot 7 has no ADLBHYW, so P2 compares nothing for it. This file is
+# our own (MIT).
+yamaa: "1.0"
+type: spec
+model: ADaM
+domain: ADLBHYW
+keys:
+  - STUDYID
+  - USUBJID
+  - PARAMCD
+  - BASETYPE
+input:
+  ADLBHY:
+    path: ../data/adam/adlbhy.parquet
+    relative_to: entry
+    empty_string: present
+  ADLBC:
+    path: ../data/adam/adlbc.parquet
+    relative_to: entry
+    empty_string: present
+base: ADLBHY
+
+output:
+  path: ../data/adam/adlbhyw.parquet
+  relative_to: entry
+  columns:
+    - STUDYID
+    - USUBJID
+    - SAFFL
+    - TRTA
+    - TRTAN
+    - PARAMCD
+    - PARAM
+    - PARAMN
+    - AVAL
+    - BASE
+    - BASETYPE
+  order_by:
+    - variable: USUBJID
+      nulls: last
+    - variable: PARAMN
+      nulls: last
+    - variable: BASETYPE
+      nulls: last
+
+intermediates:
+  - id: LASTALT
+    dataset: ADLBC
+    key: {USUBJID: USUBJID}
+    filter: "ADLBC.PARAMCD = 'ALT' AND ADLBC.ADY < 1 AND ADLBC.R2A1HI IS NOT NULL"
+    order_by:
+      - variable: ADLBC.ADT
+        direction: desc
+        nulls: last
+    keep: first
+
+  - id: LASTAST
+    dataset: ADLBC
+    key: {USUBJID: USUBJID}
+    filter: "ADLBC.PARAMCD = 'AST' AND ADLBC.ADY < 1 AND ADLBC.R2A1HI IS NOT NULL"
+    order_by:
+      - variable: ADLBC.ADT
+        direction: desc
+        nulls: last
+    keep: first
+
+  - id: LASTBILI
+    dataset: ADLBC
+    key: {USUBJID: USUBJID}
+    filter: "ADLBC.PARAMCD = 'BILI' AND ADLBC.ADY < 1 AND ADLBC.R2A1HI IS NOT NULL"
+    order_by:
+      - variable: ADLBC.ADT
+        direction: desc
+        nulls: last
+    keep: first
+
+rows:
+  - id: visit1
+    dataset: ADLBHY
+    group_by:
+      - ADLBHY.STUDYID
+      - ADLBHY.USUBJID
+      - ADLBHY.PARAMCD
+    filter: "_NRECORDS > 0"
+    derivations:
+      _NRECORDS:
+        aggregate:
+          expr: "COUNT(ADLBHY.*)"
+          filter: "ADLBHY.PARAMCD IN ('TRANSHY', 'HYLAW') AND ADLBHY.AVISITN >= 2 AND ADLBHY.AVISITN <= 24 AND ADLBHY.AVAL IS NOT NULL"
+      _VISIT1:
+        aggregate:
+          expr: "MIN(ADLBHY.BASE)"
+          filter: "ADLBHY.AVISITN >= 2 AND ADLBHY.AVISITN <= 24 AND ADLBHY.AVAL IS NOT NULL"
+      STUDYID: ADLBHY.STUDYID
+      USUBJID: ADLBHY.USUBJID
+      PARAMCD: ADLBHY.PARAMCD
+      SAFFL:
+        aggregate:
+          expr: "MIN(ADLBHY.SAFFL)"
+          filter: "ADLBHY.AVISITN >= 2 AND ADLBHY.AVISITN <= 24 AND ADLBHY.AVAL IS NOT NULL"
+      TRTA:
+        aggregate:
+          expr: "MIN(ADLBHY.TRTA)"
+          filter: "ADLBHY.AVISITN >= 2 AND ADLBHY.AVISITN <= 24 AND ADLBHY.AVAL IS NOT NULL"
+      TRTAN:
+        aggregate:
+          expr: "MIN(ADLBHY.TRTAN)"
+          filter: "ADLBHY.AVISITN >= 2 AND ADLBHY.AVISITN <= 24 AND ADLBHY.AVAL IS NOT NULL"
+      PARAM:
+        aggregate:
+          expr: "MIN(ADLBHY.PARAM)"
+          filter: "ADLBHY.AVISITN >= 2 AND ADLBHY.AVISITN <= 24 AND ADLBHY.AVAL IS NOT NULL"
+      PARAMN:
+        aggregate:
+          expr: "MIN(ADLBHY.PARAMN)"
+          filter: "ADLBHY.AVISITN >= 2 AND ADLBHY.AVISITN <= 24 AND ADLBHY.AVAL IS NOT NULL"
+      BASETYPE: "'VISIT 1'"
+      AVAL:
+        aggregate:
+          expr: "MAX(ADLBHY.AVAL)"
+          filter: "ADLBHY.AVISITN >= 2 AND ADLBHY.AVISITN <= 24 AND ADLBHY.AVAL IS NOT NULL"
+
+  - id: last
+    dataset: ADLBHY
+    group_by:
+      - ADLBHY.STUDYID
+      - ADLBHY.USUBJID
+      - ADLBHY.PARAMCD
+    filter: "_NRECORDS > 0"
+    derivations:
+      _NRECORDS:
+        aggregate:
+          expr: "COUNT(ADLBHY.*)"
+          filter: "ADLBHY.PARAMCD IN ('TRANSHY', 'HYLAW') AND ADLBHY.AVISITN >= 2 AND ADLBHY.AVISITN <= 24 AND ADLBHY.AVAL IS NOT NULL"
+      _VISIT1:
+        aggregate:
+          expr: "MIN(ADLBHY.BASE)"
+          filter: "ADLBHY.AVISITN >= 2 AND ADLBHY.AVISITN <= 24 AND ADLBHY.AVAL IS NOT NULL"
+      STUDYID: ADLBHY.STUDYID
+      USUBJID: ADLBHY.USUBJID
+      PARAMCD: ADLBHY.PARAMCD
+      SAFFL:
+        aggregate:
+          expr: "MIN(ADLBHY.SAFFL)"
+          filter: "ADLBHY.AVISITN >= 2 AND ADLBHY.AVISITN <= 24 AND ADLBHY.AVAL IS NOT NULL"
+      TRTA:
+        aggregate:
+          expr: "MIN(ADLBHY.TRTA)"
+          filter: "ADLBHY.AVISITN >= 2 AND ADLBHY.AVISITN <= 24 AND ADLBHY.AVAL IS NOT NULL"
+      TRTAN:
+        aggregate:
+          expr: "MIN(ADLBHY.TRTAN)"
+          filter: "ADLBHY.AVISITN >= 2 AND ADLBHY.AVISITN <= 24 AND ADLBHY.AVAL IS NOT NULL"
+      PARAM:
+        aggregate:
+          expr: "MIN(ADLBHY.PARAM)"
+          filter: "ADLBHY.AVISITN >= 2 AND ADLBHY.AVISITN <= 24 AND ADLBHY.AVAL IS NOT NULL"
+      PARAMN:
+        aggregate:
+          expr: "MIN(ADLBHY.PARAMN)"
+          filter: "ADLBHY.AVISITN >= 2 AND ADLBHY.AVISITN <= 24 AND ADLBHY.AVAL IS NOT NULL"
+      BASETYPE: "'LAST BEFORE DOSE'"
+      AVAL:
+        aggregate:
+          expr: "MAX(ADLBHY.AVAL)"
+          filter: "ADLBHY.AVISITN >= 2 AND ADLBHY.AVISITN <= 24 AND ADLBHY.AVAL IS NOT NULL"
+
+columns:
+  - name: _NRECORDS
+    type: int
+    label: "Working value: the number of records on treatment"
+
+  - name: _VISIT1
+    type: float
+    label: "Working value: the status at Visit 1"
+
+  - name: STUDYID
+    type: str
+    label: Study Identifier
+
+  - name: USUBJID
+    type: str
+    label: Unique Subject Identifier
+
+  - name: SAFFL
+    type: str
+    label: Safety Population Flag
+
+  - name: TRTA
+    type: str
+    label: Actual Treatment
+
+  - name: TRTAN
+    type: float
+    label: Actual Treatment (N)
+
+  - name: PARAMCD
+    type: str
+    label: Parameter Code
+
+  - name: PARAM
+    type: str
+    label: Parameter
+
+  - name: PARAMN
+    type: float
+    label: Parameter (N)
+
+  - name: AVAL
+    type: float
+    label: Analysis Value
+
+  - name: BASE
+    type: float
+    label: Baseline Value
+    derivation:
+      case:
+        - when: "BASETYPE = 'VISIT 1'"
+          then: _VISIT1
+        - when: "LASTALT.R2A1HI IS NULL OR LASTAST.R2A1HI IS NULL OR LASTBILI.R2A1HI IS NULL"
+          then: null
+        - when: "(LASTALT.R2A1HI > 1.5 OR LASTAST.R2A1HI > 1.5) AND (PARAMCD = 'TRANSHY' OR LASTBILI.R2A1HI > 1.5)"
+          then: 1.0
+        - otherwise: 0.0
+
+  - name: BASETYPE
+    type: str
+    label: Baseline Type

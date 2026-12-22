@@ -133,6 +133,14 @@ first commit.
   a dashboard: a card per row on a phone, light and dark themes, summary
   tiles, the outputs of the newest rounds by class, filters, and
   progress.json format 2 (ADR-040, amendment of site-2).
+- `specfirst kit import DIR --out KIT` (import-1, issue #69, ADR-052): a
+  folder with a study's protocol or SAP (PDF or text) and its SDTM (XPT
+  version 5, sas7bdat or Dataset-JSON 1.1) becomes a kit of tier E outside
+  every checkout: anchored text with the headings of the table of contents,
+  one Parquet file per domain, every source by SHA-256, and a draft design
+  that nobody confirmed. A reader's task is made of it only with
+  `--allow-imported`; what needs gold refuses it. `specfirst build KIT
+  --decisions FILE --into DIR` builds its ADaM, results and table.
 - Version 4 of the standard as a draft (`catalog@4`, `open-default@4`, not
   frozen; no kit names it): the review state of a decision record,
   provisional house defaults, known ambiguous wording, the subjects of
@@ -176,6 +184,10 @@ first commit.
   kept run writes the Windows account name `<user>` where it stands as a
   word, and `specfirst run check` names a kept file that holds it (issue
   #70, the amendment of ADR-010 of read-3c).
+- `specfirst.xpt` counts the rows of a transport file itself (import-1):
+  pandas lost a last row of 80 bytes or less that ends in blank texts, and
+  refused a file without rows. A time before midnight or of 24 hours and
+  more is refused by name; it read as another time.
 - The reader's checks (read-3d; amendments of ADR-010, ADR-034, ADR-037,
   ADR-038, ADR-039 and ADR-041):
   - a run holds its task folder until its reader has ended, and a second
@@ -247,6 +259,8 @@ first commit.
 - ADR-049: Phrasing families written by a model, the documents of every M1 family, and a stand-in for the family held out for the exam (gen-3b)
 - ADR-050: What E26 needs in PLAN.md section 3.1 (spike-csr)
 - ADR-051: Version 5 of the standard: the open records of #34, #35, #36, #42 and #60
+- ADR-052: A study's own folder becomes a kit: `specfirst kit import` (import-1, issue #69)
+- ADR-053: Records of another alternative, and texts no document states (real-5)
 
 ### Standard versions frozen
 

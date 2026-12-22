@@ -254,6 +254,10 @@ the pattern each result is shown by. It holds rules, no numbers (rule R6).
           cells: {<item>: {analysis, cell, parts}}   an analysis split by the column
                               grouping and the row groupings above the last, of the
                               dataset and analysis set of the rows' analysis of its item
+          extra: {<column>: {cell, parts}}   optional (real-5): the cells of extra
+                              columns on this row; the analysis of a part compares the
+                              column grouping and at most one grouping more, and is split
+                              by the row groupings above the last, nothing else
         zero: {part: n, cell: "{n}"}   optional: the cell of a count of zero of a row of
                               the last grouping; the part and the parts the cell names are
                               parts of every cell of the rows
@@ -376,8 +380,9 @@ cell of a count of zero (`zero`) (K2), with rows shown only where their
 category occurs (`occurring`) (K7); and, beside columns.within, extra columns
 after those of every group, filled in each row of a groups or group_rows block
 by its `extra` (K10: the p-value of the table of arm and category of each
-parameter, CSR Tables 14-6.02 and 14-6.03). A layout without them is built as
-before.
+parameter, CSR Tables 14-6.02 and 14-6.03), and on the lead row of a group_rows
+block by the `extra` of its `lead` (real-5: the p-value of each parameter, CSR
+Tables 14-6.05 and 14-6.06). A layout without them is built as before.
 """
 
 from __future__ import annotations
@@ -491,10 +496,11 @@ class ItemCell:
 class LeadRow:
     """The row above the rows of the last row grouping of a group_rows block under
     columns.within, under each group of the groupings above it (real-4, K2: the "n" of a
-    shift table): its label and the cell of each item."""
+    shift table): its label, the cell of each item and those of extra columns (real-5)."""
 
     label: str
     cells: tuple[tuple[str, ItemCell], ...]
+    extra: tuple[ExtraCell, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -1103,18 +1109,20 @@ def _group_rows(data: dict, where: str, problems: list[str]) -> Block | None:
     lead = None  # real-4, K2: the row above the rows of the last grouping
     if "lead" in data:
         given_lead = data["lead"]
-        if (not isinstance(given_lead, dict) or set(given_lead) != {"label", "cells"}
+        if (not isinstance(given_lead, dict)
+                or set(given_lead) - {"extra"} != {"label", "cells"}
                 or not isinstance(given_lead["label"], str)
                 or not isinstance(given_lead["cells"], dict)):
             problems.append(f"{where}: 'lead' has a 'label' and, for each item of "
-                            "columns.within, its cell")
+                            "columns.within, its cell; it may have 'extra'")
         else:
             lead_cells = []
             for column, spec in given_lead["cells"].items():
                 item = _item_cell(column, spec, f"{where}, lead, cell '{column}'", problems)
                 if item is not None:
                     lead_cells.append((column, item))
-            lead = LeadRow(given_lead["label"], tuple(lead_cells))
+            lead = LeadRow(given_lead["label"], tuple(lead_cells),
+                           _lead_extra(given_lead, where, problems))
     # The part a count of zero is told by (`zero`) and the part that must be above 0 for a
     # row to be shown (`occurring`, K7): a part of every cell of the rows.
     every = [{part.name for part in item.parts} for _, item in items]
@@ -1156,6 +1164,11 @@ def _group_rows(data: dict, where: str, problems: list[str]) -> Block | None:
                  placed=tuple(placed),
                  only=tuple(sorted((name, tuple(groups)) for name, groups in only.items())),
                  items=tuple(items), lead_row=lead, zero=zero, occurring=occurring, extra=extra)
+
+
+def _lead_extra(lead: dict, where: str, problems: list[str]) -> tuple[ExtraCell, ...]:
+    """The cells of extra columns on the lead row of a group_rows block (real-5)."""
+    return _extra_cells(lead["extra"], f"{where}, lead", problems) if "extra" in lead else ()
 
 
 def _item_cell(column: object, spec: object, at: str, problems: list[str]) -> ItemCell | None:
@@ -1658,6 +1671,7 @@ def problems(layout: Layout, event: ars.Event) -> list[str]:
         if block.kind == "group_rows":  # under columns.within (real-4, K2)
             found += _group_rows_problems(event, block, where, layout.grouping)
             found += _row_extra_problems(layout, event, block.extra, where, block.by)  # K10
+            found += _lead_extra_problems(layout, event, block, where)  # real-5
             continue
         if block.kind == "by_groups":
             found += _by_groups_problems(layout, event, block, where)
@@ -1841,7 +1855,8 @@ def block_analyses(block: Block) -> set[str]:
         found |= {name for _, name in (block.nested.parts if block.nested else ())}
     cells = [*block.extra, *(block.nested.extra if block.nested else ()),
              *(cell for row in block.statistics for cell in row.extra),
-             *(cell for _, row in block.extra_rows for cell in row)]
+             *(cell for _, row in block.extra_rows for cell in row),
+             *(block.lead_row.extra if block.lead_row else ())]  # real-5
     found |= {part.analysis for cell in cells for part in cell.parts if part.analysis}
     if block.lead is not None:  # real-4, K5
         found |= {part.analysis for part in block.lead.parts if part.analysis}
@@ -2018,14 +2033,15 @@ def _groups_within_problems(layout: Layout, event: ars.Event, block: Block,
 
 
 def _row_extra_problems(layout: Layout, event: ars.Event, cells: tuple[ExtraCell, ...],
-                        at: str, rows: tuple[str, ...]) -> list[str]:
+                        at: str, rows: tuple[str, ...],
+                        which: str = "of its block") -> list[str]:
     """The cells of the extra columns in each row of a groups or group_rows block under
     columns.within (real-4, K10): each part's analysis compares the column grouping, is split
     by the row groupings of its block and by nothing else, and compares at most one grouping
     more (the categories of the table its test reads: arm by category, 14-6.02)."""
     found = []
     extra = {name for name, _ in layout.extra}
-    named = " and ".join(rows)
+    named = " and ".join(rows) or "none"
     for cell in cells:
         here = f"{at}, extra '{cell.column}'"
         if cell.column not in extra:
@@ -2045,7 +2061,7 @@ def _row_extra_problems(layout: Layout, event: ars.Event, cells: tuple[ExtraCell
             if sorted(name for name, split in has if split) != sorted(rows) or any(
                     name in rows for name, split in has if not split):
                 found.append(f"{where}: the analysis '{part.analysis}' must be split by the row "
-                             f"groupings of its block, {named}, and by nothing else")
+                             f"groupings {which}, {named}, and by nothing else")
             more = [name for name, split in has
                     if not split and name != layout.grouping and name not in rows]
             if len(more) > 1:
@@ -2054,6 +2070,18 @@ def _row_extra_problems(layout: Layout, event: ars.Event, cells: tuple[ExtraCell
                              f"{', '.join(more)}")
             found += _part_problems(event, other, part, where)
     return found
+
+
+def _lead_extra_problems(layout: Layout, event: ars.Event, block: Block, where: str
+                         ) -> list[str]:
+    """The cells of extra columns on the lead row of a group_rows block under columns.within
+    (real-5; ADR-003, amendment of real-5): as in a row, each part's analysis compares the
+    column grouping and at most one grouping more; it is split by the row groupings above the
+    last, which the lead row stands under, and by nothing else."""
+    if block.lead_row is None:
+        return []
+    return _row_extra_problems(layout, event, block.lead_row.extra, f"{where}, lead",
+                               block.by[:-1], "above the last")
 
 
 def _lead_problems(layout: Layout, event: ars.Event, block: Block, analysis: dict,

@@ -48,6 +48,7 @@ from collections import Counter
 from collections.abc import Callable, Iterable
 from pathlib import Path
 
+from specfirst import importing
 from specfirst.compile import catalog as catalogs
 from specfirst.gen import kits as genkits
 from specfirst.harness import api, record
@@ -226,6 +227,9 @@ def run_round(root: Path, kit_dirs: Iterable[Path], tasks_dir: Path, runs_dir: P
     policy = policy or api.Policy()
     folder = runs_dir / name
     kit_dirs = list(kit_dirs)
+    refused = next(filter(None, map(importing.no_gold, kit_dirs)), None)
+    if refused:
+        raise LedgerError(refused)
     kit_ids = [genkits.read_manifest(kit_dir)["id"] for kit_dir in kit_dirs]
     made: list[api.ApiRun] = []
     skipped: list[dict] = []
