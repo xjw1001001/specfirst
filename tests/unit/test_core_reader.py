@@ -47,6 +47,16 @@ def test_the_reader_asks_about_an_ambiguous_wording_nothing_else_settles():
     assert "quote both" in ask
 
 
+def test_the_reader_leaves_a_review_to_a_person_and_reads_version_2_as_version_1():
+    """i35.reader-review-field: bin/check refuses a reader's record with a `review`."""
+    record = sections()["3"]
+    assert "Never write `review`, which `decision-record.v2` allows" in record
+    assert "a person reviews the record later" in record
+    assert "`decision-record.v2.schema.json`" in record
+    assert ("What the rules below say of `decision-record.v1` holds for `decision-record.v2` "
+            "too.") in record
+
+
 def test_an_answer_keeps_the_paragraphs_asked_about_as_citations():
     ask = sections()["5"]
     assert "keep the paragraphs you asked about as citations" in ask

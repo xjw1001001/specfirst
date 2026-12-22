@@ -133,6 +133,10 @@ ASK_WHEN_V2 = (
     "both). Every question is recorded in `out/questions.jsonl`; do not edit that file.")
 MACHINE_V1 = ("- Do not write `binds`, `identifiable`, `scoring` or `separation`: the machine",
               "  fills them.")
+# Under record version 2 a record may also carry the state of its review, which a person
+# gives and bin/check refuses from a reader (`outputs.MACHINE_FIELDS_V2`; BACKLOG
+# i35.reader-review-field, ADR-051).
+MACHINE_V2 = (*MACHINE_V1, "- Do not write `review` either: a person reviews the record later.")
 
 
 class TaskError(RuntimeError):
@@ -798,7 +802,8 @@ def render(catalog: Catalog, units: tuple[str, ...], keys: tuple[tuple[str, str]
         *(ANSWERED_V1 if v1 else ANSWERED_V0),
         *((PERSON_V1 if v1 else PERSON_V0) if inputs.person else ()),
         "- `value` holds the alternative's ID as `rule` and every slot of that alternative.",
-        *(MACHINE_V1 if v1 else MACHINE_V0),
+        *(MACHINE_V2 if catalog.record_schema in recordsmod.REVIEWED
+          else MACHINE_V1 if v1 else MACHINE_V0),
         "",
         "## Asking: bin/ask",
         "",

@@ -11,6 +11,7 @@ the edit loop's records. Each test here failed on main `eb99e42` (R5).
 from __future__ import annotations
 
 import json
+import re
 from types import SimpleNamespace
 
 import pytest
@@ -109,6 +110,22 @@ def test_a_task_of_version_2_describes_source_and_scoring(pair4):
     assert " ".join(" ".join(tasks.ASK_WHEN_V2).split()) in words
     assert "lists under `ambiguous`" in words and "two documents disagree" in words
     assert " ".join(" ".join(tasks.ASK_WHEN).split()) not in words
+
+
+def test_task_md_names_every_field_bin_check_refuses(pair4):
+    """i35.reader-review-field: TASK.md of each version names the fields the reader leaves
+    out, `review` among them from record version 2, and no other."""
+    for label, fields in (("catalog@2", outputs.MACHINE_FIELDS),
+                          ("catalog@3", outputs.MACHINE_FIELDS_V1),
+                          (pair4[0].directory.name, outputs.MACHINE_FIELDS_V2)):
+        catalog = catalogs.load(repo_root() / "standard" / label)
+        units = ("tfl-ae-summary",)
+        text = tasks.render(catalog, units, tasks.keys_of(catalog, units), "T", [])
+        said = " ".join(line.split("\n\n")[0] for line in text.split("\n- ")
+                        if line.startswith("Do not write"))
+        assert sorted(re.findall(r"`([a-z]+)`", said)) == sorted(fields), label
+        real = tasks.render_real(catalog, units, tasks.keys_of(catalog, units), ("sap",), [])
+        assert ("`review`" in real) == ("review" in fields), label
 
 
 def test_a_task_of_version_3_keeps_its_sentence_on_when_to_ask():

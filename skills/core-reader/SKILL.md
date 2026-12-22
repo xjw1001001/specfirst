@@ -66,7 +66,9 @@ Write one JSON object per line in `out/decisions.jsonl`.
   filled. It is the standard form of the decision.
 - `status`, and `class` or `source`: the record schema the task ships
   names the field, `class` (`decision-record.schema.json`) or `source`
-  (`decision-record.v1.schema.json`); TASK.md says which.
+  (`decision-record.v1.schema.json` and `decision-record.v2.schema.json`);
+  TASK.md says which. What the rules below say of `decision-record.v1`
+  holds for `decision-record.v2` too.
 
   | The documents | The house standard | status | class or source | cite |
   | --- | --- | --- | --- | --- |
@@ -82,7 +84,8 @@ Write one JSON object per line in `out/decisions.jsonl`.
   `pop.safety.rule/1` for a case, the quote is the statement).
 - Never write `binds` or `identifiable`, nor, under the schema
   `decision-record.v1`, `scoring` or `separation`: the compiler and the
-  machine fill them.
+  machine fill them. Never write `review`, which `decision-record.v2`
+  allows: a person reviews the record later.
 - A question that does not apply to the study (the study has nothing it
   asks about, for example no efficacy-evaluable set) gets no record.
 

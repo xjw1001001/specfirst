@@ -1095,25 +1095,37 @@ base session's word: no move of main by documents alone now).
   run once, on one commit after this merge: all 51, with the reasons in
   docs/reports/catalog-5a.md.
 - Open before part catalog-5d:
-  - Calls of the reference without a version, which take the default
-    pair's: `probes.spared_column`, `plant_demog.table`,
-    `plant_socpt.counts_of`, `plant_vitals.cells`, `.table_apart` and
-    `.mean_texts`, and `kits.fisher_walk` and `.fisher_variants` through
-    `reference_demog.fisher_tables`, which takes none
-    (tests/unit/test_gen_versions_given.py holds the list). Two places
-    keep version 4's rule without a call: `plant_vitals._scheduled`
-    (UNSCHED in capitals only) and `smefacts.premises` (the rows of
-    `REACHES_M1`). Between catalog@4 and catalog@5 none of them changes an
-    output today: the planters give no planned arms, so no column of 0;
-    the two of Fisher's test do, but its tables are counts, which the
-    versions show alike; a generated visit is always named UNSCHEDULED (the
-    review, question 4: ten studies of each version, planted under either
-    default, the same). A study of catalog@3 or older needs its own pair as the
-    default, as the job of `kits.generate_apart` sets it.
   - Whether the pin of catalog@5 (`probes.read_never_separated`) is
     narrowed so or removed: settled at catalog-5d, from gen-2a, gen-2b and
     gen-2c.
   - The gates of the part on clean clones, catalog-5a among them.
+- Prepared for part catalog-5d on the local branch `local/catalog-5d`, cut
+  from `8010ca27` and not pushed before the freeze (2026-12-22):
+  - No call of the generator's reference leaves the version out: the
+    planters and the finders hand on the one the design names
+    (tests/unit/test_gen_versions_given.py, which held the list of the
+    eight places, now holds that there is none). The finders of the vital
+    signs read an unscheduled visit by it (`reference_vitals.scheduled`),
+    and `gen.smefacts` takes the rows of the default pair. No kit of the
+    default pair changes.
+  - BACKLOG `i35.reader-review-field`: core-reader, section 3, and TASK.md
+    of a task over record version 2 say that the reader writes no `review`;
+    core-reader names `decision-record.v2` beside v1. This changes the core
+    hash and the bytes of such a task, so the check "arm R" of read-2a
+    fails from here until its kept dry run is made again.
+  - The move's list, from what part 4d2 changed: `versions.DEFAULT_CATALOG`
+    and `DEFAULT_HOUSE`, tests/unit/test_default_pair_v4.py;
+    `harness.knowledge` (the runs of `CATALOG_RUNS` and `NOTE_RUNS` for
+    catalog@5) and the nine skills (`specfirst run skills --write`);
+    `standard` in kits/cdiscpilot01/kit.yaml, with the records held to
+    catalog@5's entries; the four `SLICE_*` hashes of
+    tests/unit/test_gen_scopes.py; HAND01's cells and SEP01's classes;
+    std-2d's matrix; the separation matrices of gen-2a, gen-2b and gen-2c;
+    `gates.BYRESULT_COUNTS` if a column of the pilot changes; the label
+    "specfirst-m1 5" that stands for another version than the default in
+    test_gen_versions_given.py; the kept dry run of read-2a, once; the
+    lines of the default pair in CLAUDE.md and README.md, as text for the
+    base session.
 
 ## std-3 (the edit loop; issue #45)
 
