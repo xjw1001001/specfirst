@@ -313,8 +313,13 @@ def person_inputs(root: Path, out: Out) -> bool:
     ]
     # The kit is held to the generator of the checkout, which writes inputs/person/ (from
     # read-2b.1); a name that starts with read-2b failed every kit after the bump to
-    # gen-1b.1 (gen-3b, tests/unit/test_gate2b.py).
-    return not found and manifest["generator"] == genkits.GENERATOR and all(planted)
+    # gen-1b.1 (gen-3b, tests/unit/test_gate2b.py). Said when it is not
+    # (i40.person-inputs-cause).
+    current = manifest["generator"] == genkits.GENERATOR
+    if not current:
+        out(f"  kit {manifest['id']} is of generator {manifest['generator']}, the checkout "
+            f"writes {genkits.GENERATOR}")
+    return not found and current and all(planted)
 
 
 # ---- the input sets and the allow list (issues #51 and #44, item 1) -----------------------

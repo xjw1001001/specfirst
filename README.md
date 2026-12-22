@@ -179,23 +179,37 @@ independent review (reports with commands and output in
 [docs/reports/](docs/reports/)):
 
 - the CDISCPILOT01 kit: ADaM rebuilt from SDTM with public specs, two
-  result engines, and the first table (the adverse event summary) with its
-  cell-level trace;
+  result engines, and 26 outputs with their cell-level trace: the five of
+  CDISC's ARS example and 21 of the 30 CSR tables (the 16 descriptive ones
+  and five efficacy tables). Each cell equals the reference's or has one
+  classified difference with its proof;
+- two kits that rebuild a published ADaM from its SDTM: pharmaverse's
+  public test data, and Day 57 of mRNA-1273-P201 from phmpt.org;
 - the decision catalog, its standard form, the compiler and a house
-  standard, frozen as `catalog@1`;
-- the study generator for a parallel-group design, with documents in both
-  forms;
-- the scorer.
+  standard, in four frozen versions (`catalog@1` to `catalog@4`);
+- the edit loop: a change said in words becomes an edited record, a rebuild
+  and the list of the cells that changed;
+- the study generator for a parallel-group design: every table family of
+  the first milestone, with documents in both forms;
+- the reader harness, for Claude Code and for the public API, the scorer,
+  and a record of each round.
 
-In progress: the reader harness and the reader's first scores. Next: all 30
-CSR tables of CDISCPILOT01 (16 descriptive, 14 model-based), the edit loop,
-more table families. `docs/state/<track>.md` has the state of each track.
+The first live round ([its report](docs/reports/read-3b.md)) was small: 30
+runs on five generated studies with one table, the adverse event summary.
+Over the five studies the reader chose the right value for 111 to 113 of
+113 decisions, and every table built from its decisions equalled gold. This
+says nothing yet about real documents: one real SAP has been read, without
+a score.
 
-The progress page shows, for each unit and table family of the decision
-catalog, its state, its newest scores, whether they are on current code and
-how old they are, built from git only and rebuilt daily: see
-[the progress page](https://xjw1001001.github.io/specfirst/) once GitHub
-Pages is turned on, or build it with `specfirst progress --out DIR`
+In progress: the other nine CSR tables, whose model-based methods the
+registry already holds; version 5 of the standard; and a command that turns
+a study's own folder into a kit (issue #69). `docs/state/<track>.md` has the
+state of each track.
+
+[The progress page](https://xjw1001001.github.io/specfirst/) shows, for each
+unit and table family of the decision catalog, its state, its newest scores,
+whether they are on current code and how old they are. It is built from git
+only and rebuilt daily; `specfirst progress --out DIR` builds it too
 ([ADR-040](docs/decisions/ADR-040.md)).
 
 ## How it is built

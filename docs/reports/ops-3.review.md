@@ -440,3 +440,49 @@ weights is now 47.0 s, and the ADR says "near the mean".
 
 Not checked in this pass: a gate, the whole suite, docs/reports/ops-3.planted.py
 (the authors run it), the new weights against a measurement.
+
+## Pass 3
+
+Reviewer: the agent of passes 1 and 2, 2026-12-22. Subject:
+`git diff 35eba43a 9d300b97`. Line numbers in this section are those of
+9d300b97.
+
+Verdict: **signed for commit 9d300b97.** Nothing found that could give a wrong
+verdict or harm another job. One note for later (V18). As in pass 2 the
+signature is on the code and its tests: docs/reports/ops-3.md, the planted
+defects and the gate on this commit are still to come.
+
+- **V14 closed.** SIGTERM to a pytest that is inside one of these tests ends
+  it: exit 143, gone within 0.5 s.
+- **V15 closed.** Each failed part's folder is named when the part fails
+  (unitparts.py:374-375), and a test stops the check just after that line.
+- **V16 closed** for the three that have a test now. The two left (a skip
+  counted again in a part, `return not problems`) change no verdict: agreed.
+- **V17 closed.** The ADR is unchanged since 35eba43a; that the base session
+  approved that text is what I was told, not something the repository shows.
+  The comment on the mean is corrected.
+- **The code** changed in one comment and in the line that names the folder.
+  What decides the verdict is the same as in 35eba43a.
+- **The weights**: 204 files, sorted, all above 0, each a file git tracks, the
+  mean 36.5 s. They decide the parts and no verdict. The run they come from was
+  not checked.
+
+```text
+the test file, 1.2 GB planted where a test plants none, on one processor
+  44 passed in 101.12s
+the test of many SIGTERMs, ten times
+  10 x 1 passed
+folders left 0, processes left none; ruff and the ASCII check pass
+```
+
+Read, not run: a SIGTERM that comes while the handler already runs raises
+SystemExit once and is then ignored, and one that comes after the clean-up ends
+Python with -15, which the test allows. By then the folder is gone.
+
+**V18, note for later.** Once a part has failed, the folder above it stays
+whole (unitparts.py:387-388): the collection's folder too, and those of the
+parts still running when the check is stopped. The log names only the failed
+part's. This costs disk and nothing else. Fix when the file is next changed:
+delete every folder but the failed parts'.
+
+Not checked in this pass: the planted defects, a gate, the whole suite.

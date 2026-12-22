@@ -43,6 +43,12 @@ These have no exceptions.
 
 Maintained files are ASCII only and use LF line endings (`make ascii`).
 
+`specfirst pushcheck` (the pre-push hook that `make hooks` turns on, and a
+job of CI) refuses a pushed line or file name that holds a home folder, an
+address, a token, or the name of your account on your machine as a word. A
+contributor whose account name is an ordinary word adds it to
+`scripts/pushcheck-allow.txt`.
+
 ## Sign-off
 
 Every commit of a pull request is asked to carry a `Signed-off-by` line

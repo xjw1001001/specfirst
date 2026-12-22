@@ -65,7 +65,10 @@ SHARED_LINES_ALLOWED = 2
 # builtins json.loads raises came with read-3a's K28 (harness/api.py, yamaa has it too).
 # The test for the two containers of parsed YAML or JSON came with catalog-5a's 16c008d0
 # (machine/byresult.py, whose walk of a condition had it before and then shared 3 lines).
-IDIOMS = (".mkdir(", "except(ValueError,RecursionError)", "isinstance(value,(dict,list))")
+# The test of a node's type, which any program that walks Python's syntax tree has, came
+# with read-3d's import guard (exam/workflow.py; yamaa's tools have it too).
+IDIOMS = (".mkdir(", "except(ValueError,RecursionError)", "isinstance(value,(dict,list))",
+          "isinstance(node,ast.")
 ADAPTED_ROW = re.compile(r"^\| `([^`|]+\.(?:py|R))` \| https://github\.com/", re.MULTILINE)
 
 
