@@ -352,6 +352,24 @@ both sides stands once (217). CHANGELOG.md, PLAN.md, `cli.py` and `gates.py`
 merged by themselves; against each side they differ by the lines of the other
 and nothing else. Lessons 277 to 280 are of this package.
 
+On the merge commit `b30e13b1`, before the push, none skipped:
+
+| Check | Result |
+| --- | --- |
+| `ruff check .`, `python -m specfirst.asciicheck` | no finding; 2325 files |
+| `python -m specfirst.lessons --against origin/main` | 1 to 280, none of the new ones on `main` |
+| `python -m specfirst.release check` | holds |
+| `specfirst pushcheck commits origin/main..HEAD` | 179 commits, 0 findings |
+| `SPECFIRST_STRICT=1 pytest tests/pilot -k A5-adapted -s -q` | 1 passed; an unrecorded file shares 2 lines at most (2 allowed) |
+| the four test files of the import, strict | 147 (read, draft), 64 (kit), 93 (commands) passed |
+| `tests/importing/`, strict | 14 public files passed; the table of the three studies (`-k test_g1`) 3 passed |
+| the gate tests (`test_gates*`, `test_unitparts`, `test_resources`, `test_ops_gate`, `test_gate_progress`, `test_r_guard`, `test_recompute`) | 192 passed |
+| 34 test files near the changed modules | 1265 passed |
+
+Not run on the merge here: the long files of the generator and the scorer
+(`test_score_kit`, `test_score_hand`, `test_gen_kits`, `test_real4_real-4d`
+and others). CI and the gate run them.
+
 ## Gates and CI
 
 To be added: `scripts/clean_clone_gate.sh import-1` on the merged tip, and
