@@ -38,7 +38,7 @@ from specfirst.paths import repo_root
 PARTS = 24
 AT_ONCE = 4
 WEIGHTS = Path("tests") / "unit-weights.json"
-# Seconds of a file that WEIGHTS does not name: the mean of the suite when it was measured.
+# Seconds of a file that WEIGHTS does not name: near the mean of the suite when it was measured.
 DEFAULT_WEIGHT = 40.0
 # A part more starts while this much memory is available for each part then running, and
 # this much beside them. The largest file held 0.52 GB, and one process that ran the
@@ -372,14 +372,13 @@ def run(root: Path, out: Callable[[str], None], parts: int = PARTS, workers: int
                     seconds.update(found.seconds)
                 if bad:
                     kept = True
+                    out(f"{part.name}: its folder is kept: {part.folder}")
                 else:
                     shutil.rmtree(part.folder, ignore_errors=True)
             time.sleep(POLL_S)
         problems += _differences(suite.collected, ran)
         for line in problems:
             out(line)
-        if kept:
-            out(f"the folders of the parts that failed are kept: {scratch}")
         out(f"{_counted(counts)} in {_took(time.monotonic() - began)}")
         return not problems and not kept
     finally:

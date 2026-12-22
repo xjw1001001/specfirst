@@ -15,6 +15,7 @@ import sys
 import tempfile
 import textwrap
 import time
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -26,13 +27,17 @@ MEMINFO = "MemTotal: 16000000 kB\nMemAvailable: {} kB\n"
 
 
 @pytest.fixture(autouse=True)
-def machine(tmp_path, monkeypatch) -> Path:
+def machine(tmp_path, monkeypatch) -> Iterator[Path]:
     """The temporary folder of the machine, one of this test: nothing stays in the real one."""
     folder = tmp_path / "machine"
     folder.mkdir()
     monkeypatch.setattr(tempfile, "tempdir", str(folder))
     monkeypatch.setenv("TMPDIR", str(folder))
-    return folder
+    # Else `run`, called in this process, would turn a SIGTERM meant for this pytest
+    # (`resources cancel`) into one failed test (review V14).
+    before = signal.signal(signal.SIGTERM, lambda number, frame: os._exit(128 + number))
+    yield folder
+    signal.signal(signal.SIGTERM, before)
 
 
 @pytest.fixture
@@ -141,7 +146,7 @@ def test_a_collected_test_that_did_not_run_is_named(suite):
     assert not named(lines, "tests/test_a.py::test_one", "did not run")
     # The part it is missing from is named, its output shown and its folder kept (review V4).
     assert named(lines, "part 2 of 2: FAILED")
-    assert named(lines, "1 passed in ") and named(lines, "are kept")
+    assert named(lines, "1 passed in ") and named(lines, "part 2 of 2", "kept")
 
 
 def test_a_test_that_ran_twice_is_named(suite, monkeypatch):
@@ -322,7 +327,10 @@ def test_a_part_that_hangs_is_stopped_with_every_process_under_it(suite, tmp_pat
                       f"print(s.Popen({{sleep!r}}, stdout=n, stderr=n).pid)")
             orphan = subprocess.run([sys.executable, "-c", starts], capture_output=True,
                                     text=True).stdout.strip()
-            open({str(pids)!r}, "w").write(f"{{os.getpid()}} {{child.pid}} {{orphan}}")
+            # And one that knows nothing of this part's folder.
+            bare = subprocess.Popen(sleep, env={{}}, start_new_session=True)
+            open({str(pids)!r}, "w").write(
+                f"{{os.getpid()}} {{child.pid}} {{orphan}} {{bare.pid}}")
             time.sleep(600)
     """})
     began = time.monotonic()
@@ -330,7 +338,7 @@ def test_a_part_that_hangs_is_stopped_with_every_process_under_it(suite, tmp_pat
     assert not ok and time.monotonic() - began < 90
     assert named(lines, "part", "no test ended for 12 s", "tests/test_b.py::test_hangs")
     assert named(lines, "time.sleep(600)") or named(lines, "in test_hangs")  # where it stood
-    assert len(pids.read_text().split()) == 3
+    assert len(pids.read_text().split()) == 4
     for pid in pids.read_text().split():
         assert gone(int(pid)), pid
 
@@ -515,9 +523,11 @@ GATE = ("import sys; from pathlib import Path; from specfirst import unitparts; 
         "unitparts.run(Path(sys.argv[1]), print, parts=2)")
 
 
-@pytest.mark.parametrize("sent", [signal.SIGTERM, signal.SIGKILL], ids=["SIGTERM", "SIGKILL"])
+@pytest.mark.parametrize("sent, times", [
+    (signal.SIGTERM, 1), (signal.SIGTERM, 40), (signal.SIGKILL, 1)],
+    ids=["SIGTERM", "SIGTERM again and again", "SIGKILL"])
 def test_a_gate_that_is_stopped_leaves_no_part_behind(suite, tmp_path, machine, monkeypatch,
-                                                      every_processor, sent):
+                                                      every_processor, sent, times):
     """A signal to the gate alone. SIGTERM: it stops its parts, also one that hangs, and deletes
     their folder. SIGKILL: each part ends by itself at its next test."""
     plenty(tmp_path, monkeypatch)
@@ -536,14 +546,27 @@ def test_a_gate_that_is_stopped_leaves_no_part_behind(suite, tmp_path, machine, 
     try:
         assert soon(lambda: len(list(tmp_path.glob("pid-*"))) == 2, 40)
         pids = [int(path.name.split("-")[1]) for path in tmp_path.glob("pid-*")]
-        gate.send_signal(sent)
+        for _ in range(times):
+            gate.send_signal(sent)
+            time.sleep(0.005)
         gate.wait(timeout=20)
         assert soon(lambda: all(gone(pid) for pid in pids))
         if sent == signal.SIGTERM:
-            assert gate.returncode == 128 + signal.SIGTERM and not list(machine.iterdir())
+            assert not list(machine.iterdir())
+            # One that comes after the clean-up ends Python as it always does.
+            assert gate.returncode in (128 + signal.SIGTERM, *[-signal.SIGTERM] * (times > 1))
     finally:
         gate.kill()
         gate.wait()
+
+
+def test_after_the_check_sigterm_does_again_what_it_did(suite):
+    text = ("import signal, sys; from pathlib import Path; from specfirst import unitparts; "
+            "unitparts.run(Path(sys.argv[1]), lambda line: None); "
+            "print(signal.getsignal(signal.SIGTERM) is signal.SIG_DFL)")
+    done = subprocess.run([sys.executable, "-c", text, str(suite({"test_a.py": FINE}))],
+                          capture_output=True, text=True)
+    assert done.stdout == "True\n", done.stderr
 
 
 def test_a_part_whose_gate_ended_before_it_began_runs_no_test(suite, tmp_path):
@@ -554,6 +577,21 @@ def test_a_part_whose_gate_ended_before_it_began_runs_no_test(suite, tmp_path):
                            f"--unit-report={tmp_path / 'report'}", f"--unit-runner={ended.pid}"],
                           cwd=root, capture_output=True, text=True)
     assert done.returncode != 0 and not (tmp_path / "ran").exists()
+
+
+def test_a_check_stopped_after_a_part_failed_has_named_its_folder(suite, tmp_path, machine):
+    # The first part fails, the second is still running when the check ends (review V15).
+    root = suite({"test_a.py": "def test_x():\n    assert False\n", "test_b.py": FINE})
+    said: list[str] = []
+
+    def out(line: str) -> None:
+        said.append(line)
+        if "kept" in line:
+            raise OSError("no space left on the disk")
+
+    with pytest.raises(OSError):
+        unitparts.run(root, out, parts=2)
+    assert named(said, "part 1 of 2", "kept") and Path(said[-1].split()[-1]).is_dir()
 
 
 def test_when_the_check_itself_breaks_its_parts_are_stopped_and_their_folder_deleted(

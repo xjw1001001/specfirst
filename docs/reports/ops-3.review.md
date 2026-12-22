@@ -324,3 +324,119 @@ against "1 warning" alone. Only the count differs; the ADR could say so.
   watched no run.
 - docs/reports/ops-3.planted.py was read, not run.
 - The profile numbers in the backlog record; macOS; `--write-weights`.
+
+## Pass 2
+
+Reviewer: the agent of pass 1, 2026-12-22. Subject:
+`git diff da4b2331 35eba43a`. Line numbers in this section are those of
+35eba43a.
+
+Verdict: **signed for commit 35eba43a.** Nothing must be fixed. One finding
+should be (V14), three are notes (V15 to V17). The signature is on the code and
+its tests. It does not cover the measured numbers of the amendment, which wait
+for docs/reports/ops-3.md and the proof runs, nor the approval of the changed
+ADR text (V17).
+
+### The findings of pass 1
+
+I ran the planted cases of pass 1 again on the fixed code.
+
+- **V1 closed.** PYTEST_ADDOPTS `--setup-only` and `-k test_one` both give
+  "1 failed, 2 passed", False. An empty category is "ended without a result".
+- **V2 closed.** With 1.2 GB planted for every test that plants none, and
+  started on one processor: 41 passed in 92.05s, no process left.
+- **V3 closed.** The count and the lines are pytest's own, also for two files
+  skipped by one helper and a folder skipped by its conftest: "2 passed,
+  4 skipped" in the parts and in one process.
+- **V4 closed.** The part is marked FAILED, its output ("Exit: bye") is in the
+  log, its folder is kept.
+- **V5 closed** for a gate that is stopped: see below. Folders of failed parts
+  stay by decision, and the ADR says so.
+- **V6 closed.** The test file leaves 0 folders.
+- **V7 closed.** My eight defects, planted at once again: 8 failed, 33 passed,
+  each defect by the test meant for it.
+- **V8 closed.** The first line of the check names the command by hand.
+- **V9 closed** as far as it can be told: the child of a part killed by a
+  signal and one whose parent has ended are both stopped. A process started
+  with an empty environment that has lost its parent still survives.
+- **V10 closed**; the case left (a hanging test after SIGKILL) is in the ADR.
+- **V11, V12**: not fixed, and stated in the ADR. Agreed.
+- **V13 closed** for the weights file, which is named. The report is to come.
+
+### Should fix (need not hold the merge)
+
+**V14. SIGTERM does not end a pytest that is inside one of these tests.**
+src/specfirst/unitparts.py:284-300, reached from tests/unit/test_unitparts.py.
+The tests call `run` in pytest's own process, so its handler is pytest's for
+that time. pytest takes the SystemExit for a failed test and goes on:
+
+```text
+python -m pytest tests/unit/test_unitparts.py -k "..." ; SIGTERM after 5 s
+  3 s later it runs on
+  FAILED ...::test_a_suite_without_a_test_fails - SystemExit: 143
+  1 failed, 2 passed in 19.17s
+```
+
+In a part it does no harm: the gate kills it. But `cancel` on a pytest under
+`hold`, or on a gate in its step "ops tests", can be without effect on that
+pytest: it says SIGTERM was sent, and the run goes on without the slot. The
+time at risk is the one to two minutes this file takes.
+
+Fix: in the autouse fixture, set a SIGTERM handler that ends the process
+(`os._exit(143)`); `run` then leaves it alone, as it does for any handler.
+
+### Notes
+
+**V15. A gate stopped after a part has failed leaves a folder that no line
+names.** unitparts.py:381-388: `kept` is set, so the `finally` leaves the whole
+folder, and the line that names it is written only at the end of a full run.
+Run: exit 143, one folder left, the log ends with "part 1 of 2: FAILED, 1
+failed in 0.6 s". The ADR says "the log names each" and that SIGTERM ends the
+check "with its parts and their folder". Fix: name the folder when the part
+fails.
+
+**V16. Not seen to fail.** Five defects planted at once, 41 passed: a second
+SIGTERM cuts the clean-up short; SIGTERM is not given back after `run`; a skip
+while collecting is counted again in a part; `run` ends with
+`return not problems`; `stop` kills the process and not its tree. None changes
+a verdict today (the last two are covered twice in the code).
+
+**V17. The text of the ADR.** It agrees with the code but for V15. It says the
+base session approved it on 2026-12-22, and decisions 2, 5 and 6, the measured
+line and "Not covered" have changed since: the new text needs that approval.
+The comment at unitparts.py:41 still calls 40 s "the mean"; the mean of the
+weights is now 47.0 s, and the ADR says "near the mean".
+
+### What is new, looked at closely
+
+- **SIGTERM.** Sent at 30 random moments of 0.45 to 2.65 s into a run of 16
+  parts, collection and starts of parts included: exit 143 each time, no
+  process and no folder left.
+- **With `run_gate` and the heavy lock** (a lock file of my own, one check):
+  `cancel` and SIGTERM to the gate alone both end it with 143 in 0.10 s, with
+  parts in a hanging test. The holder's note is removed and nothing is left.
+  gate.log and progress.jsonl end inside the check, as before this change.
+  SystemExit passes the `except Exception` of `run_gate`, so no PASS or FAIL
+  line is written for a stopped gate.
+- **With scripts/clean_clone_gate.sh**: read, and a small script of the same
+  form run three times (trap, subshell, work folder deleted at the end, every
+  process signalled as `cancel` does): exit 143, the work folder deleted, no
+  part and no folder left. The script itself was not run.
+- **`_started_in`** matches the whole variable, or the folder followed by "/",
+  and the folder's name is random. Two strangers, one with TMPDIR set to the
+  folder above and one with the text in another variable, ran on. The parts of
+  a test that runs `run` itself lie deeper, so they match the outer part and
+  never the other way. A copy of the code that looks in the folder above, and
+  so kills the other parts, fails three tests.
+- **Skips of whole files** come from the collection alone, and a part adds only
+  what its tests said, so none is counted twice. A file that skips itself in
+  its part and not in the collection is "did not run", a FAIL.
+- **The comparison per part** uses the tests of the files the part was given.
+  A test that runs in two parts (a broken split) is named and fails, without
+  the parts' output (read, with the test for it).
+- **The real suite**, collected with the new plugin: 5342 tests, 5342 IDs, 112
+  deselected, no file skipped whole. All 17 acceptance names of gates.py for
+  ops-3 are in the test file. ruff and the ASCII check pass.
+
+Not checked in this pass: a gate, the whole suite, docs/reports/ops-3.planted.py
+(the authors run it), the new weights against a measurement.
