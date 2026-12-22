@@ -961,6 +961,11 @@ REAL5_TESTS = {"tests/unit/test_real5_5c.py": (
     "every efficacy subject for the completers", "the women under the table of the men",
     "Week 16 for Week 24", "the site left out of the model", "the mean ADQSNPIX brings",
     "an entry dropped")}
+# D16, D17 and D18 read every table of the kit with a CSR page, every sign-off and every
+# record, so they hold the nine tables of real-5 too; the defects planted in their event,
+# records, entries and proofs are in REAL5_TESTS.
+REAL5_DEFECTS = (*REAL5B_DEFECTS, "D15-texts", "D16-completeness", "D17-references",
+                 "D18-unconfirmed")
 _model_grids = _efficacy_of(REAL5_GRIDS)
 
 
@@ -973,6 +978,10 @@ def _model_based(ctx: Context) -> bool:
 
     passed = _model_grids(ctx)
     return references.checks(ctx.root, PILOT, ctx.out) and passed
+
+
+def _defects_5(ctx: Context) -> bool:
+    return _pytest(ctx, "tests/defects", "defects.xml", REAL5_DEFECTS)
 
 
 def _table_tests_5(ctx: Context) -> bool:
@@ -2038,7 +2047,7 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("decisions", f"specfirst.machine.build.decision_checks on build/p1/{PILOT}/first",
               _decisions),
         Check("pilot tests", "SPECFIRST_STRICT=1 pytest tests/pilot -s -q", _pilot_tests_2),
-        Check("planted defects", "SPECFIRST_STRICT=1 pytest tests/defects -s -q", _defects_5b),
+        Check("planted defects", "SPECFIRST_STRICT=1 pytest tests/defects -s -q", _defects_5),
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),

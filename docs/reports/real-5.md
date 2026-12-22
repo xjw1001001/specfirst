@@ -427,6 +427,32 @@ Two more places are the CSR against the documents, with no rule of the
 reference in question: the least squares means of 14-3.11 (E22), and the
 Baseline rows of 14-3.12.
 
+### The gate and its planted defects
+
+`specfirst gate real-5` (src/specfirst/gates.py) has the checks of real-5b's
+gate, with three changed and one added: "tables" holds all 14 tables, their
+texts and the sign-offs of the reference records; "CMH" counts the results of
+the three tables, those without a value too; "planted defects" asks for D15 to
+D18 by name as well; "table tests" runs the tests of the nine tables strictly,
+so none may be skipped. It has not run yet.
+
+Where each defect the plan names is planted:
+
+| Defect | Where |
+| --- | --- |
+| gold on the reference's mean NPI-X score | test_real5_5c.py |
+| values carried forward in 14-3.07; every efficacy subject for the completers | test_real5_5c.py |
+| a covariate in the CIBIC+ model; the site left out; the other sex | test_real5_5c.py |
+| a pair that is not the record's, or none; a twin that differs in more than its records | test_real5_5c.py, test_csr_other_records.py |
+| a proof whose table still differs in one cell | test_real5_5c.py, test_csr_other_records.py |
+| a note that does stand in a document | test_csr_texts_absent.py |
+| a parser that drops a part of a page | D16 (a line, a column, a footnote) on every page the kit names; test_csrparse.py and test_csr_wide.py for the two new rules |
+| 14-6.05 and 14-6.06: another CMH statistic, no stratum, the last visit in place of the worst status | open, with the test file of the two tables |
+
+No case of its own was added to tests/defects: D16, D17 and D18 read every
+table with a CSR page, every sign-off and every record, and the others change
+the event or an entry, which the tests above do with both engines.
+
 ### Records of before with new `binds`
 
 Six records of `efficacy.jsonl` got elements of `csr-real-5c` in their

@@ -415,9 +415,13 @@ def test_real5_gate_holds_the_14_model_based_tables():
     the tests of the tables of real-5; with real-4's 16 they are the 30 CSR tables."""
     before = {check.name: check.run for check in gates.GATES["real-5b"]}
     after = {check.name: check.run for check in gates.GATES["real-5"]}
-    changed = {"efficacy": "tables", "CMH": "CMH"}
+    changed = {"efficacy": "tables", "CMH": "CMH", "planted defects": "planted defects"}
     assert set(after) == {changed.get(name, name) for name in before} | {"table tests"}
     assert all(after[name] is run for name, run in before.items() if name not in changed)
+    # Three planted defects read every table of the kit with a CSR page or a record: the
+    # page's completeness, the sign-offs, the unconfirmed decisions; D15 the texts.
+    assert set(gates.REAL5_DEFECTS) == {*gates.REAL5B_DEFECTS, "D15-texts", "D16-completeness",
+                                        "D17-references", "D18-unconfirmed"}
     assert after["CMH"] is not before["CMH"]
     names = list(after)
     assert names[0] == "environment" and names.index("P1 determinism") < names.index("tables")
