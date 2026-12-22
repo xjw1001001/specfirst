@@ -266,13 +266,49 @@ was drafted.
   limit of 5 or 10 s; one program of the recomputation may take 900 s, and the
   whole bundle takes 32 to 65 s.
 
-## 7. By hand, and CI
+## 7. Six processors a slot: an estimate, no change
+
+Asked by the base session on 2026-12-22: each slot gets two processors of 16
+to 31 more and runs six of the same 24 parts at once. Nothing was changed or
+run for it.
+
+- Those processors are not idle. Windows places WSL's processors on the real
+  ones as it likes: number 16 of WSL is not the first E core. At 08:05Z WSL
+  had 14.0 processors busy, 12.9 of them its numbers 0 to 15, and Windows
+  showed its real processors 0 to 15 at 70% and 16 to 31 at 72%. At 08:08Z the
+  hypervisor counted 26.8 of 32 busy: 14.1 by WSL, 11.6 by Windows. Over
+  4.4 hours about 20 of the 32 were busy on average, of both kinds.
+- Memory. A slot in its unit suite holds 0.80 GB with four parts (median of
+  1639 samples of the gates' clean clones; most: 1.30). A part adds about
+  0.18 GB, the largest file held 0.52. So two parts more add about 0.4 GB a
+  slot and at most 1.0; four slots 1.5 GB, at most 4. WSL has room for it: a
+  gate holds the most in CORE and in the by-result tests, which stay as they
+  are. Windows does not: it had 1.15 GB free on average (04:37Z to 08:02Z) and
+  57 MB in the worst sample.
+- Time. With eight processors of 16 to 23 busy beside the slots, one test file
+  took 1.20 and 1.36 times as long (04:29Z to 04:33Z, section 6). Four slots
+  with two processors more are that case. From the part times of the gates,
+  with the slots in their unit suites 45% of the time (assumed). The other
+  checks are those in the log a minute before the clone was deleted, so the
+  last one or two may be missing:
+
+| Gate | Unit suite now | with six | Other checks now | with six | Together |
+| --- | --- | --- | --- | --- | --- |
+| real-5 | 42 min | 31 to 34 | 15 min | 16 to 17 | 57, then 48 to 51 |
+| std-2a | 42 min | 33 to 35 | 72 min | 77 to 80 | 114, then 109 to 116 |
+| gen-1b | 41 min | 32 to 34 | 88 min | 94 to 99 | 129, then 126 to 133 |
+
+A short gate gains 6 to 9 minutes. A long one gains nothing, because its other
+checks run in one process and get slower by what the neighbours do more. The
+price is Windows' memory, which is what ran short. Recommendation: no.
+
+## 8. By hand, and CI
 
 `python -m pytest` and `make test` run as before, in one process. CI too:
 it is the control that the parts and one process agree. pytest-xdist: not
 used, the reasons are in the amendment.
 
-## 8. Lessons, for docs/lessons.md
+## 9. Lessons, for docs/lessons.md
 
 | Found in | What went wrong, or would have | The check that catches it |
 | --- | --- | --- |
