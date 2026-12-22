@@ -108,7 +108,8 @@ def test_a_record_has_a_review_only_where_a_heading_names_it(root):
     assert named == 28
     found, unread = reviewlist.kit_items(root)
     pilot = [item for item in found if item.where.startswith(f"kits/{rebuild.PILOT}/")]
-    assert unread == [] and len(pilot) == 57 + 18
+    # safety's 57 and efficacy's 18, and real-4's 15, 13, 9 and 13 (csr-real-4a to 4d)
+    assert unread == [] and len(pilot) == 57 + 18 + 15 + 13 + 9 + 13
     assert reviewlist.problems(pilot, points)[0] == []
     assert sum(1 for item in pilot if item.point) == 28
     assert not (DECISIONS / "reviews.log.jsonl").exists()

@@ -185,8 +185,9 @@ def build_parser() -> argparse.ArgumentParser:
                         help="write the page again from the files of the folder")
 
     p_recompute = commands.add_parser(
-        "recompute", help="write one standalone recomputation script per analysis of a built "
-                          "kit, run them sealed and compare with the ARD (issue #29)")
+        "recompute", help="write one standalone recomputation script per analysis of the "
+                          "reporting events in scope of a built kit (the others are named as "
+                          "left out), run them sealed and compare with the ARD (issue #29)")
     p_recompute.add_argument("kit", help="kit ID")
     p_recompute.add_argument("--build", type=Path,
                              help="the build to recompute; default build/kits/<kit>")

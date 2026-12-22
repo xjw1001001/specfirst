@@ -16,8 +16,10 @@ def test_the_registry_of_this_repository_is_valid(root):
     known = registry.load(root)
     assert sorted(known.methods) == [
         "count.records", "count.subjects", "display.pattern", "display.pattern.signed",
+        "display.pvalue",
         "display.round.half_away_from_zero",
-        "display.round.half_even", "estimate.km_product_limit", "model.ancova.dose_response",
+        "display.round.half_even", "display.truncate", "estimate.km_product_limit",
+        "model.ancova.dose_response",
         "model.ancova.lsmeans", "model.ancova.pairwise", "model.cox_ph", "model.mmrm.lsmeans",
         "model.mmrm.pairwise", "percent.subjects", "summary.continuous", "test.anova.oneway",
         "test.chisq", "test.cmh", "test.fisher.exact", "test.logrank",

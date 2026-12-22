@@ -1,0 +1,40 @@
+# Layout of the output Out14-1-03: CSR Table 14-1.03, Summary of Number of Subjects By
+# Site.
+#
+# Layout spec v0 with the groups block under columns.within of real-4 (K6; ADR-003, the
+# amendment of real-4). This file is ours. It holds what the ARS file
+# (gold/events/csr-real-4a.json) does not: three columns under each treatment and the
+# total (the subjects of the intent-to-treat population, of the efficacy population and
+# those who completed Week 24), a row for each pooled site and site, and the row of the
+# totals. Every analysis is of the analysis set "All Subjects"; the count of a group
+# stands in its spanner. The row labels are the pooled site and the site, as the CSR
+# prints them; the reference of the grid is the CSR page (kit.yaml).
+layout: 0
+output: Out14-1-03
+columns:
+  grouping: AnlsGrouping_TRT01P
+  within:
+    - {id: itt, label: ITT}
+    - {id: eff, label: Eff}
+    - {id: com, label: Com}
+  total: {grouping: AnlsGrouping_TOT, label: Total, suffix: _Tot}
+rows:
+  - kind: header
+    cell: "{N}"
+    parts:
+      N: {analysis: An_ALL_N, operation: Mth_Count_1_n}
+  - kind: groups
+    analyses:
+      - {analysis: An_SITE_ITT, column: itt}
+      - {analysis: An_SITE_EFF, column: eff}
+      - {analysis: An_SITE_COM, column: com}
+    grouping: AnlsGrouping_SITE
+    cell: "{n}"
+    parts:
+      n: {operation: Mth_Count_1_n, pattern: "X"}
+    total_row:
+      label: TOTAL
+      analyses:
+        - {analysis: An_SITE_ITT_Sum, column: itt}
+        - {analysis: An_SITE_EFF_Sum, column: eff}
+        - {analysis: An_SITE_COM_Sum, column: com}

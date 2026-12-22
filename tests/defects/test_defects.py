@@ -65,20 +65,23 @@ the kit's exceptions, `results.agreement` for rule R11).
                  left out, for another text, for another decision, of another
                  class, without the cells its proof rests on, and an entry
                  for a text that does not differ
-    D16-completeness  the parsed grid of each of the five CSR pages against
-                 the words of its page (issue #43): a column, a line, a
-                 footnote, the population line and the source line dropped
-                 from the grid, a title read twice
-    D17-references  the reference records and the sign-offs of the five
-                 outputs (issue #39, ADR-032): a cell of a parsed grid
+    D16-completeness  the parsed grid of each page of the CSR's reference
+                 tables, read as the check reads it, against the words of its
+                 page (issue #43): a column, a line, a footnote, the
+                 population line and the source line dropped from the grid,
+                 a title read twice, each where it changes the grid
+    D17-references  the reference records and the sign-offs of the
+                 outputs with a reference, each read as the check reads it
+                 (issue #39, ADR-032): a cell of a parsed grid
                  changed, another parser, another poppler and another source
                  behind the same grid, a record left out; a sign-off of
                  another grid, by a person's name, for no reference, and an
                  earlier line of the file changed or removed in a checkout
                  with history
     D18-unconfirmed  the unconfirmed decisions the build lists in its manifest
-                 (ADR-030, decisions 1 and 7: 75 records and 1 provisional
-                 rule) against the pinned list: a decision added, and one
+                 (ADR-030, decisions 1 and 7: 125 records, real-4's 50
+                 among them, and 1 provisional rule) against the pinned
+                 list: a decision added, and one
                  that gained a confirmed review, each named (catalog-4d2;
                  base, 2026-12-20)
 
@@ -111,7 +114,18 @@ import yaml
 
 from specfirst import kit as kits
 from specfirst.compile import unconfirmed
-from specfirst.machine import ard, ars, build, graph, grid, methods, registry, rengine, results
+from specfirst.machine import (
+    ard,
+    ars,
+    build,
+    graph,
+    grid,
+    kitexceptions,
+    methods,
+    registry,
+    rengine,
+    results,
+)
 from specfirst.machine import layout as layouts
 from specfirst.paths import cache_dir, repo_root
 
@@ -139,9 +153,11 @@ NO_P_VALUE = ("ard:An07_10_SocPt_Comp_ByTrt_PlacLow/Mth03_CatVar_Comp_FishEx_1_p
 
 # D18: the decisions of the pilot nobody confirmed, as its build lists them in the manifest
 # (`unconfirmed`), each "<id> (<unit>)" or "rule <id>" for a provisional rule of the house
-# whose columns the build writes: the 75 records of the pilot over catalog@4 (ADR-030,
-# decision 7, option A for the pilot) and adae.population-flags. A record that gains a
-# confirmed review, or a new record or rule nobody confirmed, changes this list on purpose.
+# whose columns the build writes: the 75 records of safety.jsonl and efficacy.jsonl over
+# catalog@4 (ADR-030, decision 7, option A for the pilot), the 50 of real-4's four files
+# (csr-real-4a.jsonl to csr-real-4d.jsonl: 15, 13, 9 and 13; all custom:, none with a
+# review) and adae.population-flags. A record that gains a confirmed review, or a new
+# record or rule nobody confirmed, changes this list on purpose.
 PILOT_UNCONFIRMED = (
     "ae.related.values (mod-ae-emergence)",
     "ae.start.imputation (mod-ae-emergence)",
@@ -152,6 +168,7 @@ PILOT_UNCONFIRMED = (
     "custom:advs-baseline-visit (mod-bds-visits)",
     "custom:advs-eot-last-visit (mod-bds-visits)",
     "custom:advs-nominal-visits (mod-bds-visits)",
+    "custom:cm-concomitant-records (tfl-cm-class-ingredient)",
     "custom:demog-age-display (tfl-demographics)",
     "custom:demog-baseline-visits (mod-demographics)",
     "custom:demog-decimals (tfl-demographics)",
@@ -173,6 +190,55 @@ PILOT_UNCONFIRMED = (
     "custom:eff-model-terms (tfl-efficacy-ancova)",
     "custom:eff-pairwise (tfl-efficacy-ancova)",
     "custom:eff-visit-record (mod-bds-visits)",
+    "custom:r4b-ae-cells (tfl-ae-soc-pt)",
+    "custom:r4b-ae-fisher (tfl-ae-soc-pt)",
+    "custom:r4b-ae-percent (tfl-ae-soc-pt)",
+    "custom:r4b-ae-records (tfl-ae-soc-pt)",
+    "custom:r4b-ae-sort (tfl-ae-soc-pt)",
+    "custom:r4b-cm-percent (tfl-cm-class-ingredient)",
+    "custom:r4b-cm-population (tfl-cm-class-ingredient)",
+    "custom:r4b-cm-sort (tfl-cm-class-ingredient)",
+    "custom:r4b-cm-texts (tfl-cm-class-ingredient)",
+    "custom:r4b-footnotes (tfl-ae-soc-pt)",
+    "custom:r4b-label-truncation (tfl-ae-soc-pt)",
+    "custom:r4b-pvalue-display (tfl-ae-soc-pt)",
+    "custom:r4c-adas-baseline (tfl-efficacy-by-visit)",
+    "custom:r4c-adas-display (tfl-efficacy-by-visit)",
+    "custom:r4c-adas-records (tfl-efficacy-by-visit)",
+    "custom:r4c-adas-visits (tfl-efficacy-by-visit)",
+    "custom:r4c-footnotes (tfl-vitals-by-visit)",
+    "custom:r4c-vs-display (tfl-vitals-by-visit)",
+    "custom:r4c-vs-eot (mod-bds-visits)",
+    "custom:r4c-vs-records (tfl-vitals-by-visit)",
+    "custom:r4c-wt-records (tfl-vitals-by-visit)",
+    "custom:r4d-freq-display (tfl-lab)",
+    "custom:r4d-freq-normal (tfl-lab)",
+    "custom:r4d-freq-previous (tfl-lab)",
+    "custom:r4d-freq-test (tfl-lab)",
+    "custom:r4d-lab-baseline (tfl-lab)",
+    "custom:r4d-lab-display (tfl-lab)",
+    "custom:r4d-lab-end (tfl-lab)",
+    "custom:r4d-lab-order (tfl-lab)",
+    "custom:r4d-lab-records (tfl-lab)",
+    "custom:r4d-lab-shift (tfl-lab)",
+    "custom:r4d-lab-texts (tfl-lab)",
+    "custom:r4d-lab-visits (tfl-lab)",
+    "custom:r4d-shift-display (tfl-lab)",
+    "custom:real4a-bmi-group (tfl-csr-demographics)",
+    "custom:real4a-demog-rows (tfl-csr-demographics)",
+    "custom:real4a-demog-tests (tfl-csr-demographics)",
+    "custom:real4a-display (tfl-csr-demographics)",
+    "custom:real4a-eos-display (tfl-disposition)",
+    "custom:real4a-eos-status (tfl-disposition)",
+    "custom:real4a-eos-tests (tfl-disposition)",
+    "custom:real4a-exposure (tfl-exposure)",
+    "custom:real4a-footnotes (tfl-disposition)",
+    "custom:real4a-mmse-test (tfl-csr-demographics)",
+    "custom:real4a-origin (tfl-csr-demographics)",
+    "custom:real4a-populations (tfl-populations)",
+    "custom:real4a-pvalue-row (tfl-csr-demographics)",
+    "custom:real4a-reason-terms (tfl-disposition)",
+    "custom:real4a-sites (tfl-subjects-by-site)",
     "custom:socpt-fisher (tfl-ae-soc-pt)",
     "custom:socpt-pvalue-format (tfl-ae-soc-pt)",
     "date.studyday.origin (mod-treatment)",
@@ -300,7 +366,7 @@ def pilot(tmp_path_factory) -> Pilot:
     kit = kits.load_kit(root, KIT)
     spec = kit.results[0]
     inputs = build.result_inputs(root, folder, spec)
-    entries = results.load_exceptions(folder / kit.exceptions)[spec.id]
+    entries = kitexceptions.results_entries(folder, kit.exceptions)[spec.id]
     gold = results.by_id(ard.run(inputs.event, inputs.registry, inputs.binding, inputs.tables,
                                  spec.subject_key))
     return Pilot(root, folder, spec, entries, inputs.event, inputs.registry, gold)
@@ -1105,11 +1171,11 @@ def efficacy(pilot: Pilot) -> Efficacy:
         _EFFICACY[id(pilot)] = Efficacy(
             spec, inputs.event, {key: value[0] for key, value in found.items()},
             {key: value[1] for key, value in found.items()},
-            csr.load_exceptions(pilot.folder / kit.exceptions),
+            kitexceptions.cells(pilot.folder, kit.exceptions),
             {record["id"]: record for name in kit.decisions
              for record in results_jsonl(pilot.folder / name)},
             results.by_id(results_jsonl(pilot.folder / build.ARD / f"{EFFICACY}.jsonl")),
-            csr.load_text_exceptions(pilot.folder / kit.exceptions), build.arm_map(kit))
+            kitexceptions.texts(pilot.folder, kit.exceptions), build.arm_map(kit))
     return _EFFICACY[id(pilot)]
 
 
@@ -1428,11 +1494,11 @@ def efficacy_5b(pilot: Pilot) -> dict[str, Efficacy]:
                 {d.output: layouts.read(pilot.folder / d.layout) for d in displays},
                 {d.output: csr.read_table(pilot.folder / d.reference.file, d.reference.page,
                                           d.reference.table) for d in displays},
-                csr.load_exceptions(pilot.folder / kit.exceptions),
+                kitexceptions.cells(pilot.folder, kit.exceptions),
                 {record["id"]: record for name in kit.decisions
              for record in results_jsonl(pilot.folder / name)},
                 results.by_id(results_jsonl(pilot.folder / build.ARD / f"{set_id}.jsonl")),
-                csr.load_text_exceptions(pilot.folder / kit.exceptions), build.arm_map(kit))
+                kitexceptions.texts(pilot.folder, kit.exceptions), build.arm_map(kit))
         _EFFICACY_5B[id(pilot)] = made
     return _EFFICACY_5B[id(pilot)]
 
@@ -1850,38 +1916,51 @@ def d13_review(pilot: Pilot, tmp_path) -> list[str]:
     if not found:
         problems.append("a broken path to SDTM in the graph files: not seen")
     # In the exceptions: a difference of display that no cell shows (issue #31, formats).
+    # The kit reads several files of exceptions (ADR-044, decision 6), and an entry stands in
+    # one of them: the entry is planted in the one file that holds the result set's entries.
     extra = {"result": f"ard:{OVERVIEW}/Mth01_CatVar_Summ_ByGrp_1_n/AnlsGrouping_01_Trt_1",
              "formatted": "65.0", "class": "reference_error",
              "proof": {"kind": "not_its_own_pattern"}}
     real = results.load_formats
+    holders: set[str] = set()
 
     def more(path):
         made = real(path)
-        made.setdefault(pilot.spec.id, {})[extra["result"]] = extra
+        if pilot.spec.id in made:
+            made[pilot.spec.id][extra["result"]] = extra
+            holders.add(path.name)
         return made
 
     said: list[str] = []
     with mock.patch.object(results, "load_formats", more):
         passed, _ = build.display_checks(pilot.root, KIT, pilot.folder, said.append)
-    print(f"planted in the exceptions, a difference of display no cell shows: passes {passed}")
-    if passed or not any("no cell of a built grid" in line for line in said):
+    print(f"planted in the exceptions ({', '.join(sorted(holders))}), a difference of display "
+          f"no cell shows: passes {passed}")
+    if len(holders) != 1:
+        problems.append(f"an entry of formats that is no difference: planted in {len(holders)} "
+                        "files of the exceptions, not in one")
+    elif passed or not any("no cell of a built grid" in line for line in said):
         problems.append("an entry of formats that is no difference: not seen")
-    # In the exceptions: the entry of a difference that a cell shows, under a misspelt result
-    # set (the review of issue #31, F5).
-    shown = real(pilot.folder / "gold" / "exceptions.yaml")[pilot.spec.id]
+    # In the exceptions: the entries of differences that cells show, under a misspelt result
+    # set (the review of issue #31, F5), in the one file that holds them.
+    holders = set()
 
     def misspelt(path):
         made = real(path)
-        made.pop(pilot.spec.id, None)
-        made[pilot.spec.id[:-1]] = shown
+        if pilot.spec.id in made:
+            made[pilot.spec.id[:-1]] = made.pop(pilot.spec.id)
+            holders.add(path.name)
         return made
 
     said = []
     with mock.patch.object(results, "load_formats", misspelt):
         passed, _ = build.display_checks(pilot.root, KIT, pilot.folder, said.append)
-    print(f"planted in the exceptions, a difference of display under {pilot.spec.id[:-1]}: "
-          f"passes {passed}")
-    if passed or not any("which is no result set of the kit" in line for line in said):
+    print(f"planted in the exceptions ({', '.join(sorted(holders))}), a difference of display "
+          f"under {pilot.spec.id[:-1]}: passes {passed}")
+    if len(holders) != 1:
+        problems.append(f"an entry of formats under a misspelt result set: planted in "
+                        f"{len(holders)} files of the exceptions, not in one")
+    elif passed or not any("which is no result set of the kit" in line for line in said):
         problems.append("an entry of formats under a misspelt result set: not seen")
     return problems
 
@@ -1909,7 +1988,7 @@ def d14_vital_signs(pilot: Pilot, tmp_path) -> list[str]:
     from specfirst.machine import shells
 
     kit = kits.load_kit(pilot.root, KIT)
-    formats = results.load_formats(pilot.folder / kit.exceptions).get(pilot.spec.id, {})
+    formats = kitexceptions.formats(pilot.folder, kit.exceptions).get(pilot.spec.id, {})
     _, _, _, classes = _display(pilot)
     event, rows = pilot.reference, pilot.gold
     problems: list[str] = []
@@ -2348,60 +2427,89 @@ def _references(pilot: Pilot) -> list[tuple[kits.Display, Path]]:
             for spec in kit.results for display in spec.displays if display.reference is not None]
 
 
-def d16_completeness(pilot: Pilot, tmp_path) -> list[str]:
-    """What a parser could drop, dropped from the parsed grid of each CSR page (issue #43):
-    the completeness check must say that the grid is not the whole page."""
+def _pages_read(display: kits.Display, pdf: Path) -> tuple[list[tuple[int, str, dict]], dict]:
+    """Each page of a reference as the check reads it (`references.read`): its text and its
+    grid, by the reader of format 1 (one page, no reading) or by the wide reader of format 2
+    (its pages, or a reading; ADR-044); and the whole grid made of them, as the check makes
+    it."""
     from specfirst.machine import csrparse
+
+    reference = display.reference
+    reading = reference.reading_dict()
+    if reference.last is None and reading is None:
+        text = csrparse.page_text(pdf, reference.page)
+        made = csrparse.parse(text, reference.table)
+        return [(reference.page, text, made)], {**made, "page": reference.page}
+    pages = []
+    for page in range(reference.page, (reference.last or reference.page) + 1):
+        text = csrparse.printed_text(csrparse.page_boxes(pdf, page))
+        pages.append((page, text, csrparse.parse_wide(text, reference.table, reading)))
+    return pages, csrparse.join([made for _, _, made in pages], reference.page,
+                                dict(reading or {}))
+
+
+def d16_completeness(pilot: Pilot, tmp_path) -> list[str]:
+    """What a parser could drop, dropped from the parsed grid of each page of a CSR table, as
+    the check reads it (issue #43): the completeness check must say that the grid is not the
+    whole page. A plant counts on the pages where it changes the grid (a page with no footnote
+    has none to drop), and each plant must change the grid of one page at least."""
+    from specfirst.machine import csrparse, references
 
     problems: list[str] = []
     found: dict[str, list[str]] = {}
+    planted_on: Counter = Counter()
 
-    def planted(name: str, text: str, made: dict, wanted: str) -> None:
-        seen = [p for p in csrparse.completeness(text, made) if wanted in p]
+    def planted(name: str, text: str, made: dict, other: dict, wanted: str) -> None:
+        if other == made:
+            return
+        planted_on[name] += 1
+        seen = [p for p in csrparse.completeness(text, other) if wanted in p]
         found.setdefault(name, [])
         found[name] += seen
         if not seen:
             problems.append(f"{name}: not seen on CSR Table {made['table']}")
 
+    def column(other: dict) -> None:
+        other["columns"].pop()
+        for line in other["lines"]:
+            if line["cells"] is not None:
+                line["cells"].pop()
+
+    plants = (
+        ("the last column dropped", column),
+        ("a line of the body dropped",
+         lambda other: other["lines"].pop(len(other["lines"]) // 2)),
+        ("a footnote dropped", lambda other: other.update(footnotes=other["footnotes"][:-1])),
+        ("the population line dropped", lambda other: other.update(population=None)),
+        ("the source line dropped", lambda other: other.update(source=None)),
+        ("a title read twice", lambda other: other["titles"].extend(other["titles"][-1:])))
     missing, twice = "are in no field of the parsed grid", "or stand in two fields"
+    count = 0
     for display, pdf in _references(pilot):
         reference = display.reference
-        text = csrparse.page_text(pdf, reference.page)
-        made = csrparse.parse(text, reference.table)
-        words = sum(csrparse.grid_words(made).values())
-        left = csrparse.completeness(text, made)
-        print(f"unchanged, CSR Table {reference.table} (page {reference.page}): {words} "
-              f"words in the fields of the parsed grid, {len(left)} problems")
-        if left or {**made, "page": reference.page} != csrparse.read_table(
-                pdf, reference.page, reference.table):
-            problems.append(f"unchanged, CSR Table {reference.table}: the parsed grid is not "
-                            "the whole page, or not the grid the check reads")
-            continue
-
-        def changed(change, made=made) -> dict:
-            other = copy.deepcopy(made)
-            change(other)
-            return other
-
-        def column(other: dict) -> None:
-            other["columns"].pop()
-            for line in other["lines"]:
-                if line["cells"] is not None:
-                    line["cells"].pop()
-
-        planted("the last column dropped", text, changed(column), missing)
-        planted("a line of the body dropped", text,
-                changed(lambda other: other["lines"].pop(len(other["lines"]) // 2)), missing)
-        planted("a footnote dropped", text, changed(lambda other: other["footnotes"].pop()),
-                missing)
-        planted("the population line dropped", text,
-                changed(lambda other: other.update(population=None)), missing)
-        planted("the source line dropped", text,
-                changed(lambda other: other.update(source=None)), missing)
-        planted("a title read twice", text,
-                changed(lambda other: other["titles"].append(other["titles"][-1])), twice)
-    for name, seen in found.items():
-        print(f"planted, {name}: seen on {len(seen)} of {len(_references(pilot))} pages")
+        pages, whole = _pages_read(display, pdf)
+        unchanged = whole == references.read(pdf, reference)
+        for page, text, made in pages:
+            count += 1
+            words = sum(csrparse.grid_words(made).values())
+            left = csrparse.completeness(text, made)
+            print(f"unchanged, CSR Table {reference.table} (page {page}): {words} words in "
+                  f"the fields of the parsed grid, {len(left)} problems")
+            if left or not unchanged:
+                problems.append(f"unchanged, CSR Table {reference.table}, page {page}: the "
+                                "parsed grid is not the whole page, or not the grid the check "
+                                "reads")
+                continue
+            for name, change in plants:
+                other = copy.deepcopy(made)
+                change(other)
+                planted(name, text, made, other, twice if name == "a title read twice"
+                        else missing)
+    for name, _ in plants:
+        print(f"planted, {name}: changes the grid of {planted_on[name]} of {count} pages, "
+              f"seen on {len(found.get(name, []))}")
+        if not planted_on[name]:
+            problems.append(f"{name}: changes the grid of no page of a reference")
     return problems
 
 
@@ -2409,8 +2517,8 @@ def d16_completeness(pilot: Pilot, tmp_path) -> list[str]:
 
 
 def d17_references(pilot: Pilot, tmp_path) -> list[str]:
-    """Defects planted in the parsed grids, the records and the sign-offs of the five
-    reference outputs (issue #39): each must fail the check of the gate."""
+    """Defects planted in the parsed grids, the records and the sign-offs of the reference
+    outputs (issue #39): each must fail the check of the gate."""
     import dataclasses
     import subprocess
 
@@ -2418,8 +2526,8 @@ def d17_references(pilot: Pilot, tmp_path) -> list[str]:
 
     kit = kits.load_kit(pilot.root, KIT)
     problems: list[str] = []
-    tables = {display.output: csrparse.read_table(pdf, display.reference.page,
-                                                  display.reference.table)
+    # Each reference read as the check reads it, by its format (references.read, ADR-044).
+    tables = {display.output: references.read(pdf, display.reference)
               for display, pdf in _references(pilot)}
     displays = {display.output: display for display, _ in _references(pilot)}
     for output, table in sorted(tables.items()):
@@ -2564,9 +2672,13 @@ def d18_unconfirmed(pilot: Pilot, tmp_path) -> list[str]:
           f"{len(problems)} problems")
     kit = kits.load_kit(pilot.root, KIT)
     catalog = catalogs.load(catalogs.default_dir(pilot.root, kit.standard[0]))
-    records = [json.loads(line) for name in ("safety", "efficacy") for line in (
-        pilot.root / "kits" / KIT / "gold" / "decisions" / f"{name}.jsonl").read_text(
-            encoding="ascii").splitlines()]
+    # Every decision file of the kit, safety's and efficacy's first: the plants below take
+    # two of safety's records (real-4 adds four files; the merge of main f5ccd41f).
+    first = [f"gold/decisions/{name}.jsonl" for name in ("safety", "efficacy")]
+    records = [json.loads(line)
+               for name in [*first, *(n for n in kit.decisions if n not in first)]
+               for line in (pilot.root / "kits" / KIT / name).read_text(
+                   encoding="ascii").splitlines()]
     rules = [name for name in found if name.startswith("rule ")]
 
     def through_the_build(changed: list[dict]) -> list[str]:

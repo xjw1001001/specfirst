@@ -232,6 +232,15 @@ def _folded(text: str) -> str:
     return "".join(found)
 
 
+def typeset_folded(text: str) -> str:
+    """A text without what a PDF's typesetting adds, as the catalogue reads it: its
+    compatibility forms and diacritics folded (`_folded`: a ligature is its letters), the
+    typographic quotes the plain ones, the dashes and the minus sign a hyphen (`_MINUS`).
+    What a quoted proof finds a footnote on a page by (real-4, S5)."""
+    plain = _folded(text).translate({0x2018: "'", 0x2019: "'", 0x201C: '"', 0x201D: '"'})
+    return "".join("-" if char in _MINUS else char for char in plain)
+
+
 def _plain(text: str) -> str:
     """The text the words are read from: no case, no diacritics, a possessive without its
     "'s" ("Dunnett's" is dunnett; review of issue #43, pass 2, F14), "n't" and "cannot" as
@@ -550,6 +559,14 @@ def doses_of(catalogue: Catalogue, text: str) -> frozenset[str]:
                      for number, unit in _dose_pattern(catalogue).findall(text))
 
 
+def without_neutral(text: str) -> str:
+    """A text without its blanks and the punctuation that carries no value (`_NEUTRAL`, as
+    `marks_of` leaves it out), its letters as they stand: what the cell proof as_printed
+    compares besides `marks_of` (ADR-032, amendment of 2026-12-13 by real-4)."""
+    return "".join(char for char in text
+                   if not char.isspace() and char not in _INVISIBLE and char not in _NEUTRAL)
+
+
 def counts_of(text: str) -> frozenset[str]:
     """The counts a column label states, each with its letter: "N=86" (the number of
     subjects of the column) is not "n=86" (review of issue #43, F5)."""
@@ -580,6 +597,12 @@ def arms_of(catalogue: Catalogue, text: str, arms: Sequence[Arm]) -> frozenset[s
     named = _dosed(catalogue, with_names(text, arms))
     names = [(arm.name, tuple(_words(_dosed(catalogue, arm.name)))) for arm in arms if arm.name]
     return frozenset(term for _, _, term in _phrases(_words(named), names))
+
+
+def footnote_body(text: str) -> str:
+    """A footnote without its marker ("[1]", "a)", "Note:"), which `facts` reads apart."""
+    marker = _MARKER.match(text)
+    return text[marker.end():] if marker else text
 
 
 def facts(catalogue: Catalogue, kind: str, text: str, arms: Sequence[Arm] = ()) -> dict:
