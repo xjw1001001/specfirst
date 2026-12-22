@@ -581,3 +581,96 @@ def test_a_kit_with_a_csr_reference_names_its_catalogue():
     without["build"] = {key: value for key, value in without["build"].items()
                         if key not in ("signoffs", "reference_log")}
     assert build.catalogue_problem(kits.parse_kit(without)) is None
+
+
+# ---- a table over pages (real-4, ADR-044) ----------------------------------------------
+
+PAGES = {"csr": "gold/reference/csr/CSR.pdf", "pages": [3, 5], "table": "9-1.01",
+         "reading": {"stub": 1}}
+WIDE_TABLE = {**{key: value for key, value in TABLE.items() if key != "page"},
+              "reference": 2, "pages": [3, 5], "reading": {"stub": 1}}
+
+
+def over_pages(references_block=None) -> dict:
+    data = manifest(references_block)
+    data["results"][0]["outputs"][0]["reference"] = PAGES
+    return data
+
+
+def test_a_record_of_a_table_over_pages_names_its_pages():
+    display = kits.parse_kit(over_pages()).results[0].displays[0]
+    made = references.record(display, PDF_SHA, WIDE_TABLE)
+    assert made.as_dict()["source"] == {"file": "gold/reference/csr/CSR.pdf",
+                                        "sha256": PDF_SHA, "pages": [3, 5], "table": "9-1.01"}
+    kit = kits.parse_kit(over_pages([made.as_dict()]))
+    assert kit.references == (made,) and (made.page, made.last) == (3, 5)
+    assert references.problems(kit, display, WIDE_TABLE) == []
+    # A record of one page keeps its shape, byte for byte.
+    assert list(record_now()["source"]) == ["file", "sha256", "page", "table"]
+    for source, message in (
+        ({**made.as_dict()["source"], "page": 3}, "a reference record has exactly"),
+        ({**made.as_dict()["source"], "pages": [3]}, "a reference record has exactly"),
+        ({**made.as_dict()["source"], "pages": "3-5"}, "a reference record has exactly"),
+    ):
+        with pytest.raises(kits.KitError, match=message):
+            kits.parse_kit(over_pages([{**made.as_dict(), "source": source}]))
+
+
+def test_a_record_whose_pages_moved_is_stale():
+    display = kits.parse_kit(over_pages()).results[0].displays[0]
+    kept = references.record(display, PDF_SHA, WIDE_TABLE).as_dict()
+    kept["source"]["pages"] = [3, 6]
+    kit = kits.parse_kit(over_pages([kept]))
+    [stale] = references.problems(kit, display, WIDE_TABLE)
+    assert "pages 3-6 -> 3-5" in stale and "the grid is unchanged" in stale
+
+
+def test_a_re_pin_reads_the_pages_and_the_reading(tmp_path, monkeypatch):
+    root = checkout(tmp_path, over_pages())
+    monkeypatch.setattr("specfirst.paths.cache_dir", lambda _: tmp_path / "cache")
+    calls = []
+
+    def read_reference(pdf, table, first, last=None, reading=None):
+        calls.append((pdf.name, table, first, last, reading))
+        return copy.deepcopy(WIDE_TABLE)
+
+    monkeypatch.setattr(csrparse, "read_reference", read_reference)
+    [line] = references.lock(root, "demo", "the first record of a table over pages")
+    assert line.startswith("Out1: grid none -> ")
+    assert calls == [("CSR.pdf", "9-1.01", 3, 5, {"stub": 1})]
+    [record] = kits.load_kit(root, "demo").references
+    assert (record.page, record.last, record.grid) == (3, 5, csrparse.grid_sha256(WIDE_TABLE))
+
+
+def test_the_build_reads_a_reference_through_its_reader(tmp_path, monkeypatch):
+    """`build.csr_comparison` parses a reference as the re-pin does (`references.read`),
+    so a table over pages or with a reading is read by the wide reader there too."""
+    from specfirst.machine import build
+
+    class Read(Exception):
+        pass
+
+    seen = []
+
+    def read(origin, reference):
+        seen.append((origin, reference))
+        raise Read
+
+    monkeypatch.setattr(references, "read", read)
+    kit = kits.parse_kit(over_pages())
+    display = kit.results[0].displays[0]
+    with pytest.raises(Read):
+        build.csr_comparison(tmp_path, kit, tmp_path / "kit", display, None, None, {}, {}, [])
+    assert seen == [(tmp_path / "kit" / "gold/reference/csr/CSR.pdf", display.reference)]
+    assert (display.reference.last, display.reference.reading_dict()) == (5, {"stub": 1})
+
+
+def test_the_reader_gets_the_reading_as_the_kit_names_it(monkeypatch):
+    """None: no reading (one page: format 1); {}: one page by the wide reader without a
+    reading (ADR-044, second amendment of 2026-12-13, item 1); else the reading."""
+    calls = []
+    monkeypatch.setattr(csrparse, "read_reference",
+                        lambda pdf, table, first, last, reading: calls.append(reading))
+    for reading in (None, (), (("stub", 1),)):
+        references.read(Path("CSR.pdf"), kits.CsrTable("CSR.pdf", 3, "9-1.01", reading=reading))
+    assert calls == [None, {}, {"stub": 1}]

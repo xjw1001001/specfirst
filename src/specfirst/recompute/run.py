@@ -85,7 +85,7 @@ def analysis_numbers(root: Path, kit_id: str, build: Path) -> dict[tuple[str, st
     registry = json.loads((root / "standard" / "methods" / "registry.json")
                           .read_text(encoding="ascii"))["methods"]
     found: dict[tuple[str, str], set[float]] = {}
-    for spec in kit.results:
+    for spec in generate.covered_results(kit)[0]:
         event = Event(json.loads((build / spec.ars).read_text(encoding="utf-8")), spec.id,
                       registry, spec.binding)
         for analysis_id in event.analyses:

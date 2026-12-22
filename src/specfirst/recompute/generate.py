@@ -5,8 +5,10 @@ The bundle is what a reviewer runs in their own session:
     README.txt      how to run it
     manifest.json   the reference ADaM files (pinned source, path, SHA-256), the
                     package versions of the locks, the generator's commit
-    plan.json       per analysis: its script, its operations, its tolerance, or why
-                    it is not covered
+    plan.json       per analysis of the reporting events in scope (COVERED_EVENTS):
+                    its script, its operations, its tolerance, or why it is not
+                    covered; left_out: each event of the kit out of scope, why, and
+                    its number of analyses
     scripts/<event>/<analysis>.py or .R
     ard/<event>.jsonl   the gold ARD rows the scripts are compared with
     adam_csv.py     CSV copies of the reference ADaM for the R scripts (pyarrow only)
@@ -49,8 +51,32 @@ R_SYSTEM_PACKAGES = {"survival": "r-cran-survival"}
 ITERATIVE = {"model.mmrm.lsmeans", "model.mmrm.pairwise", "model.cox_ph"}
 
 
+# The reporting events the recomputation covers, by kit (ADR-021, decision 2, the owner's
+# answer to Q1): the pilot's three, 69 analyses. Its four events of real-4 are left out, each
+# named with its number of analyses in plan.json, README.txt and the report (the lead review
+# of real-4, I5; BACKLOG i29.recompute-real4). A kit not named here is covered whole.
+COVERED_EVENTS = {
+    "cdiscpilot01": ("common-safety-displays", "efficacy-adas", "efficacy-cibic"),
+}
+LEFT_OUT = ("not in the recomputation's scope, the kit's three reporting events of ADR-021, "
+            "decision 2 (BACKLOG i29.recompute-real4)")
+
+
 class GenerateError(ValueError):
     pass
+
+
+def covered_results(kit: kits.Kit) -> tuple[list[kits.ResultSet], list[kits.ResultSet]]:
+    """The kit's result sets the recomputation covers, and those it leaves out."""
+    scope = COVERED_EVENTS.get(kit.id)
+    if scope is None:
+        return list(kit.results), []
+    missing = sorted(set(scope) - {spec.id for spec in kit.results})
+    if missing:
+        raise GenerateError(f"kit {kit.id}: the recomputation's scope names result sets the "
+                            f"kit does not list: {', '.join(missing)}")
+    return ([spec for spec in kit.results if spec.id in scope],
+            [spec for spec in kit.results if spec.id not in scope])
 
 
 def recompute_dir(root: Path, kit_id: str) -> Path:
@@ -163,7 +189,11 @@ def generate(root: Path, kit_id: str, build: Path, dest: Path, commit: str = "un
         shutil.rmtree(dest)
     (dest / "scripts").mkdir(parents=True)
     plans: list[dict] = []
-    for spec in kit.results:
+    covered, left = covered_results(kit)
+    left_out = [{"event": spec.id, "why": LEFT_OUT, "analyses": len(Event(
+        json.loads((build / spec.ars).read_text(encoding="utf-8")), spec.id, registry,
+        spec.binding).analyses)} for spec in left]
+    for spec in covered:
         data = json.loads((build / spec.ars).read_text(encoding="utf-8"))
         event = Event(data, spec.id, registry, spec.binding)
         if not (build / "gold" / "ard" / f"{spec.id}.jsonl").is_file():
@@ -180,7 +210,7 @@ def generate(root: Path, kit_id: str, build: Path, dest: Path, commit: str = "un
             except NotCovered as error:
                 plans.append({"analysis": analysis_id, "event": spec.id,
                               "not_covered": str(error)})
-    plan = {"kit": kit_id, "analyses": plans,
+    plan = {"kit": kit_id, "analyses": plans, "left_out": left_out,
             "evidence": [{"evidence": e, "table": t, "where": w}
                          for e, t, w in EVIDENCE_TABLES.get(kit_id, [])]}
     write_json(dest / "plan.json", plan)
@@ -195,9 +225,12 @@ def generate(root: Path, kit_id: str, build: Path, dest: Path, commit: str = "un
     for name in STANDALONE:
         shutil.copyfile(FILES / name, dest / name)
     write_text(dest / "run_all.sh", run_all(plans))
-    write_text(dest / "README.txt", readme(kit, plans, references))
-    covered = sum(1 for p in plans if "not_covered" not in p)
-    out(f"recompute {kit_id}: {covered} scripts of {len(plans)} analyses written to {dest}")
+    write_text(dest / "README.txt", readme(kit, plans, references, left_out))
+    scripts = sum(1 for p in plans if "not_covered" not in p)
+    out(f"recompute {kit_id}: {scripts} scripts of {len(plans)} analyses written to {dest}")
+    for item in left_out:
+        out(f"recompute {kit_id}: left out: {item['event']}, {item['analyses']} analyses: "
+            f"{item['why']}")
     return plan
 
 
@@ -256,7 +289,8 @@ def run_all(plans: list[dict]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def readme(kit: kits.Kit, plans: list[dict], references: list[dict]) -> str:
+def readme(kit: kits.Kit, plans: list[dict], references: list[dict],
+           left_out: list[dict] = ()) -> str:
     covered = [p for p in plans if "not_covered" not in p]
     sources = sorted({(f["source"], f["commit"]) for f in references})
     lines = [
@@ -286,6 +320,10 @@ def readme(kit: kits.Kit, plans: list[dict], references: list[dict]) -> str:
               "gives (1e-9; 1e-6 for the mixed model and the Cox model). It writes one line per",
               "analysis:",
               "reproduced, differs (with the rows) or not covered (with the reason)."]
+    if left_out:
+        lines += ["", "Result sets of the kit the bundle leaves out:"]
+        lines += [f"  {item['event']}, {item['analyses']} analyses: {item['why']}"
+                  for item in left_out]
     evidence = EVIDENCE_TABLES.get(kit.id, [])
     if evidence:
         lines += ["", "Tables of the study's CSR named by the plan's evidence, and where each "

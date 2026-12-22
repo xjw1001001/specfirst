@@ -1,0 +1,82 @@
+# Layout of the output Out14-4-01: CSR Table 14-4.01, Summary of Planned Exposure to
+# Study Drug, as of End of Study.
+#
+# Layout spec v0 with the column sets of real-4 (K3; ADR-003, the amendment of real-4).
+# This file is ours. It holds what the ARS file (gold/events/csr-real-4a.json) does not:
+# which analysis stands in which rows, the cell templates, the row labels and the two
+# sets of columns. The set of the completers at Week 24 comes first and shows each
+# analysis's twin, the base ID plus "_C24" (on the data subset COMP24FL = Y); the set of
+# the safety population shows the analysis itself. The patterns are those of the ARS
+# operations, the decimals of SAP template 12 (custom:real4a-exposure). The row labels,
+# the headings and the spanners are the CSR's; the reference of the grid is the CSR page
+# (kit.yaml).
+layout: 0
+output: Out14-4-01
+columns:
+  grouping: AnlsGrouping_TRT01P
+  sets:
+    - {id: com, label: Completers at Week 24, suffix: _C24}
+    - {id: saf, label: "Safety Population [1]", suffix: ""}
+rows:
+  - kind: header
+    cell: "{N}"
+    parts:
+      N: {analysis: An_EXP_N, operation: Mth_Count_1_n}
+  - kind: statistics
+    analysis: An_AVGDD
+    section: Average daily dose (mg)
+    indent: 1
+    rows:
+      - label: n
+        cell: "{n}"
+        parts:
+          n: {operation: Mth_ContSumm_1_n}
+      - label: mean
+        cell: "{mean}"
+        parts:
+          mean: {operation: Mth_ContSumm_2_Mean}
+      - label: std
+        cell: "{sd}"
+        parts:
+          sd: {operation: Mth_ContSumm_3_SD}
+      - label: median
+        cell: "{median}"
+        parts:
+          median: {operation: Mth_ContSumm_4_Median}
+      - label: min
+        cell: "{min}"
+        parts:
+          min: {operation: Mth_ContSumm_5_Min}
+      - label: max
+        cell: "{max}"
+        parts:
+          max: {operation: Mth_ContSumm_6_Max}
+  - kind: statistics
+    analysis: An_CUMDOSE
+    section: "Cumulative dose at end of study [2]"
+    indent: 1
+    rows:
+      - label: n
+        cell: "{n}"
+        parts:
+          n: {operation: Mth_ContSumm_1_n}
+      - label: mean
+        cell: "{mean}"
+        parts:
+          mean: {operation: Mth_ContSumm_2_Mean}
+      - label: std
+        cell: "{sd}"
+        parts:
+          sd: {operation: Mth_ContSumm_3_SD}
+      - label: median
+        cell: "{median}"
+        parts:
+          median: {operation: Mth_ContSumm_4_Median}
+      - label: min
+        cell: "{min}"
+        parts:
+          min: {operation: Mth_ContSumm_5_Min}
+      - label: max
+        cell: "{max}"
+        parts:
+          max: {operation: Mth_ContSumm_6_Max}

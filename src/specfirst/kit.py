@@ -80,6 +80,20 @@ class CsrTable:
     # decision 8): the engine ("SAS") and its release ("not stated"). None: not known.
     engine: str | None = None
     release: str | None = None
+    # A table over pages (ADR-044, decision 2): its last page, `page` its first; None: a
+    # table of one page. The reading of its pages (decision 3), as sorted pairs of an
+    # option and its value (a list as a tuple): None when none is named, () for
+    # `reading: {}`, a table of one page the wide reader reads without a reading (the
+    # amendment of 2026-12-13 (2), item 1).
+    last: int | None = None
+    reading: tuple[tuple[str, int | tuple[int, ...]], ...] | None = None
+
+    def reading_dict(self) -> dict | None:
+        """The reading as kit.yaml names it; None when it names none."""
+        if self.reading is None:
+            return None
+        return {key: list(value) if isinstance(value, tuple) else value
+                for key, value in self.reading}
 
 
 @dataclass(frozen=True)
@@ -91,16 +105,19 @@ class ReferenceRecord:
     output: str
     file: str  # the source: a pinned file of the kit
     sha256: str  # of that file
-    page: int
+    page: int  # the page, or the first of a table over pages
     table: str
     parser: str  # the module that parsed the page
     parser_sha256: str  # of its file
     poppler: str  # the version of the pdftotext that read the page
     grid: str  # the SHA-256 of the canonical JSON of the parsed grid
+    last: int | None = None  # the last page of a table over pages (ADR-044, decision 2)
 
     def as_dict(self) -> dict:
+        pages = {"page": self.page} if self.last is None else {"pages": [self.page,
+                                                                         self.last]}
         return {"output": self.output,
-                "source": {"file": self.file, "sha256": self.sha256, "page": self.page,
+                "source": {"file": self.file, "sha256": self.sha256, **pages,
                            "table": self.table},
                 "parser": {"module": self.parser, "sha256": self.parser_sha256,
                            "poppler": self.poppler},
@@ -141,6 +158,19 @@ class ResultSet:
 
 
 @dataclass(frozen=True)
+class OwnProject:
+    """A yamaa project of our own (`build.own_project`, ADR-044 decision 5): its project
+    file and the specification files it runs, files of our own under gold/adam/."""
+
+    project: str
+    specs: tuple[str, ...]
+
+
+# The folder of a project of our own in a kit folder (ADR-044, decision 5).
+OWN_ADAM = "gold/adam/"
+
+
+@dataclass(frozen=True)
 class Kit:
     id: str
     title: str
@@ -155,8 +185,10 @@ class Kit:
     files: tuple[KitFile, ...]
     trace_gaps: dict[str, str]  # ADaM column ID -> why it has no complete trace
     results: tuple[ResultSet, ...] = ()
-    # Our own file in the kit folder: the classified differences from the references.
-    exceptions: str | None = None
+    # Our own files in the kit folder: the classified differences from the references. One
+    # file, or one per part of a work package (ADR-044, decision 6); every section is read
+    # from every file (specfirst.machine.kitexceptions).
+    exceptions: tuple[str, ...] = ()
     # Our own files in the kit folder: decision records (PLAN.md section 4.3), one per
     # line: custom decisions the catalog does not hold yet (custom:<slug>, section 10) and,
     # with a `standard`, records of the catalog it names (issue #31, ADR-022).
@@ -195,6 +227,9 @@ class Kit:
     # matched by other columns than specfirst.reproduce.KEYS name (`build.keys`; the
     # sponsor's ADVS of mrna-1273-p201-d57 has no DTYPE and no ATPTN, ADR-047).
     keys: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    # A yamaa project of our own, run after `project` on the kit's SDTM and the datasets
+    # `project` built (`build.own_project`, ADR-044 decision 5), or None.
+    own_project: OwnProject | None = None
 
     def keys_of(self, dataset: str) -> tuple[str, ...] | None:
         """The key columns `build.keys` names for a dataset; None: the default keys."""
@@ -207,9 +242,10 @@ class Kit:
         """The files of our own that the kit folder holds next to the manifest."""
         layouts = [display.layout for spec in self.results for display in spec.displays]
         events = [spec.ars for spec in self.results if spec.ars not in self.paths()]
-        named = [name for name in (self.exceptions, *self.decisions, self.sockets,
+        named = [name for name in (*self.exceptions, *self.decisions, self.sockets,
                                    self.signoffs, self.reference_log) if name]
-        return sorted({*layouts, *events, *named})
+        own = (self.own_project.project, *self.own_project.specs) if self.own_project else ()
+        return sorted({*layouts, *events, *named, *own})
 
     def displays(self) -> dict[str, Display]:
         """Every output the kit builds as a grid, by its ID, in the order of the kit."""
@@ -235,6 +271,41 @@ def _relative(path: object) -> bool:
         and "\\" not in path
         and all(part not in ("", ".", "..") for part in path.split("/"))
     )
+
+
+def _page_number(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 1
+
+
+def _first_last(pages: object) -> bool:
+    """[first, last]: two page numbers, the last after the first."""
+    return isinstance(pages, list) and len(pages) == 2 and all(
+        _page_number(page) for page in pages) and pages[1] > pages[0]
+
+
+def _reference_problem(given: object, seen: set[str]) -> str | None:
+    """Why the CSR reference of an output is not one (ADR-012, decision 3; ADR-044,
+    decisions 2 and 3); None when it is."""
+    shape = ("a reference names the 'csr' (a listed file), its 'page' (or its 'pages', the "
+             "first and the last) and its 'table', and may name its 'reading'")
+    if not isinstance(given, dict):
+        return shape
+    keys = set(given) - {"produced_by", "reading"}
+    if keys not in ({"csr", "page", "table"}, {"csr", "pages", "table"}) \
+            or given.get("csr") not in seen or not isinstance(given.get("table"), str) \
+            or not given["table"] or ("page" in given and not _page_number(given["page"])):
+        return shape
+    if "pages" in given and not _first_last(given["pages"]):
+        return shape + "; 'pages' lists the first page and a later last one"
+    if "reading" in given:
+        from specfirst.machine.csrparse import reading_problems
+
+        if given["reading"] == {} and "pages" in given:
+            return "an empty reading over pages: leave it out (pages are read by the wide reader)"
+        found = reading_problems(given["reading"])
+        if found:
+            return "; ".join(found)
+    return None
 
 
 def parse_kit(data: object) -> Kit:
@@ -395,34 +466,40 @@ def parse_kit(data: object) -> Kit:
         return (_relative(path) and path.startswith("gold/") and path not in seen
                 and not any(path.startswith(area + "/") for area in PINNED_AREAS))
 
-    exceptions = build.get("exceptions")
-    if exceptions is not None and not own(exceptions):
+    # A file, or a list of files: one per part of a work package (ADR-044, decision 6).
+    given = build.get("exceptions")
+    named = [given] if isinstance(given, str) else given if isinstance(given, list) else []
+    exceptions: tuple[str, ...] = ()
+    if given is not None and (not named or len(set(map(str, named))) != len(named) or not all(
+            own(name) for name in named)):
         problems.append("build.exceptions: must be a file of our own under gold/, outside "
-                        f"{', '.join(PINNED_AREAS)}")
-        exceptions = None
+                        f"{', '.join(PINNED_AREAS)}, or a list of such files, each once")
+    else:
+        exceptions = tuple(named)
     # A file, or a list of files (issue #31: the efficacy records and the safety records).
     given = build.get("decisions")
     named = [given] if isinstance(given, str) else given if isinstance(given, list) else []
     decisions: tuple[str, ...] = ()
     if given is not None and (not named or len(set(named)) != len(named) or not all(
-            own(name) and name != exceptions for name in named)):
+            own(name) and name not in exceptions for name in named)):
         problems.append("build.decisions: must be a file of our own under gold/, outside "
                         f"{', '.join(PINNED_AREAS)}, or a list of such files, each once")
     else:
         decisions = tuple(named)
     sockets = build.get("sockets")
-    if sockets is not None and (not own(sockets) or sockets in (exceptions, *decisions)):
+    if sockets is not None and (not own(sockets) or sockets in (*exceptions, *decisions)):
         problems.append("build.sockets: must be a file of our own under gold/, outside "
                         f"{', '.join(PINNED_AREAS)}")
         sockets = None
     signoffs, reference_log = build.get("signoffs"), build.get("reference_log")
-    taken = [exceptions, *decisions, sockets]
+    taken = [*exceptions, *decisions, sockets]
     for key, name in (("signoffs", signoffs), ("reference_log", reference_log)):
         if name is not None and (not own(name) or name in taken or not str(name).endswith(
                 ".jsonl")):
             problems.append(f"build.{key}: must be a .jsonl file of our own under gold/, "
                             f"outside {', '.join(PINNED_AREAS)}")
         taken.append(name)
+    own_project = _own_project(build, own, taken, compiled, problems)
     standard, accepted = None, None
     pair = data.get("standard")
     if pair is not None:
@@ -468,7 +545,7 @@ def parse_kit(data: object) -> Kit:
                 problems.append(f"{where}, output '{item['id']}': its shell must be a listed "
                                 "file, a PDF")
                 shell = None
-            if not own(item["layout"]) or item["layout"] in (exceptions, *decisions, sockets):
+            if not own(item["layout"]) or item["layout"] in (*exceptions, *decisions, sockets):
                 problems.append(f"{where}, output '{item['id']}': the layout must be a file of "
                                 f"our own under gold/, outside {', '.join(PINNED_AREAS)}")
                 continue
@@ -478,22 +555,22 @@ def parse_kit(data: object) -> Kit:
             given = item.get("reference")
             if given is not None:
                 made_by = given.get("produced_by") if isinstance(given, dict) else None
-                if not isinstance(given, dict) or set(given) - {"produced_by"} != {
-                        "csr", "page", "table"} or \
-                        given.get("csr") not in seen or isinstance(given.get("page"), bool) or \
-                        not isinstance(given.get("page"), int) or given["page"] < 1 or \
-                        not isinstance(given.get("table"), str) or not given["table"]:
-                    problems.append(f"{where}, output '{item['id']}': a reference names the "
-                                    "'csr' (a listed file), its 'page' and its 'table'")
+                shape = _reference_problem(given, seen)
+                if shape:
+                    problems.append(f"{where}, output '{item['id']}': {shape}")
                 elif made_by is not None and (
                         not isinstance(made_by, dict) or set(made_by) != {"engine", "release"}
                         or not all(isinstance(v, str) and v.strip() for v in made_by.values())):
                     problems.append(f"{where}, output '{item['id']}': 'produced_by' names the "
                                     "'engine' and its 'release', each as text")
                 else:
-                    csr_table = CsrTable(given["csr"], given["page"], given["table"],
-                                         *((made_by["engine"], made_by["release"])
-                                           if made_by else ()))
+                    pages = given.get("pages") or [given["page"], None]
+                    csr_table = CsrTable(
+                        given["csr"], pages[0], given["table"],
+                        *((made_by["engine"], made_by["release"]) if made_by else (None, None)),
+                        last=pages[1], reading=None if "reading" not in given else tuple(
+                            sorted((key, tuple(value) if isinstance(value, list) else value)
+                                   for key, value in given["reading"].items())))
             displays.append(Display(item["id"], item["layout"], csr_table, shell, variant))
         set_id = text(entry, "id", where)
         ars_file = text(entry, "ars", where)
@@ -505,7 +582,7 @@ def parse_kit(data: object) -> Kit:
         if any(known.id == set_id for known in result_sets):
             problems.append(f"{where}: id '{set_id}' is used twice")
         if ars_file and ars_file not in seen and (
-                not own(ars_file) or ars_file in (exceptions, *decisions, sockets)):
+                not own(ars_file) or ars_file in (*exceptions, *decisions, sockets)):
             problems.append(f"{where}: ars '{ars_file}' is neither in the list of files nor a "
                             f"file of our own under gold/, outside {', '.join(PINNED_AREAS)}")
         if schema is not None and schema not in seen:
@@ -573,8 +650,8 @@ def parse_kit(data: object) -> Kit:
         source = entry.get("source") if isinstance(entry, dict) else None
         parser = entry.get("parser") if isinstance(entry, dict) else None
         if not isinstance(entry, dict) or set(entry) != {"output", "source", "parser", "grid"} \
-                or not isinstance(source, dict) or set(source) != {"file", "sha256", "page",
-                                                                   "table"} \
+                or not isinstance(source, dict) or set(source) not in (
+                    {"file", "sha256", "page", "table"}, {"file", "sha256", "pages", "table"}) \
                 or not isinstance(parser, dict) or set(parser) != {"module", "sha256",
                                                                    "poppler"} \
                 or not all(isinstance(value, str) and _SHA256.match(value) for value in
@@ -582,22 +659,30 @@ def parse_kit(data: object) -> Kit:
                 or not all(isinstance(value, str) and value for value in
                            (entry["output"], source["file"], source["table"],
                             parser["module"], parser["poppler"])) \
-                or isinstance(source["page"], bool) or not isinstance(source["page"], int):
+                or not (_page_number(source["page"]) if "page" in source
+                        else _first_last(source["pages"])):
             problems.append(f"{where}: a reference record has exactly output, source (file, "
-                            "sha256, page, table), parser (module, sha256, poppler) and grid; "
-                            "`specfirst kit lock <kit> --references` writes it")
+                            "sha256, page or pages, table), parser (module, sha256, poppler) "
+                            "and grid; `specfirst kit lock <kit> --references` writes it")
             continue
         if entry["output"] not in with_reference:
             problems.append(f"{where}: '{entry['output']}' is no output with a reference")
         if any(known.output == entry["output"] for known in references):
             problems.append(f"{where}: output '{entry['output']}' has two records")
+        pages = source.get("pages") or [source["page"], None]
         references.append(ReferenceRecord(
-            entry["output"], source["file"], source["sha256"], source["page"], source["table"],
-            parser["module"], parser["sha256"], parser["poppler"], entry["grid"]))
+            entry["output"], source["file"], source["sha256"], pages[0], source["table"],
+            parser["module"], parser["sha256"], parser["poppler"], entry["grid"], pages[1]))
     if (signoffs or reference_log) and not with_reference:
         problems.append("build: sign-offs and a reference log go with outputs that have a "
                         "reference")
 
+    if own_project is not None:
+        others = {item.layout for spec in result_sets for item in spec.displays} | {
+            spec.ars for spec in result_sets}
+        if others & {own_project.project, *own_project.specs}:
+            problems.append("build.own_project: a file of the project is also a layout or a "
+                            "reporting event of the kit")
     if problems:
         raise KitError("; ".join(problems))
     return Kit(
@@ -613,8 +698,37 @@ def parse_kit(data: object) -> Kit:
         compile=compiled, mask=tuple(mask),
         keys=tuple(sorted((name, tuple(columns)) for name, columns in keys.items())),
         features=None if features is None else dict(sorted(features.items())),
+        own_project=own_project,
         design=stated_design,
     )
+
+
+def _own_project(build: dict, own, taken: list, compiled: tuple[str, ...],
+                 problems: list[str]) -> OwnProject | None:
+    """`build.own_project` (ADR-044, decision 5): `project`, the project file, and `specs`,
+    the specification files it runs, each a .yaml file of our own under gold/adam/, each
+    once; only beside a pinned project (not `compile`)."""
+    given = build.get("own_project")
+    if given is None:
+        return None
+    specs = given.get("specs") if isinstance(given, dict) else None
+    names = [given.get("project"), *specs] if isinstance(specs, list) and specs else []
+
+    def ours(name: object) -> bool:
+        return (own(name) and name.startswith(OWN_ADAM) and name.endswith(".yaml")
+                and name not in taken)
+
+    if (not isinstance(given, dict) or set(given) != {"project", "specs"} or not names
+            or len(set(map(str, names))) != len(names) or not all(ours(n) for n in names)):
+        problems.append(f"build.own_project: names the 'project' file and its 'specs', each a "
+                        f".yaml file of our own under {OWN_ADAM}, each once, such as "
+                        f"{{project: {OWN_ADAM}project.yaml, specs: [{OWN_ADAM}adcm.yaml]}}")
+        return None
+    if compiled:
+        problems.append("build.own_project: runs after the kit's pinned project; a kit that "
+                        "compiles its datasets (build.compile) has none")
+        return None
+    return OwnProject(names[0], tuple(names[1:]))
 
 
 def cut(kit: Kit, outputs: list[str]) -> list[Display]:

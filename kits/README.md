@@ -5,8 +5,12 @@ One folder per kit (PLAN.md section 8).
 - A kit of real data or real documents (tiers B and C) holds a manifest,
   `kit.yaml`, a README, and the files of our own that its manifest names:
   `gold/exceptions.yaml`, with the classified differences from the kit's
-  references (PLAN.md section 4.8), and one layout per output that is built
-  as a grid (PLAN.md section 7.4). The kit's
+  references (PLAN.md section 4.8; it may be a list of files, one per part of
+  a work package, ADR-044 decision 6), one layout per output that is built
+  as a grid (PLAN.md section 7.4), and, where `build.own_project` names one,
+  a yamaa project of our own and its specifications in `gold/adam/`, run
+  after the kit's pinned project for data the reference ADaM lacks (its
+  datasets have no reference ADaM; ADR-044 decision 5). The kit's
   data and documents stay in the fetch cache and are assembled into
   `build/kits/<id>/` by `specfirst kit assemble <id>`, each checked against
   its pinned SHA-256. `cdiscpilot01` is the first.

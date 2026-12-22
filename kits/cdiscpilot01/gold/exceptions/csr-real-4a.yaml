@@ -1,0 +1,109 @@
+# The differences of the outputs of the part real-4a of real-4 from their
+# references (ADR-044, decision 6). The sections and their entries are those of
+# gold/exceptions.yaml, whose comments say what each holds; `specfirst check`
+# reads every file of build.exceptions, and an entry for the same thing (a
+# result, a cell, a text, a format) stands in one file only. Only the part
+# real-4a writes this file.
+#
+# Every entry is a rule_choice: gold shows the numbers as the SAP's templates do
+# (custom:real4a-display, custom:real4a-eos-display), the CSR otherwise. Its p-values
+# with 4 decimals are our results under the pattern X.XXXX (other_pattern), and a
+# p-value below 0.0001 shown as <.0001 is ours under X.XXXX with display.pvalue's bound
+# (other_build, key pvalue); its count of 0 without a percent is our cell under the
+# template "{n}" (other_build); its percent below 1 shown as <1% is ours with
+# display.pvalue's bound on the percent part (other_build, key pvalue).
+exceptions: 0
+results: {}
+cells:
+  Out14-1-02:
+    - cell: cell:Out14-1-02/r2/c5
+      csr: "<.0001"
+      class: rule_choice
+      decision: custom:real4a-eos-display
+      proof: {kind: other_build, patterns: {p: X.XXXX}, pvalue: {p: {below: "<.0001"}}}
+    - cell: cell:Out14-1-02/r5/c5
+      csr: "<.0001"
+      class: rule_choice
+      decision: custom:real4a-eos-display
+      proof: {kind: other_build, patterns: {p: X.XXXX}, pvalue: {p: {below: "<.0001"}}}
+    - cell: cell:Out14-1-02/r7/c5
+      csr: "0.3281"
+      class: rule_choice
+      decision: custom:real4a-eos-display
+      proof: {kind: other_pattern, patterns: {p: X.XXXX}}
+  Out14-2-01:
+    - cell: cell:Out14-2-01/r2/c5
+      csr: "0.5934"
+      class: rule_choice
+      decision: custom:real4a-display
+      proof: {kind: other_pattern, patterns: {p: X.XXXX}}
+    - cell: cell:Out14-2-01/r8/c5
+      csr: "0.1439"
+      class: rule_choice
+      decision: custom:real4a-display
+      proof: {kind: other_pattern, patterns: {p: X.XXXX}}
+    - cell: cell:Out14-2-01/r11/c5
+      csr: "0.1409"
+      class: rule_choice
+      decision: custom:real4a-display
+      proof: {kind: other_pattern, patterns: {p: X.XXXX}}
+    - cell: cell:Out14-2-01/r14/c5
+      csr: "0.6477"
+      class: rule_choice
+      decision: custom:real4a-display
+      proof: {kind: other_pattern, patterns: {p: X.XXXX}}
+    - cell: cell:Out14-2-01/r18/c1
+      csr: "0"
+      class: rule_choice
+      decision: custom:real4a-display
+      proof: {kind: other_build, template: "{n}"}
+    - cell: cell:Out14-2-01/r18/c2
+      csr: "0"
+      class: rule_choice
+      decision: custom:real4a-display
+      proof: {kind: other_build, template: "{n}"}
+    - cell: cell:Out14-2-01/r18/c4
+      csr: "1 ( <1%)"
+      class: rule_choice
+      decision: custom:real4a-display
+      proof: {kind: other_build, pvalue: {pct: {below: "<1%"}}}
+    - cell: cell:Out14-2-01/r19/c5
+      csr: "0.5947"
+      class: rule_choice
+      decision: [custom:real4a-display, custom:real4a-mmse-test]
+      proof: {kind: other_pattern, patterns: {p: X.XXXX}}
+    - cell: cell:Out14-2-01/r25/c5
+      csr: "0.1530"
+      class: rule_choice
+      decision: custom:real4a-display
+      proof: {kind: other_pattern, patterns: {p: X.XXXX}}
+    - cell: cell:Out14-2-01/r31/c5
+      csr: "0.7885"
+      class: rule_choice
+      decision: custom:real4a-display
+      proof: {kind: other_pattern, patterns: {p: X.XXXX}}
+    - cell: cell:Out14-2-01/r33/c5
+      csr: "0.3875"
+      class: rule_choice
+      decision: custom:real4a-display
+      proof: {kind: other_pattern, patterns: {p: X.XXXX}}
+    - cell: cell:Out14-2-01/r39/c5
+      csr: "0.0030"
+      class: rule_choice
+      decision: custom:real4a-display
+      proof: {kind: other_pattern, patterns: {p: X.XXXX}}
+    - cell: cell:Out14-2-01/r45/c5
+      csr: "0.1262"
+      class: rule_choice
+      decision: custom:real4a-display
+      proof: {kind: other_pattern, patterns: {p: X.XXXX}}
+    - cell: cell:Out14-2-01/r51/c5
+      csr: "0.0133"
+      class: rule_choice
+      decision: custom:real4a-display
+      proof: {kind: other_pattern, patterns: {p: X.XXXX}}
+    - cell: cell:Out14-2-01/r57/c5
+      csr: "0.2326"
+      class: rule_choice
+      decision: custom:real4a-display
+      proof: {kind: other_pattern, patterns: {p: X.XXXX}}

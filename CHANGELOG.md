@@ -119,6 +119,10 @@ first commit.
   jobs that wait for a slot by hand. The jobs of the code that wait take
   the slots in the order they came, and doctor lists them in that order
   (the third amendment of ADR-034).
+- A gate runs its unit suite in parts at the same time, up to four on the
+  processors of its slot (`python -m specfirst.unitparts` by hand): every
+  test, each exactly once, or the check fails (the fifth amendment of
+  ADR-034).
 - For contributors and releases: the contributor guide, issue forms, code
   owners, the security policy, the lesson numbers check, `ci_fetchable`
   for sources, this changelog, and the engine manifest with
@@ -235,6 +239,7 @@ first commit.
 - ADR-041: Where each reading rule was learned, and which held-out kits are seen (exam-1, issue #37)
 - ADR-042: Reproduction kits (tier D): pharmaverse's public test data held to the machine (real-6)
 - ADR-043: The FOIA releases on phmpt.org as a test source (phmpt-assess)
+- ADR-044: The 16 descriptive CSR tables: references over several pages, specs of our own, exceptions by part, three registry entries, and the parts of real-4
 - ADR-045: Survival conventions in the method registry (issue #32)
 - ADR-046: ADaM scored in three layers, and one end-to-end row per round (read-1e)
 - ADR-047: Members of a zip as a pinned source, and the reproduction kit mrna-1273-p201-d57 (phmpt-1)
