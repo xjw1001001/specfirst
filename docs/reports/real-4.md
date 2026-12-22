@@ -6781,6 +6781,6 @@ Main moved after the 40th gate: `f8482cf0` merges `9d300b97`, and
 SME-119, SME-121 to SME-129 and SME-145 in docs/state/sme-review.md with
 the note on SME-120's block (F7), ADR-030's count of D18's records (F10),
 and the owner's decision on the two footnotes (I1; the amendment of
-2026-12-21 of ADR-032 there). Open: F6, the arm map in the four part
-tests, and the owner's call on the public history of I2's test sentences,
-of which main holds no record yet.
+2026-12-21 of ADR-032 there). The same amendment records that the public
+history, with I2's test sentence in it, is not rewritten (the owner,
+2026-12-21). Open: F6, the arm map in the four part tests.
