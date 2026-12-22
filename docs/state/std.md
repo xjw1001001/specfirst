@@ -1099,6 +1099,11 @@ base session's word: no move of main by documents alone now).
     narrowed so or removed: settled at catalog-5d, from gen-2a, gen-2b and
     gen-2c.
   - The gates of the part on clean clones, catalog-5a among them.
+- Five backlog records wait for something that is over (the base session,
+  2026-12-22): read each at catalog-5d; it is done, or it needs a new `for`.
+  i01.below-one, i07.fda-bands and i28.efficacy-entries wait for "real-4 and
+  std-2"; i28.real-kit-pins for "real-4" (the pilot kit names catalog@4 and
+  open-default@4 since); i23c.output-inclusion for "read-3".
 - Prepared for part catalog-5d on the local branch `local/catalog-5d`, cut
   from `8010ca27` and not pushed before the freeze (2026-12-22):
   - No call of the generator's reference leaves the version out: the
