@@ -362,10 +362,21 @@ docs/reports/spike-csr.md. Review: docs/reports/spike-csr.review.md.
   the local account's name as a word, in lines and in file names (ADR-034,
   fourth amendment). The base session approved the texts of the six ADRs
   for the owner; the owner gave the word for the push and for its gates on
-  2026-12-21.
+  2026-12-21. The words those texts gained afterwards (the report, "Words
+  beyond the approved texts") were read against the approved ones on
+  2026-12-22 and stand. After the reviewer's signature came one idiom of the
+  test A5, set by the base session, and the merge of `9d300b97`, read against
+  git's own merge: its two conflicts keep both sides. Not done, a finding of
+  the review (R3D-12): `resources.host_drive` starts reg.exe with the
+  caller's standard input, so `resources hold JOB -- CMD` may lose what is
+  piped to CMD; `stdin=subprocess.DEVNULL` mends it.
 
 ## Next
 
+- The owner decided on 2026-12-22 that the work rests after this round: the
+  gates that run end, what they cover is merged into `main`, node N3 is
+  prepared, and then nothing new starts (no part catalog-5d, no track, no
+  open issue) until the owner asks for it.
 - The track has no further work package. Changes to the environment or to
   the shared formats go through an ADR.
 - Other tracks start from `main`: `scripts/worktree.sh <track>` with
