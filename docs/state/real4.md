@@ -12,7 +12,8 @@ difference and its proof, every cell traced. Worktree
 - The gate real-4 and the 39 others of the package end, each on a clean
   clone (2026-12-21 and 2026-12-22): 12 on `53edd58f`, 7 on `56a60487`,
   21 on `9d300b97` (report, "The package end: 40 gates on clean clones").
-  The merge into main is the base session's.
+  On main since 2026-12-22: `f8482cf0` merges `9d300b97`, `b3cb91f2`
+  brings the SME points, F7, F10 and the owner's decision on I1.
 
 ## Open
 
@@ -356,8 +357,8 @@ difference and its proof, every cell traced. Worktree
   next commit with the notes it takes (report, "The final review's
   findings"); F6, F7 and F10 go to base. The gates: 40 of 40
   passed on clean clones ("Passed"); this branch is fast-forwarded to
-  `9d300b97`, ops-3's commits on `56a60487` (base, 2026-12-22). "Ready"
-  goes to base with F6, F7 and F10.
+  `9d300b97`, ops-3's commits on `56a60487` (base, 2026-12-22). F6
+  stays open (the arm map in the four part tests).
   At a merge of main: env/engines.json is written again (`specfirst
   engines manifest --write`), never merged by hand; lessons added here
   follow main's last; a docs-only merge's light set includes
