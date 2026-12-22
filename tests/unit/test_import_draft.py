@@ -144,13 +144,49 @@ def test_several_levels_of_one_treatment_are_open_with_the_highest(drafted):
     assert open_kinds(found) == ["dose_levels", "order"]
 
 
+def third_subject(s, like):
+    """One more subject in DM and EX, treated as the one of the row `like`."""
+    s["dm"] = [(n, k, f, v + v[like:like + 1]) for n, k, f, v in s["dm"]]
+    s["ex"] = [(n, k, f, v + v[like:like + 1]) for n, k, f, v in s["ex"]]
+    for domain in ("dm", "ex"):
+        made.column(s, domain, "USUBJID")[-1] = "THIRD"
+
+
+@pytest.mark.parametrize("first", (None, 0.0))
+def test_placebo_before_an_active_dose_is_open(drafted, first):
+    """The placebo arm goes on with 7.5 mg: its dose before was left blank, or is 0 for half of
+    its subjects (review pass 3, F33). No dose stands without an open point, and none is
+    taken from the arm that has 7.5 mg too."""
+    def change(s, high=10.0):
+        s["ex"] = [(n, k, f, v + v[:2]) for n, k, f, v in s["ex"]]
+        set_values(s, "ex", "EXDOSE", [first, 7.5 if first == 0 else first, 5.0, 5.0, high, high,
+                                       7.5, 7.5])
+        set_values(s, "ex", "EXTRT", ["DRUG"] * 8)
+    found = drafted(change, without=("ts",))
+    kinds = open_kinds(found)
+    assert "dose_levels" in kinds and ("dose_in_part" in kinds) == (first is None)
+    found = drafted(lambda s: change(s, 7.5), without=("ts",))
+    assert {a[0]: a[2] for a in arms(found)} == {"PBO": None, "LOW": 5.0, "HIGH": 7.5}
+
+
+def test_one_record_without_a_dose_is_open_beside_the_dose(drafted):
+    def change(s):
+        third_subject(s, 4)
+        made.column(s, "ex", "EXDOSE")[-1] = None
+    found = drafted(change)
+    assert ("HIGH", made.ARMS[2][1], 10.0, "mg") in arms(found)
+    assert open_kinds(found) == ["dose_in_part", "order"]
+
+
 def test_a_missed_day_is_no_level_and_a_treatment_has_one_case(drafted):
     """One record of 0 mg, and one in another case, leave the dose as it was (review pass 2,
     F25): once and twice a day 10 mg are two arms of one dose."""
     def change(s):
+        third_subject(s, 2)
         s["ex"] = [(n, k, f, v + v[2:3]) for n, k, f, v in s["ex"]]
-        set_values(s, "ex", "EXDOSE", [0.0, 0.0] + [10.0] * 4 + [0.0])
-        set_values(s, "ex", "EXTRT", ["PLACEBO"] * 2 + ["Drug", "DRUG", "Drug ", "Drug", "Drug"])
+        set_values(s, "ex", "EXDOSE", [0.0, 0.0] + [10.0] * 5 + [0.0])
+        set_values(s, "ex", "EXTRT", ["PLACEBO"] * 2 + ["Drug", "DRUG", "Drug ", "Drug", "Drug",
+                                                        "Drug"])
     found = drafted(change, without=("ts",))
     assert [a[2] for a in arms(found)] == [0.0, 10.0, 10.0]
     assert open_kinds(found) == ["same_dose", "order"]

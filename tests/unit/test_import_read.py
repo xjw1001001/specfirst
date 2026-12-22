@@ -407,6 +407,16 @@ def test_a_value_that_equals_the_number_of_its_page_stays():
     assert found.left_out == [("<page>", [2, 3, 4, 5, 6, 8])] and found.repeated == 6
 
 
+def test_a_place_on_few_pages_is_no_place_of_the_page_number():
+    """Three pages of twenty have so little text that the number at their foot stands third
+    from the top too: a value there on another page is no page number."""
+    pages = ["".join(f"Words {n * 10 + k} of the body.\n\n"
+                     for k in range(2 if n in (4, 8, 12) else 6)) + f"{n}\n"
+             for n in range(1, 21)]
+    pages[13] = "Dose levels\n\nmg\n\n14\n\n20\n\n40\n\nEnd of the page.\n"
+    assert "[14/p3] 14\n" in text.of_pages(pages).text
+
+
 def test_a_constant_header_goes_once_a_page():
     pages = [f"ACME plan\n\nBody {n * n}.\n\nFoot\n" for n in range(1, 7)]
     pages[3] = "ACME plan\n\nWritten for the\n\nACME plan\n\nBody.\n\nFoot\n"
@@ -529,12 +539,15 @@ def test_no_numbered_entry_of_the_contents_goes_unsaid():
     numbers of a second part (review pass 2, F22)."""
     long = "Analysis of the\nprimary endpoint\nof the first part\nin the full\nanalysis set"
     contents = (f"1. {long} ........ 3\n2. A title that fills its line\n................ 3\n"
-                "3. Preface ........ iv\n")
+                "3. Preface ........ iv\n4. Summary ........ IV\n5. Scope ........ 12-3\n"
+                "6. Tables ........ A-1\n")
     part = "1. Another part ........ 3\n"
     found = text.of_pages([contents, part, f"1. {long}\n\nBy arm.\n\n"
                            "2. A title that fills its line\n\nText.\n"])
     assert headings_of(found) == [f"1 {' '.join(long.split())}", "2 A title that fills its line"]
-    assert sorted(found.not_found) == ["1 Another part", "3 Preface"]
+    assert sorted(found.not_found) == ["1 Another part", "3 Preface", "4 Summary", "5 Scope",
+                                       "6 Tables"]
+    assert found.entries == 7
 
 
 def test_an_entry_with_its_own_number_goes_before_a_number_that_stood_alone():

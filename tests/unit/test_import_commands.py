@@ -9,6 +9,7 @@ tested one by one. A command or an argument added later is tried without a chang
 from __future__ import annotations
 
 import argparse
+import json
 import shutil
 import socket
 import subprocess
@@ -17,6 +18,7 @@ import import_files as made
 import pytest
 
 from specfirst import cli, importing
+from specfirst.importing import build
 from specfirst.importing import folder as importer
 
 
@@ -154,7 +156,7 @@ def test_a_command_started_inside_the_kit(kit, tmp_path, monkeypatch, capsys):
         assert "kit-a is an imported kit" in capsys.readouterr().out, argv
 
 
-def test_a_kit_yaml_with_a_character_that_is_not_ascii(kit, tmp_path, capsys):
+def test_a_kit_yaml_with_a_character_that_is_not_ascii(kit, root, tmp_path, capsys):
     """Edited by hand: it is still an imported kit, and no longer the one that was written
     (review pass 2, F30)."""
     copy = tmp_path / "kit-a"
@@ -170,6 +172,11 @@ def test_a_kit_yaml_with_a_character_that_is_not_ascii(kit, tmp_path, capsys):
         assert cli.main(argv) != 0, argv
         out = capsys.readouterr().out
         assert "kit-a is" in out and said in out, (argv, out)
+    decisions = tmp_path / "d.jsonl"
+    decisions.write_text("", encoding="ascii")
+    assert build.run(root, copy, decisions, tmp_path / "b", True) == 1
+    assert "kit-a is not the kit that was imported: kit.yaml" in capsys.readouterr().out
+    assert not (tmp_path / "b").exists()
     assert not (tmp_path / "t").exists() and not (tmp_path / "r").exists()
 
 
@@ -205,6 +212,8 @@ def test_run_api_makes_the_task_with_the_flag(kit, tmp_path, monkeypatch, capsys
                      "--tasks", str(tmp_path / "t"), "--runs", str(tmp_path / "r")])
     assert code != 0  # the cache has no answer, and no call is made without --live
     assert "is an imported kit" not in capsys.readouterr().out
+    [record] = (tmp_path / "r").glob("*/run.json")
+    assert json.loads(record.read_text(encoding="utf-8"))["kit"]["imported"] is True
     [task] = [p for p in (tmp_path / "t").iterdir() if p.is_dir()]
     assert (task / "inputs/docs/sap.md").is_file() and not (task / "inputs/data").exists()
 

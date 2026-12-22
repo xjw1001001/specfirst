@@ -414,6 +414,34 @@ def test_a_canary_of_an_imported_kit_is_named_and_not_shown(root, tmp_path, spli
     assert SECRET in record.read_text(encoding="utf-8")
 
 
+def test_a_hit_is_shown_by_its_place_and_its_file(kit):
+    """Whatever the line of a hit looks like, and in the record of an older run too, which
+    says the split alone (review pass 3, F38)."""
+    record = {"kit": {"split": "imported"}}
+    line = f"holds '{SECRET}' (from kit:design/draft.yaml:23)"
+    assert importing.shown_hits(record, [
+        f"transcript:4: {line}", f"workspace:out/unmapped.jsonl: {line}",
+        f"workspace:out/{SECRET}.md: {line}", f"another form of a hit {SECRET}"]) == [
+        "transcript:4: holds a text from kit:design/draft.yaml:23 (run.json has it)",
+        "workspace:out/unmapped.jsonl: holds a text from kit:design/draft.yaml:23 (run.json has "
+        "it)",
+        "a file of the reader: holds a text from kit:design/draft.yaml:23 (run.json has it)",
+        "a hit (its text: run.json)"]
+    said = importing.repeated(kit)
+    assert said.startswith("\n## Documents\n") and "paragraphs" in said
+    assert "The draft design" not in said and "Open points" not in said
+
+
+def test_the_readme_says_why_a_document_has_no_heading(source, do):
+    code, _, out = do(source)
+    assert "no table of contents" in (out / "README.md").read_text(encoding="ascii")
+    (source / "sap.txt").rename(source / "sap.md")
+    (source / "sap.md").write_text("# The plan\n\nBy arm.\n", encoding="ascii")
+    code, _, out = do(source, name="kit-b")
+    readme = (out / "README.md").read_text(encoding="ascii")
+    assert code == 0 and "no page breaks" not in readme and "no table of contents" not in readme
+
+
 def test_the_lines_of_an_api_run_show_no_text_either():
     from specfirst.harness import api
 
@@ -440,7 +468,7 @@ def test_the_task_has_the_documents_and_no_data(kit, root, tmp_path):
     words = (made_task.folder / tasks.TASK_FILE).read_text(encoding="ascii")
     assert "inputs/data" not in words and "protocol.md" not in words
     assert "The protocol is not given" in " ".join(words.split())
-    assert "stands once" in " ".join(words.split())  # a page header (review pass 2, F31)
+    assert "left out after its first place" in " ".join(words.split())  # pass 2, F31
     assert tasks.problems(made_task.folder, kit, "C") == []
 
 

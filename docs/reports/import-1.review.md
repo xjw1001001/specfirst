@@ -518,3 +518,165 @@ doubt the gap in the anchors.
 F20 to F26 (minor) need a fix or a record in standard/BACKLOG.yaml; the
 fixes of F20 (`NEAR = 0`), F23 and F26 are a few lines each. F27 to F31 are
 for the track to weigh.
+
+# Review pass 3 of import-1
+
+Commit 8ddc2208, `git diff 5293198e..8ddc2208`: the tests of b151009b, the
+fixes of 8ddc2208. The same reviewer, on a `git archive` of the commit under
+/tmp (`specfirst.__file__` checked). Every input is invented, but for public
+files of the fetch cache, of which this report gives counts only. Passes 1
+and 2 above stand as they were written.
+
+## What was run in pass 3
+
+| What | Result |
+| --- | --- |
+| `pytest tests/unit/test_import_{read,draft,kit,commands}.py test_xpt.py` | 305 passed |
+| the same files of b151009b, on the code before the fixes | 19 failed, 286 passed |
+| `pytest tests/importing/test_import_public.py` | 14 passed |
+| `pytest tests/importing/test_import_table.py -k "[a]"` | 5 passed |
+| my inputs of pass 2 for F18 to F25 and F30 again | the table below |
+| four public documents, 5293198e against 8ddc2208 | 8, 3, 5 and 0 paragraphs stay that went before, none goes that stayed; 3 headings more, none gone, none on another page |
+| 1500 random texts of 1 to 12 pages: every word that is not left out stands once and in order, no anchor twice | no exception |
+| 1000 pages of 42 paragraphs | 0.6 s |
+| task IDs of one generated kit against f5ccd41f (C notes, C catalog, T notes) | the same three |
+| eight edits of kit.yaml (UTF-8, BOM, UTF-16, CRLF, comment, three kinds of broken YAML) through build, run task, run arm, score, kit lock, compile | F32 |
+| 40 broken guards, one at a time, against the five unit files; the survivors in text.py and folder.py against the public documents too | 30 killed, 10 survive (F38) |
+
+Not run: the gate, `make test`, studies b and c of the table tests, R, CORE,
+a live reader. My first probe of `build` waited for a heavy slot until its
+own time limit ended it; it never held one.
+
+## The findings of pass 2, and what was left of pass 1
+
+| Finding | State | On my own inputs |
+| --- | --- | --- |
+| F18, rest of F2 | closed | with `split` edited to `train` or `dev` no planted sentence reaches the screen of `run arm`; for `run api` I rely on its unit test, which fails without the fix; a record that quotes the README's own list of entries, or a page header in one line, passes |
+| F19, rest of F3 | closed | the cells 5 on page 5 and 3 on page 3 stay, one number a page goes; the case left (a page without a number of its own) is stated as a limit |
+| F20 | closed | a title on the page before gives no heading; a tie gives none |
+| F21 | closed | the one-page text finds its three sections; the public documents as one page 48, 64, 84 and 45 headings |
+| F22, rest of F5 | closed in part | long titles, leaders on their own line, lower-case roman pages and second numbers are found or listed; other forms of a page still vanish: F34 |
+| F23 | closed | `compile` inside a kit goes on; `.` is named by its folder |
+| F24, rest of F12 | closed | `ae.json` of another kind is refused; a name with AD says why it was left out and how to have it read |
+| F25 | closed | one missed day keeps the dose; the case of EXTRT is no second treatment. The new rule for 0 has an edge: F33 |
+| F26 | closed | the texts named are corrected |
+| F27 | closed | all four survivors of pass 2 are killed now |
+| F28, F29 | open, declared | not changed, with reasons in the report; accepted |
+| F30, rest of F16 | closed in part | `run task`, `run arm`, `score`, `kit lock`, `compile` refuse in one line; `build` does not: F32 |
+| F31 | closed | TASK.md says it; its wording: F39 |
+
+## New findings, confirmed by running
+
+**F32 (minor; the rest of F30). `build` ends in a traceback on a kit.yaml
+that is not ASCII.** src/specfirst/importing/build.py:60. `read_manifest`
+runs before `refused_change` (line 61). Input: `# caf` and an e with an acute
+accent as the last line of kit.yaml, in UTF-8, or a byte order mark; then
+`build KIT --decisions FILE --into DIR --allow-proposed`. It ends with an
+uncaught `UnicodeDecodeError`. Should: "kit-a is not the kit that was
+imported: kit.yaml: changed", as the other commands say; reading the manifest
+after the check gives that line (tried on a copy). No value is shown and
+nothing is written. The table of the report says for F30 "still imported, and
+named as changed"; for `build` that is not so, and the test of F30 does not
+try `build`. A kit.yaml in UTF-16 or with broken YAML is no imported kit any
+more, and `run task`, `run arm` and `kit lock` end in a traceback of the
+reader of kit.yaml: no task is made, so nothing passes the guard.
+
+**F33 (minor). A wrong dose of the placebo arm without an open point.**
+src/specfirst/importing/draft.py:288 and `_arms`. Only `order` is
+open, as in every kit, so nothing stops the build (tried with the first
+input). Two inputs, arms PBO, LOW 5 mg and HIGH 10 mg:
+
+- EXDOSE is blank in the placebo records, and later the placebo subjects get
+  7.5 mg. The draft says PBO 7.5 mg, between LOW and HIGH. Records without a
+  dose are passed over without a word. 5293198e did the same.
+- EXDOSE 0 is recorded for 10 of the 20 placebo subjects and all 20 get
+  7.5 mg later. 5293198e opened `dose_levels`; now, with exactly half,
+  nothing is open. With 11 of 20 the point is there.
+
+Should: an open point when an arm with a dose also has records without one,
+and "at least half" or a point beside the value for the rest. Until then it
+is a limit that the report does not state.
+
+**F34 (minor; the rest of F22). Some numbered entries still vanish.**
+src/specfirst/importing/text.py:43 (`ENTRY`). An entry is seen only with a
+leader of dots and a page in digits or lower-case roman numbers. A page `IV`,
+`12-3` or `A-1`, and contents with blanks or a tab in place of the dots, give
+no heading and no line in the README, which then says "0 headings" and
+nothing else. ADR-052 "Settled while building" says "A numbered entry without
+a heading is listed in the README": it claims more than the code does.
+
+**F35 (note). A README sentence that is false for Markdown.**
+src/specfirst/importing/folder.py:379. "The text has no page breaks, so a
+heading is an entry whose number and title stand once" is also printed for a
+`.md` file whose headings are its `#` lines, and for a file that came with
+its anchors. Neither has entries.
+
+**F36 (note). A running title above each page costs every heading.** Eight
+sections of two pages each, the page after the first of a section repeating
+"1. Objectives" at its top: 0 headings, 8 entries listed. 5293198e gave all
+8. The two shifts are as common, so none counts (`_ahead`, text.py:367). ADR
+and README say so, and the text itself is whole.
+
+**F37 (note). False lines in the README.** A page number alone before the
+line "Table of contents" in one paragraph gives the entry "2 Table of
+contents Preface"; three numbers in a column with the titles in another give
+"3 Objectives" as the only one listed. No false heading came of either.
+
+**F38 (note). Guards without a test.** Each was broken alone and all 305 unit
+tests passed:
+
+- the mark `imported` in the record of `run api` (api.py:964): without it F18
+  is open again for a kit whose split was edited;
+- `repeated` bound to the section "Documents": with the whole README allowed,
+  the open points of the draft are no canaries any more;
+- the split alone as a mark in `is_shown`;
+- a hit whose line cannot be read shown as it is, in `shown_hits`;
+- `PLACE`: a place on three pages in place of a quarter of them;
+- the choice of the label when two signs meet on one paragraph;
+- an entry given twice with the same title, which is not listed;
+- the names supp-- and rel-- in `NAMED`;
+- `kit_dir.resolve()` in `build`;
+- the README sentence of F35.
+
+The first two guard the privacy rule and deserve a test.
+
+**F39 (note). Texts.** TASK.md says that a page header "stands once"; one
+that has no usual place, or stands above and below the text, stays (the ADR
+says "twice if need be"). The report and b151009b say that 18 tests failed
+before the fixes; I count 19 in the five unit files.
+
+## Suspected in pass 3, not confirmed
+
+- The line of a hit names the file of the workspace it stands in. A reader
+  who names a file after a sentence of the study would put it on the screen.
+  Shown on a hit made by hand, not in a run.
+- In a text of one page, a synopsis that lists "1. Objectives" takes the
+  heading when the section itself is worded otherwise. The README states the
+  rule, so a reader of it is warned.
+
+## What held in pass 3
+
+- A canary wrongly allowed: `repeated` ends before "The draft design", and
+  allows only lines that the reader's documents or the import's own words
+  hold. The 14 other README lines of 24 characters or more stay canaries.
+- `shown_hits` on texts that hold quotes, brackets, line ends or the form of
+  a hit itself: only the place and the file are shown.
+- A header that stays parts no heading from its title on the public
+  documents. On an invented text it did so on the one page where the header
+  stands first; that entry was listed.
+- `manifest_of` with other signs, a byte order mark or CRLF: still imported,
+  and no reader's task without the flag.
+
+## Verdict of pass 3
+
+**signed**, for 8ddc2208. No blocker and no major finding is open.
+
+F32, F33 and F34 (minor) need no change of the code before the merge, but
+each needs a record: a limit in docs/reports/import-1.md or an entry in
+standard/BACKLOG.yaml. With them go the two sentences that claim too much,
+the row F30 of the report and "A numbered entry without a heading is listed"
+of ADR-052. F35 to F39 are for the track to weigh; I would accept all of them
+as they are.
+
+The signature covers no later change of the code but one: the manifest read
+after the check in build.py (F32), with `build` added to the test of F30.
