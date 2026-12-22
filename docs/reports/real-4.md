@@ -173,8 +173,8 @@ classes of the differences and the review follow in later sections.
 - The package end: 40 of 40 gates passed on clean clones, catalog-4d2's
   38 with real-4 and real-2: 12 on `53edd58f`, 7 on `56a60487`, 21 on
   `9d300b97`, which adds ops-3's unit suite in parts ("The package end:
-  40 gates on clean clones"). Next: the merge into main, by the base
-  session.
+  40 gates on clean clones"). The code is on main since 2026-12-22
+  (`f8482cf0`, `b3cb91f2`).
 
 ## What was read, and how
 
@@ -6776,6 +6776,11 @@ build/gates/read-2b/clone/gate.log:221:  run R-task-6cfc8b16badb: machine: not c
 CI on `9d300b97`, pushed to this branch: ci 50972433583 and reader
 50972433416, both success.
 
-What stays for the base session at the merge into main: SME-100 to
-SME-129 and SME-145 in docs/state/sme-review.md, the review's F6, F7 and
-F10, and the owner's two questions (I1).
+Main moved after the 40th gate: `f8482cf0` merges `9d300b97`, and
+`b3cb91f2` brings what the base session held for the merge: SME-100 to
+SME-119, SME-121 to SME-129 and SME-145 in docs/state/sme-review.md with
+the note on SME-120's block (F7), ADR-030's count of D18's records (F10),
+and the owner's decision on the two footnotes (I1; the amendment of
+2026-12-21 of ADR-032 there). Open: F6, the arm map in the four part
+tests, and the owner's call on the public history of I2's test sentences,
+of which main holds no record yet.
