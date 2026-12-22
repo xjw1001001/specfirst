@@ -1,7 +1,7 @@
 # read-3d: the open records of the reader's checks (report)
 
 Track read, worktree `specfirst-read`, branch `track/read`, session read-3.
-Date: 2026-12-21. PLAN.md 13.6, read-3. Choices: the amendments of read-3d
+Date: 2026-12-21, gates 2026-12-22. PLAN.md 13.6, read-3. Choices: the amendments of read-3d
 in ADR-010, ADR-034, ADR-037, ADR-038, ADR-039 and ADR-041 (approved
 2026-12-21 by the base session, for the owner). Review:
 docs/reports/read-3d.review.md (rule R7).
@@ -203,8 +203,46 @@ run alone (below), not their gates.
 
 ## Gates
 
-Not run yet at this commit: the 14 gates, the checks that read BACKLOG.yaml,
-CHANGELOG.md and the ADRs, and the strict suite follow the review.
+The 14 gates of the derivation and the strict suite ran on `2e333513`, the
+tip of track/read with `9d300b97` (real-4's final code and ops-3) merged in,
+from 2026-12-22 03:46Z to 22:17Z. Each gate ran with
+`scripts/clean_clone_gate.sh` on a fresh clone of that commit (logs:
+docs/reports/read-3d.<gate>.gate.log; output below). No gate was run twice.
+
+| Gate | Commit | Verdict | Checks | What it reads of the change |
+|---|---|---|---|---|
+| read-2a | `2e333513` | PASS | 19 of 19 | the task folder and its hold, the canary scan, the runs of arms S, C and R, the kept dry run |
+| read-2b | `2e333513` | PASS | 15 of 15 | the generator's cause in "person inputs", the scrambled gold, the trace, the kept dry run |
+| read-2c | `2e333513` | PASS | 18 of 18 | the kit held before the request, the round, the replay, the failures |
+| read-3a | `2e333513` | PASS | 18 of 18 | the run records, the plants of the canary scan, the repeats, the cap |
+| gen-3b | `2e333513` | PASS | 20 of 20 | the canary scan of the held-out texts |
+| exam-2 | `2e333513` | PASS | 12 of 12 | the exam job, its refusals, the sealed round and the test-only guard |
+| read-1d | `2e333513` | PASS | 10 of 10 | the round records and their content check |
+| read-1e | `2e333513` | PASS | 12 of 12 | the layers on kits, the round records |
+| ops-1 | `2e333513` | PASS | 8 of 8 | pushcheck: the pushed tree, the hook, the planted defects |
+| site-1 | `2e333513` | PASS | 8 of 8 | pushcheck over the page |
+| site-2 | `2e333513` | PASS | 11 of 11 | pushcheck over the page |
+| read-1a | `2e333513` | PASS | 14 of 14 | the pilot tests, which build the pilot's task |
+| read-1b | `2e333513` | PASS | 10 of 10 | the pilot tests, which build the pilot's task |
+| read-1c | `2e333513` | PASS | 12 of 12 | the pilot tests, which build the pilot's task |
+
+The strict suite (SPECFIRST_STRICT=1: a test of R fails instead of skipping)
+ran in the worktree at `2e333513` with no changed file: 5392 passed, 112
+deselected, 0 failed, in 80 minutes. It ran as 24 parts in separate pytest
+processes (`specfirst.unitparts`, ADR-034's fifth amendment), not as one
+`make test`. The check "unit tests" of each gate gave the same numbers on
+its clone.
+
+The checks that read standard/BACKLOG.yaml, CHANGELOG.md and the ADRs, and
+the test A5-adapted, ran alone on `2e333513` and passed (output below).
+
+Kept runs: one, read-2a's kept dry run, `R-task-6cfc8b16badb`. read-2a
+builds its task again, scans and scores it; read-2b finds its four units and
+the core reader current. Its hash of the machine is not current, which
+ADR-031 reports and does not fail. read-2c gives the kept round 6 again byte
+for byte. None needed a remake. No model was called; USD 0.
+
+CI on `2e333513` is green (runs 50966007908, ci, and 50966007837, reader).
 
 ## Not covered
 
@@ -230,3 +268,254 @@ CHANGELOG.md and the ADRs, and the strict suite follow the review.
   `resources.host_drive` (src/specfirst/resources.py:242; R3D-12).
 - Not part of read-3d: N1 and the small points of read-3c's review
   (docs/state/read.md, "What is left of read-3").
+
+## Commands and output
+
+    $ SPECFIRST_STRICT=1 python -m specfirst.resources hold read-mt3d -- python -m specfirst.unitparts
+          (in the worktree at 2e333513)
+    5392 passed, 112 deselected in 4805.73s (1:20:05)
+
+    $ python -m pytest tests/pilot -m evidence -k A5-adapted -s
+          (in the worktree at 2e333513)
+    compared 426 Python files of ours with 673 of p7, yamaa, p6, ars; the most lines a file that is not recorded shares: 2 (allowed: 2)
+
+The single checks, each called as its gate calls it, in the worktree at
+2e333513 (True: passed):
+
+    catalog-4b: migration: True     std-2c1: migration: True
+    catalog-4b: backlog: True       std-2c1: backlog: True
+    catalog-4b: defaults: True      std-2c1: defaults: True
+    catalog-4b: templates: True     std-2c1: templates: True
+    catalog-2a: backlog: True       repo-1: release: True
+    ops-1: pushed tree: True
+
+    $ scripts/clean_clone_gate.sh <gate> "" 2e333513686facc218788e707a9417c89884c9f2
+
+    gate read-2a at commit 2e333513686facc218788e707a9417c89884c9f2 (clean)
+    PASS  environment          1.9 s
+    PASS  pins                 3.2 s
+    PASS  lint                 0.5 s
+    PASS  unit tests        2195.9 s
+    PASS  kit                 61.9 s
+    PASS  skills              13.3 s
+    PASS  task                 0.6 s
+    PASS  oracle               0.4 s
+    PASS  adapter              0.3 s
+    PASS  budget               0.0 s
+    PASS  output files         3.7 s
+    PASS  canary scan         56.1 s
+    PASS  arm S              129.1 s
+    PASS  arm C               16.6 s
+    PASS  arm R, stub reader    251.8 s
+    PASS  arm R, kept dry run     11.7 s
+    PASS  scratch removed      0.1 s
+    PASS  cache untouched      0.9 s
+    PASS  ASCII                0.1 s
+    GATE read-2a: PASS
+
+    gate read-2b at commit 2e333513686facc218788e707a9417c89884c9f2 (clean)
+    PASS  environment          1.5 s
+    PASS  pins                 3.7 s
+    PASS  lint                 0.3 s
+    PASS  unit tests        1901.1 s
+    PASS  unit hashes          1.3 s
+    PASS  person inputs       41.9 s
+    PASS  input sets           0.8 s
+    PASS  allow list           0.0 s
+    PASS  scrambled gold      18.5 s
+    PASS  trace                9.1 s
+    PASS  run record          19.9 s
+    PASS  kept dry run         0.3 s
+    PASS  scratch removed      0.1 s
+    PASS  cache untouched      0.6 s
+    PASS  ASCII                0.1 s
+    GATE read-2b: PASS
+
+    gate read-2c at commit 2e333513686facc218788e707a9417c89884c9f2 (clean)
+    PASS  environment          1.3 s
+    PASS  pins                 2.3 s
+    PASS  lint                 0.4 s
+    PASS  unit tests        2373.3 s
+    PASS  answer schema        0.6 s
+    PASS  conversion         154.4 s
+    PASS  read back            0.0 s
+    PASS  request             45.6 s
+    PASS  cache                0.9 s
+    PASS  round               53.9 s
+    PASS  replay              43.0 s
+    PASS  failures           149.2 s
+    PASS  ledger               0.3 s
+    PASS  workflow             0.3 s
+    PASS  no key              19.1 s
+    PASS  scratch removed      0.1 s
+    PASS  cache untouched      0.8 s
+    PASS  ASCII                0.1 s
+    GATE read-2c: PASS
+
+    gate read-3a at commit 2e333513686facc218788e707a9417c89884c9f2 (clean)
+    PASS  environment          1.1 s
+    PASS  pins                 2.1 s
+    PASS  lint                 0.3 s
+    PASS  unit tests        2131.1 s
+    PASS  record 2           110.7 s
+    PASS  asks                16.3 s
+    PASS  failures            26.6 s
+    PASS  provenance          21.9 s
+    PASS  repeats            239.2 s
+    PASS  budget              43.1 s
+    PASS  workflow             0.0 s
+    PASS  read back          115.9 s
+    PASS  cap                 34.4 s
+    PASS  unpriced            15.1 s
+    PASS  plants              17.8 s
+    PASS  scratch removed      0.1 s
+    PASS  cache untouched      0.9 s
+    PASS  ASCII                0.1 s
+    GATE read-3a: PASS
+
+    gate gen-3b at commit 2e333513686facc218788e707a9417c89884c9f2 (clean)
+    PASS  environment          1.7 s
+    PASS  pins                 2.5 s
+    PASS  lint                 0.3 s
+    PASS  unit tests        3236.2 s
+    PASS  store               12.6 s
+    PASS  loop                 0.1 s
+    PASS  documents          170.4 s
+    PASS  likeness             1.4 s
+    PASS  held out             0.7 s
+    PASS  kits               191.8 s
+    PASS  parser              30.3 s
+    PASS  slots                5.2 s
+    PASS  read-back            8.2 s
+    PASS  bad rewrite          4.8 s
+    PASS  tiers                6.9 s
+    PASS  anchors              5.2 s
+    PASS  visible probes       5.2 s
+    PASS  summary              4.9 s
+    PASS  cache untouched      1.3 s
+    PASS  ASCII                0.1 s
+    GATE gen-3b: PASS
+
+    gate exam-2 at commit 2e333513686facc218788e707a9417c89884c9f2 (clean)
+    PASS  environment          1.5 s
+    PASS  pins                 2.0 s
+    PASS  lint                 0.3 s
+    PASS  unit tests        2374.0 s
+    PASS  seeds               37.7 s
+    PASS  not run              0.0 s
+    PASS  refusals             7.5 s
+    PASS  the job           1850.8 s
+    PASS  workflow             0.8 s
+    PASS  scratch removed      1.7 s
+    PASS  cache untouched      1.0 s
+    PASS  ASCII                1.2 s
+    GATE exam-2: PASS
+
+    gate read-1d at commit 2e333513686facc218788e707a9417c89884c9f2 (clean)
+    PASS  environment          1.3 s
+    PASS  pins                 2.3 s
+    PASS  lint                 0.3 s
+    PASS  unit tests        2383.3 s
+    PASS  content check      923.5 s
+    PASS  round record      2099.4 s
+    PASS  rounds frozen        3.0 s
+    PASS  scratch removed      0.4 s
+    PASS  cache untouched      1.0 s
+    PASS  ASCII                0.9 s
+    GATE read-1d: PASS
+
+    gate read-1e at commit 2e333513686facc218788e707a9417c89884c9f2 (clean)
+    PASS  environment          1.7 s
+    PASS  pins                 2.5 s
+    PASS  lint                 0.4 s
+    PASS  unit tests        2148.6 s
+    PASS  layers on kits     354.8 s
+    PASS  end-to-end rows    319.9 s
+    PASS  content check      113.6 s
+    PASS  round record      2943.9 s
+    PASS  rounds frozen        4.2 s
+    PASS  scratch removed      0.4 s
+    PASS  cache untouched      1.2 s
+    PASS  ASCII                0.9 s
+    GATE read-1e: PASS
+
+    gate ops-1 at commit 2e333513686facc218788e707a9417c89884c9f2 (clean)
+    PASS  environment          1.7 s
+    PASS  lint                 0.4 s
+    PASS  unit tests        2617.4 s
+    PASS  resources            0.0 s
+    PASS  planted defects    107.2 s
+    PASS  hook                 0.0 s
+    PASS  pushed tree          7.1 s
+    PASS  ASCII                0.1 s
+    GATE ops-1: PASS
+
+    gate site-1 at commit 2e333513686facc218788e707a9417c89884c9f2 (clean)
+    PASS  environment          2.0 s
+    PASS  lint                 0.4 s
+    PASS  unit tests        3490.5 s
+    PASS  workflow             0.2 s
+    PASS  same bytes, no network     50.2 s
+    PASS  round files         10.6 s
+    PASS  page                19.5 s
+    PASS  ASCII                0.2 s
+    GATE site-1: PASS
+
+    gate site-2 at commit 2e333513686facc218788e707a9417c89884c9f2 (clean)
+    PASS  environment          1.5 s
+    PASS  lint                 0.4 s
+    PASS  unit tests        2636.9 s
+    PASS  workflow             0.1 s
+    PASS  same bytes, no network     40.7 s
+    PASS  round files          8.1 s
+    PASS  page                13.9 s
+    PASS  no-JS reading       17.6 s
+    PASS  card layout         17.1 s
+    PASS  contrast            10.9 s
+    PASS  ASCII                0.1 s
+    GATE site-2: PASS
+
+    gate read-1a at commit 2e333513686facc218788e707a9417c89884c9f2 (clean)
+    PASS  environment          1.6 s
+    PASS  pins                 1.8 s
+    PASS  lint                 0.4 s
+    PASS  unit tests        2860.7 s
+    PASS  hand-made study      8.1 s
+    PASS  separation         239.3 s
+    PASS  parser control      20.7 s
+    PASS  standard alone      22.1 s
+    PASS  planted defects    102.6 s
+    PASS  pilot                5.7 s
+    PASS  pilot tests         19.9 s
+    PASS  kits of gen-2a    4194.2 s
+    PASS  cache untouched      1.1 s
+    PASS  ASCII                1.1 s
+    GATE read-1a: PASS
+
+    gate read-1b at commit 2e333513686facc218788e707a9417c89884c9f2 (clean)
+    PASS  environment          2.2 s
+    PASS  pins                 3.1 s
+    PASS  lint                 0.4 s
+    PASS  unit tests        3080.3 s
+    PASS  output identity      2.1 s
+    PASS  planning            25.5 s
+    PASS  pilot                5.9 s
+    PASS  pilot tests         27.4 s
+    PASS  cache untouched      1.9 s
+    PASS  ASCII                0.3 s
+    GATE read-1b: PASS
+
+    gate read-1c at commit 2e333513686facc218788e707a9417c89884c9f2 (clean)
+    PASS  environment          1.1 s
+    PASS  pins                 2.6 s
+    PASS  lint                 0.2 s
+    PASS  unit tests        2097.1 s
+    PASS  hand-made study      4.7 s
+    PASS  parser control      13.8 s
+    PASS  planted defects     47.9 s
+    PASS  parts               13.3 s
+    PASS  pilot                4.2 s
+    PASS  pilot tests         15.9 s
+    PASS  cache untouched      1.0 s
+    PASS  ASCII                0.1 s
+    GATE read-1c: PASS
