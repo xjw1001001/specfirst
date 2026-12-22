@@ -169,6 +169,8 @@ def test_the_temp_folder_is_found_the_way_the_home_is(monkeypatch):
                "%TEMP%": "C:\\Users\\x\\AppData\\Local\\Temp\r\n"}
 
     def fake(argv, **kwargs):
+        # Without it cmd.exe takes the caller's: the ref lines of the pre-push hook (read-3d).
+        assert kwargs["stdin"] is subprocess.DEVNULL
         return subprocess.CompletedProcess(argv, 0, answers[argv[-1].split()[-1]], "")
 
     monkeypatch.setattr(runs.subprocess, "run", fake)

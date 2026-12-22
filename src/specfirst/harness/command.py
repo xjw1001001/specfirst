@@ -179,8 +179,12 @@ def main(root: Path, argv: list[str]) -> int:
             print(f"specfirst run: {error}")
             return 2
     if args.what == "task":
-        made = tasks.build(root, Path(args.kit), _folder(args.tasks, "SPECFIRST_TASKS"),
-                           args.stage, args.condition, args.inputs)
+        try:
+            made = tasks.build(root, Path(args.kit), _folder(args.tasks, "SPECFIRST_TASKS"),
+                               args.stage, args.condition, args.inputs)
+        except tasks.TaskError as error:
+            print(f"specfirst run: {error}")
+            return 2
         kinds = tasks.counts(made.considered)
         print(f"task {made.id}: {made.folder}, {len(made.manifest)} files, "
               f"{len(made.keys)} decisions of {', '.join(made.units)}; input set "

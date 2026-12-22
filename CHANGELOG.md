@@ -85,14 +85,16 @@ first commit.
   gives after it, as an honest reader's JSON notes may, or a piece that
   starts inside an escape. Tested: on the gate's kit, a line of
   out/decisions.jsonl that json.dumps writes for each alternative of each
-  key the task asks, with gold's status and source, its keys in the
-  schema's order, the value first or its keys sorted, gives no hit; on the sweep of read-3a (values of 23,
-  28, 64 and 80 characters and two object values, at the end of a line,
-  second in a list or alone in a list, bare or quoted in Markdown, YAML
-  or JSON) a leak of a key with its value is found at every offset where
-  main's drawing finds it. Known misses: a piece inside a value longer
-  than 80 characters, or at its opening quote after a comma, an `=` or a
-  backslash, is compared by its core, so such a value whose words the
+  key the task asks, with gold's status and source, its keys with the
+  value last, the value first or its keys sorted, gives no hit; on the
+  sweep of read-3a (values of 23, 28, 64 and 80 characters, bare or
+  quoted in Markdown, YAML or JSON, and two object values in Markdown or
+  JSON, at the end of a line, second in a list or alone in a list) a
+  leak of a key with its value is found at every offset where main's
+  drawing finds it. Known misses: a piece inside a value longer than 80
+  characters, or at its opening quote where no colon stands before it
+  (after a comma, an `=`, a backslash, a blank or the bar of a table),
+  is compared by its core, so such a value whose words the
   task gives is found only through the piece that holds its key or
   starts at its opening quote right after the key's colon.
 - Fixes of fix-1 (issues #59, #61, #62, #63): task builds into one tasks
@@ -174,6 +176,23 @@ first commit.
   kept run writes the Windows account name `<user>` where it stands as a
   word, and `specfirst run check` names a kept file that holds it (issue
   #70, the amendment of ADR-010 of read-3c).
+- The reader's checks (read-3d; amendments of ADR-010, ADR-034, ADR-037,
+  ADR-038, ADR-039 and ADR-041):
+  - a run holds its task folder until its reader has ended, and a second
+    run of the task in the same tasks folder is refused; a build clears the
+    staging folders of builds that were killed; the API reader refuses a kit
+    that is not the kit its kit.yaml lists before it sends anything;
+  - the canary scan reads each text a second time with the escapes of YAML
+    and Python undone, and compares a short quoted text raw only also after
+    a quote without a partner;
+  - a round reads the keys of a CLI run recorded before `key_problems` from
+    its files, and leaves out or refuses what it cannot count; a sealed
+    round refuses a kit of a test-only family, and a check of every module
+    of the package holds the keyword that lets the gate exam-2 pass one;
+  - `specfirst pushcheck` refuses the name of the local account as a word,
+    read when the scan runs, and prints `<user>` for it; a finding no longer
+    gives the length of a name, a host or an address; the check "person
+    inputs" of the gate read-2b names the generator when it is the cause.
 
 ### Decision records
 

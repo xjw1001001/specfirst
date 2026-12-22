@@ -12,6 +12,7 @@ import http.client
 import http.server
 import io
 import json
+import shutil
 import threading
 import urllib.error
 from pathlib import Path
@@ -895,6 +896,48 @@ def test_a_round_record_counts_the_asks_of_an_api_run(root, kit_dir, scratch, re
     assert asks() == {"given": want, "gold": want, "hits": want}
     monkeypatch.setattr(rounds, "asks_of", lambda run, units_of: set())
     assert asks()["given"] == 0  # found: the record would count no ask
+
+
+def test_a_kit_the_scan_cannot_read_is_refused_before_the_request(root, kit_dir, scratch,
+                                                                  reply):
+    """i61.api-kit-before: the canary scan reads the kit after the model has answered. A kit
+    it cannot read, or one that is not the kit its kit.yaml lists, is refused before the task
+    is built: nothing sent, no run folder, no task folder. Before read-3d the run stopped
+    after the answer was paid for, with no run.json."""
+    for listed, words in ((True, "is not the kit its kit.yaml lists"),
+                          (False, "gold/decisions.jsonl")):
+        kit = scratch / "kits-61-api" / f"listed-{listed}"
+        shutil.rmtree(kit, ignore_errors=True)
+        shutil.copytree(kit_dir, kit)
+        (kit / "gold" / "decisions.jsonl").unlink()
+        if not listed:
+            manifest = genkits.read_manifest(kit)
+            manifest["files"] = genkits.all_files(kit)
+            genkits.write_manifest(kit, manifest)
+        transport, clock = api.Planted([good(reply)]), Clock()
+        with pytest.raises(api.ApiError, match=words) as stopped:
+            api.run(root, kit, scratch / "tasks-61", scratch / "runs-61", api.Cache(
+                scratch / "cache-61"), "live", transport=transport, sleep=clock.sleep,
+                clock=clock)
+        assert transport.bodies == [] and not str(stopped.value).startswith("refused")
+        assert not (scratch / "runs-61").exists() and not (scratch / "tasks-61").exists()
+
+
+def test_a_task_another_run_holds_stops_the_api_reader_in_its_own_words(root, kit_dir, scratch,
+                                                                        reply):
+    """i59.task-folder-per-run: a build of the API reader that would replace a task folder a
+    run holds is refused with an ApiError, which `run api` and `run round` print after
+    "refused: " (R3D-6 of read-3d's review)."""
+    work = scratch / "tasks-held-api"
+    with tasks.Hold() as hold:
+        task = tasks.build(root, kit_dir, work, hold=hold)
+        (task.folder / tasks.BIN).mkdir()
+        (task.folder / tasks.BIN / "check").write_text("#!/bin/sh\n", encoding="ascii")
+        with pytest.raises(api.ApiError, match="^another run holds"):
+            api.run(root, kit_dir, work, scratch / "runs-held-api", api.Cache(
+                scratch / "cache-held-api"), "live", transport=api.Planted([good(reply)]))
+        with pytest.raises(api.ApiError, match="^another run holds"):
+            api.preview(root, kit_dir, work, api.Cache(scratch / "cache-held-api"))
 
 
 def test_a_canary_in_the_answer_voids_the_run(root, kit_dir, scratch, reply):
