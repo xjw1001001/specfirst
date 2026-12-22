@@ -117,6 +117,10 @@ first commit.
   jobs that wait for a slot by hand. The jobs of the code that wait take
   the slots in the order they came, and doctor lists them in that order
   (the third amendment of ADR-034).
+- A gate runs its unit suite in parts at the same time, up to four on the
+  processors of its slot (`python -m specfirst.unitparts` by hand): every
+  test, each exactly once, or the check fails (the fifth amendment of
+  ADR-034).
 - For contributors and releases: the contributor guide, issue forms, code
   owners, the security policy, the lesson numbers check, `ci_fetchable`
   for sources, this changelog, and the engine manifest with
