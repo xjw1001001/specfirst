@@ -225,22 +225,61 @@ the check "environment" is what fails when a package is missing
 
 ## 5. Gates
 
-The check "unit tests", on clean clones, 2026-12-22. The other gates are
-real-4's and ran at the same time.
+The check "unit tests" of 15 gates in parts, all on clean clones on
+2026-12-22, from the lines of their gate.log. No test failed and none was
+skipped. Gate ops-1 of this track ran on `9d300b97`: PASS as a whole. The
+other gates belong to real-4, real-5, read-3d and import-1, whose reports
+give their verdicts; the number of tests differs with their commits.
 
-| Gate | Commit | Unit suite | Tests passed | Time |
-| --- | --- | --- | --- | --- |
-| ops-1, whole gate PASS | `9d300b97` | 24 parts | 5345 | 41 min 37 s |
-| std-2a | `9d300b97` | 24 parts | 5345 | 42 min 46 s |
-| gen-1b | `9d300b97` | 24 parts | 5345 | 42 min 35 s |
-| gen-1a, from 04:28Z, beside one gate in parts for 6 minutes | `9d300b97` | 24 parts | 5345 | 35 min 45 s |
-| std-2d | `56a60487` | one process | 5301 | 114 min 43 s |
+| Gate | Began (UTC) | Tests passed | Time |
+| --- | --- | --- | --- |
+| ops-1 | 03:40 | 5345 | 41 min 37 s |
+| std-2a | 03:44 | 5345 | 42 min 46 s |
+| gen-1b | 03:51 | 5345 | 42 min 35 s |
+| gen-1a | 04:28 | 5345 | 35 min 45 s |
+| real-5 | 06:49 | 5663 | 43 min 27 s |
+| read-1d | 07:32 | 5345 | 40 min 35 s |
+| exam-2 (real-4) | 07:33 | 5345 | 40 min 53 s |
+| import-1 | 07:48 | 5971 | 42 min 6 s |
+| read-2a | 08:09 | 5392 | 36 min 35 s |
+| read-2c | 08:37 | 5345 | 36 min 16 s |
+| catalog-4c | 08:45 | 5345 | 37 min 45 s |
+| real-5, again | 09:05 | 5663 | 42 min 44 s |
+| std-2c1 | 09:12 | 5345 | 39 min 13 s |
+| exam-2 (read-3d) | 09:25 | 5392 | 39 min 34 s |
+| gen-3b | 09:27 | 5345 | 38 min 4 s |
 
-gen-2a, gen-2b and gen-2c took 107 to 108 minutes in one process on
-`56a60487`, with four jobs at once. For 28 minutes three gates ran in parts
-at the same time (03:51Z to 04:20Z): the jobs of all slots then held at most
-3.93 GB (PSS, every 10 s) and WSL had at least 11.5 GB available. The whole
-of gate ops-1 held at most 1.29 GB.
+The mean is 40 minutes. In one process on `56a60487` the same check took 107
+to 115 minutes: std-2d 5301 tests in 114 min 43 s, gen-2a, gen-2b and gen-2c
+107 to 108, with four jobs at once.
+
+Four gates in parts at once: the last four rows, from 09:28Z to 09:46Z (106
+samples, one every 10 s). They took 38 to 43 minutes, no longer than the
+gates that ran beside suites in one process. Windows gave the use of its
+processors as 95% in that time, and as 74% from 03:39Z to 08:02Z. The jobs
+of the four slots held 3.38 GB together in the median and 3.97 at most, one
+slot at most 1.29. WSL had at least 11.5 GB available and Windows at least
+2.7 GB free, with the guard of WSL's file cache that the base session runs
+since 08:03Z. Three gates in parts at once (03:51Z to 04:20Z) held at most
+4.02 GB with the job in the fourth slot.
+
+Memory is the PSS of a job's processes, every 10 s, in GB of 1000^3 bytes.
+Earlier versions of this report gave it 2.4% too low (1.29 GB for gate ops-1
+in place of 1.32): the sampler took the kernel's kB for 1000 bytes.
+
+The floors stay. Decision 7 of the amendment asks for new ones if the parts
+of a gate hold over 2.63 GB; the most in 15 gates was 1.33. But two numbers
+that ADR-034 took for the floors are out of date, and not through the parts:
+
+- The largest job is no longer 2.63 GB. Gate std-2d (`56a60487`, one process)
+  held 2.99 GB in its check "planted defects", for ten minutes. Three such
+  jobs and the rest of the machine at 1.35 GB leave 6.3 GB, and a clean clone
+  in a fourth slot needs 6.0, so it still starts.
+- The rest of the machine is more than 1.35 GB. What was in use outside the
+  slots was 1.5 GB in the median of 7.5 hours and over 3 GB in 11% of the
+  samples, 5.0 GB at most (06:06Z). Four jobs of 2.99 GB beside that would
+  not fit in 16.6 GB. It has not come near: WSL had at least 6.5 GB
+  available, and the largest sum of the four slots was 6.1 GB.
 
 ## 6. Two more slots on processors 16 to 31: no
 
@@ -252,11 +291,13 @@ was drafted.
   (docs/reports/ops-1.md). In the worst order, with one CORE step at a time,
   six gates need 2.63 + 5 x 2.33 + 1.35 = 15.6 of 16.6 GB, which leaves 1 GB.
   A slot after the first is taken only with the floor and 4 GB available.
+  Section 5 has two later numbers, and both make it worse.
 - Memory of Windows, the harder limit. With four slots at work it had 1.7 GB
   free on average (115 samples in 56 minutes), under 0.8 GB in 14 of them and
   65 MB in the worst (03:51Z). WSL held up to 10.8 GB of the 31.7 GB. The
   base session found the cause of the worst: WSL's file cache, over 9 GB
-  while two gates installed their clones. Its guard now looks every minute.
+  while two gates installed their clones. Its guard now looks every minute and,
+  since 08:03Z, frees the kernel's objects too and compacts the memory.
 - Speed. test_gen_vitals_parts.py on an idle processor of 0 to 15 took 59 and
   45 s, and 71 and 61 s with eight more copies on 16 to 23, which took 74 and
   60 s themselves. So a slot gets 1.2 to 1.4 times slower when two more work,
@@ -277,14 +318,15 @@ run for it.
   had 14.0 processors busy, 12.9 of them its numbers 0 to 15, and Windows
   showed its real processors 0 to 15 at 70% and 16 to 31 at 72%. At 08:08Z the
   hypervisor counted 26.8 of 32 busy: 14.1 by WSL, 11.6 by Windows. Over
-  4.4 hours about 20 of the 32 were busy on average, of both kinds.
-- Memory. A slot in its unit suite holds 0.80 GB with four parts (median of
-  1639 samples of the gates' clean clones; most: 1.30). A part adds about
+  4.4 hours about 20 of the 32 were busy on average.
+- Memory. A slot in its unit suite holds 0.82 GB with four parts (median of
+  1639 samples of the gates' clean clones; most: 1.33). A part adds about
   0.18 GB, the largest file held 0.52. So two parts more add about 0.4 GB a
   slot and at most 1.0; four slots 1.5 GB, at most 4. WSL has room for it: a
   gate holds the most in CORE and in the by-result tests, which stay as they
   are. Windows does not: it had 1.15 GB free on average (04:37Z to 08:02Z) and
-  57 MB in the worst sample.
+  57 MB in the worst sample. With the new guard it had 2.8 GB on average and
+  0.7 at least (08:04Z to 10:06Z).
 - Time. With eight processors of 16 to 23 busy beside the slots, one test file
   took 1.20 and 1.36 times as long (04:29Z to 04:33Z, section 6). Four slots
   with two processors more are that case. From the part times of the gates,
@@ -300,7 +342,9 @@ run for it.
 
 A short gate gains 6 to 9 minutes. A long one gains nothing, because its other
 checks run in one process and get slower by what the neighbours do more. The
-price is Windows' memory, which is what ran short. Recommendation: no.
+price is Windows' memory, which is what ran short. Recommendation: no. With
+four gates in parts the processors were in use to 95% already (section 5), so
+the real gain would be less than the table says.
 
 ## 8. By hand, and CI
 
