@@ -23,25 +23,30 @@ docs/reports/real-5.md.
   evidence/npix_mean_spike.py.
 - ADR-053, approved on 2026-12-21, with its proofs: `other_records`
   (recordpairs.py, build.py), `in_no_document` (nodocument.py), `quoted` for a title.
-  The amendments of ADR-015, ADR-032 and ADR-044 are in; ADR-003's comes with
-  `lead.extra`.
-- SME-150, 151, 155 and 158 in docs/state/sme-review.md, in a section of our own (the
-  base session's leave of 2026-12-21; it sets the counts at the merge).
+  The amendments of ADR-003 (`lead.extra`, a label above its cells), ADR-015, ADR-032
+  and ADR-044 are in.
+- Steps 4 and 5: `csr-real-5d`, Tables 14-6.05 and 14-6.06, with ADLBHYW and, for one
+  proof only, ADLBCW. Both engines on the pinned ADaM: 9 cells differ from the CSR, each
+  with an entry whose proof holds; the first note of each page is left out, under
+  `in_no_document`. **A test file of these two tables is missing**: see Open.
+- The gate `real-5` in gates.py, all 14 tables; not run yet. Its check "table tests"
+  names the tests of `csr-real-5c`; those of `csr-real-5d` are to be added.
+- The report's section "For N2".
+- SME-150 to SME-158 in docs/state/sme-review.md, in a section of our own (the base
+  session's leave of 2026-12-21; it sets the counts at the merge).
 
 ## Open
 
-- The note of 14-6.04 under 14-6.05 and 14-6.06: the owner's to say. Without an answer
-  at step 4 both tables leave it out, under `in_no_document`.
+- `tests/unit/test_real5_5d.py`, the tests of Tables 14-6.05 and 14-6.06 with their
+  planted defects (R5), is not written: the permission check refused the command that
+  would have made it on 2026-12-21, and gave no reason. It waits for the owner's word.
+- The note of 14-6.04 under 14-6.05 and 14-6.06: the owner's to say. Both tables leave
+  their first note out until then.
 
 ## Next
 
-- Step 4: `lead.extra` (merge main first if catalog4's change of `columns.within` has
-  landed), ADLBCW, Table 14-6.05. Step 5: ADLBHYW, a label above its cells, Table 14-6.06.
-  Then the gate, the plants, the review and the report.
-
-## Notes
-
-- The mean NPI-X score of the reference ADQSNPIX is not the mean its
-  documentation describes (evidence/npix_mean_spike.py). Reporting it is the
-  owner's act.
-- SME-159 to SME-169 are free. Lessons are numbered when main is merged.
+- The test file above, then its line in `gates.REAL5_TESTS`.
+- The build on a clean clone of the pushed tip, `scripts/real4_rule4_scan.py`, the push, CI.
+- When the base session says that real-4's chains are done: the gate `real-5` and the
+  gates whose checks run a changed file, on clean clones. Then the review by a
+  fresh-context agent, the report's commands with their output, "ready".

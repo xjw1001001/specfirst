@@ -410,6 +410,75 @@ def test_the_cmh_check_of_real5b_sees_a_disagreement(tmp_path):
     assert check([dict(r, raw_value=None) if "W08" in r["id"] else r for r in python]) is False
 
 
+def test_real5_gate_holds_the_14_model_based_tables():
+    """PLAN.md 13.3, real-5 (D2): the checks of the gate of real-5b for all 14 tables, with
+    the tests of the tables of real-5; with real-4's 16 they are the 30 CSR tables."""
+    before = {check.name: check.run for check in gates.GATES["real-5b"]}
+    after = {check.name: check.run for check in gates.GATES["real-5"]}
+    changed = {"efficacy": "tables", "CMH": "CMH"}
+    assert set(after) == {changed.get(name, name) for name in before} | {"table tests"}
+    assert all(after[name] is run for name, run in before.items() if name not in changed)
+    assert after["CMH"] is not before["CMH"]
+    names = list(after)
+    assert names[0] == "environment" and names.index("P1 determinism") < names.index("tables")
+    tables = [table for _, table, _, _ in gates.REAL5_GRIDS.values()]
+    assert len(tables) == len(set(tables)) == 14
+    assert not set(tables) & set(gates.REAL4_TABLES)
+    assert len({*tables, *gates.REAL4_TABLES}) == 30
+    assert {**gates.EFFICACY_GRIDS, **gates.REAL5B_GRIDS}.items() <= gates.REAL5_GRIDS.items()
+    assert all(output == f"Out{table.replace('.', '-')}"
+               for output, (_, table, _, _) in gates.REAL5_GRIDS.items())
+
+
+def test_real5_gate_asks_that_the_sign_offs_hold(tmp_path, monkeypatch):
+    from specfirst.machine import references
+
+    ctx = gates.Context(tmp_path, "demo", lambda line: None)
+    try:
+        for tables, signed, expected in ((True, True, True), (False, True, False),
+                                         (True, False, False)):
+            monkeypatch.setattr(gates, "_model_grids", lambda ctx, t=tables: t)
+            monkeypatch.setattr(references, "checks", lambda *args, s=signed: s)
+            assert gates._model_based(ctx) is expected
+    finally:
+        ctx.close()
+
+
+def test_real5_cmh_check_counts_the_tests_with_a_value_and_without(tmp_path, monkeypatch):
+    """Rule R11 on the three CMH tables: a parameter with one category has no p-value, in
+    neither engine; a value in one engine alone fails, and so does another count."""
+    import json
+
+    folder = tmp_path / "first" / "gold" / "ard"
+    folder.mkdir(parents=True)
+    monkeypatch.setattr(gates, "_first_build", lambda ctx: tmp_path / "first")
+    values = {"a": 0.25, "b": 0.5, "c": None}
+    rows = [{"id": key, "method_id": "test.cmh", "raw_value": value}
+            for key, value in values.items()]
+    said: list[str] = []
+
+    def check(other: list[dict], asked: tuple[int, int] = (3, 2)) -> bool:
+        for suffix, given in (("", rows), (".r", other)):
+            (folder / f"demo{suffix}.jsonl").write_text(
+                "".join(json.dumps(row) + "\n" for row in given), encoding="ascii")
+        ctx = gates.Context(tmp_path, "demo", said.append)
+        try:
+            return gates._cmh_engines_of({"demo": asked})(ctx)
+        finally:
+            ctx.close()
+
+    assert check(rows) is True
+    assert any("3 results in both engines, 1 of them without a value in either" in line
+               for line in said)
+    assert check([dict(row, raw_value=0.1) if row["id"] == "c" else row for row in rows]) is False
+    assert check([dict(row, raw_value=None) if row["id"] == "a" else row
+                  for row in rows]) is False
+    assert check(rows[:2]) is False
+    assert check(rows, (3, 3)) is False
+    assert check(rows, (2, 2)) is False
+    assert sum(number for number, _ in gates.REAL5_CMH.values()) == 3 + 52
+
+
 def test_std1_gate_has_the_checks_of_the_plan():
     """PLAN.md section 13.4: round trip, yamaa check, ARS schema, public sources."""
     names = [check.name for check in gates.GATES["std-1"]]

@@ -790,37 +790,52 @@ def _e22_hint(ctx: Context) -> bool:
     return holds
 
 
-def _cmh_engines(ctx: Context) -> bool:
-    """Rule R11 for the CMH test: the R engine's results are the Python engine's."""
-    from specfirst.machine.canonical import read_jsonl
+def _cmh_engines_of(asked: dict[str, tuple[int, int]]) -> Callable[[Context], bool]:
+    """Rule R11 for the CMH test: the R engine's results are the Python engine's. `asked`:
+    per result set the number of results, and of those with a value; the others have none
+    in either engine (a parameter with one category on treatment, real-5)."""
+    def check(ctx: Context) -> bool:
+        from specfirst.machine.canonical import read_jsonl
 
-    folder = _first_build(ctx) / "gold" / "ard"
-    found: dict[str, dict[str, object]] = {}
-    for engine, suffix in (("Python", ""), ("R", ".r")):
-        path = folder / f"efficacy-cibic{suffix}.jsonl"
-        if not path.is_file():
-            ctx.out(f"CMH: no ARD of the {engine} engine at {path}")
-            return False
-        found[engine] = {row["id"]: row["raw_value"] for row in read_jsonl(path)
-                         if row["method_id"] == "test.cmh"}
-    python, r = found["Python"], found["R"]
-    worst = 0.0
-    problems = []
-    if set(python) != set(r) or len(python) != 3:
-        problems.append(f"the engines give {sorted(python)} and {sorted(r)}; three p-values "
-                        "are asked for, one per week")
-    for key in sorted(set(python) & set(r)):
-        a, b = python[key], r[key]
-        if not isinstance(a, float) or not isinstance(b, float):
-            problems.append(f"{key}: {a!r} and {b!r}")
-            continue
-        worst = max(worst, abs(a - b) / max(abs(a), abs(b)))
-        ctx.out(f"CMH: {key}: Python {a!r}, R {b!r}")
-    if worst > 1e-9:
-        problems.append(f"the largest relative difference is {worst:.1e} (allowed 1e-09)")
-    ctx.out(f"CMH: {len(python)} results in both engines; largest relative difference "
-            f"{worst:.1e} (allowed 1e-09)" + "".join(f"; {p}" for p in problems))
-    return not problems
+        folder = _first_build(ctx) / "gold" / "ard"
+        number = empty = 0
+        worst = 0.0
+        problems = []
+        for name, (results, valued) in asked.items():
+            found: dict[str, dict[str, object]] = {}
+            for engine, suffix in (("Python", ""), ("R", ".r")):
+                path = folder / f"{name}{suffix}.jsonl"
+                if not path.is_file():
+                    ctx.out(f"CMH: no ARD of the {engine} engine at {path}")
+                    return False
+                found[engine] = {row["id"]: row["raw_value"] for row in read_jsonl(path)
+                                 if row["method_id"] == "test.cmh"}
+            python, r = found["Python"], found["R"]
+            without = {key for key in set(python) & set(r) if python[key] is None is r[key]}
+            if set(python) != set(r) or (len(python), len(python) - len(without)) != (
+                    results, valued):
+                problems.append(f"{name}: the engines give {len(python)} and {len(r)} results, "
+                                f"{len(without)} of them without a value in either; the gate "
+                                f"asks for the same {results}, {valued} of them with a value")
+            for key in sorted((set(python) & set(r)) - without):
+                a, b = python[key], r[key]
+                if not isinstance(a, float) or not isinstance(b, float):
+                    problems.append(f"{key}: {a!r} and {b!r}")
+                    continue
+                worst = max(worst, abs(a - b) / max(abs(a), abs(b)))
+                ctx.out(f"CMH: {key}: Python {a!r}, R {b!r}")
+            number, empty = number + len(python), empty + len(without)
+        if worst > 1e-9:
+            problems.append(f"the largest relative difference is {worst:.1e} (allowed 1e-09)")
+        ctx.out(f"CMH: {number} results in both engines, {empty} of them without a value in "
+                f"either; largest relative difference {worst:.1e} (allowed 1e-09)"
+                + "".join(f"; {p}" for p in problems))
+        return not problems
+    return check
+
+
+# real-5b: the three p-values of Table 14-3.13, one per week.
+_cmh_engines = _cmh_engines_of({"efficacy-cibic": (3, 3)})
 
 
 def _decisions(ctx: Context) -> bool:
@@ -920,6 +935,49 @@ def _phmpt_defects(ctx: Context) -> bool:
 
 def _defects_5b(ctx: Context) -> bool:
     return _pytest(ctx, "tests/defects", "defects.xml", REAL5B_DEFECTS)
+
+
+# real-5 (ADR-012, ADR-015 and its amendment of real-5, ADR-053): the 14 model-based tables
+# of the CSR (delivery D2): the five of real-5a and real-5b, and the nine of csr-real-5c and
+# csr-real-5d. Each: its result set, its CSR table, its cells and the cells the CSR prints.
+REAL5_GRIDS = {**EFFICACY_GRIDS, **REAL5B_GRIDS,
+               "Out14-3-02": ("csr-real-5c", "14-3.02", 33, 22),
+               "Out14-3-04": ("csr-real-5c", "14-3.04", 33, 22),
+               "Out14-3-06": ("csr-real-5c", "14-3.06", 33, 22),
+               "Out14-3-07": ("csr-real-5c", "14-3.07", 51, 40),
+               "Out14-3-08": ("csr-real-5c", "14-3.08", 51, 40),
+               "Out14-3-09": ("csr-real-5c", "14-3.09", 51, 40),
+               "Out14-3-12": ("csr-real-5c", "14-3.12", 42, 31),
+               "Out14-6-05": ("csr-real-5d", "14-6.05", 714, 440),
+               "Out14-6-06": ("csr-real-5d", "14-6.06", 49, 41)}
+# The CMH tests of Tables 14-3.13, 14-6.05 and 14-6.06 (rule R11), those of the two proofs
+# with them: per result set the results, and those with a value.
+REAL5_CMH = {"efficacy-cibic": (3, 3), "csr-real-5d": (52, 23)}
+# The tests of the tables, with their planted defects, run strictly: each file and the tests
+# that must have run.
+REAL5_TESTS = {"tests/unit/test_real5_5c.py": (
+    "Out14-3-02", "Out14-3-04", "Out14-3-06", "Out14-3-07", "Out14-3-08", "Out14-3-09",
+    "Out14-3-12", "values carried forward among the completers",
+    "every efficacy subject for the completers", "the women under the table of the men",
+    "Week 16 for Week 24", "the site left out of the model", "the mean ADQSNPIX brings",
+    "an entry dropped")}
+_model_grids = _efficacy_of(REAL5_GRIDS)
+
+
+def _model_based(ctx: Context) -> bool:
+    """Every printed cell of the 14 tables equals the CSR or has exactly one class with a
+    proof that holds, and their texts are held under the kit's catalogue of accepted
+    differences (`_efficacy_of`); and the sign-offs of the kit's reference records and their
+    append-only change log hold, as `specfirst check` holds them."""
+    from specfirst.machine import references
+
+    passed = _model_grids(ctx)
+    return references.checks(ctx.root, PILOT, ctx.out) and passed
+
+
+def _table_tests_5(ctx: Context) -> bool:
+    return all([_pytest(ctx, path, f"{Path(path).stem}.xml", required)
+                for path, required in REAL5_TESTS.items()])
 
 
 # Issue #43 (ADR-032): the whole delivered output is compared. For each output with a CSR
@@ -1944,6 +2002,39 @@ GATES: dict[str, tuple[Check, ...]] = {
               _e22_hint),
         Check("CMH", f"the test.cmh rows of build/p1/{PILOT}/first, Python against R",
               _cmh_engines),
+        Check("decisions", f"specfirst.machine.build.decision_checks on build/p1/{PILOT}/first",
+              _decisions),
+        Check("pilot tests", "SPECFIRST_STRICT=1 pytest tests/pilot -s -q", _pilot_tests_2),
+        Check("planted defects", "SPECFIRST_STRICT=1 pytest tests/defects -s -q", _defects_5b),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # real-5 (ADR-015 and its amendment of real-5, ADR-053): the 14 model-based tables of the
+    # CSR (delivery D2; PLAN.md section 13.3): everything the gate of real-5b checks, for all
+    # 14; the sign-offs of the reference records (tables); the tests of the nine tables of
+    # real-5 with their planted defects, run strictly (table tests); the two engines agree on
+    # the three CMH tables (CMH, rule R11).
+    "real-5": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("registry", "specfirst methods", _registry),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("method vectors", "SPECFIRST_STRICT=1 pytest tests/methods -s -q",
+              _method_vectors_5a),
+        Check("table tests", f"SPECFIRST_STRICT=1 pytest {' '.join(REAL5_TESTS)} -s -q",
+              _table_tests_5),
+        Check("kit", f"specfirst kit assemble {PILOT}", _kit),
+        Check("P1 determinism", P1_COMMAND, _p1),
+        Check("P2 reproduction", f"{_REAL1_CHECK} (its second part)", _p2),
+        Check("trace", f"{_REAL1_CHECK} (its third part)", _trace),
+        Check("results", f"{_REAL1_CHECK} (its fourth part)", _results),
+        Check("tables", f"{_REAL1_CHECK} (its last part), the 14 tables of the CSR and the "
+              "kit's reference records", _model_based),
+        Check("E22 hint", "the LS means of 14-3.11 against the CSR, at Week 24 and averaged",
+              _e22_hint),
+        Check("CMH", f"the test.cmh rows of build/p1/{PILOT}/first, Python against R",
+              _cmh_engines_of(REAL5_CMH)),
         Check("decisions", f"specfirst.machine.build.decision_checks on build/p1/{PILOT}/first",
               _decisions),
         Check("pilot tests", "SPECFIRST_STRICT=1 pytest tests/pilot -s -q", _pilot_tests_2),

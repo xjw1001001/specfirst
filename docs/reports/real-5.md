@@ -335,7 +335,7 @@ under two more tables, is the owner's to say and is open. The full texts of
 ADR-053 and of the four amendments were sent and, with four changes, approved
 on 2026-12-21.
 
-Three things differ from the plan since:
+What differs from the plan since:
 
 - SME-158 is used: `custom:r5c-cibic-model` is a conflict, not stated. The
   metadata's text of 14-3.02 R.2 has a baseline covariate that its own code,
@@ -346,22 +346,86 @@ Three things differ from the plan since:
   Weeks 2 to 24, so ADLBCW's rule for such a subject decides nothing. In the
   change-from-previous parameters of the same datasets 98 (ADLBC) and 28 (ADLBH)
   pairs of subject and parameter have both; no table reads them.
+- 14-6.05 has 714 cells, not 504: under a section line the heading of a
+  parameter is a row of its own in our grid, with empty cells. The 440 cells
+  the CSR prints are as planned.
+- The note of template 20 read as worded gives 10 cells of 14-6.06 that
+  differ, not 13: the plan counted single values, as E26 does.
+- The metadata of 14-6.06 lists Week 26 among the visits on treatment; the SAP
+  stops at Week 24. ADLBHY has no record of a criterion at Week 26, so the
+  table is the same. It stands in `custom:r5d-hy-record` and SME-153.
+- The CMH test has two records, `custom:r5d-cmh` (14-6.05) and
+  `custom:r5d-hy-cmh` (14-6.06), both under SME-157: their strata are other
+  columns, and a record sets the option for every analysis it binds.
+- A pair of records names several data subsets and analysis variables, and a
+  twin on another dataset takes that dataset's own groupings (ADR-053,
+  decisions 2 and 3).
 
 ### Where each table stands
 
-By `tests/unit/test_real5_5c.py`: both engines on the pinned ADaM, each grid
-against its CSR page. No build and no gate has run yet.
+Both engines on the pinned ADaM, each grid against its CSR page, through
+`build.csr_against`, as `specfirst check` holds them. No build and no gate has
+run yet.
 
-| Table | Cells | Differ | Classified | Waits for |
+| Table | Cells (printed) | Equal | Classified | Texts |
 | --- | --- | --- | --- | --- |
-| 14-3.02, 14-3.04, 14-3.06 | 33 each | 3 each | 3 each | - |
-| 14-3.07 | 51 | 3 | 3; its title and one note too | - |
-| 14-3.08, 14-3.09 | 51 each | 3 each | 3 each | - |
-| 14-3.12 | 42 | 10 | 10: 3 by `other_pattern`, 7 by `other_records` | - |
-| 14-6.05, 14-6.06 | - | - | - | steps 4 and 5 |
+| 14-3.02, 14-3.04, 14-3.06 | 33 (22) each | 30 each | 3 each | all identical or accepted |
+| 14-3.07 | 51 (40) | 48 | 3 | the title and one note classified |
+| 14-3.08, 14-3.09 | 51 (40) each | 48 each | 3 each | all identical or accepted |
+| 14-3.12 | 42 (31) | 32 | 10 | all identical or accepted |
+| 14-6.05 | 714 (440) | 711 | 3 | one note classified |
+| 14-6.06 | 49 (41) | 43 | 6 | one note classified |
 
 The cells are those of the grid, the counts under the column header
-included.
+included. In all: 1057 cells, 1020 equal, 37 classified, none without a class.
+
+The two engines agree on the CMH test (R11): `csr-real-5d` has 52 results, 23
+with a value, whose largest relative difference is 8e-16, and 29 without one
+in either engine (a parameter with one category on treatment).
+
+### For N2
+
+N2 asks for the class of every difference and for each place where the CSR
+and the reference ADaM follow different rules (PLAN.md 2.3 and 4.8). All 14
+tables of delivery D2:
+
+| Table | Cells that differ | Class | Why | Proof |
+| --- | --- | --- | --- | --- |
+| 14-3.01, .03, .05 | 3 each | `rule_choice` | decimals of the confidence limits: the SAP's templates show two, the CSR one | `other_pattern` |
+| 14-3.02, .04, .06, .07, .08, .09 | 3 each | `rule_choice` | the same | `other_pattern` |
+| 14-3.12 | 3 | `rule_choice` | the same | `other_pattern` |
+| 14-3.12 | 7 | `rule_choice` | the Baseline rows: gold on the subjects who have a mean, the CSR on every efficacy subject with a baseline score | `other_records` |
+| 14-3.11 | 12 | `rule_choice` | least squares means at Week 24 (gold) or averaged over three weeks (CSR); in 4 of the cells the decimals too | `other_build` |
+| 14-3.13 | 24 | `rule_choice` | a count of 0 with its percent, and the decimals of the p-values | `other_build` (21), `other_pattern` (3) |
+| 14-6.05 | 3 | `rule_choice` | a category on a record without a value: the CSR counts it | `other_records` |
+| 14-6.06 | 6 | `rule_choice` | the baseline: Visit 1 (gold) or the last values before the first dose (CSR) | `other_records` |
+
+Together 82 cells, all `rule_choice`. No cell is a `reference_error` or
+without a class. Five texts have a class: one `reference_error` (a note of
+14-3.13 names a test its own numbers do not follow) and four `rule_choice`
+(the shortened title of 14-3.07, and one note each of 14-3.07, 14-6.05 and
+14-6.06 that no document states).
+
+Where the CSR and the reference ADaM follow different rules:
+
+1. **The mean NPI-X score (14-3.12).** The CSR's table follows the mean of
+   Weeks 4 to 24. The reference ADQSNPIX holds the mean of Weeks 6 to 12, for
+   every one of its 214 mean records. The SAP and the Define-XML ask for
+   Weeks 4 to 24, so gold sides with the documents and the CSR, on a dataset
+   of our own (ADNPIMN). The reference stays as it is, and P2 reproduces it.
+2. **The category on treatment (14-6.05).** The reference flags a record only
+   when it has a value. The CSR also counts a category that stands on a record
+   without one: one subject, one parameter. The SAP asks for the most extreme
+   value and the Define-XML selects the flagged record, so gold follows them
+   and the reference.
+3. **The baseline of Hy's Law (14-6.06).** The reference takes the status at
+   Visit 1. The CSR gives two subjects without a Visit 1 result the status of
+   their last values before the first dose. The SAP names Visit 1, so gold
+   follows it and the reference.
+
+Two more places are the CSR against the documents, with no rule of the
+reference in question: the least squares means of 14-3.11 (E22), and the
+Baseline rows of 14-3.12.
 
 ### Records of before with new `binds`
 
@@ -378,7 +442,11 @@ their order (compared key by key).
 | `custom:eff-baseline-rows` | 3 |
 | `custom:eff-cibic-records` | 6 |
 
+`csr-real-5d` changed no record of before: its eight records are new, and the
+safety set, the arms and the header counts are bound by real-4's
+`custom:r4d-lab-records` under the same IDs, a file this track leaves alone.
+
 ### SME points
 
-SME-150, 151, 155 and 158 stand in docs/state/sme-review.md, "Track real, work
-package real-5", each added with its records.
+SME-150 to SME-158 stand in docs/state/sme-review.md, "Track real, work package
+real-5", each added with its records. SME-159 to SME-169 are free.
