@@ -63,7 +63,9 @@ COMPARED_SOURCES = ("p7", "yamaa", "p6", "ars")
 SHARED_LINES_ALLOWED = 2
 # Lines every Python program has; they are not counted. The except clause of the two
 # builtins json.loads raises came with read-3a's K28 (harness/api.py, yamaa has it too).
-IDIOMS = (".mkdir(", "except(ValueError,RecursionError)")
+# The test for the two containers of parsed YAML or JSON came with catalog-5a's 16c008d0
+# (machine/byresult.py, whose walk of a condition had it before and then shared 3 lines).
+IDIOMS = (".mkdir(", "except(ValueError,RecursionError)", "isinstance(value,(dict,list))")
 ADAPTED_ROW = re.compile(r"^\| `([^`|]+\.(?:py|R))` \| https://github\.com/", re.MULTILINE)
 
 
