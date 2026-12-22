@@ -123,8 +123,8 @@ def _references(analysis: dict) -> list[tuple[str, str]]:
 
 def twins(pair: RecordPair, event: ars.Event, shown: set[str], bound: set[str]
           ) -> tuple[dict[str, str], list[str]]:
-    """Each analysis of `shown` that reads gold's side -> its one twin, and why the pair does
-    not hold ([] when it does). `bound`: the elements the record binds."""
+    """Each analysis of `shown` that reads gold's side -> its one twin, which is no other's,
+    and why the pair does not hold ([] when it does). `bound`: the elements the record binds."""
     reasons = problems(pair, event, shown)
     if reasons:
         return {}, reasons
@@ -162,6 +162,11 @@ def twins(pair: RecordPair, event: ars.Event, shown: set[str], bound: set[str]
                            "on the other side of the pair")
         else:
             found[name] = own[0]
+    golds: dict[str, list[str]] = {}
+    for name, other in found.items():
+        golds.setdefault(other, []).append(name)
+    reasons += [f"{' and '.join(names)} have the same twin, {other}"
+                for other, names in golds.items() if len(names) > 1]
     return found, reasons
 
 

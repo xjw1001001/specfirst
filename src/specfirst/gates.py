@@ -970,7 +970,15 @@ REAL5_TESTS = {"tests/unit/test_real5_5c.py": (
     "Out14-3-12", "values carried forward among the completers",
     "every efficacy subject for the completers", "the women under the table of the men",
     "Week 16 for Week 24", "the site left out of the model", "the mean ADQSNPIX brings",
-    "an entry dropped")}
+    "an entry dropped"), "tests/unit/test_real5_5d.py": (
+    "Out14-6-05", "Out14-6-06", "no stratum for chemistry", "hematology at the last visit only",
+    "no stratum for Hy's Law", "Hy's Law among those high at baseline, for normal",
+    # The eight defects the review of real-5 planted and no test saw (F3).
+    "another statistic of the CMH test", "another statistic for hematology",
+    "no stratum in Table 14-6.06", "chemistry to Week 26", "hematology to Week 26",
+    "a key the schema does not know", "a quote of the SAP changed", "a column unbound",
+    "Out14-6-05-an entry dropped", "Out14-6-06-an entry dropped",
+    "Out14-6-05-no entry left", "Out14-6-06-no entry left")}
 # D16, D17 and D18 read every table of the kit with a CSR page, every sign-off and every
 # record, so they hold the nine tables of real-5 too; the defects planted in their event,
 # records, entries and proofs are in REAL5_TESTS.

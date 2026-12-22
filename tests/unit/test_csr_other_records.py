@@ -217,6 +217,17 @@ def test_an_analysis_of_golds_side_the_record_does_not_bind_fails(root):
     assert len(found) == 1 and "A_TEAE2" in found[0] and "does not bind" in found[0]
 
 
+def test_two_analyses_of_golds_side_do_not_share_a_twin(root):
+    """An analysis that takes the subset of another one by mistake is then equal to it but for
+    its name; the one twin of both could give its results to one of them only."""
+    second = dict(toy.analysis("A_TEAE2", "M_CAT", "ADAE", "USUBJID", [("ARM", True)],
+                               analysisSetId="SAF", dataSubsetId="TEAE",
+                               **toy.percent_of("A_TEAE2", "A_N")))
+    found = recordpairs_reasons(event_data([twin(), second]), [*BOUND, "ars:A_TEAE2"],
+                                ("A_N", "A_TEAE", "A_TEAE2"))
+    assert found == ["A_TEAE and A_TEAE2 have the same twin, A_TEAE_ANY"]
+
+
 @pytest.mark.parametrize(("subset", "variable", "holds"), [
     ("SERIOUS", "USUBJID", False),  # a subset forgotten in the table of pairs
     (None, "USUBJID", False),  # every record of the dataset

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import subprocess
+import sys
 import textwrap
 
 from specfirst import gates
@@ -432,6 +434,20 @@ def test_real5_gate_holds_the_14_model_based_tables():
     assert {**gates.EFFICACY_GRIDS, **gates.REAL5B_GRIDS}.items() <= gates.REAL5_GRIDS.items()
     assert all(output == f"Out{table.replace('.', '-')}"
                for output, (_, table, _, _) in gates.REAL5_GRIDS.items())
+
+
+def test_real5_gate_asks_for_tests_that_exist(root):
+    """A name the gate requires and no test has would stop it hours later; so would a test
+    that lost its plant."""
+    run = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q",
+                          *gates.REAL5_TESTS], cwd=root, capture_output=True, text=True,
+                         check=True)
+    names = run.stdout.splitlines()
+    assert set(gates.REAL5_TESTS) == {"tests/unit/test_real5_5c.py",
+                                      "tests/unit/test_real5_5d.py"}
+    for path, required in gates.REAL5_TESTS.items():
+        assert [test_id for test_id in required if not any(
+            name.startswith(path) and name.endswith(f"[{test_id}]") for name in names)] == []
 
 
 def test_real5_gate_pins_the_differences_of_each_table_by_proof(tmp_path, monkeypatch):
