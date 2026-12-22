@@ -57,11 +57,11 @@ def run(root: Path, kit_dir: Path, decisions: Path, into: Path, allow_proposed: 
         say=print) -> int:
     """The command, once `wrong_use` has nothing to say: 0 for a build, 1 for a refusal."""
     kit_dir = kit_dir.resolve()  # `.` has no name
-    manifest = genkits.read_manifest(kit_dir)
     changed = importing.refused_change(kit_dir)
     if changed:
         say(f"cannot build: {changed}")
         return 1
+    manifest = genkits.read_manifest(kit_dir)
     try:
         records = read_jsonl(decisions)
         given = [(record["id"], record["unit"]) for record in records]

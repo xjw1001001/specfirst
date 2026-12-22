@@ -181,7 +181,7 @@ with its plan inside the protocol has. S2 is a record in the backlog.
 ## Review pass 2: what changed
 
 Pass 2 (`5293198e`) did not sign either: F18 and F19 were left of F2 and F3.
-Tests first again (`b151009b`, 18 failed on the code it reviewed), then:
+Tests first again (`b151009b`, 19 failed on the code it reviewed), then:
 
 | Finding | Answer |
 | --- | --- |
@@ -192,7 +192,7 @@ Tests first again (`b151009b`, 18 failed on the code it reviewed), then:
 | F22 entries that vanish | titles over up to eight lines, a leader on its own line; roman pages and second numbers listed |
 | F23 a command inside the kit | `compile --adam` and `--sdtm` are paths to write; `.` is named |
 | F24 SDTM left out | `ae.json` of another kind refused; for a name with AD the reason says that the name alone decided |
-| F25 a right dose dropped | 0 is a level only for most subjects; treatments without case |
+| F25 a right dose dropped | 0 is a level only for at least half of the subjects; treatments without case |
 | F26 texts | the ADR, the state file, the backlog, SME-148 and this report |
 | F27 guards without a test | tests for all four; 25 of the new guards broken one at a time, every one noticed |
 | F30 a sign in kit.yaml | still imported, and named as changed |
@@ -204,6 +204,24 @@ DOMAIN) and F29 (a word that names a kit is refused wherever it stands; a
 task folder set to the kit by SPECFIRST_TASKS makes it a changed kit, which
 every command then refuses).
 
+## Review pass 3: signed, and what changed after it
+
+Pass 3 signed `8ddc2208`. Its minor findings were answered in code all the
+same, tests first (`e3cb0735`, eight failed on `8ddc2208`), since one of
+them let a wrong dose stand without an open point:
+
+| Finding | Answer |
+| --- | --- |
+| F32 `build` on a kit.yaml that is not ASCII | refused by name, as the other commands do |
+| F33 a placebo arm with the dose of its extension | a blank dose counts as 0 and is open (`dose_in_part`); 0 for half of the subjects is a level |
+| F34 entries with a page `IV`, `12-3`, `A-1` | listed; contents without a leader of dots are not read, and the README says so |
+| F35 a false sentence for Markdown | printed only where a table of contents was read |
+| F38 guards without a test | tests for the mark in the record of `run api`, the section of the README that is allowed, the split alone, an unreadable hit, the places of a header |
+| F39 texts | TASK.md and the count of failed tests |
+| a file that the reader named after a sentence (suspected) | a hit names only the files that a task asks for |
+
+Not changed: F36 and F37 (below).
+
 ## Limits a user meets
 
 - A transport file cut at the end of a record and of a row reads as a whole
@@ -213,6 +231,10 @@ every command then refuses).
 - An arm without a name or a dose stops the build, with nothing to fill it
   in yet.
 - PDF tables lose the relation of row and column.
+- A section title repeated above each page of its section makes two places as
+  likely, so such a PDF can end without headings; every entry is listed then
+  (review, F36). A number alone on a line of the contents can give a false
+  line in that list (F37).
 - A sas7bdat file can hold rows that SAS marked as deleted; whether pandas
   leaves them out is not known (BACKLOG i69.sas7bdat-deleted).
 - An arm whose subjects got two treatments with a dose has no dose in the
@@ -275,7 +297,8 @@ For docs/state/sme-review.md, which the base session keeps.
   that differ, for a negative dose, and for an arm with several levels when
   another arm comes to the same dose (an extension on one dose); several
   levels alone leave the dose open beside its value. A dose of 0 counts as a
-  level when more than half of the subjects of the arm have one.
+  level when at least half of the subjects of the arm have one; a record
+  without a dose counts as one of 0, and the dose is open.
 - Recommended: A (Recommended, pending SME review). A titration step does
   not set the dose, as under C, and one subject with an overdose does not,
   as under B.

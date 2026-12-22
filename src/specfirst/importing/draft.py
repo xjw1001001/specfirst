@@ -20,8 +20,8 @@ most common in the arm. The arms are proposed in ascending dose. An arm whose su
 two treatments with a dose has none: the highest would be that of either. Several levels of
 one treatment leave the dose open beside its value, and without one when another arm comes
 to the same dose, as every arm does before an extension on one dose. A dose of 0 is a level
-where most subjects of the arm have one (a placebo arm before an extension), not for a day
-that somebody missed.
+where at least half of the subjects of the arm have one (a placebo arm before an extension),
+not for a day that somebody missed. A record without a dose counts as one of 0, and is open.
 """
 
 from __future__ import annotations
@@ -247,7 +247,9 @@ def _arms(sdtm: dict, parameters: dict) -> _Item:
         code = as_planned.get(subject)
         if code not in listed:
             continue
-        if isinstance(dose, float):
+        if not isinstance(dose, float):
+            given[code].blank.add(subject)
+        else:
             given[code].levels[subject].add(dose)
             given[code].units.add(_said(unit))
             if dose > 0:
@@ -278,16 +280,17 @@ class _Given:
 
     def __init__(self) -> None:
         self.levels: dict[str, set[float]] = defaultdict(set)  # subject -> doses
+        self.blank: set[str] = set()  # subjects with a record without a dose
         self.units: set[str] = set()  # of the records with a dose; '' for one without
         self.treatments: set[str] = set()  # with a dose above 0
 
     @property
     def several(self) -> list[float]:
         """The doses of the subjects who got more than one."""
-        zeros = sum(0 in doses for doses in self.levels.values())
-        rare = {0.0} if 2 * zeros <= len(self.levels) else set()
-        levels = [doses - rare for doses in self.levels.values()]
-        return sorted(set().union(*(doses for doses in levels if len(doses) > 1)))
+        whole = [doses | ({0.0} if subject in self.blank else set())
+                 for subject, doses in self.levels.items()]
+        rare = {0.0} if 2 * sum(0 in doses for doses in whole) < len(whole) else set()
+        return sorted(set().union(*(doses - rare for doses in whole if len(doses - rare) > 1)))
 
 
 def _arm(item: _Item, code: str, names: list[str], in_dm: list[str], given: _Given) -> dict:
@@ -319,6 +322,9 @@ def _arm(item: _Item, code: str, names: list[str], in_dm: list[str], given: _Giv
         item.open("several_treatments", f"the arm {code} got {len(given.treatments)} treatments "
                   f"with a dose: {', '.join(sorted(given.treatments))}")
         return none
+    if given.blank:
+        item.open("dose_in_part", f"{len(given.blank)} subjects of the arm {code} have records "
+                  "without a dose, which count as a dose of 0")
     if given.several:
         item.open("dose_levels", f"subjects of the arm {code} got several doses ("
                   + ", ".join(f"{dose:g}" for dose in given.several) + ")")

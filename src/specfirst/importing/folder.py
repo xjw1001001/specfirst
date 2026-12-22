@@ -376,9 +376,12 @@ def _readme(name: str, imported: dict, study: _Study, drafted: dict) -> str:
             out.append(f"  Left out as page headers and footers, {document.repeated} paragraphs. "
                        "Each stands once, before\n  the pages named here:")
             out += [f"  - pages {_ranges(pages)}: {words}" for words, pages in document.left_out]
-        if document.pages == 1 and document.headings + len(document.not_found):
+        if document.pages == 1 and document.entries:
             out.append("  The text has no page breaks, so a heading is an entry whose number "
                        "and title stand once.")
+        if not document.entries and not document.headings:
+            out.append("  No heading: no table of contents was read (its entries have a number, "
+                       "a leader of\n  dots and a page).")
         if document.empty_pages:
             out.append("  Pages without text (a scan, a figure?): "
                        + ", ".join(map(str, document.empty_pages)) + ".")

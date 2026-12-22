@@ -39,8 +39,9 @@ PLACE = 0.25  # the share of its pages on which a header has a place, for the pl
 ANCHOR = re.compile(r"\[([^\[\]\s/]+/p\d+)\](?= |$)")
 HEADING = re.compile(r"#{1,6} \S")
 NUMBERED = re.compile(r"(\d{1,2}(?:\.\d{1,2}){0,5})(?:\.|\.?\s+|$)(\S.*)?$")
-# A line of a table of contents; front matter may have its pages in roman numbers.
-ENTRY = re.compile(r"(.*?)\s*(?:\.\s?){4,}\s*(\d+|[ivxlc]+)$")
+# A line of a table of contents: a leader of dots, and a page. Front matter may have its pages
+# in roman numbers, an appendix its own (`A-1`, `12-3`).
+ENTRY = re.compile(r"(.*?)\s*(?:\.\s?){4,}\s*(\d+|[ivxlc]+|[IVXLC]+|[A-Z0-9]{1,3}-\d+)$")
 TITLE_LINES = 8
 # The forms of a page number: a paragraph of its own (`7`, `- 7 -`, `7 of 51`), or after `page`.
 PAGE = re.compile(r"^\W*(\d+)(?:\s*(?:of|/)\s*\d+)?\W*$|\b(?:page|pg\.?|p\.)\s*(\d+)\b", re.I)
@@ -83,6 +84,7 @@ class Document:
     pages: int = 1
     paragraphs: int = 0
     headings: int = 0
+    entries: int = 0  # numbered entries of the table of contents
     not_found: list[str] = field(default_factory=list)  # entries of the contents, no heading
     repeated: int = 0  # paragraphs left out: a page header or footer after its first place
     left_out: list[tuple[str, list[int]]] = field(default_factory=list)  # each, its pages
@@ -242,7 +244,8 @@ def of_pages(pages: list[str], headings: bool = False) -> Document:
             blocks.append(_Block(page, [line.rstrip() for line in
                                         lines[start - 1:start - 1 + count]], int(not titled)))
     _leave_out_furniture(blocks)
-    blocks, found.not_found = _with_titles(blocks, len(pages))
+    blocks, given, found.not_found = _with_titles(blocks, len(pages))
+    found.entries = given + len(found.not_found)
     counted: Counter[int] = Counter()
     left: dict[str, list[int]] = {}
     out = []
@@ -321,8 +324,8 @@ def _same(one: str, two: str) -> bool:
 
 def _contents(blocks: list[_Block]) -> tuple[dict[str, tuple[str, int]], list[str]]:
     """Number -> title and page of the document's table of contents, its lines with a leader
-    of dots; and its other numbered entries, which can have no heading: one with a page in
-    roman numbers, and a second one of a number. A number may stand on a line of its own
+    of dots; and its other numbered entries, which can have no heading: one whose page is no
+    plain number, and a second one of a number. A number may stand on a line of its own
     before its entry, and a title may begin on the lines before; a line with a number and a
     title of its own goes before what was put together so."""
     found: dict[str, tuple[str, int]] = {}
@@ -375,9 +378,9 @@ def _ahead(places: dict[str, list[int]], contents: dict[str, tuple[str, int]]) -
     return first[0][0]
 
 
-def _with_titles(blocks: list[_Block], pages: int) -> tuple[list[_Block], list[str]]:
+def _with_titles(blocks: list[_Block], pages: int) -> tuple[list[_Block], int, list[str]]:
     """The blocks, cut where a heading of the table of contents stands, each heading on the
-    block it opens; and the entries of the contents that have none. The headings follow the
+    block it opens; how many; and the entries of the contents that have none. They follow the
     order of the contents, each on the page of its entry: a synopsis or a list can hold the
     same number and title. Two such places on that page give no heading. In a text of one
     page the pages of the contents say nothing: the place must be the only one."""
@@ -420,4 +423,4 @@ def _with_titles(blocks: list[_Block], pages: int) -> tuple[list[_Block], list[s
         for number, (start, title) in enumerate(cuts, start=1):
             end = cuts[number][0] if number < len(cuts) else None
             out.append(_Block(block.page, block.lines[start:end], block.number, title))
-    return out, missing
+    return out, sum(map(len, opened.values())), missing

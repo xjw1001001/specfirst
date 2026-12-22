@@ -83,6 +83,7 @@ _KINDS = ("missing", "not UTF-8", "not JSON", "has no anchor", "cites the docume
 _PLACE = re.compile(r"[a-z]+\.jsonl(?::[0-9]+)?(?=: )")
 # A hit of the canary scan (`harness.canary.Hit.line`): its place, the text, its source.
 _HIT = re.compile(r"(.*?): holds '.*' \(from ([^()]*)\)\Z", re.S)
+_WHERE = re.compile(r"transcript:\d+|workspace:out/[a-z]+\.jsonl")  # else a name of the reader's
 _REPEATS = ("\n## Documents\n", "\n## The draft design\n")  # of the kit's README
 
 
@@ -119,8 +120,9 @@ def shown_hits(record: dict, hits: list[str]) -> list[str]:
     if is_shown(record):
         return hits
     found = [_HIT.match(hit) for hit in hits]
-    return [f"{hit[1]}: holds a text from {hit[2]} (run.json has it)" if hit
-            else "a hit (its text: run.json)" for hit in found]
+    return [f"{hit[1] if _WHERE.fullmatch(hit[1]) else 'a file of the reader'}: holds a text "
+            f"from {hit[2]} (run.json has it)" if hit else "a hit (its text: run.json)"
+            for hit in found]
 
 
 def repeated(kit_dir: Path | str) -> str:
