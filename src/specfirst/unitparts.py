@@ -26,9 +26,10 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from collections import Counter
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from pathlib import Path
 
 from specfirst import resources
@@ -49,6 +50,8 @@ SPARE_GB = 1.0
 SILENT_S = 3600.0
 POLL_S = 0.2
 NAMED = 50  # how many tests are named for one kind of problem
+# What a shell may hold that changes which tests pytest runs: no part sees it.
+SHELL_OPTIONS = ("PYTEST_ADDOPTS", "PYTEST_PLUGINS")
 
 # The order of pytest's last line; a category it does not hold follows by name.
 ORDER = ("failed", "passed", "skipped", "deselected", "xfailed", "xpassed", "warnings", "error")
@@ -65,7 +68,10 @@ def load_weights(root: Path) -> dict[str, float]:
     path = root / WEIGHTS
     if not path.is_file():
         return {}
-    found = json.loads(path.read_text(encoding="ascii"))
+    try:
+        found = json.loads(path.read_text(encoding="ascii"))
+    except ValueError as error:
+        raise ValueError(f"{WEIGHTS.as_posix()}: {error}") from None
     if not isinstance(found, dict) or not all(
             type(value) in (int, float) and value > 0 for value in found.values()):
         raise ValueError(f"{WEIGHTS.as_posix()}: not an object of seconds above 0 by test file")
@@ -91,6 +97,25 @@ def split(files: Iterable[str], weights: dict[str, float], parts: int) -> list[l
 # -- one pytest process ----------------------------------------------------------------
 
 
+def _started_in(folder: Path) -> list[int]:
+    """The processes whose temporary folder is this one or lies in it, whoever their parent is."""
+    mark = f"TMPDIR={folder}".encode()
+    found = []
+    for name in os.listdir("/proc") if Path("/proc").is_dir() else ():
+        if name.isdigit():
+            with contextlib.suppress(OSError):
+                given = Path("/proc", name, "environ").read_bytes().split(b"\0")
+                if any(each == mark or each.startswith(mark + b"/") for each in given):
+                    found.append(int(name))
+    return found
+
+
+def _kill(pids: Iterable[int]) -> None:
+    for pid in pids:
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(pid, signal.SIGKILL)
+
+
 class Part:
     """One pytest process, with a folder of its own for all it writes."""
 
@@ -108,14 +133,16 @@ class Part:
         self._size = 0
         # Python prints where each thread stands shortly before the part is stopped.
         stands = max(silent_s - 60, silent_s / 2)
+        environ = {name: value for name, value in os.environ.items() if name not in SHELL_OPTIONS}
         with open(self.output, "wb") as output:
             self.process = subprocess.Popen(
                 [sys.executable, "-m", "pytest", "-m", "not evidence", "-q",
                  "-p", "specfirst.unitreport", f"--unit-report={self.report}",
+                 f"--unit-runner={os.getpid()}",
                  f"--basetemp={self.temporary / 'pytest'}", "-o", f"cache_dir={folder / 'cache'}",
                  "-o", f"faulthandler_timeout={stands}", *arguments],
                 cwd=root, stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT,
-                env=dict(os.environ, PYTHONUNBUFFERED="1", TMPDIR=str(self.temporary)))
+                env=dict(environ, PYTHONUNBUFFERED="1", TMPDIR=str(self.temporary)))
 
     def ended(self) -> bool:
         """Whether the process has ended; one that was silent too long is stopped first."""
@@ -127,16 +154,21 @@ class Part:
             if now - self.heard <= self.silent_s:
                 return False
             self.stopped = True
-            self.stop()
+        self.stop()
         self.seconds = now - self.began
         return True
 
     def stop(self) -> None:
-        """End the process and every process under it, the process first: it starts no more."""
-        for pid in resources._tree(self.process.pid):
-            with contextlib.suppress(ProcessLookupError):
-                os.kill(pid, signal.SIGKILL)
-        self.process.wait()
+        """End the process if it still runs, first of all, and every process it left."""
+        if self.process.poll() is None:
+            _kill(resources._tree(self.process.pid))
+            self.process.wait()
+        for _ in range(10):  # one of them may start another while it is looked for
+            left = _started_in(self.temporary)
+            if not left:
+                break
+            _kill(left)
+            time.sleep(0.05)
 
     def read(self) -> Read:
         return Read(self)
@@ -151,6 +183,7 @@ class Read:
     def __init__(self, part: Part):
         self.collected: list[str] = []
         self.deselected = 0
+        self.skipped: list[str] = []  # files and classes skipped whole, while collecting
         self.ran: list[str] = []
         self.seconds: Counter[str] = Counter()  # by test file
         self.counts: Counter[str] = Counter()
@@ -160,6 +193,7 @@ class Read:
             entry = json.loads(line)
             if "collected" in entry:
                 self.collected, self.deselected = entry["collected"], entry["deselected"]
+                self.skipped = entry["skipped"]
             elif "start" in entry:
                 last = entry["start"]
             elif "end" in entry:
@@ -169,6 +203,8 @@ class Read:
                 self.counts.update(entry["as"])
                 self.problems += [f"{name}: {category} ({part.name})" for category in entry["as"]
                                   if category in FAILS]
+                if not entry["as"]:
+                    self.problems.append(f"{name}: ended without a result ({part.name})")
             elif "exit" in entry:
                 status = entry["exit"]
                 self.counts["warnings"] += entry["warnings"]
@@ -245,12 +281,33 @@ def _differences(collected: list[str], ran: dict[str, list[str]]) -> list[str]:
     return found
 
 
+@contextlib.contextmanager
+def _sigterm_ends_the_check() -> Iterator[None]:
+    """SIGTERM ends this process through its `finally`: the parts stop, their folder goes."""
+    if (threading.current_thread() is not threading.main_thread()
+            or signal.getsignal(signal.SIGTERM) is not signal.SIG_DFL):
+        yield
+        return
+
+    def end(number: int, frame: object) -> None:
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)  # a second one does not cut this short
+        raise SystemExit(128 + number)
+
+    signal.signal(signal.SIGTERM, end)
+    try:
+        yield
+    finally:
+        signal.signal(signal.SIGTERM, signal.SIG_DFL)
+
+
+@_sigterm_ends_the_check()
 def run(root: Path, out: Callable[[str], None], parts: int = PARTS, workers: int = AT_ONCE,
         silent_s: float = SILENT_S, seconds: dict[str, float] | None = None) -> bool:
     """Run the unit suite of the checkout in parts; whether every test ran once and passed.
 
     `seconds`, when given, receives the seconds each test file took.
     """
+    weights = load_weights(root)
     # Under the temporary folder of the machine: the harness refuses a tasks folder beside
     # the checkout, so a part's folder may not lie there.
     scratch = Path(tempfile.mkdtemp(prefix="specfirst-parts-"))
@@ -270,14 +327,23 @@ def run(root: Path, out: Callable[[str], None], parts: int = PARTS, workers: int
             for line in suite.problems or ["no test was collected"]:
                 out(line)
             return False
-        files = split((name.split("::")[0] for name in suite.collected), load_weights(root), parts)
+        of_file: dict[str, list[str]] = {}
+        for name in suite.collected:
+            of_file.setdefault(name.split("::")[0], []).append(name)
+        files = split(of_file, weights, parts)
         most = max(1, min(workers, _processors()))
         out(f"{len(suite.collected)} tests collected; {len(files)} parts, at most {most} at a time")
 
+        for line in whole.text().split("\n"):
+            if line.startswith("SKIPPED"):  # a file or a class skipped whole: it is in no part
+                out(line)
         ran: dict[str, list[str]] = {}
-        counts = Counter(deselected=suite.deselected)
+        counts = Counter(deselected=suite.deselected, skipped=len(suite.skipped))
         problems: list[str] = []
-        waiting = [(number, names) for number, names in enumerate(files, 1)]
+        waiting = list(enumerate(files, 1))
+        expected = {f"part {number} of {len(files)}":
+                    Counter(name for file in names for name in of_file.get(file, ()))
+                    for number, names in waiting}
         said: set[int] = set()
         while waiting or running:
             while waiting and len(running) < most:
@@ -293,7 +359,7 @@ def run(root: Path, out: Callable[[str], None], parts: int = PARTS, workers: int
             for part in [part for part in running if part.ended()]:
                 running.remove(part)
                 found = part.read()
-                bad = bool(found.problems)
+                bad = bool(found.problems) or Counter(found.ran) != expected[part.name]
                 for line in part.text().rstrip("\n").split("\n") if bad else _sections(part.text()):
                     out(line)
                 out(f"{part.name}: {'FAILED, ' if bad else ''}{_counted(found.counts)} "
@@ -315,7 +381,7 @@ def run(root: Path, out: Callable[[str], None], parts: int = PARTS, workers: int
         if kept:
             out(f"the folders of the parts that failed are kept: {scratch}")
         out(f"{_counted(counts)} in {_took(time.monotonic() - began)}")
-        return not problems
+        return not problems and not kept
     finally:
         for part in running:
             part.stop()

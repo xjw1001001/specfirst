@@ -136,6 +136,7 @@ def _lint(ctx: Context) -> bool:
 
 def _unit_tests(ctx: Context) -> bool:
     """Every test of the unit suite, in parts at the same time (ADR-034, fifth amendment)."""
+    ctx.out("by hand: python -m specfirst.unitparts (the same tests, in the same parts)")
     return unitparts.run(ctx.root, ctx.out)
 
 

@@ -12,6 +12,7 @@ import re
 import signal
 import subprocess
 import sys
+import tempfile
 import textwrap
 import time
 from pathlib import Path
@@ -24,11 +25,21 @@ FINE = "def test_one():\n    pass\n\n\ndef test_two():\n    pass\n"
 MEMINFO = "MemTotal: 16000000 kB\nMemAvailable: {} kB\n"
 
 
+@pytest.fixture(autouse=True)
+def machine(tmp_path, monkeypatch) -> Path:
+    """The temporary folder of the machine, one of this test: nothing stays in the real one."""
+    folder = tmp_path / "machine"
+    folder.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(folder))
+    monkeypatch.setenv("TMPDIR", str(folder))
+    return folder
+
+
 @pytest.fixture
 def suite(tmp_path):
     """Write a small checkout with the given test files; the folder."""
     def write(files: dict[str, str], conftest: str = "") -> Path:
-        root = tmp_path / "checkout"
+        root = tmp_path / "home" / "checkout"
         (root / "tests").mkdir(parents=True)
         (root / "pyproject.toml").write_text(
             '[tool.pytest.ini_options]\ntestpaths = ["tests"]\naddopts = "-ra"\n'
@@ -44,6 +55,27 @@ def check(root: Path, **options) -> tuple[bool, list[str]]:
     said: list[str] = []
     ok = unitparts.run(root, said.append, **options)
     return ok, "\n".join(said).split("\n")
+
+
+def gone(pid: int) -> bool:
+    """Whether the process has ended (a zombie nobody waited for has)."""
+    try:
+        return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] == "Z"
+    except OSError:
+        return True
+
+
+def soon(what, seconds: float = 20.0) -> bool:
+    until = time.monotonic() + seconds
+    while not what() and time.monotonic() < until:
+        time.sleep(0.1)
+    return bool(what())
+
+
+def plenty(tmp_path: Path, monkeypatch, kb: int = 15_000_000) -> None:
+    """Plant the memory available, so that a test of two parts at once does not ask the machine."""
+    (tmp_path / "meminfo").write_text(MEMINFO.format(kb), encoding="ascii")
+    monkeypatch.setenv("SPECFIRST_MEMINFO", str(tmp_path / "meminfo"))
 
 
 def named(lines: list[str], *words: str) -> bool:
@@ -107,6 +139,9 @@ def test_a_collected_test_that_did_not_run_is_named(suite):
     assert not ok
     assert named(lines, "tests/test_b.py::test_two", "did not run")
     assert not named(lines, "tests/test_a.py::test_one", "did not run")
+    # The part it is missing from is named, its output shown and its folder kept (review V4).
+    assert named(lines, "part 2 of 2: FAILED")
+    assert named(lines, "1 passed in ") and named(lines, "are kept")
 
 
 def test_a_test_that_ran_twice_is_named(suite, monkeypatch):
@@ -148,6 +183,64 @@ def test_a_part_with_a_bad_exit_code_fails_although_its_tests_passed(suite):
     assert not ok
     assert named(lines, "part", "exit code 7")
     assert lines[-1].startswith("4 passed in ")
+
+
+def test_a_test_that_ends_without_a_result_fails(suite):
+    # Planted: pytest ends the test and no hook gives it a category (review V1).
+    root = suite({"test_a.py": FINE}, conftest="""
+        import pytest
+
+        @pytest.hookimpl(tryfirst=True)
+        def pytest_report_teststatus(report):
+            if report.nodeid.endswith("test_two"):
+                return "", "", ""
+    """)
+    ok, lines = check(root)
+    assert not ok and named(lines, "tests/test_a.py::test_two", "without a result")
+
+
+@pytest.mark.parametrize("name, value", [
+    ("PYTEST_ADDOPTS", "--setup-only"), ("PYTEST_ADDOPTS", "-k test_one"),
+    ("PYTEST_PLUGINS", "drops_a_test")], ids=["setup-only", "k", "plugin"])
+def test_options_of_the_shell_do_not_change_which_tests_run(suite, monkeypatch, name, value):
+    root = suite({"test_a.py": FINE, "test_b.py": "def test_x():\n    assert False\n"})
+    (root / "drops_a_test.py").write_text(
+        "def pytest_collection_modifyitems(items):\n"
+        "    items[:] = [item for item in items if 'test_x' not in item.name]\n")
+    monkeypatch.setenv("PYTHONPATH", str(root), prepend=os.pathsep)
+    monkeypatch.setenv(name, value)
+    ok, lines = check(root, parts=2)
+    assert not ok and named(lines, "tests/test_b.py::test_x", "failed")
+    assert lines[-1].startswith("1 failed, 2 passed in ")
+
+
+def test_a_file_skipped_as_a_whole_is_counted_with_its_reason(suite):
+    root = suite({"test_a.py": FINE,
+                  "test_b.py": "import pytest\n\npytest.importorskip('no_such_module')\n\n\n"
+                               "def test_x():\n    pass\n"})
+    ok, lines = check(root, parts=2)
+    assert ok and lines[-1].startswith("2 passed, 1 skipped in ")
+    assert named(lines, "SKIPPED", "tests/test_b.py", "no_such_module")
+
+
+def test_a_test_that_ran_and_was_not_collected_is_named(suite):
+    root = suite({"test_a.py": FINE}, conftest="""
+        def pytest_collection_modifyitems(config, items):
+            if config.option.collectonly:
+                del items[1:]
+    """)
+    ok, lines = check(root)
+    assert not ok and named(lines, "tests/test_a.py::test_two", "was not collected")
+
+
+def test_a_test_collected_twice_is_named(suite):
+    root = suite({"test_a.py": FINE}, conftest="""
+        def pytest_collection_modifyitems(config, items):
+            if config.option.collectonly:
+                items.append(items[0])
+    """)
+    ok, lines = check(root)
+    assert not ok and named(lines, "tests/test_a.py::test_one", "collected 2 times")
 
 
 # ---- the same verdict ------------------------------------------------------------------
@@ -222,9 +315,14 @@ def test_a_part_that_hangs_is_stopped_with_every_process_under_it(suite, tmp_pat
         import os, subprocess, sys, time
 
         def test_hangs():
-            child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(600)"],
-                                     start_new_session=True)
-            open({str(pids)!r}, "w").write(f"{{os.getpid()}} {{child.pid}}")
+            sleep = [sys.executable, "-c", "import time; time.sleep(600)"]
+            child = subprocess.Popen(sleep, start_new_session=True)
+            # And one whose parent has ended: it is under this process no more (review V9).
+            starts = ("import subprocess as s; n = s.DEVNULL; "
+                      f"print(s.Popen({{sleep!r}}, stdout=n, stderr=n).pid)")
+            orphan = subprocess.run([sys.executable, "-c", starts], capture_output=True,
+                                    text=True).stdout.strip()
+            open({str(pids)!r}, "w").write(f"{{os.getpid()}} {{child.pid}} {{orphan}}")
             time.sleep(600)
     """})
     began = time.monotonic()
@@ -232,9 +330,9 @@ def test_a_part_that_hangs_is_stopped_with_every_process_under_it(suite, tmp_pat
     assert not ok and time.monotonic() - began < 90
     assert named(lines, "part", "no test ended for 12 s", "tests/test_b.py::test_hangs")
     assert named(lines, "time.sleep(600)") or named(lines, "in test_hangs")  # where it stood
+    assert len(pids.read_text().split()) == 3
     for pid in pids.read_text().split():
-        assert not Path(f"/proc/{pid}").exists() or "Z" in Path(
-            f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0]
+        assert gone(int(pid)), pid
 
 
 def test_strict_turns_a_skip_into_a_failure_in_every_part(suite, monkeypatch):
@@ -283,6 +381,37 @@ def test_the_number_of_parts_at_a_time_changes_no_part(suite, every_processor):
     assert seen[0] == seen[1]
 
 
+def test_the_numbers_are_those_of_the_amendment(tmp_path, monkeypatch):
+    # ADR-034, fifth amendment, decisions 2 to 5: a change of one is a change of the decision.
+    assert (unitparts.PARTS, unitparts.DEFAULT_WEIGHT, unitparts.AT_ONCE) == (24, 40.0, 4)
+    assert unitparts.SILENT_S == 3600.0
+    for running, least_gb in ((1, 2.5), (2, 3.25), (3, 4.0)):
+        for more, fits in ((0.01, True), (-0.01, False)):
+            plenty(tmp_path, monkeypatch, int((least_gb + more) * 1000**3 / 1024))
+            assert unitparts._another_fits(running)[0] is fits, (running, more)
+
+
+@pytest.mark.parametrize("text", ['{"tests/test_a.py": 0}', '{"tests/test_a.py": "9"}', "[9]",
+                                  '{"tests/test_a.py": '], ids=["zero", "text", "list", "cut"])
+def test_a_weights_file_that_cannot_be_read_is_named(suite, text):
+    root = suite({"test_a.py": FINE})
+    (root / "tests" / "unit-weights.json").write_text(text, encoding="ascii")
+    with pytest.raises(ValueError, match="tests/unit-weights.json"):
+        check(root)
+
+
+def test_by_hand_the_exit_code_is_the_verdict_and_weights_come_from_a_run_that_passed(
+        suite, monkeypatch, capsys):
+    root = suite({"test_a.py": FINE, "test_b.py": "def test_x():\n    assert False\n"})
+    monkeypatch.setenv("SPECFIRST_ROOT", str(root))
+    assert unitparts.main(["--write-weights"]) == 1
+    assert not (root / "tests" / "unit-weights.json").exists()
+    (root / "tests" / "test_b.py").write_text(FINE)
+    assert unitparts.main(["--write-weights"]) == 0
+    assert sorted(unitparts.load_weights(root)) == ["tests/test_a.py", "tests/test_b.py"]
+    assert "4 passed in " in capsys.readouterr().out
+
+
 def test_the_weights_of_the_repository_read(root):
     weights = unitparts.load_weights(root)
     assert weights and all(name.startswith("tests/") and value > 0
@@ -324,8 +453,7 @@ def test_the_folder_of_a_part_that_failed_is_kept_and_named(suite, tmp_path):
 
 def test_parts_run_at_the_same_time(suite, tmp_path, monkeypatch, every_processor):
     (tmp_path / "meet").mkdir()
-    (tmp_path / "meminfo").write_text(MEMINFO.format(15_000_000), encoding="ascii")
-    monkeypatch.setenv("SPECFIRST_MEMINFO", str(tmp_path / "meminfo"))
+    plenty(tmp_path, monkeypatch)
     text = """
         import time
         from pathlib import Path
@@ -358,8 +486,7 @@ ALONE = """
 def test_with_memory_short_the_parts_run_one_after_the_other_and_all_of_them(
         suite, tmp_path, monkeypatch, every_processor):
     (tmp_path / "meet").mkdir()
-    (tmp_path / "meminfo").write_text(MEMINFO.format(1_200_000), encoding="ascii")
-    monkeypatch.setenv("SPECFIRST_MEMINFO", str(tmp_path / "meminfo"))
+    plenty(tmp_path, monkeypatch, 1_200_000)
     text = ALONE.format(str(tmp_path / "meet"))
     ok, lines = check(suite({f"test_{name}.py": text for name in "abc"}), parts=3)
     assert ok, lines
@@ -367,8 +494,9 @@ def test_with_memory_short_the_parts_run_one_after_the_other_and_all_of_them(
     assert named(lines, "memory available", "one part at a time")
 
 
-def test_no_more_parts_at_a_time_than_processors(suite, tmp_path, every_processor):
+def test_no_more_parts_at_a_time_than_processors(suite, tmp_path, monkeypatch, every_processor):
     (tmp_path / "meet").mkdir()
+    plenty(tmp_path, monkeypatch)
     os.sched_setaffinity(0, {0})
     text = ALONE.format(str(tmp_path / "meet"))
     ok, lines = check(suite({"test_a.py": text, "test_b.py": text}), parts=2)
@@ -383,8 +511,17 @@ def test_the_parts_stay_on_the_processors_of_the_slot(suite, every_processor):
     assert ok, lines
 
 
-def test_a_gate_that_is_stopped_leaves_no_part_behind(suite, tmp_path):
-    """SIGTERM to the gate alone: its parts end by themselves at their next test."""
+GATE = ("import sys; from pathlib import Path; from specfirst import unitparts; "
+        "unitparts.run(Path(sys.argv[1]), print, parts=2)")
+
+
+@pytest.mark.parametrize("sent", [signal.SIGTERM, signal.SIGKILL], ids=["SIGTERM", "SIGKILL"])
+def test_a_gate_that_is_stopped_leaves_no_part_behind(suite, tmp_path, machine, monkeypatch,
+                                                      every_processor, sent):
+    """A signal to the gate alone. SIGTERM: it stops its parts, also one that hangs, and deletes
+    their folder. SIGKILL: each part ends by itself at its next test."""
+    plenty(tmp_path, monkeypatch)
+    pause = 600 if sent == signal.SIGTERM else 0.3
     text = f"""
         import os, time, pytest
         from pathlib import Path
@@ -392,25 +529,59 @@ def test_a_gate_that_is_stopped_leaves_no_part_behind(suite, tmp_path):
         @pytest.mark.parametrize("n", range(200))
         def test_long(n):
             Path({str(tmp_path)!r}, f"pid-{{os.getpid()}}").write_text("x")
-            time.sleep(0.3)
+            time.sleep({pause})
     """
     root = suite({"test_a.py": text, "test_b.py": text})
-    gate = subprocess.Popen([sys.executable, "-c",
-                             "import sys; from pathlib import Path; from specfirst import "
-                             "unitparts; unitparts.run(Path(sys.argv[1]), print, parts=2)",
-                             str(root)],
-                            stdout=subprocess.DEVNULL)
-    until = time.monotonic() + 30
-    while len(list(tmp_path.glob("pid-*"))) < 2 and time.monotonic() < until:
-        time.sleep(0.1)
-    pids = [int(path.name.split("-")[1]) for path in tmp_path.glob("pid-*")]
-    assert len(pids) == 2
-    gate.send_signal(signal.SIGTERM)
-    gate.wait(timeout=20)
-    until = time.monotonic() + 20
-    while any(Path(f"/proc/{pid}").exists() for pid in pids) and time.monotonic() < until:
-        time.sleep(0.1)
-    assert not any(Path(f"/proc/{pid}").exists() for pid in pids)
+    gate = subprocess.Popen([sys.executable, "-c", GATE, str(root)], stdout=subprocess.DEVNULL)
+    try:
+        assert soon(lambda: len(list(tmp_path.glob("pid-*"))) == 2, 40)
+        pids = [int(path.name.split("-")[1]) for path in tmp_path.glob("pid-*")]
+        gate.send_signal(sent)
+        gate.wait(timeout=20)
+        assert soon(lambda: all(gone(pid) for pid in pids))
+        if sent == signal.SIGTERM:
+            assert gate.returncode == 128 + signal.SIGTERM and not list(machine.iterdir())
+    finally:
+        gate.kill()
+        gate.wait()
+
+
+def test_a_part_whose_gate_ended_before_it_began_runs_no_test(suite, tmp_path):
+    root = suite({"test_a.py": f"def test_x():\n    open({str(tmp_path / 'ran')!r}, 'w')\n"})
+    ended = subprocess.Popen([sys.executable, "-c", ""])
+    ended.wait()
+    done = subprocess.run([sys.executable, "-m", "pytest", "-p", "specfirst.unitreport",
+                           f"--unit-report={tmp_path / 'report'}", f"--unit-runner={ended.pid}"],
+                          cwd=root, capture_output=True, text=True)
+    assert done.returncode != 0 and not (tmp_path / "ran").exists()
+
+
+def test_when_the_check_itself_breaks_its_parts_are_stopped_and_their_folder_deleted(
+        suite, tmp_path, machine, monkeypatch, every_processor):
+    plenty(tmp_path, monkeypatch)
+    root = suite({"test_a.py": f"""
+        import os, time
+        from pathlib import Path
+
+        def test_long():
+            Path({str(tmp_path / "pid")!r}).write_text(str(os.getpid()))
+            time.sleep(600)
+    """, "test_b.py": f"""
+        import time
+        from pathlib import Path
+
+        def test_waits_for_the_other():
+            while not Path({str(tmp_path / "pid")!r}).exists():
+                time.sleep(0.1)
+    """})
+
+    def out(line: str) -> None:
+        if line.startswith("part "):
+            raise OSError("no space left on the disk")
+
+    with pytest.raises(OSError):
+        unitparts.run(root, out, parts=2)
+    assert gone(int((tmp_path / "pid").read_text())) and not list(machine.iterdir())
 
 
 # ---- the gate ------------------------------------------------------------------------------
@@ -426,6 +597,7 @@ def test_the_check_of_a_gate_runs_the_parts(suite):
         ctx.close()
     log = (root / "build" / "gates" / "demo" / "gate.log").read_text(encoding="utf-8")
     assert "tests/test_b.py::test_x" in log and "assert False" in log
+    assert "python -m specfirst.unitparts" in log  # what a person types to run the same check
     assert re.search(r"^part 1 of 2: ", log, re.M) and re.search(r"^part 2 of 2: ", log, re.M)
     assert re.search(r"^1 failed, 2 passed in ", log, re.M)
     assert resources.FLOORS["gate"].memory_gb >= 1.0
