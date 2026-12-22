@@ -1008,3 +1008,146 @@ by ARD ID, nothing the edit changed was missed.
 - V8: the docstring says that the output of a build that fails may name a
   term and is not to be pasted.
 - V9: the report cites std-2a.md; a result is an ARD row, as in the loop.
+
+### Addendum: the fixes (050aad0a)
+
+The same reviewer, 2026-12-22. Nothing was fixed in the author's branch.
+
+**Read.** `git diff eb3ee568..050aad0a`, "How the review was settled", and the
+corrected text of ADR-028 as a diff that is not committed. The review stands
+in std-3.review.md as it was written.
+
+**Run**, in the worktree at `050aad0a`:
+
+- `python -m pytest -q tests/unit/test_csr_edit.py`: 10 passed; `ruff check`
+  on the two files: passed.
+- The script's own `main()` once, with no option: the lines of the report, 0
+  problems, exit 0. Its two sides at 7 days were kept for the experiments.
+- 28 defects planted one at a time, the unit tests run on each: 23 seen, 5
+  not (W2, W5, and P16, which the report names).
+
+#### The findings of the review
+
+- V1: met. The planted case (3 p-values go, their rows stay) now gives 3
+  missed cells. The first rule, planted again, is seen. The run keeps 1,270
+  predicted and 0 missed.
+- V2: met. Results are held by ID. A title and a footnote changed in 14-7.04
+  give 2 missed parts. An output one build lacks is counted, no KeyError.
+- V3: met in `hold` and `main`; W2 is what is left.
+- V4: met in the backlog record; in ADR-028 once the diff is committed.
+- V5: met in the diff ("every cell below the header").
+- V6: met: the report says what the plant shows; but see W3.
+- V7: met in the diff. The commit of the finished build is still to be named,
+  with the run with `--build`.
+- V8: met by the docstring.
+- V9: met, but for one new sentence (W6).
+- V10: met in the docstring, the report and the diff. docs/state/std.md still
+  does not name the script or the record.
+
+With one analysis taken out of the graph, the script now calls missed every
+changed result of it, by ID, for each of the eight analyses that have one:
+
+```
+Any_PboHigh 1   Any_Summ 4      Soc_PboHigh 2   Soc_PboLow 1
+Soc_Summ 10     SocPt_PboHigh 2 SocPt_PboLow 1  SocPt_Summ 22
+```
+
+#### What was asked
+
+- **Data-driven groupings left out of `analyses`** (csr_edit.py:95-97). No
+  miss can hide there, and not even the false alarm occurs. `ars.reads` names
+  the variable of every grouping an analysis uses, so an analysis with a
+  grouping on a reached column is reached without following the grouping.
+  Tried from TRTEMFL, AEDECOD, AEBODSYS and ADCM.CMDECOD: the same analyses
+  as `kit_cells` finds, each time.
+- **The lines printed** hold column names, output IDs, the four names of the
+  parts of a grid, and counts. None of the 300 row labels of the two builds
+  occurs in them. The problem line prints counts by kind.
+
+#### New findings
+
+**W1, should fix before the text is approved. "The finer half" is stronger
+than the evidence.** The diff of ADR-028 says of the results, held by their
+ID, that they "are the finer half of it". They are not finer: the graph
+reaches 18 of the 22 analyses, which is every one on adverse events, so every
+result below the header is predicted, as every cell is. What the ID gives is
+another thing: no shift of rows can hide a miss. Proposed: "the results are
+held by their ID, so no shift of rows can hide a miss among them, but they
+are predicted as widely: 18 of the 22 analyses, every one on adverse events."
+
+**W2, should fix. Two sentences on the tests say more than the tests.**
+std-3.md:929 says a column, a result, a cell and a title are each planted
+alone. The column and the title are planted together
+(test_csr_edit.py:99). std-3.md:933 and std-3.review.md:1003 say that all of
+P1 to P19 but P16 are seen. P11 and P12 are seen when planted in `hold`. In
+`run`, where they were first planted, they are not: with the problem raised
+for missed cells only, or for missed columns only, 10 tests pass, since the
+one case of `run` with a miss has every kind at once. Fix: assert
+`missed(script, sides[0], sides[0], ()) == {"columns": 1}`, and give `run`
+one case for a missed cell alone and one for a lost column alone (a stand-in
+for `hold` is enough); or word the sentences to what is tested.
+
+**W3, should fix, one line. The plant of the run became weaker.**
+csr_edit.py:199 takes any missed kind as "found". The first version counted
+missed cells. TRTEMFL taken out always loses the changed columns, so the
+plant is found whatever happens to cells and results. Shown: `run` with a
+`hold` that never counts a missed cell or result ends with no problem, and
+prints NOT predicted {'columns': 4, 'other parts': 1}. The unit tests do see
+that defect. Fix: ask for columns, results and cells, each, in `planted`.
+
+**W4, note.** The comment at csr_edit.py:95-97 is true but names a false
+alarm that cannot occur. Proposed: "an analysis reads the variable of its
+groupings (`ars.reads`), so a grouping on a reached column needs no step of
+its own".
+
+**W5, note.** Two more plants the tests do not see: an output one build lacks
+is skipped (`&` for `|` at csr_edit.py:123), and the elements not passed to
+`affected_analyses`. The code is right in both. The first was tried on the
+pilot's sides, both ways (5 missed cells for 14-5.01, 138 for 14-7.04 and its
+4 parts); the second changes nothing, as the elements are ADaM columns.
+
+**W6, note.** std-3.md:914 says the 43 results are printed in 20 cells,
+counted by the reviewer. The reviewer's 20 are the printed results whose text
+changes. They hold 42 of the 43 ARD rows; the last stands in a 21st whose
+text stays the same. Proposed: "the text of 20 printed results changes".
+
+**W7, note.** The other parts of a grid are held only in an output with no
+reached cell. A title and a footnote planted in 14-5.01 are printed ("other
+parts changed") and are no problem. The loop does the same, and the diff of
+ADR-028 says so. The docstring (lines 13-18) reads as if all were held; it
+lacks "of an output with no reached cell".
+
+#### Not checked
+
+- The run with `--build` against a finished build (known to be open).
+- A full run with a defect planted in it; the gate, the whole unit suite, CI.
+- How the author planted P1 to P19 again: only the reviewer's own plants
+  were run.
+
+#### Verdict
+
+The conditions V1 to V4 are met, V4 with the diff of ADR-028 once it is
+committed. Signed on two small conditions: W1 (the sentence, before the text
+is approved) and W2 (the two cases, or the sentences). W3 is recommended with
+them. Done as proposed, they need no further pass. The run with `--build`
+comes before the merge, as before.
+
+### How the addendum was settled (by the author, 2026-12-22)
+
+- W1: the base session had the sentence taken out before the text was
+  committed (`88d5f326`). ADR-028 says: the results are held by their ID, so
+  a row that goes does not move them; the edit reaches 18 of the event's 22
+  analyses.
+- W2: `run` has a case with a missed cell alone and one with a missed column
+  alone, and `hold` one with a column alone.
+- W3: the planted defect counts as found only when it misses columns, results
+  and cells, each; the case "half a plant" holds that.
+- W4: the comment says what `ars.reads` does.
+- W5: a build without the output is a case of the tests. The elements are
+  passed to `affected_analyses` as they were.
+- Planted again on the last code: the reviewer's P1 to P19 without P16, in
+  `hold` and in `run`, V1's rule, W3 and W5 and others of the author's, 26 in
+  all; the 13 tests see each. The run on the pilot prints the lines of the
+  report.
+- W6, W7: the report and the docstring say it so. docs/state/std.md names the
+  script and the backlog record.

@@ -10,13 +10,14 @@ analyses of csr-real-4b, the one reporting event of the CSR that reads a reached
 run and its grids built. What the graph says the edit reaches (from the columns whose
 definition changed) is held against what changed: the ADaM columns, the results by their ID,
 the cells (`machine.build.kit_cells`, over both builds: a cell ID is a position, so when a row
-goes every cell below it changes) and the other parts of a grid. It prints counts (rule 4); a
-build that fails may name a term, so paste no output of one.
+goes every cell below it changes) and the titles, labels and footnotes of an output with no
+reached cell. It prints counts (rule 4); a build that fails may name a term, so paste no
+output of one.
 
 It ends with 1 when a change was not predicted, when the recorded value changes ADaM, when no
 window changes a cell of these tables (the run then shows nothing), when the prediction
-without TRTEMFL, planted, misses nothing, and, with --build, when the grids before the edit
-are not those of that finished build of the kit.
+without TRTEMFL, planted, misses no column, no result or no cell, and, with --build, when the
+grids before the edit are not those of that finished build of the kit.
 
 Under WSL, about three and a half minutes; it writes to a temporary folder only:
     python scripts/csr_edit.py [--days 30 7] [--build build/kits/cdiscpilot01]
@@ -92,8 +93,8 @@ def predict(old: Side, new: Side, elements: set[str], without: str = ""
     elements = elements - {without}
     reached = set(rebuild.reach_columns(elements, columns, edges, []))
     displays = [*old.displays, *new.displays]
-    # A data-driven grouping on a reached column is not followed here (`kit_cells` does): at
-    # worst a result is called missed that was not, never the other way.
+    # An analysis reads the variable of each of its groupings (`ars.reads`), so a grouping on
+    # a reached column needs no step of its own.
     analyses = {name for display in displays for name in rebuild.affected_analyses(
         display.event, elements, reached, set())}
     cells = build.kit_cells(displays, columns, edges, elements)
@@ -196,7 +197,8 @@ def run(root: Path, windows: list[int], built: Path | None, work: Path, out=prin
         if moved:
             planted = hold(old, new, changed, elements, without=FLAG)[2]
             out(f"  planted, the graph without {FLAG}: NOT predicted {planted}")
-            problems += [] if planted else [f"{days} days: the planted defect is not found"]
+            if not {"columns", "results", "cells"} <= planted.keys():
+                problems.append(f"{days} days: the planted defect is not found")
     return problems + ([] if total else ["no window changes a cell: the run shows nothing"])
 
 

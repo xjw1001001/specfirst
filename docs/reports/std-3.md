@@ -911,9 +911,9 @@ csr edit: 0 problems
 ```
 
 - At 7 days two rows of Table 14-5.01 go and 43 results (ARD rows) change,
-  all of analyses the graph reaches; they are printed in 20 cells (counted by
-  the reviewer). The other changed cells hold results that stand in another
-  row, since a cell ID is a place.
+  all of analyses the graph reaches; the text of 20 printed results changes
+  (counted by the reviewer). The other changed cells hold results that stand
+  in another row, since a cell ID is a place.
 - At 30 days no cell of ADaM changes, as docs/reports/std-2a.md found.
 - The first run found one changed cell of Table 14-5.01 that was not
   predicted: an empty cell of the last row, which goes. A cell without a
@@ -925,7 +925,7 @@ csr edit: 0 problems
 - Planted in the run: the prediction without TRTEMFL. It is the one changed
   element, so nothing is predicted: this shows that a miss is counted, not
   that a gap elsewhere in the graph is found. Planted in
-  tests/unit/test_csr_edit.py (10 passed): an edge that one build lacks, a
+  tests/unit/test_csr_edit.py (13 passed): an edge that one build lacks, a
   changed column, result, cell and title that nobody predicted, each alone, a
   dataset that changed and was given, a recorded value that changes ADaM, a
   run in which nothing changes, a finished build with another grid, and the

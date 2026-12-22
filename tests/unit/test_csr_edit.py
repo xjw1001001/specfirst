@@ -97,6 +97,9 @@ def test_planted_a_result_alone_a_column_alone_and_a_title(script, sides):
     other.grids["Out_AE"]["titles"][0] = "Another title"
     assert missed(script, sides[0], other) == {}
     assert missed(script, sides[0], other, ()) == {"columns": 1, "other parts": 1}
+    assert missed(script, sides[0], sides[0], ()) == {"columns": 1}
+    none = script.Side([], sides[0].trace, sides[0].columns)  # a build without the output
+    assert missed(script, sides[0], none, ())["other parts"] == 4
 
 
 def test_the_datasets_built_again(script, monkeypatch, tmp_path):
@@ -129,6 +132,9 @@ def test_the_datasets_built_again(script, monkeypatch, tmp_path):
     ("not named", ["7 days: changed and not predicted: {'columns': 1, 'results': 5, 'cells': 1}"]),
     ("no plant", ["7 days: the planted defect is not found"]),
     ("another build", ["a grid before the edit is not the finished build's"]),
+    ("a cell alone", ["7 days: changed and not predicted: {'cells': 1}"]),
+    ("a column alone", ["7 days: changed and not predicted: {'columns': 1}"]),
+    ("half a plant", ["7 days: the planted defect is not found"]),
 ])
 def test_a_whole_window(script, sides, monkeypatch, tmp_path, case, says):
     """`run` and `main` on stand-ins for the kit and its builds: what is refused."""
@@ -140,6 +146,12 @@ def test_a_whole_window(script, sides, monkeypatch, tmp_path, case, says):
         monkeypatch.setattr(script, "FLAG", "adam:ADAE.OTHER")
     if case == "another build":
         built["rows"][0]["cells"][0]["text"] = "another"
+    if case in ("a cell alone", "a column alone", "half a plant"):
+        plain = {"a cell alone": {"cells": 1}, "a column alone": {"columns": 1}}.get(case, {})
+        planted = {"columns": 1} if case == "half a plant" else {
+            "columns": 1, "results": 1, "cells": 1}
+        monkeypatch.setattr(script, "hold", lambda *_, without="": (
+            [""], 1, planted if without else plain))
     (tmp_path / "gold" / "grid").mkdir(parents=True)
     (tmp_path / "gold" / "grid" / "Out_AE.json").write_text(json.dumps(built), encoding="utf-8")
     flag = {"ADAE": {"TRTEMFL": 1}}
