@@ -451,7 +451,7 @@ Where each defect the plan names is planted:
 | gold on the reference's mean NPI-X score | test_real5_5c.py |
 | values carried forward in 14-3.07; every efficacy subject for the completers | test_real5_5c.py |
 | a covariate in the CIBIC+ model; the site left out; the other sex | test_real5_5c.py |
-| other conditions of a data subset of a pair; a table that shows the other side | test_csr_other_records.py |
+| other conditions of a data subset of a pair; a table that shows the other side, or anything on the other dataset | test_csr_other_records.py |
 | a pair that is not the record's, or none; a twin that differs in more than its records | test_real5_5c.py, test_csr_other_records.py |
 | a proof whose table still differs in one cell | test_real5_5c.py, test_csr_other_records.py |
 | a note that does stand in a document | test_csr_texts_absent.py |
@@ -512,6 +512,11 @@ gold's. It found 14 points, four of them important:
 | F14 a stale count and a date in two tests | corrected |
 
 The attacks of the review were run again on the changed code: each is refused.
+
+The base session read the change and closed one more gap: an analysis on the
+other dataset of a pair fails whatever its data subset, so no table of gold can
+read ADLBCW or, in 14-3.12, ADQSNPIX unseen. Three planted cases; none was
+caught before.
 
 ### SME points
 

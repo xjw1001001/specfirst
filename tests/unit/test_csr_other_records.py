@@ -495,6 +495,28 @@ def test_a_grouping_on_the_other_dataset_is_the_twin_of_golds(root):
             str(value).startswith("W_") for value in row.values())
 
 
+@pytest.mark.parametrize(("subset", "variable"), [
+    ("SKIN_W", "USUBJID"),  # a data subset the pair does not name
+    (None, "USUBJID"),  # every record of the other dataset
+    ("SKIN_W", "AESOC"),  # by a variable the pair does not name either
+])
+def test_an_analysis_on_the_other_dataset_fails_whatever_it_reads(subset, variable):
+    """The base session's second tightening (2026-12-21): where the two sides are two
+    datasets, gold's table reads nothing of the other one."""
+    from specfirst.machine import recordpairs
+
+    data = two_datasets()
+    data["dataSubsets"].append({"id": "SKIN_W", "name": "The skin records of ADAEW",
+                                **toy.condition("ADAEW", "AESOC", "EQ", "SKIN")})
+    data["analyses"].append(toy.analysis(
+        "A_MORE", "M_N", "ADAEW", variable, [("ARM", True)], analysisSetId="SAF",
+        **({} if subset is None else {"dataSubsetId": subset})))
+    event = data_index(data)
+    assert recordpairs.problems(OF_ADAEW, event, {"A_N", "A_E"}) == []
+    found = recordpairs.problems(OF_ADAEW, event, {"A_N", "A_E", "A_MORE"})
+    assert len(found) == 1 and "A_MORE reads the other side of the pair" in found[0], found
+
+
 @pytest.mark.parametrize("other", [
     grouping("SOC_W", "ADAEW", "W_", groupingVariable="AEDECOD"),
     grouping("SOC_W", "ADAEW", "W_", values=("CARD",)),

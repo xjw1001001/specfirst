@@ -14,9 +14,10 @@ order, by the same conditions.
 `problems` is what a pair holds on every comparison of its output, with an entry or without
 (`build.csr_against`): the conditions of its data subsets are those it states, so gold's side
 is what the record says and not what its cells need; the output shows an analysis of gold's
-side and none of the other's; and an analysis the output shows on gold's dataset, by a
-variable of the pair but another data subset or none, fails: a subset forgotten in the pair
-would leave a table made of both alternatives.
+side and none of the other's, which is any analysis on the other dataset where the two sides
+are two datasets; and an analysis the output shows on gold's dataset, by a variable of the
+pair but another data subset or none, fails: a subset forgotten in the pair would leave a
+table made of both alternatives.
 
 `swapped` gives the ARD with the results of the twins in the place of gold's, from which the
 build makes the whole table again (`build.other_records`).
@@ -71,13 +72,15 @@ def problems(pair: RecordPair, event: ars.Event, shown: set[str]) -> list[str]:
     if not any(name in event.analyses and of_golds_side(pair, event.analyses[name])
                for name in shown):
         found.append("no analysis the output shows reads gold's side of the pair")
+    golds, other_one = pair.dataset
     others = {other for _, other in pair.subsets}
     for name in sorted(shown & set(event.analyses)):
         analysis = event.analyses[name]
-        if analysis.get("dataset") == pair.dataset[1] and analysis.get("dataSubsetId") in others:
+        if analysis.get("dataset") == other_one and (
+                other_one != golds or analysis.get("dataSubsetId") in others):
             found.append(f"{name} reads the other side of the pair")
         elif _by_the_pair(pair, analysis) and not of_golds_side(pair, analysis):
-            found.append(f"{name} reads {pair.dataset[0]} by {analysis['variable']} with a "
+            found.append(f"{name} reads {golds} by {analysis['variable']} with a "
                          "data subset the pair does not name: "
                          f"{analysis.get('dataSubsetId') or 'none'}")
     return found

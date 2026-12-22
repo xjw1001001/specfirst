@@ -121,7 +121,8 @@ def test_the_records_fit_and_bind_every_element(root, event_data, records):
     assert {record["id"]: record["review"] for record in own if "review" in record} == {
         name: {"state": "proposed", "by": "clinical-sme", "point": point} for name, point in (
             ("custom:r5c-cibic-model", "SME-158"), ("custom:r5c-texts", "SME-155"),
-            ("custom:r5c-npi-mean", "SME-150"), ("custom:r5c-npi-baseline", "SME-151"))}
+            ("custom:r5c-npi-mean", "SME-150"), ("custom:r5c-npi-baseline", "SME-151"),
+            ("custom:r5c-completers-baseline", "SME-159"))}
 
 
 def _parameter(event: dict, analysis: str, name: str, value: list) -> None:
@@ -163,7 +164,9 @@ def test_every_quote_stands_in_its_document(root, event_data, records):
     quotes = decisions.Quotes({doc.id: cached(root, kit, doc.file) for doc in kit.documents})
     cited = [(record["id"], quote["doc"], quote["quote"]) for record in records
              if record["id"] in RECORDS for quote in record.get("citations", [])]
-    assert len(cited) == 20 and {name for name, _, _ in cited} == set(RECORDS)
+    # No document says which subjects the Baseline rows of the completers have (SME-159).
+    assert len(cited) == 20
+    assert {name for name, _, _ in cited} == set(RECORDS) - {"custom:r5c-completers-baseline"}
     assert [item for item in cited if not quotes.found(*item[1:])] == []
     # Planted: a quote with one word changed does not stand.
     _, doc, quote = cited[0]
