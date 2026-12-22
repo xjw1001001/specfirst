@@ -33,6 +33,8 @@ VERSION_8 = b"HEADER RECORD*******LIBV8"
 LIBRARY = b"HEADER RECORD*******LIBRARY HEADER RECORD!!!!!!!"
 NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,31}\Z")
 DOMAIN = re.compile(r"[a-z][a-z0-9]{1,7}\Z")
+# The names of SDTM datasets (SDTMIG v3.4) that a file of another kind may not have.
+NAMED = re.compile(r"(?:[a-z][a-z0-9]|supp[a-z][a-z0-9]|rel(?:rec|sub|spec))\Z")
 JSON_VERSION = "1.1"
 TEXTS = ("string", "URI")
 NUMBERS = ("integer", "float", "double", "decimal")
@@ -171,6 +173,8 @@ def _json(path: Path):
     except (ValueError, RecursionError):
         raise Refused("not JSON, or cut short") from None
     if not isinstance(body, dict) or not {"datasetJSONVersion", "columns", "rows"} & set(body):
+        if NAMED.match(path.stem.lower()):
+            raise Refused("the name of an SDTM dataset, and no Dataset-JSON file")
         raise NoDataset("a JSON file that is no Dataset-JSON")
     if not isinstance(body.get("rows"), list) \
             or not isinstance(body.get("columns"), list) or not body["columns"]:

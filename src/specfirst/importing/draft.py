@@ -19,7 +19,9 @@ treated as planned the highest EXDOSE, as recorded per administration, and of th
 most common in the arm. The arms are proposed in ascending dose. An arm whose subjects got
 two treatments with a dose has none: the highest would be that of either. Several levels of
 one treatment leave the dose open beside its value, and without one when another arm comes
-to the same dose, as every arm does before an extension on one dose.
+to the same dose, as every arm does before an extension on one dose. A dose of 0 is a level
+where most subjects of the arm have one (a placebo arm before an extension), not for a day
+that somebody missed.
 """
 
 from __future__ import annotations
@@ -249,7 +251,7 @@ def _arms(sdtm: dict, parameters: dict) -> _Item:
             given[code].levels[subject].add(dose)
             given[code].units.add(_said(unit))
             if dose > 0:
-                given[code].treatments.add(_said(treatment))
+                given[code].treatments.add(" ".join(_said(treatment).upper().split()))
         if _said(frequency):
             often.add(_said(frequency))
     if strangers:
@@ -282,7 +284,10 @@ class _Given:
     @property
     def several(self) -> list[float]:
         """The doses of the subjects who got more than one."""
-        return sorted(set().union(*(doses for doses in self.levels.values() if len(doses) > 1)))
+        zeros = sum(0 in doses for doses in self.levels.values())
+        rare = {0.0} if 2 * zeros <= len(self.levels) else set()
+        levels = [doses - rare for doses in self.levels.values()]
+        return sorted(set().union(*(doses for doses in levels if len(doses) > 1)))
 
 
 def _arm(item: _Item, code: str, names: list[str], in_dm: list[str], given: _Given) -> dict:

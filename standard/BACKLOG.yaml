@@ -732,7 +732,7 @@ records:
      reason: "kit import takes PDF and text or Markdown and refuses DOCX by name; a DOCX has headings and tables of its own, but no page, so the anchor [<page>/p<n>] of ADR-016 needs a rule for it first. Until then a person saves the document as PDF"}
   - {id: i69.pdf-tables, issue: 69, layer: code, target: "specfirst.importing.text (the tables of a PDF)",
      kind: extend a reader, status: open, adr: ADR-052,
-     reason: "a table of a PDF comes out as the lines of its text layer, with the blanks that part its columns; no cell is rebuilt, so a reader that needs a cell reads it from the line. A rebuilt table needs a check that finds a cell put in the wrong column"}
+     reason: "a table of a PDF comes out as short paragraphs in reading order (pdftotext without -layout), so which cell belongs to which row and column can be lost; the README of the kit and TASK.md say so, and a person reads a table in the PDF. A rebuilt table needs a check that finds a cell put in the wrong column"}
   - {id: i69.sas7bdat-deleted, issue: 69, layer: code, target: "specfirst.importing.tables (_sas7bdat)",
      kind: extend a check, status: open, adr: ADR-052,
      reason: "a sas7bdat file can hold rows that SAS marked as deleted and did not remove; whether pandas leaves them out is not known, and no public file with such rows was looked for (review of import-1, S2). Find or make one, then count or refuse. Until then the README's row counts are what a person holds against the study"}

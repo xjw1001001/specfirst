@@ -24,7 +24,7 @@ dm.xpt: DM, 7 rows, 7 variables (xpt)
 ex.xpt: EX, 6 rows, 9 variables (xpt)
 ta.xpt: TA, 3 rows, 7 variables (xpt)
 ts.xpt: TS, 5 rows, 5 variables (xpt)
-sap.txt: the sap, 1 pages, 2 paragraphs, 0 headings; 0 characters marked, 0 pages without text
+sap.txt: the sap, 1 pages, 2 paragraphs, 0 repeated ones left out, 0 headings; 0 characters marked, 0 pages without text
 open: design.arms (order)
 open: design.ascending_dose_cohorts (documents_only)
 open: design.collects_vital_signs (no_vs)
@@ -47,7 +47,7 @@ The same folder with a second file of DM and a cut EX:
 $ specfirst kit import study --out kits/demo-02
 refused: DM2.xpt: its file name and the DOMAIN (or RDOMAIN) of its records are not one domain
 refused: ex.xpt: cut short: its length is no whole number of 80-byte records
-kit import: 2 problems; nothing was written
+kit import: 2 problems; nothing was written (a file that is no part of the study's SDTM or documents: take it out of the folder)
 exit 1
 ```
 
@@ -79,7 +79,8 @@ command refuses an imported kit unless `importing.TAKES` names it. The test
 | `run validate`, `ask` | take a run's and a task's folder, not a kit |
 
 Without the check in `cli.main` for the commands with a parser of their own
-28 of its tests fail, without the check for the others 24:
+28 of its tests fail, without the check for the others 24 (at `49c2b706`;
+the file has 93 tests now):
 
 ```text
 28 failed, 63 passed in 10.49s
@@ -101,11 +102,11 @@ P3-sas: Accenture/ex: 19090 rows, 23 variables
 P3-sas: FDA/dm: 162 rows, 27 variables
 P3-sas: FDA/ds: 636 rows, 15 variables
 P3-sas: FDA/ex: 159 rows, 20 variables
-P4-text: Lzzt_protocol_redacted.pdf: 97 pages, 944 paragraphs, 65 headings, 0 not found
-P4-text: NCT01797120.pdf: 115 pages, 1849 paragraphs, 81 headings, 9 not found
+P4-text: Lzzt_protocol_redacted.pdf: 97 pages, 947 paragraphs, 65 headings, 0 not found
+P4-text: NCT01797120.pdf: 115 pages, 1854 paragraphs, 84 headings, 6 not found
 P4-text: SAP_NCT01797120.pdf: 36 pages, 299 paragraphs, 45 headings, 0 not found
-P4-text: SAP.pdf: 51 pages, 1167 paragraphs, 56 headings, 2 not found
-14 passed in 37.83s
+P4-text: SAP.pdf: 51 pages, 1175 paragraphs, 56 headings, 2 not found
+14 passed in 30.64s
 ```
 
 - **The pilot.** Its 22 transport files give the tables that
@@ -120,10 +121,10 @@ P4-text: SAP.pdf: 51 pages, 1167 paragraphs, 56 headings, 2 not found
   `column_types` of the pandas reader as a list, and it is a method. No
   unit test could show it, since nothing in the lock writes the format.
   The column's own type is read now.
-- **Headings.** The prototype of the ADR found 52, 43, 66 and 18 of 58, 63,
-  90 and 43 headings; the code finds 56, 65, 81 and 45. The five that the
-  first version missed without a word are entries on two lines of the
-  contents (review, F12). The rest is listed in the kit's README.
+- **Headings.** The prototype of the ADR found 52, 43, 66 and 18; the code
+  finds 56 of 58, 65 of 65, 84 of 90 and 45 of 45 numbered entries. The rest
+  is listed in the kit's README. As one text without page breaks the four
+  give 48, 64, 84 and 45.
 
 ## From a folder to a table
 
@@ -177,6 +178,32 @@ Not changed: F15 (`kit cut --out` was argparse's short form of `--outputs`;
 nothing uses it) and one file named as both documents (F17), which a study
 with its plan inside the protocol has. S2 is a record in the backlog.
 
+## Review pass 2: what changed
+
+Pass 2 (`5293198e`) did not sign either: F18 and F19 were left of F2 and F3.
+Tests first again (`b151009b`, 18 failed on the code it reviewed), then:
+
+| Finding | Answer |
+| --- | --- |
+| F18 a run prints a canary, and fails for the README's own words | place and file for an imported kit; what the README repeats of the documents is no canary; the record says `imported`, whichever mark is left |
+| F19 a value that equals the number of its page | one paragraph a page at most, from a place the header has on other pages |
+| F20 a heading on the page before | the very page of the entry, once; two shifts as common give none |
+| F21 a text without page breaks | headings where the number and title stand once |
+| F22 entries that vanish | titles over up to eight lines, a leader on its own line; roman pages and second numbers listed |
+| F23 a command inside the kit | `compile --adam` and `--sdtm` are paths to write; `.` is named |
+| F24 SDTM left out | `ae.json` of another kind refused; for a name with AD the reason says that the name alone decided |
+| F25 a right dose dropped | 0 is a level only for most subjects; treatments without case |
+| F26 texts | the ADR, the state file, the backlog, SME-148 and this report |
+| F27 guards without a test | tests for all four; 25 of the new guards broken one at a time, every one noticed |
+| F30 a sign in kit.yaml | still imported, and named as changed |
+| F31 the reader is not told | TASK.md says that a page header stands once |
+
+Not changed: F28 (a file with a whole blank record too many has blank rows,
+as with pandas before; no public file does, and the import refuses it by its
+DOMAIN) and F29 (a word that names a kit is refused wherever it stands; a
+task folder set to the kit by SPECFIRST_TASKS makes it a changed kit, which
+every command then refuses).
+
 ## Limits a user meets
 
 - A transport file cut at the end of a record and of a row reads as a whole
@@ -189,7 +216,12 @@ with its plan inside the protocol has. S2 is a record in the backlog.
 - A sas7bdat file can hold rows that SAS marked as deleted; whether pandas
   leaves them out is not known (BACKLOG i69.sas7bdat-deleted).
 - An arm whose subjects got two treatments with a dose has no dose in the
-  draft, so a study of a combination does not build until `kit confirm`.
+  draft, so a study of a combination does not build until `kit confirm`. An
+  EXTRT that names the strength ("X 5 MG", "X 10 MG") counts as two.
+- A document whose pages differ in the number of paragraphs by little can
+  still lose a cell that equals its page's number, where the page has none of
+  its own and the cell stands where the number stands on other pages. The
+  README names the page.
 - A document whose paragraphs partly have anchors is refused, and so is one
   of specfirst's own standard form (its title block has none).
 
@@ -236,12 +268,14 @@ For docs/state/sme-review.md, which the base session keeps.
 - Question: subjects of one arm can have several doses in EX (a titration,
   a reduction, an error). Which one does the draft propose for the arm?
 - Where: src/specfirst/importing/draft.py (`_arm`).
-- Options: A, of each subject treated as planned (ARMCD = ACTARMCD) the
-  highest dose, and of those the most common in the arm (taken). B, the
-  highest dose of the arm. C, the first dose. Under A no dose is proposed
-  for a tie, for two treatments with a dose in one arm, and for an arm with
-  several levels when another arm comes to the same dose (an extension on
-  one dose); several levels alone leave the dose open beside its value.
+- Options: A, of each subject treated as planned (ACTARMCD is ARMCD, or
+  blank) the highest dose, and of those the most common in the arm (taken).
+  B, the highest dose of the arm. C, the first dose. Under A no dose is
+  proposed for a tie, for two treatments with a dose in one arm, for units
+  that differ, for a negative dose, and for an arm with several levels when
+  another arm comes to the same dose (an extension on one dose); several
+  levels alone leave the dose open beside its value. A dose of 0 counts as a
+  level when more than half of the subjects of the arm have one.
 - Recommended: A (Recommended, pending SME review). A titration step does
   not set the dose, as under C, and one subject with an overdose does not,
   as under B.

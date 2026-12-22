@@ -24,8 +24,10 @@ Branch `track/import`, cut from `main` at `f5ccd41f` (2026-12-21). Issue
   skipped) and `tests/importing/` (marker `evidence`: public files of the
   cache, generated studies to a table). `tests/unit/import_files.py` writes
   every invented file.
-- `specfirst.xpt` has new public names: `array_of`, `rows_in`, `NotShown`; what
-  `read_one` gives did not change.
+- `specfirst.xpt` has new public names: `array_of`, `rows_in`, `NotShown`.
+  `read_one`, which `reproduce` uses too, changed in two ways: it counts the
+  rows itself (pandas lost a last row of 80 bytes or less that ends in blank
+  texts), and it refuses a TIME outside its day.
 
 ## For the base session, at the merge
 

@@ -239,7 +239,9 @@ def _read_sdtm(source: Path, study: _Study, names: list[str]) -> None:
     for name in names:
         stem = Path(name).stem.lower()
         if tables.is_adam(stem):
-            study.not_taken.append((name, "a name that begins with AD: ADaM, not SDTM"))
+            study.not_taken.append((name, "its name begins with AD, as those of ADaM do: left "
+                                    "out by its name alone (if it is SDTM, rename it to its "
+                                    "domain)"))
         else:
             stems.setdefault(stem, []).append(name)
     for stem, same in sorted(stems.items()):
@@ -374,12 +376,16 @@ def _readme(name: str, imported: dict, study: _Study, drafted: dict) -> str:
             out.append(f"  Left out as page headers and footers, {document.repeated} paragraphs. "
                        "Each stands once, before\n  the pages named here:")
             out += [f"  - pages {_ranges(pages)}: {words}" for words, pages in document.left_out]
+        if document.pages == 1 and document.headings + len(document.not_found):
+            out.append("  The text has no page breaks, so a heading is an entry whose number "
+                       "and title stand once.")
         if document.empty_pages:
             out.append("  Pages without text (a scan, a figure?): "
                        + ", ".join(map(str, document.empty_pages)) + ".")
         if document.not_found:
-            out.append("  Entries of its table of contents without a heading: nothing carries "
-                       "the number and\n  the title on the page it gives, or two places do:")
+            out.append("  Entries of its table of contents without a heading: the number and "
+                       "the title do not\n  stand on the page it gives, or stand there twice, "
+                       "or its pages do not settle where:")
             out += [f"  - {entry}" for entry in document.not_found]
     out += ["", "A table of a PDF is given as short paragraphs in reading order: which cell "
             "belongs to", "which row and column can be lost. Read a table in the PDF.", "",

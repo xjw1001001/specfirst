@@ -810,7 +810,9 @@ def render_imported(catalog: Catalog, units: tuple[str, ...], keys: tuple[tuple[
          _wrap(f"- {files}: {' and '.join(names[doc] for doc in docs)} of the study. Every "
                f"paragraph starts with its anchor in brackets, for example `[{REAL_ANCHORS[0]}]`: "
                "in a text taken from a PDF the page and the number of the paragraph on that "
-               "page. A line that starts with `##` is a heading. A table of a PDF is given as "
+               "page. A line that starts with `##` is a heading. A page header, a page footer "
+               "or a page number stands once, before the first page that repeats it: the "
+               "numbers of the paragraphs left out are missing. A table of a PDF is given as "
                "short paragraphs in reading order. A character that ASCII does not have is "
                "written in words or as `<U+XXXX>`."
                + (f" The {' and the '.join(missing)} is not given." if missing else ""))),

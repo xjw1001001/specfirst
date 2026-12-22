@@ -363,6 +363,8 @@ def kit_canaries(root: Path, kit_dir: Path, texts: list[str], arm: str, kit_sha:
     sources += [(f"store:{path.relative_to(store).as_posix()}", path)
                 for path in sorted(store.rglob("*")) if path.is_file()]
     allowed = list(texts) + design_features(read.manifest)
+    if importing.is_imported(read.manifest):
+        allowed.append(importing.repeated(kit_dir))
     answers = read.answers
     allowed += [oracle.ANSWER.format(answer=answer) for answer in answers]
     allowed += [oracle.NO_ANSWER, oracle.UNKNOWN]
@@ -736,7 +738,7 @@ def _made(root: Path, kit_dir: Path, arm: str, tasks_dir: Path, runs_dir: Path,
                  "knowledge": task.knowledge},
         "kit": {"id": manifest["id"], "split": manifest["split"],
                 "generator": manifest["generator"], "kit_yaml_sha256": kit_sha,
-                "seed_checked": seed is not None},
+                "seed_checked": seed is not None, **importing.mark_of(manifest)},
         "units": hashes["units"],
         unit_hashes.CORE: hashes[unit_hashes.CORE],
         unit_hashes.MACHINE: hashes[unit_hashes.MACHINE],
@@ -843,18 +845,18 @@ def lines(made: Run) -> list[str]:
                                      for name, item in rec["outputs"].items()),
            f"  asks: {len(rec['asks'])}, answered {sum(1 for a in rec['asks'] if a['answered'])}"
            + "".join(f"; {a['decision']} ({a['unit']})" for a in rec["asks"]
-                     if rec["kit"]["split"] != importing.SPLIT),
+                     if importing.is_shown(rec)),
            "  output files: " + ("valid" if rec["valid"] else
                                   f"{len(rec['problems'])} problems"),
            *[f"    {problem}" for problem in
-             importing.shown_problems(rec["problems"][:20], rec["kit"]["split"])],
+             importing.shown_problems(rec, rec["problems"][:20])],
            "  task folder: " + ("holds only what a reader may see" if not rec["task_problems"]
                                  else "; ".join(rec["task_problems"][:5])),
            f"  canary scan: {rec['canary']['count']} canaries from "
            f"{len(rec['canary']['sources'])} files; "
            + ("clean" if not rec["canary"]["hits"] else
               f"{len(rec['canary']['hits'])} hits"),
-           *[f"    {hit}" for hit in rec["canary"]["hits"][:20]]]
+           *[f"    {hit}" for hit in importing.shown_hits(rec, rec["canary"]["hits"][:20])]]
     if rec.get("tools_changed"):
         out.append(f"  tools rewritten by the reader: {', '.join(rec['tools_changed'])}")
     if rec["reader"].get("command_problems"):

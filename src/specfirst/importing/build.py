@@ -46,8 +46,8 @@ NEEDED = ("name", "dose")  # of every arm: the head and the order of its column
 def wrong_use(kit_dir: Path, decisions: Path | None, into: Path | None) -> str | None:
     """Why the command cannot start (exit 2), before a slot of the heavy lock is taken."""
     if decisions is None or into is None:
-        return (f"{kit_dir.name} is an imported kit: give --decisions FILE, the records to "
-                "build, and --into DIR, a new folder outside every checkout")
+        return (f"{importing.name_of(kit_dir)} is an imported kit: give --decisions FILE, the "
+                "records to build, and --into DIR, a new folder outside every checkout")
     if not decisions.is_file():
         return f"no file {decisions}"
     return folder.out_problem("--into", into, kit_dir, "the kit")
@@ -56,6 +56,7 @@ def wrong_use(kit_dir: Path, decisions: Path | None, into: Path | None) -> str |
 def run(root: Path, kit_dir: Path, decisions: Path, into: Path, allow_proposed: bool,
         say=print) -> int:
     """The command, once `wrong_use` has nothing to say: 0 for a build, 1 for a refusal."""
+    kit_dir = kit_dir.resolve()  # `.` has no name
     manifest = genkits.read_manifest(kit_dir)
     changed = importing.refused_change(kit_dir)
     if changed:

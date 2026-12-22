@@ -43,7 +43,7 @@ SAS = {"FDA/dm": (162, 27), "FDA/ex": (159, 20), "FDA/ds": (636, 15),
 # written as <U+XXXX>
 TEXTS = {SAP: (51, 56, 2, 0),
          "c360i/data/protocol/LZZT/Lzzt_protocol_redacted.pdf": (97, 65, 0, 19),
-         "c360i/data/protocol/NCT01797120/protocol/NCT01797120.pdf": (115, 81, 9, 13),
+         "c360i/data/protocol/NCT01797120/protocol/NCT01797120.pdf": (115, 84, 6, 13),
          "c360i/data/protocol/NCT01797120/sap/SAP_NCT01797120.pdf": (36, 45, 0, 0)}
 
 

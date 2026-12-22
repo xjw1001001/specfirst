@@ -961,7 +961,7 @@ def run(root: Path, kit_dir: Path, tasks_dir: Path, runs_dir: Path, cache: Cache
         "kit": {"id": manifest["id"], "split": manifest["split"],
                 "generator": manifest["generator"], "kit_yaml_sha256": kit_sha,
                 "seed_checked": seed is not None,
-                "catalog": tasks.kit_catalog(root, manifest)},
+                "catalog": tasks.kit_catalog(root, manifest), **importing.mark_of(manifest)},
         "units": hashes["units"],
         unit_hashes.CORE: hashes[unit_hashes.CORE],
         unit_hashes.MACHINE: hashes[unit_hashes.MACHINE],
@@ -1024,7 +1024,6 @@ def lines(made: ApiRun) -> list[str]:
     """What `specfirst run api` prints of a run."""
     rec = made.record
     api, calls = rec["api"], rec["calls"]
-    split = (rec.get("kit") or {}).get("split")
     found = [f"run {rec['run']}: {api['mode']}, provenance "
              f"{record.provenance_text(rec['provenance'])}, answer mode "
              f"{api['answer_mode']}, task {rec['task']['id']}",
@@ -1036,7 +1035,7 @@ def lines(made: ApiRun) -> list[str]:
         failed = rec["failure"]
         found.append(f"failed: {failed['kind']} (status {failed['status']}, "
                      f"{failed['attempts']} attempts): no output file, no score")
-        if split != importing.SPLIT:  # an error can quote the request (ADR-052, decision 5)
+        if importing.is_shown(rec):
             found.append(f"error: {json_text(failed['error'])[:600]}")
     else:
         found.append(f"answers: {rec['answers']['records']} of {rec['answers']['decisions']} "
@@ -1045,7 +1044,7 @@ def lines(made: ApiRun) -> list[str]:
         found += [f"out/{name}: {line['lines']} lines, sha256 {line['sha256']}"
                   for name, line in sorted(rec["outputs"].items())]
         found += [f"problem: {problem}"
-                  for problem in importing.shown_problems(rec["problems"], split)]
+                  for problem in importing.shown_problems(rec, rec["problems"])]
     found += [f"over budget: {problem}" for problem in rec["over_budget"]]
     found.append(f"{'passed' if made.passed else 'not passed'}: {made.folder}")
     return found

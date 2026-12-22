@@ -396,7 +396,8 @@ def test_the_forms_of_a_page_number(words):
 def test_a_value_that_equals_the_number_of_its_page_stays():
     """The cells of a table are paragraphs of their own: one of them can hold the number of
     the page (review pass 2, F19). The page number is the one at the foot, as elsewhere."""
-    pages = [f"Body {n * n}.\n\n{n}\n" for n in range(1, 9)]
+    pages = ["".join(f"Words {n * 10 + k} of the body.\n\n" for k in range(n % 3 + 4))
+             + f"{n}\n" for n in range(1, 9)]
     pages[2] = "1\n\n2\n\n3\n\n4\n\nVisits.\n\n3\n"
     pages[4] = "Dose levels (mg)\n\n5\n\n10\n\n20\n\n5\n"
     pages[6] = "Count\n\n7\n\nThis page has no number.\n"
