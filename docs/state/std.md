@@ -1087,6 +1087,12 @@ base session's word: no move of main by documents alone now).
     differs in the twin of all 51 studies and in the visible data of 22. In
     the two studies looked at (gen-1a-3, gen-1b-1) the one difference in
     the probe log is randomized_without_disposition_or_dose, change b.
+- Merged (2026-12-22): import-1's tip `3945d580` (track/base `76f1ae63`,
+  read-3d, real-5 `d4b6d339`), as `c0208a4a`. A layout may hold both new
+  keys of ADR-003, `lead.extra` and `subjects`
+  (tests/unit/test_layout_subjects_lead.py). The gates of the three tracks
+  run once, on one commit after this merge: all 51, with the reasons in
+  docs/reports/catalog-5a.md.
 - Open before part catalog-5d:
   - Calls of the reference without a version, which take the default
     pair's: `probes.spared_column`, `plant_demog.table`,
