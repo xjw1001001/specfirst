@@ -1,11 +1,12 @@
 """scripts/csr_edit.py, the edit on the CSR tables, on the made-up output of toy_displays.py.
 The run on the pilot is by hand (docs/reports/std-3.md). Planted (rule R5): a graph without
-TRTEMFL, a changed column nobody named, an empty cell of a row that goes."""
+TRTEMFL; a column, a result, a cell and a title that changed and nobody predicted."""
 
 from __future__ import annotations
 
 import copy
 import importlib.util
+import json
 import sys
 from types import SimpleNamespace
 
@@ -50,41 +51,97 @@ def sides(script, root):
     return made(script, root, flags, "30"), made(script, root, [*flags[:3], "N", *flags[4:]], "7")
 
 
-def test_the_flag_reaches_the_rows_that_read_it_and_planted_a_graph_without_it(script, sides):
+def missed(script, old, new, elements=frozenset({FLAG}), without="") -> dict:
+    return script.hold(old, new, {"ADAE": {"TRTEMFL": 1}}, set(elements), without)[2]
+
+
+def test_the_flag_reaches_what_reads_it_and_planted_a_graph_without_it(script, sides):
     old, new = sides
     assert script.changed_columns(old.trace, new.trace) == {FLAG}
-    assert script.predict(old, new, {FLAG}) == ({FLAG}, CELLS)
-    assert script.predict(old, new, {START}) == ({FLAG, START}, CELLS)
-    good = {"output": "Out_AE", "rows": [3, 3], "results": 1, "predicted": 3, "changed": 1,
-            "surplus": 2, "missed": 0}
-    assert script.judge(old.grids, new.grids, CELLS) == [good]
-    lost = script.predict(old, new, {START}, without=FLAG)
-    assert lost == ({START}, set())
-    assert script.judge(old.grids, new.grids, lost[1])[0]["missed"] == 1
+    assert script.changed_columns(old.trace, graph.Graph()) == {FLAG, START}
+    analyses = {"A_TEAE", "A_SOC", "A_SOC_P"}
+    assert script.predict(old, new, {FLAG}) == ({FLAG}, analyses, CELLS)
+    bare = script.Side(new.displays, graph.Graph(), new.columns)
+    for one, two in ((old, bare), (bare, old)):  # the edge from ASTDT stands in one build only
+        assert script.predict(one, two, {START}) == ({FLAG, START}, analyses, CELLS)
+    lines, moved, none = script.hold(old, new, {"ADAE": {"TRTEMFL": 1}}, {FLAG})
+    assert (moved, none) == (1, {})
+    assert lines[2] == ("  Out_AE: rows 3 and 3; cells: predicted 3, changed 1, predicted and "
+                        "unchanged 2, changed and NOT predicted 0")
+    lost = missed(script, old, new, {START}, FLAG)
+    assert (lost["columns"], lost["cells"]) == (1, 1) and lost["results"] > 1
 
 
-def test_planted_an_empty_cell_of_a_row_that_goes(script, sides):
-    """The empty cell has no result, so no path: it is predicted with its row, no other."""
+def test_planted_cells_without_a_result(script, sides):
+    """Empty in both builds: predicted with its row, which goes, and with no other. A result
+    of an analysis nothing reaches that one build shows and the other does not: missed."""
     old, new = copy.deepcopy(sides)
-    old.grids["Out_AE"]["rows"][2]["cells"][2].update(ard=[], text="")
-    old.grids["Out_AE"]["rows"][1]["cells"][2].update(ard=[], text="")
-    del new.grids["Out_AE"]["rows"][2]
-    assert script.predict(old, new, {FLAG})[1] == CELLS
-    lost = script.judge(old.grids, new.grids, CELLS - {"cell:Out_AE/r3/c3"})[0]
-    assert (lost["missed"], lost["results"]) == (2, 3)
+    rows, after = old.grids["Out_AE"]["rows"], new.grids["Out_AE"]["rows"]
+    for row in (rows[1], rows[2], after[1]):
+        row["cells"][2].update(ard=[], text="")
+    gone = after.pop()
+    for one, two in ((old, new), (new, old)):
+        assert script.predict(one, two, {FLAG})[2] == CELLS
+        assert missed(script, one, two) == {}
+    after.append(gone)
+    gone["cells"][2].update(ard=[], text="")
+    rows[2]["cells"][2].update(ard=rows[1]["cells"][1]["ard"], text="1")
+    assert missed(script, old, new) == {"cells": 1}
+
+
+def test_planted_a_result_alone_a_column_alone_and_a_title(script, sides):
+    old, new = copy.deepcopy(sides)
+    next(row for row in new.displays[0].rows if row["analysis_id"] == "A_N")["raw_value"] = "9"
+    assert missed(script, old, new) == {"results": 1}
+    other = copy.deepcopy(sides[0])
+    other.grids["Out_AE"]["titles"][0] = "Another title"
+    assert missed(script, sides[0], other) == {}
+    assert missed(script, sides[0], other, ()) == {"columns": 1, "other parts": 1}
+
+
+def test_the_datasets_built_again(script, monkeypatch, tmp_path):
+    """ADTTE reads ADAE and is built again; ADSL is given; one that changed must be stale."""
+    def plan(name: str, *reads: str) -> SimpleNamespace:
+        return SimpleNamespace(name=name, table=name, inputs=[
+            SimpleNamespace(layer="adam", dataset=read) for read in reads])
+
+    first, own = [plan("ADSL"), plan("ADAE", "ADSL"), plan("ADTTE", "ADAE")], [plan("ADCM", "ADSL")]
+    ref = SimpleNamespace(project="p/project.yaml", folder=tmp_path, sdtm="sdtm")
+    given: list = []
+    monkeypatch.setattr(script.runner, "run_project", lambda *_, **more: given.append(more) or [])
+    for changed in ({"ADAE": {"X": 1}}, {"ADSL": {"X": 1}}):
+        monkeypatch.setattr(script.byresult, "spliced", lambda *_, changed=changed:
+                            SimpleNamespace(level="changed", changed=changed))
+        if "ADAE" in changed:
+            assert script.after(ref, first, own, {"ADAE": {}}) == (own, changed)
+            continue
+        with pytest.raises(SystemExit, match="reads no changed one"):
+            script.after(ref, first, own, {"ADAE": {}})
+    assert given == [{"given": {"ADSL": "ADSL"}}]
+    with pytest.raises(SystemExit, match="own project"):
+        script.after(ref, first, [plan("ADCM", "ADAE")], {"ADAE": {}})
 
 
 @pytest.mark.parametrize("case, says", [
     ("the edit", []),
     ("recorded", ["the recorded value changes a cell of ADaM"]),
     ("no cell", ["no window changes a cell: the run shows nothing"]),
-    ("not named", ["7 days: not predicted: 1 cells; columns: ['ADAE.TRTEMFL']"]),
+    ("not named", ["7 days: changed and not predicted: {'columns': 1, 'results': 5, 'cells': 1}"]),
+    ("no plant", ["7 days: the planted defect is not found"]),
+    ("another build", ["a grid before the edit is not the finished build's"]),
 ])
 def test_a_whole_window(script, sides, monkeypatch, tmp_path, case, says):
-    """`run` on stand-ins for the kit and its builds: what it prints and what it refuses."""
+    """`run` and `main` on stand-ins for the kit and its builds: what is refused."""
     old, new = sides
+    built = copy.deepcopy(old.grids["Out_AE"])
     if case == "not named":
         new = script.Side(new.displays, old.trace, new.columns)
+    if case == "no plant":
+        monkeypatch.setattr(script, "FLAG", "adam:ADAE.OTHER")
+    if case == "another build":
+        built["rows"][0]["cells"][0]["text"] = "another"
+    (tmp_path / "gold" / "grid").mkdir(parents=True)
+    (tmp_path / "gold" / "grid" / "Out_AE.json").write_text(json.dumps(built), encoding="utf-8")
     flag = {"ADAE": {"TRTEMFL": 1}}
     answers = iter([old, old if case == "no cell" else new])
     changes = iter([flag if case == "recorded" else {}, {} if case == "no cell" else flag])
@@ -95,9 +152,8 @@ def test_a_whole_window(script, sides, monkeypatch, tmp_path, case, says):
         monkeypatch.setattr(place, name, lambda *_, value=value: value)
     monkeypatch.setattr(script, "side", lambda *_: next(answers))
     monkeypatch.setattr(script, "after", lambda *_: ([], next(changes)))
-    printed: list[str] = []
-    assert script.run(tmp_path, [7], None, tmp_path, printed.append) == says
-    if case == "the edit":
-        assert printed[1].endswith("changed 1, predicted and unchanged 2, changed and NOT "
-                                   "predicted 0")
-        assert printed[2].endswith(f"without {FLAG}: 1 changed and NOT predicted")
+    found: list[str] = []
+    whole = script.run
+    monkeypatch.setattr(script, "run", lambda *given: found.extend(whole(*given)) or found)
+    assert script.main(["--days", "7", "--build", str(tmp_path)]) == (1 if says else 0)
+    assert found == says

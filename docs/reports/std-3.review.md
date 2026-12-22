@@ -740,3 +740,271 @@ sends; if either fails, that is the place to stop.
 SIGNED, of `32cd878` (code `156596f`), on 2026-12-08. Every condition of
 the first pass and every blocking finding of the second (F14) is met, and
 the report's claims hold against the gate logs of the final code.
+
+## The edit on the CSR tables (catalog4): fresh review
+
+A reviewer with a fresh context (rule R7), 2026-12-22. Nothing was fixed in
+the author's branch.
+
+### What was read
+
+- `cec1ea15` (scripts/csr_edit.py, tests/unit/test_csr_edit.py) and
+  `eb3ee568` (ADR-028's amendment, PLAN.md 13.4, the backlog record
+  i45.edit-own-build, the last section of std-3.md), on `8010ca27`.
+- What the script calls: machine/build.py, graph.py, byresult.py, runner.py,
+  compare.py, grid.py, edit/rebuild.py, separation.py, gen/gold.py
+  (`resolve_groupings`); the reporting events, layouts, sockets and decision
+  records of kits/cdiscpilot01; ADR-025, ADR-026, docs/reports/std-2a.md.
+
+### What was run
+
+In a detached worktree at `eb3ee568`, under WSL:
+
+- `python -m pytest -q tests/unit/test_csr_edit.py`: 6 passed.
+- `python scripts/csr_edit.py`, once, unchanged: the lines of the report,
+  `csr edit: 0 problems`, exit 0.
+- `ruff check` on the two files: passed.
+- A harness of the reviewer that calls the script's own functions, builds the
+  kit's own specifications, the recorded value and 7 days, and keeps both
+  sides for the experiments below:
+
+```
+tables of `after` (7 days) equal to a build of everything: 10 of 10
+built again: ADAE, ADTTE
+grids of the kit's own specifications = grids of the recorded splice: 3 of 3
+columns with a gap in the trace: 0
+methods used that only R has: none
+7 days: ARD rows changed 43, all of the 18 analyses reached (of 22)
+cells of 14-5.01 not predicted: 5, all of the header row
+```
+
+- 19 defects planted one at a time in the script, the unit tests run on each
+  (table below), and six runs of `main()` on the kept sides, the builds stood
+  in for:
+
+```
+as is                                                          exit 0
+the graph without An_TEAE_Soc_PboLow                           exit 1
+3 p-values go, rows stay, graph without their analysis (V1)    exit 0
+a title and a row label of 14-7.04 change (V2)                 exit 0
+--build on the grids of the kit's own specifications           exit 0
+--build, one cell of them changed                              exit 1
+```
+
+### Findings
+
+**V1, should fix. The rule for an empty cell can hide a true miss.**
+scripts/csr_edit.py:89-92. A cell without a result is predicted with its row
+when it is empty in either build. A cell that has a result in one build and
+none in the other has a path, that of its result, and the rule passes over
+it. Scenario: a Fisher comparison has no result for a term neither of its
+arms has (grid.py, `extra_cell`, `optional`), so a window can take a p-value
+away while the row stays for the third arm. If the graph does not know that
+analysis, this is a miss. Planted on the pilot's grids: three p-values of
+An_TEAE_SocPt_PboLow go, their rows stay, the graph lacks the analysis. The
+script prints changed 3, changed and NOT predicted 0, and ends with 0. In the
+7-day run the rule also makes misses fewer when the graph loses one analysis
+(missed with the rule / with the rule below):
+
+```
+An_TEAE_SocPt_PboHigh 72 / 129    An_TEAE_Soc_PboHigh 3 / 13
+An_TEAE_SocPt_PboLow  65 / 131    An_TEAE_Soc_PboLow  2 / 8
+```
+
+Fix: apply the rule only to a cell ID that has a result in neither build.
+
+```
+held = {cell["id"] for grid in both for row in grid["rows"]
+        for cell in row["cells"] if cell["ard"]}
+... cells |= {cell["id"] for cell in row["cells"]
+              if cell["id"] not in held}
+```
+
+Tried: the 7-day run keeps its numbers (predicted 1,270, missed 0), and the
+planted case gives missed 3. So the reported result stands; the check does
+not yet hold what it says. Add the planted case to the tests.
+
+**V2, should fix. What the loop holds besides cells is dropped.**
+scripts/csr_edit.py:98 takes `cell_changes(...)[0]` and drops `[1]`, the
+titles, column labels, row labels and footnotes that differ. A change of one
+of them is not reported: planted in Table 14-7.04, exit 0. In the 7-day run
+the row labels of 14-5.01 do change, and no line says so. The loop fails on
+such a change in an output it did not reach (rebuild.py:885). It also holds
+the results by their ARD ID (rebuild.py:883), which no shift of rows can
+hide; the script counts changed results and holds none. A cell ID is a place
+and the prediction is the union of both builds, so a place reached in one
+build hides a miss at the same place in the other. Measured by ID, the run is
+sound: 43 changed ARD rows, none of an analysis the graph does not reach.
+Fix: hold the changed ARD rows to the reached analyses, and print and hold
+the other parts per output; or say in the docstring and in the amendment that
+only cells are held. Beside it: `judge` walks `sorted(old)`, so an output
+only the new build has is skipped, and one only the old build has ends in a
+KeyError. Neither can happen here: both sides list the same outputs.
+
+**V3, should fix. The tests do not see the script lose its purpose.**
+tests/unit/test_csr_edit.py:81. The only case of `run` with a miss has a
+missed cell and a lost column at once, so either half of
+`if lost or missed` (csr_edit.py:178) can go unseen: with `if lost:` a
+changed cell that was not predicted no longer fails the run, and 6 tests
+pass. `main` returning 0 always passes too. So the sentence "ends with 1 when
+a changed cell was not predicted" rests on no test (rule R5). Also unseen:
+the rule of V1 widened to every cell of the row, the new build's grids or the
+old graph's edges left out, the grids of `--build` not held, and the stale
+list of `after` not extended. The last is not seen by the run on the pilot
+either: the only other dataset it adds is ADTTE, which has no changed cell
+and which no CSR table reads. Fix: one case with a missed cell alone, one
+with a lost column alone, one through `main` for the exit code, one with a
+`--build` folder, one row of the toy table with a reached and an unreached
+result; and in `after`, stop when `outcome.changed` names a dataset that is
+not in `stale`.
+
+**V4, should fix. The reason given for the age groups is not the first one.**
+docs/decisions/ADR-028.md:366-369 and standard/BACKLOG.yaml:461 say that the
+edit stops at the three groups the reporting event lists. On this build it
+does not get so far: Pilot 7's ADSL maps AGEGR1 to AGEGR1N by its own labels
+and the build fails on `lt65_ge65`. docs/reports/std-2a.md:218 records it,
+and it was seen again here (`unmapped_value` at AGEGR1N). The conclusion, and
+the sentence in PLAN.md, hold. Who takes up the backlog record would plan for
+the event's list only. Fix: name both obstacles in both places.
+
+**V5, note. How little the run could have called missed.**
+docs/decisions/ADR-028.md:359-362 says the prediction is wide. It can say it
+plainly: it is every cell of the two adverse event tables below the header.
+Only the five header cells of each and the cells of 14-7.04 could have been
+called missed. Proposed: add that sentence; with V2's results by ID the claim
+no longer rests on places.
+
+**V6, note. The planted defect of the run is empty by construction.**
+csr_edit.py:84-86. TRTEMFL is the only element, so the graph "without it" has
+no element, predicts nothing, and all 777 changed cells are missed. It shows
+that `judge` counts, not that a gap in the graph is found. Proposed: plant the
+loss of one analysis (An_TEAE_Soc_PboLow gives 2 as is, 8 with V1's rule).
+
+**V7, note. Steps of `specfirst build` the script leaves out.**
+"By the same steps" (ADR-028.md:356) is a little strong. Left out: the check
+of the pinned yamaa version, the refusal of unconfirmed records and the stamp
+(a footnote; `separation.printed` leaves it out), the planned-arm warnings,
+the schema checks of the ARD and of the ARS file with results, the R engine
+and `gold_rows`, `add_displays` and `add_citations`. None changes a printed
+cell here: no method used is R only, and the grids of the kit's own
+specifications are those of the recorded splice. Proposed: "by the same
+functions". For the run with `--build`, name the commit of the finished build
+and that `specfirst check` passed on it; the script reads its grids and
+neither its build.json nor whether it was checked.
+
+**V8, note. Two messages of a failed run can name a term.**
+Rule 4 holds for what a passing run prints. csr_edit.py:133 prints yamaa's
+first issue, and an uncaught GridError names an ARD ID, which holds the organ
+class or term (grid.py, `fill`). `specfirst build` prints the same. Proposed:
+print the kind of the error only, or say in the docstring that the output of
+a failed run is not to be pasted.
+
+**V9, note. Small points of the texts.**
+- std-3.md:913 cites ADR-025 for the finding at 30 days. The ADR has the
+  check, not the finding; that is docs/reports/std-2a.md:219 (220 for the
+  7-day counts, which agree with this run).
+- "20 of its results change" counts printed results (8 go, 12 differ). The
+  loop calls ARD rows results, and 43 of those change. One word would keep
+  the two apart.
+- 777 = 20 cells that hold a changed result + 757 that hold none.
+- The docstring says three and a half minutes, the report three and a
+  quarter.
+
+**V10, note. Missing for a reader.**
+The script builds csr-real-4b only. Why that is enough is not said: the graph
+reaches 15 columns (8 of ADAE, 7 of ADTTE), and of the kit's eight reporting
+events for CSR tables only csr-real-4b reads one of them (TRTEMFL).
+docs/state/std.md does not name the script or the backlog record.
+
+### Answers to the other questions
+
+- `changed_columns`: sound for this edit. A child spec holds columns only
+  (here), and the hash covers the column, its row templates and every working
+  column, lookup and template it passes through; an output column between has
+  its own node and an edge. No column has a gap. A changed ADaM column that
+  no element reaches is caught apart, from the data (`lost`).
+- `after`: the stale list is complete. `run_project` refuses a dataset listed
+  before its input, so one pass is enough; a dataset of the kit's own project
+  that reads a stale one stops the run. Checked by a full build: 10 of 10
+  tables equal.
+- `run`: the recorded value leaves ADaM and the three grids as the kit's own
+  specifications build them. The exit code is 1 for every problem listed; the
+  false 0 are those of V1 and V2.
+- Facts found true: 1,270 of 1,275 and 20 of 25; AGEGR1 read by csr-real-4a
+  alone, in Table 14-2.01, by three listed groups; TRTEMFL by csr-real-4b
+  alone; the Total columns written by hand (29 analyses `_Tot` in
+  csr-real-4a, and `total:` in four layouts), no decision writes them; the
+  loop builds three outputs of the pilot.
+- The backlog record on `rebuild.predicted_cells` is right: a cell without a
+  result has a path without analyses, and organ classes and terms never make
+  an output "whole", since `resolve_groupings` lists groupings on ADSL only.
+  It holds for a row that comes as well as for one that goes.
+- No word or value of the CSR was found in the output, the tests or the
+  texts.
+
+### Plants
+
+| | defect | tests |
+| --- | --- | --- |
+| P1 | `changed_columns`: a column one side lacks is not named | not seen |
+| P2 | `changed_columns`: SDTM nodes taken too | seen |
+| P3 | `predict`: the old build's grids left out | seen |
+| P4 | `predict`: the new build's grids left out | not seen |
+| P5 | `predict`: the old graph's edges left out | not seen |
+| P6 | `predict`: no rule for an empty cell | seen |
+| P7 | `predict`: every cell of a reached row predicted | not seen |
+| P8 | `predict`: every cell without a result predicted | seen |
+| P9 | `judge`: missed is always 0 | seen |
+| P10 | `judge`: results of the old side only | seen |
+| P11 | `run`: a lost column alone is no problem | not seen |
+| P12 | `run`: a missed cell alone is no problem | not seen |
+| P13 | `run`: the planted defect not found is no problem | not seen |
+| P14 | `run`: the grids of `--build` are not held | not seen |
+| P15 | `after`: the stale list is not extended | not seen |
+| P16 | `window`: the edit takes the recorded value | not seen |
+| P17 | `main`: always 0 | not seen |
+| P18 | `run`: the recorded value is not held | seen |
+| P19 | `run`: no window changes a cell is no problem | seen |
+
+Read from the code, not run: the script on the pilot would stop at P16 ("no
+window changes a cell"). The copy was restored after each plant and is clean.
+
+### Not checked
+
+- The run with `--build` against a finished build (known to be open), and so
+  that the build before the edit is the one held to the CSR. That `--build`
+  tells equal from unequal grids was checked on stand-ins.
+- A full run of the script with a defect planted in it; the exit codes above
+  are of `main()` on kept sides.
+- The gate, `specfirst build` and `check`, the whole unit suite, CI.
+- The approval of the two texts by the base session, which the files state.
+
+### Verdict
+
+Signed on conditions: V1 (the rule for an empty cell, with its planted case),
+V2 (hold the results by ID and the other parts of a grid, or say that only
+cells are held), V3 (at least a missed cell alone, a lost column alone and
+the exit code of `main`), V4 (both obstacles of the age groups in ADR-028 and
+the backlog record). The run with `--build` comes before the merge, as the
+report says. The reported result itself stands: with V1's rule corrected and
+by ARD ID, nothing the edit changed was missed.
+
+### How the review was settled (by the author, 2026-12-22)
+
+- V1: the rule holds for a place that shows no result in either build
+  (`predict`); the planted case is `test_planted_cells_without_a_result`.
+- V2: `hold` holds the changed results by their ID to the reached analyses,
+  and the other parts of a grid to the outputs with a reached cell. An output
+  that one build lacks counts with all its cells.
+- V3: tests for a missed cell, result, column and title alone, for the exit
+  code of `main`, for `--build` and for the stale list; `after` stops when a
+  dataset changed that is not stale. The defects P1 to P19 were planted again
+  without P16, and four more (V1's rule, the results, the other parts, the
+  new stop): each is seen.
+- V4: both obstacles are in the backlog record; for ADR-028 the text waits
+  for the base session's approval.
+- V5, V7, V10: in the same text of ADR-028, and in the report.
+- V6: the report says what the planted defect of the run shows.
+- V8: the docstring says that the output of a build that fails may name a
+  term and is not to be pasted.
+- V9: the report cites std-2a.md; a result is an ARD row, as in the loop.

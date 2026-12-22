@@ -6,17 +6,19 @@ that is held to the CSR, Pilot 7's specifications and the kit's own, and splices
 of `ae.teae.end` into it as a child spec, as the check by result does (ADR-025). The value the
 kit records, which must change no cell of ADaM, is the build before the edit; another number
 of days is the build after it, with the datasets that read no changed one given. On both the
-analyses of csr-real-4b are run and its grids built. What the graph says the edit reaches
-(`machine.build.kit_cells`, from the columns whose definition changed) is held against the
-cells that changed, over both builds: a cell ID is a position, so when a row goes every cell
-below it changes, and the results that changed are counted apart. It prints counts (rule 4).
+analyses of csr-real-4b, the one reporting event of the CSR that reads a reached column, are
+run and its grids built. What the graph says the edit reaches (from the columns whose
+definition changed) is held against what changed: the ADaM columns, the results by their ID,
+the cells (`machine.build.kit_cells`, over both builds: a cell ID is a position, so when a row
+goes every cell below it changes) and the other parts of a grid. It prints counts (rule 4); a
+build that fails may name a term, so paste no output of one.
 
-It ends with 1 when a changed cell or column was not predicted, when the recorded value
-changes ADaM, when no window changes a cell of these tables (the run then shows nothing), when
-the planted defect, a prediction without TRTEMFL, is not found, and, with --build, when the
-grids before the edit are not those of that finished build of the kit.
+It ends with 1 when a change was not predicted, when the recorded value changes ADaM, when no
+window changes a cell of these tables (the run then shows nothing), when the prediction
+without TRTEMFL, planted, misses nothing, and, with --build, when the grids before the edit
+are not those of that finished build of the kit.
 
-Under WSL, three and a half minutes; it writes to a temporary folder only:
+Under WSL, about three and a half minutes; it writes to a temporary folder only:
     python scripts/csr_edit.py [--days 30 7] [--build build/kits/cdiscpilot01]
 """
 
@@ -53,6 +55,10 @@ class Side:
     def grids(self) -> dict[str, dict]:
         return {display.grid["output_id"]: display.grid for display in self.displays}
 
+    @property
+    def ard(self) -> dict[str, dict]:
+        return {row["id"]: row for display in self.displays for row in display.rows}
+
 
 def side(root: Path, kit: kits.Kit, folder: Path, plans: list) -> Side:
     """The grids of the result set on these datasets, by the steps of `specfirst build`."""
@@ -75,39 +81,56 @@ def changed_columns(old: graph.Graph, new: graph.Graph) -> set[str]:
 
 
 def predict(old: Side, new: Side, elements: set[str], without: str = ""
-            ) -> tuple[set[str], set[str]]:
-    """The columns and the printed cells the graph of either build reaches from `elements`;
-    `without`: the planted defect, a graph that lacks this column. A cell that shows no
-    result has no path of its own: it comes and goes with its row."""
+            ) -> tuple[set[str], set[str], set[str]]:
+    """The columns, the analyses and the printed cells the graph of either build reaches from
+    `elements`; `without`: the planted defect, a graph that lacks this column. A place that
+    shows no result in either build has no path of its own: it comes and goes with its row."""
     columns = {name: old.columns.get(name, set()) | new.columns.get(name, set())
                for name in old.columns.keys() | new.columns.keys()}
     edges = [edge for edge in [*old.trace.edges, *new.trace.edges]
              if edge["type"] == "derives_from" and without not in (edge["from"], edge["to"])]
     elements = elements - {without}
-    cells = (build.kit_cells(old.displays, columns, edges, elements)
-             | build.kit_cells(new.displays, columns, edges, elements))
-    for grid in [*old.grids.values(), *new.grids.values()]:
-        for row in grid["rows"]:
-            if any(cell["id"] in cells for cell in row["cells"]):
-                cells |= {cell["id"] for cell in row["cells"] if not cell["ard"]}
-    return set(rebuild.reach_columns(elements, columns, edges, [])), cells
+    reached = set(rebuild.reach_columns(elements, columns, edges, []))
+    displays = [*old.displays, *new.displays]
+    # A data-driven grouping on a reached column is not followed here (`kit_cells` does): at
+    # worst a result is called missed that was not, never the other way.
+    analyses = {name for display in displays for name in rebuild.affected_analyses(
+        display.event, elements, reached, set())}
+    cells = build.kit_cells(displays, columns, edges, elements)
+    rows = [row["cells"] for display in displays for row in display.grid["rows"]]
+    shown = {cell["id"] for row in rows for cell in row if cell["ard"]}
+    for row in rows:
+        ids = {cell["id"] for cell in row}
+        cells |= ids - shown if ids & cells else set()
+    return reached, analyses, cells
 
 
-def judge(old: dict[str, dict], new: dict[str, dict], predicted: set[str]) -> list[dict]:
-    """Per output: the cells predicted, those that changed, the results that changed."""
-    changes = rebuild.cell_changes(old, new)[0]
-    found = []
-    for output in sorted(old):
-        rows = [grid[output]["rows"] for grid in (old, new)]
-        reach = {cell["id"] for row in [*rows[0], *rows[1]] for cell in row["cells"]} & predicted
+def hold(old: Side, new: Side, changed: dict, elements: set[str], without: str = ""
+         ) -> tuple[list[str], int, dict[str, int]]:
+    """What changed held against the prediction: the counts as lines, how many cells changed,
+    and what was not predicted. `changed`: dataset -> column -> the cells of ADaM."""
+    reached, analyses, cells = predict(old, new, elements, without)
+    names = {f"{dataset}.{name}": count for dataset, found in sorted(changed.items())
+             for name, count in sorted(found.items())}
+    results = rebuild.result_changes(old.ard, new.ard)
+    changes, parts = rebuild.cell_changes(old.grids, new.grids)
+    missed = {"columns": sum(f"adam:{name}" not in reached for name in names),
+              "results": sum(item["analysis"] not in analyses for item in results),
+              "cells": sum(item["cell"] not in cells for item in changes), "other parts": 0}
+    lines = [f"{len(reached)} columns reached; cells of ADaM changed: "
+             + (", ".join(f"{name} {count}" for name, count in names.items()) or "none"),
+             f"  results changed {len(results)}, changed and NOT predicted {missed['results']}"]
+    for output in sorted(old.grids.keys() | new.grids.keys()):
+        rows = [side.grids.get(output, {"rows": []})["rows"] for side in (old, new)]
+        reach = {cell["id"] for row in [*rows[0], *rows[1]] for cell in row["cells"]} & cells
         moved = {item["cell"] for item in changes if item["output"] == output}
-        one, two = ({tuple(cell["ard"]): cell["text"] for row in side for cell in row["cells"]
-                     if cell["ard"]} for side in rows)
-        found.append({"output": output, "rows": [len(rows[0]), len(rows[1])],
-                      "predicted": len(reach), "changed": len(moved),
-                      "results": sum(one.get(k) != two.get(k) for k in one.keys() | two.keys()),
-                      "surplus": len(reach - moved), "missed": len(moved - reach)})
-    return found
+        other = parts.get(output, [])
+        missed["other parts"] += 0 if reach else len(other)
+        lines.append(f"  {output}: rows {len(rows[0])} and {len(rows[1])}; cells: predicted "
+                     f"{len(reach)}, changed {len(moved)}, predicted and unchanged "
+                     f"{len(reach - moved)}, changed and NOT predicted {len(moved - reach)}"
+                     + (f"; other parts changed: {', '.join(other)}" if other else ""))
+    return lines, len(changes), {name: count for name, count in missed.items() if count}
 
 
 def window(root: Path, kit: kits.Kit, ref: byresult.Reference, days: int | None) -> dict:
@@ -137,6 +160,8 @@ def after(ref: byresult.Reference, first: list, own: list, children: dict) -> tu
             stale.add(plan.name)
     if stale & {plan.name for plan in own}:
         raise SystemExit("csr edit: the kit's own project reads a changed dataset: not built here")
+    if set(outcome.changed) - stale:
+        raise SystemExit("csr edit: a dataset changed that reads no changed one")
     given = {plan.name: plan.table for plan in first if plan.name not in stale}
     project = str(Path(ref.project).parent / byresult.PROJECT)
     return [*runner.run_project(ref.folder, project, ref.sdtm, given=given), *own], outcome.changed
@@ -162,36 +187,24 @@ def run(root: Path, windows: list[int], built: Path | None, work: Path, out=prin
         plans, changed = after(ref, first, own, window(root, kit, ref, days))
         new = side(root, kit, ref.folder, plans)
         elements = changed_columns(old.trace, new.trace)
-        reached, cells = predict(old, new, elements)
-        counts = {f"{dataset}.{name}": count for dataset, names in sorted(changed.items())
-                  for name, count in sorted(names.items())}
-        out(f"{KEY[0]}, {days} days: defined anew {', '.join(sorted(elements))}; {len(reached)} "
-            "columns reached; cells of ADaM changed: "
-            + (", ".join(f"{name} {count}" for name, count in counts.items()) or "none"))
-        found = judge(old.grids, new.grids, cells)
-        for item in found:
-            out("  {output}: rows {rows[0]} and {rows[1]}, results changed {results}; cells: "
-                "predicted {predicted}, changed {changed}, predicted and unchanged {surplus}, "
-                "changed and NOT predicted {missed}".format(**item))
-        lost = [name for name in counts if f"adam:{name}" not in reached]
-        missed = sum(item["missed"] for item in found)
-        if lost or missed:
-            problems.append(f"{days} days: not predicted: {missed} cells; columns: {lost}")
-        moved = sum(item["changed"] for item in found)
+        lines, moved, missed = hold(old, new, changed, elements)
+        out(f"{KEY[0]}, {days} days: defined anew {', '.join(sorted(elements))}; {lines[0]}")
+        for line in lines[1:]:
+            out(line)
+        problems += [f"{days} days: changed and not predicted: {missed}"] if missed else []
         total += moved
         if moved:
-            _, cells = predict(old, new, elements, without=FLAG)
-            planted = sum(item["missed"] for item in judge(old.grids, new.grids, cells))
-            out(f"  planted, the graph without {FLAG}: {planted} changed and NOT predicted")
+            planted = hold(old, new, changed, elements, without=FLAG)[2]
+            out(f"  planted, the graph without {FLAG}: NOT predicted {planted}")
             problems += [] if planted else [f"{days} days: the planted defect is not found"]
     return problems + ([] if total else ["no window changes a cell: the run shows nothing"])
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--days", type=int, nargs="+", default=[30, 7])
     parser.add_argument("--build", type=Path)
-    given = parser.parse_args()
+    given = parser.parse_args(argv)
     with tempfile.TemporaryDirectory(prefix="specfirst-csr-edit-") as work:
         problems = run(repo_root(), given.days, given.build, Path(work))
     print(*[f"problem: {problem}" for problem in problems], f"csr edit: {len(problems)} problems",

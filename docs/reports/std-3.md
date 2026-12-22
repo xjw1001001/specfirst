@@ -889,35 +889,49 @@ prove). Under WSL, three and a quarter minutes; long lines are wrapped here:
 $ python scripts/csr_edit.py
 ae.teae.end, 30 days: defined anew adam:ADAE.TRTEMFL; 15 columns reached; cells of ADaM changed:
       none
-    Out14-5-01: rows 255 and 255, results changed 0; cells: predicted 1270, changed 0, predicted
-      and unchanged 1270, changed and NOT predicted 0
-    Out14-5-02: rows 5 and 5, results changed 0; cells: predicted 20, changed 0, predicted and
-      unchanged 20, changed and NOT predicted 0
-    Out14-7-04: rows 46 and 46, results changed 0; cells: predicted 0, changed 0, predicted and
-      unchanged 0, changed and NOT predicted 0
+  results changed 0, changed and NOT predicted 0
+  Out14-5-01: rows 255 and 255; cells: predicted 1270, changed 0, predicted and unchanged 1270,
+        changed and NOT predicted 0
+  Out14-5-02: rows 5 and 5; cells: predicted 20, changed 0, predicted and unchanged 20, changed
+        and NOT predicted 0
+  Out14-7-04: rows 46 and 46; cells: predicted 0, changed 0, predicted and unchanged 0, changed
+        and NOT predicted 0
 ae.teae.end, 7 days: defined anew adam:ADAE.TRTEMFL; 15 columns reached; cells of ADaM changed:
       ADAE.AOCCFL 1, ADAE.AOCCPFL 3, ADAE.AOCCSFL 3, ADAE.TRTEMFL 4
-    Out14-5-01: rows 255 and 253, results changed 20; cells: predicted 1270, changed 777,
-      predicted and unchanged 493, changed and NOT predicted 0
-    Out14-5-02: rows 5 and 5, results changed 0; cells: predicted 20, changed 0, predicted and
-      unchanged 20, changed and NOT predicted 0
-    Out14-7-04: rows 46 and 46, results changed 0; cells: predicted 0, changed 0, predicted and
-      unchanged 0, changed and NOT predicted 0
-    planted, the graph without adam:ADAE.TRTEMFL: 777 changed and NOT predicted
+  results changed 43, changed and NOT predicted 0
+  Out14-5-01: rows 255 and 253; cells: predicted 1270, changed 777, predicted and unchanged 493,
+        changed and NOT predicted 0; other parts changed: rows
+  Out14-5-02: rows 5 and 5; cells: predicted 20, changed 0, predicted and unchanged 20, changed
+        and NOT predicted 0
+  Out14-7-04: rows 46 and 46; cells: predicted 0, changed 0, predicted and unchanged 0, changed
+        and NOT predicted 0
+  planted, the graph without adam:ADAE.TRTEMFL: NOT predicted {'columns': 4, 'results': 43,
+        'cells': 777, 'other parts': 1}
 csr edit: 0 problems
 ```
 
-- At 7 days two rows of Table 14-5.01 go. 20 of its results change; the other
-  changed cells are results that stand in another row, since a cell ID is a
-  place.
-- At 30 days no cell of ADaM changes, as the check by result found (ADR-025).
+- At 7 days two rows of Table 14-5.01 go and 43 results (ARD rows) change,
+  all of analyses the graph reaches; they are printed in 20 cells (counted by
+  the reviewer). The other changed cells hold results that stand in another
+  row, since a cell ID is a place.
+- At 30 days no cell of ADaM changes, as docs/reports/std-2a.md found.
 - The first run found one changed cell of Table 14-5.01 that was not
   predicted: an empty cell of the last row, which goes. A cell without a
-  result has no path in the graph. It is now predicted with its row
-  (`test_planted_an_empty_cell_of_a_row_that_goes`).
-- Planted: the graph without TRTEMFL, in the run itself and in the test; a
-  changed column nobody named; the empty cell; a recorded value that changes
-  ADaM; a run in which nothing changes. `pytest tests/unit/test_csr_edit.py`:
-  6 passed.
+  result has no path in the graph; it is predicted with its row. The first
+  form of that rule also covered a cell with a result in one build and none
+  in the other, which can hide a miss; the review found it (V1).
+- Why csr-real-4b is enough: the graph reaches columns of ADAE and ADTTE
+  only, and no other reporting event of the CSR's tables reads either.
+- Planted in the run: the prediction without TRTEMFL. It is the one changed
+  element, so nothing is predicted: this shows that a miss is counted, not
+  that a gap elsewhere in the graph is found. Planted in
+  tests/unit/test_csr_edit.py (10 passed): an edge that one build lacks, a
+  changed column, result, cell and title that nobody predicted, each alone, a
+  dataset that changed and was given, a recorded value that changes ADaM, a
+  run in which nothing changes, a finished build with another grid, and the
+  exit code. Of the reviewer's 19 defects of the script the first tests saw
+  8; the tests now see all but one, an edit that takes the recorded value,
+  which would stop the run on the pilot ("no window changes a cell").
 - To come: the same run with `--build`, which holds the grids before the edit
-  to those of a finished build of the kit; and the review.
+  to those of a finished build of the kit.
+- The review: docs/reports/std-3.review.md, "The edit on the CSR tables".
