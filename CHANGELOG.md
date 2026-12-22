@@ -30,7 +30,7 @@ first commit.
   each reference by hash with append-only sign-offs by role and a class of
   its own for a reference made by a method the registry does not hold.
 - The decision catalog, its standard form, the compiler, and the house
-  standard `open-default`, in three frozen versions.
+  standard `open-default`, in four frozen versions.
 - The method registry with numbered semantics and test vectors, the
   model-based methods and the repeated-measures model included; the
   survival methods (the Kaplan-Meier estimate, the log-rank test, the Cox
@@ -233,6 +233,7 @@ first commit.
 - `catalog@1` and `open-default@1`, 2026-11-17.
 - `catalog@2` and `open-default@2`, 2026-11-21.
 - `catalog@3` and `open-default@3`, 2026-12-05.
+- `catalog@4` and `open-default@4`, 2026-12-14.
 - `accepted@1`, the catalogue of accepted text differences, 2026-12-07.
 
 ### Gates passed
@@ -241,10 +242,10 @@ Each on a clean clone, with its report and its signed review under
 docs/reports/:
 
 - base: `base-0`
-- real: `real-1`, `real-2`, `real-3a`, `real-3`, `real-5a`, `real-5b`,
-  `real-6`, `issue-29`, `issue-31`, `issue-43`, `issue-39`
+- real: `real-1`, `real-2`, `real-3a`, `real-3`, `real-4`, `real-5a`,
+  `real-5b`, `real-6`, `issue-29`, `issue-31`, `issue-43`, `issue-39`
 - std: `std-1`, `catalog-2a`, `catalog-2b`, `std-2a`, `std-2b`, `std-2c1`,
-  `std-2d`, `std-3`, `catalog-4a`
+  `std-2d`, `std-3`, `catalog-4a`, `catalog-4b`, `catalog-4c`
 - gen: `gen-1a`, `gen-1b`, `gen-2a`, `gen-2b`, `gen-2c`, `gen-3a`, `gen-3b`
 - read: `read-1a`, `read-1b`, `read-1c`, `read-1d`, `read-1e`, `read-2a`,
   `read-2b`, `read-2c`, `read-3a`
@@ -258,15 +259,15 @@ docs/reports/:
 ### Schema versions
 
 - `decision-record`: version 0, version 1 from `catalog@3`, and version 2
-  in the draft `catalog@4`.
-- `catalog-entry`: version 0, version 1 from `catalog@2`, and version 2 in
-  the draft `catalog@4`.
-- `house-defaults`: version 0, and version 1 in the draft `open-default@4`.
+  from `catalog@4`.
+- `catalog-entry`: version 0, version 1 from `catalog@2`, and version 2
+  from `catalog@4`.
+- `house-defaults`: version 0, and version 1 from `open-default@4`.
 - `ard`, `grid`, `graph`: version 0.
 - `round` (the round record, docs/rounds/): version 0.
 - Kit manifest (`kit.yaml`): format 0 for a kit of real data, format 1 for
   a generated kit.
-- Layout: version 0. Binding of a kept run: format 1.
+- Layout: version 0. Binding of a kept run: format 2.
 - Engine manifest (`env/engines.json`): format 1.
 
 [Unreleased]: https://github.com/xjw1001001/specfirst/commits/main

@@ -120,7 +120,7 @@ records:
   - {id: i13.subsets, issue: 13, layer: house, target: ars/ae-summary.yaml,
      kind: add data subsets, status: done, version: open-default@2, adr: ADR-020}
   - {id: i13.severity-rows, issue: 13, layer: catalog, target: tfl.ae.summary.rows,
-     kind: add choices, status: waits, for: real-4 and std-2, adr: ADR-020,
+     kind: add choices, status: waits, for: M2, adr: ADR-020,
      reason: "severity rows and an FDA-shaped alternative come with the table work"}
   # #14 the FDA guide
   - {id: i14.fda-guide, issue: 14, layer: catalog, target: sources.yaml and five entries,
@@ -244,7 +244,7 @@ records:
      kind: fix reading notes, status: done, version: catalog@2, adr: ADR-020,
      reason: "items 9 to 11: M1 does not count worsening; participant and study intervention; the meaning of halfway"}
   - {id: i23.table-variants, issue: 23, layer: catalog, target: table families,
-     kind: add entries and families, status: waits, for: real-4 and M2, adr: ADR-020,
+     kind: add entries and families, status: waits, for: M2, adr: ADR-020,
      reason: "items 1 to 8: AE subsets, any event, risk differences, common AEs, deaths, demographic rows, vital signs statistics, column order"}
   - {id: i23.layout-v0, issue: 23, layer: house, target: layout/, kind: change templates,
      status: done, version: open-default@3, adr: ADR-024,
@@ -363,6 +363,10 @@ records:
   - {id: i35.one-stamp-rule, issue: 35, layer: code, target: compile.unconfirmed.without_stamp and score.parts.without_stamp,
      kind: fix a rule, status: done, version: catalog@4, adr: ADR-030,
      reason: "one rule for the stamp in both: score.parts leaves out the stamp only as the last footnote, compile.unconfirmed wherever it stands; pick one by ADR-030, decision 1 (the stamp is the last footnote), with a test of a stamp that is not last. Done in catalog-4d (part 4d1): the stamp is the last footnote in both, the same words elsewhere are a footnote of the table, score.parts.BUILD_STAMP is gone"}
+  - {id: i35.real4-points, issue: 35, layer: code,
+     target: "kits/cdiscpilot01/gold/decisions/csr-real-4a.jsonl to csr-real-4d.jsonl",
+     kind: mark provisional, status: open, adr: ADR-030,
+     reason: "ADR-030, decision 7 and its amendment of 2026-12-22: the 32 records of real-4 that a heading of docs/state/sme-review.md names (SME-100 to SME-145) carry the review proposed, by clinical-sme, with the point of that heading, as the 28 of safety.jsonl and efficacy.jsonl do; then kit lock, and the counts of tests/unit/test_reviewlist.py and test_pilot_v4.py. No list and no cell changes: a record without a review counts as proposed already"}
   - {id: i35.review-list, issue: 35, layer: code, target: specfirst status --review,
      kind: add a generator, status: done, version: catalog@4, adr: ADR-030,
      reason: "the review list from the records and the defaults, and its check against docs/state/sme-review.md (catalog-4a)"}
@@ -728,8 +732,8 @@ records:
   # #43 (texts compared with the CSR), found in real-4 (SME-116, SME-128, SME-129): a text of a SAP template the CSR does not print
   - {id: i43.text-the-csr-lacks, issue: 43, layer: code,
      target: "specfirst.machine.csr (compare: the number of footnotes and of columns, the header of the row labels) and the section texts of the exceptions",
-     kind: extend a check, status: waits, for: "an SME's answer to SME-116, SME-128 or SME-129, and the owner's say on the lead review's I1 (the two footnotes of csr-real-4d) before the merge into main", adr: ADR-032,
-     reason: "(Recommended, pending SME review.) The check holds a grid's footnotes and columns to the CSR's number and the header of its row labels to the CSR's stub, and no entry of texts can class a text the CSR does not print (an entry names the CSR's text by its hash). Where a SAP template has more than the CSR prints, gold follows the CSR: 14-7.04's note and stub (SME-116), the label of the p-values of 14-6.02 and 14-6.03 that names a footnote the CSR does not print (SME-128), 14-6.04's column of the subjects low at baseline (SME-129); each stays a recorded quirk, and what the check accepts does not change (the base session for the owner, 2026-12-20: option A). Option B is built if an SME answers one of them with the template's: a class for a text the CSR lacks, whose entry names our part and proves that the text is the SAP template's by its hash, under an amendment of ADR-032, with four planted defects: an extra text without an entry, an entry whose text is not the template's, an entry for a text the CSR prints, and an entry that no extra text uses. Cases whose CSR words gold drops once there is a way to hold our own words (the lead review of real-4, I1; the base session for the owner, 2026-12-20, option (a), the owner's say before the merge into main): the footnotes Fn_LB_Pct of the event csr-real-4d (Out14-6-02 and Out14-6-03) and Fn_LB_Shift (Out14-6-04) stand in gold as the CSR prints them, the one exception to rule 4's line for gold: they state what a table's numbers are of, which the reproduction must print and no kit document states, and neither the quoted proof (S4) nor the catalogue's footnote_reworded can hold a document's wording or our own words for them. Their agreement with the CSR proves nothing about the reproduction"}
+     kind: extend a check, status: waits, for: "an SME's answer to SME-116, SME-128 or SME-129", adr: ADR-032,
+     reason: "(Recommended, pending SME review.) The check holds a grid's footnotes and columns to the CSR's number and the header of its row labels to the CSR's stub, and no entry of texts can class a text the CSR does not print (an entry names the CSR's text by its hash). Where a SAP template has more than the CSR prints, gold follows the CSR: 14-7.04's note and stub (SME-116), the label of the p-values of 14-6.02 and 14-6.03 that names a footnote the CSR does not print (SME-128), 14-6.04's column of the subjects low at baseline (SME-129); each stays a recorded quirk, and what the check accepts does not change (the base session for the owner, 2026-12-20: option A). Option B is built if an SME answers one of them with the template's: a class for a text the CSR lacks, whose entry names our part and proves that the text is the SAP template's by its hash, under an amendment of ADR-032, with four planted defects: an extra text without an entry, an entry whose text is not the template's, an entry for a text the CSR prints, and an entry that no extra text uses. Cases whose CSR words gold drops once there is a way to hold our own words (the lead review of real-4, I1; the owner, 2026-12-21: they stay, the one exception; ADR-032, the amendment of that day): the footnotes Fn_LB_Pct of the event csr-real-4d (Out14-6-02 and Out14-6-03) and Fn_LB_Shift (Out14-6-04) stand in gold as the CSR prints them, the one exception to rule 4's line for gold: they state what a table's numbers are of, which the reproduction must print and no kit document states, and neither the quoted proof (S4) nor the catalogue's footnote_reworded can hold a document's wording or our own words for them. Their agreement with the CSR proves nothing about the reproduction"}
   # #29 (the recomputation scripts), found in the lead review of real-4 (I5): real-4's four reporting events
   - {id: i29.recompute-real4, issue: 29, layer: code,
      target: "specfirst.recompute (generate.COVERED_EVENTS, the templates, the reading of a dataset of our own) and the count gates.RECOMPUTE_ANALYSES",
