@@ -1327,7 +1327,10 @@ data, with one worked example of each.
   and Changes views (section 7.6).
 - A demo script with three edits on the pilot: the end of the
   treatment-emergent window, the age groups, and the Total column. Run it
-  again on the CSR tables when real-4 has passed.
+  again on the CSR tables when real-4 has passed. Only the window's edit
+  reaches a CSR table without a change by hand; it is run by
+  `scripts/csr_edit.py` on the kit's own build (ADR-028's amendment of
+  2026-12-22). The loop on that build comes after M1.
 
 Gate: for the three scripted edits, the changed cells predicted from the
 graph equal the observed diff. An edit with no catalog alternative is
