@@ -169,6 +169,76 @@ def test_placebo_before_an_active_dose_is_open(drafted, first):
     assert {a[0]: a[2] for a in arms(found)} == {"PBO": None, "LOW": 5.0, "HIGH": 7.5}
 
 
+def renamed(s, name, *domains):
+    """The placebo arm under another name."""
+    for domain in domains or ("ta", "dm"):
+        values = made.column(s, domain, "ARM")
+        values[:] = [name if value == made.ARMS[0][1] else value for value in values]
+
+
+def placebo_extension_only(s):
+    """EX has the placebo arm only from the extension on."""
+    set_values(s, "ex", "EXDOSE", [7.5, 7.5, 5.0, 5.0, 10.0, 10.0])
+    set_values(s, "ex", "EXTRT", ["DRUG"] * 6)
+
+
+def placebo_with_one_zero(s):
+    """A dose of 0 is recorded for one of its three subjects."""
+    third_subject(s, 0)
+    s["ex"] = [(n, k, f, v + v[:1]) for n, k, f, v in s["ex"]]
+    set_values(s, "ex", "EXDOSE", [0.0, 7.5, 5.0, 5.0, 10.0, 10.0, 7.5, 7.5])
+    set_values(s, "ex", "EXTRT", ["PLACEBO"] + ["DRUG"] * 7)
+
+
+def placebo_of_another_name(s):
+    """The treatment alone says it: the placebo is recorded with the dose it stands for."""
+    placebo_extension_only(s)
+    renamed(s, "Control")
+    set_values(s, "ex", "EXTRT", ["Placebo tablet"] * 2 + ["DRUG"] * 4)
+
+
+def placebo_by_the_name_in_dm(s):
+    placebo_extension_only(s)
+    renamed(s, "Control", "ta")
+    renamed(s, "PLACEBO arm", "dm")
+
+
+def placebo_before_a_treatment(s):
+    placebo_extension_only(s)
+    renamed(s, "placebo - Drug X")
+
+
+@pytest.mark.parametrize("plant", (
+    placebo_extension_only, placebo_with_one_zero, placebo_of_another_name,
+    placebo_by_the_name_in_dm, placebo_before_a_treatment), ids=lambda f: f.__name__)
+def test_a_placebo_arm_with_a_dose_is_open(drafted, plant):
+    """The dose of an extension is no dose of placebo, and nothing else in the records tells
+    the two apart (review pass 4, F41; the base session, 2026-12-22)."""
+    found = drafted(plant, without=("ts",))
+    assert {a[0]: a[2] for a in arms(found)} == {"PBO": 7.5, "LOW": 5.0, "HIGH": 10.0}
+    [point] = [o for o in item(found, "design.arms")["open"] if o["kind"] == "placebo_dose"]
+    assert "PBO" in point["text"] and "7.5" in point["text"] and "protocol" in point["text"]
+
+
+def test_a_placebo_arm_without_a_dose_is_quiet(drafted):
+    """Also where some of its subjects went on with a dose, and the arm stays at 0; and an arm
+    whose name and treatment do not say placebo, which is the limit of the rule."""
+    assert open_kinds(drafted()) == ["order"]
+
+    def some_go_on(s):
+        third_subject(s, 0)
+        s["ex"] = [(n, k, f, v + v[:1]) for n, k, f, v in s["ex"]]
+        set_values(s, "ex", "EXDOSE", [0.0, 0.0, 5.0, 5.0, 10.0, 10.0, 0.0, 7.5])
+        set_values(s, "ex", "EXTRT", ["PLACEBO"] * 2 + ["DRUG"] * 4 + ["PLACEBO", "DRUG"])
+    found = drafted(some_go_on, without=("ts",))
+    assert arms(found)[0][2] == 0.0 and "placebo_dose" not in open_kinds(found)
+
+    def unsaid(s):
+        placebo_extension_only(s)
+        renamed(s, "Control")
+    assert open_kinds(drafted(unsaid, without=("ts",))) == ["order"]
+
+
 def test_one_record_without_a_dose_is_open_beside_the_dose(drafted):
     def change(s):
         third_subject(s, 4)
