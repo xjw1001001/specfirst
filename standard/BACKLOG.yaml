@@ -176,6 +176,9 @@ records:
      target: demo.age.groups and bds.timepoint.handling/per_timepoint, kind: add variables,
      status: open, adr: ADR-024,
      reason: "AGEGR1N, the order of the age groups as a number, beside AGEGR1 in each alternative of demo.age.groups; BASETYPE on the records of per_timepoint, whose baseline is taken for each time point (admiral's ADVS template: the baseline by BASETYPE, defined by ATPTN); ADaMIG 1.3 names both (cited, not opened), and version 4 builds neither"}
+  - {id: i17.baseline-in-window, issue: 17, layer: catalog,
+     target: bds.baseline.rule and bds.window.table, kind: fix a rule, status: open, adr: ADR-051,
+     reason: "a candidate for a version after catalog@5: under bds.baseline.rule scheduled_baseline_visit the baseline record may be dated after the treatment start, when trt.date.imputation first_day_of_month moves a partial start date back; by the words of the two entries it is then baseline and post-baseline. ADVS gives it the analysis visit Baseline only; the generator's reference (specfirst.gen.reference_vitals) also lets it compete in its study day window. Under midpoint_windows the tables of vital signs differ: of three seeds tried over catalog@4 two gave a study, and both differ (19 cells in the twin of one, 10 in the visible data and 10 in the twin of the other; the third stopped at the limit of Fisher's exact test); under protocol_windows and nominal_visit none did. A kit of m1 with these decisions and that table would fail P2 and is not written (by reading; the kit writer was not run); no kit written is wrong. Found by the review of catalog-5a (F6); which reading is right is SME-135"}
   # #18 the standard form
   - {id: i18.boundary-words, issue: 18, layer: catalog, target: statements,
      kind: fix statements, status: done, version: catalog@2, adr: ADR-020,

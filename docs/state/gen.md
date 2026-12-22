@@ -737,7 +737,8 @@ percent is a note in tests/unit/test_gen_exact.py, no backlog item.
   changed): bds.window.table does not say what AVISITN is under protocol
   or midpoint windows, yet `last_analysis_visit` compares `after` with it;
   under `scheduled_baseline_visit` a value at the scheduled visit dated
-  after the first dose is baseline and post-baseline by the words;
+  after the first dose is baseline and post-baseline by the words
+  (standard/BACKLOG.yaml, `i17.baseline-in-window`; SME-135);
   `last_on_treatment_value` does not say whether unscheduled values may be
   repeated under `excluded`; "the values summarized in the row" of
   `tfl.decimals.rule` is ambiguous side by side (value and change in one

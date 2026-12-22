@@ -16,7 +16,7 @@ SME-53 (2026-12-06), SME-54 to SME-74 (2026-12-07), SME-75 to SME-78
 (2026-12-08), SME-79 to SME-85, SME-91 and SME-92 (2026-12-09,
 -0500), SME-86 to SME-90 (2026-12-11, -0500), SME-120 (2026-12-12), SME-130 (2026-12-14),
 SME-140 (2026-12-14), SME-131 (2026-12-16), SME-132 to SME-134 (2026-12-21),
-SME-100 to SME-119, SME-121 to SME-129 and SME-145 (2026-12-22);
+SME-100 to SME-119, SME-121 to SME-129, SME-135 and SME-145 (2026-12-22);
 SME-26's recommendation (the owner's answer of 2026-11-23) was recorded
 here on 2026-11-27 and is still pending SME review. Checked against
 `main` at `8cdb852` (gen-2b and real-3 merged) on 2026-12-04, and again
@@ -44,11 +44,11 @@ then a build, its stamp and the list of unconfirmed decisions read the
 record's own review, not the log (the base session for the owner,
 2026-12-21).
 
-129 points: track real 68 (SME-01 to SME-26, SME-33, SME-57 to SME-59,
+130 points: track real 68 (SME-01 to SME-26, SME-33, SME-57 to SME-59,
 SME-76 to SME-78, SME-86 to SME-90, SME-100 to SME-119, SME-121 to SME-129
 and SME-145), read 5 (SME-27, SME-54 to SME-56,
 SME-75), gen 7 (SME-28, SME-29, SME-32, SME-34, SME-91, SME-92 and
-SME-120), std 41 (SME-30, SME-31, SME-35 to SME-53, SME-60 to SME-74 and SME-130 to SME-134),
+SME-120), std 42 (SME-30, SME-31, SME-35 to SME-53, SME-60 to SME-74 and SME-130 to SME-135),
 methods 6 (SME-79 to SME-84), rounds 1 (SME-85), fix 1 (SME-140).
 SME-140 to SME-144 are fix-2's block (the base session, 2026-12-14):
 SME-140 is in the list (track/fix2, not yet on `main`); SME-141 to SME-144
@@ -61,10 +61,11 @@ block, SME-121 to SME-129 real-4d's and SME-145 real-4c's, all in the list
 second block, of which it used SME-120 alone; real-4c's report and its
 review say SME-120 for the point that is SME-145 here (the base session,
 2026-12-21). SME-146 to SME-149 are held for import-1. SME-130 to SME-139 are the block of
-track catalog4 (the base session, 2026-12-14): SME-130 to SME-134 are in
+track catalog4 (the base session, 2026-12-14): SME-130 to SME-135 are in
 the list (track/catalog4: SME-130 written before the freeze of version 4,
 SME-131 in part catalog-4d2, 2026-12-16, SME-132 to SME-134 for ADR-051,
-2026-12-21); SME-135 to SME-139 are not used.
+2026-12-21, SME-135 from the review of catalog-5a, 2026-12-22); SME-136 to
+SME-139 are not used.
 SME-54 to SME-92 come
 from branches not yet on `main` (track/real, track/rounds, track/gen3),
 except SME-54 to SME-56 (track/score, on `main` since `377713d`),
@@ -2923,6 +2924,38 @@ Number and wording by the base session's answer of 2026-12-21.
   kits with this decision not comparable across that step.
 - Numbers: the gate kits whose SDTM lacks VISITDY and writes such a visit
   are counted by part catalog-5a.
+
+#### SME-135 `bds.baseline.rule` and `bds.window.table`: a baseline record dated after the treatment start
+
+Written on track/catalog4 on 2026-12-22, from the review of part catalog-5a
+(docs/reports/catalog-5a.review.md, F6); older than that part. Not on `main`
+until the part is merged. Number by the base session's answer of 2026-12-22.
+
+- Question: Under `scheduled_baseline_visit` the baseline value is taken at
+  a stated visit. When `trt.date.imputation` `first_day_of_month` moves a
+  partial treatment start date back, that visit may be dated after the
+  treatment start. Does the baseline record then also compete for a
+  post-baseline analysis visit, by its study day?
+- Where: `bds.baseline.rule` (`scheduled_baseline_visit`),
+  `bds.window.table` and `trt.date.imputation` in catalog@4 and @5; the
+  house's adam/advs.yaml (AVISIT and `_ANLCAND`);
+  specfirst.gen.reference_vitals; standard/BACKLOG.yaml,
+  `i17.baseline-in-window` (issue #17).
+- Options: A, no: a record is baseline or post-baseline, never both. B, yes,
+  by the words of the two entries: a record dated after the treatment start
+  is post-baseline, whatever else it is.
+- Recommended: A (Recommended, pending SME review). The record is there as
+  the value before treatment; the late date comes from the imputed start,
+  not from the visit.
+- Current state: the two sides of the generator disagree. ADVS follows A
+  (the record has the analysis visit Baseline only), the hand calculation
+  that checks a kit follows B. A kit where it matters fails that check and
+  is not written, so no kit written is wrong.
+- Numbers: over catalog@4, three seeds with these decisions: two gave a
+  study, and under `midpoint_windows` the tables of vital signs of both
+  differ (19 cells in the twin of one; 10 in the visible data and 10 in the
+  twin of the other); the third stopped at the limit of Fisher's exact test.
+  Under `protocol_windows` and `nominal_visit` no cell differed.
 
 ## Track methods
 
