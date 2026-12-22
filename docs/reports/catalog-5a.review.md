@@ -1067,8 +1067,8 @@ Signed.
 - U1: docs/state/std.md names every place that holds the date or a tree.
 - U2: with README.md and CLAUDE.md, left to the base session
   (docs/state/std.md names the line).
-- U3: the log of catalog-5a on `58dd6488` is read before the base session is
-  asked for the freeze (docs/state/std.md); the sentence for ADR-051 waits
-  for the base session's approval.
-- U4: the comment of tests/unit/test_reviewlist.py, the line on S1 above and
-  the report are put right; ADR-051 with the sentence of U3.
+- U3: the base session reads the log of catalog-5a on `58dd6488` before it
+  approves the freeze; ADR-051 names it as a condition (text approved by the
+  base session for the owner, 2026-12-22).
+- U4: the comment of tests/unit/test_reviewlist.py, the line on S1 above, the
+  report and ADR-051 are put right.
