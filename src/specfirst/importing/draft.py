@@ -22,7 +22,9 @@ one treatment leave the dose open beside its value, and without one when another
 to the same dose, as every arm does before an extension on one dose. A dose of 0 is a level
 where at least half of the subjects of the arm have one (a placebo arm before an extension),
 not for a day that somebody missed. A record without a dose counts as one of 0 for a subject
-who also has a dose, and is open; a subject without any dose does not count.
+who also has a dose, and is open; a subject without any dose does not count. An arm that
+says placebo, by its name or by the treatment of a dose above 0, has its dose open whenever
+it is above 0: EX may show its extension alone.
 """
 
 from __future__ import annotations
@@ -41,6 +43,7 @@ FOUND_ONLY = "found in the records only: hold it against what a document states"
 MODELS = {"PARALLEL": "parallel", "CROSS-OVER": "crossover", "CROSSOVER": "crossover",
           "SINGLE GROUP": "single_group"}
 YES_NO = {"Y": True, "N": False}
+PLACEBO = "PLACEBO"
 # The variables read here and by `kitdesign.check`, with their type in SDTMIG v3.4.
 TEXTS = {"dm": ("USUBJID", "ARMCD", "ARM", "ACTARMCD", "ACTARM"), "ta": ("ARMCD", "ARM", "ETCD"),
          "ex": ("USUBJID", "EXTRT", "EXDOSU", "EXDOSFRQ"), "ts": ("TSPARMCD", "TSVAL"),
@@ -334,8 +337,12 @@ def _arm(item: _Item, code: str, names: list[str], in_dm: list[str], given: _Giv
     if len(first) > 1:
         item.open("dose_tie", f"the arm {code} has as many subjects with a highest dose of "
                   + " as of ".join(f"{dose:g}" for dose in first))
-    return {"code": code, "name": name, "dose": first[0] if len(first) == 1 else None,
-            "unit": unit}
+    dose = first[0] if len(first) == 1 else None
+    if dose and any(PLACEBO in said.upper() for said in (*names, *in_dm, *given.treatments)):
+        item.open("placebo_dose", f"the arm {code} says placebo, by its name or its treatment, "
+                  f"and the records of EX give it a dose of {dose:g}, which can be that of an "
+                  "extension or of the next period: the protocol decides its dose")
+    return {"code": code, "name": name, "dose": dose, "unit": unit}
 
 
 def _alike(item: _Item, arms: list[dict], given: dict[str, _Given]) -> None:

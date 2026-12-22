@@ -224,8 +224,10 @@ them let a wrong dose stand without an open point:
 | a file that the reader named after a sentence (suspected) | a hit names only the files that a task asks for |
 
 Not changed: F36 and F37 (below). Pass 4 looked at this change alone and
-signed `0d5176c1`; its F40, F41, F43 and F44 are limits below, and only texts
-changed after it.
+signed `0d5176c1`; its F40, F43 and F44 are limits below. For F41, a placebo
+arm that takes the dose of its extension without a sign, the base session
+asked for an open point: `placebo_dose`, planted first (`13f27e7c`, five
+failed), with a placebo arm at 0 that stays quiet.
 
 ## Limits a user meets
 
@@ -251,10 +253,12 @@ changed after it.
   have a record of 0 or without a dose, that arm has no dose in the draft,
   also when they only missed a day, and the study does not build until
   `kit confirm` (F40).
-- An arm has the dose that EX shows. A placebo arm that EX records only from
-  an extension on, or with a dose of 0 for fewer than half of its subjects,
-  has the dose of the extension, and only the order is open: hold the doses
-  of design/draft.yaml against the protocol (F41).
+- An arm has the dose that EX shows. An arm without treatment that EX records
+  only from an extension on, or with a dose of 0 for fewer than half of its
+  subjects, has the dose of the extension. The dose is open when the arm or
+  its treatment says placebo; an arm that does not say it ("Control",
+  "Vehicle", "PBO") has only the order open: hold the doses of
+  design/draft.yaml against the protocol (F41).
 - A file that a reader adds to the task folder or to bin/ is named on the
   screen (F44).
 - A document whose pages differ in the number of paragraphs by little can
@@ -316,7 +320,8 @@ For docs/state/sme-review.md, which the base session keeps.
   levels alone leave the dose open beside its value. A dose of 0 counts as a
   level when at least half of the subjects of the arm have one; a record
   without a dose counts as one of 0 for a subject who also has a dose, and
-  the dose is open.
+  the dose is open. So is a dose above 0 of an arm whose name or treatment
+  says placebo.
 - Recommended: A (Recommended, pending SME review). A titration step does
   not set the dose, as under C, and one subject with an overdose does not,
   as under B.

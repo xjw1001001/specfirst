@@ -203,6 +203,16 @@ def placebo_by_the_name_in_dm(s):
     renamed(s, "PLACEBO arm", "dm")
 
 
+def placebo_by_the_name_in_ta(s):
+    placebo_extension_only(s)
+    renamed(s, "Control", "dm")
+
+
+def placebo_in_a_study_without_ta(s):
+    placebo_extension_only(s)
+    s["ta"] = [(n, k, f, []) for n, k, f, _ in s["ta"]]
+
+
 def placebo_before_a_treatment(s):
     placebo_extension_only(s)
     renamed(s, "placebo - Drug X")
@@ -210,7 +220,8 @@ def placebo_before_a_treatment(s):
 
 @pytest.mark.parametrize("plant", (
     placebo_extension_only, placebo_with_one_zero, placebo_of_another_name,
-    placebo_by_the_name_in_dm, placebo_before_a_treatment), ids=lambda f: f.__name__)
+    placebo_by_the_name_in_dm, placebo_by_the_name_in_ta, placebo_in_a_study_without_ta,
+    placebo_before_a_treatment), ids=lambda f: f.__name__)
 def test_a_placebo_arm_with_a_dose_is_open(drafted, plant):
     """The dose of an extension is no dose of placebo, and nothing else in the records tells
     the two apart (review pass 4, F41; the base session, 2026-12-22)."""

@@ -198,6 +198,8 @@ IMPORT1_PLANTS = (
     "test_no_numbered_entry_of_the_contents_goes_unsaid",
     "test_a_place_on_few_pages_is_no_place_of_the_page_number",
     "test_placebo_before_an_active_dose_is_open",
+    "test_a_placebo_arm_with_a_dose_is_open",
+    "test_a_placebo_arm_without_a_dose_is_quiet",
     "test_one_record_without_a_dose_is_open_beside_the_dose",
     "test_a_missed_day_is_no_level_and_a_treatment_has_one_case",
     "test_a_hit_is_shown_by_its_place_and_its_file",
