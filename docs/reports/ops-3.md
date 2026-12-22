@@ -253,6 +253,15 @@ The mean is 40 minutes. In one process on `56a60487` the same check took 107
 to 115 minutes: std-2d 5301 tests in 114 min 43 s, gen-2a, gen-2b and gen-2c
 107 to 108, with four jobs at once.
 
+The day went on after this table. By 17:06Z 40 suites in parts had ended on
+clean clones, these 15 among them, with 5345 to 6164 tests: no test failed
+and none was skipped. They took 30 min 0 s to 53 min 56 s, 37.6 minutes in
+the mean and 36.7 in the median. The two longest (gen-2c 46 min 32 s, gen-3b
+53 min 56 s) began at about 15:50Z. From then on Windows ran its processors
+at 108% of their base clock in place of 124% from 10:30Z to 14:30Z and read
+more from disk, with about as much work in the slots. What else Windows did
+was not measured.
+
 Four gates in parts at once: the last four rows, from 09:28Z to 09:46Z (106
 samples, one every 10 s). They took 38 to 43 minutes, no longer than the
 gates that ran beside suites in one process. Windows gave the use of its
@@ -261,14 +270,15 @@ of the four slots held 3.38 GB together in the median and 3.97 at most, one
 slot at most 1.29. WSL had at least 11.5 GB available and Windows at least
 2.7 GB free, with the guard of WSL's file cache that the base session runs
 since 08:03Z. Three gates in parts at once (03:51Z to 04:20Z) held at most
-4.02 GB with the job in the fourth slot.
+4.02 GB with the job in the fourth slot. By 16:35Z there were 329 samples of
+four gates in parts at once: 3.42 GB in the median, 4.12 at most.
 
 Memory is the PSS of a job's processes, every 10 s, in GB of 1000^3 bytes.
 Earlier versions of this report gave it 2.4% too low (1.29 GB for gate ops-1
 in place of 1.32): the sampler took the kernel's kB for 1000 bytes.
 
 The floors stay. Decision 7 of the amendment asks for new ones if the parts
-of a gate hold over 2.63 GB; the most in 15 gates was 1.33. But two numbers
+of a gate hold over 2.63 GB; the most in 40 gates was 1.33. But two numbers
 that ADR-034 took for the floors are out of date, and not through the parts:
 
 - The largest job is no longer 2.63 GB. Gate std-2d (`56a60487`, one process)
@@ -297,7 +307,11 @@ was drafted.
   65 MB in the worst (03:51Z). WSL held up to 10.8 GB of the 31.7 GB. The
   base session found the cause of the worst: WSL's file cache, over 9 GB
   while two gates installed their clones. Its guard now looks every minute and,
-  since 08:03Z, frees the kernel's objects too and compacts the memory.
+  since 08:03Z, frees the kernel's objects too and compacts the memory. At
+  16:23Z that was not enough: the install of one clone (std-2d) put 2.6 GB
+  into the cache within 51 s and Windows had 42 MB free. No check failed. The
+  guard looks every 10 s since 16:26Z; from then to 17:06Z Windows had at
+  least 1.0 GB free (83 samples).
 - Speed. test_gen_vitals_parts.py on an idle processor of 0 to 15 took 59 and
   45 s, and 71 and 61 s with eight more copies on 16 to 23, which took 74 and
   60 s themselves. So a slot gets 1.2 to 1.4 times slower when two more work,
