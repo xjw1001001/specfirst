@@ -1113,6 +1113,10 @@ base session's word: no move of main by documents alone now).
     core-reader names `decision-record.v2` beside v1. This changes the core
     hash and the bytes of such a task, so the check "arm R" of read-2a
     fails from here until its kept dry run is made again.
+    The three texts were approved by the base session for the owner on
+    2026-12-22, as they stand in `47e020ac`, the sentence that what is said
+    of v1 holds for v2 among them. The dry run is made again once in the
+    part, after the freeze, with a cap of USD 5 in the run's own flag.
   - The move's list, from what part 4d2 changed: `versions.DEFAULT_CATALOG`
     and `DEFAULT_HOUSE`, tests/unit/test_default_pair_v4.py;
     `harness.knowledge` (the runs of `CATALOG_RUNS` and `NOTE_RUNS` for
