@@ -47,8 +47,9 @@ from pathlib import Path
 FORMAT = 1  # 1: the page's header, the source line (ADR-032); 0: before
 _COUNT = re.compile(r"\(N=\s*\d+\)")
 _TOKEN = re.compile(r"\S+(?: \S+)*")  # words joined by single blanks
-# A footnote, or a note in the place of footnotes (CSR Table 14-3.11).
-_FOOTNOTE = re.compile(r"^(\[\d+\]|Note:)")
+# A footnote, or a note: a line that begins with the word, with a colon (CSR Table
+# 14-3.11, in the place of footnotes) or without (14-3.07; ADR-053).
+_FOOTNOTE = re.compile(r"^(\[\d+\]|Note\b)")
 _POPULATION = "Population:"
 _SOURCE = "Source:"
 # How many words that have no field are shown by name.
@@ -698,9 +699,11 @@ def parse_wide(text: str, table: str, reading: dict | None = None) -> dict:
     left_only = not fields and "stub" in reading
 
     def in_row_labels(word: tuple[int, int, str]) -> bool:
+        """Under a header text over the row labels, or left of one (a number in a label
+        longer than that text: CSR Table 14-6.06; ADR-053)."""
         if left_only:
             return word[1] <= margin
-        return any(_overlaps(word[:2], field) for field in fields)
+        return any(_overlaps(word[:2], field) or word[1] <= field[0] for field in fields)
 
     source_at = next((n for n in range(end, len(lines))
                       if lines[n].strip().startswith(_SOURCE)), len(lines))

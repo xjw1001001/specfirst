@@ -465,16 +465,17 @@ def test_compare_vacuous_and_failed(tmp_path):
 
 THREE_EVENTS = ("common-safety-displays", "efficacy-adas", "efficacy-cibic")
 REAL4_EVENTS = ("csr-real-4a", "csr-real-4b", "csr-real-4c", "csr-real-4d")
+REAL5_EVENTS = ("csr-real-5c", "csr-real-5d")
 
 
 def test_the_pilot_recomputes_its_three_reporting_events_only():
     """The lead review of real-4, I5: the recomputation covers the pilot's three reporting
-    events (ADR-021, decision 2, the owner's answer to Q1; 69 analyses), not real-4's four,
-    which it names as left out."""
+    events (ADR-021, decision 2, the owner's answer to Q1; 69 analyses), not real-4's four
+    nor real-5's, which it names as left out (BACKLOG, i29.recompute-real4)."""
     kit = kits.load_kit(Path(__file__).resolve().parents[2], "cdiscpilot01")
     covered, left_out = generate.covered_results(kit)
     assert tuple(spec.id for spec in covered) == THREE_EVENTS
-    assert tuple(spec.id for spec in left_out) == REAL4_EVENTS
+    assert tuple(spec.id for spec in left_out) == REAL4_EVENTS + REAL5_EVENTS
 
 
 def test_a_scope_that_names_an_event_the_kit_lacks_is_refused(monkeypatch):

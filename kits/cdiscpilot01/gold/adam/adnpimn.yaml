@@ -1,0 +1,157 @@
+# ADNPIMN: the mean NPI-X total score of Weeks 4 to 24, one record per subject with at least
+# one score there (real-5, ADR-053, decision 1; for CSR Table 14-3.12). Written by specfirst
+# from SAP section 10.2.1 (the mean of all available total scores between Weeks 4 and 24,
+# inclusive), section 8.2 (one assessment per window, the closest to its target day: the
+# record ADQSNPIX flags) and the Define-XML's description of the parameter NPTOTMN: the
+# decision custom:r5c-npi-mean (gold/decisions/csr-real-5c.jsonl). BASE is the baseline
+# total score that ADQSNPIX carries on the subject's records.
+# ADQSNPIX has a mean of its own, PARAMCD NPTOTMN, and it is not used: it is the mean of the
+# flagged scores of Weeks 6 to 12 (evidence/npix_mean_spike.py). ADQSNPIX itself is read as
+# it is. The reference ADaM of Pilot 7 has no ADNPIMN, so P2 compares nothing for it. This
+# file is our own (MIT).
+yamaa: "1.0"
+type: spec
+model: ADaM
+domain: ADNPIMN
+keys:
+  - STUDYID
+  - USUBJID
+input:
+  ADQSNPIX:
+    path: ../data/adam/adqsnpix.parquet
+    relative_to: entry
+    empty_string: present
+base: ADQSNPIX
+
+output:
+  path: ../data/adam/adnpimn.parquet
+  relative_to: entry
+  columns:
+    - STUDYID
+    - USUBJID
+    - SITEGR1
+    - TRTP
+    - TRTPN
+    - EFFFL
+    - PARAMCD
+    - PARAM
+    - AVISIT
+    - AVISITN
+    - AVAL
+    - BASE
+    - ANL01FL
+    - DTYPE
+  order_by:
+    - variable: USUBJID
+      nulls: last
+
+rows:
+  - id: mean
+    dataset: ADQSNPIX
+    group_by:
+      - ADQSNPIX.STUDYID
+      - ADQSNPIX.USUBJID
+    filter: "_NSCORES > 0"
+    derivations:
+      _NSCORES:
+        aggregate:
+          expr: "COUNT(ADQSNPIX.*)"
+          filter: "ADQSNPIX.PARAMCD = 'NPTOT' AND ADQSNPIX.ANL01FL = 'Y' AND ADQSNPIX.AVISITN >= 4 AND ADQSNPIX.AVISITN <= 24 AND ADQSNPIX.AVAL IS NOT NULL"
+      _TOTAL:
+        aggregate:
+          expr: "SUM(ADQSNPIX.AVAL)"
+          filter: "ADQSNPIX.PARAMCD = 'NPTOT' AND ADQSNPIX.ANL01FL = 'Y' AND ADQSNPIX.AVISITN >= 4 AND ADQSNPIX.AVISITN <= 24 AND ADQSNPIX.AVAL IS NOT NULL"
+      STUDYID: ADQSNPIX.STUDYID
+      USUBJID: ADQSNPIX.USUBJID
+      SITEGR1:
+        aggregate:
+          expr: "MIN(ADQSNPIX.SITEGR1)"
+          filter: "ADQSNPIX.PARAMCD = 'NPTOT' AND ADQSNPIX.ANL01FL = 'Y' AND ADQSNPIX.AVISITN >= 4 AND ADQSNPIX.AVISITN <= 24 AND ADQSNPIX.AVAL IS NOT NULL"
+      TRTP:
+        aggregate:
+          expr: "MIN(ADQSNPIX.TRTP)"
+          filter: "ADQSNPIX.PARAMCD = 'NPTOT' AND ADQSNPIX.ANL01FL = 'Y' AND ADQSNPIX.AVISITN >= 4 AND ADQSNPIX.AVISITN <= 24 AND ADQSNPIX.AVAL IS NOT NULL"
+      TRTPN:
+        aggregate:
+          expr: "MIN(ADQSNPIX.TRTPN)"
+          filter: "ADQSNPIX.PARAMCD = 'NPTOT' AND ADQSNPIX.ANL01FL = 'Y' AND ADQSNPIX.AVISITN >= 4 AND ADQSNPIX.AVISITN <= 24 AND ADQSNPIX.AVAL IS NOT NULL"
+      EFFFL:
+        aggregate:
+          expr: "MIN(ADQSNPIX.EFFFL)"
+          filter: "ADQSNPIX.PARAMCD = 'NPTOT' AND ADQSNPIX.ANL01FL = 'Y' AND ADQSNPIX.AVISITN >= 4 AND ADQSNPIX.AVISITN <= 24 AND ADQSNPIX.AVAL IS NOT NULL"
+      PARAMCD: "'NPTOTMN'"
+      PARAM: "'Mean NPI-X (9) Total (Week 4 to 24)'"
+      AVISIT: "'Weeks 4-24'"
+      AVISITN: 98.0
+      AVAL: "_TOTAL / _NSCORES"
+      BASE:
+        aggregate:
+          expr: "MIN(ADQSNPIX.BASE)"
+          filter: "ADQSNPIX.PARAMCD = 'NPTOT' AND ADQSNPIX.ANL01FL = 'Y' AND ADQSNPIX.AVISITN >= 4 AND ADQSNPIX.AVISITN <= 24 AND ADQSNPIX.AVAL IS NOT NULL"
+      ANL01FL: "'Y'"
+      DTYPE: "'AVERAGE'"
+
+columns:
+  - name: _NSCORES
+    type: int
+    label: "Working value: the number of scores the mean takes"
+
+  - name: _TOTAL
+    type: float
+    label: "Working value: the sum of these scores"
+
+  - name: STUDYID
+    type: str
+    label: Study Identifier
+
+  - name: USUBJID
+    type: str
+    label: Unique Subject Identifier
+
+  - name: SITEGR1
+    type: str
+    label: Pooled Site Group 1
+
+  - name: TRTP
+    type: str
+    label: Planned Treatment
+
+  - name: TRTPN
+    type: float
+    label: Planned Treatment (N)
+
+  - name: EFFFL
+    type: str
+    label: Efficacy Population Flag
+
+  - name: PARAMCD
+    type: str
+    label: Parameter Code
+
+  - name: PARAM
+    type: str
+    label: Parameter
+
+  - name: AVISIT
+    type: str
+    label: Analysis Visit
+
+  - name: AVISITN
+    type: float
+    label: Analysis Visit (N)
+
+  - name: AVAL
+    type: float
+    label: Analysis Value
+
+  - name: BASE
+    type: float
+    label: Baseline Value
+
+  - name: ANL01FL
+    type: str
+    label: Analysis Record Flag 01
+
+  - name: DTYPE
+    type: str
+    label: Derivation Type

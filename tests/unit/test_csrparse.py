@@ -135,3 +135,18 @@ def test_a_message_never_shows_a_word_of_a_footnote():
              if not any(c.isdigit() for c in word)}
     assert words and not words & set(listed.replace(",", " ").split())
     assert others.endswith("other words, not shown")
+
+
+@pytest.mark.parametrize(("line_", "own"), [
+    ("Note that every number here is made up.", True),
+    ("Note: every number here is made up.", True),
+    ("Notes of others are not ours.", False),  # a word that only begins with it
+    ("and Note that this line goes on.", False),
+])
+def test_a_line_that_begins_with_the_word_note_is_a_footnote_of_its_own(line_, own):
+    """real-5 (ADR-053): with or without a colon; any other line goes on with the note
+    before it, as before."""
+    page = PAGE.replace("Source: nowhere.sas", line_ + "\nSource: nowhere.sas")
+    first = "[1] Invented for a test, continued on the next line."
+    assert csrparse.parse(page, TABLE)["footnotes"] == (
+        [first, line_] if own else [f"{first} {line_}"])

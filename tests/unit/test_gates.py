@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import subprocess
+import sys
 import textwrap
 
 from specfirst import gates
@@ -408,6 +410,154 @@ def test_the_cmh_check_of_real5b_sees_a_disagreement(tmp_path):
                   for r in python]) is False
     assert check([r for r in python if "W24" not in r["id"]]) is False
     assert check([dict(r, raw_value=None) if "W08" in r["id"] else r for r in python]) is False
+
+
+def test_real5_gate_holds_the_14_model_based_tables():
+    """PLAN.md 13.3, real-5 (D2): the checks of the gate of real-5b for all 14 tables, with
+    the tests of the tables of real-5; with real-4's 16 they are the 30 CSR tables."""
+    before = {check.name: check.run for check in gates.GATES["real-5b"]}
+    after = {check.name: check.run for check in gates.GATES["real-5"]}
+    changed = {"efficacy": "tables", "CMH": "CMH", "planted defects": "planted defects"}
+    assert set(after) == {changed.get(name, name) for name in before} | {"table tests"}
+    assert all(after[name] is run for name, run in before.items() if name not in changed)
+    # Three planted defects read every table of the kit with a CSR page or a record: the
+    # page's completeness, the sign-offs, the unconfirmed decisions; D15 the texts.
+    assert set(gates.REAL5_DEFECTS) == {*gates.REAL5B_DEFECTS, "D15-texts", "D16-completeness",
+                                        "D17-references", "D18-unconfirmed"}
+    assert after["CMH"] is not before["CMH"]
+    names = list(after)
+    assert names[0] == "environment" and names.index("P1 determinism") < names.index("tables")
+    tables = [table for _, table, _, _ in gates.REAL5_GRIDS.values()]
+    assert len(tables) == len(set(tables)) == 14
+    assert not set(tables) & set(gates.REAL4_TABLES)
+    assert len({*tables, *gates.REAL4_TABLES}) == 30
+    assert {**gates.EFFICACY_GRIDS, **gates.REAL5B_GRIDS}.items() <= gates.REAL5_GRIDS.items()
+    assert all(output == f"Out{table.replace('.', '-')}"
+               for output, (_, table, _, _) in gates.REAL5_GRIDS.items())
+
+
+def test_real5_gate_asks_for_tests_that_exist(root):
+    """A name the gate requires and no test has would stop it hours later; so would a test
+    that lost its plant."""
+    run = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q",
+                          *gates.REAL5_TESTS], cwd=root, capture_output=True, text=True,
+                         check=True)
+    names = run.stdout.splitlines()
+    assert {"tests/unit/test_real5_5c.py", "tests/unit/test_real5_5d.py",
+            "tests/unit/test_csr_other_records.py"} <= set(gates.REAL5_TESTS)
+    for path, required in gates.REAL5_TESTS.items():
+        held = [name.partition("::")[2] for name in names if name.startswith(path)]
+        assert [test_id for test_id in required
+                if not any(gates._ran(test_id, name) for name in held)] == []
+    # The test that holds the cells of each table, by its whole name: other tests have the
+    # table's ID as their parameter too (the review of real-5, H2).
+    asked = {test_id for required in gates.REAL5_TESTS.values() for test_id in required}
+    tables = [output for output, (name, *_) in gates.REAL5_GRIDS.items()
+              if name in ("csr-real-5c", "csr-real-5d")]
+    assert len(tables) == 9
+    assert {f"test_every_cell_equals_the_csr_or_has_its_entry[{output}]"
+            for output in tables} <= asked
+
+
+def test_a_gate_asks_for_a_test_by_its_name_or_by_its_parameters(tmp_path):
+    report = tmp_path / "report.xml"
+    report.write_text('<testsuites><testsuite><testcase name="test_one"/>'
+                      '<testcase name="test_two[a plant]"/></testsuite></testsuites>',
+                      encoding="ascii")
+    assert junit_problems(report, ("test_one", "test_two", "a plant", "test_two[a plant]")) == []
+    # A part of a name is no name (the review of real-5, G4), and the parameters of one test
+    # do not stand for those of another (H2).
+    for gone in ("test_three", "test_on", "plant", "one", "test_one[a plant]"):
+        assert junit_problems(report, (gone,)) == [f"required test [{gone}] did not run"]
+
+
+def test_real5_gate_pins_the_differences_of_each_table_by_proof(tmp_path, monkeypatch):
+    """The review of real-5, F2: gold on the CSR's rule and no entry left would have the
+    cells and the printed cells the gate asks for, all equal. So the gate asks for the
+    number of classified cells by proof, and of classified texts, of each table."""
+    from specfirst.machine import build
+
+    assert set(gates.REAL5_DIFFERENCES) == set(gates.REAL5_GRIDS)
+    assert sum(sum(proofs.values()) for proofs, _ in gates.REAL5_DIFFERENCES.values()) == 82
+    assert sum(texts for _, texts in gates.REAL5_DIFFERENCES.values()) == 4
+
+    def counts(output: str = "", **changed) -> list[dict]:
+        made = []
+        for name, (event_set, _, cells, printed) in gates.REAL5_GRIDS.items():
+            proofs, texts = gates.REAL5_DIFFERENCES[name]
+            held = sum(proofs.values())
+            row = {"set": event_set, "output": name, "reference": "csr", "cells": cells,
+                   "printed": printed, "equal": cells - held, "differing": held,
+                   "classified": held, "classes": {"rule_choice": held} if held else {},
+                   "proofs": dict(proofs), "texts": {"classified": texts}, "problems": 0}
+            made.append({**row, **changed} if name == output else row)
+        return made
+
+    ctx = gates.Context(tmp_path, "demo", lambda line: None)
+    none = {"differing": 0, "classified": 0, "classes": {}, "proofs": {}}
+    try:
+        for given, expected in (
+            (counts(), True),
+            (counts("Out14-6-05", equal=714, **none), False),  # gold took the CSR's rule
+            (counts("Out14-6-06", equal=49, **none), False),
+            (counts("Out14-6-05", proofs={"other_build": 3}), False),  # by another proof
+            (counts("Out14-3-07", texts={"classified": 1}), False),
+            (counts("Out14-6-05", texts={"classified": 1}), False),
+        ):
+            monkeypatch.setattr(build, "display_checks",
+                                lambda *args, g=given, **kwargs: (True, g))
+            assert gates._model_grids(ctx) is expected
+    finally:
+        ctx.close()
+
+
+def test_real5_gate_asks_that_the_sign_offs_hold(tmp_path, monkeypatch):
+    from specfirst.machine import references
+
+    ctx = gates.Context(tmp_path, "demo", lambda line: None)
+    try:
+        for tables, signed, expected in ((True, True, True), (False, True, False),
+                                         (True, False, False)):
+            monkeypatch.setattr(gates, "_model_grids", lambda ctx, t=tables: t)
+            monkeypatch.setattr(references, "checks", lambda *args, s=signed: s)
+            assert gates._model_based(ctx) is expected
+    finally:
+        ctx.close()
+
+
+def test_real5_cmh_check_counts_the_tests_with_a_value_and_without(tmp_path, monkeypatch):
+    """Rule R11 on the three CMH tables: a parameter with one category has no p-value, in
+    neither engine; a value in one engine alone fails, and so does another count."""
+    import json
+
+    folder = tmp_path / "first" / "gold" / "ard"
+    folder.mkdir(parents=True)
+    monkeypatch.setattr(gates, "_first_build", lambda ctx: tmp_path / "first")
+    values = {"a": 0.25, "b": 0.5, "c": None}
+    rows = [{"id": key, "method_id": "test.cmh", "raw_value": value}
+            for key, value in values.items()]
+    said: list[str] = []
+
+    def check(other: list[dict], asked: tuple[int, int] = (3, 2)) -> bool:
+        for suffix, given in (("", rows), (".r", other)):
+            (folder / f"demo{suffix}.jsonl").write_text(
+                "".join(json.dumps(row) + "\n" for row in given), encoding="ascii")
+        ctx = gates.Context(tmp_path, "demo", said.append)
+        try:
+            return gates._cmh_engines_of({"demo": asked})(ctx)
+        finally:
+            ctx.close()
+
+    assert check(rows) is True
+    assert any("3 results in both engines, 1 of them without a value in either" in line
+               for line in said)
+    assert check([dict(row, raw_value=0.1) if row["id"] == "c" else row for row in rows]) is False
+    assert check([dict(row, raw_value=None) if row["id"] == "a" else row
+                  for row in rows]) is False
+    assert check(rows[:2]) is False
+    assert check(rows, (3, 3)) is False
+    assert check(rows, (2, 2)) is False
+    assert sum(number for number, _ in gates.REAL5_CMH.values()) == 3 + 52
 
 
 def test_std1_gate_has_the_checks_of_the_plan():

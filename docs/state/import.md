@@ -11,7 +11,7 @@ Branch `track/import`, cut from `main` at `f5ccd41f` (2026-12-21). Issue
 - `9d300b97` (real-4's final code and ops-3) is merged into the track, as the
   base session asked on 2026-12-22. Left before "ready": the push once it is
   confirmed, CI, and the clean-clone gate when the base session starts it.
-  Lessons 277 to 280 are ours; if real-5 lands first, they are renumbered.
+  Lessons 288 to 291 are ours.
 
 ## What is where
 

@@ -233,7 +233,7 @@ rule alone and signed `9da1833a`; after it only texts (F46, F47) and tests
 
 The rule of `placebo_dose` was broken in twelve ways, one at a time, and the
 tests noticed each. The last six were run twice: the first time over plants
-that failed on the right code too, which showed nothing (lesson 280).
+that failed on the right code too, which showed nothing (lesson 291).
 
 ## Limits a user meets
 
@@ -350,7 +350,8 @@ final code (`56a60487`) and ops-3's change of the check "unit tests". One
 conflict, standard/BACKLOG.yaml, where both sides added records: every ID of
 both sides stands once (217). CHANGELOG.md, PLAN.md, `cli.py` and `gates.py`
 merged by themselves; against each side they differ by the lines of the other
-and nothing else. Lessons 277 to 280 are of this package.
+and nothing else. The lessons of this package are 288 to 291
+(277 to 280 at that merge).
 
 On the merge commit `b30e13b1`, before the push, none skipped:
 

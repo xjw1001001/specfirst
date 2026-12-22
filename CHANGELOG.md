@@ -259,6 +259,7 @@ first commit.
 - ADR-049: Phrasing families written by a model, the documents of every M1 family, and a stand-in for the family held out for the exam (gen-3b)
 - ADR-050: What E26 needs in PLAN.md section 3.1 (spike-csr)
 - ADR-052: A study's own folder becomes a kit: `specfirst kit import` (import-1, issue #69)
+- ADR-053: Records of another alternative, and texts no document states (real-5)
 
 ### Standard versions frozen
 
