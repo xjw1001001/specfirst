@@ -51,14 +51,13 @@ docs/reports/real-5.md.
 
 ## Next
 
-- The branch holds `track/base` at `76f1ae63` (real-4, ops-3 and read-3d; the merge of
-  2026-12-22), the first merge of the train real-5, import-1, catalog-5a into main.
-- Owner node N2, for real-4 and real-5 together: the base session puts it to the owner.
-  Another answer than the recommended one comes back to this track.
-- The merge: the train holds `b1af0d7a` and runs the gates of all its packages on its
-  last tip. What this track pushed after that commit is text only; the base session
-  merges it after the train.
+- Merged by the base session on 2026-12-23 (docs/state/base.md): `b1af0d7a` with the
+  train real-5, import-1, catalog-5a (`2733c525`), whose gates passed on `8010ca27`, and
+  the text after it, `d7a23172`, just before (`1190f761`). Nothing is left to do on this
+  track.
+- Owner node N2, for real-4 and real-5 together: answered on 2026-12-22, all as built
+  (ADR-053, "Owner node N2").
 - Follow-up for another package: the proofs `other_build` (14-3.11, 12 cells) and
   `other_pattern` (the confidence limits) do not hold gold's own text;
-  docs/reports/real-5.md, "The review, third look". CLAUDE.md does not name the proof
-  kinds of ADR-053 yet.
+  docs/reports/real-5.md, "The review, third look"; the backlog record
+  `i43.ours-held-by-hash`.

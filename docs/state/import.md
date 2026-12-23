@@ -12,8 +12,10 @@ Branch `track/import`, cut from `main` at `f5ccd41f` (2026-12-21). Issue
   (real-4, ops-3), track/base at `76f1ae63` (read-3d) and real-5's tip
   `d4b6d339`. catalog4 merges this track next, and the gates of the three run
   once, on the last tip. The clean-clone gate import-1 and CI passed on
-  `3945d580`. Nothing is left here before the merge into `main`. Lessons 288
-  to 291 are ours.
+  `3945d580`. Lessons 288 to 291 are ours.
+- Merged by the base session on 2026-12-23 with the train (`2733c525`;
+  docs/state/base.md): the gates of the three tracks passed on `8010ca27`.
+  Nothing is left to do on this track.
 
 ## What is where
 
@@ -35,7 +37,7 @@ Branch `track/import`, cut from `main` at `f5ccd41f` (2026-12-21). Issue
   rows itself (pandas lost a last row of 80 bytes or less that ends in blank
   texts), and it refuses a TIME outside its day.
 
-## For the base session, at the merge
+## For the base session, at the merge (done, 2026-12-23)
 
 - PLAN.md holds the two texts of ADR-052, decision 1 (the row of tier E in
   6.1 with "five tiers"; the paragraph at the end of section 8), which the

@@ -222,9 +222,18 @@ the same commit.
   is for the time only, never for which tests run.
 - No fifth or sixth slot: Windows had 1.7 GB free on average with four
   slots at work, and two more slots would bring about 10 to 20% more work.
-- Open: standard/BACKLOG.yaml, `i54.versions-read-once` (for catalog4) and
-  `i54.module-skip-strict`; review V18 (the folders of all parts stay when
-  one has failed; disk only).
+- Over the 51 gates of 2026-12-22 and 23, on a machine busy with other programs:
+  30 to 103, median 47 minutes for the suite.
+- Merged on 2026-12-23 (`1c1ea511`): five gates failed on that busy machine in
+  tests whose code was right (lesson 297; docs/reports/ops-3.md, section 10).
+  The tests wait for events now, a limit only stops a hang, and
+  tests/conftest.py names the host drive for every test (`e81fe959`, four test
+  files; review passes 4 to 6, signed). Three runs under load, 137 of 137 each;
+  planted defects 112 of 112; right code made slow, 10 of 10. No gate was run
+  again for it: no code and no check changed, and ci runs these tests.
+- Open: standard/BACKLOG.yaml, `i54.module-skip-strict` and `i54.hold-stdin`
+  (`i54.versions-read-once` is done with `catalog@5`); review V18 (the folders
+  of all parts stay when one has failed; disk only).
 
 ## spike-csr
 
@@ -343,14 +352,6 @@ docs/reports/spike-csr.md. Review: docs/reports/spike-csr.review.md.
   under the delegation of this wave. Left open, a note of the final review
   (F6): the part tests of real-4 call `csr_against` without the kit's map
   of arms, which the check passes; on the pilot no verdict changes.
-- Where M1 stands after that merge. D1 is on `main` (real-4 and std-3).
-  Of D2, five of the 14 tables are (14-3.01, 14-3.03, 14-3.05, 14-3.11 and
-  14-3.13), so 21 of the 30 CSR tables; the other nine are real-5's, on
-  track/real5, and come with its merge. D3 has its first scores (read-3).
-  Owner node N2, for real-4 and real-5 together: on 2026-12-22 the owner
-  took the classes of all differences and the five rules as built (ADR-053,
-  "Owner node N2", which comes with real-5's merge). Node N3 comes before
-  any delivery is shown.
 - Merged on 2026-12-22, checked by the base session: read-3d (`139d42bc`,
   parents `b3cb91f2` and `2e333513`, its tree equal to git's own merge),
   the 16 open records of the reader's checks: 14 done, `i40.canary-forms`
@@ -369,8 +370,74 @@ docs/reports/spike-csr.md. Review: docs/reports/spike-csr.review.md.
   test A5, set by the base session, and the merge of `9d300b97`, read against
   git's own merge: its two conflicts keep both sides. Not done, a finding of
   the review (R3D-12): `resources.host_drive` starts reg.exe with the
-  caller's standard input, so `resources hold JOB -- CMD` may lose what is
-  piped to CMD; `stdin=subprocess.DEVNULL` mends it.
+  caller's standard input, so what is piped to a caller of
+  `resources require` is lost (`hold`, which the finding named, starts no
+  reg.exe; ops-3 ran both on 2026-12-23): the backlog record
+  `i54.hold-stdin`.
+- Merged into track/base on 2026-12-23, checked by the base session:
+  real-5, import-1, part catalog-5a and the freeze of version 5 as one
+  train (`2733c525`, parents `1190f761` and `32a34bc8`, its tree equal to
+  git's own merge), because they change the same files. All 51 gates PASS
+  on clean clones of `8010ca27`, and the gate catalog-5a again on the
+  freeze commit `58dd6488`; the base session read each log (commit, checks,
+  6164 unit tests passed, 6165 on the freeze commit). `main` moves to it
+  when ci and reader are green on the pushed tip.
+  - Four of the 51 gates did not pass at their first start, nor did
+    catalog-5a on the freeze commit, and none because of the code: gen-3b,
+    real-6 and std-2c1 passed at their second start, gen-3a at its third.
+    gen-3a had once stopped in its install, before any check, when
+    github.com could not be resolved. The other stops were unit tests that
+    miss a limit of time on a busy machine, for one of two reasons. A test
+    paused 0.5 s and then took it that a waiting job had read the slots;
+    the base session reproduced it on the unchanged code (with a wait for
+    the job's line in place of the pause, 28 of 28 runs pass). And a
+    stand-in run of the clean-clone script asks Windows for the drive of
+    the WSL disk, a call that can take up to its limit of 20 s: in the kept
+    logs the two runs whose call ran into that limit are the two that
+    failed. Each log was read and the whole gate run again; the gates
+    started after 05:28Z name the drive (SPECFIRST_HOST_DRIVE) in place of
+    asking for it. The tests are mended: ops-3, above.
+  - real-5 (ADR-053; docs/reports/real-5.md): the other nine model-based
+    tables, so all 30 tables of the CSR are built and compared. Every cell
+    that differs has one class with its proof: 1,949 of 14,657. Its gate
+    ran before the train on `b1af0d7a` for owner node N2; the first run,
+    on `d4b6d339`, failed in two tests of tests/defects, whose gap was
+    mended, no result changed.
+  - import-1 (issue #69, ADR-052, approved by the owner on 2026-12-21):
+    `specfirst kit import`, a study's folder as a kit of tier E outside
+    every checkout, its draft design confirmed by nobody. The reviewer
+    signed at `9da1833a`; the settling of the conflicts with read-3d in
+    five files came after it and was read by the base session, line by
+    line against git's own merge (`54fc87b2` and `40056890`), which stands
+    as the review of that merge.
+  - catalog-5a (ADR-051, decisions 1 to 3): `catalog@5` and
+    `open-default@5`. The default pair stays version 4 until part
+    catalog-5d.
+  - The freeze (ADR-051, "The freeze of version 5"), approved by the base
+    session for the owner on 2026-12-23: `catalog@5` is tree `7e972e8a`,
+    `open-default@5` tree `e3998353`. Between the drafts and the freeze
+    only the marks of the two folders changed; the base session read them
+    line by line, and the review is signed with its addenda
+    (docs/reports/catalog-5a.review.md). The tags are the owner's act; the
+    question goes to them when `main` holds the freeze. Part catalog-5d,
+    which moves the default pair and the kits to version 5, is not started
+    (the owner's decision of 2026-12-22, "Next" below). It would start from
+    here; its preparation, four commits that nobody has reviewed and no
+    gate has run, is the local branch `local/catalog-5d` (`88a1cc33`), not
+    pushed.
+- Merged after it on 2026-12-23: the window's edit on the CSR tables
+  (`e6c6ea09`, parents `2733c525` and `36713d4c`; ADR-028, the amendment of
+  catalog4; PLAN.md 13.4), which the plan asked for after real-4. Its run
+  with `--build` passed on `f69370e4`, against a finished build that
+  `specfirst check` passes. The loop on that build is the backlog record
+  `i45.edit-own-build`.
+- Merged last on 2026-12-23: track/ops (`1c1ea511`, second parent
+  `561f6c61`), the tests that a slow machine failed and the report of ops-3's
+  parts over 40 gates (ops-3, above), and the list of the 51 gates in
+  docs/reports/catalog-5a.md (`7e7ae6f8`, second parent `0f921e6a`).
+- Where M1 stands. D1, D2 and D3 are built. Owner node N2 is answered
+  (2026-12-22, ADR-053, "Owner node N2"): the classes and the five rules
+  stand as built. Node N3 comes before any delivery is shown.
 
 ## Next
 
