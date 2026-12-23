@@ -30,7 +30,7 @@ def test_a_kit_without_planned_arms_has_no_arm_map():
 def test_the_comparison_with_a_csr_is_given_the_arm_map(monkeypatch):
     given = {}
 
-    def compare(grid, reference, catalogue=None, population=None, arms=()):
+    def compare(grid, reference, catalogue=None, population=None, arms=(), **_):
         given["arms"] = arms
         return csr.Comparison(grid["output_id"], reference["table"])
 
@@ -70,7 +70,7 @@ def test_the_kit_check_passes_the_comparison_its_arm_map(tmp_path, monkeypatch):
     monkeypatch.setattr(build.references, "problems", lambda kit, display, table: [])
 
     def against(made, table, event, layout, rows, entries, decisions, texts, catalogue,
-                signoffs, order, pages, kit_cells, arms):
+                signoffs, order, pages, kit_cells, arms, **_):
         given["arms"] = arms
         return SimpleNamespace(problems=[])
 

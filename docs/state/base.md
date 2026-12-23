@@ -193,6 +193,39 @@ at once. `specfirst doctor`
 lists the waiters in the order of the queue. Until a track merges main,
 its jobs still race as before (safe: no deadlock, no lost slot).
 
+### ops-3: the unit suite of a gate in parts (ADR-034, fifth amendment)
+
+Asked by the base session on 2026-12-21, branch `track/ops`. Evidence:
+docs/reports/ops-3.md. Review: docs/reports/ops-3.review.md, signed for
+`9d300b97` in its third pass. Status: the clean-clone gate ops-1 PASS on
+`9d300b97` (5345 tests in 24 parts), planted defects 42 of 42, ci green on
+the same commit.
+
+- The check "unit tests" of every gate (`gates._unit_tests`) runs
+  `specfirst.unitparts`: it collects the suite, splits whole files into 24
+  parts by the seconds in tests/unit-weights.json, runs up to four at once
+  on the processors of the gate's slot (fewer when memory is short), and
+  compares by node ID what ran with what was collected. A test that is
+  missing or runs twice, a part without a report and 60 minutes without the
+  end of a test fail the check.
+- By hand: `python -m specfirst.unitparts`. `python -m pytest`, `make test`
+  and CI run in one process as before; CI is the control.
+- The suite takes 30 to 54 minutes in a gate in place of 107 to 115 (40 gates
+  on 2026-12-22 until 17:06Z, mean 38; no failure, no skip). A gate held at
+  most 1.33 GB in it, four at once 4.12 GB together.
+- Two numbers behind the floors of ADR-034 are out of date, not through the
+  parts: gate std-2d held 2.99 GB (2.63 in the ADR), and what runs outside
+  the slots up to 5.0 GB (1.35 in the ADR). The floors stay for now; WSL had
+  at least 6.5 GB available all day.
+- New seconds by file: `python -m specfirst.unitparts --write-weights`,
+  under `resources hold`. A file without a weight counts as 40 s, so this
+  is for the time only, never for which tests run.
+- No fifth or sixth slot: Windows had 1.7 GB free on average with four
+  slots at work, and two more slots would bring about 10 to 20% more work.
+- Open: standard/BACKLOG.yaml, `i54.versions-read-once` (for catalog4) and
+  `i54.module-skip-strict`; review V18 (the folders of all parts stay when
+  one has failed; disk only).
+
 ## spike-csr
 
 The owner's decision of 2026-12-14 on finding 11 of base-0 (typed-in CSR
@@ -276,7 +309,8 @@ docs/reports/spike-csr.md. Review: docs/reports/spike-csr.review.md.
 - PLAN.md section 6's heading said "three tiers" over the table of four
   (real-6, review finding N2h; ADR-042, "For the owner", left it to the
   base session): "four tiers" since 2026-12-09, approved by the base
-  session under the owner's delegation of this wave.
+  session under the owner's delegation of this wave; "five tiers" with
+  tier E of ADR-052, which the owner approved on 2026-12-21.
 - Merged on 2026-12-21, checked by the base session: catalog-4d, part
   4d2 (`1e2dfc58`, parents `eb8bb9c4` and `62652c66`, its tree equal to
   git's own merge), the slice on catalog@4 and open-default@4. Gates: 21
@@ -290,9 +324,60 @@ docs/reports/spike-csr.md. Review: docs/reports/spike-csr.review.md.
   i35.kit-review-lines; i36.byresult-rows, i36.plain-phrasing-dm,
   i36.randomized-undisposed-probe, i36.generator-probes;
   i42.empty-column-cell).
+- Merged on 2026-12-22, checked by the base session: real-4 (`f8482cf0`,
+  parents `f5ccd41f` and `9d300b97`, its tree that of the tip), the 16
+  descriptive tables of the CSR (ADR-044), and with it the code of ops-3
+  (ADR-034, fifth amendment). `main` moved to `b3cb91f2`, which adds
+  ops-3's report and the base session's own edits. Gates on clean clones:
+  40 of 40 PASS, 12 on `53edd58f`, 7 on `56a60487`, which adds the fixes of
+  the final review's findings, and 21 on `9d300b97`, which adds ops-3's
+  four commits; each line of the list in docs/reports/real-4.md was held
+  against its log. tests/defects strictly: 117 passed. ci and reader green
+  on `b3cb91f2` before `main` moved. The final fresh review: pass with
+  conditions, both met in `56a60487`. The base session's own edits: the 30
+  entries SME-100 to SME-119, SME-121 to SME-129 and SME-145; notes under
+  ADR-030, ADR-032 and ADR-044; README.md, CHANGELOG.md,
+  standard/BACKLOG.yaml; and lines of CLAUDE.md in place. Of the last, the
+  owner approved the exception to rule 4 (two footnotes, 2026-12-21); base
+  added the 16 grids, the words of the CSR and the scope of `recompute`
+  under the delegation of this wave. Left open, a note of the final review
+  (F6): the part tests of real-4 call `csr_against` without the kit's map
+  of arms, which the check passes; on the pilot no verdict changes.
+- Where M1 stands after that merge. D1 is on `main` (real-4 and std-3).
+  Of D2, five of the 14 tables are (14-3.01, 14-3.03, 14-3.05, 14-3.11 and
+  14-3.13), so 21 of the 30 CSR tables; the other nine are real-5's, on
+  track/real5, and come with its merge. D3 has its first scores (read-3).
+  Owner node N2, for real-4 and real-5 together: on 2026-12-22 the owner
+  took the classes of all differences and the five rules as built (ADR-053,
+  "Owner node N2", which comes with real-5's merge). Node N3 comes before
+  any delivery is shown.
+- Merged on 2026-12-22, checked by the base session: read-3d (`139d42bc`,
+  parents `b3cb91f2` and `2e333513`, its tree equal to git's own merge),
+  the 16 open records of the reader's checks: 14 done, `i40.canary-forms`
+  cut to the shapes it names and still open, `i40.canary-depth` rejected
+  (it fails closed already). Evidence: docs/reports/read-3d.md; review:
+  docs/reports/read-3d.review.md, signed. On `2e333513` the strict unit
+  suite passes (5392 passed, 0 skipped), and 14 gates pass on clean
+  clones; each committed log was held against its clone's. ci and reader
+  green on `9185866c`, to which `main` then moved. Pushcheck now refuses
+  the local account's name as a word, in lines and in file names (ADR-034,
+  fourth amendment). The base session approved the texts of the six ADRs
+  for the owner; the owner gave the word for the push and for its gates on
+  2026-12-21. The words those texts gained afterwards (the report, "Words
+  beyond the approved texts") were read against the approved ones on
+  2026-12-22 and stand. After the reviewer's signature came one idiom of the
+  test A5, set by the base session, and the merge of `9d300b97`, read against
+  git's own merge: its two conflicts keep both sides. Not done, a finding of
+  the review (R3D-12): `resources.host_drive` starts reg.exe with the
+  caller's standard input, so `resources hold JOB -- CMD` may lose what is
+  piped to CMD; `stdin=subprocess.DEVNULL` mends it.
 
 ## Next
 
+- The owner decided on 2026-12-22 that the work rests after this round: the
+  gates that run end, what they cover is merged into `main`, node N3 is
+  prepared, and then nothing new starts (no part catalog-5d, no track, no
+  open issue) until the owner asks for it.
 - The track has no further work package. Changes to the environment or to
   the shared formats go through an ADR.
 - Other tracks start from `main`: `scripts/worktree.sh <track>` with

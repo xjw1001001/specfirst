@@ -24,8 +24,14 @@ SAFETY = "kits/cdiscpilot01/gold/decisions/safety.jsonl"
 
 
 @pytest.fixture(scope="module")
-def pair(root):
-    return houses.load_pair(root, "catalog@4", "open-default@4")  # catalog-4d, part 4d2
+def standard(root):
+    """The labels of the catalog and the house that kit.yaml names."""
+    return kits.load_kit(root, "cdiscpilot01").standard
+
+
+@pytest.fixture(scope="module")
+def pair(root, standard):
+    return houses.load_pair(root, *standard)
 
 
 @pytest.fixture(scope="module")
@@ -36,8 +42,7 @@ def records(root):
 
 def test_the_records_of_the_two_tables_fit_the_catalog_the_kit_names(root, pair, records):
     kit = kits.load_kit(root, "cdiscpilot01")
-    assert kit.standard[:2] == ("catalog@4", "open-default@4") and SAFETY.split(
-        "cdiscpilot01/")[1] in kit.decisions
+    assert SAFETY.split("cdiscpilot01/")[1] in kit.decisions
     catalog_records = [r for r in records if not r["id"].startswith("custom:")]
     assert [p for r in catalog_records for p in decisions.catalog_problems(r, *pair)] == []
     units = {r["unit"] for r in records}
@@ -82,11 +87,11 @@ def test_the_records_of_the_two_tables_fit_the_catalog_the_kit_names(root, pair,
                                            "pop.adsl.subjects": ("rule_choice", ["adam"])}
 
 
-def test_a_default_cites_the_house_standard_by_its_statement(root, records):
+def test_a_default_cites_the_house_standard_by_its_statement(root, standard, records):
     """A record with the status default cites the statement of the house's STANDARD.md
-    that sets the default, by its anchor, as house.default_decisions writes it: that of
-    open-default@3 until catalog-4d, the same words in open-default@4's."""
-    quotes = decisions.Quotes({"house": houses.default_dir(root, "open-default@4")
+    that sets the default, by its anchor, as house.default_decisions writes it: the house
+    of the kit's `standard`."""
+    quotes = decisions.Quotes({"house": houses.default_dir(root, standard[1])
                                / "STANDARD.md"})
     defaults = [r for r in records if r["status"] == "default"]
     assert defaults and all(r["source"] == "house_default" for r in defaults)
@@ -108,9 +113,11 @@ def test_the_records_are_what_the_generator_writes(root, records):
     (lambda r: r.update(value={"rule": "every_record"}), "its value is not an alternative"),
     (lambda r: r.update(statement="Safety is everyone."), "is not the one the catalog renders"),
     (lambda r: r.update(status="default"), "the value is not the house's default"),
-    (lambda r: r.update(id="pop.nobody.rule"), "no entry of catalog@4"),
+    (lambda r: r.update(id="pop.nobody.rule"), "no entry of {catalog}"),
 ])
-def test_a_record_that_does_not_fit_its_entry_is_refused(pair, records, change, message):
+def test_a_record_that_does_not_fit_its_entry_is_refused(standard, pair, records, change,
+                                                         message):
+    message = message.format(catalog=standard[0])
     record = copy.deepcopy(next(r for r in records if r["id"] == "trt.actual.source"))
     assert decisions.catalog_problems(record, *pair) == []
     change(record)

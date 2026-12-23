@@ -362,7 +362,8 @@ def _decimals(values: Values, data: int) -> dict[str, int]:
 
 
 def _continuous(name: str, of: dict[str, object], members, groups, values: Values,
-                tests: bool) -> list[tuple[str, list[str]]]:
+                tests: bool, sizes: list[int] | None = None,
+                version: int | None = None) -> list[tuple[str, list[str]]]:
     stats_rule = values["tfl.demog.stats"]["rule"]
     if stats_rule not in ("n_mean_sd_median_min_max", "with_quartiles"):
         raise CannotCalculate(f"tfl.demog.stats: {stats_rule}")
@@ -387,6 +388,11 @@ def _continuous(name: str, of: dict[str, object], members, groups, values: Value
     rows.append(("Min, Max", [f"{shown(cell['min'], decimals['range'], rounding)}, "
                               f"{shown(cell['max'], decimals['range'], rounding)}"
                               for cell in made]))
+    # A column without subjects (version 5): n shows 0, a statistic the missing text.
+    empty = [reference.without_subjects(size, version) for size in sizes or ()]
+    if any(empty):
+        rows = [(label, ["" if label != "n" and empty[n] else text
+                         for n, text in enumerate(texts)]) for label, texts in rows]
     if tests:
         treatment = [column for (label, _), column in zip(groups, found, strict=True)
                      if label != reference.TOTAL_LABEL]
@@ -415,7 +421,8 @@ def _treatment_columns(counts: list[list[int]], groups) -> list[list[int]]:
 
 
 def _categorical(name: str, of: dict[str, object], members, groups, sizes,
-                 values: Values, tests: str | None) -> list[tuple[str, list[str]]]:
+                 values: Values, tests: str | None,
+                 version: int | None = None) -> list[tuple[str, list[str]]]:
     categories, counts = _counts(of, members, groups)
     denominator = values["tfl.denominator"]["rule"]
     if denominator == "analysis_set_per_column":
@@ -426,8 +433,8 @@ def _categorical(name: str, of: dict[str, object], members, groups, sizes,
                   for _, pool in groups]
     else:
         raise CannotCalculate(f"tfl.denominator: {denominator}")
-    rows = [(category, [reference.cell_text(count, total, values)
-                        for count, total in zip(row, totals, strict=True)])
+    rows = [(category, [reference.count_text(count, total, size, values, version)
+                        for count, total, size in zip(row, totals, sizes, strict=True)])
             for category, row in zip(categories, counts, strict=True)]
     if tests is not None and rows:
         table_ = _treatment_columns(counts, groups)
@@ -438,10 +445,11 @@ def _categorical(name: str, of: dict[str, object], members, groups, sizes,
     return rows
 
 
-def _subjects(tables: Tables, values: Values, arms: list[reference.Arm]):
+def _subjects(tables: Tables, values: Values, arms: list[reference.Arm],
+              version: int | None = None):
     """The members of the table's columns, the columns, their sizes, and the
     characteristics of each member (`subject_values`)."""
-    members, groups, sizes = reference.columns(tables, values, arms)
+    members, groups, sizes = reference.columns(tables, values, arms, version)
     demography = {row["USUBJID"]: row for row in tables["DM"]}
     vitals: dict[str, list[dict]] = {}
     for row in tables.get("VS", []):
@@ -471,9 +479,10 @@ def fisher_tables(tables: Tables, values: Values, arms: list[reference.Arm]
     return found
 
 
-def table(tables: Tables, values: Values, arms: list[reference.Arm]) -> Table | None:
+def table(tables: Tables, values: Values, arms: list[reference.Arm],
+          version: int | None = None) -> Table | None:
     """The demographics table of a study under the view of a vector; None when it is not
-    planned."""
+    planned. `version`: the catalog's (None: the default pair's)."""
     if values["tfl.output.include"]["rule"] == "not_included":
         return None
     shown_rows = values["tfl.demog.rows"]
@@ -482,17 +491,18 @@ def table(tables: Tables, values: Values, arms: list[reference.Arm]) -> Table | 
     tests = values["tfl.tests.include"]["rule"]
     if tests not in ("none", "anova_chisq", "anova_fisher"):
         raise CannotCalculate(f"tfl.tests.include: {tests}")
-    members, groups, sizes, characteristics = _subjects(tables, values, arms)
+    members, groups, sizes, characteristics = _subjects(tables, values, arms, version)
     rows: list[tuple[str, list[str]]] = []
     for name in shown_rows["rows"]:
         if name not in LABELS:
             raise CannotCalculate(f"tfl.demog.rows: the row {name}")
         of = {subject: found[name] for subject, found in characteristics.items()}
         if name in CONTINUOUS:
-            rows += _continuous(name, of, members, groups, values, tests != "none")
+            rows += _continuous(name, of, members, groups, values, tests != "none",
+                                sizes, version)
         else:
             rows += _categorical(name, of, members, groups, sizes, values,
-                                 None if tests == "none" else tests)
+                                 None if tests == "none" else tests, version)
     labels = [label for label, _ in groups]
     header = [reference.header_text(size) for size in sizes]
     if tests != "none":

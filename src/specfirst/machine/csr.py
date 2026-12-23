@@ -116,6 +116,15 @@ part whose text the other rule changes passes real-3's check
 (`grid.half_problem`), with the value so written as the reference's raw
 value.
 
+A sixth proof kind, for the class `rule_choice` (ADR-053, decision 3; real-5).
+`other_records`: the CSR's program read other records than gold does. The pair
+of records is in code (`decisions.RECORD_PAIRS`), never in the entry: the whole
+table is built again with every analysis of gold's side replaced by its twin
+(`specfirst.machine.recordpairs`, `build.other_records`), and every cell of that
+table equals the CSR's or has an entry of another decision whose proof holds
+in it. The entry names gold's own text by its hash (`ours_sha256`): that table
+says nothing about it.
+
 The texts (issue #43, ADR-032). The titles, the column labels, the population
 line and the footnotes each get a verdict under the catalogue of accepted
 text differences (`specfirst.machine.accepted`, `standard/accepted@<n>/`):
@@ -125,16 +134,19 @@ N, an analysis set, a method, a number). The population of a grid is the name
 of the analysis set of the analyses its cells show (`population_of`): grid
 schema version 0 has no population line. A text that differs is a difference
 of section 4.8 like a cell: one entry in the `texts` section of the
-exceptions file (`load_text_exceptions`), checked by `judge_texts`. Three proof
+exceptions file (`load_text_exceptions`), checked by `judge_texts`. Four proof
 kinds: `cells_reproduced` (class `reference_error`), a footnote of the CSR
 names another method than the decision record the entry names, and every
 cell of the analyses that record binds equals the CSR's or differs from it
 by its display only; `quoted` (class `rule_choice`), a footnote without a
-fact that gold words as a document of the kit does (real-4, S4 and S5);
+fact that gold words as a document of the kit does (real-4, S4 and S5), or a
+title of the document's in which the CSR abbreviates a word (`SHORTENED`; real-5);
 `display_flag` (class `rule_choice`), the CSR's footnote is ours and one
 sentence on the flag of its p-values, which a cell entry's proof gives
 (real-4, S6), or a cell entry of another output when the flag marks no p-value
-of this one (real-4, S7). The
+of this one (real-4, S7); `in_no_document` (class `rule_choice`), a footnote of the
+CSR's, or one sentence of it, that gold has not, since no document of the kit
+states it (`specfirst.machine.nodocument`; ADR-053, decision 5; real-5). The
 layouts state the methods in words of their own and the CSR's footnotes are
 not copied into git: an entry names the CSR's text by its SHA-256, and a
 report names a part ("footnote 1") and never its CSR text.
@@ -154,7 +166,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from specfirst.compile import unconfirmed
-from specfirst.machine import accepted
+from specfirst.machine import accepted, nodocument
 from specfirst.machine import layout as layouts
 
 # The parser lives in a module of its own, whose bytes a reference record names
@@ -206,6 +218,9 @@ class Comparison:
     # differences; and of those that differ, the ones with one class and a proof.
     texts: list[Text] = field(default_factory=list)
     texts_classified: dict[str, str] = field(default_factory=dict)  # part -> class
+    # The CSR's footnotes an entry says gold has not (in_no_document, ADR-053): part -> text.
+    absent: dict[str, str] = field(default_factory=dict)
+    footnotes: tuple[str, ...] = ()  # every footnote of the grid, the paired and the others
     # Lines where the CSR prints a section heading on the line of its first row (real-4,
     # K4): the grid's heading and row against that one line.
     joined: int = 0
@@ -268,6 +283,11 @@ class Comparison:
             said.append(f"  counted apart: {halves} cells at a half in floating error ({HALF}): "
                         "the value is ours, the CSR's text that of the value at 12 significant "
                         "digits")
+        others = sum(1 for kind in self.proofs.values() if kind == OTHER_RECORDS)
+        if others:
+            said.append(f"  counted apart: cells by {OTHER_RECORDS}: {others}: the table built "
+                        "again from the records of the decision's other alternative holds "
+                        "against the CSR as a whole")
         if self.texts:
             status = self.by_status()
             entries = ", ".join(f"{entry} {number}" for entry, number in self.by_entry().items())
@@ -276,7 +296,8 @@ class Comparison:
                         f"{status[accepted.ACCEPTED]} accepted"
                         + (f" ({entries})" if entries else "")
                         + f", {status[accepted.DIFFERS]} differ, "
-                        f"{len(self.texts_classified)} of them with one class and a proof "
+                        f"{len(set(self.texts_classified) - set(self.absent))} of them with "
+                        "one class and a proof "
                         "that holds")
             # The verdicts, never the CSR's text of a footnote (rule 4): a part by its name.
             said += [f"  {text.part}: accepted, {', '.join(text.verdict.entries)}"
@@ -285,6 +306,9 @@ class Comparison:
                      + (f" ({self.texts_classified[text.part]})"
                         if text.part in self.texts_classified else "")
                      for text in self.texts if text.verdict.status == accepted.DIFFERS]
+        said += [f"  {part}: printed by the CSR alone"
+                 + (f", in no document of the kit ({self.texts_classified[part]})"
+                    if part in self.texts_classified else "") for part in sorted(self.absent)]
         return said
 
 
@@ -297,7 +321,10 @@ AS_PRINTED = "as_printed"
 # half_in_floating_error (ADR-032, amendment of 2026-12-16 by real-4, S-lab2): a result at a
 # half of its pattern only up to floating error, shown as the CSR does by real-3's other rule.
 HALF = "half_in_floating_error"
-PROOFS = ("other_pattern", "other_build", "printed_counts", AS_PRINTED, HALF)
+# other_records (ADR-053, decision 3): the whole table built again from the records of the
+# decision's other alternative (`decisions.RECORD_PAIRS`).
+OTHER_RECORDS = "other_records"
+PROOFS = ("other_pattern", "other_build", "printed_counts", AS_PRINTED, HALF, OTHER_RECORDS)
 # The proof of an entry of the `rows` section (ADR-032, amendment of 2026-12-14 by real-4,
 # S2): the rows stand in the order of another sort of the layout's terms blocks, whose
 # keys it gives.
@@ -377,6 +404,8 @@ def load_exceptions(path: Path) -> dict[str, list[dict]]:
                                             or entry["class"] != "rule_choice"):
                 problems.append(f"{where}: {HALF} proves a rule_choice and takes no key "
                                 "besides its kind")
+            elif proof["kind"] == OTHER_RECORDS:
+                problems += [f"{where}: {reason}" for reason in _other_records_form(entry)]
     if problems:
         raise CsrError(f"{path.name}: " + "; ".join(problems))
     return {str(output): list(entries) for output, entries in sets.items()}
@@ -388,11 +417,45 @@ def names_of(entry: dict) -> list[str]:
     return [named] if isinstance(named, str) else list(named)
 
 
+def _other_records_form(entry: dict) -> list[str]:
+    """What an entry with the proof other_records must be (ADR-053, decision 3)."""
+    reasons = []
+    if entry["class"] != "rule_choice":
+        reasons.append(f"{OTHER_RECORDS} proves a rule_choice")
+    if set(entry["proof"]) != {"kind", "ours_sha256"} or not re.fullmatch(
+            "[0-9a-f]{64}", str(entry["proof"]["ours_sha256"])):
+        reasons.append(f"{OTHER_RECORDS} names gold's text by its hash, ours_sha256, and no "
+                       "other key")
+    if not isinstance(entry["decision"], str):
+        reasons.append(f"{OTHER_RECORDS} is for one record")
+    return reasons
+
+
+def _other_records(entry: dict, cell_id: str, ours: str, theirs: str,
+                   rebuilt: Callable[[str], tuple[list[str], dict[str, str]]] | None
+                   ) -> list[str]:
+    """Why an other_records proof does not hold; nothing when it does: the table of the
+    record's other records holds as a whole, and in it the cell has the CSR's text; and the
+    cell of gold has the text the entry names, since that table says nothing about it."""
+    reasons = _other_records_form(entry)
+    if reasons:
+        return reasons
+    if entry["proof"]["ours_sha256"] != text_sha256(ours):
+        return [f"the entry is for another text of ours (ours_sha256) than {ours!r}"]
+    if rebuilt is None:
+        return [f"{OTHER_RECORDS} reads the table built again, which the check was not given"]
+    reasons, texts = rebuilt(entry["decision"])
+    if not reasons and squeeze(texts.get(cell_id, "")) != squeeze(theirs):
+        reasons = [f"in the table of the other records the cell is {texts.get(cell_id)!r}"]
+    return list(reasons)
+
+
 def judge(found: Comparison, entries: list[dict], planned: dict[str, tuple[str, tuple]],
           ours: dict[str, float | int | None], decisions: set[str] | dict[str, dict],
           analyses: dict[str, dict] | None = None,
           ars_methods: dict[str, dict] | None = None,
-          signed: set[tuple[str, str]] | None = None) -> None:
+          signed: set[tuple[str, str]] | None = None,
+          rebuilt: Callable[[str], tuple[list[str], dict[str, str]]] | None = None) -> None:
     """Hold every differing cell of a comparison against its one entry; record the classes.
 
     `planned`: cell ID -> (template, shown parts), from the plan of the grid;
@@ -401,9 +464,11 @@ def judge(found: Comparison, entries: list[dict], planned: dict[str, tuple[str, 
     event by ID; `ars_methods`: its methods by ID, which a printed_counts proof
     ties its method to; `signed`: the cells the owner or a clinical SME signed off,
     each with the CSR's text by its hash (`references.cell_signoffs`), which a
-    printed_counts proof needs. With records and analyses, every decision an entry names must
-    bind an analysis of the cell or its method, and an other_build may name
-    other analyses. A differing cell without an entry, an entry whose proof
+    printed_counts proof needs; `rebuilt`: for a decision record, why the table built again
+    from its other records does not hold, and the text of each of its cells, which an
+    other_records proof reads (`build.other_records`). With records and analyses, every
+    decision an entry names must bind an analysis of the cell or its method, and an
+    other_build may name other analyses. A differing cell without an entry, an entry whose proof
     does not hold, and an entry for a cell that does not differ are problems.
     """
     from specfirst.machine import methods
@@ -467,6 +532,8 @@ def judge(found: Comparison, entries: list[dict], planned: dict[str, tuple[str, 
             reasons += _as_printed(entry, cell_id in found.header, text, theirs)
         elif proof["kind"] == HALF:
             reasons += _half(entry, proof, template, shown, ours, text, theirs)
+        elif proof["kind"] == OTHER_RECORDS:
+            reasons += _other_records(entry, cell_id, text, theirs, rebuilt)
         if proof.get("kind") not in PROOFS:  # load_exceptions refuses it too
             reasons.append(f"no proof of a cell is called {proof.get('kind')}")
         if (entry["class"] == OTHER_METHOD) != (proof["kind"] == "printed_counts"):
@@ -1053,9 +1120,11 @@ def _stacked(ours: list[tuple[str, object]], mine: int, theirs: list[dict], they
     """The grid's lines from `mine` up to the first row with a result outside the stub
     columns, against the CSR's line `they` and as few lines without cells after it as the
     texts need (real-4, K4): each heading, each row's label and the texts of its cells in
-    the stub columns, in order. The lines, and the text the CSR prints for each such cell."""
-    if theirs[they]["cells"] is None:
-        return None
+    the stub columns, in order. Where the line `they` has no cells, it and the lines after it
+    down to the first with cells, when their texts in order are exactly those (real-5; CSR
+    Table 14-6.06, a label that begins above the line of its cells). The lines, and the text
+    the CSR prints for each such cell."""
+    above = theirs[they]["cells"] is None  # real-5: the label begins above its cells
     items = []
     for kind, item in ours[mine:]:
         items.append((kind, item))
@@ -1073,6 +1142,13 @@ def _stacked(ours: list[tuple[str, object]], mine: int, theirs: list[dict], they
                     fields.append(cell)
                     cells.append(cell)
     literal = [field if isinstance(field, str) else field["text"] for field in fields]
+    if above:
+        end = next((number for number in range(they, len(theirs))
+                    if theirs[number]["cells"] is not None), None)
+        if end is None or "".join(squeeze(line["label"]) for line in theirs[they:end + 1]
+                                  ) != "".join(squeeze(text) for text in literal):
+            return None
+        return items, theirs[they:end + 1], {cell["id"]: cell["text"] for cell in cells}
     unread = [field if isinstance(field, str) else None for field in fields]
     end = they + 1
     while True:
@@ -1094,11 +1170,12 @@ def _paired(ours: list[tuple[str, object]], theirs: list[dict], stub: int = 0
     one ("one"); but a section heading and the first row of its section against one line of
     the CSR with cells whose label is the heading, one blank and the row's label (real-4,
     K4; "joined"); and, where neither fits, the grid's headings and heading rows above a row
-    against the row's line and the lines that go on with its stub (`_stacked`, real-4, K4;
-    "stacked"). A section heading on a line of its own and the rule the CSR prints under it,
-    a line without cells of dashes or underscores alone, are one pair (real-4, K2;
-    "ruled"). Each pair: its kind, the grid's lines, the CSR's lines, and the texts the CSR
-    prints in its stub for the cells of the stub columns."""
+    against the row's line and the lines that go on with its stub, or that begin it above
+    (`_stacked`, real-4, K4, and real-5; "stacked"). A section heading on a line of its own
+    and the rule the CSR prints under it, a line without cells of dashes or underscores
+    alone, are one pair (real-4, K2; "ruled"). Each pair: its kind, the grid's lines, the
+    CSR's lines, and the texts the CSR prints in its stub for the cells of the stub
+    columns."""
     found: list[tuple[str, list, list[dict], dict[str, str]]] = []
     mine = they = 0
     while mine < len(ours) and they < len(theirs):
@@ -1162,16 +1239,20 @@ def population_of(event_sets: dict[str, dict], analyses: dict[str, dict],
 
 
 def compare(grid: dict, reference: dict, catalogue: accepted.Catalogue | None = None,
-            population: str | None = None, arms: tuple = ()) -> Comparison:
+            population: str | None = None, arms: tuple = (),
+            absent: frozenset[int] = frozenset()) -> Comparison:
     """Every cell and every text of a grid against the reference grid of a CSR table
     (module docstring).
 
     `catalogue`: the catalogue of accepted text differences (the default version when
     none is given); `population`: the population of the grid (`population_of`); with
     None the population line is not compared, which only a caller without a reporting
-    event may ask for; `arms`: the arm map of the study for the column labels.
+    event may ask for; `arms`: the arm map of the study for the column labels; `absent`:
+    the numbers of the CSR's footnotes an entry says gold has not (`absent_footnotes`),
+    taken out before the others pair; every part keeps the CSR's number.
     """
     found = Comparison(grid["output_id"], reference["table"])
+    found.footnotes = tuple(unconfirmed.without_stamp(grid.get("footnotes")))
     catalogue = catalogue or accepted.load()
     columns = [column["label"] for column in grid["columns"]]
     theirs_columns = [column["label"] for column in reference["columns"]]
@@ -1189,11 +1270,18 @@ def compare(grid: dict, reference: dict, catalogue: accepted.Catalogue | None = 
     # comparison reads it (ADR-030, decision 1).
     for kind, name, mine, yours in (("title", "titles", grid["titles"], reference["titles"]),
                                     ("footnote", "footnotes",
-                                     unconfirmed.without_stamp(grid.get("footnotes")),
+                                     found.footnotes,
                                      reference.get("footnotes") or [])):
-        if len(mine) != len(yours):
-            found.problems.append(f"the grid has {len(mine)} {name}, the CSR {len(yours)}")
-        for number, (ours, theirs) in enumerate(zip(mine, yours, strict=False), start=1):
+        numbered = list(enumerate(yours, start=1))
+        if kind == "footnote" and absent:
+            found.absent = {f"{kind} {number}": theirs for number, theirs in numbered
+                            if number in absent}
+            numbered = [item for item in numbered if item[0] not in absent]
+        if len(mine) != len(numbered):
+            found.problems.append(f"the grid has {len(mine)} {name}, the CSR {len(numbered)}"
+                                  + (f" besides {len(found.absent)} it has alone"
+                                     if kind == "footnote" and found.absent else ""))
+        for ours, (number, theirs) in zip(mine, numbered, strict=False):
             text(f"{kind} {number}", kind, ours, theirs)
     for number, (ours, theirs) in enumerate(zip(columns[stub:], theirs_columns, strict=True),
                                             start=1):
@@ -1271,7 +1359,8 @@ def compare(grid: dict, reference: dict, catalogue: accepted.Catalogue | None = 
     for number, (mode, items, lines, read) in enumerate(pairs, start=1):
         where = f"line {number}"
         kind, item = items[-1]
-        line = lines[0]
+        # the line with the cells: the first, but where a label begins above it (real-5)
+        line = next((given for given in lines if given["cells"] is not None), lines[0])
         if kind == "heading":
             if line["cells"] is not None or squeeze(str(item)) != squeeze(line["label"]):
                 found.problems.append(f"{where}: the grid has the heading {item!r}, the CSR "
@@ -1331,7 +1420,14 @@ def compare(grid: dict, reference: dict, catalogue: accepted.Catalogue | None = 
 # (the number itself, as display.pvalue's statement 6 compares it by its statement 4), every
 # such cell equals ours with no cell entry, no cell the CSR prints carries the flag's text,
 # and the sentence holds as above (`_Unmarked`).
-TEXT_PROOFS = ("cells_reproduced", "quoted", "display_flag")
+# in_no_document (ADR-053, decision 5): a footnote, or one sentence of one, that the CSR
+# prints and gold does not, since no document of the kit states it (`nodocument`).
+IN_NO_DOCUMENT = "in_no_document"
+TEXT_PROOFS = ("cells_reproduced", "quoted", "display_flag", IN_NO_DOCUMENT)
+# The words of ours a title of the CSR's may shorten under the proof `quoted` (ADR-053,
+# decision 4): abbreviation -> word, a closed table. A rule for a shortening would take
+# "mean" for "median"; another abbreviation is a line here.
+SHORTENED = {"wk": "week"}
 # What states a flag's relation to its number: the value is flagged below it
 # (display.pvalue, statement 6), so a word of the catalogue's relation_words that says so,
 # or the sign.
@@ -1395,8 +1491,9 @@ def load_text_exceptions(path: Path) -> dict[str, list[dict]]:
     text of the part and of ours, without blanks: the entry is for that pair of
     texts and no other; review of issue #43, F1), `class`, `decision` and
     `proof`: a `kind` of TEXT_PROOFS, and for `quoted` the `doc` (the ID of a document
-    of the kit) and the `page` (its number, from 1). Every problem of the shape is
-    reported.
+    of the kit) and the `page` (its number, from 1). An `in_no_document` for a whole
+    footnote has no `ours_sha256`: gold has no such text; for one sentence of a footnote
+    the proof has `sentence`, its number from 1. Every problem of the shape is reported.
     """
     import yaml
 
@@ -1413,8 +1510,14 @@ def load_text_exceptions(path: Path) -> dict[str, list[dict]]:
         seen = set()
         for number, entry in enumerate(entries):
             where = f"texts of {output}[{number}]"
+            alone = isinstance(entry, dict) and entry.get("proof") == {"kind": IN_NO_DOCUMENT}
+            if alone and "ours_sha256" in entry:
+                problems.append(f"{where}: {IN_NO_DOCUMENT} for a whole footnote has no "
+                                "ours_sha256: gold has no such text")
+                continue
             if not isinstance(entry, dict) or set(entry) != {
-                    "part", "csr_sha256", "ours_sha256", "class", "decision", "proof"}:
+                    "part", "csr_sha256", "class", "decision", "proof",
+                    *(() if alone else ("ours_sha256",))}:
                 problems.append(f"{where}: an entry has exactly part, csr_sha256, ours_sha256, "
                                 "class, decision and proof")
                 continue
@@ -1425,7 +1528,7 @@ def load_text_exceptions(path: Path) -> dict[str, list[dict]]:
             elif entry["part"] in seen:
                 problems.append(f"{where}: {entry['part']} is listed twice")
             seen.add(entry["part"])
-            for key in ("csr_sha256", "ours_sha256"):
+            for key in ("csr_sha256", *(() if alone else ("ours_sha256",))):
                 if not isinstance(entry[key], str) or not re.fullmatch(r"[0-9a-f]{64}",
                                                                        entry[key]):
                     problems.append(f"{where}: '{key}' is a SHA-256, 64 lower-case hex digits")
@@ -1441,6 +1544,14 @@ def load_text_exceptions(path: Path) -> dict[str, list[dict]]:
                         proof["page"] < 1:
                     problems.append(f"{where}: a 'quoted' proof is kind, doc and page: the ID "
                                     "of a document of the kit and the number of a page of it")
+            elif isinstance(proof, dict) and proof.get("kind") == IN_NO_DOCUMENT:
+                if not str(entry["part"]).startswith("footnote "):
+                    problems.append(f"{where}: {IN_NO_DOCUMENT} is the proof for a footnote")
+                if not alone and (set(proof) != {"kind", "sentence"} or isinstance(
+                        proof["sentence"], bool) or not isinstance(proof["sentence"], int)
+                        or proof["sentence"] < 1):
+                    problems.append(f"{where}: {IN_NO_DOCUMENT} takes 'sentence', the number of "
+                                    "one sentence from 1, or no key besides its kind")
             elif not isinstance(proof, dict) or proof != {"kind": proof.get("kind")} or \
                     proof["kind"] not in TEXT_PROOFS:
                 problems.append(f"{where}: 'proof' is a 'kind' out of {', '.join(TEXT_PROOFS)}")
@@ -1493,15 +1604,31 @@ def _quoted(entry: dict, text: Text, catalogue: accepted.Catalogue | None,
     """Why a quoted proof does not hold for a text that differs ([] when it holds): the
     entry is a rule_choice of a custom decision; the text is a footnote; the two differ in
     their words alone and neither holds a fact; ours, without its marker and its blanks,
-    stands on the page the proof names. The reasons name the part, never its words."""
+    stands on the page the proof names. Or the text is a title, no fact of the verdict
+    differs, and the two have the same words and signs in the same order but for an
+    abbreviation of SHORTENED in the CSR's (ADR-053, decision 4). The reasons name the
+    part, never its words."""
     proof, reasons = entry["proof"], []
     if entry["class"] != "rule_choice":
         reasons.append("quoted proves a rule_choice")
     if not entry["decision"].startswith("custom:"):
         reasons.append("quoted cites a custom decision of the kit, that gold's footnotes "
                        "follow its documents")
-    if text.kind != "footnote":
-        return reasons + ["quoted is the proof for a footnote"]
+    if text.kind not in ("footnote", "title"):
+        return reasons + ["quoted is the proof for a footnote or a title"]
+    if text.kind == "title":
+        if text.verdict.facts:
+            return reasons + ["the titles differ in " + ", ".join(text.verdict.facts)]
+        # Each word and each sign, blanks and case aside: a sign may carry the title's sense
+        # (the review of real-5, F5).
+        theirs, ours = (re.findall(r"[^\W_]+|[^\w\s]|_", accepted.typeset_folded(words).casefold())
+                        for words in (text.theirs, text.ours))
+        if len(theirs) != len(ours) or any(
+                word != own and SHORTENED.get(word) != own
+                for word, own in zip(theirs, ours, strict=True)):
+            return reasons + ["the titles do not have the same words and signs, an "
+                              "abbreviation of the proof's table read as its word"]
+        return reasons + _stands_on_page(proof, text, pages)
     catalogue = catalogue or accepted.load()
     differing = [fact for fact in text.verdict.facts
                  if fact != "mark" or not _relation_words_apart(catalogue, text)]
@@ -1514,20 +1641,77 @@ def _quoted(entry: dict, text: Text, catalogue: accepted.Catalogue | None,
     if held:
         return reasons + ["a footnote that holds a fact keeps the catalogue's rules ("
                           + ", ".join(held) + ")"]
+    return reasons + _stands_on_page(proof, text, pages)
+
+
+def _stands_on_page(proof: dict, text: Text, pages: Callable[[str, int], str] | None
+                    ) -> list[str]:
+    """Why our text, a footnote without its marker, does not stand on the page a quoted
+    proof names, blanks aside; nothing when it does."""
     if pages is None:
-        return reasons + ["the proof reads a page of a document of the kit, which the check "
-                          "was not given"]
+        return ["the proof reads a page of a document of the kit, which the check "
+                "was not given"]
     try:
         page = pages(proof["doc"], proof["page"])
     except CsrError as error:
-        return reasons + [str(error)]
-    words = squeeze(accepted.typeset_folded(accepted.footnote_body(text.ours)))
+        return [str(error)]
+    ours = accepted.footnote_body(text.ours) if text.kind == "footnote" else text.ours
+    words = squeeze(accepted.typeset_folded(ours))
     if not words:
-        reasons.append("our footnote holds no words besides its marker")
-    elif words not in squeeze(accepted.typeset_folded(page)):
-        reasons.append(f"our footnote does not stand on page {proof['page']} of "
-                       f"{proof['doc']}")
-    return reasons
+        return [f"our {text.kind} holds no words besides its marker"]
+    if words not in squeeze(accepted.typeset_folded(page)):
+        return [f"our {text.kind} does not stand on page {proof['page']} of {proof['doc']}"]
+    return []
+
+
+def absent_footnotes(entries: list[dict]) -> frozenset[int]:
+    """The numbers of the CSR's footnotes that the entries of an output's texts say gold has
+    not: those of an in_no_document proof for a whole footnote."""
+    return frozenset(int(entry["part"].split()[1]) for entry in entries
+                     if entry["proof"] == {"kind": IN_NO_DOCUMENT})
+
+
+def _in_no_document(entry: dict, theirs: str, ours: list[str],
+                    catalogue: accepted.Catalogue | None,
+                    documents: Callable[[], dict[str, list[str]]] | None) -> list[str]:
+    """Why an in_no_document proof does not hold; nothing when it does (ADR-053, decision
+    5): the CSR's footnote, or its sentence of the proof's number, stands in no document of
+    the kit. `ours`: gold's footnote of the part, for a sentence; every footnote of gold,
+    for a whole footnote. The reasons name the part and the document, never the words."""
+    catalogue = catalogue or accepted.load()
+    reasons, searched = [], accepted.footnote_body(theirs)
+    if entry["class"] != "rule_choice":
+        reasons.append(f"{IN_NO_DOCUMENT} proves a rule_choice")
+    if not entry["decision"].startswith("custom:"):
+        reasons.append(f"{IN_NO_DOCUMENT} cites a custom decision of the kit, that gold's "
+                       "footnotes follow its documents")
+    number = entry["proof"].get("sentence")
+    if number is None:
+        if any(accepted.verdict(catalogue, "footnote", theirs, text).status != accepted.DIFFERS
+               for text in ours):
+            return reasons + ["gold prints it"]
+    else:
+        sentences = re.split(r"(?<=[.!?])\s+", theirs.strip())
+        if len(sentences) < 2:
+            return reasons + ["the CSR's footnote has no sentence besides the one"]
+        if number > len(sentences):
+            return reasons + [f"the CSR's footnote has no sentence {number}"]
+        rest = " ".join(sentences[:number - 1] + sentences[number:])
+        searched = accepted.footnote_body(sentences[number - 1])
+        if any(accepted.verdict(catalogue, "footnote", rest, text).status == accepted.DIFFERS
+               for text in ours):
+            return reasons + ["the CSR's footnote without the sentence is not ours"]
+    if documents is None:
+        return reasons + ["the proof reads the documents of the kit, which the check was not "
+                          "given"]
+    try:
+        stating, unread = nodocument.stating(searched, documents())
+    except CsrError as error:
+        return reasons + [str(error)]
+    if stating:
+        reasons.append(f"{', '.join(stating)} states it: {nodocument.WORDS_IN_A_ROW} words in "
+                       "a row, or the whole text, stand there")
+    return reasons + unread
 
 
 def _names(sentence: str, char: str) -> bool:
@@ -1764,7 +1948,8 @@ def judge_texts(found: Comparison, entries: list[dict], planned: dict[str, tuple
                 catalogue: accepted.Catalogue | None = None,
                 pages: Callable[[str, int], str] | None = None,
                 values: dict[str, float | int | None] | None = None,
-                kit_cells: dict[str, list[dict]] | None = None) -> None:
+                kit_cells: dict[str, list[dict]] | None = None,
+                documents: Callable[[], dict[str, list[str]]] | None = None) -> None:
     """Hold every text of a comparison that differs against its one entry; record the classes.
 
     Call it after `judge`: a proof reads which cells are classified. `planned`,
@@ -1775,7 +1960,8 @@ def judge_texts(found: Comparison, entries: list[dict], planned: dict[str, tuple
     `values`: ARD row ID -> raw value, which a display_flag proof reads by both ways (S6
     counts a flag only where it fires in its own cell: without values, none does), and
     `kit_cells`: output -> the entries of its cells, for every output of the kit, which a
-    display_flag proof of S7 reads. A
+    display_flag proof of S7 reads; `documents`: every document of the kit read whole,
+    which an in_no_document proof reads (`nodocument.whole_documents`). A
     differing text without an entry, an entry whose proof does not hold, and an entry
     for a text that does not differ are problems.
     """
@@ -1783,6 +1969,25 @@ def judge_texts(found: Comparison, entries: list[dict], planned: dict[str, tuple
     by_cell = {entry["cell"]: entry for entry in cell_entries}
     differing = {text.part: text for text in found.texts
                  if text.verdict.status == accepted.DIFFERS}
+    alone = {part: by_part.pop(part) for part, entry in list(by_part.items())
+             if entry["proof"] == {"kind": IN_NO_DOCUMENT}}
+    for part, entry in sorted(alone.items()):
+        if part not in found.absent:
+            found.problems.append(f"{part}: an exception for a footnote the CSR has not: the "
+                                  f"CSR has no {part}")
+            continue
+        reasons = []
+        if entry["csr_sha256"] != text_sha256(found.absent[part]):
+            reasons.append("the entry is for another text of the CSR (csr_sha256)")
+        if entry["decision"] not in decisions:
+            reasons.append(f"no decision record {entry['decision']}")
+        reasons = reasons or _in_no_document(
+            entry, found.absent[part], list(found.footnotes), catalogue, documents)
+        if reasons:
+            found.problems.append(f"{part}: printed by the CSR alone: the proof does not hold: "
+                                  + "; ".join(reasons))
+        else:
+            found.texts_classified[part] = entry["class"]
     for part in sorted(set(by_part) - set(differing)):
         found.problems.append(f"{part}: an exception for a text that does not differ from the "
                               "CSR by more than the catalogue of accepted differences accepts")
@@ -1832,6 +2037,8 @@ def judge_texts(found: Comparison, entries: list[dict], planned: dict[str, tuple
                                     by_cell.get(cell_id)))]
         elif entry["proof"]["kind"] == "quoted":
             reasons += _quoted(entry, text, catalogue, pages)
+        elif entry["proof"]["kind"] == IN_NO_DOCUMENT:
+            reasons += _in_no_document(entry, text.theirs, [text.ours], catalogue, documents)
         elif entry["proof"]["kind"] == "display_flag":
             reasons += _display_flag(entry, text, catalogue, cell_entries, found.classified,
                                      _Unmarked(found, planned, decisions, analyses, values,

@@ -556,7 +556,8 @@ def _reads(p: probes.Planter, entry_id: str) -> bool:
     from specfirst.gen import reaches
 
     return p.included(FAMILY) and reaches.claimed(FAMILY, entry_id, _view(p),
-                                                  p.parameters.as_record())
+                                                  p.parameters.as_record(),
+                                                  probes.catalog_number(p.ctx.design))
 
 
 def _rule(view: dict[str, dict], entry_id: str, default: str) -> str:

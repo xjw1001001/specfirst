@@ -54,17 +54,25 @@ intermediate that another writes (the treatment end date reads the
 end-of-study record), or when one socket reads the columns of two
 (treatment emergence reads the start and the end of the window).
 
-A record whose fragment writes the rows of a dataset, where the reference
-selects those rows in a row template of its own, is listed under `rows`
-with that row template and its reason (catalog-4d, part 4d2: the pilot's
-pop.adsl.subjects, whose fragment writes the house's row template
-`subjects`, and Pilot 7's `treated-subjects`). By result does not swap a
-row selection (BACKLOG `i36.byresult-rows`): such a record is set aside,
-never built nor covered, counted apart and named on a line of its own; it
-is held on the compiled chain instead (tests/separation/test_pilot_adsl.py).
-The section is closed: an entry whose record is not among the kit's
-records, whose row template the reference lacks, whose fragment writes no
-rows of its dataset, or whose `why` is empty is refused (`rows_problems`).
+A record whose fragment writes the rows of a dataset (the pilot's
+pop.adsl.subjects writes the house's row template `subjects`, where Pilot 7
+keeps the subjects of ADSL in its own row template `treated-subjects`) is
+taken by a socket of rows (`rows`, keyed by the dataset; BACKLOG
+i36.byresult-rows, ADR-025, amendment under ADR-051, step 2). The child spec
+holds one row template with the ID of the reference's (`row`), the filter of
+the house parent's (`house`) and the derivations the fragments of the group
+write into the house's; yamaa composes it with the reference's field by
+field, so its dataset stays the reference's. The working columns the house's
+filter or the fragments read are brought from the house as any other
+(`bring`), from the layer the compile takes for the kit's SDTM
+(`house_parts`). A name the house's filter reads counts as taken by the
+socket, so the record is built and covered as any record. Its probe writes
+its derivations in the row template as missing values too, and builds the
+dataset of the socket alone, compared with the reference's: the reference's
+other specifications may refuse that dataset without its subjects (Pilot
+7's ADQSNPIX looks up ADSL for every subject of QS). What a socket of
+rows may not do is `rows_problems`; the file's reader refuses a key given
+twice, two sockets of rows on one dataset among them (`read_sockets`).
 
 What the sockets file may not do (`problems`): name a variable the
 reference does not have; take a variable from nothing a fragment of the
@@ -96,7 +104,7 @@ import json
 import re
 import shutil
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -180,12 +188,26 @@ class Give:
 
 @dataclass(frozen=True)
 class Rows:
-    """A record whose fragment writes the rows of a dataset, where the reference selects
-    them in a row template of its own: set aside, never built (catalog-4d, part 4d2)."""
+    """A socket of rows (ADR-025, amendment under ADR-051, step 2): the reference's row
+    template of a dataset (`row`), and the house parent's row template that the fragments
+    write and that stands in for it (`house`), with the house's filter (filled in from the
+    house, `with_house`)."""
 
     dataset: str
-    row: str  # the ID of the reference's row template the record stands for
+    row: str  # the ID of the reference's row template
+    house: str  # the ID of the house parent's row template the fragments write
     why: str
+    filter: str | None = None
+
+    @property
+    def label(self) -> str:
+        """How the reach of a record names the socket: a name the house's filter reads
+        counts as taken by it (decision 4)."""
+        return f"{self.dataset}.rows:{self.row}"
+
+    def reads(self) -> set[str]:
+        """The identifiers of the house's filter (a superset of the names it reads)."""
+        return words(self.filter)
 
 
 @dataclass(frozen=True)
@@ -195,11 +217,11 @@ class Sockets:
     bring: dict[str, dict[str, tuple[str, ...]]]  # dataset -> columns, intermediates
     outside: dict[str, Outside]  # entry ID -> where the reference takes the decision
     gives: dict[tuple[str, str], Give] = field(default_factory=dict)
-    rows: dict[str, Rows] = field(default_factory=dict)  # entry ID -> the row template
+    rows: dict[str, Rows] = field(default_factory=dict)  # dataset -> its socket of rows
 
     def aside(self) -> set[str]:
-        """The entries never built: taken outside ADaM, or in a row template."""
-        return set(self.outside) | set(self.rows)
+        """The entries never built: those taken outside ADaM."""
+        return set(self.outside)
 
 
 def _strings(node: object) -> list[str]:
@@ -230,7 +252,7 @@ def parse_sockets(data: object, path: str) -> tuple[Sockets, list[str]]:
     bring: dict[str, dict[str, tuple[str, ...]]] = {}
     maps = {"datasets": "a dataset to its sockets",
             "outside": "an entry ID to the elements of the ARS file that take it",
-            "rows": "an entry ID to the reference's row template it stands for"}
+            "rows": "a dataset to its socket of rows"}
     for key, what in maps.items():
         if not isinstance(data.get(key) or {}, dict):
             problems.append(f"{path}: `{key}` maps {what}")
@@ -314,43 +336,81 @@ def parse_sockets(data: object, path: str) -> tuple[Sockets, list[str]]:
             continue
         outside[entry] = Outside(tuple(ars), why)
     rows: dict[str, Rows] = {}
-    for entry, spec in sorted((data.get("rows") or {}).items()):
-        where = f"{path}: rows.{entry}"
-        if (not isinstance(spec, dict) or set(spec) - {"dataset", "row", "why"}
+    for dataset, spec in sorted((data.get("rows") or {}).items()):
+        where = f"{path}: rows.{dataset}"
+        if (not isinstance(spec, dict) or set(spec) - {"row", "house", "why"}
                 or not all(isinstance(spec.get(key), str) and spec[key]
-                           for key in ("dataset", "row"))):
-            problems.append(f"{where} names the dataset, the reference's row template it "
-                            "stands for (`row`) and why, nothing else")
+                           for key in ("row", "house"))):
+            problems.append(f"{where} names the reference's row template (`row`), the house "
+                            "parent's it stands in for (`house`) and why, nothing else")
             continue
-        # An entry without its reason is refused by `rows_problems` (ADR-025, amendment of
-        # catalog-4d), with the section's other refusals.
+        # A socket without its reason is refused by `rows_problems`, with the section's
+        # other refusals.
         why = spec.get("why")
-        rows[entry] = Rows(spec["dataset"], spec["row"], why if isinstance(why, str) else "")
+        rows[str(dataset)] = Rows(str(dataset), spec["row"], spec["house"],
+                                  why if isinstance(why, str) else "")
     return Sockets(path, takes, bring, outside, gives, rows), problems
+
+
+def _twice(node: object, where: str = "") -> list[str]:
+    """The keys given twice in one mapping of a YAML file, by place: yaml.safe_load keeps
+    the last and says nothing, so a second socket of rows on one dataset would hide the
+    first (ADR-025, amendment under ADR-051, step 2)."""
+    found = []
+    if isinstance(node, yaml.MappingNode):
+        keys = [str(key.value) for key, _ in node.value]
+        for key in sorted({key for key in keys if keys.count(key) > 1}):
+            at = f"{where}.{key}" if where else key
+            found.append(f"{at}: two sockets of rows on one dataset" if where == "rows"
+                         else f"{at}: given twice")
+        for key, value in node.value:
+            found += _twice(value, f"{where}.{key.value}" if where else str(key.value))
+    elif isinstance(node, yaml.SequenceNode):
+        for index, value in enumerate(node.value):
+            found += _twice(value, f"{where}[{index}]")
+    return found
+
+
+def read_sockets(text: str, path: str) -> tuple[Sockets, list[str]]:
+    """The sockets of the text of a sockets file, and what is wrong with it: a key given
+    twice, and `parse_sockets`."""
+    twice = [f"{path}: {problem}" for problem in _twice(yaml.compose(text))]
+    sockets, problems = parse_sockets(yaml.safe_load(text), path)
+    return sockets, twice + problems
 
 
 def load_sockets(root: Path, kit: kits.Kit) -> Sockets:
     if not kit.sockets:
         raise ByResultError(f"the kit {kit.id} names no sockets file (build.sockets)")
     path = root / "kits" / kit.id / kit.sockets
-    with open(path, encoding="ascii") as handle:
-        sockets, problems = parse_sockets(yaml.safe_load(handle), kit.sockets)
+    sockets, problems = read_sockets(path.read_text(encoding="ascii"), kit.sockets)
     if problems:
         raise ByResultError("; ".join(problems))
     return sockets
 
 
-def with_house(sockets: Sockets, house: houses.House) -> Sockets:
-    """The sockets with the house parent's derivation and type of every variable taken
-    from the house (`house: true`); a variable the house parent does not derive keeps none."""
+def with_house(sockets: Sockets, house: houses.House,
+               sdtm: Mapping[str, Collection[str]] | None = None) -> Sockets:
+    """The sockets with what they take from the house: the house parent's derivation and
+    type of every variable taken from the house (`house: true`; a variable the house parent
+    does not derive keeps none), with the layers the compile takes for the kit's SDTM
+    (`sdtm`, `house_parts`); and the filter of the house's row template of every socket of
+    rows (none where the house lacks the row template or its filter)."""
     takes = {}
     for key, take in sockets.takes.items():
         if take.house and take.house_derivation is None:
-            column = house_parts(house, key[0])[0].get(key[1]) or {}
+            column = house_parts(house, key[0], sdtm)[0].get(key[1]) or {}
             take = dataclasses.replace(take, house_derivation=column.get("derivation"),
                                        house_type=column.get("type"))
         takes[key] = take
-    return dataclasses.replace(sockets, takes=takes)
+    rows = {}
+    for dataset, socket in sockets.rows.items():
+        if socket.filter is None:
+            found = (house_rows(house, dataset).get(socket.house) or {}).get("filter")
+            socket = dataclasses.replace(socket, filter=found if isinstance(found, str)
+                                         else None)
+        rows[dataset] = socket
+    return dataclasses.replace(sockets, takes=takes, rows=rows)
 
 
 # ---- the decisions --------------------------------------------------------------------
@@ -407,6 +467,9 @@ class Reference:
     sdtm: str
     plans: dict[str, runner.SpecPlan]  # by dataset, built
     order: list[str]  # the datasets in the project's order
+    # The columns of each SDTM file of the kit, by file stem: which layers of the house the
+    # compile takes (`house_parts`; ADR-029, decision 5).
+    sdtm_columns: dict[str, set[str]] | None = None
 
     def columns(self, dataset: str) -> set[str]:
         spec = self.plans[dataset].specification
@@ -441,21 +504,62 @@ def reference(root: Path, kit: kits.Kit, folder: Path) -> Reference:
         plans = runner.run_project(folder, kit.project, kit.sdtm)
     except runner.RunnerError as error:
         raise ByResultError(f"the reference does not build: {error}") from error
+    try:
+        columns = compiler.sdtm_columns(folder / kit.sdtm)
+    except compiler.CompileError as error:
+        raise ByResultError("the kit's SDTM cannot be read: "
+                            + "; ".join(error.problems)) from error
     return Reference(folder, kit.project, kit.sdtm, {plan.name: plan for plan in plans},
-                     [plan.name for plan in plans])
+                     [plan.name for plan in plans], columns)
 
 
 # ---- the problems of a vector and its sockets -----------------------------------------
 
 
-def house_parts(house: houses.House, dataset: str) -> tuple[dict, dict]:
-    """The columns and intermediates of the house parent spec of a dataset, by name."""
+def house_parts(house: houses.House, dataset: str,
+                sdtm: Mapping[str, Collection[str]] | None = None) -> tuple[dict, dict]:
+    """The columns and intermediates of the house parent spec of a dataset, by name; a
+    column of a layer the compile includes for a variable the kit's SDTM lacks (`sdtm`, the
+    columns of each SDTM file; `compiler.without_layers`, ADR-029, decision 5) stands in
+    place of the parent's: for the pilot, _SCRNFAILDM by the arm code."""
     meta = house.adam.get(dataset)
     if meta is None:
         return {}, {}
     parent = house.read(meta["parent"])
-    return ({column["name"]: column for column in parent.get("columns") or []},
-            {item["id"]: item for item in parent.get("intermediates") or []})
+    columns = {column["name"]: column for column in parent.get("columns") or []}
+    for _variable, relative in compiler.without_layers(meta, sdtm):
+        for column in house.read(relative).get("columns") or []:
+            columns[column["name"]] = column
+    return columns, {item["id"]: item for item in parent.get("intermediates") or []}
+
+
+def house_rows(house: houses.House, dataset: str) -> dict[str, dict]:
+    """The row templates of the house parent spec of a dataset, by ID."""
+    meta = house.adam.get(dataset)
+    if meta is None:
+        return {}
+    parent = house.read(meta["parent"])
+    return {str(row.get("id")): row for row in parent.get("rows") or []}
+
+
+def templates(decision: Decision, dataset: str) -> list[str]:
+    """The IDs of the row templates a decision's fragment writes in a dataset."""
+    return [str(row.get("id")) for row in (decision.adam.get(dataset) or {}).get("rows") or []]
+
+
+_QUOTED = re.compile(r"'(?:[^']|'')*'")
+_FILTER_NAME = re.compile(r"(?<![\w.])[A-Za-z_][A-Za-z0-9_]*(?![\w.(])")
+_LANGUAGE = frozenset({"AND", "OR", "NOT", "IS", "NULL", "IN", "LIKE", "BETWEEN", "TRUE",
+                       "FALSE"})
+
+
+def filter_names(text: str | None) -> set[str]:
+    """The names of its own dataset a filter reads: its identifiers outside quoted texts,
+    but the words of the language, functions and the names of another dataset (DM.ARMCD)."""
+    if not text:
+        return set()
+    bare = _QUOTED.sub("''", text)
+    return {name for name in _FILTER_NAME.findall(bare) if name.upper() not in _LANGUAGE}
 
 
 def problems(decisions: list[Decision], sockets: Sockets, ref: Reference,
@@ -471,7 +575,7 @@ def problems(decisions: list[Decision], sockets: Sockets, ref: Reference,
     """
     custom = custom or {}
     found = []
-    sockets = with_house(sockets, house)
+    sockets = with_house(sockets, house, ref.sdtm_columns)
     checked = [d for d in decisions if d.key[0] not in sockets.aside()]
     away = [d for d in decisions if d.key[0] in sockets.outside]
     read: dict[str, set[str]] = {}
@@ -516,10 +620,12 @@ def problems(decisions: list[Decision], sockets: Sockets, ref: Reference,
             found.append(f"socket {dataset}.{variable}: `type` {take.type} is not the "
                          f"reference's ({stored})")
     for dataset, parts in sorted(sockets.bring.items()):
-        columns, intermediates = house_parts(house, dataset)
-        # What a brought name may serve: a fragment of the vector or of an other value, or
-        # another brought name.
+        columns, intermediates = house_parts(house, dataset, ref.sdtm_columns)
+        # What a brought name may serve: a fragment of the vector or of an other value, the
+        # house's filter of a socket of rows, or another brought name.
         serves = set(read.get(dataset, set()))
+        if dataset in sockets.rows:
+            serves |= sockets.rows[dataset].reads()
         for name in parts["columns"]:
             serves |= words(columns.get(name)) - {name}
         for name in parts["intermediates"]:
@@ -584,30 +690,52 @@ def problems(decisions: list[Decision], sockets: Sockets, ref: Reference,
     return found
 
 
-def rows_problems(sockets: Sockets, decisions: list[Decision], records: list[dict],
-                  ref: Reference) -> list[str]:
-    """Each record listed under `rows` (catalog-4d, part 4d2; ADR-025, its amendment; the
-    section is closed): it is a record of the kit, the reference has the row template it
-    names in the specification of its dataset, its fragment writes rows of that dataset, and
-    the entry gives its reason."""
+def rows_problems(sockets: Sockets, decisions: list[Decision], ref: Reference,
+                  house: houses.House) -> list[str]:
+    """What a socket of rows may not do (ADR-025, amendment under ADR-051, step 2): stand on
+    a dataset the reference does not build; name a row template the reference's
+    specification lacks (`row`), or one the house parent spec lacks or holds without a
+    filter (`house`); stand for a row template no fragment of the vector writes; read in the
+    house's filter a name no fragment of the vector writes and no socket brings; or give no
+    reason. And a fragment of the vector may not write a row template no socket of rows
+    takes: its derivations would be read by nothing. Two sockets of rows on one dataset are
+    refused by the file's reader (`read_sockets`)."""
     found = []
-    ids = {str(record.get("id")) for record in records}
-    by_id = {decision.key[0]: decision for decision in decisions}
-    for entry, rows in sorted(sockets.rows.items()):
-        where = f"rows {entry}"
+    sockets = with_house(sockets, house, ref.sdtm_columns)
+    checked = [d for d in decisions if d.key[0] not in sockets.aside()]
+    for dataset, rows in sorted(sockets.rows.items()):
+        where = f"rows {dataset}"
         if not rows.why.strip():
-            found.append(f"{where}: an entry gives its reason (`why`)")
-        if entry not in ids:
-            found.append(f"{where}: not a record of the kit")
+            found.append(f"{where}: a socket of rows gives its reason (`why`)")
+        if dataset not in ref.plans:
+            found.append(f"{where}: the reference does not build {dataset}")
             continue
-        if rows.dataset not in ref.plans:
-            found.append(f"{where}: the reference does not build {rows.dataset}")
-        elif rows.row not in ref.rows(rows.dataset):
-            found.append(f"{where}: the reference's specification of {rows.dataset} has no "
-                         f"row template '{rows.row}'")
-        decision = by_id.get(entry)
-        if decision is None or not (decision.adam.get(rows.dataset) or {}).get("rows"):
-            found.append(f"{where}: its fragment writes no rows of {rows.dataset}")
+        if rows.row not in ref.rows(dataset):
+            found.append(f"{where}: the reference's specification of {dataset} has no row "
+                         f"template '{rows.row}'")
+        if rows.house not in house_rows(house, dataset):
+            found.append(f"{where}: the house parent spec of {dataset} has no row template "
+                         f"'{rows.house}'")
+        elif not rows.filter:
+            found.append(f"{where}: the house's row template '{rows.house}' of {dataset} has "
+                         "no filter")
+        if not any(rows.house in templates(d, dataset) for d in checked):
+            found.append(f"{where}: no fragment of the vector writes the house's row "
+                         f"template '{rows.house}'")
+            continue
+        written = set().union(*(d.written().get(dataset, set()) for d in checked))
+        parts = sockets.bring.get(dataset) or {}
+        brought = set(parts.get("columns") or ()) | set(parts.get("intermediates") or ())
+        for name in sorted(filter_names(rows.filter) - written - brought):
+            found.append(f"{where}: the house's filter reads {name}, which no fragment of the "
+                         "vector writes and no socket brings")
+    for decision in checked:
+        for dataset in sorted(decision.adam):
+            socket = sockets.rows.get(dataset)
+            for template in templates(decision, dataset):
+                if socket is None or template != socket.house:
+                    found.append(f"{decision.label}: its fragment writes the row template "
+                                 f"'{template}' of {dataset}, and no socket of rows takes it")
     return found
 
 
@@ -681,6 +809,10 @@ def taken(decision: Decision, sockets: Sockets, ref: Reference) -> list[str]:
                 continue
             if take.reads() & names:
                 found.add(f"{dataset}.{variable}")
+        # A name the house's filter of a socket of rows reads counts as taken by it.
+        rows = sockets.rows.get(dataset)
+        if rows is not None and rows.reads() & names:
+            found.add(rows.label)
     return sorted(found)
 
 
@@ -744,6 +876,10 @@ def groups(decisions: list[Decision], sockets: Sockets) -> list[list[Decision]]:
         members = [i for i, w in enumerate(written) if take.reads() & w.get(dataset, set())]
         for i in members[1:]:
             join(members[0], i)
+    for dataset, rows in sockets.rows.items():
+        members = [i for i, w in enumerate(written) if rows.reads() & w.get(dataset, set())]
+        for i in members[1:]:
+            join(members[0], i)
     found: dict[int, list[Decision]] = {}
     for i, decision in enumerate(decisions):
         found.setdefault(find(i), []).append(decision)
@@ -762,15 +898,21 @@ def child_specs(group: list[Decision], sockets: Sockets, ref: Reference,
     """The child spec of every dataset a group writes into, by dataset.
 
     `nulled`: a decision of the group whose fragment columns are all written as missing
-    values (the probe: its fragment must reach a compared cell)."""
+    values, in the row template of a socket of rows too (the probe: its fragment must reach
+    a compared cell).
+
+    A socket of rows: the house's row template the fragments write becomes one row template
+    with the reference's ID, the house's filter and the fragments' derivations; yamaa
+    composes it with the reference's field by field (ADR-025, amendment under ADR-051,
+    step 2)."""
     children: dict[str, dict] = {}
-    sockets = with_house(sockets, house)
+    sockets = with_house(sockets, house, ref.sdtm_columns)
     for dataset in ref.order:
         bodies = [(d.key, d.adam[dataset]) for d in group if d.adam.get(dataset)]
         if not bodies:
             continue
         written = set().union(*(d.written().get(dataset, set()) for d in group))
-        columns_of, intermediates_of = house_parts(house, dataset)
+        columns_of, intermediates_of = house_parts(house, dataset, ref.sdtm_columns)
         parts = sockets.bring.get(dataset) or {"columns": (), "intermediates": ()}
         intermediates = [copy.deepcopy(intermediates_of[name]) for name in parts["intermediates"]]
         columns = [copy.deepcopy(columns_of[name]) for name in parts["columns"]]
@@ -782,6 +924,9 @@ def child_specs(group: list[Decision], sockets: Sockets, ref: Reference,
                     column["type"] = give.type
                 columns.append(column)
         rows = []
+        socket = sockets.rows.get(dataset)
+        derivations: dict = {}
+        stands = False
         takes = {variable: take for (where, variable), take in sockets.takes.items()
                  if where == dataset and take.reads() & written}
         # A socket of a type only keeps the fragment's column and gives it the reference's
@@ -793,7 +938,13 @@ def child_specs(group: list[Decision], sockets: Sockets, ref: Reference,
                    if take.missing is not None and take.source is None and not take.house}
         for key, body in bodies:
             intermediates += copy.deepcopy(body.get("intermediates") or [])
-            rows += copy.deepcopy(body.get("rows") or [])
+            for row in copy.deepcopy(body.get("rows") or []):
+                if socket is not None and row.get("id") == socket.house:
+                    stands = True
+                    for name, derivation in (row.get("derivations") or {}).items():
+                        derivations[name] = copy.deepcopy(NULL) if key == nulled else derivation
+                else:
+                    rows.append(row)  # no socket takes it: refused before any build
             for column in copy.deepcopy(body.get("columns") or []):
                 if key == nulled:
                     column["derivation"] = copy.deepcopy(NULL)
@@ -829,6 +980,11 @@ def child_specs(group: list[Decision], sockets: Sockets, ref: Reference,
             if take.type:
                 column["type"] = take.type
             columns.append(column)
+        if stands:
+            template = {"id": socket.row, "filter": socket.filter}
+            if derivations:
+                template["derivations"] = derivations
+            rows.append(template)
         child: dict = {"yamaa": "1.0", "type": "spec",
                        "parent": Path(ref.plans[dataset].entry).name}
         if intermediates:
@@ -861,10 +1017,16 @@ class Outcome:
         return sum(sum(columns.values()) for columns in self.changed.values())
 
 
-def spliced(children: dict[str, dict], ref: Reference) -> Outcome:
-    """Build the reference with these child specs and compare every dataset."""
+def spliced(children: dict[str, dict], ref: Reference, alone: str | None = None) -> Outcome:
+    """Build the reference with these child specs and compare every dataset.
+
+    `alone`: build the specification of that dataset alone (its child in place of it) and
+    compare that dataset only: the probe of a record taken by a socket of rows (ADR-025,
+    amendment under ADR-051, step 2)."""
     folder = ref.folder / Path(ref.project).parent
     project = yaml.safe_load((ref.folder / ref.project).read_text(encoding="utf-8"))
+    if alone is not None:
+        children = {alone: children[alone]} if alone in children else {}
     specs = []
     placed = set()
     for name in project["adam"]["specs"]:
@@ -872,6 +1034,8 @@ def spliced(children: dict[str, dict], ref: Reference) -> Outcome:
         # specs of one file name, cannot take a child (review of std-2a, F4).
         found = [d for d in ref.order if Path(ref.plans[d].entry).name == name]
         dataset = found[0] if len(found) == 1 and Path(name).name == name else None
+        if alone is not None and dataset != alone:
+            continue
         if dataset in children:
             child = CHILD.format(stem=Path(name).stem)
             (folder / child).write_text(yaml.safe_dump(children[dataset], sort_keys=False),
@@ -897,7 +1061,7 @@ def spliced(children: dict[str, dict], ref: Reference) -> Outcome:
         return Outcome(FAILS, failure=_cause(ref, str(error)))
     built = {plan.name: plan.table for plan in plans}
     changed: dict[str, dict[str, int]] = {}
-    for dataset in ref.order:
+    for dataset in ref.order if alone is None else [alone]:
         if dataset not in built:
             return Outcome(FAILS, failure=f"the spliced project builds no {dataset}")
         result = compare.compare_tables(dataset, ref.plans[dataset].table, built[dataset])
@@ -988,11 +1152,6 @@ def classify(records: list[dict], decisions: list[Decision], sockets: Sockets,
             if key[0] in sockets.outside:
                 entry["kind"] = "outside"
                 entry["where"] = list(sockets.outside[key[0]].ars)
-            elif key[0] in sockets.rows:
-                # Set aside: by result does not swap a row selection (BACKLOG
-                # i36.byresult-rows); never built, never covered.
-                entry["kind"] = "rows"
-                entry["row"] = f"{sockets.rows[key[0]].dataset} {sockets.rows[key[0]].row}"
             else:
                 entry["kind"] = "adam"
                 entry["variables"] = reach[key]
@@ -1017,7 +1176,16 @@ def classify(records: list[dict], decisions: list[Decision], sockets: Sockets,
     return entries, counts
 
 
-Build = Callable[[dict[str, dict]], Outcome]
+# A build of child specs: `build(children)`, or `build(children, alone)` for the probe of a
+# record taken by a socket of rows (`spliced`).
+Build = Callable[..., Outcome]
+
+
+def rows_dataset(decision: Decision, sockets: Sockets) -> str | None:
+    """The dataset of the socket of rows that takes a row template of a decision's fragment,
+    if one does: the probe of the decision builds that dataset alone."""
+    return next((dataset for dataset, rows in sorted(sockets.rows.items())
+                 if rows.house in templates(decision, dataset)), None)
 
 
 def judge(report: Report, checked: list[Decision], sockets: Sockets, ref: Reference,
@@ -1028,21 +1196,28 @@ def judge(report: Report, checked: list[Decision], sockets: Sockets, ref: Refere
     A decision is covered when its group's build and the joint build leave every cell
     unchanged, and its probe (its fragment columns written as missing values) changes at
     least one: a fragment that reaches no compared cell would hold for any value, so it is
-    `inert`, not covered (review of std-2a, F2)."""
+    `inert`, not covered (review of std-2a, F2). The probe of a decision taken by a socket of
+    rows builds the socket's dataset alone (`rows_dataset`; ADR-025, amendment under ADR-051,
+    step 2)."""
     covered: dict[Key, bool] = {}
-    sockets = with_house(sockets, house)
+    sockets = with_house(sockets, house, ref.sdtm_columns)
     for number, group in enumerate(groups(checked, sockets), start=1):
         outcome = build(child_specs(group, sockets, ref, house))
         out(f"by result: group {number} ({', '.join(d.label for d in group)}): "
             f"{_said(outcome)}")
         probes = {}
         for decision in group:
-            probe = build(child_specs(group, sockets, ref, house, nulled=decision.key))
+            children = child_specs(group, sockets, ref, house, nulled=decision.key)
+            alone = rows_dataset(decision, sockets)
+            probe = build(children) if alone is None else build(children, alone)
             probes[decision.key[0]] = {"level": probe.level, "cells": probe.cells}
+            if alone is not None:
+                probes[decision.key[0]]["alone"] = alone
             said = (f"{probe.cells} cells change" if probe.level == CHANGED
                     else "no cell changes: inert, not held" if probe.level == SAME
                     else f"fails: {probe.failure}")
-            out(f"by result: probe {decision.key[0]} (its columns missing): {said}")
+            where = "" if alone is None else f"; {alone} built alone"
+            out(f"by result: probe {decision.key[0]} (its columns missing{where}): {said}")
             covered[decision.key] = outcome.level == SAME and probe.level == CHANGED
         report.groups.append({"group": number, "decisions": [list(d.key) for d in group],
                               "outcome": outcome.as_dict(), "probes": probes})
@@ -1061,7 +1236,7 @@ def check(root: Path, kit_id: str, others: bool = False, out: Out = print,
     if kit.standard is None:
         raise ByResultError(f"the kit {kit_id} names no standard")
     catalog, house = houses.load_pair(root, *kit.standard)
-    sockets = with_house(load_sockets(root, kit), house)
+    sockets = load_sockets(root, kit)
     if records is None:
         records = [r for name in kit.decisions
                    for r in records_of.load(root / "kits" / kit_id / name)]
@@ -1069,6 +1244,7 @@ def check(root: Path, kit_id: str, others: bool = False, out: Out = print,
     work = work or Path(tempfile.mkdtemp(prefix="specfirst-byresult-"))
     try:
         ref = reference(root, kit, work / "kit")
+        sockets = with_house(sockets, house, ref.sdtm_columns)
         decisions = [decision_of(catalog, record) for record in module_records(records)]
         with_adam = [d for d in decisions if d.adam]
         report = Report(kit_id, kit.standard, with_adam)
@@ -1080,7 +1256,7 @@ def check(root: Path, kit_id: str, others: bool = False, out: Out = print,
         covered: dict[Key, bool] = {}
         if not report.problems:
             covered = judge(report, checked, sockets, ref, house,
-                            lambda children: spliced(children, ref), out)
+                            lambda children, alone=None: spliced(children, ref, alone), out)
             if others:
                 report.others = other_values(catalog, records, checked, sockets, ref, house,
                                              out)
@@ -1132,14 +1308,14 @@ def vector_problems(catalog: catalogs.Catalog, records: list[dict], decisions: l
     files, the records taken outside ADaM held against them."""
     custom = {r["id"]: frozenset(r.get("binds") or ()) for r in records
               if r["id"].startswith("custom:")}
-    sockets = with_house(sockets, house)
+    sockets = with_house(sockets, house, ref.sdtm_columns)
     by_key = {(r["id"], r["unit"]): r for r in records}
     checked = {d.key for d in decisions if d.key[0] not in sockets.aside()}
     alternatives = [decision_of(catalog, by_key[d.key], value) for d in decisions
                     if d.key in by_key and d.key in checked
                     for value in compiler.other_values(catalog, d.key[0], d.value)]
     found = problems(decisions, sockets, ref, house, custom, alternatives)
-    found += rows_problems(sockets, decisions, records, ref)
+    found += rows_problems(sockets, decisions, ref, house)
     if ars is not None:
         found += outside_problems(sockets, decisions, records, ars)
     return found
@@ -1160,7 +1336,7 @@ def other_values(catalog: catalogs.Catalog, records: list[dict], checked: list[D
                  out: Out) -> list[dict]:
     """Every other value of every checked decision, swapped in with its group."""
     found = []
-    sockets = with_house(sockets, house)
+    sockets = with_house(sockets, house, ref.sdtm_columns)
     by_key = {(r["id"], r["unit"]): r for r in records}
     for group in groups(checked, sockets):
         for decision in group:
@@ -1183,11 +1359,6 @@ def lines(report: Report) -> list[str]:
             f"{counts.get('records', 0)} records"]
     for name in ("adam_covered", "adam_not_covered", "outside", "no_adam", "table", "custom"):
         said.append(f"  {name:18s} {counts.get(name, 0)}")
-    aside = [entry["id"] for entry in report.entries if entry.get("kind") == "rows"]
-    if aside:
-        # Set aside, never built nor covered: by result does not swap a row selection
-        # (BACKLOG i36.byresult-rows).
-        said.append(f"  rows: {len(aside)} ({', '.join(aside)})")
     said.append("  datasets no record reaches: "
                 + (", ".join(counts.get("datasets_without_record") or []) or "none"))
     probes = [probe for group in report.groups for probe in group.get("probes", {}).values()]

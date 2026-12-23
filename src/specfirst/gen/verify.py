@@ -181,10 +181,12 @@ def changed_cells(one: dict | None, two: dict | None) -> int:
 
 
 def p2(tables: reference.Tables, values: dict[str, dict], arms: list[dict],
-       made: dict | None) -> list[str]:
-    """Why a grid is not the hand calculation of its decisions on these SDTM rows."""
+       made: dict | None, version: int | None) -> list[str]:
+    """Why a grid is not the hand calculation of its decisions on these SDTM rows. `version`:
+    the catalog's, for a kit the one its design names (`probes.catalog_number`), never the
+    default pair's: a caller says it, and None is the default pair's (part catalog-5a)."""
     try:
-        expected = reference.table(tables, values, reference.arms_from(arms))
+        expected = reference.table(tables, values, reference.arms_from(arms), version)
     except reference.CannotCalculate as error:
         return [f"the reference cannot be calculated: {error}"]
     return differences(table_view(made), reference_view(expected), ("the grid", "the reference"))
@@ -192,8 +194,9 @@ def p2(tables: reference.Tables, values: dict[str, dict], arms: list[dict],
 
 def reference_of(family: str, tables: reference.Tables, values: dict[str, dict],
                  arms: list[dict], design: dict) -> reference.Table | None:
-    """The hand calculation of the output of a family under the view `values` of a vector;
-    None for a family that has no reference yet. Raises `reference.CannotCalculate`."""
+    """The hand calculation of the output of a family under the view `values` of a vector,
+    for the version of the catalog the design names (part catalog-5a); None for a family that
+    has no reference yet. Raises `reference.CannotCalculate`."""
     from specfirst.gen import reference_demog, reference_socpt, reference_vitals
 
     makers = {scopes.SLICE_OUTPUT: reference.table, "tfl-ae-soc-pt": reference_socpt.table,
@@ -201,7 +204,8 @@ def reference_of(family: str, tables: reference.Tables, values: dict[str, dict],
               "tfl-vitals-by-visit": reference_vitals.table}
     if family not in makers:
         return None
-    return makers[family](tables, values,  reference.arms_from(arms))
+    return makers[family](tables, values, reference.arms_from(arms),
+                          probes.catalog_number(design))
 
 
 def p2_output(family: str, tables: reference.Tables, values: dict[str, dict],
@@ -427,7 +431,8 @@ def mutate(root: Path, catalog: catalogs.Catalog, house: houses.House, kit_dir: 
             made = next(iter(shown.grids.values()), None)
             views.append(table_view(made))
             defects += [f"{entry.id} = {label(choice, choices)}: P2: {problem}"
-                        for problem in p2(tables, vector, arms, made)[:5]]
+                        for problem in p2(tables, vector, arms, made,
+                                          probes.catalog_number(design))[:5]]
         read = bool(reached.get(name, {}).get("read"))
         pairs = []
         for first, second in combinations(range(len(choices)), 2):
@@ -542,7 +547,8 @@ def mutate_outputs(root: Path, catalog: catalogs.Catalog, house: houses.House, k
     of the gold: which outputs read what a decision sets; `outputs` maps a
     family to its output ID. A pair is claimed for an output when the output
     reads the decision and the condition of the family in `reach_tables`
-    (`reaches.REACHES_M1` unless given: a planted claim) holds on the view
+    (`reaches.tables` of the catalog the design names unless given: a planted
+    claim), for the pair (`probes.pair_condition`), holds on the view
     of the family; it is claimed in the kit when an output claims it.
 
     - unfit: a gold pair that an output claims and that no claiming output
@@ -572,7 +578,8 @@ def mutate_outputs(root: Path, catalog: catalogs.Catalog, house: houses.House, k
     """
     vector = scopes.as_vector(records)
     families = sorted(outputs)
-    tables = reach_tables if reach_tables is not None else reaches.REACHES_M1
+    tables = reach_tables if reach_tables is not None else reaches.tables(
+        probes.catalog_number(design))
     first_family = next(iter(families))
     parameters = next((line["parameters"] for line in log if line["data"] == which), None)
     if parameters is None:
@@ -678,9 +685,9 @@ def mutate_outputs(root: Path, catalog: catalogs.Catalog, house: houses.House, k
                             read = asked[(index, each)]
                     if read:
                         read_by_variant.add(each)
-                claimed = read and one != two and probes.holds(
-                    (tables.get(each) or {}).get(record["id"], {"when": reaches.ALWAYS})["when"],
-                    scopes.view(vector, each), parameters)
+                claimed = read and one != two and probes.holds(probes.pair_condition(
+                    (tables.get(each) or {}).get(record["id"], {"when": reaches.ALWAYS}),
+                    one["rule"], two["rule"]), scopes.view(vector, each), parameters)
                 per_output[each] = {"read": read, "claimed": claimed, "separated": separated,
                                     "cells": 0 if not_computed else changed_cells(
                                         views[first][each], views[second][each])}

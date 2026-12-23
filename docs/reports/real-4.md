@@ -169,8 +169,12 @@ classes of the differences and the review follow in later sections.
   test_count_records_house.py, which now calls `r_engine.need()` (lesson
   276; "The strict runs before the push"). Pushed as `53edd58f`; the
   final fresh review at `53edd58f` passed with conditions F1 and F2, both
-  met ("The final review's findings"). Next: every gate on clean clones
-  of `53edd58f` (catalog-4d2's 38, real-4 and real-2), "ready".
+  met ("The final review's findings").
+- The package end: 40 of 40 gates passed on clean clones, catalog-4d2's
+  38 with real-4 and real-2: 12 on `53edd58f`, 7 on `56a60487`, 21 on
+  `9d300b97`, which adds ops-3's unit suite in parts ("The package end:
+  40 gates on clean clones"). The code is on main since 2026-12-22
+  (`f8482cf0`, `b3cb91f2`).
 
 ## What was read, and how
 
@@ -6668,4 +6672,115 @@ ASCII check: 2301 files checked, 0 with non-ASCII bytes
 No code that a gate runs changes here: docs/reports/, docs/state/,
 docs/lessons.md (read by the lessons check, above) and the docstring of
 scripts/real4_rule4_scan.py, which no gate, test or CI job runs. The
-gates on clean clones of `53edd58f` stand for this commit too.
+12 gates that passed on clean clones of `53edd58f` stand for this commit
+too; the others ran on it and on `9d300b97` ("The package end: 40 gates
+on clean clones").
+
+## The package end: 40 gates on clean clones (2026-12-22)
+
+Every gate the base session asked for at the package end, catalog-4d2's
+list of 38 with real-4 and real-2, passed on a clean clone
+(`scripts/clean_clone_gate.sh <gate> "" <commit>`): 40 of 40, every check
+of every gate, no test skipped, none left out. The logs are in
+build/gates/<gate>/clone/gate.log of this worktree; they are not in git,
+as catalog-4d2's are not. Gate, the first eight digits of the commit,
+"clean", the verdict, the checks passed, the unit suite's total, and the
+start of the log's SHA-256:
+
+```
+$ for g in real-4 real-2 real-3 real-3a real-5a real-5b real-6 issue-29 issue-31 issue-32 issue-39 issue-43 std-2a std-2b std-2c1 std-2d std-3 catalog-4c gen-1a gen-1b gen-2a gen-2b gen-2c gen-3a gen-3b read-1a read-1b read-1c read-1d read-1e read-2a read-2b read-2c read-3a exam-1 exam-2 site-1 site-2 repo-1 base-0; do
+  f=build/gates/$g/clone/gate.log
+  printf '%-10s %s %s %s of %s, %s, %s\n' $g "$(head -n 1 $f | sed -E 's/.*commit ([0-9a-f]{8})[0-9a-f]{32} \((.*)\)/\1 \2/')" \
+    "$(grep -a "^GATE $g:" $f | cut -d' ' -f3)" $(grep -a -c '^-- PASS' $f) $(grep -a -c -E '^-- (PASS|FAIL)' $f) \
+    "$(grep -a -o -E '^[0-9]+ passed, [0-9]+ deselected' $f | sort -n | tail -n 1)" $(sha256sum $f | cut -c1-16)
+done
+real-4     53edd58f clean PASS 13 of 13, 5301 passed, 112 deselected, aceba25676376dbc
+real-2     53edd58f clean PASS 15 of 15, 5301 passed, 112 deselected, eee67bffbcd56fcd
+real-3     53edd58f clean PASS 19 of 19, 5301 passed, 112 deselected, e0f644ec19542da8
+real-3a    53edd58f clean PASS 16 of 16, 5301 passed, 112 deselected, 77e0776c57d3fb86
+real-5a    53edd58f clean PASS 18 of 18, 5301 passed, 112 deselected, 1ac80efd52f4e306
+real-5b    53edd58f clean PASS 19 of 19, 5301 passed, 112 deselected, b4953d4d6706a27b
+real-6     9d300b97 clean PASS 10 of 10, 5345 passed, 112 deselected, 65c129af038d59a7
+issue-29   53edd58f clean PASS 12 of 12, 5301 passed, 112 deselected, 1ab4221196a20a5d
+issue-31   53edd58f clean PASS 14 of 14, 5301 passed, 112 deselected, cb9edcdd827b959c
+issue-32   9d300b97 clean PASS 11 of 11, 5345 passed, 112 deselected, 725ce719db27dba7
+issue-39   53edd58f clean PASS 11 of 11, 5301 passed, 112 deselected, 135a116ae6ac8a1f
+issue-43   53edd58f clean PASS 15 of 15, 5301 passed, 112 deselected, abfd902fe58af31d
+std-2a     9d300b97 clean PASS 11 of 11, 5345 passed, 112 deselected, d9142f7988fed1f5
+std-2b     53edd58f clean PASS 9 of 9, 5301 passed, 112 deselected, 11b3d1fec55acd2e
+std-2c1    9d300b97 clean PASS 19 of 19, 5345 passed, 112 deselected, 50bc9c6ad4663077
+std-2d     56a60487 clean PASS 11 of 11, 5301 passed, 112 deselected, f2b92bdd1b49a331
+std-3      53edd58f clean PASS 10 of 10, 5301 passed, 112 deselected, 7af14a85750ab9cc
+catalog-4c 9d300b97 clean PASS 20 of 20, 5345 passed, 112 deselected, cd07baef9c56658a
+gen-1a     9d300b97 clean PASS 8 of 8, 5345 passed, 112 deselected, 4317d0ece7fc48d0
+gen-1b     9d300b97 clean PASS 8 of 8, 5345 passed, 112 deselected, 85ab3e16a4d735ff
+gen-2a     56a60487 clean PASS 13 of 13, 5301 passed, 112 deselected, a2f2088cd5e7b312
+gen-2b     56a60487 clean PASS 13 of 13, 5301 passed, 112 deselected, a31d12eef5ba4c33
+gen-2c     56a60487 clean PASS 12 of 12, 5301 passed, 112 deselected, 3906c478e0f18236
+gen-3a     9d300b97 clean PASS 15 of 15, 5345 passed, 112 deselected, 4064f03ce8820969
+gen-3b     9d300b97 clean PASS 20 of 20, 5345 passed, 112 deselected, 4cc8b647fde1880c
+read-1a    56a60487 clean PASS 14 of 14, 5301 passed, 112 deselected, 12e679829e64e09f
+read-1b    9d300b97 clean PASS 10 of 10, 5345 passed, 112 deselected, e242794d7a447cb8
+read-1c    9d300b97 clean PASS 12 of 12, 5345 passed, 112 deselected, 9e2fe096f594077d
+read-1d    9d300b97 clean PASS 10 of 10, 5345 passed, 112 deselected, 9724ce2272f255d0
+read-1e    56a60487 clean PASS 12 of 12, 5301 passed, 112 deselected, 808a4a9966e41def
+read-2a    56a60487 clean PASS 19 of 19, 5301 passed, 112 deselected, d16e0715bca5a181
+read-2b    9d300b97 clean PASS 15 of 15, 5345 passed, 112 deselected, e2fb14a248ae60c4
+read-2c    9d300b97 clean PASS 18 of 18, 5345 passed, 112 deselected, 7996eab1862a05b3
+read-3a    9d300b97 clean PASS 18 of 18, 5345 passed, 112 deselected, 4b8da2e77e643e11
+exam-1     9d300b97 clean PASS 11 of 11, 5345 passed, 112 deselected, 7e7bb713e3159e37
+exam-2     9d300b97 clean PASS 12 of 12, 5345 passed, 112 deselected, db550102f10b3d5d
+site-1     9d300b97 clean PASS 8 of 8, 5345 passed, 112 deselected, ee630a0615616935
+site-2     9d300b97 clean PASS 11 of 11, 5345 passed, 112 deselected, de1600d855f9690f
+repo-1     9d300b97 clean PASS 12 of 12, 5345 passed, 112 deselected, 00a46857acd6917b
+base-0     9d300b97 clean PASS 7 of 7, 5345 passed, 112 deselected, a1ad6e9e535339ab
+```
+
+Three commits, one after the other on this branch:
+
+- `53edd58f`, 12 gates, 2026-12-21 10:56Z to 21:18Z, two chains. An
+  update of the app ended the session's process at 22:06Z and both chains
+  with it; gen-2a and gen-2b were cut off and ran again from the start.
+- `56a60487`, 7 gates, 2026-12-21 22:11Z to 2026-12-22 07:44Z. The commit
+  changes docs and one docstring ("The final review's findings"). From
+  here the chains ran outside the session's process.
+- `9d300b97`, 21 gates, 2026-12-22 03:40Z to 14:13Z: `56a60487` and four
+  commits of ops-3 (docs/reports/ops-3.review.md). A gate runs its unit
+  suite in parts at the same time, 5345 tests with ops-3's 44 own, in 30
+  to 43 minutes where it took 73 to 122. The base session confirmed the
+  commit on 2026-12-22 (the gate ops-1 on a clean clone, CI, the signed
+  review); this branch is fast-forwarded to it.
+
+The 19 gates on the first two commits stand for `9d300b97`. Of what
+ops-3 changes, a gate reads four things: how the unit suite is started,
+the suite's own new tests, the lists of the gate ops-1, and one new open
+record of standard/BACKLOG.yaml. The checks "lint" and "ASCII" read
+every file; the gates on `9d300b97` passed them. The check that reads the
+backlog runs in catalog-4c and std-2c1, and both ran on `9d300b97`:
+
+```
+$ grep -l "^standard/BACKLOG.yaml: " build/gates/*/clone/gate.log
+build/gates/catalog-4c/clone/gate.log
+build/gates/std-2c1/clone/gate.log
+```
+
+One line is reported, not failed (the base session, 2026-12-11): the kept
+run that read-2b checks was made by an older machine. read-2a prints no
+such line; the state named the wrong gate of the two.
+
+```
+$ grep -n "machine: not current" build/gates/*/clone/gate.log
+build/gates/read-2b/clone/gate.log:221:  run R-task-6cfc8b16badb: machine: not current (older code)
+```
+
+CI on `9d300b97`, pushed to this branch: ci 50972433583 and reader
+50972433416, both success.
+
+Main moved after the 40th gate: `f8482cf0` merges `9d300b97`, and
+`b3cb91f2` brings what the base session held for the merge: SME-100 to
+SME-119, SME-121 to SME-129 and SME-145 in docs/state/sme-review.md with
+the note on SME-120's block (F7), ADR-030's count of D18's records (F10),
+and the owner's decision on the two footnotes (I1; the amendment of
+2026-12-21 of ADR-032 there). The same amendment records that the public
+history, with I2's test sentence in it, is not rewritten (the owner,
+2026-12-21). Open: F6, the arm map in the four part tests.

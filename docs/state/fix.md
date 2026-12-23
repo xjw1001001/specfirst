@@ -35,18 +35,16 @@ branch `track/fix` from main, one report each (docs/reports/fix-<n>.md).
   d94c8e1. The review is signed (R7).
   Results: the report's section "Gates".
 
-## Open (for the base session)
+## Open
 
-- `api.run` (read-2c, exam-2) has the gap of #61 too: it reads the kit
-  for the canary scan only after the model answered. `runs.kit_problems`
-  is ready for it.
-- Two runs of the same task at once in one tasks folder still share one
-  task folder: a later build replaces the folder of a run whose reader
-  has started, or, built between the first run's build and its tools,
-  keeps it, and both readers can then work in it (report, "Choices";
-  review F2). A tasks folder per run, or a copy per run, would end it; it
-  changes where a run's task lies. Until then: one run of a task at a
-  time in one tasks folder.
-- A killed build leaves its `.building-*` folder in the tasks folder;
-  nothing removes it (review F3). It only widens the reader's deny list.
-- The issues stay open: the base session and the owner close them.
+Nothing. What stood here is closed since read-3d (on main since 2026-12-22;
+docs/reports/read-3d.md):
+
+- `api.run` holds the kit to its kit.yaml before it writes a run or sends
+  anything (ADR-037, amendment of read-3d).
+- A run holds its task folder: a second run of the same task in the same
+  tasks folder is refused (ADR-010, amendment of read-3d; review F2).
+- A later build removes a `.building-*` folder whose lock is free; one made
+  before read-3d holds no lock file and is left alone (review F3).
+
+The four issues are closed.

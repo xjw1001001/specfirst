@@ -50,11 +50,13 @@ from pathlib import Path
 
 import yaml
 
-from specfirst.compile import compiler
+from specfirst import kit as kits
+from specfirst.compile import compiler, unconfirmed
 from specfirst.compile import house as houses
 from specfirst.compile import records as record_rules
 from specfirst.compile.standard_form import StandardForm, StandardFormError
 from specfirst.edit import rebuild
+from specfirst.machine import decisions as record_files
 from specfirst.machine import separation as sep
 from specfirst.score.candidate import Build, Key
 
@@ -207,7 +209,7 @@ def log_problems(folder: Path, records: list[dict], name: str = LOG, start: str 
     return found
 
 
-REVIEW_LOG = "reviews.log.jsonl"  # beside a kit's records: kits/<kit>/gold/decisions/
+REVIEW_LOG = kits.REVIEW_LOG  # beside a kit's records: kits/<kit>/gold/decisions/
 REVIEW_FIELDS = ("n", "kind", "id", "unit", "from", "to", "by", "time", "reason", "previous")
 _UTC = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")
 _POINT = re.compile(r"^SME-[0-9]+$")
@@ -257,6 +259,43 @@ def _utc(text: str) -> bool:
     except ValueError:
         return False
     return True
+
+
+def records_sha(folder: Path, names: Collection[str]) -> str:
+    """What the first line of a kit's review log follows (ADR-051, decision 2): the SHA-256
+    of the bytes of the kit's records files, one after another in the order of their sorted
+    paths; with one file, that file's SHA-256."""
+    digest = hashlib.sha256()
+    for name in sorted(names):
+        digest.update((folder / name).read_bytes())
+    return digest.hexdigest()
+
+
+def kit_review_problems(root: Path, kit: kits.Kit, folder: Path) -> tuple[list[str], list[str]]:
+    """The check of a kit's review log, (lines, problems) (BACKLOG i35.kit-review-lines;
+    ADR-030, "What does not change"; ADR-051, decision 2). `folder` holds the kit's own
+    files where the manifest names them (the kit folder, or an assembled kit). The log,
+    one a kit, is read by `log_problems` over the kit's records, its first line following
+    `records_sha` of the records files, with the roles of the kit's catalog, which must be
+    of record version 2."""
+    if not kit.reviews:
+        return ["reviews: the kit names no review log (build.reviews)"], []
+    if kit.standard is None:
+        return [], [f"{kit.reviews}: a review log goes with a catalog of record version 2; "
+                    "the kit names no standard"]
+    catalog = houses.load_pair(root, *kit.standard)[0]
+    if not unconfirmed.reviewed(catalog):
+        return [], [f"{kit.reviews}: a review log goes with a catalog of record version 2; "
+                    f"{kit.standard[0]} is not"]
+    records = [record for name in kit.decisions for record in record_files.load(folder / name)]
+    log = folder / kit.reviews
+    problems = log_problems(log.parent, records, REVIEW_LOG, records_sha(folder, kit.decisions),
+                            catalog.roles)
+    count = len(log.read_text(encoding="ascii").splitlines()) if log.is_file() else 0
+    files = len(kit.decisions)
+    return [f"reviews: {count} lines in {kit.reviews}, the first following the {files} "
+            f"records file{'' if files == 1 else 's'} in the order of their sorted paths"], \
+        problems
 
 
 def _append(folder: Path, entry: dict) -> None:

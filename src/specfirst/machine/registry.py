@@ -24,6 +24,7 @@ from pathlib import Path
 
 import yaml
 
+from specfirst import repoyaml
 from specfirst.machine.canonical import content_hash, json_text
 
 FORMAT = 0
@@ -255,7 +256,7 @@ def load(root: Path) -> Registry:
         where = f"standard/methods/{path.name}"
         try:
             with open(path, encoding="ascii") as handle:
-                method = parse_method(yaml.safe_load(handle), where)
+                method = parse_method(repoyaml.load(handle), where)
         except (RegistryError, yaml.YAMLError, UnicodeDecodeError) as error:
             problems.append(str(error))
             continue

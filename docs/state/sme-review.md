@@ -15,8 +15,9 @@ SME-33 and SME-34 (2026-11-27), SME-35 to SME-42 (2026-12-04), SME-43 to
 SME-53 (2026-12-06), SME-54 to SME-74 (2026-12-07), SME-75 to SME-78
 (2026-12-08), SME-79 to SME-85, SME-91 and SME-92 (2026-12-09,
 -0500), SME-86 to SME-90 (2026-12-11, -0500), SME-120 (2026-12-12), SME-130 (2026-12-14),
-SME-140 (2026-12-14), SME-131 (2026-12-16), SME-100 to SME-119, SME-121 to
-SME-129 and SME-145 (2026-12-22);
+SME-140 (2026-12-14), SME-131 (2026-12-16), SME-132 to SME-134 (2026-12-21),
+SME-100 to SME-119, SME-121 to SME-129, SME-135, SME-145 to
+SME-148 and SME-150 to SME-159 (2026-12-22);
 SME-26's recommendation (the owner's answer of 2026-11-23) was recorded
 here on 2026-11-27 and is still pending SME review. Checked against
 `main` at `8cdb852` (gen-2b and real-3 merged) on 2026-12-04, and again
@@ -44,12 +45,13 @@ then a build, its stamp and the list of unconfirmed decisions read the
 record's own review, not the log (the base session for the owner,
 2026-12-21).
 
-126 points: track real 68 (SME-01 to SME-26, SME-33, SME-57 to SME-59,
-SME-76 to SME-78, SME-86 to SME-90, SME-100 to SME-119, SME-121 to SME-129
-and SME-145), read 5 (SME-27, SME-54 to SME-56,
+143 points: track real 78 (SME-01 to SME-26, SME-33, SME-57 to SME-59,
+SME-76 to SME-78, SME-86 to SME-90, SME-100 to SME-119, SME-121 to SME-129,
+SME-145 and SME-150 to SME-159), read 5 (SME-27, SME-54 to SME-56,
 SME-75), gen 7 (SME-28, SME-29, SME-32, SME-34, SME-91, SME-92 and
-SME-120), std 38 (SME-30, SME-31, SME-35 to SME-53, SME-60 to SME-74, SME-130 and SME-131),
-methods 6 (SME-79 to SME-84), rounds 1 (SME-85), fix 1 (SME-140).
+SME-120), std 42 (SME-30, SME-31, SME-35 to SME-53, SME-60 to SME-74 and SME-130 to SME-135),
+methods 6 (SME-79 to SME-84), rounds 1 (SME-85), fix 1 (SME-140),
+import 3 (SME-146 to SME-148).
 SME-140 to SME-144 are fix-2's block (the base session, 2026-12-14):
 SME-140 is in the list (track/fix2, not yet on `main`); SME-141 to SME-144
 are not used. SME-93 to SME-99 are
@@ -60,10 +62,14 @@ block, SME-121 to SME-129 real-4d's and SME-145 real-4c's, all in the list
 (track/real4, on `main` with its merge). SME-120 to SME-129 were gen-rest's
 second block, of which it used SME-120 alone; real-4c's report and its
 review say SME-120 for the point that is SME-145 here (the base session,
-2026-12-21). SME-146 to SME-149 are held for import-1. SME-130 to SME-139 are the block of
-track catalog4 (the base session, 2026-12-14): SME-130 and SME-131 are in
+2026-12-21). SME-146 to SME-149 are import-1's block: SME-146 to
+SME-148 are in the list (track/import), SME-149 is not used. SME-150 to
+SME-159 are real-5's block, all in the list. SME-130 to SME-139 are the block of
+track catalog4 (the base session, 2026-12-14): SME-130 to SME-135 are in
 the list (track/catalog4: SME-130 written before the freeze of version 4,
-SME-131 in part catalog-4d2, 2026-12-16); SME-132 to SME-139 are not used.
+SME-131 in part catalog-4d2, 2026-12-16, SME-132 to SME-134 for ADR-051,
+2026-12-21, SME-135 from the review of catalog-5a, 2026-12-22); SME-136 to
+SME-139 are not used.
 SME-54 to SME-92 come
 from branches not yet on `main` (track/real, track/rounds, track/gen3),
 except SME-54 to SME-56 (track/score, on `main` since `377713d`),
@@ -1166,7 +1172,8 @@ three leads to the BACKLOG record `i43.text-the-csr-lacks`.
   two steps (SME-110).
 - Recommended: A, per recommendation, pending SME review (real-4b).
   Source: SAP template 13.
-- Current state: follows A.
+- Current state: follows A. At N2 (2026-12-22, ADR-053) the owner took it as
+  gold; the SME review stays open.
 - Numbers: the display only: 225 p-values of 14-5.01 differ from the CSR,
   none of 14-5.02; one sentence of a footnote in both tables.
 
@@ -1343,7 +1350,8 @@ three leads to the BACKLOG record `i43.text-the-csr-lacks`.
   CSR words its own by parameter; which footnote is right goes with the
   answer.
 - Current state: follows A in both parts, the two readings side by side.
-  The date of the end of treatment is not read.
+  The date of the end of treatment is not read. At N2 (2026-12-22, ADR-053)
+  the owner took A as gold for 14-7.01 to 14-7.03; the SME review stays open.
 - Numbers: laboratory: 3 pairs of a subject and a parameter (bilirubin)
   have no end of treatment under A and the value of Week 20 under B.
   Vital signs and weight: under A every row of 14-7.01 to 14-7.03 has the
@@ -2817,6 +2825,146 @@ Number and wording by the base session's answer of 2026-12-16.
 - Numbers: none; no generated kit's table changes (the row decides which
   pairs a kit must separate, not a cell).
 
+#### SME-132 open-default@5: the cells of a column without subjects
+
+Written on track/catalog4 on 2026-12-21, for part catalog-5a (ADR-051,
+decision 3c); not on `main` until that part is merged.
+Number and wording by the base session's answer of 2026-12-21.
+
+- Question: From catalog@4 a planned arm without a subject in the
+  analysis set is a column of the table, with "(N=0)" under its label.
+  The house's default percent format is `one_decimal_always`
+  (zero_count count_and_percent) in the three tables with a percentage,
+  so in such a column a count with its percentage reads "0 ", its
+  percentage missing; under `one_decimal_zero_blank` the cell of a count
+  of zero already shows "0". The statistics of a continuous variable
+  (mean (SD), median, Q1 and Q3, min and max) read " ()" or ", " under
+  either. In such a column, should a count with its percentage show the
+  count alone ("0"), and a statistic show nothing?
+- Where: ADR-003, amendment under ADR-051 (the layout key `subjects`);
+  ADR-051, decision 3c; open-default@5, its four layouts
+  (layout/ae-summary.yaml, layout/ae-soc-pt.yaml,
+  layout/demographics.yaml and layout/vitals-by-visit.yaml);
+  specfirst.machine.grid and
+  specfirst.gen.reference; standard/BACKLOG.yaml, `i42.empty-column-cell`
+  (issue #42).
+- Options: A, as stated: the count alone, and the missing text "" for a
+  statistic. B, a mark for what cannot be computed (a dash, or NE for not
+  estimable) in place of each missing statistic and percentage, the
+  template kept ("0 (-)", "- (-)"). C, as open-default@4. D, the
+  percentage written as 0 ("0 (0.0)", the form the house's default gives
+  a count of zero in a column with subjects), with the statistics as in
+  A.
+- Recommended: A (Recommended, pending SME review). No source of the
+  catalog states it. A percentage over no subject cannot be computed:
+  the count alone is the form `one_decimal_zero_blank` gives a count of
+  zero, and the statistics take the house's missing text "".
+- Current state: open-default@4 (frozen) shows "0 " under its default
+  `one_decimal_always` ("0" under `one_decimal_zero_blank`) and " ()" or
+  ", " for a statistic, and the generator's reference follows it
+  (catalog-4d2); the change comes with open-default@5 (part catalog-5a).
+- Numbers: the gate kits with such a column are counted by part
+  catalog-5a. No kit of real data is reached: their layouts are their own
+  (gold/layout) and carry no key.
+
+#### SME-133 i34.conflict-tier: which decisions two documents of a generated kit may disagree on
+
+Written on track/catalog4 on 2026-12-21 (ADR-051, decision 2); the tier
+lands after part catalog-5d, on version 5.
+Number and wording by the base session's answer of 2026-12-21.
+
+- Question: ADR-030, decision 4, scores a conflict: two documents of a
+  kit that state different values of one decision. Gold has the status
+  `conflict` with both citations; an ask about it is a right ask, and a
+  value without the ask is a value error. The generator plants none yet.
+  For the tier that plants one: which decisions may take a conflict, and
+  how do the two documents differ?
+- Where: ADR-030, decision 4; ADR-051, decision 2 (i34.conflict-tier);
+  specfirst.gen (the tier, drawn from a stream of its own) and
+  specfirst.score.reading; skills/core-reader, sections 3 to 5 (two
+  documents that disagree); standard/BACKLOG.yaml, `i34.conflict-tier`
+  (issue #34).
+- Options: A, a decision of the slice that the protocol and the
+  statistical analysis plan both state, each with another alternative of
+  the catalog, neither naming the other. B, A, and as a control a pair in
+  which the later document names the earlier one and replaces it: no
+  conflict, the reader takes the later value. C, any decision of the
+  slice, in any two documents drawn at random.
+- Recommended: A (Recommended, pending SME review), with B's control left
+  for a later step of the tier.
+- Current state: no tier; a gold conflict is not scored in generated kits
+  (BACKLOG i34.conflict-tier, waits).
+- Numbers: none until the tier lands.
+
+#### SME-134 open-default@5: an unscheduled visit not written in capitals
+
+Written on track/catalog4 on 2026-12-21, for part catalog-5a (ADR-051,
+decision 3d); not on `main` until that part is merged.
+Number and wording by the base session's answer of 2026-12-21.
+
+- Question: The house's ADVS matches UNSCHED in the name of a visit
+  twice: in the flag `_SCHED` of the layer for an SDTM without VISITDY,
+  and in the parent spec behind `_VISITDY IS NOT NULL` (a visit with a
+  planned study day). yamaa's LIKE keeps the case, so a visit written
+  "Unscheduled" counts as scheduled today wherever the name decides.
+  Should both matches also read Unsched and unsched (three spellings, as
+  the zero-dose control reads PLACEBO, Placebo and placebo, SME-130), so
+  that such a visit is unscheduled?
+- Where: ADR-051, decision 3d; open-default@5,
+  adam/advs-without-visitdy.yaml (`_SCHED`) and adam/advs.yaml (the match
+  behind `_VISITDY IS NOT NULL`); bds.unscheduled.use, its fixed rule
+  `unscheduled_visit`, whose text says UNSCHED in catalog@4 and @5;
+  standard/BACKLOG.yaml, `i60.visit-unsched-case` (issue #60).
+- Options: A, three spellings (UNSCHED, Unsched, unsched). B, as
+  open-default@4: capitals only. C, the visit number in place of the
+  name (a decimal VISITNUM for an unplanned visit).
+- Recommended: A (Recommended, pending SME review). yamaa has no UPPER or
+  LOWER in an expression, hence three spellings; a name in another mixed
+  case ("UnScheduled") is still read as scheduled. In an SDTM with
+  VISITDY the name decides only for a visit that has a planned study day;
+  without VISITDY it always decides.
+- Current state: open-default@3 and @4 (frozen) read capitals only; the
+  change comes with open-default@5 (part catalog-5a). The catalog's text
+  says UNSCHED and stays so in catalog@5. Naming the spellings there would
+  be a change of meaning in a later version: two `changed` lines, and the
+  kits with this decision not comparable across that step.
+- Numbers: none of today's outputs moves. Part catalog-5a counted the 51
+  studies of the gate seeds, 102 SDTM datasets: none lacks VISITDY, 68 hold
+  an unscheduled visit, all named UNSCHEDULED and without a planned study
+  day (docs/state/std.md, part catalog-5a).
+
+#### SME-135 `bds.baseline.rule` and `bds.window.table`: a baseline record dated after the treatment start
+
+Written on track/catalog4 on 2026-12-22, from the review of part catalog-5a
+(docs/reports/catalog-5a.review.md, F6); older than that part. Not on `main`
+until the part is merged. Number by the base session's answer of 2026-12-22.
+
+- Question: Under `scheduled_baseline_visit` the baseline value is taken at
+  a stated visit. When `trt.date.imputation` `first_day_of_month` moves a
+  partial treatment start date back, that visit may be dated after the
+  treatment start. Does the baseline record then also compete for a
+  post-baseline analysis visit, by its study day?
+- Where: `bds.baseline.rule` (`scheduled_baseline_visit`),
+  `bds.window.table` and `trt.date.imputation` in catalog@4 and @5; the
+  house's adam/advs.yaml (AVISIT and `_ANLCAND`);
+  specfirst.gen.reference_vitals; standard/BACKLOG.yaml,
+  `i17.baseline-in-window` (issue #17).
+- Options: A, no: a record is baseline or post-baseline, never both. B, yes,
+  by the words of the two entries: a record dated after the treatment start
+  is post-baseline, whatever else it is.
+- Recommended: A (Recommended, pending SME review). The record is there as
+  the value before treatment; the late date comes from the imputed start,
+  not from the visit.
+- Current state: the two sides of the generator disagree. ADVS follows A
+  (the record has the analysis visit Baseline only), the hand calculation
+  that checks a kit follows B. A kit where it matters fails that check and
+  is not written, so no kit written is wrong.
+- Numbers: over catalog@4, three seeds with these decisions: two gave a
+  study, and under `midpoint_windows` the tables of vital signs of both
+  differ (19 cells in the twin of one; 10 in the visible data and 10 in the
+  twin of the other); the third stopped at the limit of Fisher's exact test.
+  Under `protocol_windows` and `nominal_visit` no cell differed.
+
 ## Track methods
 
 ### Survival methods (issue #32, ADR-045; at `e5eaa43`)
@@ -3070,6 +3218,234 @@ the merge of track/fix2. The numbers are in docs/reports/fix-2.md.
   as gold (tests/unit/test_sdtm_gaps.py). No generated kit, house file or
   catalog file changes: every generated SDTM has every carried variable,
   and the pilot's AE has all of them.
+
+## Track real, work package real-5
+
+The points of the nine model-based CSR tables of delivery D2 (docs/reports/real-5.md;
+ADR-015, amendment of real-5; ADR-053).
+
+#### SME-150 `custom:r5c-npi-mean`: the weeks of the mean NPI-X total score
+
+- Question: over which weeks is the mean NPI-X total score of Table 14-3.12
+  taken?
+- Where: csr-real-5c.jsonl; gold/adam/adnpimn.yaml; ADR-053, decision 1.
+- Options: A, the total scores flagged for Weeks 4 to 24 (the SAP's words, with
+  its rule for a week that has more than one score). B, those of Weeks 6 to 12,
+  as the reference ADQSNPIX has it. C, every total score of Weeks 4 to 24,
+  flagged or not: SAP 10.2.1 speaks of all available ones.
+- Recommended: A, pending SME review. Sources: SAP 10.2.1 and 8.2, template
+  11, and the Define-XML's description of NPTOTMN.
+- Current state: follows A, in ADNPIMN, a dataset of our own. ADQSNPIX is not
+  changed. At N2 (2026-12-22, ADR-053) the owner took A as gold; the SME
+  review stays open.
+- Numbers: 214 of 214 mean records of ADQSNPIX equal B, 39 also equal A; 21
+  subjects have a score by A and no mean record (evidence/npix_mean_spike.py).
+  By C 37 of 222 subjects have another mean and 10 cells of the table change.
+  The CSR's rows of the mean and its model follow A.
+
+#### SME-151 `custom:r5c-npi-baseline`: the Baseline rows of the NPI-X table
+
+- Question: do the Baseline rows of Table 14-3.12 summarize the subjects who
+  have a mean of Weeks 4 to 24, or every subject of the efficacy population
+  with a baseline score?
+- Where: csr-real-5c.jsonl; ADR-053, decision 2.
+- Options: A, the subjects with a mean. B, every subject with a baseline score.
+- Recommended: A, pending SME review. Source: the Define-XML's metadata of the
+  table (14-3.12 R.1) read both from the same records.
+- Current state: follows A.
+- Numbers: 222 subjects by A, 234 by B; 7 cells differ from the CSR by A, none
+  by B.
+- With SME-20, the same question for the ANCOVA tables of ADAS-Cog, and SME-159,
+  for 14-3.07.
+
+#### SME-152 `custom:r5d-shift-record`: which category on treatment Table 14-6.05 counts
+
+- Question: a subject's category on treatment, per laboratory parameter: that
+  of the most extreme value of Weeks 2 to 24, or a shift as soon as one visit
+  differs from the baseline? And does a category count that stands on a record
+  without a value?
+- Where: csr-real-5d.jsonl; ADR-053, decisions 1 and 2.
+- Options: A, the record flagged as the most extreme value (ANL01FL = Y), so a
+  value is needed. B, the worst category, also of a record without a value. C,
+  any visit that differs from the baseline.
+- Recommended: A, pending SME review. Sources for A: SAP 11.5 and the metadata
+  of the table (14-6.05 R.1). For C: the note of SAP template 19.
+- Current state: follows A. At N2 (2026-12-22, ADR-053) the owner took it as
+  gold; the SME review stays open.
+- Numbers: 4427 pairs of subject and chemistry parameter with a category on
+  treatment by A, 4428 by B; with a baseline category too, which the table
+  counts, 4385 and 4386. Cells that differ from the CSR: 3 by A, 0 by B, 15 by C.
+
+#### SME-153 `custom:r5d-hy-record`: which status on treatment Table 14-6.06 counts
+
+- Question: a subject's status on treatment, per criterion of Hy's Law: the
+  worst of Weeks 2 to 24, or a shift as soon as one visit differs from the
+  baseline? And does Week 26 count as on treatment?
+- Where: csr-real-5d.jsonl; gold/adam/adlbhyw.yaml.
+- Options: A, the worst status of Weeks 2 to 24. B, the same with Week 26. C,
+  any visit that differs from the baseline.
+- Recommended: A, pending SME review. Sources for A: SAP 11.5. For B: the list
+  of visits in the metadata of the table (14-6.06 R.1). For C: the note of SAP
+  template 20.
+- Current state: follows A.
+- Numbers: ADLBHY has no record of a criterion at Week 26, so B gives the same
+  table. Cells that differ from the CSR: 6 by A and B, all of the baseline
+  (SME-154); 10 by C.
+
+#### SME-154 `custom:r5d-hy-baseline`: the baseline of Table 14-6.06
+
+- Question: is a subject's status at baseline that of Visit 1, or that of the
+  last values before the first dose, unscheduled visits included?
+- Where: csr-real-5d.jsonl; gold/adam/adlbhyw.yaml; ADR-053, decision 2.
+- Options: A, Visit 1; a subject without a result there is in no row. B, the
+  last values before the first dose.
+- Recommended: A, pending SME review. Sources: SAP 11.5; SAP 8.3, by which
+  additional and unscheduled laboratory values enter no analysis.
+- Current state: follows A. At N2 (2026-12-22, ADR-053) the owner took it as
+  gold; the SME review stays open.
+- Numbers: 244 of 246 subjects have a status at Visit 1, and by B it is the
+  same one; the 2 others have one by B only. 6 cells differ from the CSR by A,
+  none by B. The CSR does not hold B throughout: its Table 14-6.05 leaves the
+  same 2 subjects out, who have no category at Visit 1.
+
+#### SME-155 `custom:r5c-texts`, `custom:r5d-texts`: the texts of the tables of real-5
+
+- Question: is it right that these tables take their row and column labels
+  from the CSR, their titles from the SAP's list of displays, and their notes
+  from the SAP's templates, and leave out one note and one sentence of the CSR
+  that no document states?
+- Where: csr-real-5c.jsonl and csr-real-5d.jsonl; ADR-053, decision 5.
+- Options: A, as built. B, also print those two texts, which would be texts
+  without a source.
+- Recommended: A, pending SME review. Sources: SAP 13.1.1 and 13.1.3,
+  templates 6, 7, 8, 11, 19 and 20.
+- Current state: follows A.
+- Numbers: the fourth note of Table 14-3.07 says that a week's figures rest on
+  assessments made inside the week's window, and our numbers follow that. The
+  second sentence of the first note of 14-6.06 is on another liver value of one
+  subject, which is no number of the table. The first note of 14-6.05 and the
+  first sentence of that of 14-6.06 are printed: they are the text of Table
+  14-6.04, the owner's exception (ADR-032, the section on that exception).
+
+#### SME-156 `custom:r5d-hy-criteria`: the bilirubin limit of Table 14-6.06
+
+- Question: is the second criterion a transaminase and a bilirubin above 1.5
+  times their upper limits, or a bilirubin above 2 times its limit? And do the
+  rows show the status on treatment, or change and no change?
+- Where: csr-real-5d.jsonl; gold/adam/adlbhyw.yaml.
+- Options: A, 1.5 times, rows by status. B, 2 times. C, rows by change.
+- Recommended: A, pending SME review. Sources for A: SAP 8.3 and the
+  Define-XML's label of the parameter HYLAW (the limit), template 19 (the
+  rows). For B and C: SAP template 20.
+- Current state: follows A.
+- Numbers: 4 subjects have a bilirubin above 1.5 times the limit in Weeks 2 to
+  24, 2 of them above 2 times; the table is the same by A and B.
+
+#### SME-157 `custom:r5d-cmh`, `custom:r5d-hy-cmh`: the test of the shift tables
+
+- Question: are the treatments compared by the Cochran-Mantel-Haenszel test of
+  general association with the baseline as strata, or by Fisher's exact test?
+- Where: csr-real-5d.jsonl; `decisions.PARAMETERS`.
+- Options: A, CMH, general association. B, Fisher's exact test of the category
+  on treatment.
+- Recommended: A, pending SME review. Sources for A: SAP 11.5, templates 19 and
+  20, and the code of the metadata of 14-6.05. For B: the texts of the metadata
+  of both tables.
+- Current state: follows A.
+- Numbers: 13 p-values. By A 10 equal the CSR, and the other 3 do with the
+  CSR's records (SME-152, SME-154). By B none does. The metadata's code reads the
+  planned treatment, gold the actual one: they are the same in all 254 subjects.
+
+#### SME-158 `custom:r5c-cibic-model`: the model of CIBIC+
+
+- Question: does the linear model of the CIBIC+ value (Tables 14-3.02, 14-3.04
+  and 14-3.06) have a covariate?
+- Where: csr-real-5c.jsonl; ADR-015, amendment of real-5.
+- Options: A, treatment and pooled site group, no covariate. B, a baseline
+  value as covariate too.
+- Recommended: A, pending SME review. Sources for A: SAP 3.3, 10.1.2 and
+  template 6, and the code of the Define-XML's metadata of 14-3.02 (R.1 and
+  R.2). For B: the text of the metadata of R.2 alone.
+- Current state: follows A. B cannot be built: CIBIC+ rates a change, and
+  ADQSCIBC has no baseline value.
+- Numbers: by A every printed cell of the three tables equals the CSR but the
+  confidence limits, which differ in their decimals only.
+
+#### SME-159 `custom:r5c-completers-baseline`: the Baseline rows of the completers
+
+- Question: do the Baseline rows of Table 14-3.07 summarize the completers with
+  an observed record at Week 24, or every completer?
+- Where: csr-real-5c.jsonl.
+- Options: A, the subjects of the week's records. B, every completer.
+- Recommended: A, pending SME review, as SME-20 has it for the other tables of
+  the ADAS-Cog. No source in the documents.
+- Current state: follows A.
+- Numbers: 116 subjects by A, 118 by B; 4 cells differ between the two, and the
+  CSR has those of A. In the other ADAS-Cog tables both give the same cells.
+
+## Track import
+
+The points of the importer (import-1, issue #69, ADR-052;
+docs/reports/import-1.md, "Domain points"). They concern the draft design
+of an imported study, which nobody has confirmed, and no output of a kit in
+this repository.
+
+#### SME-146 Whether the dose of an arm is that of one administration
+
+- Question: a kit's design states a dose for each arm. The draft of an
+  imported study takes it from EX. Is that the recorded dose of one
+  administration, or a daily dose?
+- Where: src/specfirst/importing/draft.py (`_arms`, `_arm`); ADR-052,
+  decision 4.
+- Options: A, EX.EXDOSE as recorded, with the values of EXDOSFRQ beside it
+  in the note of the item (taken). B, a daily dose, from EXDOSE and
+  EXDOSFRQ.
+- Recommended: A (Recommended, pending SME review). SDTMIG v3.4 defines
+  EXDOSE as the amount of EXTRT when numeric; a daily dose needs a factor
+  for each frequency, and none for "as needed".
+- Current state: follows A. The dose only orders the columns, so the choice
+  matters when two arms have the same dose at different frequencies.
+- Numbers: none on the pilot (one application a day in every arm).
+
+#### SME-147 The order in which the arms of an imported study are proposed
+
+- Question: the SDTM does not state the order of the arms in the protocol.
+  In which order does the draft propose them?
+- Where: src/specfirst/importing/draft.py (`_arms`);
+  src/specfirst/importing/build.py (`order_warning`).
+- Options: A, ascending dose, always open for a person, with a warning when
+  a decision asks for the order of the protocol (taken). B, the order of the
+  records of TA. C, no order: a build stops until a person gives one.
+- Recommended: A (Recommended, pending SME review). TAETORD orders the
+  elements within an arm, not the arms, so B would read a meaning into the
+  order of a file.
+- Current state: follows A; `kit confirm` (BACKLOG i69.kit-confirm) will let
+  a person correct it.
+- Numbers: one of the three generated studies of the gate lists 20 mg before
+  10 mg; its table has every cell of the gold in another order of columns.
+
+#### SME-148 Which of the recorded doses is the dose of an arm
+
+- Question: subjects of one arm can have several doses in EX (a titration,
+  a reduction, an error). Which one does the draft propose for the arm?
+- Where: src/specfirst/importing/draft.py (`_arm`).
+- Options: A, of each subject treated as planned (ACTARMCD is ARMCD, or
+  blank) the highest dose, and of those the most common in the arm (taken).
+  B, the highest dose of the arm. C, the first dose. Under A no dose is
+  proposed for a tie, for two treatments with a dose in one arm, for units
+  that differ, for a negative dose, and for an arm with several levels when
+  another arm comes to the same dose (an extension on one dose); several
+  levels alone leave the dose open beside its value. A dose of 0 counts as a
+  level when at least half of the subjects of the arm have one; a record
+  without a dose counts as one of 0 for a subject who also has a dose, and
+  the dose is open. So is a dose above 0 of an arm whose name, or whose
+  treatment with that dose, says placebo.
+- Recommended: A (Recommended, pending SME review). A titration step does
+  not set the dose, as under C, and one subject with an overdose does not,
+  as under B.
+- Current state: follows A.
+- Numbers: the pilot gives 0, 54 and 81 mg, the doses its documents state;
+  under C the high-dose arm would read 54 mg, its first titration step.
 
 ## Answered by the owner before the rule (not counted above)
 

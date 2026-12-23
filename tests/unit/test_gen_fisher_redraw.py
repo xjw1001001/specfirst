@@ -161,8 +161,10 @@ def test_a_decision_no_output_claims_is_no_reason_to_draw_again(
     memo = {"visible": "visible data", "twin": "twin data"}
     claimed = reaches.claimed
 
-    def not_race(family: str, entry_id: str, view: dict, parameters: object) -> bool:
-        return entry_id != "demo.race.pooling" and claimed(family, entry_id, view, parameters)
+    def not_race(family: str, entry_id: str, view: dict, parameters: object,
+                 version: int) -> bool:
+        return entry_id != "demo.race.pooling" and claimed(family, entry_id, view,
+                                                           parameters, version)
 
     monkeypatch.setattr(reaches, "claimed", not_race)
     assert kits.fisher_variants(CATALOG, design, seed, vector, dict(memo)) is None

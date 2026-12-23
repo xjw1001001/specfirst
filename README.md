@@ -179,16 +179,18 @@ independent review (reports with commands and output in
 [docs/reports/](docs/reports/)):
 
 - the CDISCPILOT01 kit: ADaM rebuilt from SDTM with public specs, two
-  result engines, and 26 outputs with their cell-level trace: the five of
-  CDISC's ARS example and 21 of the 30 CSR tables (the 16 descriptive ones
-  and five efficacy tables). Each cell equals the reference's or has one
-  classified difference with its proof;
+  result engines, and 35 outputs with their cell-level trace: the five of
+  CDISC's ARS example and all 30 tables of the CSR. Each cell equals the
+  reference's or has one classified difference with its proof;
 - two kits that rebuild a published ADaM from its SDTM: pharmaverse's
   public test data, and Day 57 of mRNA-1273-P201 from phmpt.org;
 - the decision catalog, its standard form, the compiler and a house
-  standard, in four frozen versions (`catalog@1` to `catalog@4`);
+  standard, in five frozen versions (`catalog@1` to `catalog@5`);
 - the edit loop: a change said in words becomes an edited record, a rebuild
   and the list of the cells that changed;
+- an importer: `specfirst kit import` makes a kit of a folder with a
+  study's documents and SDTM, with a draft design for a person to confirm
+  ([ADR-052](docs/decisions/ADR-052.md));
 - the study generator for a parallel-group design: every table family of
   the first milestone, with documents in both forms;
 - the reader harness, for Claude Code and for the public API, the scorer,
@@ -201,10 +203,8 @@ Over the five studies the reader chose the right value for 111 to 113 of
 says nothing yet about real documents: one real SAP has been read, without
 a score.
 
-In progress: the other nine CSR tables, whose model-based methods the
-registry already holds; version 5 of the standard; and a command that turns
-a study's own folder into a kit (issue #69). `docs/state/<track>.md` has the
-state of each track.
+Next, not started: the move of the default pair and the kits to version 5 of
+the standard. `docs/state/<track>.md` has the state of each track.
 
 [The progress page](https://xjw1001001.github.io/specfirst/) shows, for each
 unit and table family of the decision catalog, its state, its newest scores,

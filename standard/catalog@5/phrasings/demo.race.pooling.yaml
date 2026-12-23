@@ -1,0 +1,11 @@
+# Natural variants of each statement of this entry (PLAN.md sections 5.1 and 6.6).
+entry: demo.race.pooling
+alternatives:
+  not_pooled:
+    plain: "Race is shown in the categories as collected, and no categories are pooled."
+    formal: "Race categories shall be presented as collected; no pooling of race categories shall be performed."
+    brief: "Race categories: as collected, not pooled."
+  fixed_groups:
+    plain: "Race is regrouped by a fixed map, and every value the map does not name goes to {other}: {map}."
+    formal: "Race shall be regrouped according to the following map, any other value being grouped as {other}: {map}."
+    brief: "Race groups ({other} for any value not listed): {map}."

@@ -79,9 +79,9 @@ the kit's exceptions, `results.agreement` for rule R11).
                  earlier line of the file changed or removed in a checkout
                  with history
     D18-unconfirmed  the unconfirmed decisions the build lists in its manifest
-                 (ADR-030, decisions 1 and 7: 125 records, real-4's 50
-                 among them, and 1 provisional rule) against the pinned
-                 list: a decision added, and one
+                 (ADR-030, decisions 1 and 7: 141 records, real-4's 50
+                 and real-5's 16 among them, and 1 provisional rule)
+                 against the pinned list: a decision added, and one
                  that gained a confirmed review, each named (catalog-4d2;
                  base, 2026-12-20)
 
@@ -104,6 +104,7 @@ import json
 import os
 import re
 import shutil
+import sys
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
@@ -156,8 +157,9 @@ NO_P_VALUE = ("ard:An07_10_SocPt_Comp_ByTrt_PlacLow/Mth03_CatVar_Comp_FishEx_1_p
 # whose columns the build writes: the 75 records of safety.jsonl and efficacy.jsonl over
 # catalog@4 (ADR-030, decision 7, option A for the pilot), the 50 of real-4's four files
 # (csr-real-4a.jsonl to csr-real-4d.jsonl: 15, 13, 9 and 13; all custom:, none with a
-# review) and adae.population-flags. A record that gains a confirmed review, or a new
-# record or rule nobody confirmed, changes this list on purpose.
+# review), the 16 of real-5 (csr-real-5c.jsonl and csr-real-5d.jsonl, 8 each) and
+# adae.population-flags. A record that gains a confirmed review, or a new record or rule
+# nobody confirmed, changes this list on purpose.
 PILOT_UNCONFIRMED = (
     "ae.related.values (mod-ae-emergence)",
     "ae.start.imputation (mod-ae-emergence)",
@@ -224,6 +226,22 @@ PILOT_UNCONFIRMED = (
     "custom:r4d-lab-texts (tfl-lab)",
     "custom:r4d-lab-visits (tfl-lab)",
     "custom:r4d-shift-display (tfl-lab)",
+    "custom:r5c-cibic-model (tfl-efficacy-ancova)",
+    "custom:r5c-completers (tfl-efficacy-ancova)",
+    "custom:r5c-completers-baseline (tfl-efficacy-ancova)",
+    "custom:r5c-npi-baseline (tfl-efficacy-ancova)",
+    "custom:r5c-npi-mean (mod-bds-visits)",
+    "custom:r5c-npi-model (tfl-efficacy-ancova)",
+    "custom:r5c-sex (tfl-efficacy-ancova)",
+    "custom:r5c-texts (tfl-efficacy-ancova)",
+    "custom:r5d-cmh (tfl-lab)",
+    "custom:r5d-display (tfl-lab)",
+    "custom:r5d-hy-baseline (tfl-lab)",
+    "custom:r5d-hy-cmh (tfl-lab)",
+    "custom:r5d-hy-criteria (tfl-lab)",
+    "custom:r5d-hy-record (tfl-lab)",
+    "custom:r5d-shift-record (tfl-lab)",
+    "custom:r5d-texts (tfl-lab)",
     "custom:real4a-bmi-group (tfl-csr-demographics)",
     "custom:real4a-demog-rows (tfl-csr-demographics)",
     "custom:real4a-demog-tests (tfl-csr-demographics)",
@@ -1218,25 +1236,73 @@ def efficacy_problems(eff: Efficacy, rows: results.Rows, event: ars.Event | None
     return problems
 
 
-def decision_problems(pilot: Pilot, records: list[dict],
-                      pairs: list[tuple[ars.Event, kits.ResultSet]]) -> list[str]:
-    """The gate's check `decisions` on events, each with its result set and the built
-    ADaM data, which the last visit of the mixed model is held on (review of real-5b, G2).
-    Over the standard the kit names, as the build checks it: the record schema of its
-    catalog (version 1 from catalog@3, std-2c2)."""
-    from specfirst.compile import house as houses
+_HELD: dict[int, dict] = {}
+
+
+def _held(pilot: Pilot) -> dict:
+    """What `build.decision_checks` reads of the built kit: the records of every decisions
+    file, every reporting event with its engine over the built ADaM data, the standard the
+    kit names, the columns the build writes and the documents of the quotes."""
+    if id(pilot) not in _HELD:
+        from specfirst.compile import house as houses
+        from specfirst.machine import decisions
+
+        kit = kits.load_kit(pilot.root, KIT)
+        nodes = results_jsonl(pilot.folder / build.GRAPH / "nodes.jsonl")
+        _HELD[id(pilot)] = {
+            "records": [record for name in kit.decisions
+                        for record in decisions.load(pilot.folder / name)],
+            "events": {spec.id: _engine(pilot, spec, build.result_inputs(
+                pilot.root, pilot.folder, spec).event) for spec in kit.results},
+            "sets": {spec.id: spec for spec in kit.results},
+            "standard": houses.load_pair(pilot.root, *kit.standard) if kit.standard else None,
+            "columns": {node["id"] for node in nodes if node["id"].startswith("adam:")},
+            "quotes": decisions.kit_quotes(pilot.root, kit, pilot.folder)}
+    return _HELD[id(pilot)]
+
+
+def _engine(pilot: Pilot, spec: kits.ResultSet, event: ars.Event) -> tuple:
+    bound = ars.bind(event, pilot.registry, spec.binding)
+    tables = ard.load_tables(pilot.folder / build.ADAM, ars.columns(event, spec.subject_key))
+    return (event, bound), ard.Engine(event, pilot.registry, bound, tables, spec.subject_key)
+
+
+def decision_problems(pilot: Pilot, change=None, events: dict[str, dict] | None = None
+                      ) -> list[str]:
+    """The gate's check `decisions` on the built kit, whole as the build runs it: the last
+    visit of the mixed model is held on the data (review of real-5b, G2), and a record binds
+    elements of more events than one (real-5), so a part of the files or of the events gives
+    problems that no plant made. `change` gives a planted record for a record, `events` the
+    planted data of a result set by its ID."""
     from specfirst.machine import decisions
 
-    events, engines = [], []
-    for event, spec in pairs:
-        bound = ars.bind(event, pilot.registry, spec.binding)
-        tables = ard.load_tables(pilot.folder / build.ADAM, ars.columns(event, spec.subject_key))
-        events.append((event, bound))
-        engines.append(ard.Engine(event, pilot.registry, bound, tables, spec.subject_key))
-    kit = kits.load_kit(pilot.root, KIT)
-    standard = houses.load_pair(pilot.root, *kit.standard) if kit.standard else None
-    return decisions.problems(pilot.root, records, events, pilot.registry, engines,
-                              standard)[1]
+    held = _held(pilot)
+    records = [change(record) if change else record for record in held["records"]]
+    given = {**held["events"], **{name: _engine(pilot, held["sets"][name], ars.index(data))
+                                  for name, data in (events or {}).items()}}
+    return decisions.problems(pilot.root, records, [pair for pair, _ in given.values()],
+                              pilot.registry, [engine for _, engine in given.values()],
+                              held["standard"], held["columns"], held["quotes"])[1]
+
+
+def record_plants(pilot: Pilot, planted: dict[str, tuple]) -> list[str]:
+    """The records against the events: none unchanged, and each plant (the record that must
+    be named, then the arguments of `decision_problems`) seen by problems of that record
+    alone. A count above none would not do: problems that stand without the plant would
+    hide a plant that no longer works."""
+    found = decision_problems(pilot)
+    print(f"decision records, unchanged: {len(found)} problems"
+          + (f", for example: {found[0][:160]}" if found else ""))
+    problems = [f"decision records, unchanged: {len(found)} problems"] if found else []
+    for name, (record, change, events) in planted.items():
+        found = decision_problems(pilot, change, events)
+        others = [problem for problem in found if not problem.startswith(f"{record}: ")]
+        print(f"decision records, {name}: {len(found)} problems, {len(others)} of them not of "
+              f"{record}" + (f", for example: {found[0][:160]}" if found else ""))
+        if not found or others:
+            problems.append(f"decision records, {name}: {len(found)} problems, {len(others)} "
+                            f"of them not of {record}")
+    return problems
 
 
 def _parameters(data: dict, suffixes: tuple[str, ...], change,
@@ -1319,22 +1385,11 @@ def d9_efficacy(pilot: Pilot, tmp_path) -> list[str]:
               + (f", for example: {found[0][:160]}" if found else ""))
         if not found:
             problems.append(f"{name}: not seen")
-    # The decision records against the event: the ANCOVA without the baseline is not
+    # The decision records against the events: the ANCOVA without the baseline is not
     # what custom:eff-model-terms says (gate check `decisions`).
-    from specfirst.machine import decisions
-
-    # The efficacy records: the kit's first decisions file (issue #31 adds the second).
-    records = decisions.load(pilot.folder / kits.load_kit(pilot.root, KIT).decisions[0])
-    cibic = efficacy_5b(pilot)[CIBIC]  # the records of real-5b bind its analyses
-    for name, value in (("unchanged", data()),
-                        ("the ANCOVA without the baseline covariate",
-                         in_event["the ANCOVA without the baseline covariate"])):
-        found = decision_problems(pilot, records, [(ars.index(value), eff.spec),
-                                                   (ars.index(cibic.event.data), cibic.spec)])
-        print(f"decision records, {name}: {len(found)} problems"
-              + (f", for example: {found[0][:160]}" if found else ""))
-        if (name == "unchanged") == bool(found):
-            problems.append(f"decision records, {name}: {len(found)} problems")
+    name = "the ANCOVA without the baseline covariate"
+    problems += record_plants(pilot, {
+        name: ("custom:eff-model-terms", None, {EFFICACY: in_event[name]})})
     # The weights of the LS means: the LS means change, and no printed cell does.
     value = _parameters(data(), ("LSM",), lambda ps: [
         dict(p, value=["equal"]) if p["name"] == "weights" else p for p in ps])
@@ -1610,37 +1665,24 @@ def d11_efficacy_5b(pilot: Pilot, tmp_path) -> list[str]:
             rows = efficacy_rows(pilot, eff, value, tmp_path / f"event-{number}")
             _seen(name, efficacy_problems(eff, rows, ars.index(value)), problems)
     # The decision records against the events (gate check `decisions`).
-    from specfirst.machine import decisions
+    def with_value(wanted: str, **value):
+        return lambda record: (dict(record, value={**record["value"], **value})
+                               if record["id"] == wanted else record)
 
-    # The efficacy records: the kit's first decisions file (issue #31 adds the second).
-    records = decisions.load(pilot.folder / kits.load_kit(pilot.root, KIT).decisions[0])
-
-    def with_value(wanted: str, **value) -> list[dict]:
-        return [dict(record, value={**record["value"], **value}) if record["id"] == wanted
-                else record for record in records]
-
-    for name, eff, value, given in (
-            ("unchanged", None, None, records),
-            ("gold takes the LS means averaged over the weeks", adas,
-             in_adas["gold takes the LS means averaged over the weeks, as the CSR does"],
-             records),
-            ("the CMH test of general association", cibic,
-             in_cibic["the CMH test of general association"], records),
-            # Review of real-5b, G2 (the owner's answer of 2026-11-20): the visits by AVISIT,
-            # text, in the record of the terms and in the six analyses alike, so that Week 8
-            # is the last visit; every option is as its record says.
-            ("the visits by AVISIT, in custom:eff-mmrm-terms and the six analyses alike (G2)",
-             adas, mmrm(option("visit", ["AVISIT"])),
-             with_value("custom:eff-mmrm-terms", visit=["AVISIT"])),
-            ("custom:eff-mmrm-visit names Week 16 as the last week (G2)", None, None,
-             with_value("custom:eff-mmrm-visit", last="Week 16"))):
-        found = decision_problems(pilot, given, [
-            (ars.index(value if each is eff else each.event.data), each.spec)
-            for each in (adas, cibic)])
-        print(f"decision records, {name}: {len(found)} problems"
-              + (f", for example: {found[0][:160]}" if found else ""))
-        if (name == "unchanged") == bool(found):
-            problems.append(f"decision records, {name}: {len(found)} problems")
+    averaged = "gold takes the LS means averaged over the weeks, as the CSR does"
+    general = "the CMH test of general association"
+    problems += record_plants(pilot, {
+        averaged: ("custom:eff-mmrm-visit", None, {EFFICACY: in_adas[averaged]}),
+        general: ("custom:eff-cmh", None, {CIBIC: in_cibic[general]}),
+        # Review of real-5b, G2 (the owner's answer of 2026-11-20): the visits by AVISIT,
+        # text, in the record of the terms and in the six analyses alike, so that Week 8
+        # is the last visit; every option is as its record says.
+        "the visits by AVISIT, in custom:eff-mmrm-terms and the six analyses alike (G2)":
+            ("custom:eff-mmrm-visit", with_value("custom:eff-mmrm-terms", visit=["AVISIT"]),
+             {EFFICACY: mmrm(option("visit", ["AVISIT"]))}),
+        "custom:eff-mmrm-visit names Week 16 as the last week (G2)":
+            ("custom:eff-mmrm-visit", with_value("custom:eff-mmrm-visit", last="Week 16"), None),
+    })
     # In the references and in the exceptions.
     tables = copy.deepcopy(cibic.tables)
     line = next(line for line in tables["Out14-3-13"]["lines"] if line["cells"] and
@@ -2719,6 +2761,23 @@ CASES = {"D1-arms": d1_arms, "D2-set": d2_set, "D3-quantile": d3_quantile,
          "D14-vital-signs": d14_vital_signs, "D15-texts": d15_texts,
          "D16-completeness": d16_completeness, "D17-references": d17_references,
          "D18-unconfirmed": d18_unconfirmed}
+
+
+@pytest.mark.parametrize(("standing", "planted", "want"), [
+    ([], ["custom:a: another option"], []),
+    ([], [], ["decision records, a plant: 0 problems, 0 of them not of custom:a"]),
+    ([], ["custom:a: another option", "custom:b: no such element"],
+     ["decision records, a plant: 2 problems, 1 of them not of custom:a"]),
+    # The gate's run of 2026-12-22: problems that stood without the plant, and with it.
+    (["custom:b: no such element"], ["custom:b: no such element"],
+     ["decision records, unchanged: 1 problems",
+      "decision records, a plant: 1 problems, 1 of them not of custom:a"]),
+], ids=["seen", "a plant that does nothing", "a problem of another record",
+        "problems without the plant"])
+def test_a_plant_counts_by_its_own_record_alone(monkeypatch, standing, planted, want):
+    monkeypatch.setattr(sys.modules[__name__], "decision_problems",
+                        lambda pilot, change=None, events=None: planted if events else standing)
+    assert record_plants(None, {"a plant": ("custom:a", None, {"set": {}})}) == want
 
 
 @pytest.mark.parametrize("case", list(CASES), ids=list(CASES))

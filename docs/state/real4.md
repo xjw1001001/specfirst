@@ -9,7 +9,11 @@ difference and its proof, every cell traced. Worktree
 
 ## Passed
 
-- Nothing yet.
+- The gate real-4 and the 39 others of the package end, each on a clean
+  clone (2026-12-21 and 2026-12-22): 12 on `53edd58f`, 7 on `56a60487`,
+  21 on `9d300b97` (report, "The package end: 40 gates on clean clones").
+  On main since 2026-12-22: `f8482cf0` merges `9d300b97`, `b3cb91f2`
+  brings the SME points, F7, F10 and the owner's decision on I1.
 
 ## Open
 
@@ -338,8 +342,8 @@ difference and its proof, every cell traced. Worktree
   verdict line as before, every grid as before but for the stamp.
   The package end (base, 2026-12-21): every gate on clean clones of one
   tip, catalog-4d2's 38 with real-4 and real-2, two chains; a gate is
-  left out only with a reason sent to base first; read-2a's `not
-  current` lines are reported, not failed; a review fix that changes code
+  left out only with a reason sent to base first; read-2b's `not
+  current` line is reported, not failed; a review fix that changes code
   reruns the gates whose checks run the changed file. Then A5, the final
   fresh review (the merge's hunks and `03cc5057` to the tip, the two
   end-of-treatment readings side by side), "ready".
@@ -351,8 +355,10 @@ difference and its proof, every cell traced. Worktree
   before the push"). Pushed as `53edd58f`. The final fresh review at
   `53edd58f` passed with conditions F1 and F2 (report text), met in the
   next commit with the notes it takes (report, "The final review's
-  findings"); F6, F7 and F10 go to base. The gates run on clean clones of
-  `53edd58f` in two chains.
+  findings"); F6, F7 and F10 go to base. The gates: 40 of 40
+  passed on clean clones ("Passed"); this branch is fast-forwarded to
+  `9d300b97`, ops-3's commits on `56a60487` (base, 2026-12-22). F6
+  stays open (the arm map in the four part tests).
   At a merge of main: env/engines.json is written again (`specfirst
   engines manifest --write`), never merged by hand; lessons added here
   follow main's last; a docs-only merge's light set includes

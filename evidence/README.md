@@ -15,6 +15,12 @@ on 2026-11-11 and gave the expected output.
 | `csr_hylaw_spike.py` | E26 | Rebuilds CSR Table 14-6.06 (Hy's law shifts, with CMH p-values) under three pairs of rules. Expect 38, 45 and 51 of 51 printed cells. |
 | `csr_fisher_rxc_spike.py` | E27 | Shows that the 59 p-values printed in CSR Tables 14-6.02 and 14-6.03 are exact Fisher tests on 3 x 3 tables (low, normal, high), using the printed counts only. Expect 59 of 59 for that reading and 10 of 59 for the 3 x 2 reading (normal, abnormal). |
 
+Later spikes:
+
+| File | For | What it shows |
+| --- | --- | --- |
+| `npix_mean_spike.py` | real-5 (ADR-053) | The mean NPI-X total score of the reference ADQSNPIX takes Weeks 6 to 12, where the SAP and the Define-XML say Weeks 4 to 24. Expect 214 of 214 mean records for the first window, 39 for the second, and 21 more subjects with a score in the second. |
+
 Three of the `csr_` scripts read `csr.txt`, the output of
 `pdftotext -layout CSR.pdf csr.txt` (poppler 24.02 was used) on the CSR of
 R Consortium Pilot 6. `csr_hylaw_spike.py` reads its one-page table itself:

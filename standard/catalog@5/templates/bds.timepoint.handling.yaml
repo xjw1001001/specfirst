@@ -1,0 +1,87 @@
+entry: bds.timepoint.handling
+# _TPKEY is the group of a record within its parameter: one group under
+# one_per_visit, the collected time point under per_timepoint. The house's
+# parent spec of ADVS takes baseline by it (_BLRN, BASE), and so do the
+# templates of bds.window.tiebreak (_ANLRN) and bds.eot.record (_EOTRN).
+#
+# The refusals (ADR-024, decision 5) are working columns with their own range
+# verification: yamaa evaluates a column that carries a verification whether
+# or not the output names it (LAYER-11), and a run with a failed verification
+# fails. A compile that knows the SDTM's columns leaves out a check that reads
+# a variable the SDTM lacks: without VSTPT no visit holds two time points
+# (specfirst.compile.compiler, `sdtm`).
+#
+# VSTPT, VSTPTNUM and VSPOS are read through the house's lookup VS_REC (the VS
+# record of the row, by sequence number), not from the driver: the
+# end-of-treatment row template of bds.eot.record groups the VS records by the
+# fields it names, and a field read from the driver must be one of them.
+alternatives:
+  one_per_visit:
+    adam:
+      ADVS:
+        columns:
+          - name: _TPKEY
+            type: str
+            label: "Working value: the time point group of the record within its parameter"
+            derivation: "''"
+          - name: _VSTPT
+            type: str
+            label: "Working value: the collected time point"
+            derivation: VS_REC.VSTPT
+          - name: _NTPTVIS
+            type: int
+            label: "Working value: the number of time points of the parameter in the visit"
+            derivation:
+              aggregate:
+                filter: "_ROWKIND = 'COLLECTED'"
+                group_by: [STUDYID, USUBJID, PARAMCD, VISITNUM]
+                expr: "COUNT(_VSTPT)"
+                distinct: true
+            verifications:
+              - range: {max: 1, id: one-time-point-per-parameter-and-visit}
+          - name: _VSPOS
+            type: str
+            label: "Working value: the collected position"
+            derivation: VS_REC.VSPOS
+          - name: _NPOSVIS
+            type: int
+            label: "Working value: the number of positions of the parameter in the visit"
+            derivation:
+              aggregate:
+                filter: "_ROWKIND = 'COLLECTED'"
+                group_by: [STUDYID, USUBJID, PARAMCD, VISITNUM]
+                expr: "COUNT(_VSPOS)"
+                distinct: true
+            verifications:
+              - range: {max: 1, id: one-position-per-parameter-and-visit}
+  per_timepoint:
+    adam:
+      ADVS:
+        columns:
+          - name: ATPT
+            type: str
+            label: Analysis Timepoint
+            derivation: VS_REC.VSTPT
+          - name: ATPTN
+            type: float
+            label: Analysis Timepoint (N)
+            derivation: VS_REC.VSTPTNUM
+          - name: _TPKEY
+            type: str
+            label: "Working value: the time point group of the record within its parameter"
+            derivation: VS_REC.VSTPT
+          - name: _VSPOS
+            type: str
+            label: "Working value: the collected position"
+            derivation: VS_REC.VSPOS
+          - name: _NPOSTPT
+            type: int
+            label: "Working value: the number of positions of the parameter at the time point in the visit"
+            derivation:
+              aggregate:
+                filter: "_ROWKIND = 'COLLECTED'"
+                group_by: [STUDYID, USUBJID, PARAMCD, VISITNUM, _TPKEY]
+                expr: "COUNT(_VSPOS)"
+                distinct: true
+            verifications:
+              - range: {max: 1, id: one-position-per-parameter-time-point-and-visit}

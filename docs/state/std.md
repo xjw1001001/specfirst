@@ -976,6 +976,188 @@ base session's word: no move of main by documents alone now).
   test about the newest version takes it from versions.yaml
   (`progress._newest`), never by its number (lesson 173).
 
+### ADR-051, step 2 (2026-12-21)
+
+- i35.kit-review-lines: done (44161f3d tests first, 92024acd code). A
+  kit's manifest names its review log as `build.reviews`
+  (gold/decisions/reviews.log.jsonl, beside the records); the first line
+  follows the SHA-256 of the records files in sorted path order
+  (`loop.records_sha`); `specfirst check <kit>` runs
+  `loop.kit_review_problems` with the decision records. The pilot names
+  no log yet. i35.kit-review-state waits before a kit's first line (the
+  build's state from the log; how a records file changes once the log has
+  a line); no SME answer goes into a kit's log before it lands.
+- i36.byresult-rows: the socket of rows (ADR-025, amendment under
+  ADR-051, step 2): done. Tests first in d93d80e0, the code after it; the
+  pilot's gold/sockets.yaml (the section `rows` keyed by ADSL, and
+  _SCRNFAILDM brought) and `gates.BYRESULT_COUNTS` (covered 18, not
+  covered 0; the count `rows` is gone) on 2026-12-22, after real-4 was
+  merged. The interim state between the two (tests/byresult B8 and the
+  gate std-2a failed on the track) has ended with it.
+- i35.real4-points: done in the same commit. Of real-4's 50 records the 32
+  a heading of docs/state/sme-review.md names carry its point; 60 of the
+  pilot's 125 records are named, 65 are not (tests/unit/test_reviewlist.py,
+  test_pilot_v4.py). `specfirst kit lock cdiscpilot01` changes nothing:
+  kit.yaml holds the hashes of the files of the fetch cache, not of the
+  kit's own files.
+- The probe of a record taken by a socket of rows builds the socket's
+  dataset alone: Pilot 7's specifications refuse any other subject set of
+  ADSL (ADQSNPIX looks up ADSL for every subject of QS; ADSL's TRT01PN has
+  no code for the screen failures' arm), so the whole build of the probe
+  fails. The rule for being covered is decision 5's.
+
+### ADR-051, part catalog-5a (2026-12-21)
+
+- Done on the track: the drafts catalog@5 and open-default@5 (cfc77993);
+  the tests first (fb0ba828; 39 failed on the code before); changes a, b
+  (the probe) and d, the four records accepted, the migration comment, the
+  change log line and the edits of ADR-051 (9a7e64c1); the generator
+  (4f58ee85): the rows of REACHES by pair, keyed by the catalog the kit's
+  design names, the pin whole for catalog@4 and by pair for catalog@5, the
+  coverage of gate2 and gate2c by pair, the planter and finder of
+  randomized_without_disposition_or_dose, and gen.reference's side of c and
+  d (a column without subjects; UNSCHED in three spellings in both
+  matches of ADVS). No kit of catalog@4 changes: GENERATOR stays, the
+  rows of catalog@4 keep their hashes, and test_gen_scopes keeps the pins
+  of the slice.
+- Done after real-4's code (9d300b97) was merged into the track
+  (2026-12-21):
+  - the layout key `subjects` (specfirst.machine.layout, machine.grid), in
+    the four layouts of open-default@5, with the amendment of ADR-003.
+    A comparison with a reference (`grid.compare_reference`) reads such a
+    cell by the parts that have a value: a value the reference shows for a
+    part left out is a problem, or a difference where our cell is empty.
+    Tests: tests/unit/test_layout_subjects.py (the toy event).
+  - tests/unit/test_gen_subjects_v5.py: the four grids of a study of
+    catalog@5 with a planned arm without subjects equal gen.reference, in
+    both forms of the percentage and of the table of vital signs.
+  - `specfirst gen verify`, the kit writer and the gates gen-2a to gen-2c
+    pass the version of the catalog the kit's design names to
+    gen.reference (`probes.catalog_number`): `verify.reference_of` reads
+    the design, `verify.p2` takes the version from its caller. A kit of
+    catalog@4 is held to the reference it had.
+  - i54.versions-read-once: `versions.load` parses standard/versions.yaml
+    once for the bytes it holds; the standard's files and the method
+    registry are read by PyYAML's C reader (`specfirst.repoyaml`), never a
+    text from outside the repository, on which that reader can end the
+    process.
+  - The headings SME-132 to SME-134 in docs/state/sme-review.md
+    (2026-12-22, after track/base with real-4's thirty points was merged).
+- The gate catalog-5a (2026-12-22; specfirst.gates `_catalog5`): the checks
+  of catalog-4b on the pair of version 5, the migration from version 4, and
+  "columns without subjects" (specfirst.gen.emptyarms), the check of change
+  c on data that have such a column.
+  - One study of m1 over catalog@5 in memory, 321 subjects, four planned
+    arms; four ways of emptying an arm (the last arm gone, the first gone,
+    all but the control gone, the last arm never dosed), ten vectors each,
+    the machine's four tables against gen.reference. By its first run at
+    this size: 37 of 40 vectors built (two stop at the bound of Fisher's
+    exact test, one is refused by the hand calculation too), 148 tables,
+    134 with a column of (N=0), one cell of one table different; 5.6
+    minutes on processors shared with other jobs. Not printed by the check:
+    24 cells in 13 tables at an exact half, printed as the two neighbours,
+    which P2 accepts (ADR-048; the review's second addendum, S2).
+  - The one cell is no rule of version 5: a mean of body mass indexes with
+    ten decimals, in a column of 74 subjects, whose exact value lies one
+    double beside a half (BACKLOG `pv.p2-beside-a-half`). It is listed with
+    its text in `emptyarms.KNOWN`; the check prints it and fails once it is
+    gone.
+  - Planted (tests/unit/test_gen_emptyarms.py): the machine without the
+    rule, the reference of version 4, data without an empty arm, a build
+    that fails, too few builds, a known difference that is gone; and in the
+    check itself each table from its layout without `subjects`.
+- The counts of the part over the gate seeds (2026-12-22; in memory, no kit
+  written; each study under both pairs): the ten studies each of gen-1a and
+  gen-1b, the ten kits each of gen-2a and gen-2c, kit 1 of read-1d, and the
+  ten kits of the exam gate's jobs (five sealed, five dev): 51 studies, 102
+  SDTM datasets, the same counts under catalog@4 and catalog@5:
+  - tables with a column of (N=0): 0 of 215. Not counted: three
+    demographics tables above the bound of the hand calculation (the race
+    table it names has subjects in every column), and the vital signs of
+    two studies whose vector leaves that table out. No gate kit reaches
+    change c; the gate catalog-5a does.
+  - SDTM without VISITDY: 0 of 102. An unscheduled visit: 68 of 102, all
+    named UNSCHEDULED, none with a planned study day: change d changes
+    nothing in them. HAND01, SEP01, the pilot and mrna-1273-p201-d57 have
+    VISITDY in VS too.
+  - documents that take the phrasing 'plain' because no rewrite is accepted:
+    0 of the 31 kits and 0 of the 26 sets of gen-3b (0 paragraphs
+    `missing`). The one decision whose 'plain' changes (change a) is stated
+    in an open family by 20 of the 31, in a sentence of the store that is
+    neither the old nor the new 'plain', the same under both pairs.
+  - Beside the counts: between the two pairs the number of rows of VS and SV
+    differs in the twin of all 51 studies and in the visible data of 22. In
+    the two studies looked at (gen-1a-3, gen-1b-1) the one difference in
+    the probe log is randomized_without_disposition_or_dose, change b.
+- Merged (2026-12-22): import-1's tip `3945d580` (track/base `76f1ae63`,
+  read-3d, real-5 `d4b6d339`), as `c0208a4a`; then real-5's `b1af0d7a`
+  (tests/defects) and import-1's `0e21eb76` (texts). A layout may hold both new
+  keys of ADR-003, `lead.extra` and `subjects`
+  (tests/unit/test_layout_subjects_lead.py). The gates of the three tracks
+  run once, on one commit after this merge: all 51, with the reasons in
+  docs/reports/catalog-5a.md.
+- Part catalog-5d is not started: the owner's decision of 2026-12-22
+  (docs/state/base.md, "Next"). Open before it:
+  - Calls of the reference without a version, which take the default
+    pair's: `probes.spared_column`, `plant_demog.table`,
+    `plant_socpt.counts_of`, `plant_vitals.cells`, `.table_apart` and
+    `.mean_texts`, and `kits.fisher_walk` and `.fisher_variants` through
+    `reference_demog.fisher_tables`, which takes none
+    (tests/unit/test_gen_versions_given.py holds the list). Two places
+    keep version 4's rule without a call: `plant_vitals._scheduled`
+    (UNSCHED in capitals only) and `smefacts.premises` (the rows of
+    `REACHES_M1`). Between catalog@4 and catalog@5 none of them changes an
+    output today: the planters give no planned arms, so no column of 0;
+    the two of Fisher's test do, but its tables are counts, which the
+    versions show alike; a generated visit is always named UNSCHEDULED (the
+    review, question 4: ten studies of each version, planted under either
+    default, the same). A study of catalog@3 or older needs its own pair as the
+    default, as the job of `kits.generate_apart` sets it.
+  - Whether the pin of catalog@5 (`probes.read_never_separated`) is
+    narrowed so or removed: settled at catalog-5d, from gen-2a, gen-2b and
+    gen-2c.
+  - The gates of the part on clean clones, catalog-5a among them.
+  - From the review's second addendum (2026-12-22, signed; no blocker), for
+    the code of catalog-5d: the check "columns without subjects" prints the
+    count of the cells at an exact half (S2); a test holds that the gate
+    runs that check with every way and vector, and "review list", "frozen"
+    and "backlog" on their pair, and four branches of the check get a
+    planted defect (T1); a vector is excused as refused by the hand
+    calculation only for the error of that refusal (T2); an entry of
+    `emptyarms.KNOWN` that was not met is a problem, also when its vector
+    was not drawn or not built (T3); test_gen_versions_given.py takes a
+    version given as None or as a number for a call without one (T4).
+- The freeze commit of version 5 (2026-12-22, dated 2026-12-23): written on
+  top of `5820835f`, local until the 51 gates on `8010ca27` and catalog-5a on
+  the freeze commit have passed and the base session has approved it for the
+  owner (ADR-051, "The freeze of version 5"; docs/reports/catalog-5a.md). If
+  the day slips, the date changes in versions.yaml, house.yaml, STANDARD.md,
+  the READMEs, catalog.yaml, the pins and test_versions.py, and the gate runs
+  again; so do the places no check compares: ADR-051 ("The freeze of version
+  5": the date and both trees), docs/reports/catalog-5a.md (the same),
+  CHANGELOG.md ("Standard versions frozen"), src/specfirst/compile/gate.py
+  (the comment) and the message of the commit; search for the date and both
+  trees. README.md and CHANGELOG.md ("four frozen versions", under "Added")
+  and the version lines of CLAUDE.md are not changed: their text goes to the
+  base session.
+- The freeze commit was read by the reviewer of the second addendum: signed
+  (docs/reports/catalog-5a.review.md, "Third addendum"), no finding in the
+  two folders. Before the base session is asked for the freeze, read the log
+  of catalog-5a on `58dd6488` for the two frozen trees and the four ways of
+  "columns without subjects", ten vectors each (U3): no test holds that the
+  gate runs that check.
+- What that commit was held to, from the same addendum (S1; nothing in
+  the two folders can be corrected after it): the date of open-default@5 in
+  the change log of house.yaml, and STANDARD.md rendered from it, is the day
+  of the freeze; the README of catalog@5 lists its gate (`specfirst gate
+  catalog-5a`); the head of catalog.yaml says that migration.yaml has no line
+  and why is in its comment; every word "draft" goes (catalog.yaml, both
+  READMEs, STANDARD.md, versions.yaml); a test
+  `test_version_5_says_it_is_frozen` holds all of it; `versions.PINNED` gets
+  the two trees. The diff of the two folders against `8010ca27` shows these
+  marks and nothing else, and the gate catalog-5a runs again on that commit,
+  since it pins two new trees.
+
 ## std-3 (the edit loop; issue #45)
 
 Status: the gates std-3, std-2b and std-2d pass on clean clones of
@@ -1045,3 +1227,8 @@ The review (docs/reports/std-3.review.md) is SIGNED of the docs commit
 - Next: a Changes view that aligns rows by label (a follow-up, not
   planned in PLAN.md); catalog4's `review` branch of `loop.log_problems`
   (above).
+- The window's edit on the CSR tables (catalog4, 2026-12-22; PLAN.md 13.4):
+  `scripts/csr_edit.py` on the pilot's own build, ADR-028's amendment of
+  catalog4, docs/reports/std-3.md and its review. The run with `--build`
+  against a finished build of the kit passed on `f69370e4` (2026-12-23). The
+  loop on that build is the backlog record `i45.edit-own-build`, after M1.

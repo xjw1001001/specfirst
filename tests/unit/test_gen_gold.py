@@ -165,12 +165,12 @@ def test_the_machine_and_the_hand_calculation_agree_on_every_alternative(catalog
                     # Four subjects: some analysis sets are empty. Neither program builds
                     # a table without a treatment column.
                     assert "in the analysis set has a value" in str(error), (entry_id, value)
-                    assert verify.p2(rows, values, ARMS, None)[0].startswith(
+                    assert verify.p2(rows, values, ARMS, None, None)[0].startswith(
                         "the reference cannot be calculated: no subject of the analysis set")
                     empty += 1
                     continue
                 made = next(iter(shown.grids.values()), None)
-                problems = verify.p2(rows, values, ARMS, made)
+                problems = verify.p2(rows, values, ARMS, made, None)
                 assert problems == [], (entry_id, value, problems[:3])
                 compared += 1
                 tables.add(str(verify.table_view(made)))
@@ -250,20 +250,21 @@ def test_planted_display_defects_are_seen(catalog, house, bench, rows):
     """Rule R5 for the comparison with the reference: a wrong grid is not the reference."""
     shown = bench.show(_records(catalog, house, BASE), ARMS)
     made = shown.grids["Out_AESUM"]
-    assert verify.p2(rows, BASE, ARMS, made) == []
+    assert verify.p2(rows, BASE, ARMS, made, None) == []
     # A changed text, a column that moved, a row that is missing.
     broken = copy.deepcopy(made)
     broken["rows"][1]["cells"][1]["text"] = "2 (100.0)"
-    found = verify.p2(rows, BASE, ARMS, broken)
+    found = verify.p2(rows, BASE, ARMS, broken, None)
     assert found == ["row 'Any adverse event', column 'Low Dose': the grid '2 (100.0)', the "
                      "reference '1 ( 50.0)'"]
     broken = copy.deepcopy(made)
     broken["columns"][0], broken["columns"][1] = broken["columns"][1], broken["columns"][0]
-    assert verify.p2(rows, BASE, ARMS, broken)[0].startswith("columns: the grid")
+    assert verify.p2(rows, BASE, ARMS, broken, None)[0].startswith("columns: the grid")
     broken = copy.deepcopy(made)
     del broken["rows"][2]
-    assert verify.p2(rows, BASE, ARMS, broken)[0].startswith("rows: the grid")
-    assert verify.p2(rows, BASE, ARMS, None) == ["the reference has the output, the grid has not"]
+    assert verify.p2(rows, BASE, ARMS, broken, None)[0].startswith("rows: the grid")
+    assert verify.p2(rows, BASE, ARMS, None, None) == [
+        "the reference has the output, the grid has not"]
     # A builder that rounds the other way, or shows a zero the other way.
     # From open-default@3 the layout is of layout spec v0 (ADR-024, decision 4): the cell
     # of a count of zero is the `zero` of the block of analyses, the rounding `rounding`.
@@ -274,7 +275,7 @@ def test_planted_display_defects_are_seen(catalog, house, bench, rows):
     else:
         layout["formats"]["percent"]["zero_count"] = "count_and_percent"
     wrong = display.build(shown.event, layout, {row["id"]: row for row in shown.rows})
-    assert len(verify.p2(rows, BASE, ARMS, wrong)) >= 3
+    assert len(verify.p2(rows, BASE, ARMS, wrong, None)) >= 3
     if display.is_v0(layout):
         layout["rounding"] = "half_up"
     else:

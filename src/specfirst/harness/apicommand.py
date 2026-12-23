@@ -26,6 +26,7 @@ import argparse
 import os
 from pathlib import Path
 
+from specfirst import importing
 from specfirst.harness import api, ledger, workflow
 from specfirst.harness import task as tasks
 
@@ -39,6 +40,7 @@ def add(commands: argparse._SubParsersAction) -> None:
     p_api = commands.add_parser("api", help="run the API reader on a kit (replay; --live calls)")
     p_api.add_argument("kit", help="a kit folder")
     p_api.add_argument("--score", action="store_true", help="score the run on its kit")
+    p_api.add_argument(importing.FLAG, action="store_true", help=importing.FLAG_HELP)
     p_round = commands.add_parser("round", help="a round of API runs and its cost ledger")
     p_round.add_argument("name", help="the name of the round")
     p_round.add_argument("--kits", help="a folder of kit folders")
@@ -110,7 +112,8 @@ def main(root: Path, args: argparse.Namespace) -> int:
         if args.what == "api":
             made = api.run(root, Path(args.kit), tasks_dir, runs_dir, cache, mode, args.stage,
                            args.condition, repeat=args.repeat,
-                           policy=api.Policy(args.fallback))
+                           policy=api.Policy(args.fallback),
+                           allow_imported=args.allow_imported)
             print("\n".join(api.lines(made)))
             if args.score:
                 print("\n".join(api.score(root, Path(args.kit), made.folder)))

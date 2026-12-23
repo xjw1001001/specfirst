@@ -1,0 +1,103 @@
+gate ops-1 at commit 2e333513686facc218788e707a9417c89884c9f2 (clean)
+
+== [1/8] environment: specfirst doctor
+python     3.12.3  (/tmp/specfirst-clean-np411f/env/venv-specfirst-1585429437/bin/python)
+python lock: 24 packages pinned, 0 differ
+R          R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
+R lock: 99 packages pinned, 0 differ
+pdftotext  pdftotext version 24.02.0
+git        git version 2.43.0
+CDISC CORE v1.0.0 at f3282a0d870b: 0 differ
+system lock: 32 packages recorded, 5 differ
+note: system package ca-certificates: installed 20261130ubuntu0.24.04.1, lock has 20260816ubuntu0.24.04.2
+note: system package curl: installed 8.5.0-2ubuntu10.17, lock has 8.5.0-2ubuntu10.16
+note: system package git: installed 1:2.43.0-1ubuntu7.5, lock has 1:2.43.0-1ubuntu7.4
+note: system package libcurl4-openssl-dev: installed 8.5.0-2ubuntu10.17, lock has 8.5.0-2ubuntu10.16
+note: system package libssl-dev: installed 3.0.13-0ubuntu3.18, lock has 3.0.13-0ubuntu3.16
+lock script: env/lock.sh writes 4 lock files, 0 problems
+resources  957.2 GB free on the build path; 957.2 GB free on the temporary folder; 410.4 GB free on the host drive C: of the WSL disk (registry); 11.9 GB of memory available
+resources  heavy lock slot 0 /run/lock/specfirst-heavy.lock (processors 0-3): held by the caller
+resources  heavy lock slot 1 /run/lock/specfirst-heavy.1.lock (processors 4-7): held by pid 1512366: clean-clone std-2d in specfirst-catalog4, since 2026-12-22T16:18:56Z
+resources  heavy lock slot 2 /run/lock/specfirst-heavy.2.lock (processors 8-11): held by pid 1517974: clean-clone gen-1b in specfirst-catalog4, since 2026-12-22T16:25:13Z
+resources  heavy lock slot 3 /run/lock/specfirst-heavy.3.lock (processors 12-15): held by pid 1450953: clean-clone gen-2c in specfirst-catalog4, since 2026-12-22T15:46:52Z
+resources  CORE lock /run/lock/specfirst-core.lock: free
+resources  heavy lock queue 1: pid 1542036: clean-clone read-1d in specfirst-catalog4, since 2026-12-22T16:18:57Z
+resources  heavy lock queue 2: pid 1548940: clean-clone read-1c in specfirst-read, since 2026-12-22T16:25:13Z
+resources  heavy lock queue 3: pid 1579531: clean-clone site-2 in specfirst-read, since 2026-12-22T16:53:07Z
+doctor: ok
+-- PASS environment (1.7 s)
+
+== [2/8] lint: ruff check .
+All checks passed!
+-- PASS lint (0.4 s)
+
+== [3/8] unit tests: pytest -m "not evidence" -q
+by hand: python -m specfirst.unitparts (the same tests, in the same parts)
+5392 tests collected; 24 parts, at most 4 at a time
+part 4 of 24: 63 passed in 997.9 s
+part 2 of 24: 76 passed in 1259.8 s
+part 1 of 24: 24 passed in 1394.3 s
+part 3 of 24: 44 passed in 1504.4 s
+part 5 of 24: 67 passed in 837.5 s
+part 7 of 24: 53 passed in 457.4 s
+part 6 of 24: 10 passed in 595.9 s
+part 8 of 24: 57 passed in 365.0 s
+part 11 of 24: 36 passed in 142.2 s
+part 12 of 24: 18 passed in 133.2 s
+part 9 of 24: 12 passed in 288.5 s
+part 10 of 24: 34 passed in 282.6 s
+part 14 of 24: 367 passed in 142.7 s
+part 13 of 24: 391 passed in 153.7 s
+part 15 of 24: 395 passed in 151.6 s
+part 17 of 24: 326 passed in 141.2 s
+part 16 of 24: 364 passed in 156.3 s
+part 18 of 24: 494 passed in 157.9 s
+part 19 of 24: 240 passed in 156.9 s
+part 21 of 24: 331 passed in 159.7 s
+part 20 of 24: 449 passed in 167.4 s
+part 22 of 24: 598 passed in 157.0 s
+part 23 of 24: 381 passed in 140.7 s
+part 24 of 24: 562 passed in 138.9 s
+5392 passed, 112 deselected in 2617.36s (0:43:37)
+-- PASS unit tests (2617.4 s)
+
+== [4/8] resources: specfirst.resources.gate_check: every job above its floor here, a planted floor refused, this run under the heavy lock
+build: 958.3 GB free on the build path, floor 2 GB; 958.3 GB free on the temporary folder, floor 2 GB; 409.6 GB free on the host drive C: that holds the WSL disk (registry), floor 2 GB; 12.9 GB of memory available, floor 1 GB
+clean-clone: 958.3 GB free on the build path, floor 8 GB; 958.3 GB free on the temporary folder, floor 8 GB; 409.6 GB free on the host drive C: that holds the WSL disk (registry), floor 8 GB; 12.9 GB of memory available, floor 2 GB
+core: 958.3 GB free on the build path, floor 0.5 GB; 958.3 GB free on the temporary folder, floor 0.5 GB; 409.6 GB free on the host drive C: that holds the WSL disk (registry), floor 0.5 GB; 12.9 GB of memory available, floor 2 GB
+gate: 958.3 GB free on the build path, floor 2 GB; 958.3 GB free on the temporary folder, floor 2 GB; 409.6 GB free on the host drive C: that holds the WSL disk (registry), floor 2 GB; 12.9 GB of memory available, floor 1 GB
+planted floor (gate.disk=99999999): refused: gate: 958.3 GB free on the build path, 99999999 GB needed (from SPECFIRST_FLOORS); 958.3 GB free on the temporary folder, 99999999 GB needed (from SPECFIRST_FLOORS)
+heavy lock /run/lock/specfirst-heavy.lock: held for this run by pid 1518458
+-- PASS resources (0.0 s)
+
+== [5/8] planted defects: pytest tests/unit/test_resources.py tests/unit/test_gate_progress.py tests/unit/test_clean_clone.py tests/unit/test_pushcheck.py tests/unit/test_unitparts.py tests/unit/test_gen_gate.py::test_the_core_step_holds_the_core_lock_while_core_runs tests/unit/test_gen_gate.py::test_runs_of_core_are_counted_by_the_processors_of_the_slot: none skipped, the acceptance tests ran
+........................................................................ [ 33%]
+........................................................................ [ 66%]
+.......................................................................  [100%]
+215 passed in 106.67s (0:01:46)
+61 acceptance tests named, 0 problems
+-- PASS planted defects (107.2 s)
+
+== [6/8] hook: specfirst.pushcheck.hook_check: scripts/hooks/pre-push runs, the allow-list reads, make and CI name it
+scripts/hooks/pre-push: mode 100755 in the index
+scripts/pushcheck-allow.txt: 6 names, 2 hosts, 3 addresses
+hook: 0 problems
+-- PASS hook (0.0 s)
+
+== [7/8] pushed tree: specfirst pushcheck tree HEAD
+pushcheck: the tree of HEAD: 1 commit, 2309 files, 716852 lines scanned; 0 findings
+-- PASS pushed tree (7.1 s)
+
+== [8/8] ASCII: python -m specfirst.asciicheck
+ASCII check: 2309 files checked, 0 with non-ASCII bytes
+-- PASS ASCII (0.1 s)
+
+PASS  environment          1.7 s
+PASS  lint                 0.4 s
+PASS  unit tests        2617.4 s
+PASS  resources            0.0 s
+PASS  planted defects    107.2 s
+PASS  hook                 0.0 s
+PASS  pushed tree          7.1 s
+PASS  ASCII                0.1 s
+GATE ops-1: PASS

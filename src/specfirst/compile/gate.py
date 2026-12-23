@@ -197,6 +197,8 @@ BEFORE = "catalog@1"
 THIRD = ("catalog@3", "open-default@3")
 # catalog-4 (ADR-029): version 4, frozen on the owner's answer of 2026-12-14.
 FOURTH = ("catalog@4", "open-default@4")
+# catalog-5a (ADR-051): version 5, frozen on 2026-12-23, approved for the owner.
+FIFTH = ("catalog@5", "open-default@5")
 # The pair the gate std-1 checks: version 1, frozen and loadable by label (ADR-020).
 FIRST = ("catalog@1", "open-default@1")
 

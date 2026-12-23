@@ -9,14 +9,21 @@ from __future__ import annotations
 
 import json
 import shutil
+from pathlib import Path
 
 import pytest
 import yaml
 
+from specfirst import progress
 from specfirst.compile import house as houses
-from specfirst.compile import reviewlist
+from specfirst.compile import reviewlist, versions
+from specfirst.paths import repo_root
 
-PAIR = ("catalog@4", "open-default@4")
+# The newest catalog and house of standard/versions.yaml, a draft too: the list is what the
+# freeze will be asked about (reviewlist.newest_houses). Taken from the file, never by its
+# number (lesson 173): from catalog-5a the newest is the pair of version 5.
+KNOWN = versions.load(repo_root(Path(__file__).resolve().parent))
+PAIR = (progress._newest(KNOWN, "catalog"), progress._newest(KNOWN, "house", "open-default"))
 DECISIONS = "gold/decisions/safety.jsonl"
 
 
@@ -77,9 +84,12 @@ def record(entry_id: str, unit: str, review: dict | None = None) -> dict:
 
 # The pilot's records over catalog@4 (catalog-4d, part 4d2): 28 a heading of
 # docs/state/sme-review.md names, proposed by the clinical SME with their point; the other 47
-# carry no review (ruling (a) of the base session for the owner, 2026-12-16, option A), and
-# neither do real-4's 50 (csr-real-4a.jsonl to csr-real-4d.jsonl: 15, 13, 9 and 13).
-PILOT_NAMED, PILOT_UNNAMED = 28, 47 + 50
+# carry no review (ruling (a) of the base session for the owner, 2026-12-16, option A). Of
+# real-4's 50 (csr-real-4a.jsonl to csr-real-4d.jsonl: 15, 13, 9 and 13) a heading names 32
+# (8, 10, 6 and 8; ADR-030, the amendment of 2026-12-22). Of real-5's 8 in csr-real-5c.jsonl 5
+# name a point (SME-150, 151, 155, 158, 159), of its 8 in csr-real-5d.jsonl 7 (SME-152 to 157;
+# two records name SME-157).
+PILOT_NAMED, PILOT_UNNAMED = 28 + 32 + 5 + 7, 47 + 18 + 3 + 1
 
 
 def house_items(found: list) -> list:
@@ -123,11 +133,14 @@ def test_the_list_of_the_repository_holds_the_provisional_defaults_and_rules(roo
 def test_the_newest_version_of_a_house_is_the_one_listed(root, copy):
     (catalog, house), = reviewlist.newest_houses(root)
     assert (catalog.label, house.label) == PAIR
-    # Planted: without version 4 the newest house marks nothing provisional, and the
-    # list is empty.
+    # Planted: without version 4 (the first whose house marks its defaults, ADR-029) and
+    # every version after it, the newest house marks nothing provisional, and the list is
+    # empty.
     path = copy / "standard" / "versions.yaml"
     raw = yaml.safe_load(path.read_text(encoding="ascii"))
-    del raw["catalogs"]["catalog@4"], raw["houses"]["open-default@4"]
+    for kind in ("catalogs", "houses"):
+        raw[kind] = {label: entry for label, entry in raw[kind].items()
+                     if int(label.rsplit("@", 1)[1]) < 4}
     path.write_text(yaml.safe_dump(raw, sort_keys=False), encoding="ascii")
     assert reviewlist.newest_houses(copy) == []
     assert reviewlist.items(copy) == ([], [])
@@ -137,8 +150,8 @@ def test_the_list_is_written_as_markdown(root):
     found, _ = reviewlist.items(root)
     text = reviewlist.render(found)
     assert text.isascii() and text.endswith("\n") and "\n\n\n" not in text
-    assert "Items: 130; provisional defaults: 4; provisional rules of the parent specs: 1; " \
-           "decision records nobody confirmed: 125." in text
+    assert "Items: 146; provisional defaults: 4; provisional rules of the parent specs: 1; " \
+           "decision records nobody confirmed: 141." in text
     assert "## Provisional defaults\n" in text
     assert "## Decision records nobody confirmed\n" in text
     assert reviewlist.render(house_items(found)).count("## Decision records") == 0
@@ -161,8 +174,8 @@ def test_every_point_of_the_repository_is_a_heading_of_its_review_file(root):
     assert wrong == [] and len(unnumbered) == PILOT_UNNAMED
     lines: list[str] = []
     assert reviewlist.check(root, lines.append)
-    assert lines[0] == ("review list: items from the data 130 (provisional defaults 4, "
-                        "provisional rules 1, records nobody confirmed 125); "
+    assert lines[0] == ("review list: items from the data 146 (provisional defaults 4, "
+                        "provisional rules 1, records nobody confirmed 141); "
                         f"with a point of docs/state/sme-review.md: {5 + PILOT_NAMED}")
     assert lines[1:-1] == [f"  no number yet: {said}" for said in unnumbered]
     assert lines[-1] == "review list: 0 problems"
@@ -177,7 +190,7 @@ def test_an_item_without_a_number_is_printed_and_is_no_problem(copy):
     assert lines[0] == ("review list: items from the data 5 (provisional defaults 4, "
                         "provisional rules 1, records nobody confirmed 0); "
                         "with a point of docs/state/sme-review.md: 0")
-    assert "  no number yet: open-default@4: `pop.adsl.subjects` (mod-populations)" in lines
+    assert f"  no number yet: {PAIR[1]}: `pop.adsl.subjects` (mod-populations)" in lines
     assert lines[-1] == "review list: 0 problems"
     assert "### no number yet: `adae.population-flags`\n" in reviewlist.render(found)
 
