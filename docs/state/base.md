@@ -309,7 +309,8 @@ docs/reports/spike-csr.md. Review: docs/reports/spike-csr.review.md.
 - PLAN.md section 6's heading said "three tiers" over the table of four
   (real-6, review finding N2h; ADR-042, "For the owner", left it to the
   base session): "four tiers" since 2026-12-09, approved by the base
-  session under the owner's delegation of this wave.
+  session under the owner's delegation of this wave; "five tiers" with
+  tier E of ADR-052, which the owner approved on 2026-12-21.
 - Merged on 2026-12-21, checked by the base session: catalog-4d, part
   4d2 (`1e2dfc58`, parents `eb8bb9c4` and `62652c66`, its tree equal to
   git's own merge), the slice on catalog@4 and open-default@4. Gates: 21

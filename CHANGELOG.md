@@ -30,7 +30,7 @@ first commit.
   each reference by hash with append-only sign-offs by role and a class of
   its own for a reference made by a method the registry does not hold.
 - The decision catalog, its standard form, the compiler, and the house
-  standard `open-default`, in four frozen versions.
+  standard `open-default`, in five frozen versions.
 - The method registry with numbered semantics and test vectors, the
   model-based methods and the repeated-measures model included; the
   survival methods (the Kaplan-Meier estimate, the log-rank test, the Cox

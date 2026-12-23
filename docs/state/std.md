@@ -1096,7 +1096,8 @@ base session's word: no move of main by documents alone now).
   (tests/unit/test_layout_subjects_lead.py). The gates of the three tracks
   run once, on one commit after this merge: all 51, with the reasons in
   docs/reports/catalog-5a.md.
-- Open before part catalog-5d:
+- Part catalog-5d is not started: the owner's decision of 2026-12-22
+  (docs/state/base.md, "Next"). Open before it:
   - Calls of the reference without a version, which take the default
     pair's: `probes.spared_column`, `plant_demog.table`,
     `plant_socpt.counts_of`, `plant_vitals.cells`, `.table_apart` and
