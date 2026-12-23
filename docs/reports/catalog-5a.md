@@ -146,7 +146,84 @@ both wait for the one lock of CDISC CORE.
 
 ## Gates
 
-To come: each once, on a clean clone of one fixed commit.
+All 51 passed on clean clones of `8010ca27`, on 2026-12-22 and 2026-12-23, each
+with 6164 unit tests passed. In the order of their ends (UTC); "Start" is the
+start that passed. The last 13, from 12-23 07:21 on, ran with
+`SPECFIRST_HOST_DRIVE` set (ADR-034), which spares a call of a Windows
+program.
+
+| Gate | Checks | End | Start |
+| --- | --- | --- | --- |
+| catalog-5a | 20 | 12-22 11:18 | 1 |
+| real-5 | 20 | 12-22 11:39 | 1 |
+| std-3 | 10 | 12-22 13:25 | 1 |
+| std-2a | 11 | 12-22 14:08 | 1 |
+| real-3 | 19 | 12-22 14:42 | 1 |
+| read-1a | 14 | 12-22 15:32 | 1 |
+| gen-2a | 13 | 12-22 15:46 | 1 |
+| import-1 | 9 | 12-22 16:18 | 1 |
+| gen-1b | 8 | 12-22 18:14 | 1 |
+| gen-2c | 12 | 12-22 18:37 | 1 |
+| read-1d | 10 | 12-22 19:07 | 1 |
+| gen-1a | 8 | 12-22 20:46 | 1 |
+| read-1e | 12 | 12-22 21:12 | 1 |
+| std-2d | 11 | 12-22 21:23 | 1 |
+| real-3a | 16 | 12-22 22:33 | 1 |
+| issue-39 | 11 | 12-22 22:51 | 1 |
+| read-2a | 19 | 12-22 22:51 | 1 |
+| issue-31 | 14 | 12-22 23:41 | 1 |
+| gen-2b | 13 | 12-22 23:47 | 1 |
+| issue-43 | 15 | 12-23 00:03 | 1 |
+| exam-2 | 12 | 12-23 00:16 | 1 |
+| std-2b | 9 | 12-23 00:46 | 1 |
+| real-5a | 18 | 12-23 00:47 | 1 |
+| issue-29 | 12 | 12-23 00:55 | 1 |
+| read-3a | 18 | 12-23 01:08 | 1 |
+| real-4 | 13 | 12-23 01:38 | 1 |
+| real-5b | 19 | 12-23 01:49 | 1 |
+| read-2c | 18 | 12-23 01:53 | 1 |
+| real-2 | 15 | 12-23 01:58 | 1 |
+| catalog-4c | 20 | 12-23 02:54 | 1 |
+| read-1b | 10 | 12-23 03:51 | 1 |
+| phmpt-1 | 10 | 12-23 03:56 | 1 |
+| gen-3b | 20 | 12-23 04:01 | 2 |
+| exam-1 | 11 | 12-23 05:00 | 1 |
+| real-6 | 10 | 12-23 05:41 | 2 |
+| read-1c | 12 | 12-23 06:11 | 1 |
+| read-2b | 15 | 12-23 06:13 | 1 |
+| real-1 | 11 | 12-23 06:15 | 1 |
+| std-2c1 | 19 | 12-23 07:21 | 2 |
+| issue-32 | 11 | 12-23 07:22 | 1 |
+| gen-3a | 15 | 12-23 07:23 | 3 |
+| site-1 | 8 | 12-23 07:48 | 1 |
+| repo-1 | 12 | 12-23 08:09 | 1 |
+| ops-1 | 8 | 12-23 08:12 | 1 |
+| base-0 | 7 | 12-23 09:02 | 1 |
+| site-2 | 11 | 12-23 09:02 | 1 |
+| catalog-4b | 19 | 12-23 09:06 | 1 |
+| catalog-4a | 18 | 12-23 09:06 | 1 |
+| catalog-2a | 17 | 12-23 09:39 | 1 |
+| std-1 | 12 | 12-23 09:40 | 1 |
+| catalog-2b | 17 | 12-23 09:41 | 1 |
+
+Four needed more than one start (times of 2026-12-23):
+
+- gen-3b, 2: the first failed at 02:29Z, on
+  `test_with_both_slots_held_a_job_waits_and_takes_the_first_slot_freed[0]`.
+- real-6, 2: the first failed at 03:49Z, on `[0]` and `[1]` of the same test.
+- std-2c1, 2: the first failed at 05:14Z, on
+  `test_term_to_the_group_during_the_gate_deletes_the_clone_and_frees_the_lock`.
+- gen-3a, 3: the first stopped at 02:41Z in its install, before any check,
+  since github.com was not resolved. The second failed at 05:09Z, on the two
+  cases of real-6, on
+  `test_of_two_heavy_jobs_the_second_waits_then_runs[hand-code]` and on
+  `test_a_process_left_behind_keeps_neither_the_script_nor_the_lock[False]`.
+
+In the four runs that failed, "unit tests" was the only check that did. The
+tests gave right code a fixed time, and the machine was slower than that: up
+to four gates ran and, from 03:50Z at the latest, a program outside this
+project used all its processors. The rest is in docs/reports/ops-3.md, section
+10, and in lesson 297, which come with the merge of track/ops.
 
 ## The freeze of version 5
 
@@ -178,8 +255,30 @@ freeze commit changes:
 - The comments of `FIFTH` (specfirst.compile.gate) and of
   standard/provenance/catalog@5.yaml, and the line of CHANGELOG.md.
 
-The gate catalog-5a on a clean clone of the freeze commit: to come, after
-the 51.
+The gate catalog-5a on clean clones of the freeze commit `58dd6488`
+(2026-12-23, `SPECFIRST_HOST_DRIVE` set):
+
+- The first run failed at 07:01:48Z, on `[0]` and `[1]` of
+  `test_with_both_slots_held_a_job_waits_and_takes_the_first_slot_freed`, for
+  the cause above; the other 19 checks passed.
+- The second passed at 08:14:37Z: 20 of 20 checks, 6165 unit tests passed,
+  one more than on `8010ca27` (`test_version_5_says_it_is_frozen`). From its
+  log (cut: "frozen as" and the same tree again; why a vector was refused,
+  which is as above):
+
+```
+catalog@5: frozen 2026-12-23, tree 7e972e8aa1d2cfea7fe834d25006084d126fd873
+open-default@5: frozen 2026-12-23, tree e3998353f89d80aecf5c28f5550bb126e568318a
+  the last arm is gone: 10 vectors, 9 built, 1 refused; 36 tables, 35 with a column of (N=0), 0 differ, 1 known cell
+  the first arm is gone: 10 vectors, 10 built, 0 refused; 40 tables, 34 with a column of (N=0), 0 differ
+  the control alone is left: 10 vectors, 9 built, 1 refused; 36 tables, 36 with a column of (N=0), 0 differ
+  the last arm is never dosed: 10 vectors, 9 built, 1 refused; 36 tables, 29 with a column of (N=0), 0 differ
+  planted, tfl-ae-summary without the key 'subjects': found
+  planted, tfl-ae-soc-pt without the key 'subjects': found
+  planted, tfl-demographics without the key 'subjects': found
+  planted, tfl-vitals-by-visit without the key 'subjects': found
+columns without subjects: 0 problems
+```
 
 ## Not covered
 
