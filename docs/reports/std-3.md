@@ -876,3 +876,80 @@ is low. One corner it found, not fixed before the merge: `specfirst edit
 non-zero (`specfirst edit --set` refuses such a folder first). It agreed
 to merge into main without a new gate: main's commits since the merge
 `b20a0af` change three documents track/std does not touch, and no code.
+
+## The edit on the CSR tables (catalog4, 2026-12-22)
+
+PLAN.md section 13.4 asks for the demo again on the CSR tables. The loop does
+not reach them, so `scripts/csr_edit.py` runs the one edit that does, the end
+of the treatment-emergent window, on the build that is held to the CSR
+(ADR-028, the amendment of 2026-12-22, which also says what this does not
+prove). Under WSL, three and a quarter minutes; long lines are wrapped here:
+
+```
+$ python scripts/csr_edit.py
+ae.teae.end, 30 days: defined anew adam:ADAE.TRTEMFL; 15 columns reached; cells of ADaM changed:
+      none
+  results changed 0, changed and NOT predicted 0
+  Out14-5-01: rows 255 and 255; cells: predicted 1270, changed 0, predicted and unchanged 1270,
+        changed and NOT predicted 0
+  Out14-5-02: rows 5 and 5; cells: predicted 20, changed 0, predicted and unchanged 20, changed
+        and NOT predicted 0
+  Out14-7-04: rows 46 and 46; cells: predicted 0, changed 0, predicted and unchanged 0, changed
+        and NOT predicted 0
+ae.teae.end, 7 days: defined anew adam:ADAE.TRTEMFL; 15 columns reached; cells of ADaM changed:
+      ADAE.AOCCFL 1, ADAE.AOCCPFL 3, ADAE.AOCCSFL 3, ADAE.TRTEMFL 4
+  results changed 43, changed and NOT predicted 0
+  Out14-5-01: rows 255 and 253; cells: predicted 1270, changed 777, predicted and unchanged 493,
+        changed and NOT predicted 0; other parts changed: rows
+  Out14-5-02: rows 5 and 5; cells: predicted 20, changed 0, predicted and unchanged 20, changed
+        and NOT predicted 0
+  Out14-7-04: rows 46 and 46; cells: predicted 0, changed 0, predicted and unchanged 0, changed
+        and NOT predicted 0
+  planted, the graph without adam:ADAE.TRTEMFL: NOT predicted {'columns': 4, 'results': 43,
+        'cells': 777, 'other parts': 1}
+csr edit: 0 problems
+```
+
+- At 7 days two rows of Table 14-5.01 go and 43 results (ARD rows) change,
+  all of analyses the graph reaches; the text of 20 printed results changes
+  (counted by the reviewer). The other changed cells hold results that stand
+  in another row, since a cell ID is a place.
+- At 30 days no cell of ADaM changes, as docs/reports/std-2a.md found.
+- The first run found one changed cell of Table 14-5.01 that was not
+  predicted: an empty cell of the last row, which goes. A cell without a
+  result has no path in the graph; it is predicted with its row. The first
+  form of that rule also covered a cell with a result in one build and none
+  in the other, which can hide a miss; the review found it (V1).
+- Why csr-real-4b is enough: the graph reaches columns of ADAE and ADTTE
+  only, and no other reporting event of the CSR's tables reads either.
+- Planted in the run: the prediction without TRTEMFL. It is the one changed
+  element, so nothing is predicted: this shows that a miss is counted, not
+  that a gap elsewhere in the graph is found. Planted in
+  tests/unit/test_csr_edit.py (13 passed): an edge that one build lacks, a
+  changed column, result, cell and title that nobody predicted, each alone, a
+  dataset that changed and was given, a recorded value that changes ADaM, a
+  run in which nothing changes, a finished build with another grid, and the
+  exit code. Of the reviewer's 19 defects of the script the first tests saw
+  8; the tests now see all but one, an edit that takes the recorded value,
+  which would stop the run on the pilot ("no window changes a cell").
+- The same run with `--build`, which holds the grids before the edit to those
+  of a finished build of the kit (2026-12-23). All three commands ran on the
+  clean commit `f69370e4`, each under a slot of the heavy lock, and ended
+  with 0; the build needs `--allow-proposed`, since nobody has confirmed 142
+  of the kit's decisions. Below are the check's verdict lines, the last one
+  shortened. The script took 3.6 minutes; its lines after the first are those
+  above, word for word:
+
+  ```
+  $ specfirst build cdiscpilot01 --allow-proposed
+  $ specfirst check cdiscpilot01 --allow-proposed
+  P2 reproduction: 10 of 10 datasets equal their reference (numeric tolerance 1e-10)
+  trace: complete
+  results: pass
+  grids: 35 outputs, pass
+  references: 30 records for 30 outputs with a reference; 30 of them signed off
+  $ python scripts/csr_edit.py --build build/kits/cdiscpilot01
+  before the edit: 3 of 3 grids are those of the finished build
+  csr edit: 0 problems
+  ```
+- The review: docs/reports/std-3.review.md, "The edit on the CSR tables".

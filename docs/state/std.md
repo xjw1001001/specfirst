@@ -1226,3 +1226,8 @@ The review (docs/reports/std-3.review.md) is SIGNED of the docs commit
 - Next: a Changes view that aligns rows by label (a follow-up, not
   planned in PLAN.md); catalog4's `review` branch of `loop.log_problems`
   (above).
+- The window's edit on the CSR tables (catalog4, 2026-12-22; PLAN.md 13.4):
+  `scripts/csr_edit.py` on the pilot's own build, ADR-028's amendment of
+  catalog4, docs/reports/std-3.md and its review. The run with `--build`
+  against a finished build of the kit passed on `f69370e4` (2026-12-23). The
+  loop on that build is the backlog record `i45.edit-own-build`, after M1.
