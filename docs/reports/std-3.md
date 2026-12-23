@@ -932,6 +932,24 @@ csr edit: 0 problems
   exit code. Of the reviewer's 19 defects of the script the first tests saw
   8; the tests now see all but one, an edit that takes the recorded value,
   which would stop the run on the pilot ("no window changes a cell").
-- To come: the same run with `--build`, which holds the grids before the edit
-  to those of a finished build of the kit.
+- The same run with `--build`, which holds the grids before the edit to those
+  of a finished build of the kit (2026-12-23). All three commands ran on the
+  clean commit `f69370e4`, each under a slot of the heavy lock, and ended
+  with 0; the build needs `--allow-proposed`, since nobody has confirmed 142
+  of the kit's decisions. Below are the check's verdict lines, the last one
+  shortened. The script took 3.6 minutes; its lines after the first are those
+  above, word for word:
+
+  ```
+  $ specfirst build cdiscpilot01 --allow-proposed
+  $ specfirst check cdiscpilot01 --allow-proposed
+  P2 reproduction: 10 of 10 datasets equal their reference (numeric tolerance 1e-10)
+  trace: complete
+  results: pass
+  grids: 35 outputs, pass
+  references: 30 records for 30 outputs with a reference; 30 of them signed off
+  $ python scripts/csr_edit.py --build build/kits/cdiscpilot01
+  before the edit: 3 of 3 grids are those of the finished build
+  csr edit: 0 problems
+  ```
 - The review: docs/reports/std-3.review.md, "The edit on the CSR tables".
