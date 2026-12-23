@@ -1115,7 +1115,6 @@ base session's word: no move of main by documents alone now).
   - Whether the pin of catalog@5 (`probes.read_never_separated`) is
     narrowed so or removed: settled at catalog-5d, from gen-2a, gen-2b and
     gen-2c.
-  - The gates of the part on clean clones, catalog-5a among them.
   - From the review's second addendum (2026-12-22, signed; no blocker), for
     the code of catalog-5d: the check "columns without subjects" prints the
     count of the cells at an exact half (S2); a test holds that the gate
@@ -1126,25 +1125,19 @@ base session's word: no move of main by documents alone now).
     `emptyarms.KNOWN` that was not met is a problem, also when its vector
     was not drawn or not built (T3); test_gen_versions_given.py takes a
     version given as None or as a number for a call without one (T4).
-- The freeze commit of version 5 (2026-12-22, dated 2026-12-23): written on
-  top of `5820835f`, local until the 51 gates on `8010ca27` and catalog-5a on
-  the freeze commit have passed and the base session has approved it for the
-  owner (ADR-051, "The freeze of version 5"; docs/reports/catalog-5a.md). If
-  the day slips, the date changes in versions.yaml, house.yaml, STANDARD.md,
-  the READMEs, catalog.yaml, the pins and test_versions.py, and the gate runs
-  again; so do the places no check compares: ADR-051 ("The freeze of version
-  5": the date and both trees), docs/reports/catalog-5a.md (the same),
-  CHANGELOG.md ("Standard versions frozen"), src/specfirst/compile/gate.py
-  (the comment) and the message of the commit; search for the date and both
-  trees. README.md and CHANGELOG.md ("four frozen versions", under "Added")
-  and the version lines of CLAUDE.md are not changed: their text goes to the
-  base session.
+- The freeze commit of version 5 is `58dd6488`, on top of `5820835f`, dated
+  2026-12-23. The conditions of ADR-051 ("The freeze of version 5") are met:
+  the 51 gates passed on `8010ca27` and catalog-5a on `58dd6488`
+  (docs/reports/catalog-5a.md), and the base session approved the freeze for
+  the owner on 2026-12-23. The tags are the owner's act. README.md and
+  CHANGELOG.md ("four frozen versions", under "Added") and the version lines
+  of CLAUDE.md are not changed on this branch: their text is the base
+  session's.
 - The freeze commit was read by the reviewer of the second addendum: signed
   (docs/reports/catalog-5a.review.md, "Third addendum"), no finding in the
-  two folders. Before the base session is asked for the freeze, read the log
-  of catalog-5a on `58dd6488` for the two frozen trees and the four ways of
-  "columns without subjects", ten vectors each (U3): no test holds that the
-  gate runs that check.
+  two folders. The log of catalog-5a on `58dd6488` names the two frozen trees
+  and the four ways of "columns without subjects", ten vectors each (U3): no
+  test holds that the gate runs that check.
 - What that commit was held to, from the same addendum (S1; nothing in
   the two folders can be corrected after it): the date of open-default@5 in
   the change log of house.yaml, and STANDARD.md rendered from it, is the day
