@@ -368,21 +368,20 @@ the real gain would be less than the table says.
 it is the control that the parts and one process agree. pytest-xdist: not
 used, the reasons are in the amendment.
 
-## 9. Lessons, for docs/lessons.md
+## 9. Lessons
 
-| Found in | What went wrong, or would have | The check that catches it |
-| --- | --- | --- |
-| ops-3, review pass 1 (V1) | The check of the unit suite passed when no test ran. With PYTEST_ADDOPTS=--setup-only in the shell every test had an end line and none had a result, and with `-k` there the collection and the parts left out the same tests, so the comparison of the two agreed. | A test that ends without a result is a problem, and the parts and the collection do not get the shell's options (`test_a_test_that_ends_without_a_result_fails`, `test_options_of_the_shell_do_not_change_which_tests_run`). Two lists that come from one source can agree and both be wrong. |
-| ops-3, review pass 1 (V2) | A test of the parts waited for two parts at once and planted no memory, so it took the machine's. Where a gate may start, with 1 to 2.5 GB available, only one part runs at a time: the gate would have run to its end and failed on this test. | The fixture `machine` plants the memory for every test of tests/unit/test_unitparts.py. The reviewer ran the file with 1.2 GB planted: 44 passed. |
-| ops-3, the measuring run | The weights came from a run in which four files had failed early: test_rounds.py stood at 60 s in place of 652. The first full run in parts gave it to the last part, which ran alone for its last minutes. The cause of the failures: the temporary folders lay beside the clone, where the harness refuses a tasks folder. | `python -m specfirst.unitparts --write-weights` writes only from a run that passed (`test_by_hand_the_exit_code_is_the_verdict_and_weights_come_from_a_run_that_passed`), and `test_each_part_has_a_temporary_folder_of_its_own_not_beside_the_checkout` holds the folders. |
-| ops-3, the expected time | 32 minutes were expected for the suite of a gate, from the seconds of a run while the other slots did less. The first three gates took 42 to 43: the parts slow each other over all slots. | None: a time is no check. The report gives the times measured in gates, with what ran beside them. |
+Rows 293 to 296 of docs/lessons.md: a check that passes when no test ran, a
+test that takes the machine's memory, weights from a run that had failed, and
+a time expected from a machine that did less. Row 297 is that of section 10.
 
 ## 10. Tests that failed because the machine was slow
 
 On 2026-12-23 four gates of `8010ca27` failed in tests whose code was right:
 gen-3b (02:29Z), real-6 (03:49Z), gen-3a (05:09Z) and std-2c1 (05:14Z). Asked
 by the base session: mend the tests, in one commit that touches only test
-files. It is `e81fe959`.
+files. It is `e81fe959`. A fifth gate failed the same way, catalog-5a on
+`58dd6488` (07:01:48Z, `test_with_both_slots_held_...[0]` and `[1]`), and
+passed at its second run (08:14:37Z).
 
 | Test | Why it failed |
 | --- | --- |
@@ -650,4 +649,4 @@ Not mended, in the code: one call of `host_drive` can hold up a job for 20 s
 when Windows is slow to start a program, and its `reg.exe` takes what was
 piped to the caller. That is so for `resources require`, which a gate, a build
 and the clean-clone script use, and not for `resources hold`, which starts no
-`reg.exe` (both run). A backlog record follows (i54.hold-stdin).
+`reg.exe` (both run). The backlog record is i54.hold-stdin.
