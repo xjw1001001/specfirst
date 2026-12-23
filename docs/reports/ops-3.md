@@ -24,7 +24,7 @@ and the amendment were approved by the base session for the owner on
 | Seconds by test file | `tests/unit-weights.json`, written by `python -m specfirst.unitparts --write-weights` |
 | Tests | `tests/unit/test_unitparts.py` |
 | Acceptance | `gates.OPS_TEST_FILES`, `gates.OPS_ACCEPTANCE`: 17 of the new tests by name |
-| Planted defects | `docs/reports/ops-3.planted.py`: 42 defects |
+| Planted defects | `docs/reports/ops-3.planted.py`: 42 defects; those of section 10: `docs/reports/ops-3.planted-tests.py` |
 
 ## 1. Measurement before the change
 
@@ -79,9 +79,10 @@ Watched with fanotify (files closed after writing) on every mount.
 Ports: test_api.py binds 127.0.0.1 port 0. Under /run/lock nothing was
 written: tests/conftest.py gives each test session a lock of its own.
 
-Tests that measure time, seconds against their limit: test_gen_exact 0.06
-of 2; test_resources at most 2.7 of 5 and 10; test_clean_clone at most 2.2
-of 20. None needs a place of its own.
+Tests that measure time, seconds against their limit as the suite was then:
+test_gen_exact 0.06 of 2; test_resources at most 2.7 of 5 and 10;
+test_clean_clone at most 2.2 of 20. None needs a place of its own, but these
+limits were too short for a busy machine: section 10.
 
 ## 2. The tests fail on code that is wrong (rule R5)
 
@@ -317,9 +318,10 @@ was drafted.
   60 s themselves. So a slot gets 1.2 to 1.4 times slower when two more work,
   and six slots do about 1.1 to 1.2 times the work of four, not 1.5 times.
   Short loops of plain Python give 1.2 as well.
-- Time limits are not the obstacle. The narrowest in the tests is 2.7 s of a
-  limit of 5 or 10 s; one program of the recomputation may take 900 s, and the
-  whole bundle takes 32 to 65 s.
+- Time limits looked like no obstacle: the narrowest in the tests was 2.7 s
+  of a limit of 5 or 10 s; one program of the recomputation may take 900 s,
+  and the whole bundle takes 32 to 65 s. For the tests that was wrong
+  (section 10).
 
 ## 7. Six processors a slot: an estimate, no change
 
@@ -374,3 +376,278 @@ used, the reasons are in the amendment.
 | ops-3, review pass 1 (V2) | A test of the parts waited for two parts at once and planted no memory, so it took the machine's. Where a gate may start, with 1 to 2.5 GB available, only one part runs at a time: the gate would have run to its end and failed on this test. | The fixture `machine` plants the memory for every test of tests/unit/test_unitparts.py. The reviewer ran the file with 1.2 GB planted: 44 passed. |
 | ops-3, the measuring run | The weights came from a run in which four files had failed early: test_rounds.py stood at 60 s in place of 652. The first full run in parts gave it to the last part, which ran alone for its last minutes. The cause of the failures: the temporary folders lay beside the clone, where the harness refuses a tasks folder. | `python -m specfirst.unitparts --write-weights` writes only from a run that passed (`test_by_hand_the_exit_code_is_the_verdict_and_weights_come_from_a_run_that_passed`), and `test_each_part_has_a_temporary_folder_of_its_own_not_beside_the_checkout` holds the folders. |
 | ops-3, the expected time | 32 minutes were expected for the suite of a gate, from the seconds of a run while the other slots did less. The first three gates took 42 to 43: the parts slow each other over all slots. | None: a time is no check. The report gives the times measured in gates, with what ran beside them. |
+
+## 10. Tests that failed because the machine was slow
+
+On 2026-12-23 four gates of `8010ca27` failed in tests whose code was right:
+gen-3b (02:29Z), real-6 (03:49Z), gen-3a (05:09Z) and std-2c1 (05:14Z). Asked
+by the base session: mend the tests, in one commit that touches only test
+files. It is `e81fe959`.
+
+| Test | Why it failed |
+| --- | --- |
+| test_resources.py: a job waits for one slot, for both, for slot 0 (3 tests, 6 cases; three cases failed in the gates, five under load) | The test let the slot go after a pause of 0.5 or 1 s; the job had not asked for it yet |
+| test_clean_clone.py: a process left behind; TERM during the gate | The script took 24 s, the tests allowed 15 and 20 |
+
+The 24 s were a program of Windows. Each run of the script asks
+`resources.host_drive`, which starts `reg.exe` with a limit of 20 s. The base
+session found it: of 32 logs kept from two of the gates, two say "(assumed)",
+and those are the two tests that failed. A stand-in `reg.exe` that takes 24 s
+shows the same, with the three tests of these two cases:
+
+```
+old file, old conftest   3 failed in 65.55s
+new file, old conftest   3 passed in 83.11s
+old file, new conftest   3 passed in 5.70s
+new file, new conftest   3 passed in 22.14s
+```
+
+What the tests do now:
+
+- They wait for the event: the line of the job that waits, a file, a process
+  that ends. A pause is left only where a test looks whether something wrongly
+  happens; it can miss that on a slow machine and cannot fail right code.
+- A limit is 300 s and only stops a hang. What must not be waited for lasts
+  900 s.
+- How long the code itself waits is no longer measured in real time. It is
+  read from what the code asks of the timer, or from a clock that goes only
+  with the code's own sleeps.
+- tests/conftest.py names a folder as SPECFIRST_HOST_DRIVE for every test.
+  A wrapper on PATH counted the programs of Windows that the three files
+  started: 14 times `reg.exe` before, none after. The branch of `host_drive`
+  that asks `reg.exe` has a test with a stand-in.
+
+Under load: 20 busy loops on the two processors the tests ran on (a sum that
+takes 0.7 to 0.9 s alone took 10 to 13 s beside them).
+
+| Files | Runs | Result |
+| --- | --- | --- |
+| test_resources.py and test_clean_clone.py as they were | 1 | 5 failed, 84 passed in 344 s |
+| the three files before the review's points (`3182f163`) | 3 | 133 passed each time, in 813, 945 and 1410 s |
+| the three files as committed (`e81fe959`) | 3 | 137 passed each time, in 728, 1139 and 898 s |
+
+Without load: 137 passed in 167 s.
+
+`python docs/reports/ops-3.planted-tests.py`, on `e81fe959`. For every test
+that was changed, a defect it is there for; then right code that stops for
+some seconds where a busy machine may stop it ("slow"), which must pass. 112
+answers are a defect caught, 10 a pass. (The shell wrote over the first three
+lines of the log; they are put back here.)
+
+```
+HEAD e81fe959b0a6; 65 changes
+== planted: a job of the code runs although the slot is held
+test_of_two_heavy_jobs_the_second_waits_then_runs[code-code]: caught (3 s)
+test_of_two_heavy_jobs_the_second_waits_then_runs[hand-code]: caught (3 s)
+test_with_both_slots_held_a_job_waits_and_takes_the_first_slot_freed[0]: caught (3 s)
+test_with_both_slots_held_a_job_waits_and_takes_the_first_slot_freed[1]: caught (3 s)
+test_under_the_reserve_slot_1_is_let_go_and_the_job_waits_for_slot_0: caught (3 s)
+test_the_wait_has_a_limit: caught (2 s)
+test_with_no_slot_free_in_time_the_job_is_refused: caught (3 s)
+test_a_job_waiting_by_hand_is_named_and_a_job_of_the_code_is_not: caught (22 s)
+== planted: a job of the code says that it waits and runs all the same
+test_of_two_heavy_jobs_the_second_waits_then_runs[code-code]: caught (3 s)
+test_of_two_heavy_jobs_the_second_waits_then_runs[hand-code]: caught (3 s)
+test_with_both_slots_held_a_job_waits_and_takes_the_first_slot_freed[0]: caught (3 s)
+test_with_both_slots_held_a_job_waits_and_takes_the_first_slot_freed[1]: caught (3 s)
+test_under_the_reserve_slot_1_is_let_go_and_the_job_waits_for_slot_0: caught (3 s)
+== planted: a job of the code lets its slot go before its command
+test_of_two_heavy_jobs_the_second_waits_then_runs[code-hand]: caught (3 s)
+test_of_two_heavy_jobs_the_second_waits_then_runs[code-code]: caught (3 s)
+test_with_slot_0_held_a_second_job_takes_slot_1_at_once[code]: caught (2 s)
+test_the_lock_can_be_put_on_an_open_file_of_a_shell: caught (2 s)
+== planted: the command of a job inherits the lock
+test_the_lock_is_freed_when_its_holder_is_killed: caught (22 s)
+== planted: a lock whose taker has ended is not seen (lesson 126)
+test_a_lock_kept_after_its_taker_ended_is_held: caught (2 s)
+== planted: the limit of the wait is not read
+test_the_wait_has_a_limit: caught (22 s)
+test_with_no_slot_free_in_time_the_job_is_refused: caught (22 s)
+test_a_waiter_refused_at_the_limit_says_who_is_ahead_and_removes_its_ticket: caught (22 s)
+== planted: the caller's slot is not found
+test_a_job_whose_caller_holds_the_lock_does_not_take_it_again[hand]: caught (4 s)
+test_a_job_whose_caller_holds_the_lock_does_not_take_it_again[code]: caught (4 s)
+test_a_job_whose_caller_holds_the_lock_does_not_take_it_again[hand, file closed]: caught (4 s)
+test_a_job_under_a_wrapper_of_slot_1_takes_no_slot: caught (4 s)
+== planted: a note is believed though its process holds nothing
+test_a_note_of_a_holder_that_ended_is_not_believed: caught (2 s)
+== planted: the helper locks files of its own, not the shell's
+test_the_lock_can_be_put_on_an_open_file_of_a_shell: caught (2 s)
+== planted: the ticket names the helper, not the script it waits for
+test_the_helper_of_the_script_waits_in_the_queue_for_the_script: caught (3 s)
+== planted: a thread waits without a limit
+test_a_thread_waits_for_the_lock_without_a_signal: caught (17 s)
+== planted: the alarm comes a hundred times too late
+test_the_wait_in_the_main_thread_ends_by_an_alarm_and_restores_the_handler: caught (32 s)
+== planted: the handler of the alarm is not given back
+test_the_wait_in_the_main_thread_ends_by_an_alarm_and_restores_the_handler: caught (2 s)
+== planted: only slot 0 is asked
+test_with_slot_0_held_a_second_job_takes_slot_1_at_once[hand]: caught (22 s)
+test_with_slot_0_held_a_second_job_takes_slot_1_at_once[code]: caught (22 s)
+test_with_both_slots_held_a_job_waits_and_takes_the_first_slot_freed[1]: caught (23 s)
+test_a_free_slot_with_no_waiter_is_taken_at_once_and_no_ticket_written: caught (22 s)
+test_the_gate_check_passes_in_slot_1: caught (12 s)
+== planted: a job that waits asks slot 0 alone
+test_with_both_slots_held_a_job_waits_and_takes_the_first_slot_freed[1]: caught (23 s)
+test_a_waiter_that_cannot_write_its_ticket_says_so_and_waits_without_a_place: caught (22 s)
+test_the_helper_of_the_script_waits_in_the_queue_for_the_script: caught (22 s)
+== planted: slot 1 is kept whatever the memory
+test_under_the_reserve_slot_1_is_let_go_and_the_job_waits_for_slot_0: caught (2 s)
+test_slot_1_asks_the_floor_of_the_job_and_4_gb_more: caught (2 s)
+test_a_planted_memory_is_read_and_named: caught (2 s)
+== planted: nobody is seen waiting by hand
+test_a_job_waiting_by_hand_is_named_and_a_job_of_the_code_is_not: caught (22 s)
+== planted: cancel sends nothing
+test_cancel_stops_a_waiting_job_of_this_checkout_and_says_so: caught (22 s)
+test_cancel_stops_only_its_own_job_and_by_its_exact_name: caught (22 s)
+test_cancel_stops_a_holder_only_with_holder: caught (22 s)
+== planted: cancel takes a name that holds the one asked
+test_cancel_stops_only_its_own_job_and_by_its_exact_name: caught (2 s)
+== planted: cancel stops a holder without --holder
+test_cancel_stops_a_holder_only_with_holder: caught (2 s)
+== planted: cancel believes a pid used again
+test_cancel_stops_no_process_but_the_one_recorded: caught (2 s)
+== planted: a later job asks the slots before an older waiter
+test_a_later_job_does_not_take_a_slot_before_an_older_waiter: caught (4 s)
+== planted: a waiter that has ended keeps its place
+test_a_ticket_of_a_waiter_that_has_ended_holds_up_nobody[ended]: caught (12 s)
+test_a_ticket_of_a_waiter_that_has_ended_holds_up_nobody[zombie]: caught (12 s)
+test_a_ticket_of_a_waiter_that_has_ended_holds_up_nobody[pid used again]: caught (12 s)
+== planted: a ticket that names no live job is left
+test_a_ticket_of_a_waiter_that_has_ended_holds_up_nobody[ended]: caught (2 s)
+test_a_ticket_of_a_waiter_that_has_ended_holds_up_nobody[zombie]: caught (2 s)
+test_a_ticket_of_a_waiter_that_has_ended_holds_up_nobody[pid used again]: caught (2 s)
+test_a_ticket_of_a_waiter_that_has_ended_holds_up_nobody[unreadable]: caught (2 s)
+test_a_ticket_of_a_waiter_that_has_ended_holds_up_nobody[no start]: caught (2 s)
+== planted: a job writes a ticket though a slot is free
+test_a_free_slot_with_no_waiter_is_taken_at_once_and_no_ticket_written: caught (2 s)
+== planted: the queue goes from the last to the first
+test_waiters_take_the_slots_in_the_order_they_came_and_doctor_lists_them: caught (22 s)
+== planted: a job leaves its ticket behind
+test_a_waiter_refused_at_the_limit_says_who_is_ahead_and_removes_its_ticket: caught (4 s)
+test_a_later_job_does_not_take_a_slot_before_an_older_waiter: caught (24 s)
+== planted: a ticket that was removed is not written again
+test_a_waiter_whose_ticket_is_removed_writes_it_again: caught (22 s)
+== planted: a ticket that cannot be written is not told
+test_a_waiter_that_cannot_write_its_ticket_says_so_and_waits_without_a_place: caught (3 s)
+== planted: a job is not moved to the processors of its slot
+test_a_job_runs_on_the_processors_of_its_slot: caught (2 s)
+test_slots_2_and_3_run_on_processors_8_to_15: caught (2 s)
+== planted: a second run of CORE does not wait
+test_two_runs_of_core_never_overlap: caught (1 s)
+== planted: the script takes no slot
+test_a_run_takes_the_lock_holds_the_floor_and_deletes_its_clone[False]: caught (1 s)
+test_a_second_job_waits_for_the_lock_then_runs: caught (1 s)
+test_the_wait_for_the_lock_has_a_limit: caught (1 s)
+test_with_slot_0_held_the_script_takes_slot_1: caught (1 s)
+test_term_to_the_group_while_waiting_for_the_lock_ends_the_script: caught (1 s)
+== planted: the script goes on although it was refused a slot
+test_the_wait_for_the_lock_has_a_limit: caught (2 s)
+test_the_script_asks_slot_1_with_the_floor_of_a_clean_clone: caught (3 s)
+== planted: the note of the script stays
+test_a_run_takes_the_lock_holds_the_floor_and_deletes_its_clone[False]: caught (1 s)
+== planted: the clone stays
+test_a_run_takes_the_lock_holds_the_floor_and_deletes_its_clone[True]: caught (1 s)
+test_a_process_left_behind_keeps_neither_the_script_nor_the_lock[False]: caught (10 s)
+== planted: the floor stops nothing
+test_under_the_floor_nothing_is_cloned: caught (1 s)
+== planted: the script waits for whoever keeps its output open
+test_a_process_left_behind_keeps_neither_the_script_nor_the_lock[False]: caught (21 s)
+test_a_process_left_behind_keeps_neither_the_script_nor_the_lock[True]: caught (21 s)
+test_the_script_wrapped_by_hand_in_slot_1_leaves_no_slot_behind: caught (21 s)
+test_a_process_left_behind_keeps_neither_slot: caught (21 s)
+== planted: a step inherits the files of the slots
+test_a_process_left_behind_keeps_neither_the_script_nor_the_lock[False]: caught (10 s)
+test_a_process_left_behind_keeps_neither_slot: caught (10 s)
+== planted: the caller's file of a slot is not closed
+test_a_process_left_behind_keeps_neither_the_script_nor_the_lock[True]: caught (10 s)
+test_the_script_wrapped_by_hand_in_slot_1_leaves_no_slot_behind: caught (10 s)
+== planted: the script asks slot 1 without its floor
+test_the_script_asks_slot_1_with_the_floor_of_a_clean_clone: caught (1 s)
+== planted: the script is not moved to the processors of its slot
+test_the_script_and_its_gate_run_on_the_processors_of_the_slot: caught (1 s)
+== planted: git variables of the caller reach the clone (lesson 98)
+test_git_variables_of_the_caller_reach_no_repository: caught (1 s)
+== planted: the script waits its whole wait for the log writer
+test_a_run_without_a_process_left_behind_does_not_wait: caught (21 s)
+== planted: TERM ends the script without its clean-up
+test_term_to_the_group_during_the_gate_deletes_the_clone_and_frees_the_lock: caught (2 s)
+test_term_to_the_group_while_waiting_for_the_lock_ends_the_script: caught (1 s)
+== planted: the reason is not told when the slots cannot be read
+test_slots_that_cannot_be_read_stop_the_script_with_the_reason: caught (1 s)
+== planted: a thread waits a hundred times too long
+test_a_thread_waits_for_the_lock_without_a_signal: caught (17 s)
+== planted: the limit of the wait is read as minutes
+test_the_wait_has_a_limit: caught (26 s)
+test_with_no_slot_free_in_time_the_job_is_refused: caught (26 s)
+== planted: a job waits a hundred times its limit
+test_a_wait_ends_at_its_limit_and_not_later[False]: caught (2 s)
+test_a_wait_ends_at_its_limit_and_not_later[True]: caught (52 s)
+== planted: a job behind another looks only every 100 s
+test_a_wait_ends_at_its_limit_and_not_later[True]: caught (5 s)
+== planted: the drive the registry names is not taken
+test_the_host_drive_is_asked_of_windows_when_nobody_names_it: caught (1 s)
+== planted: the script waits minutes, not seconds, for its log writer
+test_a_process_left_behind_keeps_neither_the_script_nor_the_lock[False]: caught (301 s)
+== planted: every test asks Windows for the host drive
+test_no_test_asks_windows_for_the_host_drive: caught (2 s)
+== planted: a silent part is stopped at a twelfth of its limit
+test_a_part_that_hangs_is_stopped_with_every_process_under_it: caught (9 s)
+== planted: the limit of a silent part is nine times as long
+test_a_part_that_hangs_is_stopped_with_every_process_under_it: caught (106 s)
+== planted: a process that lost its parent outlives the part
+test_a_part_that_hangs_is_stopped_with_every_process_under_it: caught (310 s)
+== planted: only the part is stopped, not what runs under it
+test_a_part_that_hangs_is_stopped_with_every_process_under_it: caught (310 s)
+== planted: the output of a part that failed is left out
+test_a_part_that_hangs_is_stopped_with_every_process_under_it: caught (10 s)
+== planted: one part at a time
+test_parts_run_at_the_same_time: caught (24 s)
+== planted: SIGTERM leaves the parts and their folder
+test_a_gate_that_is_stopped_leaves_no_part_behind[SIGTERM]: caught (23 s)
+== planted: a second SIGTERM cuts the clean-up short
+test_a_gate_that_is_stopped_leaves_no_part_behind[SIGTERM again and again]: caught (23 s)
+== planted: a part goes on when its gate has ended
+test_a_gate_that_is_stopped_leaves_no_part_behind[SIGKILL]: caught (22 s)
+== slow: a job stops for 3 s before it asks a slot
+test_of_two_heavy_jobs_the_second_waits_then_runs[code-code]: passes (8 s)
+test_of_two_heavy_jobs_the_second_waits_then_runs[hand-code]: passes (5 s)
+test_with_both_slots_held_a_job_waits_and_takes_the_first_slot_freed[0]: passes (5 s)
+test_with_both_slots_held_a_job_waits_and_takes_the_first_slot_freed[1]: passes (6 s)
+test_under_the_reserve_slot_1_is_let_go_and_the_job_waits_for_slot_0: passes (5 s)
+== slow: a job stops for 3 s when its ticket is written
+test_a_later_job_does_not_take_a_slot_before_an_older_waiter: passes (11 s)
+test_waiters_take_the_slots_in_the_order_they_came_and_doctor_lists_them: passes (12 s)
+== slow: the floors of the script take 24 s
+test_a_process_left_behind_keeps_neither_the_script_nor_the_lock[False]: passes (35 s)
+test_term_to_the_group_during_the_gate_deletes_the_clone_and_frees_the_lock: passes (25 s)
+== slow: the log writer stops for 3 s at the end
+test_a_process_left_behind_keeps_neither_the_script_nor_the_lock[False]: passes (11 s)
+122 tests asked, 0 answered wrong
+```
+
+A mistake of this work, at 06:53Z: a run of these tests was started with an
+empty tests/conftest.py, so one test waited in the machine's real queue for up
+to six minutes, until the run was stopped. It took no slot, its ticket is
+gone, and the one gate that waited was ahead of it.
+
+Left as they are, and why:
+
+- test_gen_exact.py, `< 2.0`: the refusal takes 1.5 ms. A walk of MAX_TABLES
+  tables takes about 2 s, so a longer limit would check less.
+- test_api.py, 10 s for a reply from a server in the same process.
+- test_harness.py: limits of 60 to 600 s; 10 s for a process to go after
+  SIGKILL; a budget of 3 s that must run out.
+- test_canary_forms.py: a budget of 60 s for a script that prints three lines.
+- test_ops_gate.py: 300 s for a pytest run of one file.
+- Tests of the keep of a run and of the pre-push hook start `cmd.exe` to read
+  the name of the account (limit 60 s). The hook needs the answer; without one
+  it refuses the push, and its test would fail.
+- tests/pilot/test_pilot.py asserts the target of 10 s of PLAN.md section
+  13.3. A slow machine can fail it. It is no unit test and not changed here.
+
+Not mended, in the code: one call of `host_drive` can hold up a job for 20 s
+when Windows is slow to start a program, and its `reg.exe` takes what was
+piped to the caller. That is so for `resources require`, which a gate, a build
+and the clean-clone script use, and not for `resources hold`, which starts no
+`reg.exe` (both run). A backlog record follows (i54.hold-stdin).
