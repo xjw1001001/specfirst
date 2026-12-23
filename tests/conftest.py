@@ -44,11 +44,19 @@ def _a_heavy_lock_of_the_tests(tmp_path_factory, monkeypatch):
     Under `flock` by hand the test run holds a slot of the machine all the
     while (lesson 125). Memory is the machine's unless a test plants it
     (SPECFIRST_MEMINFO).
+
+    Nor does a test ask Windows which drive holds the disk of WSL. The floors of
+    a job would, by a Windows program (`reg.exe`), and on 2026-12-23 two tests
+    failed because Windows needed over 20 s to start it. A folder of the test
+    session stands for the drive.
     """
     monkeypatch.delenv("SPECFIRST_MEMINFO", raising=False)
     monkeypatch.setenv("SPECFIRST_HEAVY_LOCK", str(tmp_path_factory.getbasetemp() / "heavy.lock"))
     monkeypatch.setenv("SPECFIRST_HEAVY_PIN", "0")
     monkeypatch.setenv("SPECFIRST_HEAVY_WAIT", "120")
+    drive = tmp_path_factory.getbasetemp() / "c"
+    drive.mkdir(exist_ok=True)
+    monkeypatch.setenv("SPECFIRST_HOST_DRIVE", str(drive))
 
 
 @pytest.fixture

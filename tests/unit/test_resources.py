@@ -25,6 +25,14 @@ from specfirst.resources import GB, Refused
 
 pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="flock and /proc are Linux's")
 
+# A test waits for an event: a line of the job, a file, a process that ends. A limit only stops
+# one that hangs, and a test that passes never waits for it, so it is long: limits of 15 and
+# 20 s and a pause of 0.5 s failed four gates on a busy machine on 2026-12-23, and the code was
+# right each time.
+HANG_S = 300.0
+# This process must be there until its test ends it, so it lasts longer than any limit.
+STAYS = ["sleep", "900"]
+
 
 def fake_statvfs(free: dict[str, float], default_gb: float = 500.0):
     """os.statvfs with planted free space: the longest folder of `free` that holds the path."""
@@ -199,6 +207,35 @@ def test_the_host_drive_can_be_named_and_is_none_outside_wsl(monkeypatch, tmp_pa
     resources.host_drive.cache_clear()
 
 
+def test_the_host_drive_is_asked_of_windows_when_nobody_names_it(monkeypatch, tmp_path):
+    """`reg.exe` is a stand-in here, so that no Windows program has to start."""
+    for folder in ("bin", "mnt/c", "mnt/d"):
+        (tmp_path / folder).mkdir(parents=True)
+    reg = tmp_path / "bin" / "reg.exe"
+    (tmp_path / "listing").write_text(LXSS, encoding="ascii")
+    reg.write_text(f"#!/bin/sh\ncat '{tmp_path / 'listing'}'\n", encoding="ascii")
+    reg.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{reg.parent}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setenv("SPECFIRST_DRIVE_MOUNT", str(tmp_path / "mnt"))
+    monkeypatch.delenv("SPECFIRST_HOST_DRIVE")
+    monkeypatch.setattr(resources, "is_wsl", lambda: True)
+    for distribution, found in (("Ubuntu-24.04", ("d", "registry")), ("other", ("c", "assumed"))):
+        monkeypatch.setenv("WSL_DISTRO_NAME", distribution)
+        resources.host_drive.cache_clear()
+        assert resources.host_drive() == (tmp_path / "mnt" / found[0], found[1])
+    resources.host_drive.cache_clear()
+
+
+def test_no_test_asks_windows_for_the_host_drive(monkeypatch):
+    """tests/conftest.py names a folder for every test. Without it each job a test starts asks
+    a program of Windows, which took over 20 s on 2026-12-23 and failed two gates."""
+    resources.host_drive.cache_clear()
+    monkeypatch.setattr(resources, "is_wsl", lambda: True)
+    drive, how = resources.host_drive()
+    resources.host_drive.cache_clear()
+    assert how == "SPECFIRST_HOST_DRIVE" and drive.is_dir()
+
+
 VM_STAT = """Mach Virtual Memory Statistics: (page size of 16384 bytes)
 Pages free:                               10000.
 Pages active:                            300000.
@@ -265,7 +302,7 @@ def hold(job: str, *command: str) -> list[str]:
     return [sys.executable, "-m", "specfirst.resources", "hold", job, "--", *command]
 
 
-def until(done, seconds: float = 20.0) -> bool:
+def until(done, seconds: float = HANG_S) -> bool:
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
         if done():
@@ -311,6 +348,50 @@ def four_slots(tmp_path, monkeypatch) -> list[Path]:
     return [path] + [path.with_name(f"heavy.{k}.lock") for k in range(1, 4)]
 
 
+def spoken(command: list[str], env: dict[str, str], out: Path) -> subprocess.Popen:
+    """Start a job whose lines go to a file, so that a test can wait for one of them."""
+    with out.open("w", encoding="utf-8") as lines:
+        return subprocess.Popen(command, env=env, stdout=lines, text=True)
+
+
+def says_it_waits(out: Path) -> bool:
+    """The line of a job of the code that has found every slot held, before it sleeps."""
+    return "; waiting up to " in out.read_text(encoding="utf-8")
+
+
+def waits(job: subprocess.Popen, seen) -> bool:
+    """Whether the job waits; `seen` is the event that shows it. A job that ends first fails
+    at once, not at the limit."""
+    assert until(lambda: seen() or job.poll() is not None)
+    # One that goes on all the same would do it now. This pause can only miss that on a slow
+    # machine; no test needs it to pass.
+    time.sleep(0.5)
+    return job.poll() is None
+
+
+class Slept:
+    """The time of `resources` in a test of how long it waits: only its own sleeps count. So the
+    wait is exact on any machine, where a limit in real time would let a longer one pass."""
+
+    def __init__(self) -> None:
+        self.passed, self.waits = 0.0, []
+
+    def __getattr__(self, name: str):
+        return getattr(time, name)
+
+    def monotonic(self) -> float:
+        return self.passed
+
+    def waited(self, seconds: float) -> None:
+        self.waits.append(seconds)
+        self.passed += seconds
+        assert len(self.waits) < 50, "the wait does not end"
+
+    def sleep(self, seconds: float) -> None:
+        time.sleep(seconds)
+        self.waited(seconds)
+
+
 def a_holder(tmp_path: Path, name: str) -> tuple[str, Path, Path]:
     """A shell command that says it started, then holds until it is released."""
     started, go = tmp_path / f"{name}.started", tmp_path / f"{name}.release"
@@ -345,10 +426,12 @@ def test_of_two_heavy_jobs_the_second_waits_then_runs(lock, root, tmp_path, firs
                            text=True)
     try:
         assert until(started.exists)
-        two = subprocess.Popen(job(second, "second", f"echo second >> '{order}'"), env=env,
-                               stdout=subprocess.PIPE, text=True)
-        time.sleep(0.5)
-        assert two.poll() is None and not order.exists()  # the second waits
+        said = tmp_path / "second.out"
+        two = spoken(job(second, "second", f"echo second >> '{order}'"), env, said)
+        # flock(1) says nothing: it is seen with the lock's file open and no lock on it.
+        assert waits(two, lambda: says_it_waits(said) if second == "code"
+                     else resources.waiting_by_hand(lock) == [two.pid])
+        assert not order.exists()
         if first == "code":
             note = json.loads(resources.holder_file(lock).read_text(encoding="utf-8"))
             assert note["pid"] == one.pid and note["job"] == "first"
@@ -359,11 +442,12 @@ def test_of_two_heavy_jobs_the_second_waits_then_runs(lock, root, tmp_path, firs
             assert note["checkout"] == resources.code_root().name
             assert note["start"] == resources.process_start(one.pid)
         go.write_text("", encoding="ascii")
-        out_two = two.communicate(timeout=20)[0]
-        out_one = one.communicate(timeout=20)[0]
+        two.wait(timeout=HANG_S)
+        out_two = said.read_text(encoding="utf-8")
+        out_one = one.communicate(timeout=HANG_S)[0]
     finally:
         go.write_text("", encoding="ascii")
-        one.wait(timeout=20)
+        one.wait(timeout=HANG_S)
     assert one.returncode == 0 and two.returncode == 0
     assert order.read_text(encoding="ascii").split() == ["first", "second"]  # then it runs
     if first == "code":
@@ -378,22 +462,20 @@ def test_of_two_heavy_jobs_the_second_waits_then_runs(lock, root, tmp_path, firs
 
 def test_the_lock_is_freed_when_its_holder_is_killed(lock, root, tmp_path):
     env = environment(lock, root)
-    script, started, go = a_holder(tmp_path, "killed")
+    script, started, _ = a_holder(tmp_path, "killed")
     holder = subprocess.Popen(hold("killed", "sh", "-c", script), env=env,
                               stdout=subprocess.DEVNULL, start_new_session=True)
     try:
         assert until(started.exists)
         assert subprocess.run(["flock", "-n", str(lock), "true"]).returncode == 1  # held
         os.kill(holder.pid, signal.SIGKILL)  # the holder only: its command lives on
-        holder.wait(timeout=20)
-        began = time.monotonic()
+        holder.wait(timeout=HANG_S)
         done = subprocess.run(hold("next", "echo", "ran"), env=env, capture_output=True,
-                              text=True, timeout=20)
+                              text=True, timeout=HANG_S)
         assert done.returncode == 0 and done.stdout.splitlines()[-1] == "ran"
-        assert time.monotonic() - began < 10
+        assert "waiting" not in done.stdout  # at once, while the command still runs
         assert f"heavy lock {lock}: taken" in done.stdout
-    finally:
-        go.write_text("", encoding="ascii")
+    finally:  # the command is not released first: it could end before the signal comes
         os.killpg(holder.pid, signal.SIGKILL)
 
 
@@ -413,7 +495,7 @@ def test_a_lock_kept_after_its_taker_ended_is_held(lock, tmp_path):
         assert resources._state(lock) == expected
     finally:
         go.write_text("", encoding="ascii")
-        keeper.wait(timeout=20)
+        keeper.wait(timeout=HANG_S)
     assert resources._state(lock) == "free"
 
 
@@ -425,13 +507,15 @@ def test_the_wait_has_a_limit(lock, root, tmp_path):
         ran = tmp_path / "ran"
         done = subprocess.run(hold("late", "sh", "-c", f"echo yes > '{ran}'"), capture_output=True,
                               env=environment(lock, root, SPECFIRST_HEAVY_WAIT="0.4"), text=True,
-                              timeout=20)
+                              timeout=HANG_S)
     finally:
         go.write_text("", encoding="ascii")
-        holder.wait(timeout=20)
+        holder.wait(timeout=HANG_S)
     assert done.returncode == 75 and not ran.exists()
-    assert f"refused: late: the heavy lock {lock} was not free after 0 s; held by pid " in \
-        done.stdout
+    assert "; waiting up to 0 s\n" in done.stdout  # 0.4 s, not 0.4 min
+    # How long it took is the machine's: 0 s here, 1 s and more on a busy one.
+    assert re.search(rf"^refused: late: the heavy lock {re.escape(str(lock))} was not free after "
+                     r"\d+ (s|min); held by pid ", done.stdout, re.M), done.stdout
     assert "(flock), wrapped by hand" in done.stdout
 
 
@@ -446,7 +530,7 @@ def test_a_job_whose_caller_holds_the_lock_does_not_take_it_again(lock, root, ou
     else:
         command = ["flock", str(lock), "sh", "-c", 'exec 3<&- 4<&- 5<&-; exec "$@"', "sh", *inner]
     done = subprocess.run(command, env=environment(lock, root, SPECFIRST_HEAVY_WAIT="2"),
-                          capture_output=True, text=True, timeout=30)
+                          capture_output=True, text=True, timeout=HANG_S)
     assert done.returncode == 0, done.stdout + done.stderr
     lines = done.stdout.splitlines()
     assert lines[-1] == "ran inside"
@@ -479,7 +563,7 @@ def test_a_note_of_a_holder_that_ended_is_not_believed(lock, tmp_path):
         assert resources.describe_holder(lock) == f"pid {holder.pid} (flock), wrapped by hand"
     finally:
         go.write_text("", encoding="ascii")
-        holder.wait(timeout=20)
+        holder.wait(timeout=HANG_S)
 
 
 def test_the_lock_can_be_put_on_an_open_file_of_a_shell(lock, root, tmp_path):
@@ -501,12 +585,12 @@ def test_the_lock_can_be_put_on_an_open_file_of_a_shell(lock, root, tmp_path):
         assert subprocess.run(["flock", "-n", str(lock), "true"]).returncode == 1
     finally:
         go.write_text("", encoding="ascii")
-        shell.wait(timeout=20)
+        shell.wait(timeout=HANG_S)
     assert shell.returncode == 0 and not resources.holder_file(lock).exists()
     assert subprocess.run(["flock", "-n", str(lock), "true"]).returncode == 0
 
 
-def test_a_thread_waits_for_the_lock_without_a_signal(lock):
+def test_a_thread_waits_for_the_lock_without_a_signal(lock, monkeypatch):
     """Outside the main thread there is no alarm: the wait asks again until its limit."""
     import fcntl
 
@@ -515,23 +599,26 @@ def test_a_thread_waits_for_the_lock_without_a_signal(lock):
     second = os.open(lock, os.O_RDONLY)
     fcntl.flock(first, fcntl.LOCK_EX)
     results: list[bool] = []
+    clock = Slept()
+    monkeypatch.setattr(resources, "time", clock)
     try:
         thread = threading.Thread(target=lambda: results.append(
             resources._flock_within(second, 0.3)))
         thread.start()
-        thread.join(timeout=10)
-        assert results == [False]
+        thread.join(timeout=HANG_S)
+        assert results == [False] and clock.passed == pytest.approx(0.3)
         threading.Timer(0.2, lambda: os.close(first)).start()
         thread = threading.Thread(target=lambda: results.append(
-            resources._flock_within(second, 10)))
+            resources._flock_within(second, HANG_S)))
         thread.start()
-        thread.join(timeout=20)
+        thread.join(timeout=HANG_S)
         assert results == [False, True]
     finally:
         os.close(second)
 
 
-def test_the_wait_in_the_main_thread_ends_by_an_alarm_and_restores_the_handler(lock):
+def test_the_wait_in_the_main_thread_ends_by_an_alarm_and_restores_the_handler(lock,
+                                                                               monkeypatch):
     import fcntl
 
     lock.write_bytes(b"")
@@ -539,10 +626,20 @@ def test_the_wait_in_the_main_thread_ends_by_an_alarm_and_restores_the_handler(l
     second = os.open(lock, os.O_RDONLY)
     fcntl.flock(first, fcntl.LOCK_EX)
     before = signal.getsignal(signal.SIGALRM)
+    asked: list[float] = []
+    setitimer = signal.setitimer
+
+    def seen(which: int, seconds: float):
+        asked.append(seconds)
+        return setitimer(which, seconds)
+
+    monkeypatch.setattr(signal, "setitimer", seen)
     try:
         began = time.monotonic()
         assert resources._flock_within(second, 0.3) is False
-        assert 0.25 < time.monotonic() - began < 5
+        assert time.monotonic() - began > 0.25
+        # When it rings is the kernel's and the machine's; what is asked of it is the code's.
+        assert asked == [0.3, 0]
         assert signal.getsignal(signal.SIGALRM) is before
         os.close(first)
         assert resources._flock_within(second, 5) is True
@@ -557,7 +654,7 @@ def released(*holders: tuple[subprocess.Popen, Path]) -> None:
     for _, go in holders:
         go.write_text("", encoding="ascii")
     for process, _ in holders:
-        process.wait(timeout=20)
+        process.wait(timeout=HANG_S)
 
 
 def held_by_hand(path: Path, tmp_path: Path, name: str) -> tuple[subprocess.Popen, Path]:
@@ -611,15 +708,13 @@ def test_with_slot_0_held_a_second_job_takes_slot_1_at_once(slots, root, tmp_pat
     one = subprocess.Popen(command, env=env, stdout=subprocess.DEVNULL)
     try:
         assert until(started.exists)
-        began = time.monotonic()
         two = subprocess.run(hold("second", "sh", "-c", f"echo second >> '{order}'"), env=env,
-                             capture_output=True, text=True, timeout=30)
-        seconds = time.monotonic() - began
+                             capture_output=True, text=True, timeout=HANG_S)
         assert not resources.holder_file(slots[1]).exists()  # its note went with it
     finally:
         released((one, go))
     assert two.returncode == 0, two.stdout + two.stderr
-    assert seconds < 10 and "waiting" not in two.stdout
+    assert "waiting" not in two.stdout  # at once: a job that waits says so first
     assert f"heavy lock {slots[1]}: taken (slot 1)" in two.stdout
     assert order.read_text(encoding="ascii").split() == ["second", "first"]
 
@@ -631,12 +726,12 @@ def test_with_both_slots_held_a_job_waits_and_takes_the_first_slot_freed(slots, 
     holders = [held_by_hand(path, tmp_path, f"slot{k}") for k, path in enumerate(slots)]
     ran = tmp_path / "ran"
     try:
-        job = subprocess.Popen(hold("third", "sh", "-c", f"echo yes > '{ran}'"), env=env,
-                               stdout=subprocess.PIPE, text=True)
-        time.sleep(0.5)
-        assert job.poll() is None and not ran.exists()  # it waits
+        said = tmp_path / "third.out"
+        job = spoken(hold("third", "sh", "-c", f"echo yes > '{ran}'"), env, said)
+        assert waits(job, lambda: says_it_waits(said)) and not ran.exists()
         released(holders[freed])
-        out = job.communicate(timeout=30)[0]
+        job.wait(timeout=HANG_S)
+        out = said.read_text(encoding="utf-8")
     finally:
         released(*holders)
     assert job.returncode == 0 and ran.exists(), out
@@ -654,13 +749,14 @@ def test_under_the_reserve_slot_1_is_let_go_and_the_job_waits_for_slot_0(slots, 
     holder = held_by_hand(slots[0], tmp_path, "slot0")
     ran = tmp_path / "ran"
     try:
-        job = subprocess.Popen(hold("big", "sh", "-c", f"echo yes > '{ran}'"), env=env,
-                               stdout=subprocess.PIPE, text=True)
-        time.sleep(1.0)
-        assert job.poll() is None and not ran.exists()  # slot 1 was free, and not kept
+        said = tmp_path / "big.out"
+        job = spoken(hold("big", "sh", "-c", f"echo yes > '{ran}'"), env, said)
+        assert waits(job, lambda: says_it_waits(said))
+        assert not ran.exists()  # slot 1 was free, and not kept
         assert not resources.holder_file(slots[1]).exists()
         released(holder)
-        out = job.communicate(timeout=30)[0]
+        job.wait(timeout=HANG_S)
+        out = said.read_text(encoding="utf-8")
     finally:
         released(holder)
     assert job.returncode == 0 and ran.exists(), out
@@ -789,7 +885,7 @@ def test_a_job_under_a_wrapper_of_slot_1_takes_no_slot(slots, root, tmp_path):
     try:
         done = subprocess.run(["flock", str(slots[1]), *hold("inner", "echo", "ran inside")],
                               env=environment(slots[0], root, SPECFIRST_HEAVY_WAIT="2"),
-                              capture_output=True, text=True, timeout=30)
+                              capture_output=True, text=True, timeout=HANG_S)
     finally:
         released(holder)
     assert done.returncode == 0, done.stdout + done.stderr
@@ -804,12 +900,43 @@ def test_with_no_slot_free_in_time_the_job_is_refused(slots, root, tmp_path):
     try:
         done = subprocess.run(hold("late", "sh", "-c", f"echo yes > '{ran}'"),
                               env=environment(slots[0], root, SPECFIRST_HEAVY_WAIT="0.4"),
-                              capture_output=True, text=True, timeout=30)
+                              capture_output=True, text=True, timeout=HANG_S)
     finally:
         released(*holders)
     assert done.returncode == 75 and not ran.exists()
-    assert (f"refused: late: no slot of the heavy lock ({slots[0]}, {slots[1]}) was free "
-            "after 0 s") in done.stdout
+    assert "; waiting up to 0 s\n" in done.stdout
+    both = re.escape(f"({slots[0]}, {slots[1]})")
+    assert re.search(rf"^refused: late: no slot of the heavy lock {both} was free after "
+                     r"\d+ (s|min); ", done.stdout, re.M), done.stdout
+
+
+@pytest.mark.parametrize("behind", [False, True])
+def test_a_wait_ends_at_its_limit_and_not_later(slots, root, tmp_path, monkeypatch, behind):
+    """Both slots held: the job waits a second at a time, first in the queue for slot 0 and
+    behind another job asleep, and at last for what is left of its limit."""
+    clock = Slept()
+
+    def in_vain(fd: int, seconds: float) -> bool:
+        clock.waited(seconds)
+        return False
+
+    holders = [held_by_hand(path, tmp_path, f"slot{k}") for k, path in enumerate(slots)]
+    older = None
+    try:
+        if behind:
+            out = tmp_path / "older.out"
+            older = spoken(hold("older", "true"), environment(slots[0], root), out)
+            assert waits(older, lambda: says_it_waits(out))
+        monkeypatch.setattr(resources, "time", clock)
+        monkeypatch.setattr(resources, "_flock_within", in_vain)
+        with pytest.raises(Refused, match=r" was free after 2 s; ") as refused:
+            resources.acquire("late", lambda line: None, wait_s=2.25)
+    finally:
+        released(*holders)
+        if older is not None:
+            older.wait(timeout=HANG_S)
+    assert clock.waits == [1.0, 1.0, 0.25]
+    assert ("; 1 job of the code ahead of it in the queue" in str(refused.value)) is behind
 
 
 def test_a_job_waiting_by_hand_is_named_and_a_job_of_the_code_is_not(machine, slots, root,
@@ -834,9 +961,9 @@ def test_a_job_waiting_by_hand_is_named_and_a_job_of_the_code_is_not(machine, sl
         lines = resources.report()
     finally:
         released(*holders)
-        by_hand.wait(timeout=20)
+        by_hand.wait(timeout=HANG_S)
         if job is not None:
-            job.communicate(timeout=30)
+            job.communicate(timeout=HANG_S)
     assert first == (f"heavy lock {slots[0]}: held by pid {holders[0][0].pid} (flock), wrapped "
                      f"by hand; heavy lock {slots[1]}: held by pid {holders[1][0].pid} (flock), "
                      "wrapped by hand (1 waiting by hand, who take it before this job); "
@@ -875,10 +1002,10 @@ def test_cancel_stops_a_waiting_job_of_this_checkout_and_says_so(slots, root, tm
         recorded = json.loads(note.read_text(encoding="ascii"))
         began = resources.process_start(job.pid)  # while it lives
         done = subprocess.run([sys.executable, "-m", "specfirst.resources", "cancel", "mine"],
-                              env=env, capture_output=True, text=True, timeout=30)
-        code = job.wait(timeout=20)
+                              env=env, capture_output=True, text=True, timeout=HANG_S)
+        code = job.wait(timeout=HANG_S)
         again = subprocess.run([sys.executable, "-m", "specfirst.resources", "cancel", "mine"],
-                               env=env, capture_output=True, text=True, timeout=30)
+                               env=env, capture_output=True, text=True, timeout=HANG_S)
     finally:
         released(*holders)
     assert recorded["root"] == str(root) and began is not None and recorded["start"] == began
@@ -896,7 +1023,7 @@ def test_cancel_stops_only_its_own_job_and_by_its_exact_name(slots, root, tmp_pa
     """The two cases of 2026-12-09: a job of the same name in another checkout, and a name
     that holds the one asked (a pattern matched another session's script). A note of the code
     before the second amendment records no checkout: not stopped, and the line says why."""
-    mine, other, longer, older = (subprocess.Popen(["sleep", "60"]) for _ in range(4))
+    mine, other, longer, older = (subprocess.Popen(STAYS) for _ in range(4))
     try:
         plant_waiting(mine, "gate gen-1a", root, resources.process_start(mine.pid))
         plant_waiting(other, "gate gen-1a", tmp_path / "specfirst-other",
@@ -907,7 +1034,7 @@ def test_cancel_stops_only_its_own_job_and_by_its_exact_name(slots, root, tmp_pa
              "checkout": root.name}), encoding="ascii")
         said: list[str] = []
         assert resources.cancel("gate gen-1a", out=said.append, root=root) == 1
-        assert mine.wait(timeout=20) == -signal.SIGTERM
+        assert mine.wait(timeout=HANG_S) == -signal.SIGTERM
         assert other.poll() is None and longer.poll() is None and older.poll() is None
         assert resources.cancel("gen-1a", out=said.append, root=root) == 0
         monkeypatch.setattr(resources, "code_root", lambda: None)
@@ -956,7 +1083,7 @@ def test_cancel_stops_a_holder_only_with_holder(slots, root, tmp_path):
         time.sleep(0.2)
         assert job.poll() is None
         assert resources.cancel("holding", holder=True, out=said.append, root=root) == 1
-        code = job.wait(timeout=20)
+        code = job.wait(timeout=HANG_S)
         assert until(lambda: gone(under))  # the process under the job, too
     finally:
         released((job, go))
@@ -972,7 +1099,7 @@ def test_cancel_stops_a_holder_only_with_holder(slots, root, tmp_path):
 def test_cancel_stops_no_process_but_the_one_recorded(slots, root):
     """A pid is used again after its process ends: the start time recorded must match. The note
     names no live job then and is removed (review J2 of pass 4); a note with no start is kept."""
-    reused, unknown = subprocess.Popen(["sleep", "60"]), subprocess.Popen(["sleep", "60"])
+    reused, unknown = subprocess.Popen(STAYS), subprocess.Popen(STAYS)
     try:
         note = plant_waiting(reused, "old job", root, resources.process_start(reused.pid) + 1)
         kept = plant_waiting(unknown, "older job", root, None)
@@ -1030,31 +1157,32 @@ def test_a_later_job_does_not_take_a_slot_before_an_older_waiter(slots, root, tm
     env = environment(slots[0], root)
     holder = held_by_hand(slots[0], tmp_path, "slot0")
     scripts = {name: a_holder(tmp_path, name) for name in ("older", "later")}
+    out = tmp_path / "later.out"
     older = later = None
     try:
         older = subprocess.Popen(hold("older", "sh", "-c", scripts["older"][0]),
                                  env={**env, "SPECFIRST_SLOT_RESERVE": "99999"},
                                  stdout=subprocess.PIPE, text=True)
-        waits = [older.stdout.readline(), older.stdout.readline()]  # its ticket is written
-        later = subprocess.Popen(hold("later", "sh", "-c", scripts["later"][0]), env=env,
-                                 stdout=subprocess.PIPE, text=True)
-        assert until(lambda: ticket_of(later.pid) is not None or scripts["later"][1].exists())
-        time.sleep(2.0)  # two looks of the later job at the queue
+        said = [older.stdout.readline(), older.stdout.readline()]  # its ticket is written
+        later = spoken(hold("later", "sh", "-c", scripts["later"][0]), env, out)
+        assert until(lambda: "this job is number " in out.read_text(encoding="utf-8")
+                     or scripts["later"][1].exists())
+        time.sleep(2.0)  # two looks of the later job at the queue; no pass needs them
         jumped = scripts["later"][1].exists()
         released(holder)
         assert until(scripts["older"][1].exists)  # the older job took slot 0
         assert until(scripts["later"][1].exists)  # then the later one took slot 1
         released((older, scripts["older"][2]), (later, scripts["later"][2]))
-        out_older = older.communicate(timeout=30)[0]
-        out_later = later.communicate(timeout=30)[0]
+        out_older = older.communicate(timeout=HANG_S)[0]
+        out_later = out.read_text(encoding="utf-8")
     finally:
         released(holder)
         for name in scripts:
             scripts[name][2].write_text("", encoding="ascii")
         ended(older, later)
     assert not jumped, "the later job took slot 1 while the older one waited"
-    assert waits[0].startswith(f"heavy lock {slots[1]}: free, but "), waits
-    assert waits[1].endswith("; waiting up to 360 min\n"), waits
+    assert said[0].startswith(f"heavy lock {slots[1]}: free, but "), said
+    assert said[1].endswith("; waiting up to 360 min\n"), said
     assert f"heavy lock {slots[0]}: taken after " in out_older and "queue" not in out_older
     assert (f"heavy lock queue: this job is number 2; ahead of it: pid {older.pid}: older in "
             f"{root.name}, since ") in out_later
@@ -1070,7 +1198,7 @@ def test_a_ticket_of_a_waiter_that_has_ended_holds_up_nobody(slots, root, how):
     pass 1, R1 of pass 2). A job that arrives with a slot free takes it at once, as with no
     waiter, and removes the ticket."""
     live = how in ("pid used again", "unreadable", "no start")
-    process = subprocess.Popen(["sleep", "60"] if live else ["true"])
+    process = subprocess.Popen(STAYS if live else ["true"])
     done = None
     try:
         if how == "ended":
@@ -1093,7 +1221,7 @@ def test_a_ticket_of_a_waiter_that_has_ended_holds_up_nobody(slots, root, how):
         ticket.write_text("{\"pid\": " if how == "unreadable" else json.dumps(note),
                           encoding="ascii")
         done = subprocess.run(hold("next", "echo", "ran"), capture_output=True, text=True,
-                              timeout=60,
+                              timeout=HANG_S,
                               env=environment(slots[0], root, SPECFIRST_HEAVY_WAIT="10"))
         alive = process.poll() is None
     finally:
@@ -1112,15 +1240,15 @@ def test_a_free_slot_with_no_waiter_is_taken_at_once_and_no_ticket_written(slots
     `<pid>.json`, has no place in the queue and holds up nobody."""
     env = environment(slots[0], root)
     holder = held_by_hand(slots[0], tmp_path, "slot0")
-    old = subprocess.Popen(["sleep", "60"])
+    old = subprocess.Popen(STAYS)
     folder = resources.waiting_folder()
     try:
         alone = subprocess.run(hold("alone", "echo", "ran"), env=env, capture_output=True,
-                               text=True, timeout=30)
+                               text=True, timeout=HANG_S)
         made = folder.exists()
         plant_waiting(old, "an old waiter", root, resources.process_start(old.pid))
         beside = subprocess.run(hold("beside", "echo", "ran"), env=env, capture_output=True,
-                                text=True, timeout=30)
+                                text=True, timeout=HANG_S)
         left = sorted(path.name for path in folder.iterdir())
     finally:
         released(holder)
@@ -1144,13 +1272,15 @@ def test_waiters_take_the_slots_in_the_order_they_came_and_doctor_lists_them(slo
     holders = [held_by_hand(path, tmp_path, f"slot{k}") for k, path in enumerate(slots)]
     names = ("first", "second", "third")
     scripts = {name: a_holder(tmp_path, name) for name in names}
+    said = {name: tmp_path / f"{name}.out" for name in names}
     jobs: dict[str, subprocess.Popen] = {}
-    old = subprocess.Popen(["sleep", "60"])
+    old = subprocess.Popen(STAYS)
     try:
         for name in names:
-            jobs[name] = subprocess.Popen(hold(name, "sh", "-c", scripts[name][0]), env=env,
-                                          stdout=subprocess.PIPE, text=True)
-            assert until(lambda job=jobs[name]: ticket_of(job.pid) is not None)
+            jobs[name] = spoken(hold(name, "sh", "-c", scripts[name][0]), env, said[name])
+            # Its ticket is written and it has counted who is ahead: the next one may come.
+            told = "; waiting up to " if name == "first" else "this job is number "
+            assert until(lambda out=said[name], told=told: told in out.read_text(encoding="utf-8"))
         plant_waiting(old, "an old waiter", root, resources.process_start(old.pid))
         lines = resources.report()
         released(holders[1])
@@ -1160,7 +1290,7 @@ def test_waiters_take_the_slots_in_the_order_they_came_and_doctor_lists_them(slo
         released((jobs["first"], scripts["first"][2]))  # the first lets slot 1 go
         assert until(scripts["third"][1].exists)
         released(*((jobs[name], scripts[name][2]) for name in ("second", "third")))
-        outs = {name: job.communicate(timeout=30)[0] for name, job in jobs.items()}
+        outs = {name: out.read_text(encoding="utf-8") for name, out in said.items()}
     finally:
         released(*holders)
         for name in names:
@@ -1199,13 +1329,13 @@ def test_a_waiter_refused_at_the_limit_says_who_is_ahead_and_removes_its_ticket(
                                  text=True)
         older.stdout.readline()
         mine = tickets_left()
-        late = subprocess.run(hold("late", "true"), capture_output=True, text=True, timeout=30,
+        late = subprocess.run(hold("late", "true"), capture_output=True, text=True, timeout=HANG_S,
                               env=environment(slots[0], root, SPECFIRST_HEAVY_WAIT="1.5"))
         left = tickets_left()
     finally:
         released(*holders)
         if older is not None:
-            older.communicate(timeout=30)
+            older.communicate(timeout=HANG_S)
         ended(older)
     assert late.returncode == 75, late.stdout
     refusal = late.stdout.splitlines()[-1]
@@ -1227,11 +1357,11 @@ def test_a_waiter_whose_ticket_is_removed_writes_it_again(slots, root, tmp_path)
         job.stdout.readline()
         ticket = ticket_of(job.pid)
         ticket.unlink()
-        back = until(ticket.exists, 10)
+        back = until(ticket.exists)
     finally:
         released(*holders)
         if job is not None:
-            job.communicate(timeout=30)
+            job.communicate(timeout=HANG_S)
         ended(job)
     assert back and job.returncode == 0
     assert tickets_left() == []
@@ -1252,7 +1382,7 @@ def test_a_waiter_that_cannot_write_its_ticket_says_so_and_waits_without_a_place
                                text=True)
         first = job.stdout.readline()
         released(holders[1])
-        out = job.communicate(timeout=30)[0]
+        out = job.communicate(timeout=HANG_S)[0]
     finally:
         released(*holders)
         ended(job)
@@ -1299,7 +1429,7 @@ def test_the_helper_of_the_script_waits_in_the_queue_for_the_script(slots, root,
         assert until(started.exists)
     finally:
         released(*holders)
-        shell.communicate(timeout=30)
+        shell.communicate(timeout=HANG_S)
         ended(shell)
     waiter = int(ticket.name[:-len(".json")].rsplit("-", 1)[1])
     assert note["pid"] == shell.pid and note["job"] == "a script" and note["checkout"] == "here"
@@ -1327,13 +1457,13 @@ def test_a_job_runs_on_the_processors_of_its_slot(slots, root, tmp_path, monkeyp
     monkeypatch.setenv("SPECFIRST_HEAVY_PIN", "1")
     env = environment(slots[0], root)
     alone = subprocess.run(hold("alone", *SHOW_CPUS), env=env, capture_output=True, text=True,
-                           timeout=30)
+                           timeout=HANG_S)
     assert alone.stdout.splitlines()[-1] == "[0, 1, 2, 3]", alone.stdout + alone.stderr
     assert f"heavy lock {slots[0]}: taken (slot 0, processors 0-3)" in alone.stdout
     holder = held_by_hand(slots[0], tmp_path, "slot0")
     try:
         beside = subprocess.run(hold("beside", *SHOW_CPUS), env=env, capture_output=True,
-                                text=True, timeout=30)
+                                text=True, timeout=HANG_S)
     finally:
         released(holder)
     assert beside.stdout.splitlines()[-1] == "[4, 5, 6, 7]", beside.stdout + beside.stderr
@@ -1350,10 +1480,10 @@ def test_slots_2_and_3_run_on_processors_8_to_15(four_slots, root, tmp_path, mon
     holders = [held_by_hand(path, tmp_path, f"slot{k}") for k, path in enumerate(four_slots[:2])]
     try:
         third = subprocess.run(hold("third", *SHOW_CPUS), env=env, capture_output=True,
-                               text=True, timeout=30)
+                               text=True, timeout=HANG_S)
         holders.append(held_by_hand(four_slots[2], tmp_path, "slot2"))
         fourth = subprocess.run(hold("fourth", *SHOW_CPUS), env=env, capture_output=True,
-                                text=True, timeout=30)
+                                text=True, timeout=HANG_S)
     finally:
         released(*holders)
     assert third.stdout.splitlines()[-1] == "[8, 9, 10, 11]", third.stdout + third.stderr

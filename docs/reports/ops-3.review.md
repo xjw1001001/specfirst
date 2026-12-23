@@ -486,3 +486,80 @@ part's. This costs disk and nothing else. Fix when the file is next changed:
 delete every folder but the failed parts'.
 
 Not checked in this pass: the planted defects, a gate, the whole suite.
+
+## Passes 4 to 6: the tests that failed on a slow machine
+
+Reviewer: a second fresh-context agent, 2026-12-23. Subject: the commit that
+mends the time limits of the tests, over `5c8fcafd`. It was amended after
+passes 4 and 5: `3182f163`, `c3153e8e`, `e81fe959`. The findings are W1 to
+W16; line numbers are those of the commit of their pass. The text is the
+reviewer's, shortened.
+
+Verdict: **signed for commit e81fe959**, provided the load runs on it come
+back clean. They did: docs/reports/ops-3.md, section 10.
+
+### Pass 4, `3182f163`: not signed
+
+Read: the three files test by test, the diff, the code under test, a text
+search of tests/unit. Run: single tests in a clone of the reviewer's own.
+
+- **W1, must fix.** Three tests no longer check how long a limit is
+  (test_resources.py:450, 565, 831). An alarm planted 100 times too late: the
+  old test fails, the new one passes in 32 s. SPECFIRST_HEAVY_WAIT read as
+  minutes: both refusal tests fail in the old file and pass in the new one.
+  The author's script reports the alarm as caught only because it sets the
+  limit of the tests to 20 s. The thread test has the same hole (read).
+- **W2, must fix.** The test of a part that hangs passes on a silent limit far
+  too short (test_unitparts.py:368-372): its clock stands at 0 and jumps to
+  13. Planted `silent_s / 12`: old fails, new passes.
+- **W3, must fix.** Two tests of the queue still need a waiter to be quick
+  (test_resources.py:1072-1075, 1184-1187): they wait for its ticket, and it
+  counts who is ahead after that. With 3 s of sleep there both fail.
+- **W4, should fix.** `SPECFIRST_TEE_WAIT="1"` is a limit of 1 s on `tee`
+  (test_clean_clone.py:224). With `tee` stopped for up to 3 s the test failed.
+  A script that waits 60 s when asked for 1 passes too.
+- **W5, should fix (read).** `assert gone(pid)` straight after the check: a
+  process has about 0.25 s to go after SIGKILL.
+- **W6, should fix.** The clock of that test has no limit of its own: an event
+  that never comes stops it until the test's sleep of 900 s ends.
+- **W7, should fix.** Failed tests of test_unitparts.py leave processes for up
+  to 900 s.
+- **W8, note.** Agreed with the limits the author leaves. Not named by the
+  author: the budget of 60 s in test_canary_forms.py.
+- **W9, note.** Two texts: a comment hard to parse, and a local name that
+  hides a function.
+
+### Pass 5, `c3153e8e`: signed if the runs come back clean
+
+By reading only. W1 to W7 and W9 closed, W8 accepted. The drive that
+tests/conftest.py names changes no floor that a test reads.
+
+- **W10, should fix.** The new test of the limit loops for ever if the code
+  stops honouring its limit.
+- **W11, should fix.** The pause of a waiter behind another one
+  (resources.py:1012) is not checked: the steps of the queue tests may now
+  take 300 s, and took 20 s at most before.
+- **W12, should fix.** No test runs the branch of `host_drive` that asks
+  `reg.exe` any more.
+- **W13, note.** The docstring of `end_left` claims too much.
+- **W14, note.** With the limit of the tests at 20 s, the defects of the part
+  that hangs can be caught for a wrong reason. No slow case for W4.
+- **W15, note.** Section 1 of the report gives limits that no longer hold.
+
+### Pass 6, `e81fe959`: signed
+
+By reading only. W10 to W13 closed, W14 closed but for the log writer.
+
+- **W16, should fix, in the planted script only.** The slow case of the log
+  writer stops `tee` when its last line is almost surely written, so it would
+  pass with a wait of 1 s too. Stop it at the start of `finish`, and check
+  that the case fails with `TEE_S = "1"`.
+
+Not checked by the reviewer: the author's results (118 and 137 tests, the
+stand-in `reg.exe` of 24 s), the load runs, the text of the report,
+tests/pilot, and the three files run whole.
+
+Author, after pass 6: W15 and W16 are mended in the commit that adds this
+text. `tee` is stopped at the start of `finish` now. With `TEE_S = "1"` the
+case fails, with 9 it passes. The second test of the case passed with 1 as
+well, so it was taken out.

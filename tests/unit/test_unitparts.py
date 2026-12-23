@@ -7,6 +7,7 @@ without a report must each fail the check and be named (rule R5).
 
 from __future__ import annotations
 
+import contextlib
 import os
 import re
 import signal
@@ -15,7 +16,7 @@ import sys
 import tempfile
 import textwrap
 import time
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 
 import pytest
@@ -24,6 +25,10 @@ from specfirst import gates, resources, unitparts
 
 FINE = "def test_one():\n    pass\n\n\ndef test_two():\n    pass\n"
 MEMINFO = "MemTotal: 16000000 kB\nMemAvailable: {} kB\n"
+# A limit only stops a test that hangs: a test that passes never waits for it. What must not be
+# waited for lasts far longer, so a test that did wait for it is seen on a slow machine too.
+HANG_S = 300.0
+STAYS_S = 900
 
 
 @pytest.fixture(autouse=True)
@@ -70,11 +75,21 @@ def gone(pid: int) -> bool:
         return True
 
 
-def soon(what, seconds: float = 20.0) -> bool:
+def soon(what, seconds: float = HANG_S) -> bool:
     until = time.monotonic() + seconds
     while not what() and time.monotonic() < until:
         time.sleep(0.1)
     return bool(what())
+
+
+def end_left(pids: Iterable[str], folder: Path) -> None:
+    """Kill what a failed test left: a part with its report in `folder`, or a sleep of 900 s. A
+    process of anyone else that has got one of these pids is left alone."""
+    for pid in pids:
+        with contextlib.suppress(OSError):
+            command = Path(f"/proc/{pid}/cmdline").read_bytes()
+            if str(folder).encode() in command or f"time.sleep({STAYS_S})".encode() in command:
+                os.kill(int(pid), signal.SIGKILL)
 
 
 def plenty(tmp_path: Path, monkeypatch, kb: int = 15_000_000) -> None:
@@ -314,13 +329,36 @@ def test_a_part_ended_by_a_signal_fails_and_is_named(suite):
     assert named(lines, "part", "2 passed")  # the other part ended as it would have
 
 
-def test_a_part_that_hangs_is_stopped_with_every_process_under_it(suite, tmp_path):
+class Clock:
+    """The time and the sleep of `unitparts` in one test. The clock stands until `event`; then
+    `jump` seconds have passed, and from there on it goes with the sleeps of the code. So the
+    limit of a silent part passes when the test wants it, not while a busy machine still starts
+    the part (some seconds here, over 12 s when it is ten times slower). An event that never
+    comes stops the clock for HANG_S, not for good."""
+
+    def __init__(self, event, jump: float) -> None:
+        self.event, self.jump, self.passed = event, jump, 0.0
+        self.last = time.monotonic() + HANG_S
+
+    def monotonic(self) -> float:
+        if not self.passed and (self.event() or time.monotonic() > self.last):
+            self.passed = self.jump
+        return self.passed
+
+    def sleep(self, seconds: float) -> None:
+        time.sleep(seconds)
+        if self.passed:
+            self.passed += seconds
+
+
+def test_a_part_that_hangs_is_stopped_with_every_process_under_it(suite, tmp_path, machine,
+                                                                  monkeypatch):
     pids = tmp_path / "pids"
     root = suite({"test_a.py": FINE, "test_b.py": f"""
         import os, subprocess, sys, time
 
         def test_hangs():
-            sleep = [sys.executable, "-c", "import time; time.sleep(600)"]
+            sleep = [sys.executable, "-c", "import time; time.sleep({STAYS_S})"]
             child = subprocess.Popen(sleep, start_new_session=True)
             # And one whose parent has ended: it is under this process no more (review V9).
             starts = ("import subprocess as s; n = s.DEVNULL; "
@@ -331,16 +369,30 @@ def test_a_part_that_hangs_is_stopped_with_every_process_under_it(suite, tmp_pat
             bare = subprocess.Popen(sleep, env={{}}, start_new_session=True)
             open({str(pids)!r}, "w").write(
                 f"{{os.getpid()}} {{child.pid}} {{orphan}} {{bare.pid}}")
-            time.sleep(600)
+            time.sleep({STAYS_S})
     """})
+
+    def hangs() -> bool:
+        """All four run, and Python has printed where the test stands (6 s after it began)."""
+        return pids.exists() and len(pids.read_text().split()) == 4 and any(
+            "in test_hangs" in output.read_text(encoding="utf-8", errors="replace")
+            for output in machine.glob("specfirst-parts-*/*/output.txt"))
+
+    clock = Clock(hangs, 11.0)
+    monkeypatch.setattr(unitparts, "time", clock)
     began = time.monotonic()
-    ok, lines = check(root, parts=2, silent_s=12.0)
-    assert not ok and time.monotonic() - began < 90
-    assert named(lines, "part", "no test ended for 12 s", "tests/test_b.py::test_hangs")
-    assert named(lines, "time.sleep(600)") or named(lines, "in test_hangs")  # where it stood
-    assert len(pids.read_text().split()) == 4
-    for pid in pids.read_text().split():
-        assert gone(int(pid)), pid
+    try:
+        ok, lines = check(root, parts=2, silent_s=12.0)
+        # By the clock of the check: not before 12 s, and not much later.
+        assert not ok and 12 <= clock.passed < 60
+        assert time.monotonic() - began < STAYS_S  # it waited for none of the four
+        assert named(lines, "part", "no test ended for 12 s", "tests/test_b.py::test_hangs")
+        assert named(lines, "in test_hangs")  # where it stood
+        assert len(pids.read_text().split()) == 4
+        for pid in pids.read_text().split():
+            assert soon(lambda pid=int(pid): gone(pid)), pid
+    finally:
+        end_left(pids.read_text().split() if pids.exists() else [], tmp_path)
 
 
 def test_strict_turns_a_skip_into_a_failure_in_every_part(suite, monkeypatch):
@@ -469,11 +521,11 @@ def test_parts_run_at_the_same_time(suite, tmp_path, monkeypatch, every_processo
         def test_meets_the_other():
             here = Path({!r})
             (here / Path(__file__).stem).write_text("here")
-            until = time.monotonic() + 30
+            until = time.monotonic() + {}
             while len(list(here.iterdir())) < 2 and time.monotonic() < until:
                 time.sleep(0.05)
             assert len(list(here.iterdir())) == 2
-    """.format(str(tmp_path / "meet"))
+    """.format(str(tmp_path / "meet"), HANG_S)
     ok, lines = check(suite({"test_a.py": text, "test_b.py": text}), parts=2)
     assert ok, lines
 
@@ -529,14 +581,15 @@ GATE = ("import sys; from pathlib import Path; from specfirst import unitparts; 
 def test_a_gate_that_is_stopped_leaves_no_part_behind(suite, tmp_path, machine, monkeypatch,
                                                       every_processor, sent, times):
     """A signal to the gate alone. SIGTERM: it stops its parts, also one that hangs, and deletes
-    their folder. SIGKILL: each part ends by itself at its next test."""
+    their folder. SIGKILL: each part ends by itself at its next test, not after its 900, which
+    take 900 s."""
     plenty(tmp_path, monkeypatch)
-    pause = 600 if sent == signal.SIGTERM else 0.3
+    pause = STAYS_S if sent == signal.SIGTERM else 1
     text = f"""
         import os, time, pytest
         from pathlib import Path
 
-        @pytest.mark.parametrize("n", range(200))
+        @pytest.mark.parametrize("n", range({STAYS_S}))
         def test_long(n):
             Path({str(tmp_path)!r}, f"pid-{{os.getpid()}}").write_text("x")
             time.sleep({pause})
@@ -544,12 +597,12 @@ def test_a_gate_that_is_stopped_leaves_no_part_behind(suite, tmp_path, machine, 
     root = suite({"test_a.py": text, "test_b.py": text})
     gate = subprocess.Popen([sys.executable, "-c", GATE, str(root)], stdout=subprocess.DEVNULL)
     try:
-        assert soon(lambda: len(list(tmp_path.glob("pid-*"))) == 2, 40)
+        assert soon(lambda: len(list(tmp_path.glob("pid-*"))) == 2)
         pids = [int(path.name.split("-")[1]) for path in tmp_path.glob("pid-*")]
         for _ in range(times):
             gate.send_signal(sent)
             time.sleep(0.005)
-        gate.wait(timeout=20)
+        gate.wait(timeout=HANG_S)
         assert soon(lambda: all(gone(pid) for pid in pids))
         if sent == signal.SIGTERM:
             assert not list(machine.iterdir())
@@ -558,6 +611,7 @@ def test_a_gate_that_is_stopped_leaves_no_part_behind(suite, tmp_path, machine, 
     finally:
         gate.kill()
         gate.wait()
+        end_left((path.name.split("-")[1] for path in tmp_path.glob("pid-*")), tmp_path)
 
 
 def test_after_the_check_sigterm_does_again_what_it_did(suite):
