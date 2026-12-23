@@ -34,7 +34,8 @@ What it takes from elsewhere, and says so:
   version: a record with a dose (`dosed`), the arm codes of a subject who
   is not randomized (`_not_randomized_codes`), the subjects of ADSL
   (`pop.adsl.subjects`) and the treatment columns (`columns`: the planned
-  arms; catalog-4d).
+  arms; catalog-4d); and with version 5 the cells of a column without
+  subjects (`without_subjects`; ADR-051, decision 3c).
 
 Readings where the words of an entry leave a choice are marked READING. A
 reading that the machine shares does not show as a difference.
@@ -568,13 +569,37 @@ def cell_text(count: int, total: int, values: Values) -> str:
     if total == 0:
         # A column without a subject (a planned arm from catalog@4) has no percentage: the
         # house's cell "{n} {pct}" shows its missing part as "" (layout `missing`), so a
-        # count of zero shown with its percent reads "0 " (BACKLOG i42.empty-column-cell). A
-        # count above zero over no subject cannot occur; it is shown alone, as before.
+        # count of zero shown with its percent reads "0 " (BACKLOG i42.empty-column-cell;
+        # from version 5 the caller shows a column without subjects by
+        # `without_subjects`). A count above zero over no subject cannot occur; it is
+        # shown alone, as before. Under tfl.denominator subjects_with_data a column with
+        # subjects can have none with data: its cell keeps this form in every version.
         return "0 " if count == 0 else str(count)
     decimals = values["tfl.percent.format"]["decimals"]
     percent = rounded(Fraction(100 * count, total), decimals,
                       values["tfl.rounding.rule"]["rule"])
     return f"{count} ({percent.rjust(4 + decimals) if decimals else percent})"
+
+
+def without_subjects(size: int, version: int | None = None) -> bool:
+    """Whether a column of `size` subjects is a column without subjects whose cells show
+    only their parts that have a value. From open-default@5 its four layouts name the
+    subjects of a column (ADR-003, amendment under ADR-051; decision 3c; SME-132,
+    Recommended, pending SME review): where they are 0, a count with its percent shows
+    the count alone and a statistic the layout's missing text "". The rule is keyed on
+    the subjects of the column (its N), never on the denominator of a percentage.
+    `version`: the catalog's (None: the default pair's); a house is for its catalog."""
+    if version is None:
+        version = versions.catalog_number(versions.DEFAULT_CATALOG)
+    return version >= 5 and size == 0
+
+
+def count_text(count: int, total: int, size: int, values: Values,
+               version: int | None = None) -> str:
+    """The cell of a count with its percent in a column of `size` subjects: `cell_text`,
+    or the count alone in a column without subjects (`without_subjects`)."""
+    text = cell_text(count, total, values)
+    return str(count) if without_subjects(size, version) else text
 
 
 def shown_rows(values: Values) -> list[str]:
@@ -694,7 +719,7 @@ def table(tables: Tables, values: Values, arms: list[Arm],
         for (label, pool), size in zip(groups, sizes, strict=True):
             count = sum(1 for person, group in members if group in pool and any(
                 event["emergent"] and code in event["kinds"] for event in person.events))
-            texts.append(cell_text(count, size, values))
+            texts.append(count_text(count, size, size, values, version))
             numbers[label] = count
         rows.append((ROW_LABELS[code], texts))
         counts[code] = numbers

@@ -174,8 +174,8 @@ def unfollowed(values: dict[str, dict]) -> dict[str, dict]:
 
 
 def _reference_file(kit_dir: Path, which: str, tables: reference.Tables,
-                    values: dict[str, dict], arms: list[dict]) -> Path:
-    found = reference.table(tables, values,  reference.arms_from(arms))
+                    values: dict[str, dict], arms: list[dict], design: dict) -> Path:
+    found = verify.reference_of(scopes.SLICE_OUTPUT, tables, values, arms, design)
     path = kit_dir / gold.PLACES[which][1] / REFERENCE / f"{decisions.OUTPUT_UNIT}.json"
     write_json(path, reference.as_record(found))
     return path
@@ -227,8 +227,8 @@ def _attempt(root: Path, catalog: catalogs.Catalog, house: houses.House, kit_dir
         except gold.GoldError as error:
             return {}, [f"{which}: cannot be built: {error}"], []
         made = next(iter(shown.grids.values()), None)
-        _reference_file(kit_dir, which, tables, values, arms)
-        differ = verify.p2(tables, values, arms, made)
+        _reference_file(kit_dir, which, tables, values, arms, design)
+        differ = verify.p2(tables, values, arms, made, probes.catalog_number(design))
         defects += [f"{which}: P2: {problem}" for problem in differ]
         defects += [f"{which}: {problem}" for problem in verify.shell_problems(kit_dir, which)]
         lines, problems = verify.p3(root, kit_dir, which, records, catalog)
@@ -471,6 +471,7 @@ def fisher_variants(catalog: catalogs.Catalog, design: dict, seed: str,
     parameters = probes.Parameters.of_kit(
         design, scopes.view(vector, scopes.SLICE_OUTPUT)).as_record()
     view = scopes.view(vector, family)
+    version = probes.catalog_number(design)
     seen: dict[tuple, str | None] = {}
 
     def refused(changed: scopes.Vector) -> str | None:
@@ -496,7 +497,7 @@ def fisher_variants(catalog: catalogs.Catalog, design: dict, seed: str,
 
     for entry_id, unit in list(vector):
         if (scopes.is_family(unit) and unit != family) or \
-                not reaches.claimed(family, entry_id, view, parameters):
+                not reaches.claimed(family, entry_id, view, parameters, version):
             continue
         choices = verify.options(catalog.entries[entry_id], design, parameters, view)
         reasons = []
@@ -923,9 +924,14 @@ def check(root: Path, kit_dir: Path, say: Out = lambda line: None,
         problems.append(f"{MANIFEST}: no split")
     if problems:
         return problems
+    # The catalog the design names picks the reference and the rows of REACHES
+    # (`probes.catalog_number`): it is the manifest's, as `study.generate` asks of a design.
+    design = designs.load(kit_dir / "gold" / "design.yaml")
+    if design.get("catalog") != study.catalog_label(catalog):
+        return [f"gold/design.yaml: 'catalog' is {design.get('catalog')!r}, the manifest's is "
+                f"{study.catalog_label(catalog)!r}"]
     if m1:
         return _check_m1(root, kit_dir, manifest, catalog, house, say, mutation, engines)
-    design = designs.load(kit_dir / "gold" / "design.yaml")
     records = read_decisions(kit_dir)
     values = decisions.as_values(records)
     arms = gold.arms_of(design, values)
@@ -956,12 +962,13 @@ def check(root: Path, kit_dir: Path, say: Out = lambda line: None,
     for which, (_, place) in gold.PLACES.items():
         tables = study.read_tables(kit_dir, which)
         made = verify.grid_of(kit_dir, which)
-        differ = verify.p2(tables, values, arms, made)
+        differ = verify.p2(tables, values, arms, made, probes.catalog_number(design))
         problems += [f"{which}: P2: {problem}" for problem in differ]
         path = kit_dir / place / REFERENCE / f"{decisions.OUTPUT_UNIT}.json"
         with open(path, encoding="ascii") as handle:
             kept = json.load(handle)
-        again = reference.as_record(reference.table(tables, values,  reference.arms_from(arms)))
+        again = reference.as_record(verify.reference_of(scopes.SLICE_OUTPUT, tables, values,
+                                                        arms, design))
         if kept != json.loads(json.dumps(again)):
             problems.append(f"{which}: the reference file is not the hand calculation")
         problems += [f"{which}: {problem}" for problem in verify.shell_problems(kit_dir, which)]

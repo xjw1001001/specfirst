@@ -176,6 +176,9 @@ records:
      target: demo.age.groups and bds.timepoint.handling/per_timepoint, kind: add variables,
      status: open, adr: ADR-024,
      reason: "AGEGR1N, the order of the age groups as a number, beside AGEGR1 in each alternative of demo.age.groups; BASETYPE on the records of per_timepoint, whose baseline is taken for each time point (admiral's ADVS template: the baseline by BASETYPE, defined by ATPTN); ADaMIG 1.3 names both (cited, not opened), and version 4 builds neither"}
+  - {id: i17.baseline-in-window, issue: 17, layer: catalog,
+     target: bds.baseline.rule and bds.window.table, kind: fix a rule, status: open, adr: ADR-051,
+     reason: "a candidate for a version after catalog@5: under bds.baseline.rule scheduled_baseline_visit the baseline record may be dated after the treatment start, when trt.date.imputation first_day_of_month moves a partial start date back; by the words of the two entries it is then baseline and post-baseline. ADVS gives it the analysis visit Baseline only; the generator's reference (specfirst.gen.reference_vitals) also lets it compete in its study day window. Under midpoint_windows the tables of vital signs differ: of three seeds tried over catalog@4 two gave a study, and both differ (19 cells in the twin of one, 10 in the visible data and 10 in the twin of the other; the third stopped at the limit of Fisher's exact test); under protocol_windows and nominal_visit none did. A kit of m1 with these decisions and that table would fail P2 and is not written (by reading; the kit writer was not run); no kit written is wrong. Found by the review of catalog-5a (F6); which reading is right is SME-135"}
   # #18 the standard form
   - {id: i18.boundary-words, issue: 18, layer: catalog, target: statements,
      kind: fix statements, status: done, version: catalog@2, adr: ADR-020,
@@ -255,6 +258,9 @@ records:
   - {id: i23c.output-inclusion, issue: 23, layer: code, target: scoring of tfl.output.include,
      kind: change the scorer, status: waits, for: read-3, adr: ADR-020,
      reason: "the comment of 2026-11-20: a missing planned output scored apart, plan what the SAP names, a person's list as input; its catalog part comes with the table variants"}
+  - {id: i23.per-comparison, issue: 23, layer: catalog, target: tfl.ae.socpt.threshold,
+     kind: add an alternative, status: waits, for: "a table family with one part per comparison (#23, item 3)", adr: ADR-029,
+     reason: "in a table whose rows all arms share, the reading per comparison shows the rows of min_percent_any_arm on any data, so no probe separates the two. Moved from #34, where it was i34.per-comparison, to #23, whose item 3 is its condition (ADR-051, decision 5)"}
   # #24 trt.end.source without EXDOSE
   - {id: i24.last-end-any-record, issue: 24, layer: catalog, target: trt.end.source,
      kind: add an alternative, status: done, version: catalog@2, adr: ADR-020,
@@ -358,21 +364,27 @@ records:
      kind: add a check, status: done, version: catalog@4, adr: ADR-030,
      reason: "the gold grids of a generated kit carry the stamp of its provisional defaults once the generator moves to version 4 (ADR-030, point B); gen.layoutcheck.compare, which holds a kit's grid to its rebuilt one, then leaves the stamp out (unconfirmed.without_stamp). Done in catalog-4d (part 4d2): gen.gold.build stamps its grids by the scorer's reach (gen.gold.stamped), so score.kit.gold_problems finds a kit of version 4 as the scorer builds it; the mock shell has no stamp; layoutcheck leaves it out"}
   - {id: i35.kit-review-lines, issue: 35, layer: code, target: a kit's gold/decisions/reviews.log.jsonl,
-     kind: add a check, status: waits, for: catalog-4d (ADR-030), adr: ADR-030,
-     reason: "the review lines of a kit's records: which records file the first line follows where a kit has two (one log a file, or the files in a fixed order), a check of the kit that reads the log, and kit lock that knows the file; loop.log_problems reads the lines from catalog-4b"}
+     kind: add a check, status: done, version: catalog@4, adr: ADR-030,
+     reason: "the review lines of a kit's records: which records file the first line follows where a kit has two (one log a file, or the files in a fixed order), a check of the kit that reads the log, and kit lock that knows the file; loop.log_problems reads the lines from catalog-4b. Done in ADR-051, step 2 (track catalog4): one log a kit, named by build.reviews beside the decision records (kit.REVIEW_LOG), which own_files, assemble and kit lock know; its first line follows the SHA-256 of the records files in the order of their sorted paths (loop.records_sha); specfirst check runs loop.kit_review_problems with the decision records (tests/unit/test_kit_review_lines.py). The pilot names no log yet: the first line is written when a person with a role of the catalog changes a state"}
+  - {id: i35.kit-review-state, issue: 35, layer: code, target: "compile.unconfirmed, the build's unconfirmed list and stamp, and a kit's records files once its review log has a line",
+     kind: add a rule, status: waits, for: "before the first review line of a kit is written", adr: ADR-051,
+     reason: "found with i35.kit-review-lines (ADR-051, step 2): the log's `from` checks start from the records' review fields, so a record's state is its review and then the last line of the log that names it; but compile.unconfirmed, a build's unconfirmed list and its stamp read the records' review fields only, so a confirmation written only in the log would reach no build. Two things, both before a kit's first line (Recommended): a build, its unconfirmed list and its stamp take each record's state from the kit's log where a line names the record (its last line), and otherwise from the record's review; and once a log has a line, a change of a records file breaks the first line's `previous`, so how a records file may change then is ruled, for example by a line that anchors the log again on the new SHA-256 of the records files (Recommended)"}
   - {id: i35.one-stamp-rule, issue: 35, layer: code, target: compile.unconfirmed.without_stamp and score.parts.without_stamp,
      kind: fix a rule, status: done, version: catalog@4, adr: ADR-030,
      reason: "one rule for the stamp in both: score.parts leaves out the stamp only as the last footnote, compile.unconfirmed wherever it stands; pick one by ADR-030, decision 1 (the stamp is the last footnote), with a test of a stamp that is not last. Done in catalog-4d (part 4d1): the stamp is the last footnote in both, the same words elsewhere are a footnote of the table, score.parts.BUILD_STAMP is gone"}
   - {id: i35.real4-points, issue: 35, layer: code,
      target: "kits/cdiscpilot01/gold/decisions/csr-real-4a.jsonl to csr-real-4d.jsonl",
-     kind: mark provisional, status: open, adr: ADR-030,
-     reason: "ADR-030, decision 7 and its amendment of 2026-12-22: the 32 records of real-4 that a heading of docs/state/sme-review.md names (SME-100 to SME-145) carry the review proposed, by clinical-sme, with the point of that heading, as the 28 of safety.jsonl and efficacy.jsonl do; then kit lock, and the counts of tests/unit/test_reviewlist.py and test_pilot_v4.py. No list and no cell changes: a record without a review counts as proposed already"}
+     kind: mark provisional, status: done, version: catalog@4, adr: ADR-030,
+     reason: "ADR-030, decision 7 and its amendment of 2026-12-22: the 32 records of real-4 that a heading of docs/state/sme-review.md names (SME-100 to SME-145) carry the review proposed, by clinical-sme, with the point of that heading, as the 28 of safety.jsonl and efficacy.jsonl do; then kit lock, and the counts of tests/unit/test_reviewlist.py and test_pilot_v4.py. No list and no cell changes: a record without a review counts as proposed already. Done on track/catalog4 (2026-12-22) with the pilot's sockets of ADR-051, step 2: 60 records named, 65 not. kit lock changes nothing: kit.yaml holds the hashes of the files of the fetch cache, not of the kit's own files"}
   - {id: i35.review-list, issue: 35, layer: code, target: specfirst status --review,
      kind: add a generator, status: done, version: catalog@4, adr: ADR-030,
      reason: "the review list from the records and the defaults, and its check against docs/state/sme-review.md (catalog-4a)"}
   - {id: i35.review-list-gate, issue: 35, layer: code, target: the gate check review list,
      kind: add a gate check, status: done, version: catalog@4, adr: ADR-030,
      reason: "a gate holds the points of the data to docs/state/sme-review.md (catalog-4b)"}
+  - {id: i35.reader-review-field, issue: 35, layer: docs, target: "skills/core-reader/SKILL.md and the reader's TASK.md (harness.task)",
+     kind: change the reader's rules, status: waits, for: "the next remake of read-2a's kept dry run (catalog-5d, ADR-051)", adr: ADR-051,
+     reason: "review pass 5's P5-3 of catalog-4d: neither core-reader nor TASK.md's line of what the machine fills names review under record version 2, and bin/check refuses a reader's record that carries one. A change of either changes the core hash or the task's bytes, so it is done in the part that makes the kept dry run again (ADR-051, decisions 1 and 4)"}
   # #36 which subjects ADSL holds (ADR-029; catalog-4)
   - {id: i36.adsl-subjects, issue: 36, layer: catalog, target: pop.adsl.subjects,
      kind: add an entry, status: done, version: catalog@4, adr: ADR-029,
@@ -393,17 +405,17 @@ records:
      kind: fix a rule, status: done, version: catalog@4, adr: ADR-029,
      reason: "the arm codes SCRNFAIL and NOTASSGN also with a capital first letter only or in small letters: version 3 counts the 52 screen failures of the CDISC pilot (Scrnfail) as randomized; approved 2026-12-07 through the base session"}
   - {id: i36.generator-probes, issue: 36, layer: code, target: specfirst.gen.probes,
-     kind: add a probe, status: waits, for: catalog-4d (ADR-030), adr: ADR-030,
-     reason: "a screen failure never dosed and a subject with no disposition event, randomization or dose, planted and read as subject sets"}
+     kind: add a probe, status: done, version: catalog@4, adr: ADR-030,
+     reason: "a screen failure never dosed and a subject with no disposition event, randomization or dose, planted and read as subject sets. Done in catalog-4d (part 4d2): the generator plants both probes of pop.adsl.subjects of catalog@4 (screen_failure_never_dosed, subject_without_disposition_or_dose), each found, and missed when undone (tests/unit/test_gen_v4.py; ADR-051, decision 1)"}
   - {id: i36.randomized-undisposed-probe, issue: 36, layer: catalog, target: "probes.yaml (pop.adsl.subjects)",
-     kind: add a probe, status: open, adr: ADR-029,
+     kind: add a probe, status: done, version: catalog@5, adr: ADR-051,
      reason: "a candidate for catalog@5 (catalog@4 is frozen; the house needs no change): a randomized subject who is never dosed and has no disposition event yet. On such a subject the rules of pop.adsl.subjects differ in a table on the randomized set (disposition_or_dosed does not hold the subject, the other three do), and no probe of catalog@4 plants one, so the generator's REACHES row of the entry says never on the slice's studies (catalog-4d2; SME-131, per recommendation, pending SME review). With the probe, and a condition by pair in REACHES, the row could claim the pairs with disposition_or_dosed in a table on the randomized set under all_randomized (the base session, 2026-12-16)"}
   - {id: i36.plain-phrasing-dm, issue: 36, layer: catalog, target: "phrasings/pop.adsl.subjects.yaml (all_dm, exclude_screen_failures)",
-     kind: change a phrasing, status: open, adr: ADR-029,
+     kind: change a phrasing, status: done, version: catalog@5, adr: ADR-051,
      reason: "a candidate for catalog@5 (catalog@4 is frozen): the phrasings 'plain' of all_dm and exclude_screen_failures say 'the demographics domain' and not DM, which their statements name, so they fail the slot check of the natural form (the fallback of PLAN.md section 6.6 is the phrasing 'plain') and the rewrite check of a phrasing family. A kit takes the statement's text from a family of the store instead (gen-3b); the two stand in the tests' lists of known failures (catalog-4d2)"}
   - {id: i36.byresult-rows, issue: 36, layer: code, target: "specfirst.machine.byresult (a socket of rows) and kits/cdiscpilot01/gold/sockets.yaml",
-     kind: add a socket, status: open, adr: ADR-025,
-     reason: "the check by result swaps columns through sockets, never a row selection: the pilot's pop.adsl.subjects writes the house's row template subjects, and Pilot 7 selects the subjects of ADSL in its own row template treated-subjects, so the record is set aside in the closed section rows of the sockets, never built nor covered, and held on the compiled chain by tests/separation/test_pilot_adsl.py (A1-adsl). A socket of rows would replace the reference's row filter by the fragment's, with the house's _SCRNFAILDM brought, and judge the record by result (catalog-4d2; option A of the base session for the owner, 2026-12-16)"}
+     kind: add a socket, status: done, version: catalog@4, adr: ADR-025,
+     reason: "the check by result swaps columns through sockets, never a row selection: the pilot's pop.adsl.subjects writes the house's row template subjects, and Pilot 7 selects the subjects of ADSL in its own row template treated-subjects, so the record is set aside in the closed section rows of the sockets, never built nor covered, and held on the compiled chain by tests/separation/test_pilot_adsl.py (A1-adsl). A socket of rows would replace the reference's row filter by the fragment's, with the house's _SCRNFAILDM brought, and judge the record by result (catalog-4d2; option A of the base session for the owner, 2026-12-16). Done in ADR-051, step 2 (track catalog4; ADR-025, amendment under ADR-051, step 2): the section rows maps ADSL's treated-subjects to the house's subjects, _SCRNFAILDM is brought, and the pilot's record is built, probed and covered: 18 covered, none not covered (gates.BYRESULT_COUNTS)"}
   # #34 a sentence with two known readings (ADR-029, ADR-030; catalog-4)
   - {id: i34.ambiguous-field, issue: 34, layer: schema, target: catalog-entry.v2.schema.json,
      kind: add a field, status: done, version: catalog@4, adr: ADR-029,
@@ -418,15 +430,12 @@ records:
   - {id: i34.layout-pooled, issue: 34, layer: code, target: specfirst.machine.layout (threshold.pooled),
      kind: extend the layout spec, status: done, version: open-default@4, adr: ADR-029,
      reason: "layout spec v0: a threshold over the columns of the groups together, for min_percent_overall"}
-  - {id: i34.per-comparison, issue: 34, layer: catalog, target: tfl.ae.socpt.threshold,
-     kind: add an alternative, status: waits, for: "a table family with one part per comparison (#23, item 3)", adr: ADR-029,
-     reason: "in a table whose rows all arms share, the reading per comparison shows the rows of min_percent_any_arm on any data, so no probe separates the two"}
   - {id: i34.conflict-tier, issue: 34, layer: code, target: "specfirst.gen (a tier of two documents that disagree) and specfirst.score.reading",
      kind: add a tier, status: waits, for: "a part of the generator after catalog-4d", adr: ADR-030,
      reason: "ADR-030, decision 4: generated kits plant no conflict yet; the tier plants two documents that disagree, with gold's form of the decision (status conflict, both citations) and its score (an ask about it a right ask; a value without the ask a value error); until then a gold conflict is not scored"}
   - {id: i34.reader-asks, issue: 34, layer: docs, target: skills/core-reader/SKILL.md,
-     kind: change the reader's rules, status: waits, for: "catalog-4d, with read-2a's kept dry run made again (it binds the skill and TASK.md by bytes)", adr: ADR-030,
-     reason: "ask on a known ambiguous wording and on a conflict; the gold status asked citing the sentence and the guessed ambiguous reading counted apart are in specfirst.score.reading from catalog-4c"}
+     kind: change the reader's rules, status: done, version: catalog@4, adr: ADR-030,
+     reason: "ask on a known ambiguous wording and on a conflict; the gold status asked citing the sentence and the guessed ambiguous reading counted apart are in specfirst.score.reading from catalog-4c. Done in catalog-4d (part 4d2): skills/core-reader sections 4 and 5 (a listed ambiguous wording is not silence, two documents that disagree, when to ask) and harness.task.ASK_WHEN_V2; the core hash is e51816dc75f7, and read-2a's kept dry run was made again on it on 2026-12-17. What is left is i35.reader-review-field (ADR-051, decision 1)"}
   # #42 design features and planned arms from the stated design (ADR-029, ADR-030; catalog-4)
   - {id: i42.design-stated, issue: 42, layer: catalog, target: catalog.yaml (design_rule),
      kind: state a rule, status: done, version: catalog@4, adr: ADR-029,
@@ -441,8 +450,8 @@ records:
   - {id: i42.kit-design, issue: 42, layer: code, target: kit.yaml (design) and specfirst.score.pilot,
      kind: add a record, status: done, version: catalog@4, adr: ADR-030,
      reason: "the stated design of a kit with its citations (specfirst.kitdesign, catalog-4c; the pilot's record); the pilot's features left the code in read-1b; a consistency check that warns and never triggers; generated kits state it from catalog-4d"}
-  - {id: i42.empty-column-cell, issue: 42, layer: house, target: "layout/ae-summary.yaml and layout/demographics.yaml (the cell of a count with its percent)",
-     kind: change a layout template, status: open, adr: ADR-030,
+  - {id: i42.empty-column-cell, issue: 42, layer: house, target: "layout/ae-summary.yaml, layout/ae-soc-pt.yaml, layout/demographics.yaml and layout/vitals-by-visit.yaml (the cells of a column without subjects)",
+     kind: change a layout template, status: done, version: open-default@5, adr: ADR-051,
      reason: "a candidate for open-default@5 (open-default@4 is frozen): a planned arm without a subject in the analysis set is a column of 0 from catalog@4, and its cells have no percentage; the cell \"{n} {pct}\" with the layout's missing text \"\" then reads \"0 \" with a trailing blank under the zero count count_and_percent, and the statistics of the demographics table read \" ()\". A cell of a column without a subject could show the count alone (catalog-4d2: the generator's reference of the adverse event summary follows the layout as it is)"}
   # #38 item 4: the reading rule of a repeat at another data cut (ADR-033)
   - {id: i38.cut-repeat-rule, issue: 38, layer: catalog, target: "knowledge/ (the reading notes) with the table variants",
@@ -454,8 +463,8 @@ records:
      reason: "the outputs of a kit of m1 share one treatment grouping and each layout may order its columns by its own rule (tfl.columns.arms by unit); both build every grid from one event, whose groups take the order of the last layout resolved, so a table can take another table's column order. The fix builds each grid and its cell paths from gold.ordered_for(event, layout, arms), as gold.show does since 116dd74; the two change together, since a rebuild is held to the full build of score.candidate. Until then rebuild and edit refuse a kit of m1 (rebuild.m1_refusal), and the scorer reads kits of the slice only. Check with the fix what it moves on a study whose outputs share the grouping (the pilot): the plants S9-sort and S9-sort-build and edits of tfl.columns.arms of one output"}
   # #60 case-sensitive text in a filter (the class of i24.placebo-any-name)
   - {id: i60.visit-unsched-case, issue: 60, layer: house,
-     target: "adam/advs-without-visitdy.yaml (_SCHED; bds.unscheduled.use, fixed rule unscheduled_visit)",
-     kind: fix a rule, status: open, adr: ADR-029,
+     target: "adam/advs-without-visitdy.yaml (_SCHED) and adam/advs.yaml (the match behind _VISITDY IS NOT NULL); bds.unscheduled.use, fixed rule unscheduled_visit",
+     kind: fix a rule, status: done, version: open-default@5, adr: ADR-051,
      reason: "a candidate for open-default@5: the flag _SCHED of the house's ADVS keeps a visit as scheduled when VISIT NOT LIKE '%UNSCHED%', and yamaa's LIKE keeps the case, so a visit written Unscheduled counts as scheduled. In adam/advs.yaml the match stands behind _VISITDY IS NOT NULL (SDTMIG gives an unscheduled visit no planned study day), so it decides only in the layer for an SDTM without VISITDY, and only for a VISIT not written in capitals. In open-default@3 and open-default@4 (frozen); found by lesson 232's search before the freeze of version 4 and not changed there (the base session's answer of 2026-12-14: known, not changed in version 4; with the planning of version 5 after catalog-4d)"}
   # ADR-042 (real-6): what the catalog lacks, found with the reproduction kit
   # pharmaverse-generic. pharmaverseadam 1.4.0 (commit c7d3881) holds datasets of
@@ -541,6 +550,10 @@ records:
   - {id: pv.fisher-large-tables, layer: code, target: "test.fisher.exact on a table above its bounds (specfirst.gen.exact, the engines, kits.m1_design)",
      kind: add an alternative, status: open, adr: ADR-048,
      reason: "kits of m1 do not cover designs whose demographics table, with the tests of anova_fisher, holds a table above a bound of the exact sum: a walk above exact.MAX_TABLES (2,000,000) for the hand calculation, more than 10,000,000 tables for the engines (test.fisher.exact, statement 6); kits.m1_design draws such a design again (kit.yaml designs_redrawn, reason fisher_walk), and a design where every other value of a decision the demographics table claims gives such a table (reason fisher_walk_variant, the amendment of gen-2c). On the 70 m1 designs of gen-1b's robustness run (the first design of each, under its own vector; docs/reports/gen-2c.md): fisher_walk 11 (the hand calculation's walk 7, the engines' bound 4; the old count, 6, was the hand calculation's walk on the twin alone, on 3e4ec01), fisher_walk_variant 1, kept 58. A value only the hand calculation refuses (a walk above exact.MAX_TABLES with at most 10,000,000 tables) is computed by the engines and P2 cannot check its grid, so the kit is not written: it fails closed (the base session, 2026-12-12; C3 of the first review of gen-2c). A test for large tables is for later: a Monte Carlo p-value, as R's fisher.test offers (simulate.p.value, https://stat.ethz.ch/R-manual/R-devel/library/stats/html/fisher.test.html), or another test"}
+  # Found by the gate catalog-5a (2026-12-22), in a column with subjects; no rule of version 5.
+  - {id: pv.p2-beside-a-half, layer: code, target: "specfirst.gen.verify (across_a_half) and reference_demog.on_half",
+     kind: widen a rule, status: open, adr: ADR-048,
+     reason: "P2 accepts the other neighbour of a half only for a value exactly on it (ADR-048, P2 at an exact half). A value beside a half by less than a double resolves is the same case and is a defect today: the mean of 73 body mass indexes at full precision under tfl.decimals.rule relative_to_data, 10 decimals, is 26.77349964554999827 in exact arithmetic and prints ...6455; the engines' double is 26.77349964555 and prints ...6456. A kit of m1 that meets one is not written (it fails closed); none of the gate kits does. In the gate catalog-5a (specfirst.gen.emptyarms, vector 10 of the last arm gone) it is the one cell of KNOWN. For later: a value nearer to a half than the doubles beside it, decided on the exact fraction, or fewer decimals for a value at full precision. The effect of a double at a half: https://docs.python.org/3/library/functions.html#round (round(2.675, 2) gives 2.67)"}
   # H8 of the gen-2b review (not blocking): two texts in the bytes of every slice kit. gen-1b's
   # m1 rows have them right; the slice keeps its bytes (ADR-048, decision 8 as amended) and
   # read-2a's kept dry run with them (the base session, 2026-12-12).
@@ -742,10 +755,34 @@ records:
   # #54 (resource gates), found in ops-3: what a gate spends on reading YAML (the base session, 2026-12-22)
   - {id: i54.versions-read-once, issue: 54, layer: code,
      target: "specfirst.compile.versions (load, record_schema) and the YAML readers of src/specfirst",
-     kind: fix a gap, status: open, adr: ADR-034,
-     reason: "for track catalog4, with its version 5. versions.load parses standard/versions.yaml again on every call, and record_schema calls it for each record: 633 times for one generated kit (the module fixture of tests/unit/test_api.py), 16 of 109 s under the profiler. PyYAML's C reader (yaml.CSafeLoader) in place of the Python one: tests/unit/test_ae_column_gaps.py took 88 s in place of 103 s, tests/unit/test_gen_vitals_parts.py 35 s in place of 36 s (docs/reports/ops-3.md). Read the file once and use the C reader. A cache must go by the bytes of the file, not by its path or its time: tests plant changes in it"}
+     kind: fix a gap, status: done, version: catalog@5, adr: ADR-034,
+     reason: "for track catalog4, with its version 5. versions.load parses standard/versions.yaml again on every call, and record_schema calls it for each record: 633 times for one generated kit (the module fixture of tests/unit/test_api.py), 16 of 109 s under the profiler. PyYAML's C reader (yaml.CSafeLoader) in place of the Python one: tests/unit/test_ae_column_gaps.py took 88 s in place of 103 s, tests/unit/test_gen_vitals_parts.py 35 s in place of 36 s (docs/reports/ops-3.md). Read the file once and use the C reader. A cache must go by the bytes of the file, not by its path or its time: tests plant changes in it. Done in part catalog-5a: versions.load reads the bytes of the file on every call and parses them once (kept by those bytes alone); versions.yaml, the method registry and the files of the catalog and the houses are read by the C reader (specfirst.repoyaml). The other readers keep yaml.safe_load: they cost next to nothing, and on a text nested very deep, which a file from outside may be, the C reader ends the process where the Python one raises"}
   # #43 (the CSR's texts and cells), found by the review of real-5 (the base session, 2026-12-22)
   - {id: i43.ours-held-by-hash, issue: 43, layer: code,
      target: "specfirst.machine.csr: the proofs other_build (where it names another analysis) and other_pattern",
      kind: fix a gap, status: open, adr: ADR-053,
      reason: "both say what the CSR's cell is and not what gold's is. In 14-3.11 another value of gold in the 12 classified cells passes; where gold prints a decimal more than the CSR, another last decimal passes (21 of 21 such cells of the seven new efficacy tables; those of real-4's tables are not counted yet). ours_sha256 in those entries, as in other_records (ADR-053, decision 3), closes both. Found by the review of real-5"}
+  - {id: i43.d11-plants-stopped-early, issue: 43, layer: code,
+     target: "tests/defects (D11-efficacy-5b): the two plants of gold's week 8 p-value that is week 16's (G1 and H1 of the review of real-5b)",
+     kind: fix a gap, status: open, adr: ADR-032,
+     reason: "both swap the analysis of week 8 for that of week 16 in the layout of 14-3.13, so week 16's stands in two blocks. Since real-3 (70dc552c) a layout refuses that (specfirst.machine.layout: an analysis stands in one block), and the refusal stops the two before they reach the proof they were made for: they count as seen, and would if the proof held wrong gold. The plants beside them hold the proof on gold as it is. Plant wrong gold another way, such as a changed value of week 8 in the rows, and ask for the proof's own message. Found by real-5 (docs/reports/real-5.md, The gate's runs)"}
+  # #69 (import-1): what `specfirst kit import` leaves for later (ADR-052; the base session, 2026-12-21)
+  - {id: i69.kit-confirm, issue: 69, layer: code, target: "specfirst.importing (a command `kit confirm`: a person's answer to each item of design/draft.yaml)",
+     kind: add a command, status: waits, for: catalog4, adr: ADR-052,
+     reason: "the draft design of an imported kit is proposed until a person confirms it, item by item; the append-only record of a person's answers is reviews.log.jsonl of issue #35, on track/catalog4 at 92024acd and not on main. Use that record when it is on main, do not write a second one"}
+  - {id: i69.more-outputs, issue: 69, layer: code, target: "specfirst.importing.folder (the outputs of an imported kit) and specfirst.importing.build",
+     kind: extend a command, status: open, adr: ADR-052,
+     reason: "an imported kit asks for the one output of the slice, the adverse event summary; the other families of the generator (demographics, adverse events by class and term, vital signs by visit) come after i45.per-output-events, since the scorer's build and rebuild draw every grid of a kit from one event and one table can take another's column order"}
+  - {id: i69.docx, issue: 69, layer: code, target: "specfirst.importing.text (a document in DOCX)",
+     kind: add a reader, status: open, adr: ADR-052,
+     reason: "kit import takes PDF and text or Markdown and refuses DOCX by name; a DOCX has headings and tables of its own, but no page, so the anchor [<page>/p<n>] of ADR-016 needs a rule for it first. Until then a person saves the document as PDF"}
+  - {id: i69.pdf-tables, issue: 69, layer: code, target: "specfirst.importing.text (the tables of a PDF)",
+     kind: extend a reader, status: open, adr: ADR-052,
+     reason: "a table of a PDF comes out as short paragraphs in reading order (pdftotext without -layout), so which cell belongs to which row and column can be lost; the README of the kit and TASK.md say so, and a person reads a table in the PDF. A rebuilt table needs a check that finds a cell put in the wrong column"}
+  - {id: i69.sas7bdat-deleted, issue: 69, layer: code, target: "specfirst.importing.tables (_sas7bdat)",
+     kind: extend a check, status: open, adr: ADR-052,
+     reason: "a sas7bdat file can hold rows that SAS marked as deleted and did not remove; whether pandas leaves them out is not known, and no public file with such rows was looked for (review of import-1, S2). Find or make one, then count or refuse. Until then the README's row counts are what a person holds against the study"}
+  # #69 (import-1): found outside the package, in the pilot's SAP text (ADR-016); the owner decides
+  - {id: i69.pilot-sap-signs, issue: 69, layer: code, target: "specfirst.harness.pilot (sap_text: pdftotext -enc ASCII7)",
+     kind: fix a gap, status: open, adr: ADR-016,
+     reason: "pdftotext -enc ASCII7 leaves out every character ASCII has no form for, so the pilot's SAP text of ADR-016 lacks signs that kit import writes as words or ASCII forms (docs/reports/import-1.md, Found outside this package). A changed text changes the task's hash and with it what a kept run on the pilot is held to, so the folder stays as it is until the owner decides"}

@@ -328,9 +328,14 @@ def coverage(catalog: catalogs.Catalog, folder: Path, count: int) -> tuple[list[
     that no kit reads is listed, with the families whose conditions say it never differs.
     A decision of `probes.READ_NEVER_SEPARATED` whose rows say "never" in every family is
     no hole while no kit separates it, and a line names it; a kit that separates it is a
-    hole (catalog-4d2: pop.adsl.subjects).
+    hole (catalog-4d2: pop.adsl.subjects). The tables and the pin are those of the
+    catalog the kits name (`reaches.tables`, `probes.read_never_separated`); a decision
+    whose rows hold by pair (catalog@5, pop.adsl.subjects) is held to pairs
+    (`gate2.by_pair`).
     """
     matrices = gate2._matrices(folder, count)
+    version = gate2.catalog_of_kits(folder, matrices)
+    tables, pins = reaches.tables(version), probes.read_never_separated(version)
     lines, holes, unread, pinned = [], [], [], []
     names: dict[str, list[tuple[int, dict]]] = {}
     for number, matrix in matrices.items():
@@ -356,15 +361,21 @@ def coverage(catalog: catalogs.Catalog, folder: Path, count: int) -> tuple[list[
                      f"sep {len(separated):2d}  " + "; ".join(
                          f"{a}|{b}: {','.join(map(str, k)) or 'NONE'}"
                          for (a, b), k in where.items()))
+        rows = [table[entry.id] for table in tables.values() if entry.id in table]
         if not read:
-            never = sorted(family for family, table in reaches.REACHES_M1.items()
-                           if (table.get(entry.id) or {}).get("when") == {"never": True})
+            never = sorted(family for family, table in tables.items()
+                           if (table.get(entry.id) or {}).get("when") == probes.NEVER
+                           and "pairs" not in table[entry.id])
             unread.append(f"{name} (never in: {', '.join(never) or '-'})")
             continue
-        if entry.id in probes.READ_NEVER_SEPARATED and all(
-                (table.get(entry.id) or {}).get("when") == {"never": True}
-                for table in reaches.REACHES_M1.values() if entry.id in table):
-            point = probes.READ_NEVER_SEPARATED[entry.id]
+        if any("pairs" in row for row in rows):
+            found, named = gate2.by_pair(name, entry.id, rows, where, pins.get(entry.id))
+            holes += found
+            pinned += named
+            continue
+        if isinstance(pins.get(entry.id), str) and all(
+                row.get("when") == probes.NEVER for row in rows):
+            point = pins[entry.id]
             if separated:
                 holes.append(f"{name}: pinned as never separated in a table ({point}), and "
                              f"kits {separated} separate it")
@@ -422,6 +433,8 @@ def separation_check(root: Path, out: Out, folder: Path, count: int = COUNT) -> 
                         pair["separated"] = False
                     item["identifiable"] = "unseparated"
             write_json(kit_folder(short, number) / kits.IDENTIFIABILITY, broken)
+            shutil.copyfile(kit_folder(folder, number) / "gold" / "design.yaml",
+                            kit_folder(short, number) / "gold" / "design.yaml")
         _, planted = coverage(catalog, short, count)
     finally:
         shutil.rmtree(short, ignore_errors=True)

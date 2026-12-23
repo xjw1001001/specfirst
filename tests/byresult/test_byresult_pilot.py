@@ -35,11 +35,16 @@ check must name it, by a problem (before any build) or by the cells that change:
   ae.teae.no_start (not_emergent, what a missing value means) changes no cell, its other
   value (emergent) changes TRTEMFL, so the record is held by that value and the report
   passes.
-- B10-rows: the section `rows` of the sockets (catalog-4d, part 4d2) is closed. The kit's
-  own entry (pop.adsl.subjects, Pilot 7's row template treated-subjects) has no problem,
-  is never checked, and is counted apart, never covered. Planted: an entry whose record is
-  not among the kit's records, one whose row template the reference lacks, one whose
-  fragment writes no rows (demo.age.groups), and one with an empty reason: each refused.
+- B10-rows: a socket of rows (BACKLOG i36.byresult-rows; ADR-025, amendment under ADR-051,
+  step 2). First, yamaa composes a child's row template with the reference's field by
+  field: Pilot 7's own filter written again changes no cell, another changes ADSL. The
+  control: the house's row template subjects stands in for Pilot 7's treated-subjects, so
+  pop.adsl.subjects is built, its probe changes cells (the house's filter then keeps no
+  subject) and it is covered. Planted: a row template the reference lacks, one the house
+  lacks, the house's without its filter, a dataset the reference does not build, no
+  fragment that writes the house's row template, a fragment's row template no socket
+  takes, a filter that reads what nothing writes, an empty reason and two sockets of rows
+  on one dataset: each refused.
 
 These tests need `specfirst fetch` and carry the marker `evidence`. Without the cache they
 are skipped, except under SPECFIRST_STRICT=1 (a gate), where they fail.
@@ -49,6 +54,7 @@ from __future__ import annotations
 
 import copy
 import dataclasses
+import json
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -69,6 +75,7 @@ KIT = "cdiscpilot01"
 @dataclass
 class Pilot:
     root: Path
+    standard: tuple[str, str]  # the labels of the pair, from kit.yaml
     catalog: catalogs.Catalog
     house: houses.House
     sockets: dict  # the kit's sockets file, as data
@@ -124,11 +131,12 @@ def pilot(tmp_path_factory) -> Pilot:
     records = [r for name in kit.decisions
                for r in byresult.records_of.load(root / "kits" / KIT / name)]
     ref = byresult.reference(root, kit, tmp_path_factory.mktemp("byresult") / "kit")
-    return Pilot(root, catalog, house, sockets, records, ref, byresult.ars_files(kit, ref))
+    return Pilot(root, kit.standard, catalog, house, sockets, records, ref,
+                 byresult.ars_files(kit, ref))
 
 
 def emergence(pilot: Pilot, end: dict | None = None) -> list[byresult.Decision]:
-    """The records the house's TRTEMFL reads (open-default@3): the window and the event
+    """The records the house's TRTEMFL reads: the window and the event
     without an analysis start date."""
     return [pilot.decision("ae.start.imputation"), pilot.decision("ae.teae.start"),
             pilot.decision("ae.teae.end", end), pilot.decision("ae.teae.no_start")]
@@ -220,7 +228,7 @@ def b6_inert(pilot: Pilot) -> None:
     toy = dataclasses.replace(pilot, records=[*pilot.records, TOY_FLAG])
     group = emergence(pilot)
     assert toy.problems(group, sockets) == []
-    report = byresult.Report(KIT, ("catalog@3", "open-default@3"), group)
+    report = byresult.Report(KIT, pilot.standard, group)
     covered = byresult.judge(report, group, sockets, pilot.ref, pilot.house,
                              lambda children: byresult.spliced(children, pilot.ref), print)
     probes = next(g for g in report.groups
@@ -254,7 +262,7 @@ def b9_held(pilot: Pilot) -> None:
     sockets = pilot.sockets_of()
     group = emergence(pilot)
     assert pilot.problems(group, sockets) == []
-    report = byresult.Report(KIT, ("catalog@3", "open-default@3"), group)
+    report = byresult.Report(KIT, pilot.standard, group)
     covered = byresult.judge(report, group, sockets, pilot.ref, pilot.house,
                              lambda children: byresult.spliced(children, pilot.ref), print)
     key = ("ae.teae.no_start", "mod-ae-emergence")
@@ -284,30 +292,102 @@ def b7_outside(pilot: Pilot) -> None:
                for p in found)
 
 
+class Unfiltered:
+    """The pilot's house with the filter of every row template of its parent specs taken
+    away."""
+
+    def __init__(self, house: houses.House):
+        self.house, self.adam = house, house.adam
+
+    def read(self, relative: str) -> dict:
+        spec = copy.deepcopy(self.house.read(relative))
+        for row in spec.get("rows") or []:
+            row.pop("filter", None)
+        return spec
+
+
+def renamed(pilot: Pilot) -> byresult.Decision:
+    """pop.adsl.subjects with its working value under another name than the house's filter
+    reads."""
+    decision = pilot.decision("pop.adsl.subjects")
+    body = json.loads(json.dumps(decision.adam["ADSL"]).replace("_ADSLHELD", "_HELD"))
+    return dataclasses.replace(decision, adam={**decision.adam, "ADSL": body})
+
+
 def b10_rows(pilot: Pilot) -> None:
+    # (a) yamaa composes a keyed member of a child spec with its parent's field by field: a
+    # child row template with the reference's ID and a filter alone keeps the rest of the
+    # reference's (its dataset DM). With Pilot 7's own filter every cell stays; one that
+    # keeps every subject of DM lets the screen failures in, and Pilot 7's ADSL refuses them
+    # (TRT01PN has no code for their arm). A filter that drops a subject fails too: Pilot
+    # 7's ADQSNPIX looks up ADSL for every subject of QS.
+    parent = Path(pilot.ref.plans["ADSL"].entry).name
+
+    def row_only(condition: str) -> byresult.Outcome:
+        child = {"yamaa": "1.0", "type": "spec", "parent": parent,
+                 "rows": [{"id": "treated-subjects", "filter": condition}]}
+        outcome = byresult.spliced({"ADSL": child}, pilot.ref)
+        print(f"  filter {condition}: {outcome.as_dict()}")
+        return outcome
+
+    assert row_only("DM.ACTARM <> 'Screen Failure'").level == byresult.SAME
+    other = row_only("DM.USUBJID IS NOT NULL")
+    assert other.level == byresult.FAILS and "TRT01PN" in other.failure
+
+    # (b) The control: the socket of rows takes pop.adsl.subjects; its group and the joint
+    # build leave every cell unchanged, and its probe, ADSL built alone, changes cells (the
+    # house's filter then keeps no subject), so it is covered.
     sockets = pilot.sockets_of()
-    assert sorted(sockets.rows) == ["pop.adsl.subjects"]
+    assert sorted(sockets.rows) == ["ADSL"]
     assert pilot.problems([], sockets) == []
+    group = [pilot.decision("pop.adsl.subjects")]
+    report = byresult.Report(KIT, pilot.standard, group)
+    covered = byresult.judge(report, group, sockets, pilot.ref, pilot.house,
+                             lambda children, alone=None: byresult.spliced(
+                                 children, pilot.ref, alone), print)
+    assert report.groups[0]["outcome"]["level"] == byresult.SAME
+    probe = report.groups[0]["probes"]["pop.adsl.subjects"]
+    assert probe["level"] == byresult.CHANGED and probe["alone"] == "ADSL"
+    assert report.joint.level == byresult.SAME and covered[group[0].key]
     vector = [byresult.decision_of(pilot.catalog, r)
               for r in byresult.module_records(pilot.records)]
-    entries, counts = byresult.classify(pilot.records, vector, sockets, pilot.ref, {})
+    entries, counts = byresult.classify(
+        pilot.records, vector, byresult.with_house(sockets, pilot.house,
+                                                   pilot.ref.sdtm_columns), pilot.ref, covered)
     entry = next(e for e in entries if e["id"] == "pop.adsl.subjects")
-    assert entry["kind"] == "rows" and entry["row"] == "ADSL treated-subjects"
-    assert "covered" not in entry and counts["rows"] == 1
+    assert entry["kind"] == "adam" and "ADSL.rows:treated-subjects" in entry["variables"]
+    assert "rows" not in counts
 
-    def rows(entry: str, **spec) -> byresult.Sockets:
-        body = {"dataset": "ADSL", "row": "treated-subjects", "why": "w", **spec}
-        return pilot.sockets_of(lambda d: d.setdefault("rows", {}).update({entry: body}))
+    # (c) What a socket of rows may not do.
+    def rows(**spec) -> byresult.Sockets:
+        return pilot.sockets_of(lambda d: d["rows"]["ADSL"].update(spec))
 
-    found = pilot.problems([], rows("pop.adsl.nobody"))
-    assert "rows pop.adsl.nobody: not a record of the kit" in found
-    found = pilot.problems([], rows("pop.adsl.subjects", row="all-subjects"))
-    assert ("rows pop.adsl.subjects: the reference's specification of ADSL has no row "
-            "template 'all-subjects'") in found
-    found = pilot.problems([], rows("demo.age.groups"))
-    assert "rows demo.age.groups: its fragment writes no rows of ADSL" in found
-    found = pilot.problems([], rows("pop.adsl.subjects", why=" "))
-    assert found == ["rows pop.adsl.subjects: an entry gives its reason (`why`)"]
+    assert ("rows ADSL: the reference's specification of ADSL has no row template "
+            "'all-subjects'") in pilot.problems([], rows(row="all-subjects"))
+    assert ("rows ADSL: the house parent spec of ADSL has no row template 'everyone'"
+            in pilot.problems([], rows(house="everyone")))
+    unfiltered = dataclasses.replace(pilot, house=Unfiltered(pilot.house))
+    assert ("rows ADSL: the house's row template 'subjects' of ADSL has no filter"
+            in unfiltered.problems([], sockets))
+    elsewhere = pilot.sockets_of(lambda d: d["rows"].update(ADZZ=d["rows"].pop("ADSL")))
+    assert "rows ADZZ: the reference does not build ADZZ" in pilot.problems([], elsewhere)
+    without = dataclasses.replace(pilot, records=[r for r in pilot.records
+                                                  if r["id"] != "pop.adsl.subjects"])
+    assert ("rows ADSL: no fragment of the vector writes the house's row template "
+            "'subjects'") in without.problems([], sockets)
+    untaken = pilot.sockets_of(lambda d: d.pop("rows"))
+    assert ("pop.adsl.subjects (mod-populations): its fragment writes the row template "
+            "'subjects' of ADSL, and no socket of rows takes it") in pilot.problems([], untaken)
+    assert ("rows ADSL: the house's filter reads _ADSLHELD, which no fragment of the vector "
+            "writes and no socket brings") in pilot.problems([renamed(pilot)], sockets)
+    assert pilot.problems([], rows(why=" ")) == [
+        "rows ADSL: a socket of rows gives its reason (`why`)"]
+    # yaml.safe_load keeps the last of two keys and says nothing; the file's reader refuses.
+    assert list(pilot.sockets)[-1] == "rows"
+    text = yaml.safe_dump(pilot.sockets, sort_keys=False) + (
+        "  ADSL:\n    row: treated-subjects\n    house: subjects\n    why: again\n")
+    assert byresult.read_sockets(text, "sockets.yaml")[1] == [
+        "sockets.yaml: rows.ADSL: two sockets of rows on one dataset"]
 
 
 def b8_end_to_end(pilot: Pilot) -> None:

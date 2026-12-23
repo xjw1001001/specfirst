@@ -96,8 +96,8 @@ def record_problems(root, event_data: dict, records: list[dict]) -> list[str]:
     events.append((event, ars.bind(event, known, {})))
     own = yaml.safe_load((root / KIT / "gold" / "adam" / "adnpimn.yaml").read_text(
         encoding="ascii"))
-    _, found = decisions.problems(root, records, events, known,
-                                  standard=houses.load_pair(root, "catalog@4", "open-default@4"),
+    standard = houses.load_pair(root, *kits.load_kit(root, gates.PILOT).standard)
+    _, found = decisions.problems(root, records, events, known, standard=standard,
                                   columns={f"adam:ADNPIMN.{column['name']}"
                                            for column in own["columns"]})
     bound = {element for record in records for element in record.get("binds", [])}

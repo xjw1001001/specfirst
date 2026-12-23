@@ -25,8 +25,7 @@ import copy
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import yaml
-
+from specfirst import repoyaml
 from specfirst.compile import versions
 from specfirst.compile.slots import Slot, SlotError, slot_from_spec
 from specfirst.paths import repo_root
@@ -160,7 +159,7 @@ def read_yaml(path: Path) -> object:
     key = (str(path), stat.st_mtime_ns, stat.st_size)
     if key not in _YAML_CACHE:
         with open(path, encoding="ascii") as handle:
-            _YAML_CACHE[key] = yaml.safe_load(handle)
+            _YAML_CACHE[key] = repoyaml.load(handle)
     return copy.deepcopy(_YAML_CACHE[key])
 
 

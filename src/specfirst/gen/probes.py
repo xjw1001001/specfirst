@@ -241,6 +241,98 @@ def holds(condition: dict, values: dict[str, dict], parameters: dict) -> bool:
 # of the kind stays a hole until it is named here.
 READ_NEVER_SEPARATED = {"pop.adsl.subjects": "SME-131"}
 
+NEVER = {"never": True}
+
+# catalog@5 (ADR-051, decision 3b; SME-131, option B; Recommended, pending SME review):
+# the probe randomized_without_disposition_or_dose plants a randomized subject never dosed
+# and without a disposition event. ADSL holds the subject under every rule but
+# disposition_or_dosed, and only a table on the randomized set under all_randomized counts
+# it; the other three pairs of rules differ only in subjects that no analysis set holds (a
+# screen failure, a subject without a disposition event or a dose). So the row holds by
+# pair: a row may name, in `pairs`, the condition of each pair of alternatives it lists;
+# any other pair takes its `when` (`pair_condition`).
+_ON_ALL_RANDOMIZED = {"all_of": [
+    {"decision": "tfl.population", "is": ["randomized"]},
+    {"decision": "pop.randomized.rule", "is": ["all_randomized"]}]}
+_ADSL_SUBJECTS_V5 = {
+    "when": NEVER,
+    "pairs": [
+        {"between": ["all_dm", "disposition_or_dosed"], "when": _ON_ALL_RANDOMIZED},
+        {"between": ["exclude_screen_failures", "disposition_or_dosed"],
+         "when": _ON_ALL_RANDOMIZED},
+        {"between": ["disposition_or_dosed", "randomized_or_dosed"],
+         "when": _ON_ALL_RANDOMIZED}],
+    "note": "disposition_or_dosed differs from the other rules only for a randomized subject "
+            "never dosed and without a disposition event (the probe "
+            "randomized_without_disposition_or_dose), whom only a table on the randomized set "
+            "under all_randomized counts; the other pairs differ only in subjects that no "
+            "analysis set holds (SME-131; Recommended, pending SME review)"}
+
+# The rows that change from a version of the catalog on, keyed by its number: a kit takes
+# those of every version up to the one its design names (`rows`, `catalog_number`), never
+# those of the default pair. A kit of catalog@4 keeps every row of `REACHES`, byte for byte
+# (ADR-051, decision 3b).
+BY_CATALOG: dict[int, dict[str, dict]] = {5: {"pop.adsl.subjects": _ADSL_SUBJECTS_V5}}
+
+# catalog@5: the pin keyed by pair (ADR-051, decision 3b), the pairs of pop.adsl.subjects
+# that its row by pair says never (SME-131). The pin of catalog@4 stays whole
+# (`READ_NEVER_SEPARATED`). Whether the pin of catalog@5 is narrowed so or removed is
+# settled in part catalog-5d.
+_PINNED_BY_PAIR: dict[int, dict[str, dict[frozenset[str], str]]] = {5: {"pop.adsl.subjects": {
+    frozenset({"all_dm", "exclude_screen_failures"}): "SME-131",
+    frozenset({"all_dm", "randomized_or_dosed"}): "SME-131",
+    frozenset({"exclude_screen_failures", "randomized_or_dosed"}): "SME-131"}}}
+
+
+def catalog_number(design: dict) -> int:
+    """The number of the catalog a design was sampled for: the last word of its label
+    (`study.catalog_label`, "specfirst-m1 4"). The rows of `REACHES` and of
+    `reaches.REACHES_M1` are keyed by it."""
+    words = str(design.get("catalog") or "").split()
+    if not words or not words[-1].isdigit():
+        raise ValueError(f"the design names no version of a catalog: {design.get('catalog')!r}")
+    return int(words[-1])
+
+
+def overlay(version: int) -> dict[str, dict]:
+    """The rows of `BY_CATALOG` of every version up to `version`, the row of a later
+    version in place of an earlier one's."""
+    found: dict[str, dict] = {}
+    for number in sorted(BY_CATALOG):
+        if number <= version:
+            found.update(BY_CATALOG[number])
+    return found
+
+
+def rows(version: int) -> dict[str, dict]:
+    """`REACHES` for a kit of catalog `version`: `REACHES` itself up to catalog@4, and from
+    a later version each row of `overlay` in place of its entry's, in the same order."""
+    changed = overlay(version)
+    if not changed:
+        return REACHES
+    found = {entry_id: changed.get(entry_id, row) for entry_id, row in REACHES.items()}
+    found.update({entry_id: row for entry_id, row in changed.items() if entry_id not in found})
+    return found
+
+
+def read_never_separated(version: int) -> dict[str, str | dict[frozenset[str], str]]:
+    """`READ_NEVER_SEPARATED` for a kit of catalog `version`: entry -> the point of a pin of
+    the whole decision (catalog@4), or from catalog@5 entry -> pair -> point."""
+    found: dict[str, str | dict[frozenset[str], str]] = dict(READ_NEVER_SEPARATED)
+    for number in sorted(_PINNED_BY_PAIR):
+        if number <= version:
+            found.update(_PINNED_BY_PAIR[number])
+    return found
+
+
+def pair_condition(row: dict, first: str, second: str) -> dict:
+    """The condition of a row for a pair of alternatives: the pair's own where the row lists
+    it in `pairs` (a row by pair), else the row's `when`."""
+    for item in row.get("pairs", ()):
+        if set(item["between"]) == {first, second}:
+            return item["when"]
+    return row["when"]
+
 
 def reaches(entry_id: str, first: str, second: str, values: dict[str, dict],
             parameters: dict, table: dict[str, dict] | None = None) -> bool:
@@ -248,12 +340,12 @@ def reaches(entry_id: str, first: str, second: str, values: dict[str, dict],
     no other decision of the vector makes them give the same output on any data that keep
     the premise of the row (its note; SDTMIG v3.4 for every row).
 
-    `table` is `REACHES`, or the field `reaches` of a line of the log. The
-    condition is the same for every pair of alternatives of the entry; `first`
-    and `second` name the pair for the reader of a call.
+    `table` is `REACHES`, or the field `reaches` of a line of the log. A row
+    holds one condition for every pair of alternatives of the entry, or one
+    by pair (`pair_condition`).
     """
     reach = (REACHES if table is None else table)[entry_id]
-    return holds(reach["when"], values, parameters)
+    return holds(pair_condition(reach, first, second), values, parameters)
 
 
 @functools.lru_cache(maxsize=1)
@@ -785,6 +877,19 @@ def _without_disposition(p: Planter) -> Planted:
     return Planted(probe, "planted", [subject.key])
 
 
+def _randomized_undisposed(p: Planter) -> Planted:
+    """catalog@5, pop.adsl.subjects (ADR-051, decision 3b): a subject in DM who is
+    randomized and has no exposure record and no disposition event of the study (randomized
+    at the data cut, not yet dosed): a randomized subject never dosed without the
+    disposition event that ends the study, and with no end of the study."""
+    probe = "randomized_without_disposition_or_dose"
+    subject = p.fresh(probe, dosed=False)
+    subject.dispositions = [record for record in subject.dispositions
+                            if record.category != "DISPOSITION EVENT"]
+    subject.end_of_study = None
+    return Planted(probe, "planted", [subject.key])
+
+
 def _visit_missed(p: Planter) -> Planted:
     probe = "postbaseline_value_but_visit_missed"
     subject = p.fresh(probe, stop_day=9, reason="WITHDRAWAL BY SUBJECT")
@@ -1183,6 +1288,7 @@ RECIPES: dict[str, Callable[[Planter], Planted | None]] = {
     "randomized_never_dosed": _never_dosed,
     "screen_failure_never_dosed": _screen_failure,
     "subject_without_disposition_or_dose": _without_disposition,
+    "randomized_without_disposition_or_dose": _randomized_undisposed,
     "postbaseline_value_but_visit_missed": _visit_missed,
     "baseline_value_of_other_test_only": _other_test_only,
     "two_disposition_events": _two_dispositions,
@@ -1382,14 +1488,16 @@ def claimed_pairs(catalog: catalogs.Catalog, design: dict, probe: str) -> dict[s
 
 
 def _reach_rows(design: dict) -> dict[str, dict]:
-    """entry -> what the field `reaches` of a line of the log names for it (`log`)."""
+    """entry -> what the field `reaches` of a line of the log names for it (`log`), for the
+    catalog the design names (`catalog_number`)."""
     from specfirst.gen import reaches, scopes
 
+    version = catalog_number(design)
     if designs.scope(design) == scopes.SLICE:
-        return REACHES
+        return rows(version)
 
     found: dict[str, dict] = {}
-    for family, table in reaches.REACHES_M1.items():
+    for family, table in reaches.tables(version).items():
         for entry_id, row in table.items():
             found.setdefault(entry_id, {})[family] = row
     return found
@@ -1407,7 +1515,9 @@ def log(design: dict, catalog: catalogs.Catalog, which: str, planted: list[Plant
     study the rows of `REACHES`, entry -> row; of a study of the scope m1 the rows of
     `specfirst.gen.reaches.REACHES_M1`, entry -> family -> row, for every family whose
     table has a row for the entry (decision 3 of ADR-048 corrects the note of
-    `pop.safety.rule` there; the slice keeps its own)."""
+    `pop.safety.rule` there; the slice keeps its own). Each for the catalog the design
+    names (`rows`, `reaches.tables`): from catalog@5 the row of pop.adsl.subjects holds by
+    pair (ADR-051, decision 3b)."""
     by_key = {subject.key: subject.usubjid for subject in people}
     rows = _reach_rows(design)
     parameters = Parameters.of_kit(design, values).as_record()

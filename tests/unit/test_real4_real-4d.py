@@ -532,7 +532,7 @@ def record_problems(root, event_data: dict, records: list[dict]) -> list[str]:
     event = ars.index(event_data)
     known = registries.load(root)
     # The catalog and house of kit.yaml's `standard`, whose record schema the records follow.
-    standard = houses.load_pair(root, "catalog@3", "open-default@3")
+    standard = houses.load_pair(root, *kits.load_kit(root, gates.PILOT).standard)
     _, found = decisions.problems(root, records, [(event, ars.bind(event, known, {}))], known,
                                   standard=standard)
     bound = {element for record in records for element in record.get("binds", [])}

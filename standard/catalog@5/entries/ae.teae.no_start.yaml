@@ -1,0 +1,44 @@
+id: ae.teae.no_start
+unit: mod-ae-emergence
+applies_when: design.collects_adverse_events and design.has_exposure
+question: Is an adverse event without an analysis start date treatment-emergent?
+alternatives:
+  - id: emergent
+    statement: "An adverse event without an analysis start date is treatment-emergent."
+    definition: >-
+      The more conservative assumption: the event may have started on or
+      after the treatment start date. The fixed rules of ae.teae.start come
+      first: an event of a subject without a treatment start date, or one that
+      ends before it, is not treatment-emergent.
+    sources:
+      - ref: admiral
+        where: "R/derive_var_trtemfl.R, details: no event date, set to Y as the more conservative assumption"
+        evidence: cited
+      - ref: fda-stf
+        where: "section 2.2, Start Date Considerations, page 16: a missing start date, the more conservative approach (the review of #4, 2026-11-11)"
+        evidence: cited
+  - id: not_emergent
+    statement: "An adverse event without an analysis start date is not treatment-emergent."
+    definition: >-
+      Only an event with an analysis start date can be treatment-emergent,
+      whatever its end date.
+    sources:
+      - ref: p7
+        path: spec/yamaa/pilot-program/adae_v1.yaml
+        find: "ASTDT IS NOT NULL AND TRTSDT IS NOT NULL AND ASTDT >= TRTSDT"
+        where: "TRTEMFL of Pilot 7's ADAE specification: an event without ASTDT is not flagged"
+        evidence: cited
+      - ref: p7
+        path: cdiscpilot01/spec/define/define-adam.xml
+        find: "Otherwise TRTEMFL="
+        where: "ItemDef ADAE.TRTEMFL of the pilot's Define-XML: Y if ASTDT >= TRTSDT, otherwise N (SME-41)"
+        evidence: cited
+compile: templates/ae.teae.no_start.yaml
+phrasings: phrasings/ae.teae.no_start.yaml
+reading: knowledge/ae.teae.no_start.md
+probes: [ae_without_start_date]
+sources:
+  - ref: admiral
+    where: "derive_var_trtemfl(): a missing start date is flagged"
+  - ref: adamig
+    where: "ADAE, TRTEMFL"

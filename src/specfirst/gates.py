@@ -167,6 +167,88 @@ def _root_check(run: Callable[[Path, Callable[[str], None]], bool]) -> Callable[
     return lambda ctx: run(ctx.root, ctx.out)
 
 
+# import-1 (issue #69, docs/decisions/ADR-052.md): the tests that must have run, by name.
+IMPORT1_PLANTS = (
+    "test_an_arm_in_dm_but_not_in_ta",
+    "test_dose_units_that_differ_within_an_arm_are_not_converted",
+    "test_dose_units_that_differ_between_the_arms",
+    "test_a_refused_folder_leaves_nothing",  # two files of one domain among its plants
+    "test_a_truncated_transport_file_is_refused",
+    "test_a_file_changed_after_the_import_stops_every_command",
+    "test_a_pdf_without_text_and_a_damaged_one_are_refused",
+    "test_an_out_that_is_refused",
+    "test_a_paragraph_without_an_anchor_is_found",
+    "test_every_character_is_written_or_marked",
+    "test_a_numbered_list_is_no_heading_without_a_table_of_contents",
+    "test_a_failure_half_way_leaves_nothing",
+    "test_no_connection_is_opened",
+    "test_no_task_without_the_flag",
+    "test_each_reader_command_stops_without_the_flag",
+    "test_what_needs_gold_refuses_an_imported_kit",
+    "test_a_last_row_that_ends_in_blank_texts_is_read",
+    "test_a_transport_file_in_utf_8_is_said_to_be_one",
+    "test_a_number_that_would_change_is_refused",
+    "test_a_number_that_rises_with_the_pages_is_no_page_number_by_itself",
+    "test_what_is_left_out_is_named_with_its_pages",
+    "test_a_synopsis_that_lists_the_sections_does_not_take_their_headings",
+    "test_a_title_far_from_the_page_of_its_entry_gets_no_heading",
+    "test_a_value_that_equals_the_number_of_its_page_stays",
+    "test_a_constant_header_goes_once_a_page",
+    "test_a_title_on_the_page_before_that_of_its_entry_gets_no_heading",
+    "test_pages_that_the_contents_do_not_settle_give_no_heading",
+    "test_a_text_without_pages_has_the_headings_that_stand_once",
+    "test_no_numbered_entry_of_the_contents_goes_unsaid",
+    "test_a_place_on_few_pages_is_no_place_of_the_page_number",
+    "test_placebo_before_an_active_dose_is_open",
+    "test_a_placebo_arm_with_a_dose_is_open",
+    "test_a_placebo_arm_without_a_dose_is_quiet",
+    "test_one_record_without_a_dose_is_open_beside_the_dose",
+    "test_a_missed_day_is_no_level_and_a_treatment_has_one_case",
+    "test_a_hit_is_shown_by_its_place_and_its_file",
+    "test_a_reader_may_write_what_the_readme_repeats_of_the_documents",
+    "test_a_canary_of_an_imported_kit_is_named_and_not_shown",
+    "test_a_command_started_inside_the_kit",
+    "test_a_kit_yaml_with_a_character_that_is_not_ascii",
+    "test_a_second_treatment_leaves_the_dose_open",
+    "test_an_extension_on_one_dose_leaves_the_arms_it_levels_open",
+    "test_any_mark_alone_makes_a_kit_an_imported_one",
+    "test_a_build_that_cannot_start",
+    "test_no_round_is_run_or_recorded_on_an_imported_kit",
+    "test_the_screen_shows_no_text_that_a_reader_quotes",
+    "test_the_walk_finds_the_commands",
+    "test_every_argument_refuses_an_imported_kit_or_is_named")
+IMPORT1_PUBLIC = (
+    "test_p1_the_tables_of_the_pilot_are_those_of_its_kit",
+    "test_p1_the_drafted_arms_are_those_the_pilot_states",
+    "test_p2_dataset_json_and_transport_files_of_lzzt_agree",
+    "test_p3_public_sas7bdat_files", "test_p3_a_cut_sas7bdat_file_is_refused",
+    "test_p4_public_documents")
+IMPORT1_TABLE = (
+    "test_g1_the_tables_are_those_of_the_kit",
+    "test_g2_the_same_folder_twice_gives_the_same_bytes",
+    "test_g3_the_gold_decisions_give_the_gold_table",
+    "test_g4_what_nobody_confirmed_is_not_built", "test_g5_compile_takes_the_columns_of_the_kit")
+
+
+def _import1(report: str, required: tuple[str, ...], *files: str) -> Callable[[Context], bool]:
+    """Test files of import-1, strictly: none may fail or be skipped (CI has no poppler, so
+    its run skips the PDF tests), and each test named must have run."""
+    def run(ctx: Context) -> bool:
+        xml = ctx.log_dir / report
+        xml.unlink(missing_ok=True)
+        code = ctx.command([sys.executable, "-m", "pytest", *files, "-s", "-q",
+                            f"--junitxml={xml}"], env={"SPECFIRST_STRICT": "1"})
+        problems = junit_problems(xml, ())
+        if xml.is_file():
+            ran = {case.get("name", "").split("[")[0]
+                   for case in ET.parse(xml).getroot().iter("testcase")}
+            problems += [f"{name} did not run" for name in required if name not in ran]
+        for problem in problems:
+            ctx.out(f"import-1: {problem}")
+        return code == 0 and not problems
+    return run
+
+
 def _progressgate(name: str) -> Callable[[Path, Callable[[str], None]], bool]:
     """A check of specfirst.progressgate (gates site-1, site-2), imported when it runs."""
     def run(root: Path, out: Callable[[str], None]) -> bool:
@@ -363,6 +445,42 @@ def _catalog3() -> tuple[Check, ...]:
     )
 
 
+def _standard(pair: tuple[str, str], before: str, *more: Check) -> tuple[Check, ...]:
+    """The checks of the standard on a version pair by label, the migration from the version
+    `before` among them; `more` are the gate's own, before the last two."""
+    named = f"--catalog {pair[0]} --house {pair[1]}"
+    return (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("frozen", "specfirst.compile.gate.frozen_check", _root_check(std1.frozen_check)),
+        Check("catalog", f"specfirst catalog {named}", _pair_check(std1.catalog_check, pair)),
+        Check("public sources", f"specfirst catalog --sources {named}",
+              _pair_check(std1.sources_check, pair)),
+        Check("round trip", f"specfirst catalog --roundtrip {named}",
+              _pair_check(std1.roundtrip_check, pair)),
+        Check("yamaa check", f"specfirst catalog --yamaa {named}",
+              _pair_check(std1.yamaa_check, pair)),
+        Check("yamaa run", f"specfirst catalog --run {named}",
+              _pair_check(std1.run_check, pair)),
+        Check("ARS schema", f"specfirst catalog --tables {named}",
+              _pair_check(std1.tables_check, pair)),
+        Check("house standard", f"specfirst house {named}",
+              _pair_check(std1.house_check, pair)),
+        Check("migration", f"specfirst.compile.gate.migration_check: {before} to {pair[0]}",
+              lambda ctx: std1.migration_check(ctx.root, ctx.out, pair, before)),
+        Check("backlog", "specfirst.compile.gate.backlog_check", _root_check(std1.backlog_check)),
+        Check("defaults", f"specfirst.compile.gate.defaults_check: {pair[1]}",
+              lambda ctx: std1.defaults_check(ctx.root, ctx.out, pair)),
+        Check("templates", f"specfirst.compile.gate.templates_check: {pair[0]}, {pair[1]}",
+              lambda ctx: std1.templates_check(ctx.root, ctx.out, pair)),
+        *more,
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    )
+
+
 def _catalog4(review: bool = False, design: bool = False) -> tuple[Check, ...]:
     """The checks of the gate catalog-4a (ADR-029, ADR-030): those of the standard on the
     pair of version 4 (a draft then, frozen on 2026-12-14) and the migration from version 3.
@@ -374,40 +492,29 @@ def _catalog4(review: bool = False, design: bool = False) -> tuple[Check, ...]:
     check "review list" of ADR-030, decision 3: every point the data name is a heading of
     docs/state/sme-review.md that names the same decision. With `design` (catalog-4c),
     the check "stated design" of ADR-030, decision 5 on the pilot (`kitdesign.run`)."""
-    pair = "--catalog catalog@4 --house open-default@4"
-    fourth = std1.FOURTH
-    return (
-        Check("environment", "specfirst doctor", _environment),
-        Check("pins", "specfirst fetch --verify", _pins),
-        Check("lint", "ruff check .", _lint),
-        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
-        Check("frozen", "specfirst.compile.gate.frozen_check", _root_check(std1.frozen_check)),
-        Check("catalog", f"specfirst catalog {pair}", _pair_check(std1.catalog_check, fourth)),
-        Check("public sources", f"specfirst catalog --sources {pair}",
-              _pair_check(std1.sources_check, fourth)),
-        Check("round trip", f"specfirst catalog --roundtrip {pair}",
-              _pair_check(std1.roundtrip_check, fourth)),
-        Check("yamaa check", f"specfirst catalog --yamaa {pair}",
-              _pair_check(std1.yamaa_check, fourth)),
-        Check("yamaa run", f"specfirst catalog --run {pair}",
-              _pair_check(std1.run_check, fourth)),
-        Check("ARS schema", f"specfirst catalog --tables {pair}",
-              _pair_check(std1.tables_check, fourth)),
-        Check("house standard", f"specfirst house {pair}",
-              _pair_check(std1.house_check, fourth)),
-        Check("migration", "specfirst.compile.gate.migration_check: catalog@3 to catalog@4",
-              lambda ctx: std1.migration_check(ctx.root, ctx.out, fourth, std1.THIRD[0])),
-        Check("backlog", "specfirst.compile.gate.backlog_check", _root_check(std1.backlog_check)),
-        Check("defaults", "specfirst.compile.gate.defaults_check: open-default@4",
-              lambda ctx: std1.defaults_check(ctx.root, ctx.out, fourth)),
-        Check("templates", "specfirst.compile.gate.templates_check: catalog@4, open-default@4",
-              lambda ctx: std1.templates_check(ctx.root, ctx.out, fourth)),
+    return _standard(
+        std1.FOURTH, std1.THIRD[0],
         *((Check("review list", "specfirst status --review", _review_list),) if review else ()),
         *((Check("stated design", f"specfirst.kitdesign.run: {PILOT}", _stated_design),)
-          if design else ()),
-        Check("cache untouched", "specfirst fetch --verify", _pins),
-        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
-    )
+          if design else ()))
+
+
+def _catalog5() -> tuple[Check, ...]:
+    """The checks of the gate catalog-5a (ADR-051, decision 3): those of catalog-4b on the
+    pair of version 5, a draft until it is frozen, with the migration from version 4; and the
+    check "columns without subjects" of its change c, whose data no gate kit has
+    (`gen.emptyarms`). The slice and the kits stay on version 4 until part catalog-5d."""
+    return _standard(
+        std1.FIFTH, std1.FOURTH[0],
+        Check("review list", "specfirst status --review", _review_list),
+        Check("columns without subjects", "specfirst.gen.emptyarms.check: the tables of a "
+              "planned arm without subjects against the hand calculation", _empty_arms))
+
+
+def _empty_arms(ctx: Context) -> bool:
+    from specfirst.gen import emptyarms
+
+    return emptyarms.check(ctx.root, ctx.out)
 
 
 def _stated_design(ctx: Context) -> bool:
@@ -1434,16 +1541,17 @@ def _review_defects(ctx: Context) -> bool:
 
 
 # std-2a (PLAN.md section 13.4, ADR-025): the pilot's decision records over catalog@2, held by
-# result; the defects planted in the records and the sockets of the kit. From catalog-4d (part
-# 4d2) the section `rows` of the sockets, closed (B10-rows).
+# result; the defects planted in the records and the sockets of the kit, the socket of rows
+# included (B10-rows; ADR-025, the amendment under ADR-051, step 2).
 BYRESULT_DEFECTS = ("B1-value", "B2-catalog-gap", "B3-untaken", "B4-hiding", "B5-missing",
                     "B6-inert", "B7-outside", "B8-end-to-end", "B9-held", "B10-rows")
 BYRESULT_SAME = ("problems", "counts", "decisions", "groups", "joint", "others",
                  "held_by_others")
 # The pilot's counts by result over catalog@4 with the other values (catalog-4d, part 4d2;
-# ADR-025, its amendment): 16 records covered by their probe and ae.teae.no_start by its
-# other value, none not covered, pop.adsl.subjects set aside under `rows`.
-BYRESULT_COUNTS = (("adam_covered", 17), ("adam_not_covered", 0), ("rows", 1))
+# ADR-025, the amendment under ADR-051, step 2): 17 records covered by their probe, of them
+# pop.adsl.subjects through the socket of rows, ae.teae.no_start covered by its other value,
+# and none not covered.
+BYRESULT_COUNTS = (("adam_covered", 18), ("adam_not_covered", 0))
 
 
 def _by_result(ctx: Context) -> bool:
@@ -2425,6 +2533,10 @@ GATES: dict[str, tuple[Check, ...]] = {
     # catalog-4b and the pilot's design record held to its SAP and its data. The asks, the
     # paragraph and the record are held to planted defects by the unit tests.
     "catalog-4c": _catalog4(review=True, design=True),
+    # catalog-5a (ADR-051, decisions 1 to 3; issue #60): the checks of catalog-4b on the pair
+    # (catalog@5, open-default@5) and the migration from version 4; the four tables of a
+    # planned arm without subjects, on data made for them, against the hand calculation.
+    "catalog-5a": _catalog5(),
     # PLAN.md section 13.4: the round trip is exact for every alternative;
     # compiled fragments pass yamaa check and the ARS schema; every entry has
     # at least one public source.
@@ -2893,6 +3005,32 @@ GATES: dict[str, tuple[Check, ...]] = {
         Check("rounds frozen", "specfirst round check; planted on a repository of its own",
               _rounds("frozen")),
         Check("scratch removed", "the kits, tasks and runs of the gate", _rounds("done")),
+        Check("cache untouched", "specfirst fetch --verify", _pins),
+        Check("ASCII", "python -m specfirst.asciicheck", _ascii),
+    ),
+    # Issue #69 (docs/decisions/ADR-052.md): a study's own folder as a kit. No check calls a
+    # model, and the kits it writes lie in the temporary folder of the tests.
+    "import-1": (
+        Check("environment", "specfirst doctor", _environment),
+        Check("pins", "specfirst fetch --verify", _pins),
+        Check("lint", "ruff check .", _lint),
+        Check("unit tests", 'pytest -m "not evidence" -q', _unit_tests),
+        Check("plants", "SPECFIRST_STRICT=1 pytest tests/unit/test_import_read.py "
+              "tests/unit/test_import_draft.py tests/unit/test_import_kit.py "
+              "tests/unit/test_import_commands.py -s -q: each plant of ADR-052, and every "
+              "command of every parser; none skipped",
+              _import1("import-plants.xml", IMPORT1_PLANTS, "tests/unit/test_import_read.py",
+                       "tests/unit/test_import_draft.py", "tests/unit/test_import_kit.py",
+                       "tests/unit/test_import_commands.py")),
+        Check("public files", "SPECFIRST_STRICT=1 pytest tests/importing/test_import_public.py "
+              "-s -q: the pilot, LZZT, SAS files and four documents of the cache",
+              _import1("import-public.xml", IMPORT1_PUBLIC,
+                       "tests/importing/test_import_public.py")),
+        Check("folder to table", "SPECFIRST_STRICT=1 pytest tests/importing/"
+              "test_import_table.py -s -q: three generated studies as XPT and as Dataset-JSON, "
+              "imported, and built from the gold decisions",
+              _import1("import-table.xml", IMPORT1_TABLE,
+                       "tests/importing/test_import_table.py")),
         Check("cache untouched", "specfirst fetch --verify", _pins),
         Check("ASCII", "python -m specfirst.asciicheck", _ascii),
     ),

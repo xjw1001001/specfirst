@@ -11,6 +11,11 @@ from specfirst.gen import probes, reaches
 EOT = "End of Treatment"
 
 
+# The rows of a kit of catalog@4 (catalog-5a: a kit takes the rows of the catalog its design
+# names; tests/unit/test_gen_reaches_by_pair.py holds those of catalog@5).
+V4 = 4
+
+
 @pytest.fixture(scope="module")
 def catalog(root):
     return catalogs.load(catalogs.default_dir(root))
@@ -49,8 +54,8 @@ def test_a_list_slot_has_a_value():
 
 
 def test_the_end_of_treatment_rule_is_read_where_the_table_shows_that_visit():
-    assert reaches.claimed("tfl-vitals-by-visit", "bds.eot.record", _scope("Week 2", EOT), {})
-    assert not reaches.claimed("tfl-vitals-by-visit", "bds.eot.record", _scope("Week 2"), {})
+    assert reaches.claimed("tfl-vitals-by-visit", "bds.eot.record", _scope("Week 2", EOT), {}, V4)
+    assert not reaches.claimed("tfl-vitals-by-visit", "bds.eot.record", _scope("Week 2"), {}, V4)
 
 
 @pytest.mark.parametrize("baseline, window, eot, visits, claimed", [
@@ -66,7 +71,7 @@ def test_unscheduled_records_are_read_where_some_rule_lets_them_in(baseline, win
                                                                    visits, claimed):
     values = {"bds.baseline.rule": {"rule": baseline}, "bds.window.table": {"rule": window},
               "bds.eot.record": {"rule": eot}, **_scope(*visits)}
-    assert reaches.claimed("tfl-vitals-by-visit", "bds.unscheduled.use", values, {}) is claimed
+    assert reaches.claimed("tfl-vitals-by-visit", "bds.unscheduled.use", values, {}, V4) is claimed
 
 
 def test_every_table_limits_the_order_of_its_columns_as_the_summary_does():
@@ -75,18 +80,18 @@ def test_every_table_limits_the_order_of_its_columns_as_the_summary_does():
     every table with a column per arm, not only in the summary (the table by organ class
     and term had lost the row with the other rows of tfl.*, so a kit drawing it there would
     claim a pair no data separate, and not be written)."""
-    summary = reaches.condition("tfl-ae-summary", "tfl.columns.arms")
+    summary = reaches.condition("tfl-ae-summary", "tfl.columns.arms", V4)
     assert not summary["when"].get("always")
     for family in reaches.REACHES_M1:
-        assert reaches.condition(family, "tfl.columns.arms") == summary, family
+        assert reaches.condition(family, "tfl.columns.arms", V4) == summary, family
     one_column = {"tfl.population": {"rule": "safety"},
                   "pop.safety.grouping": {"rule": "actual"},
                   "trt.actual.source": {"rule": "first_ex_treatment"}}
     for family in reaches.REACHES_M1:
         assert not reaches.claimed(family, "tfl.columns.arms", one_column,
-                                   {"placebo_first": True}), family
+                                   {"placebo_first": True}, V4), family
         assert reaches.claimed(family, "tfl.columns.arms", one_column,
-                               {"placebo_first": False}), family
+                               {"placebo_first": False}, V4), family
 
 
 # The rows of the amendment of gen-2c (the third writing of the m1 kits): the treatment
@@ -103,7 +108,7 @@ _ON_TREATMENT = {"bds.eot.record": {"rule": "last_on_treatment_value"}}
 ])
 def test_the_treatment_end_is_read_by_the_last_value_on_treatment_only(eot, visits, claimed):
     values = {"bds.eot.record": {"rule": eot}, **_scope(*visits)}
-    assert reaches.claimed("tfl-vitals-by-visit", "trt.end.source", values, {}) is claimed
+    assert reaches.claimed("tfl-vitals-by-visit", "trt.end.source", values, {}, V4) is claimed
 
 
 @pytest.mark.parametrize("end, eot, visits, claimed", [
@@ -118,7 +123,7 @@ def test_the_end_of_study_record_is_read_through_the_treatment_end_only(end, eot
                                                                         claimed):
     values = {"trt.end.source": {"rule": end}, "bds.eot.record": {"rule": eot},
               **_scope(*visits)}
-    assert reaches.claimed("tfl-vitals-by-visit", "disp.status.record", values, {}) is claimed
+    assert reaches.claimed("tfl-vitals-by-visit", "disp.status.record", values, {}, V4) is claimed
 
 
 @pytest.mark.parametrize("window, tiebreak, claimed", [
@@ -133,4 +138,4 @@ def test_the_origin_of_the_study_day_is_read_by_windows_and_by_distances(window,
     values = {"bds.window.table": {"rule": window}, "bds.window.tiebreak": {"rule": tiebreak},
               **_scope("Week 2", EOT)}
     assert reaches.claimed("tfl-vitals-by-visit", "date.studyday.origin", values,
-                           {}) is claimed
+                           {}, V4) is claimed

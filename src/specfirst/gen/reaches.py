@@ -23,6 +23,11 @@ The premises of the rows (a decision cannot differ on data that follow X)
 are per recommendation, pending SME review: SME-98, taken with SME-34 (the
 premise of the row of `pop.safety.rule` in `probes.REACHES`), which is of
 the same form (base, 2026-12-10).
+
+A kit takes the tables of the catalog its design names (`tables`): those of
+catalog@4 as they are, and from catalog@5 the row by pair of
+pop.adsl.subjects (`probes.rows`) in each family whose table has the
+randomized set (ADR-051, decision 3b).
 """
 
 from __future__ import annotations
@@ -140,22 +145,53 @@ REACHES_M1: dict[str, dict[str, dict]] = {
 }
 
 
-def condition(family: str, entry_id: str) -> dict:
-    """The condition under which an output of the family can show a difference between the
-    alternatives of an entry, when the output reads the decision."""
-    return REACHES_M1.get(family, {}).get(entry_id, {"when": ALWAYS})
+def tables(version: int) -> dict[str, dict[str, dict]]:
+    """`REACHES_M1` for a kit of catalog `version`: `REACHES_M1` itself up to catalog@4, and
+    from a later version, in each family whose table has the randomized set (a row of
+    pop.randomized.rule), each row of `probes.overlay` in place of its entry's."""
+    changed = probes.overlay(version)
+    if not changed:
+        return REACHES_M1
+    found = {}
+    for family, table in REACHES_M1.items():
+        if "pop.randomized.rule" in table:
+            table = {entry_id: changed.get(entry_id, row) for entry_id, row in table.items()}
+        found[family] = table
+    return found
 
 
-def claimed(family: str, entry_id: str, values: dict[str, dict], parameters: dict) -> bool:
-    """Whether the output of `family` can show a difference between the alternatives of
-    the entry under the view `values` of the vector, given that it reads the decision."""
-    return probes.holds(condition(family, entry_id)["when"], values, parameters)
+def condition(family: str, entry_id: str, version: int) -> dict:
+    """The row under which an output of the family can show a difference between the
+    alternatives of an entry, when the output reads the decision, for a kit of catalog
+    `version`."""
+    return tables(version).get(family, {}).get(entry_id, {"when": ALWAYS})
+
+
+def claimed(family: str, entry_id: str, values: dict[str, dict], parameters: dict,
+            version: int) -> bool:
+    """Whether the output of `family` can show a difference between some alternatives of
+    the entry under the view `values` of the vector, given that it reads the decision, for
+    a kit of catalog `version`: the condition of the row or of one of its pairs holds."""
+    row = condition(family, entry_id, version)
+    return any(probes.holds(when, values, parameters)
+               for when in (row["when"], *(item["when"] for item in row.get("pairs", ()))))
 
 
 def problems(catalog: catalogs.Catalog) -> list[str]:
-    """Why a row of `REACHES_M1` does not fit the catalog: an entry it is a row of, or a
-    decision a condition names, that is no entry; an alternative or a slot that the
-    decision has not; a family that is no unit; a row without a note."""
+    """Why a row of the tables of the catalog's version (`tables`) does not fit it: an entry
+    it is a row of, or a decision a condition names, that is no entry; an alternative or a
+    slot that the decision has not, a pair of the row among them; a family that is no unit;
+    a row without a note."""
+    found = []
+    for family, table in tables(int(catalog.version)).items():
+        if family not in catalog.units:
+            found.append(f"{family}: no unit of the catalog")
+        found += row_problems(catalog, family, table)
+    return found
+
+
+def row_problems(catalog: catalogs.Catalog, family: str, table: dict[str, dict]) -> list[str]:
+    """Why a row of one family's table does not fit the catalog (`problems`)."""
     found = []
 
     def condition(where: str, when: dict) -> None:
@@ -176,14 +212,18 @@ def problems(catalog: catalogs.Catalog) -> list[str]:
                 for alternative in entry.alternatives if alternative.id in when["is"]):
             found.append(f"{where}: {entry.id} has no slot {when['slot']} in {when['is']}")
 
-    for family, table in REACHES_M1.items():
-        if family not in catalog.units:
-            found.append(f"{family}: no unit of the catalog")
-        for entry_id, row in table.items():
-            where = f"{family}, {entry_id}"
-            if entry_id not in catalog.entries:
-                found.append(f"{where}: no entry of the catalog")
-            if not row["when"].get("always") and not row.get("note"):
-                found.append(f"{where}: a row that limits a claim names no premise (note)")
-            condition(where, row["when"])
+    for entry_id, row in table.items():
+        where = f"{family}, {entry_id}"
+        entry = catalog.entries.get(entry_id)
+        if entry is None:
+            found.append(f"{where}: no entry of the catalog")
+        if not row["when"].get("always") and not row.get("note"):
+            found.append(f"{where}: a row that limits a claim names no premise (note)")
+        condition(where, row["when"])
+        for item in row.get("pairs", ()):
+            if entry is not None:
+                names = {alternative.id for alternative in entry.alternatives}
+                found.extend(f"{where}: {entry_id} has no alternative {name}"
+                             for name in item["between"] if name not in names)
+            condition(where, item["when"])
     return found

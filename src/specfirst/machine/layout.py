@@ -9,6 +9,10 @@ the pattern each result is shown by. It holds rules, no numbers (rule R6).
     titles: [text, ...]       optional; default: the Title section of the output's display
     footnotes: [text, ...]    optional; default: its Abbreviation and Footnote sections
     missing: ""               optional; the text of a result that has no value
+    subjects: <part>          optional (amendment of catalog-5a): the part of the header
+                              block that holds the subjects of a column. Where it is 0
+                              a cell shows the parts that have a value, one blank between
+                              two, or the missing text alone
     columns:
       grouping: <ARS grouping ID>    one column per group
       values: [text, ...]            a data-driven grouping only: its values, in
@@ -348,6 +352,11 @@ the threshold of a terms block, `pooled`: the percentage of all columns of
 the groups together (tfl.ae.socpt.threshold `min_percent_overall`). A
 threshold without it is read as before.
 
+The amendment under ADR-051 (part catalog-5a) adds one optional key of the
+layout, `subjects`: the cells of a column without subjects show no brackets
+and commas around results that have no value (specfirst.machine.grid). A
+layout without it is built as before.
+
 real-4's amendment (ADR-044, decision 7) adds the keys of display.pvalue on
 a part (`above`, `flag`, `trailing_zeros`, `rounding_steps`) and
 `truncate` on a level of a terms block. A layout without them is built as
@@ -395,7 +404,8 @@ SORTS = ("alphabetical", "descending", "descending_in_column")
 HEADER_SECTION = "@header"
 # The group of the total column in a plan (amendment of std-2c).
 TOTAL = "total"
-_KEYS = {"layout", "output", "titles", "footnotes", "missing", "columns", "rows", "rounding"}
+_KEYS = {"layout", "output", "titles", "footnotes", "missing", "columns", "rows", "rounding",
+         "subjects"}
 _COLUMN_KEYS = {"grouping", "values", "labels", "extra", "within", "total", "sets", "order",
                 "statistics"}
 _BLOCK_KEYS = {"header": {"kind", "label", "cell", "parts"},
@@ -620,6 +630,7 @@ class Layout:
     statistics: tuple[tuple[str, str], ...] = ()  # columns of statistics (real-4, K1)
     sets: tuple[tuple[str, str, str], ...] = ()  # column sets: (name, label, suffix), real-4 K3
     rounding: str = "half_away_from_zero"  # amendment of std-2c
+    subjects: str | None = None  # amendment of catalog-5a: a part of the header block
 
 
 def template_names(template: str) -> list[str]:
@@ -1446,6 +1457,10 @@ def parse(data: object, where: str = "layout") -> Layout:
     if not isinstance(missing, str):
         problems.append("'missing' must be text")
         missing = ""
+    subjects = data.get("subjects")
+    if "subjects" in data and (not isinstance(subjects, str) or not subjects):
+        problems.append("'subjects' must name a part of the header block")
+        subjects = None
     rows = data.get("rows")
     if not isinstance(rows, list) or not rows:
         problems.append("'rows' must list at least one block")
@@ -1543,7 +1558,7 @@ def parse(data: object, where: str = "layout") -> Layout:
                   labels=tuple(sorted(labels.items())), titles=titles, footnotes=footnotes,
                   missing=missing, extra=tuple(extra), spanners=tuple(spanners),
                   within=tuple(within), total=total, order=order, rounding=rounding,
-                  statistics=tuple(statistics), sets=tuple(sets))
+                  statistics=tuple(statistics), sets=tuple(sets), subjects=subjects)
 
 
 def read(path: Path) -> Layout:
@@ -1577,9 +1592,24 @@ def analysis_label(event: ars.Event, analysis_id: str, label: str | None) -> str
     return label if label is not None else str(analysis.get("label") or analysis.get("name") or "")
 
 
+def _subjects_problems(layout: Layout) -> list[str]:
+    """Why the key `subjects` does not fit the header block (amendment of catalog-5a)."""
+    if layout.subjects is None:
+        return []
+    headers = [block for block in layout.blocks if block.kind == "header"]
+    if len(headers) != 1:
+        return [f"subjects: the layout has {len(headers)} header blocks, and the subjects of a "
+                "column are a part of its one header block"]
+    names = [part.name for part in headers[0].parts]
+    if layout.subjects not in names:
+        return [f"subjects: '{layout.subjects}' is not a part of the header block "
+                f"({', '.join(names) or 'none'})"]
+    return []
+
+
 def problems(layout: Layout, event: ars.Event) -> list[str]:
     """Why a layout does not fit its reporting event."""
-    found = []
+    found = _subjects_problems(layout)
     if layout.output not in ars.outputs(event):
         found.append(f"the output '{layout.output}' is not in the reporting event")
     if layout.sets:  # real-4, K3: the twin of each analysis shown, in each set

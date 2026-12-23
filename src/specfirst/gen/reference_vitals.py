@@ -64,6 +64,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from fractions import Fraction
 
+from specfirst.compile import versions
 from specfirst.gen import reference
 from specfirst.gen import reference_demog as demog
 from specfirst.gen.reference import CannotCalculate, Date, Person, Table, Tables, Values
@@ -115,16 +116,28 @@ class Visit:
 # ---- the records ---------------------------------------------------------------------
 
 
-def scheduled(row: dict) -> bool:
+# The spellings of UNSCHED both matches of the house's ADVS read from open-default@5:
+# the flag _SCHED of the layer for an SDTM without VISITDY and the match behind
+# `_VISITDY IS NOT NULL` in the parent spec (ADR-051, decision 3d; SME-134, Recommended,
+# pending SME review).
+UNSCHEDULED_NAMES = ("UNSCHED", "Unsched", "unsched")
+
+
+def scheduled(row: dict, version: int | None = None) -> bool:
     """The fixed rule of bds.unscheduled.use: a visit is unscheduled when it has no planned
-    study day or its name contains UNSCHED; without the variable VISITDY, by its name."""
+    study day or its name contains UNSCHED; without the variable VISITDY, by its name.
+    From version 5 the name is matched in any of `UNSCHEDULED_NAMES`, in both matches of
+    the house's ADVS. `version`: the catalog's (None: the default pair's)."""
+    if version is None:
+        version = versions.catalog_number(versions.DEFAULT_CATALOG)
     name = row.get("VISIT") or ""
     if "VISITDY" in row and row["VISITDY"] is None:
         return False
-    return "UNSCHED" not in name
+    words = UNSCHEDULED_NAMES if version >= 5 else ("UNSCHED",)
+    return not any(word in name for word in words)
 
 
-def _record(row: dict) -> Record | None:
+def _record(row: dict, version: int | None = None) -> Record | None:
     value = demog.number(row.get("VSSTRESN"))
     date = reference.full_date(row.get("VSDTC"))
     if value is None or date is None:
@@ -135,7 +148,7 @@ def _record(row: dict) -> Record | None:
     return Record(value=value, date=date, timed=text[10:11] == "T",
                   seconds=reference.seconds_of(text), seq=row["VSSEQ"],
                   visit=row.get("VISIT") or "", number=row.get("VISITNUM"),
-                  planned_day=row.get("VISITDY"), scheduled=scheduled(row),
+                  planned_day=row.get("VISITDY"), scheduled=scheduled(row, version),
                   point=row.get("VSTPT") or None)
 
 
@@ -302,17 +315,19 @@ def _eot(post: list[tuple[Record, int | None, Visit | None]], person: Person,
     raise CannotCalculate(f"bds.eot.record: {rule['rule']}")
 
 
-def analysis_records(person: Person, dm: dict, rows: list[dict], values: Values
+def analysis_records(person: Person, dm: dict, rows: list[dict], values: Values,
+                     version: int | None = None
                      ) -> list[tuple[str, Fraction, Fraction | None]]:
     """The analyzed records of one subject and one parameter: (analysis visit, value,
-    change from baseline or None), Baseline and End of Treatment among them."""
+    change from baseline or None), Baseline and End of Treatment among them.
+    `version`: the catalog's (None: the default pair's)."""
     rule = values["bds.baseline.rule"]
     use = values["bds.unscheduled.use"]["rule"]
     if use not in ("compete", "excluded"):
         raise CannotCalculate(f"bds.unscheduled.use: {use}")
     by_point = values["bds.timepoint.handling"]["rule"] == "per_timepoint"
     origin = _origin(person, dm, values)
-    found = [record for row in rows if (record := _record(row)) is not None
+    found = [record for row in rows if (record := _record(row, version)) is not None
              and (record.scheduled or use == "compete")]
     made = []
     for point in sorted({record.point if by_point else None for record in found},
@@ -366,9 +381,11 @@ def _data(cells: list[list[Fraction]]) -> int:
     return max((demog.data_decimals(value) for cell in cells for value in cell), default=0)
 
 
-def table(tables: Tables, values: Values, arms: list[reference.Arm]) -> Table | None:
+def table(tables: Tables, values: Values, arms: list[reference.Arm],
+          version: int | None = None) -> Table | None:
     """The vital signs table by visit of a study under the view of a vector; None when it
-    is not planned. Raises CannotCalculate where the analysis data set is not built."""
+    is not planned. Raises CannotCalculate where the analysis data set is not built.
+    `version`: the catalog's (None: the default pair's)."""
     if values["tfl.output.include"]["rule"] == "not_included":
         return None
     scope = values.get("tfl.vs.scope") or {}
@@ -381,7 +398,9 @@ def table(tables: Tables, values: Values, arms: list[reference.Arm]) -> Table | 
     why = refused(tables.get("VS", []), values)
     if why is not None:
         raise CannotCalculate(f"the analysis data set is not built: {why}")
-    members, groups, sizes = reference.columns(tables, values, arms)
+    members, groups, sizes = reference.columns(tables, values, arms, version)
+    # A column without subjects (version 5; under side_by_side, a group's two columns).
+    empty = [reference.without_subjects(size, version) for size in sizes]
     demography = {row["USUBJID"]: row for row in tables["DM"]}
     vitals: dict[tuple[str, str], list[dict]] = {}
     for row in tables.get("VS", []):
@@ -396,7 +415,7 @@ def table(tables: Tables, values: Values, arms: list[reference.Arm]) -> Table | 
         for parameter in scope["parameters"]:
             for visit, value, change in analysis_records(
                     person, demography[person.usubjid],
-                    vitals.get((person.usubjid, parameter), []), values):
+                    vitals.get((person.usubjid, parameter), []), values, version):
                 observed.setdefault((parameter, visit), []).append((group, value))
                 if change is not None and visit != BASELINE:
                     changes.setdefault((parameter, visit), []).append((group, change))
@@ -419,14 +438,14 @@ def table(tables: Tables, values: Values, arms: list[reference.Arm]) -> Table | 
             with_change = visit != BASELINE   # the layout skips the change at Baseline
             if layout == "stacked":
                 rows.append((f"{visit}: {OBSERVED}", [""] * width))
-                rows += _stat_rows([seen], decimals(seen), rounding)
+                rows += _stat_rows([seen], decimals(seen), rounding, empty)
                 if with_change:
                     rows.append((f"{visit}: {CHANGE}", [""] * width))
-                    rows += _stat_rows([moved], decimals(moved), rounding)
+                    rows += _stat_rows([moved], decimals(moved), rounding, empty)
                 continue
             rows.append((visit, [""] * width))
             parts = [seen, moved] if with_change else [seen]
-            together = _stat_rows(parts, decimals(*parts), rounding)
+            together = _stat_rows(parts, decimals(*parts), rounding, empty)
             rows += [(label, [text for n in range(len(groups)) for text in (
                 texts[n], texts[len(groups) + n] if with_change else "")])
                 for label, texts in together]
@@ -441,12 +460,17 @@ def table(tables: Tables, values: Values, arms: list[reference.Arm]) -> Table | 
 
 
 def _stat_rows(parts: list[list[list[Fraction]]], decimals: dict[str, int],
-               rounding: str) -> list[tuple[str, list[str]]]:
+               rounding: str, empty: list[bool] | None = None
+               ) -> list[tuple[str, list[str]]]:
     """The four statistic rows of the cells of one or more parts (observed, change), the
-    columns of each part after those of the part before."""
+    columns of each part after those of the part before. A cell of a column `empty`
+    (without subjects, version 5) shows n and the missing text for each statistic."""
     made = [[] for _ in STATISTICS]
     for part in parts:
-        for cell in part:
-            for place, text in enumerate(_texts(cell, decimals, rounding)):
+        for n, cell in enumerate(part):
+            texts = _texts(cell, decimals, rounding)
+            if empty and empty[n]:
+                texts = [texts[0], "", "", ""]
+            for place, text in enumerate(texts):
                 made[place].append(text)
     return list(zip(STATISTICS, made, strict=True))

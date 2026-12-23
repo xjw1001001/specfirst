@@ -6,6 +6,8 @@ import subprocess
 import sys
 import textwrap
 
+import pytest
+
 from specfirst import gates
 from specfirst.gates import Check, junit_problems, run_gate
 
@@ -606,6 +608,55 @@ def test_catalog4c_gate_adds_the_stated_design():
     assert commands["stated design"] == "specfirst.kitdesign.run: cdiscpilot01"
 
 
+def test_catalog5a_gate_has_the_checks_of_the_standard_on_version_5():
+    """ADR-051, decision 3: the gate of version 5 is that of catalog-4b on its pair, with the
+    migration from version 4 and the tables of a planned arm without subjects (decision 3c)."""
+    names = [check.name for check in gates.GATES["catalog-5a"]]
+    before = [check.name for check in gates.GATES["catalog-4b"]]
+    assert [name for name in names if name != "columns without subjects"] == before
+    assert names.index("columns without subjects") == names.index("review list") + 1
+    commands = {check.name: check.shows for check in gates.GATES["catalog-5a"]}
+    for name in ("catalog", "public sources", "round trip", "yamaa check", "yamaa run",
+                 "ARS schema", "house standard"):
+        assert commands[name].endswith("--catalog catalog@5 --house open-default@5")
+    assert commands["migration"].endswith("catalog@4 to catalog@5")
+    assert "open-default@5" in commands["defaults"]
+    assert commands["templates"].endswith("catalog@5, open-default@5")
+    assert commands["columns without subjects"].startswith("specfirst.gen.emptyarms.check")
+
+
+@pytest.mark.parametrize("gate, pair", [("catalog-4a", 4), ("catalog-4b", 4), ("catalog-4c", 4),
+                                        ("catalog-5a", 5)])
+def test_a_gate_of_a_version_runs_its_checks_on_the_pair_it_shows(monkeypatch, gate, pair):
+    """What a check shows and what it runs are two texts: planted, a check of catalog-5a that
+    runs on version 4 while it shows version 5."""
+    from specfirst.compile import gate as std1
+
+    ran = {}
+
+    def record(name):
+        def check(root, out, *args):
+            ran[name] = args
+            return True
+        return check
+
+    for name in ("catalog_check", "sources_check", "roundtrip_check", "yamaa_check",
+                 "run_check", "tables_check", "house_check", "migration_check",
+                 "defaults_check", "templates_check"):
+        monkeypatch.setattr(std1, name, record(name))
+    made = (gates._catalog5() if pair == 5 else gates._catalog4(
+        review=gate != "catalog-4a", design=gate == "catalog-4c"))
+    context = type("Context", (), {"root": None, "out": print})()
+    wanted = (f"catalog@{pair}", f"open-default@{pair}")
+    for check in made:
+        if check.name in ("catalog", "public sources", "round trip", "yamaa check", "yamaa run",
+                          "ARS schema", "house standard", "migration", "defaults", "templates"):
+            assert check.run(context) is True
+    assert len(ran) == 10
+    assert {args[0] for args in ran.values()} == {wanted}
+    assert ran["migration_check"] == (wanted, f"catalog@{pair - 1}")
+
+
 def test_std2a_gate_has_the_checks_of_adr_025():
     """PLAN.md section 13.4 and ADR-025: the check by result on the pilot, the records against
     the build, and the planted defects of the check."""
@@ -724,14 +775,15 @@ def test_the_matrix_checks_of_the_gate_fail(tmp_path, monkeypatch):
     assert said[-1] == "no matrix to compare with: the check 'matrix' made none in this run"
 
 
-PINNED = {"records": 75, "adam_covered": 17, "adam_not_covered": 0, "rows": 1}
+PINNED = {"records": 75, "adam_covered": 18, "adam_not_covered": 0}
 
 
 def test_the_by_result_check_of_the_gate_fails_on_a_defect(tmp_path, monkeypatch):
     """std-2a (ADR-025, review F13): the gate's check by result fails when the check fails,
     when a record of ADaM is not covered, and when a second check differs in any part of the
     report, the other values included (rule R4). From catalog-4d (part 4d2) it pins the
-    pilot's counts: 17 covered, none not covered, one set aside under `rows`."""
+    pilot's counts: 18 covered, none not covered (17 and one set aside under `rows` before
+    the socket of rows: ADR-025, the amendment under ADR-051, step 2)."""
     import json
 
     from specfirst.machine import byresult
@@ -758,13 +810,13 @@ def test_the_by_result_check_of_the_gate_fails_on_a_defect(tmp_path, monkeypatch
         for code, first, second, expected in (
                 (0, report(), report(), True),
                 (1, report(passed=False), report(passed=False), False),
-                (0, report(counts={**PINNED, "adam_covered": 16, "adam_not_covered": 1}),
-                 report(counts={**PINNED, "adam_covered": 16, "adam_not_covered": 1}), False),
-                # The set-aside record counted as covered, or not set aside.
-                (0, report(counts={**PINNED, "adam_covered": 18, "rows": 0}),
-                 report(counts={**PINNED, "adam_covered": 18, "rows": 0}), False),
-                (0, report(counts={**PINNED, "rows": 0}),
-                 report(counts={**PINNED, "rows": 0}), False),
+                (0, report(counts={**PINNED, "adam_covered": 17, "adam_not_covered": 1}),
+                 report(counts={**PINNED, "adam_covered": 17, "adam_not_covered": 1}), False),
+                # The record that selects rows not counted as covered: set aside, or gone.
+                (0, report(counts={**PINNED, "adam_covered": 17, "rows": 1}),
+                 report(counts={**PINNED, "adam_covered": 17, "rows": 1}), False),
+                (0, report(counts={**PINNED, "adam_covered": 17}),
+                 report(counts={**PINNED, "adam_covered": 17}), False),
                 (0, report(), report(others=[{"id": "x", "level": "same", "cells": 0}]), False),
                 # std-2c2: a record held by an other value in one check only.
                 (0, report(), report(held_by_others=[["x", "u"]]), False)):
@@ -784,8 +836,8 @@ def test_the_by_result_check_of_the_gate_fails_on_a_defect(tmp_path, monkeypatch
     finally:
         ctx.close()
     assert any(line.endswith("no, others differ") for line in said), said
-    assert "by result: the counts adam_covered 17, adam_not_covered 0, rows 1: as pinned" in said
-    assert any(line.endswith("no, rows 0, not 1") for line in said), said
+    assert "by result: the counts adam_covered 18, adam_not_covered 0: as pinned" in said
+    assert any(line.endswith("no, adam_covered 17, not 18") for line in said), said
 
 
 def junit(tmp_path, body: str):

@@ -43,11 +43,17 @@ def _write(folder, which, matrices):
                    {"data": "twin", "outputs": [], "summary": {}, "decisions": items})
 
 
+@pytest.fixture(autouse=True)
+def designs_of_catalog_4(monkeypatch):
+    """The coverage reads the catalog each kit names in its design (catalog-5a: the rows of
+    REACHES are keyed by it); here every kit names catalog@4."""
+    monkeypatch.setattr(gate2.designs, "load", lambda path: {"catalog": "specfirst-m1 4"})
+
+
 @pytest.fixture
 def slice_entries(monkeypatch, catalog):
     """gate2.coverage reads the decisions of each kit's design; here every kit makes the
     two decisions of the test."""
-    monkeypatch.setattr(gate2.designs, "load", lambda path: None)
     monkeypatch.setattr(gate2.decisions, "entries", lambda catalog_, design: [
         catalog.entries[SUBJECTS], catalog.entries["date.studyday.origin"]])
 

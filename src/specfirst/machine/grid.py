@@ -83,6 +83,10 @@ class PlannedCell:
     # the cell of a count of zero of a cell with its own template (real-4, K2); a cell
     # without one takes its row's
     zero: layouts.Zero | None = None
+    # In a column without subjects, a cell with a part that has no value: the names of the
+    # parts that have one, which alone it shows; with none it shows the missing text (ADR-003,
+    # amendment of catalog-5a). None: any other cell.
+    valued: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -132,6 +136,38 @@ def template_of(row: PlannedRow, cell: PlannedCell, rows: Rows | None = None) ->
         if item is not None and item.ard in rows and rows[item.ard].get("raw_value") == 0:
             return zero.cell
     return template
+
+
+def _without_subjects(columns: tuple[tuple[str, results.Group, str], ...],
+                      header: tuple[PlannedCell, ...], part: str, rows: Rows) -> set[str]:
+    """The columns whose subjects, the header's result `part`, are 0 (ADR-003, amendment of
+    catalog-5a). A column without a count of its own is held to the first column of its group,
+    where the count of a group stands under columns.within; an extra column has none."""
+    own = {cell.column: rows[item.ard]["raw_value"] for cell in header for item in cell.shown
+           if item.name == part and item.ard in rows}
+    of_group: dict[results.Group, float | int | None] = {}
+    for column, group, _ in columns:
+        if column in own:
+            of_group.setdefault(group, own[column])
+    return {column for column, group, _ in columns
+            if own.get(column, of_group.get(group)) == 0}
+
+
+def _of_no_subjects(row: PlannedRow, cell: PlannedCell, rows: Rows, missing: str) -> PlannedCell:
+    """A cell of a column without subjects: shown by the parts of its template that have a
+    value, one blank between two, or by the missing text alone (ADR-003, amendment of
+    catalog-5a). A cell whose parts all have a value stays as it is, and so does one with a
+    result the ARD lacks, which `fill` names."""
+    if any(item.ard not in rows for item in cell.shown):
+        return cell
+    value = {item.name: rows[item.ard]["raw_value"] for item in cell.shown}
+    names = layouts.template_names(template_of(row, cell, rows)) if cell.shown else []
+    valued = tuple(name for name in names if value[name] is not None)
+    if len(valued) == len(names):
+        return cell
+    template = " ".join(f"{{{name}}}" for name in valued) if valued else (
+        missing.replace("{", "{{").replace("}", "}}"))
+    return replace(cell, template=template, zero=None, valued=valued)
 
 
 def _columns(event: ars.Event, layout: layouts.Layout, rows: Rows | None,
@@ -735,6 +771,12 @@ def plan(event: ars.Event, layout: layouts.Layout, rows: Rows | None = None) -> 
             planned.append(PlannedRow(layouts.analysis_label(event, analysis_id, label),
                                       block.cell, cells(block, analysis_id), block.section,
                                       block.indent, block.zero))
+    if layout.subjects is not None and rows is not None:  # amendment of catalog-5a
+        header = next(block for block in layout.blocks if block.kind == "header")
+        empty = _without_subjects(tuple(columns), cells(header, None), layout.subjects, rows)
+        planned = [replace(row, cells=tuple(
+            _of_no_subjects(row, cell, rows, layout.missing) if cell.column in empty else cell
+            for cell in row.cells)) for row in planned] if empty else planned
     titles = layout.titles if layout.titles is not None else tuple(sections.get("Title", []))
     footnotes = layout.footnotes if layout.footnotes is not None else tuple(
         [*sections.get("Abbreviation", []), *sections.get("Footnote", [])])
@@ -759,6 +801,12 @@ def cell_rows(shown: tuple[Shown, ...], template: str | None = None) -> list[str
     names = None if template is None else set(layouts.template_names(template))
     return list(dict.fromkeys(item.ard for item in shown
                               if item.ard and (names is None or item.name in names)))
+
+
+def _ard_of(cell: PlannedCell, template: str) -> list[str]:
+    """The ARD rows a cell names: those of the parts its template names, and of all its parts
+    when it shows the missing text alone (`valued` empty; amendment of catalog-5a)."""
+    return cell_rows(cell.shown, None if cell.valued == () else template)
 
 
 def _row_decimals(row: PlannedRow, decimals: Decimals | None) -> int | None:
@@ -854,7 +902,7 @@ def fill(planned: Plan, rows: Rows | None, decimals: Decimals | None = None) -> 
             record["cells"].append({
                 "id": f"cell:{quote(planned.output, safe='')}/r{number}/{cell.column}",
                 "column": cell.column, "text": cell_text(template, cell.shown, texts),
-                "ard": cell_rows(cell.shown, template)})
+                "ard": _ard_of(cell, template)})
         made.append(record)
     spanners = dict(planned.spanners)
     return {"schema": SCHEMA, "output_id": planned.output, "titles": list(planned.titles),
@@ -1014,6 +1062,14 @@ def compare_reference(event: ars.Event, layout: layouts.Layout, grid: dict, rows
     cell; no cell shows an analysis the reference does not list for the
     output (when it embeds results; the review of real-3a, F3); and the rows
     must show the analyses in the order in which the reference lists them.
+    In a column without subjects (the layout's `subjects`, amendment of
+    catalog-5a) a cell leaves out its parts without a value: the reference may
+    have no text for such a part or the missing text, and any other text is a
+    problem; where the cell shows the missing text alone, a value the reference
+    shows for one of its parts is a difference, whatever it has for the others.
+    A cell of a count of zero with a template of its own (`zero`) is held as in
+    any column: a text of the reference for a part that template leaves out,
+    the missing text too, is a result no cell shows.
 
     What this cannot see: formatted values are of results, not of cells.
     Which results share a cell, in which order, and with what text between
@@ -1065,8 +1121,13 @@ def compare_reference(event: ars.Event, layout: layouts.Layout, grid: dict, rows
                 continue
             found.cells += 1
             found.results += len(cell.shown)
-            wanted = cell_rows(cell.shown, template_of(row, cell, rows))
+            wanted = _ard_of(cell, template_of(row, cell, rows))
             shown.update(wanted)
+            parts = cell.shown
+            if cell.valued:  # amendment of catalog-5a: some parts have no value and are left out
+                parts = tuple(item for item in cell.shown if item.name in cell.valued)
+                shown.update(item.ard for item in cell.shown if item.ard in embedded
+                             and embedded[item.ard].formatted == planned.missing)
             if there["ard"] != wanted:
                 found.problems.append(f"{there['id']}: its ARD rows are not those the layout "
                                       "shows there")
@@ -1079,18 +1140,24 @@ def compare_reference(event: ars.Event, layout: layouts.Layout, grid: dict, rows
                 continue
             without = [key for key in wanted
                        if key not in embedded or embedded[key].formatted is None]
+            given = []
+            if cell.valued == ():  # the missing text alone: a value the reference has shows here
+                parts = tuple(item for item in parts if item.ard not in without)
+                given = [embedded[item.ard].formatted for item in parts
+                         if embedded[item.ard].formatted != planned.missing]
             if without:
                 found.no_reference += without
-                found.uncompared += 1
-                continue
-            theirs = cell_text(template_of(row, cell, rows), cell.shown, {
-                (item.ard, item.pattern): embedded[item.ard].formatted for item in cell.shown})
+                if not given:
+                    found.uncompared += 1
+                    continue
+            theirs = " ".join(given) if given else cell_text(template_of(row, cell, rows), parts, {
+                (item.ard, item.pattern): embedded[item.ard].formatted for item in parts})
             if there["text"] == theirs:
                 found.equal += 1
                 continue
             found.differing[there["id"]] = (there["text"], theirs)
             classes, reasons = set(), []
-            for item in cell.shown:
+            for item in parts:
                 text = ours[(item.ard, item.pattern)]
                 if text == embedded[item.ard].formatted:
                     continue

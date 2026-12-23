@@ -4,10 +4,19 @@ is a pair separated in no kit (planted, rule R5); a decision no kit reads is lis
 
 from __future__ import annotations
 
+import pytest
+
 from specfirst.compile import catalog as catalogs
 from specfirst.gates import GATES
 from specfirst.gen import gate2c, kits
 from specfirst.machine.canonical import write_json
+
+
+@pytest.fixture
+def designs_of_catalog_4(monkeypatch):
+    """The coverage reads the catalog each kit names in its design (catalog-5a: the rows of
+    REACHES_M1 are keyed by it); here every kit names catalog@4."""
+    monkeypatch.setattr(gate2c.designs, "load", lambda path: {"catalog": "specfirst-m1 4"})
 
 
 def _item(entry_id, unit, read, separated, first="subjects", second="subjects_and_events"):
@@ -24,7 +33,7 @@ def _write(folder, matrices):
                    {"data": "twin", "outputs": [], "summary": {}, "decisions": items})
 
 
-def test_a_decision_read_and_separated_somewhere_has_no_hole(root, tmp_path):
+def test_a_decision_read_and_separated_somewhere_has_no_hole(root, tmp_path, designs_of_catalog_4):
     catalog = catalogs.load(catalogs.default_dir(root))
     _write(tmp_path, [[_item("tfl.ae.socpt.counts", "tfl-ae-soc-pt", True, False)],
                       [_item("tfl.ae.socpt.counts", "tfl-ae-soc-pt", True, True)]])
@@ -34,7 +43,7 @@ def test_a_decision_read_and_separated_somewhere_has_no_hole(root, tmp_path):
                for line in lines)
 
 
-def test_a_decision_read_and_separated_nowhere_is_a_hole(root, tmp_path):
+def test_a_decision_read_and_separated_nowhere_is_a_hole(root, tmp_path, designs_of_catalog_4):
     catalog = catalogs.load(catalogs.default_dir(root))
     _write(tmp_path, [[_item("tfl.ae.socpt.counts", "tfl-ae-soc-pt", True, False)],
                       [_item("tfl.ae.socpt.counts", "tfl-ae-soc-pt", False, False)]])
@@ -43,7 +52,7 @@ def test_a_decision_read_and_separated_nowhere_is_a_hole(root, tmp_path):
     assert any("separated in no kit" in hole for hole in holes[1:])
 
 
-def test_a_decision_no_kit_reads_is_listed_and_no_hole(root, tmp_path):
+def test_a_decision_no_kit_reads_is_listed_and_no_hole(root, tmp_path, designs_of_catalog_4):
     catalog = catalogs.load(catalogs.default_dir(root))
     _write(tmp_path, [[_item("tfl.ae.socpt.counts", "tfl-ae-soc-pt", False, False)]])
     lines, holes = gate2c.coverage(catalog, tmp_path, 1)

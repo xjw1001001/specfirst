@@ -74,6 +74,7 @@ from urllib.parse import quote, unquote
 
 import yaml
 
+from specfirst import importing
 from specfirst import kit as kits
 from specfirst.compile import compiler
 from specfirst.compile.standard_form import StandardForm, StandardFormError
@@ -1267,7 +1268,7 @@ def study(root: Path, name: str, machine: Machine | None = None) -> Study:
     folder = Path(name)
     if not (folder / "kit.yaml").is_file():
         raise RebuildError(f"{name}: neither {PILOT}, sep01 nor the folder of a generated kit")
-    refused = m1_refusal(folder)
+    refused = importing.no_gold(folder, "rebuilt from it or edited") or m1_refusal(folder)
     if refused:
         raise RebuildError(refused)
     from specfirst.score import kit as kitscore

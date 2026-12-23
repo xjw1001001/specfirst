@@ -1180,11 +1180,18 @@ def decision_checks(root: Path, kit_id: str, folder: Path | None = None,
         quotes = decisions.kit_quotes(root, kit, folder)
         lines, problems = decisions.problems(root, records, events, registry, engines,
                                              standard, columns, quotes)
+        # The review lines of the kit's records (BACKLOG i35.kit-review-lines, ADR-051).
+        from specfirst.edit import loop
+
+        reviewed, review_problems = loop.kit_review_problems(root, kit, folder)
     except (ars.ArsError, registries.RegistryError, OSError, ValueError, KeyError) as error:
         out(f"decisions: {error}")
         return False
     for line in lines:
         out(line)
+    for line in reviewed:
+        out(line)
+    problems = [*problems, *review_problems]
     # A record in conflict has no class (section 4.5): it is counted by its status.
     by_class = Counter(str(recordsmod.class_of(record) or f"no class ({record.get('status')})")
                        for record in records)
