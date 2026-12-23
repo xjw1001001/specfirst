@@ -52,9 +52,9 @@ ITERATIVE = {"model.mmrm.lsmeans", "model.mmrm.pairwise", "model.cox_ph"}
 
 
 # The reporting events the recomputation covers, by kit (ADR-021, decision 2, the owner's
-# answer to Q1): the pilot's three, 69 analyses. Its four events of real-4 are left out, each
-# named with its number of analyses in plan.json, README.txt and the report (the lead review
-# of real-4, I5; BACKLOG i29.recompute-real4). A kit not named here is covered whole.
+# answer to Q1): the pilot's three, 69 analyses. Its events of real-4 and real-5 are left out,
+# each named with its number of analyses in plan.json, README.txt and the report (the lead
+# review of real-4, I5; BACKLOG i29.recompute-real4). A kit not named here is covered whole.
 COVERED_EVENTS = {
     "cdiscpilot01": ("common-safety-displays", "efficacy-adas", "efficacy-cibic"),
 }
@@ -158,8 +158,9 @@ EVIDENCE_TABLES = {
          "not built as a CSR table (real-4); its content is recomputed by the analyses of "
          "CDISC's example Out14-3-2-1, on ADAE (AESOC, equal to AEBODSYS on every record)"),
         ("E26", "CSR 14-6.06 (Hy's law shifts, CMH)",
-         "not built: no ARS analysis in the kit (real-5); its method, test.cmh, is recomputed "
-         "for CSR 14-3.13"),
+         "built from the reporting event csr-real-5d (real-5), which is not in the "
+         "recomputation's scope (BACKLOG i29.recompute-real4); its method, test.cmh, is "
+         "recomputed for CSR 14-3.13"),
     ],
 }
 

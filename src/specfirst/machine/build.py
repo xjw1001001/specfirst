@@ -38,6 +38,8 @@ from specfirst.machine import (
     grid,
     kitexceptions,
     methods,
+    nodocument,
+    recordpairs,
     references,
     render,
     rengine,
@@ -45,6 +47,7 @@ from specfirst.machine import (
     runner,
     shells,
 )
+from specfirst.machine import decisions as records_module
 from specfirst.machine import layout as layouts
 from specfirst.machine import registry as registries
 from specfirst.machine.canonical import read_jsonl, sha256_file, write_json, write_parquet
@@ -723,7 +726,8 @@ def csr_comparison(root: Path, kit: kits.Kit, folder: Path, display: kits.Displa
         decisions.update({record["id"]: record for record in read_jsonl(folder / name)})
     compared = csr_against(made, table, event, layout, rows, entries, decisions, texts,
                            catalogue, references.cell_signoffs(root, kit), order,
-                           document_pages(kit, folder), kit_cells, arm_map(kit))
+                           document_pages(kit, folder), kit_cells, arm_map(kit),
+                           documents=nodocument.whole_documents(kit, folder))
     # The parse made now against the kit's record of the reference (issue #39, ADR-032):
     # a reference that moved with the parser fails here, before its cells count.
     compared.problems[:0] = references.problems(kit, display, table)
@@ -766,7 +770,9 @@ def csr_against(made: dict, table: dict, event: ars.Event, layout: layouts.Layou
                 order: dict | None = None,
                 pages: Callable[[str, int], str] | None = None,
                 kit_cells: dict[str, list[dict]] | None = None,
-                arms: tuple[accepted.Arm, ...] = ()) -> csr.Comparison:
+                arms: tuple[accepted.Arm, ...] = (),
+                documents: Callable[[], dict[str, list[str]]] | None = None
+                ) -> csr.Comparison:
     """A grid against a parsed CSR table, each difference held against its entry.
 
     `decisions`: the kit's decision records by ID (or their IDs alone, which
@@ -780,7 +786,8 @@ def csr_against(made: dict, table: dict, event: ars.Event, layout: layouts.Layou
     pages of the kit's documents a quoted proof reads (`document_pages`); `kit_cells`: the
     entries of the cells of every output of the kit, which a display_flag proof reads when
     the flag marks nothing on the page (real-4, S7); `arms`: the kit's arm map
-    (`arm_map`), which the entry arm_code_vs_name reads."""
+    (`arm_map`), which the entry arm_code_vs_name reads; `documents`: every document of the
+    kit read whole (`nodocument.whole_documents`), which an in_no_document proof reads."""
     planned = grid.plan(event, layout, rows)
     cells = {f"cell:{made['output_id']}/r{number}/{cell.column}":
              (grid.template_of(row, cell, rows), cell.shown)
@@ -791,8 +798,9 @@ def csr_against(made: dict, table: dict, event: ars.Event, layout: layouts.Layou
     if order is not None:
         target, reasons, moved, tied = in_other_order(made, table, event, layout, rows, order,
                                                       decisions)
+    absent = csr.absent_footnotes(texts or [])
     compared = csr.compare(made if reasons else target, table, catalogue, population,
-                           arms)
+                           arms, absent=absent)
     if order is not None and reasons:
         compared.problems.append(f"rows of {made['output_id']}: the proof does not hold: "
                                  + "; ".join(reasons))
@@ -801,11 +809,79 @@ def csr_against(made: dict, table: dict, event: ars.Event, layout: layouts.Layou
     if population is None and table.get("population") is not None:
         compared.problems.append("the CSR prints a population line, and the analyses the "
                                  "grid shows name no analysis set")
+    # Each pair of records of this output holds, whether an entry asks for its proof or not:
+    # a layout that shows the other side would equal the CSR and need no entry (the review of
+    # real-5, F1, F2, G1, G3 and G5).
+    for (name, output), pair in sorted(records_module.RECORD_PAIRS.items()):
+        if output != made["output_id"]:
+            continue
+        if name not in decisions:
+            compared.problems.append(f"{output}: the kit has no record {name}, which says "
+                                     "which records gold reads")
+            continue
+        reasons = recordpairs.problems(pair, event, shown)
+        if isinstance(decisions, dict) and decisions[name].get("value") != pair.value:
+            reasons.append("the value of the record is not the alternative the pair stands for")
+        compared.problems += [f"{output}, the records of {name}: {reason}"
+                              for reason in reasons]
     values = {key: row["raw_value"] for key, row in rows.items()}
-    csr.judge(compared, entries, cells, values, decisions, event.analyses, event.methods, signed)
+    again: dict[str, tuple[list[str], dict[str, str]]] = {}
+
+    def rebuilt(name: str) -> tuple[list[str], dict[str, str]]:
+        if name not in again:
+            again[name] = other_records(name, made, table, event, layout, rows, entries,
+                                        decisions, catalogue, signed, order, arms, absent)
+        return again[name]
+
+    csr.judge(compared, entries, cells, values, decisions, event.analyses, event.methods, signed,
+              rebuilt)
     csr.judge_texts(compared, texts or [], cells, entries, decisions, event.analyses,
-                    catalogue, pages, values=values, kit_cells=kit_cells)
+                    catalogue, pages, values=values, kit_cells=kit_cells, documents=documents)
     return compared
+
+
+def other_records(name: str, made: dict, table: dict, event: ars.Event, layout: layouts.Layout,
+                  rows: results.Rows, entries: list[dict],
+                  decisions: set[str] | dict[str, dict],
+                  catalogue: accepted.Catalogue | None, signed: set[tuple[str, str]] | None,
+                  order: dict | None, arms: tuple[accepted.Arm, ...],
+                  absent: frozenset[int] = frozenset()) -> tuple[list[str], dict[str, str]]:
+    """The whole table built again with every analysis of gold's side of a record's pair
+    replaced by its twin (ADR-053, decision 3): why it does not hold ([] when every cell
+    equals the CSR or has an entry of another decision whose proof holds in it), and the
+    text of each of its cells."""
+    pair = records_module.RECORD_PAIRS.get((name, layout.output))
+    if pair is None:
+        return [f"{name} has no pair of records for {layout.output}"], {}
+    if order is not None:
+        return ["the proof is not made for a table with its rows in another order"], {}
+    if not isinstance(decisions, dict):
+        return ["the proof is held against the decision records, which the check was not "
+                "given"], {}
+    planned = grid.plan(event, layout, rows)
+    shown = {item.analysis for row in planned.rows for cell in row.cells for item in cell.shown}
+    found, reasons = recordpairs.twins(pair, event, shown,
+                                       set((decisions.get(name) or {}).get("binds") or []))
+    if reasons:
+        return reasons, {}
+    other, reasons = recordpairs.swapped(rows, found, event)
+    if reasons:
+        return reasons, {}
+    there = grid.build(event, layout, other)
+    if [row["label"] for row in there["rows"]] != [row["label"] for row in made["rows"]]:
+        return ["the other records give the table other rows than the build's"], {}
+    compared = csr.compare(there, table, catalogue,
+                           csr.population_of(event.sets, event.analyses, shown), arms, absent)
+    cells = {f"cell:{layout.output}/r{number}/{cell.column}":
+             (grid.template_of(row, cell, other), cell.shown)
+             for number, row in enumerate(grid.plan(event, layout, other).rows, start=1)
+             for cell in row.cells}
+    kept = [entry for entry in entries if entry["cell"] in compared.differing
+            and entry["proof"]["kind"] != csr.OTHER_RECORDS and name not in csr.names_of(entry)]
+    csr.judge(compared, kept, cells, {key: row["raw_value"] for key, row in other.items()},
+              decisions, event.analyses, event.methods, signed)
+    return ([f"in the table of the other records: {problem}" for problem in compared.problems],
+            {cell["id"]: cell["text"] for row in there["rows"] for cell in row["cells"]})
 
 
 def _tree(planned: list[grid.PlannedRow]) -> list[dict]:
@@ -1032,6 +1108,7 @@ def display_checks(root: Path, kit_id: str, folder: Path | None = None,
                         "equal": against.equal, "differing": len(against.differing),
                         "classified": len(against.classified),
                         "classes": dict(Counter(against.classified.values())),
+                        "proofs": dict(Counter(against.proofs.values())),
                         "texts": {**against.by_status(), "entries": against.by_entry(),
                                   "classified": len(against.texts_classified)},
                         "problems": len(problems)})

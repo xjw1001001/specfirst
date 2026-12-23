@@ -51,6 +51,7 @@ import html
 import json
 import shutil
 import subprocess
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -60,8 +61,8 @@ from specfirst.machine import ard, ars
 from specfirst.machine.registry import Registry
 
 # Decision -> {key of its value: the registry option it sets}. The custom
-# decisions of real-5a and real-5b that the method registry reads (ADR-015 and its
-# amendment of real-5b).
+# decisions of real-5a, real-5b and real-5 that the method registry reads (ADR-015 and
+# its amendments).
 PARAMETERS: dict[str, dict[str, str]] = {
     "custom:eff-model-terms": {"factors": "factors", "covariates": "covariates"},
     "custom:eff-dose-response": {"rule": "model", "dose": "dose"},
@@ -74,6 +75,68 @@ PARAMETERS: dict[str, dict[str, str]] = {
     "custom:eff-mmrm-df": {"rule": "df"},
     "custom:eff-mmrm-visit": {"rule": "at"},
     "custom:eff-cmh": {"rule": "statistic", "scores": "scores", "strata": "strata"},
+    "custom:r5c-cibic-model": {"factors": "factors", "covariates": "covariates"},
+    "custom:r5c-npi-model": {"factors": "factors", "covariates": "covariates"},
+    "custom:r5d-cmh": {"rule": "statistic", "strata": "strata"},
+    "custom:r5d-hy-cmh": {"rule": "statistic", "strata": "strata"},
+}
+
+
+@dataclass(frozen=True)
+class RecordPair:
+    """The records gold reads for one decision record and one output, and those of the
+    record's other alternative (ADR-053, decision 2): what the proof `other_records` builds
+    the table again with (`specfirst.machine.recordpairs`)."""
+
+    dataset: tuple[str, str]  # gold's, the other's
+    subsets: tuple[tuple[str, str], ...]  # gold's data subset, the other's
+    variables: tuple[str, ...]  # the analysis variables of the analyses of gold's side
+    # Each data subset of both sides and its conditions, as `recordpairs.conditions` writes
+    # them: the IDs alone would let gold read other records under the same name.
+    where: tuple[tuple[str, str], ...]
+    # The record's value, which gold's side stands for: with another one the record would
+    # explain gold that does not follow it.
+    value: dict
+
+
+# The conditions of the pairs below, but for the last one of each subset.
+_ANY = 'IN ["L", "N", "H"]'
+_LBC = ('ADLBC.ANL01FL EQ ["Y"] AND ADLBC.AVISITN GE ["2"] AND ADLBC.AVISITN LE ["24"] AND '
+        f"ADLBC.ANRIND {_ANY} AND ADLBC.BNRIND ")
+_LBCW = f"ADLBCW.ANRIND {_ANY} AND ADLBCW.BNRIND "
+_HY = 'ADLBHYW.BASETYPE EQ ["VISIT 1"] AND ADLBHYW.BASE '
+_HYD = 'ADLBHYW.BASETYPE EQ ["LAST BEFORE DOSE"] AND ADLBHYW.BASE '
+
+
+# (Decision, output) -> its pair of records. One pair for each record and output; another
+# study that needs one adds it through an ADR. An entry of an exceptions file cannot name,
+# add or change a pair.
+RECORD_PAIRS: dict[tuple[str, str], RecordPair] = {
+    ("custom:r5c-npi-baseline", "Out14-3-12"): RecordPair(
+        dataset=("ADNPIMN", "ADQSNPIX"), subsets=(("DS_NPIM", "DS_NPI_BL"),), variables=("BASE",),
+        where=(("DS_NPIM", 'ADNPIMN.PARAMCD EQ ["NPTOTMN"] AND ADNPIMN.ANL01FL EQ ["Y"] AND '
+                           'ADNPIMN.AVISIT EQ ["Weeks 4-24"]'),
+               ("DS_NPI_BL", 'ADQSNPIX.PARAMCD EQ ["NPTOT"] AND ADQSNPIX.AVISITN EQ ["0"] AND '
+                             'ADQSNPIX.ANL01FL EQ ["Y"]')),
+        value={"rule": "subjects_with_a_mean"}),
+    ("custom:r5d-shift-record", "Out14-6-05"): RecordPair(
+        dataset=("ADLBC", "ADLBCW"),
+        subsets=(("DS_LBC_T", "DS_LBCW"), ("DS_LBC_T_BN", "DS_LBCW_BN"),
+                 ("DS_LBC_T_BH", "DS_LBCW_BH")),
+        variables=("USUBJID", "ANRIND"),
+        where=(("DS_LBC_T", f"{_LBC}{_ANY}"), ("DS_LBCW", f"{_LBCW}{_ANY}"),
+               ("DS_LBC_T_BN", f'{_LBC}EQ ["N"]'), ("DS_LBCW_BN", f'{_LBCW}EQ ["N"]'),
+               ("DS_LBC_T_BH", f'{_LBC}EQ ["H"]'), ("DS_LBCW_BH", f'{_LBCW}EQ ["H"]')),
+        value={"rule": "flagged_record_on_treatment", "flag": "ANL01FL", "weeks": [2, 24],
+               "category": "ANRIND", "baseline": "BNRIND"}),
+    ("custom:r5d-hy-baseline", "Out14-6-06"): RecordPair(
+        dataset=("ADLBHYW", "ADLBHYW"),
+        subsets=(("DS_HY", "DS_HYD"), ("DS_HY_BN", "DS_HYD_BN"), ("DS_HY_BH", "DS_HYD_BH")),
+        variables=("USUBJID", "AVAL"),
+        where=(("DS_HY", f'{_HY}IN ["0", "1"]'), ("DS_HYD", f'{_HYD}IN ["0", "1"]'),
+               ("DS_HY_BN", f'{_HY}EQ ["0"]'), ("DS_HYD_BN", f'{_HYD}EQ ["0"]'),
+               ("DS_HY_BH", f'{_HY}EQ ["1"]'), ("DS_HYD_BH", f'{_HYD}EQ ["1"]')),
+        value={"rule": "visit_1", "basetype": "VISIT 1"}),
 }
 
 # The decision whose rule `last` names the visit of the LS means: `label` is a column of
