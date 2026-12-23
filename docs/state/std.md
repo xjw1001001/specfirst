@@ -1097,7 +1097,9 @@ base session's word: no move of main by documents alone now).
   run once, on one commit after this merge: all 51, with the reasons in
   docs/reports/catalog-5a.md.
 - Part catalog-5d is not started: the owner's decision of 2026-12-22
-  (docs/state/base.md, "Next"). Open before it:
+  (docs/state/base.md, "Next"). Its preparation is the branch
+  `parked/catalog-5d`: four commits, not reviewed, no gate run. Open before
+  it:
   - Calls of the reference without a version, which take the default
     pair's: `probes.spared_column`, `plant_demog.table`,
     `plant_socpt.counts_of`, `plant_vitals.cells`, `.table_apart` and
@@ -1130,10 +1132,8 @@ base session's word: no move of main by documents alone now).
   2026-12-23. The conditions of ADR-051 ("The freeze of version 5") are met:
   the 51 gates passed on `8010ca27` and catalog-5a on `58dd6488`
   (docs/reports/catalog-5a.md), and the base session approved the freeze for
-  the owner on 2026-12-23. The tags are the owner's act. README.md and
-  CHANGELOG.md ("four frozen versions", under "Added") and the version lines
-  of CLAUDE.md are not changed on this branch: their text is the base
-  session's.
+  the owner on 2026-12-23. The tags `catalog@5` and `open-default@5` stand
+  on the merge `2733c525`, pushed on the owner's yes of the same day.
 - The freeze commit was read by the reviewer of the second addendum: signed
   (docs/reports/catalog-5a.review.md, "Third addendum"), no finding in the
   two folders. The log of catalog-5a on `58dd6488` names the two frozen trees

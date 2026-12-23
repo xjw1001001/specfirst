@@ -380,8 +380,10 @@ docs/reports/spike-csr.md. Review: docs/reports/spike-csr.review.md.
   git's own merge), because they change the same files. All 51 gates PASS
   on clean clones of `8010ca27`, and the gate catalog-5a again on the
   freeze commit `58dd6488`; the base session read each log (commit, checks,
-  6164 unit tests passed, 6165 on the freeze commit). `main` moves to it
-  when ci and reader are green on the pushed tip.
+  6164 unit tests passed, 6165 on the freeze commit). `main` moved to
+  `da4ec6de` on 2026-12-23, when ci and reader were green on it. The whole
+  unit suite also passed there on a clone under WSL, with the 164 tests that
+  ci skips: 6182 passed.
   - Four of the 51 gates did not pass at their first start, nor did
     catalog-5a on the freeze commit, and none because of the code: gen-3b,
     real-6 and std-2c1 passed at their second start, gen-3a at its third.
@@ -418,13 +420,15 @@ docs/reports/spike-csr.md. Review: docs/reports/spike-csr.review.md.
     `open-default@5` tree `e3998353`. Between the drafts and the freeze
     only the marks of the two folders changed; the base session read them
     line by line, and the review is signed with its addenda
-    (docs/reports/catalog-5a.review.md). The tags are the owner's act; the
-    question goes to them when `main` holds the freeze. Part catalog-5d,
+    (docs/reports/catalog-5a.review.md). The tags `catalog@5` and
+    `open-default@5` stand on the merge `2733c525`, made and pushed on the
+    owner's yes of 2026-12-23. Part catalog-5d,
     which moves the default pair and the kits to version 5, is not started
     (the owner's decision of 2026-12-22, "Next" below). It would start from
     here; its preparation, four commits that nobody has reviewed and no
-    gate has run, is the local branch `local/catalog-5d` (`88a1cc33`), not
-    pushed.
+    gate has run, is the branch `parked/catalog-5d` (`88a1cc33`), pushed as
+    a backup on the owner's yes of 2026-12-23. ci does not run on it, and it
+    is not for `main` as it stands.
 - Merged after it on 2026-12-23: the window's edit on the CSR tables
   (`e6c6ea09`, parents `2733c525` and `36713d4c`; ADR-028, the amendment of
   catalog4; PLAN.md 13.4), which the plan asked for after real-4. Its run
@@ -437,14 +441,20 @@ docs/reports/spike-csr.md. Review: docs/reports/spike-csr.review.md.
   docs/reports/catalog-5a.md (`7e7ae6f8`, second parent `0f921e6a`).
 - Where M1 stands. D1, D2 and D3 are built. Owner node N2 is answered
   (2026-12-22, ADR-053, "Owner node N2"): the classes and the five rules
-  stand as built. Node N3 comes before any delivery is shown.
+  stand as built. Node N3 is answered (2026-12-23, ADR-013, amendment): all
+  three may be shown, D3 with its limits beside its scores. Each text for
+  someone else still goes to the owner first (rule 6).
 
 ## Next
 
-- The owner decided on 2026-12-22 that the work rests after this round: the
-  gates that run end, what they cover is merged into `main`, node N3 is
-  prepared, and then nothing new starts (no part catalog-5d, no track, no
-  open issue) until the owner asks for it.
+- The work rests, by the owner's decision of 2026-12-22. The gates have
+  ended, `main` holds what they cover, and node N3 is answered. Nothing new
+  starts (no part catalog-5d, no track, no open issue) until the owner asks
+  for it.
+- What waits then: part catalog-5d (docs/state/std.md); the issues #13, #23,
+  #34, #35, #36, #39 (its item 3), #42, #57 (its key is the owner's act),
+  #60, #65, #66 and #67; the open records of standard/BACKLOG.yaml; and the
+  143 points of docs/state/sme-review.md, which wait for an SME.
 - The track has no further work package. Changes to the environment or to
   the shared formats go through an ADR.
 - Other tracks start from `main`: `scripts/worktree.sh <track>` with

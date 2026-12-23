@@ -3,7 +3,7 @@
 Plan v0.2.1, 2026-11-11. Revised after the design review of 2026-11-10 and
 11. Section 17 lists the 22 decisions of that review.
 Owner: Jingwei Xiong. Executor: Claude Code (Opus 5.5).
-`specfirst` is a working name. Nothing depends on it.
+The name `specfirst` is final (the owner, 2026-12-23; ADR-013, amendment).
 
 ## How to use this file
 
@@ -1451,8 +1451,9 @@ is sent. Contact with maintainers starts with D1 (decision 20).
 
 Section 17 records what the review settled. These remain.
 
-1. Project name, and whether the repository becomes public. Decided at D1,
-   after the owner has checked the employment terms.
+1. Project name, and whether the repository becomes public. Answered by
+   ADR-013: the repository is public since 2026-11-18, and the name stays
+   `specfirst` (its amendment of 2026-12-23).
 2. The acceptance rule of the training loop (M2). Answered by ADR-038: no
    class may fall on the dev kits, where a fall is a range of fresh runs
    wholly below the range of fresh runs of the notes before the change,

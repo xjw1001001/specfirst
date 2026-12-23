@@ -15,7 +15,7 @@ Branch `track/import`, cut from `main` at `f5ccd41f` (2026-12-21). Issue
   `3945d580`. Lessons 288 to 291 are ours.
 - Merged by the base session on 2026-12-23 with the train (`2733c525`;
   docs/state/base.md): the gates of the three tracks passed on `8010ca27`.
-  Nothing is left to do on this track.
+  Issue #69 is closed. Nothing is left to do on this track.
 
 ## What is where
 

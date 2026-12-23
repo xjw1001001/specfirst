@@ -3,8 +3,8 @@
 An open-source, spec-first framework for clinical analysis and reporting.
 
 > Status: research prototype, work in progress. Nothing here is validated;
-> agreement with a reference is evidence, not validation. `specfirst` is a
-> working name. [PLAN.md](PLAN.md) is the full design and plan.
+> agreement with a reference is evidence, not validation.
+> [PLAN.md](PLAN.md) is the full design and plan.
 
 ## The idea
 

@@ -278,13 +278,16 @@ docs/reports/:
 
 - base: `base-0`
 - real: `real-1`, `real-2`, `real-3a`, `real-3`, `real-4`, `real-5a`,
-  `real-5b`, `real-6`, `issue-29`, `issue-31`, `issue-43`, `issue-39`
+  `real-5b`, `real-5`, `real-6`, `issue-29`, `issue-31`, `issue-43`,
+  `issue-39`
 - std: `std-1`, `catalog-2a`, `catalog-2b`, `std-2a`, `std-2b`, `std-2c1`,
-  `std-2d`, `std-3`, `catalog-4a`, `catalog-4b`, `catalog-4c`
+  `std-2d`, `std-3`, `catalog-4a`, `catalog-4b`, `catalog-4c`,
+  `catalog-5a`
 - gen: `gen-1a`, `gen-1b`, `gen-2a`, `gen-2b`, `gen-2c`, `gen-3a`, `gen-3b`
 - read: `read-1a`, `read-1b`, `read-1c`, `read-1d`, `read-1e`, `read-2a`,
   `read-2b`, `read-2c`, `read-3a`
 - exam: `exam-1`, `exam-2`
+- import: `import-1`
 - ops: `ops-1`
 - repo: `repo-1`
 - site: `site-1`, `site-2`
