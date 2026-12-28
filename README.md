@@ -253,6 +253,9 @@ specfirst status                    # the state of every track
 | `evidence/` | the feasibility spikes behind PLAN.md section 3 |
 | `tests/`, `env/`, `third_party/` | tests and planted defects; lock files; pinned sources |
 
+For AE summary and SOC/PT tables on supplied ADaM, see the optional
+[Python interface and example](docs/ae-study.md).
+
 ## Data and sources
 
 Public sources only, each recorded with URL, commit and license in
