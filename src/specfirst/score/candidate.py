@@ -421,10 +421,13 @@ class Machine:
     decisions do not hold those of ADVS, which the full house would ask for.
     `pair` names the catalog and the house by their labels; without it, the
     default pair (versions.DEFAULT_CATALOG, DEFAULT_HOUSE).
+    Pass tables_only=True for reporting decisions on delivered ADaM. No
+    upstream decisions stand in for the supplied columns in that mode.
     """
 
     def __init__(self, root: Path, datasets: tuple[str, ...] | None = None,
-                 pair: tuple[str, str] | None = None):
+                 pair: tuple[str, str] | None = None, *, tables_only: bool = False):
+        self.tables_only = tables_only
         self.root = root
         self.catalog = catalogs.load(catalogs.default_dir(root, pair[0] if pair else None))
         self.house = houses.load(houses.default_dir(root, pair[1] if pair else None))
@@ -447,6 +450,8 @@ class Machine:
         lack (issue #25). When the data lack no variable that the specs could
         read, the compile is the one without them, made once for both.
         """
+        if self.tables_only and sdtm is not None:
+            return "compile: a tables-only compile cannot take SDTM"
         if sdtm is not None:
             plain = self.compile(records)
             if isinstance(plain, str) or not self._lacks(plain, sdtm):
@@ -459,6 +464,7 @@ class Machine:
                 self._compiled[key] = compiler.compile_decisions(
                     self.catalog, self.built, records, f"../../{HOUSE}",
                     sdtm_dir=f"../../{SDTM}", adam_dir="../../adam", pending=True, sdtm=sdtm,
+                    tables_only=self.tables_only,
                     allow_proposed=True)  # a reader's vector is unconfirmed (ADR-030, 1)
             except compiler.CompileError as error:
                 self._compiled[key] = "compile: " + "; ".join(error.problems)
@@ -503,6 +509,9 @@ class Machine:
               hooks: Hooks | None = None) -> Build:
         """Build a decision vector on a dataset. The same vector, data and hooks are
         built once."""
+        if self.tables_only and (data.adam is None or data.sdtm is not None):
+            return Build(data.name, list(records), reviewed=self.build_reviewed,
+                         failure="A tables-only build requires supplied ADaM and no SDTM")
         key = _digest([records, data.name, hooks.name if hooks else None])
         if key not in self._builds:
             self.builds_made += 1

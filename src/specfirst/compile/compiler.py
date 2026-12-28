@@ -247,6 +247,7 @@ def compile_decisions(
     pending: bool = False,
     sdtm: Mapping[str, Collection[str]] | None = None,
     allow_proposed: bool = False,
+    tables_only: bool = False,
 ) -> Compiled:
     """Compile decision records into yamaa specs, an ARS file and layout files.
 
@@ -257,6 +258,9 @@ def compile_decisions(
     the two options of the module docstring. For a catalog of record version
     2 the compile refuses a rejected record, and an unconfirmed one unless
     `allow_proposed` (ADR-030, decision 1; specfirst.compile.unconfirmed).
+    With tables_only, compile reporting decisions for delivered ADaM. There
+    are no upstream writers. The executor must validate the final ARS reads
+    against the supplied columns before execution.
     Raises CompileError with every problem found.
     """
     proposed, problems = review_screen.screen(catalog, records)
@@ -276,10 +280,14 @@ def compile_decisions(
         raise CompileError(problems)
     result = Compiled()
     gone: dict[str, _Gone] = {}
-    problems += _compile_adam(catalog, house, fragments, result, house_ref, sdtm_dir,
-                              adam_dir, data_format, pending, sdtm, gone)
+    if tables_only:
+        if sdtm is not None:
+            raise CompileError(["A tables-only compile cannot take SDTM"])
+    else:
+        problems += _compile_adam(catalog, house, fragments, result, house_ref, sdtm_dir,
+                                  adam_dir, data_format, pending, sdtm, gone)
     problems += _compile_tables(catalog, house, fragments, result, pending, gone)
-    if not problems and result.ars is not None:
+    if not tables_only and not problems and result.ars is not None:
         problems += unread_variables(result)
     if problems:
         raise CompileError(problems)
