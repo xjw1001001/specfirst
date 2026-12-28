@@ -12,7 +12,7 @@ import pyarrow as pa
 from specfirst.compile import compiler
 from specfirst.score.candidate import Build, Data, Hooks, Machine
 
-from .display import decorate
+from .presentation import present, validate
 from .summary import FAMILY, SOC, extend, reads
 from .view import ViewError, mask, prepare_partial, required
 
@@ -30,14 +30,15 @@ class Report:
 
 
 def _validate(spec):
-    if not isinstance(spec, dict) or set(spec) - {"view", "summary", "soc_pt", "total"}:
+    keys = {"view", "summary", "soc_pt", "total", "percent_floor"}
+    if not isinstance(spec, dict) or set(spec) - keys:
         raise ViewError("Unknown AE study option")
     if not isinstance(spec.get("view"), dict):
         raise ViewError("Expected an AE view")
     if not spec.get("summary") and "soc_pt" not in spec:
         raise ViewError("No AE output requested")
     options = spec.get("soc_pt", {})
-    if not isinstance(options, dict) or set(options) - {"confidence", "pooled_pt", "tie_break"}:
+    if not isinstance(options, dict):
         raise ViewError("Unknown SOC/PT option")
     total = spec.get("total", {"rule": "none"})
     if total not in ({"rule": "none"}, {"rule": "all_arms"}):
@@ -50,7 +51,8 @@ def _validate(spec):
         raise ViewError("Expected a list of summary rows")
     ids, codes = {"soc_pt"}, set()
     for row in spec.get("summary", []):
-        if not isinstance(row, dict) or set(row) - {"id", "label", "measure", "native", "where"}:
+        keys = {"id", "label", "measure", "native", "where", "section_label"}
+        if not isinstance(row, dict) or set(row) - keys:
             raise ViewError("Unknown summary row option")
         for key in ("id", "label"):
             if not isinstance(row.get(key, ""), str) or not row.get(key, row.get("id", "")).strip():
@@ -147,6 +149,8 @@ def run(root: Path, adsl: pd.DataFrame, adae: pd.DataFrame, spec: dict, *,
         raise ViewError("Empty study population")
     arms = [{"code": f"Arm{i}", "names": [a["label"]]} for i, a in
             enumerate(spec["view"]["arms"], 1)]
+    labels = [a["names"][0] for a in arms]
+    validate(spec, labels)
     total = spec.get("total", {})
     if "control" in total and total["control"] not in [a["names"][0] for a in arms]:
         raise ViewError("Control must match a declared arm label")
@@ -168,6 +172,6 @@ def run(root: Path, adsl: pd.DataFrame, adae: pd.DataFrame, spec: dict, *,
     if rows:
         grids["summary"] = deepcopy(build.grids[build.layouts[FAMILY]["output"]])
     if soc:
-        grid = build.grids[build.layouts[SOC]["output"]]
-        grids["soc_pt"] = decorate(grid, build.ard, **spec["soc_pt"])
+        grids["soc_pt"] = build.grids[build.layouts[SOC]["output"]]
+    present(grids, build.ard, spec, rows, labels)
     return Report(build, grids, [r["id"] for r in rows], blocked, deepcopy(spec), flags)

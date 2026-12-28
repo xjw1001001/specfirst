@@ -101,8 +101,84 @@ entries stay unchanged. Stock family titles require study review. This
 interface does not derive ADaM, infer a protocol, paginate a report, or
 certify the supplied data.
 
+## Comparing risks and selecting PTs
+
+To extend the example above, replace its display settings and run again.
+The ordering dictionary and contrast direction come from the study.
+
+```python
+spec["summary"][0]["section_label"] = "Overview"
+spec["percent_floor"] = 0.1
+spec["total"] = {"rule": "all_arms"}
+spec["soc_pt"] = {
+    "any_label": "Subjects with events", "event_row": "events",
+    "soc_order": ["Class"], "pt_by": "Active", "tie_break": "raw",
+    "risk_ratio": {"numerator": "Active", "reference": "Control",
+                   "min_count": 1, "confidence": 0.95, "decimals": 2,
+                   "zero_policy": "limits", "label": "Risk ratio (95% CI)"},
+    "selection": {"min_percent": 5, "precision": "raw", "ci_excludes_one": True},
+}
+report = run(Path.cwd(), sl, ae, spec)
+assert not report.blocked
+grid = report.grids["soc_pt"]
+assert [c["label"] for c in grid["columns"]] == [
+    "Active", "Control", "Risk ratio (95% CI)", "Total"]
+assert len(grid["decisions"]) == 2
+```
+
+1. A positive percent_floor in percentage points affects only positive
+   subject percentages strictly below it, before rounding. For example,
+   1 of 2000 becomes `1 (<0.1)` with this floor. Zero stays `0`. Counts of
+   events and arm intervals keep their formats. A summary section_label
+   starts a group at its first available row. Always check report.blocked.
+   any_label renames the overall SOC/PT row. event_row inserts a copy of
+   an unfiltered summary events row immediately after that overall row.
+2. risk_ratio adds one PT comparison after the declared arms, ahead of
+   any total. Its numerator and reference are distinct declared labels.
+   For each PT use subject counts and the two header populations. Divide
+   n1/N1 by n0/N0. Invert the two-sided Miettinen-Nurminen score test
+   under p1 = R * p0, using the constrained likelihood maximum and the
+   variance correction M/(M-1) for M = N1 + N0. This estimates a ratio
+   of independent risks. Exposure times and paired samples are out of
+   scope. See [Miettinen and Nurminen](https://doi.org/10.1002/sim.4780040211)
+   and [PROC FREQ, score limits](https://support.sas.com/documentation/onlinedoc/stat/143/freq.pdf#page=137).
+3. By default the label is Risk ratio, confidence is 0.95, decimals is 2
+   (0 to 15), min_count is 0 and zero_policy is omit. The larger of the
+   two event-subject counts must meet min_count. Empty populations and
+   two zero counts always suppress the contrast. With one zero count,
+   limits permits a boundary estimate and interval. The view encodes
+   positive infinity as the string Inf. Direct Python calls to
+   `specfirst.ae.ratio.risk_ratio(n1, N1, n0, N0, confidence)` return a tuple
+   of three numbers with float infinity as needed. Undefined ratios raise
+   ValueError. The soc_pt.confidence option controls separate per-arm
+   intervals. The two confidence settings are independent.
+4. Without selection all rows survive. Within selection, min_percent
+   keeps a PT if any individual arm reaches the threshold. Choose raw
+   (default) or one_decimal (half up) for precision. The display floor
+   never enters that calculation. Alternatively or additionally, use
+   ci_excludes_one to keep PTs whose eligible, unrounded interval lies
+   strictly on one side of 1. Either condition suffices. A suppressed
+   contrast cannot pass the interval condition. Totals do not enter
+   either check. Drop empty parents only when selection is in use.
+   Retain the original counts for every SOC, overall row and event row.
+5. soc_order lists unique labels and must cover every observed SOC before
+   selection. Unobserved entries are allowed. Otherwise keep the house
+   SOC order. pt_by chooses a declared arm for descending subject counts
+   within each SOC. It is mutually exclusive with pooled_pt. Break ties
+   by label using tie_break (casefold or raw). For an unranked PT list
+   labels determine the order.
+6. Use the returned row array for display order. The opt-in view uses
+   `specfirst/ae-view@1`. For each PT, decisions records the row key,
+   source references, qualifying arms, CI decision and final inclusion,
+   including excluded terms. A computed comparison carries its unrounded
+   values and four ARD references in n1, N1, n0, N0 order. Ineligible PTs
+   carry a suppression reason. Non-PT comparison cells are blank. The
+   event row keeps the source summary cell IDs. Keep report.spec and
+   report.build.ard alongside the grid to reproduce decisions. The
+   canonical grids and frozen house definitions remain unchanged.
+
 Run the invented examples and failure cases with the following command.
 
 ```bash
-python -m pytest -q tests/test_ae_study.py tests/test_ae_view.py tests/test_ae_display.py
+python -m pytest -q tests/test_ae_*.py
 ```
