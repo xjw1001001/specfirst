@@ -177,6 +177,89 @@ assert len(grid["decisions"]) == 2
    report.build.ard alongside the grid to reproduce decisions. The
    canonical grids and frozen house definitions remain unchanged.
 
+## Ordered panels with nested totals
+
+Use `run_panel` for a single display table with overlapping populations or
+multiple event sources. Its input and result are private to this opt-in
+Python adapter. Existing `run` calls and frozen house versions are unchanged.
+Continue with the invented sl and ae frames above.
+
+```python
+from specfirst.ae import run_panel
+
+panel_spec = {
+    "population": {"column": "SAFE", "op": "eq", "value": 1},
+    "groups": [
+        {"id": "a", "label": "First",
+         "where": {"column": "ARM", "op": "eq", "value": 7}},
+        {"id": "b", "label": "Second",
+         "where": {"column": "ARM", "op": "eq", "value": 3}},
+        {"id": "pool", "label": "Pooled", "members": ["a", "b"]},
+    ],
+    "columns": ["a", "b", "pool"],
+    "format": {"digits": 0, "zero": "percent"},
+    "sources": {"ADAE": {"window": {"column": "START", "op": "le", "other": "END"}}},
+    "summary": [
+        {"id": "both", "label": "Participants and episodes", "measure": "subjects_events"},
+        {"id": "flag", "label": "Flagged",
+         "where": {"column": "SER", "op": "eq", "value": "Y"}},
+    ],
+}
+panel = run_panel(Path.cwd(), sl, {"ADAE": ae}, panel_spec, version=5)
+assert [c["text"] for c in panel.grid["rows"][1]["cells"]] == [
+    "1 (50) 2", "0 (0) 0", "1 (33) 2"]
+
+del panel_spec["summary"]
+panel_spec["soc_pt"] = {"levels_from": "a", "show_any": False}
+hierarchy = run_panel(Path.cwd(), sl, {"ADAE": ae}, panel_spec)
+assert [r["label"] for r in hierarchy.grid["rows"][1:]] == ["Class", "One", "Two"]
+```
+
+- Each group requires a unique id, a label and either an ADSL predicate
+  or a nonempty list of group IDs. Members form a set union and may
+  themselves be unions. Cycles and unknown groups are errors. Columns
+  choose visible groups in order with unique labels. Unlisted groups
+  can contribute to totals. Include every intended member explicitly.
+  A participant in multiple branches contributes only once to a union
+  and each eligible event contributes once. A zero-size column remains
+  visible. An empty common population is an error.
+- A summary row has an id, optional label, section_label, source
+  (default ADAE), where, subject_where and measure. The source window,
+  event predicate and ADSL predicate intersect. Missing predicates
+  impose no restriction. In particular, state any required treatment
+  emergence and timing rules. Each predicate reads original fields.
+  Participants without events remain in the denominator.
+- Other event frames use the same study and subject keys. Declare
+  `"sources": {"OTHER": {"sequence": "SEQ"}}` and
+  `"source": "OTHER"` on the relevant rows. Supply the frame under
+  OTHER in the datasets argument. Each source must have a nonmissing
+  unique sequence per participant (default AESEQ for ADAE). All
+  specified sources must be used. Missing inputs and invalid keys
+  fail the whole panel. Rows from different sources share one ADSL.
+- The default measure subjects gives n (%). Use subjects_events for
+  n (%) E with distinct participants and qualifying records on the
+  same predicate. The percentage rounds half up once from n/N, with
+  digits 0 through 3 (default 1). For n = 0 use zero set to count
+  (default) or percent. With N = 0 the percentage is undefined and
+  omitted. The event suffix remains visible when requested.
+- For a hierarchy supply soc_pt in place of summary. It uses AESOC
+  and AEDECOD on ADAE in catalog order. By default retain levels
+  observed in any visible group. A visible levels_from group scopes
+  the row list while all columns keep their own counts. The overall
+  row defaults to Any event. Set any_label to rename it or show_any
+  to false to hide it. Other single-view options such as comparisons
+  and PT ranking remain available separately via `run`.
+- Disjoint sets share a build. A residual arm retains all other
+  eligible participants so every build sees the same levels.
+  For each display cell follow its ard IDs through panel.ard to
+  `panel.reports[record["build_id"]].build.ard[record["source_id"]]`.
+  The projected view retains n, N and any event count. Header cells
+  link all source denominators. Use grid["sources"] for the mapping
+  from builds to datasets, ordered groups and summary row IDs.
+  Keep panel.spec and the source reports with the grid. The excluded
+  array retains out-of-scope hierarchy levels with their counts.
+  Physical pagination and file rendering are separate.
+
 Run the invented examples and failure cases with the following command.
 
 ```bash
