@@ -6,6 +6,7 @@ input is modified. Diagnostics name columns, never participant values.
 """
 
 import math
+from datetime import date, datetime, time
 
 import pandas as pd
 
@@ -67,6 +68,10 @@ def required(expr: dict) -> set[str]:
         return {column}
     if op in _COMPARE and args == {"other"}:
         return {column, _name(expr["other"])}
+    if op in _COMPARE and args == {"days_since", "value"}:
+        if not isinstance(expr["value"], int) or isinstance(expr["value"], bool):
+            raise ViewError("Expected an integer number of days")
+        return {column, _name(expr["days_since"])}
     if op in _COMPARE and args == {"value"}:
         _literal(expr["value"])
         return {column}
@@ -76,6 +81,32 @@ def required(expr: dict) -> set[str]:
 def _missing(series: pd.Series) -> pd.Series:
     blank = series.astype(object).map(lambda x: isinstance(x, str) and not x.strip())
     return series.isna() | blank.astype(bool)
+
+
+def _ordinals(series: pd.Series) -> pd.Series:
+    """Validate each nonmissing date, even if the opposite operand is missing."""
+    error = f"Expected a complete calendar date in {series.name}"
+
+    def ordinal(value):
+        if isinstance(value, str):
+            try:
+                parsed = date.fromisoformat(value)
+            except ValueError:
+                raise ViewError(error) from None
+            if parsed.isoformat() != value:
+                raise ViewError(error)
+            return parsed.toordinal()
+        if isinstance(value, datetime) and (
+            value.tzinfo is not None or value.time() != time.min or getattr(value, "nanosecond", 0)
+        ):
+            raise ViewError(error)
+        if not isinstance(value, date):
+            raise ViewError(error)
+        return value.toordinal()
+
+    pairs = zip(series, _missing(series), strict=True)
+    days = [None if missing else ordinal(value) for value, missing in pairs]
+    return pd.Series(days, index=series.index, dtype="Int64")
 
 
 def _compatible(left: pd.Series, right: pd.Series | list) -> None:
@@ -107,6 +138,9 @@ def _evaluate(frame: pd.DataFrame, expr: dict) -> pd.Series:
 
     col, op = expr["column"], expr["op"]
     left = frame[col]
+    if "days_since" in expr:
+        # Signed calendar difference. Lower and upper bounds are independent.
+        left = _ordinals(left) - _ordinals(frame[expr["days_since"]])
     missing = _missing(left)
     if op == "missing":
         return missing

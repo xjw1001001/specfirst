@@ -239,6 +239,129 @@ assert out.build.ard[ref]["raw_value"] == 1
 
 See [test evidence](reports/ae-frequency.md).
 
+## Incidence, exposure and category rows
+
+These optional rules extend the study and panel adapters. They use
+the existing house operations for counts. Reuse the first example's
+frames and spec in the following examples.
+
+### Largest incidence across selected columns
+
+```python
+by_rate = {"view": spec["view"],
+           "summary": [{"id": "episodes", "measure": "events"}],
+           "soc_pt": {"rank_by": {"pt": {"max_percent": ["Active", "Control"]}}},
+           "format": {"thousands": True},
+           "exposure": {"column": "DAYS", "events": "episodes",
+                        "days_per_year": 360, "per": 100, "digits": 1}}
+out = run(Path.cwd(), sl.assign(DAYS=[120, 60, 90]), ae, by_rate)
+assert not out.blocked
+summary = out.grids["summary"]
+assert [r["cells"][0]["text"] for r in summary["rows"][1:]] == [
+    "0.5", "2", "400.0"]
+rate = summary["derived"][summary["rows"][-1]["cells"][0]["derived"]]
+assert summary["derived"][rate["exposure"]]["days"] == "180"
+assert out.grids["soc_pt"]["rows"][-1]["rank_source"]["winning_columns"]
+```
+
+- For either level in rank_by, supply distinct visible labels in
+  max_percent. The sort key is the largest exact n/N among them.
+  Ties use the existing alphabetical rule. Empty columns contribute
+  no rate. When all are empty the rows tie with no winner. Each
+  rank_source records the comparisons, numerator and denominator
+  references, winners and zero denominators. The same rule works in
+  run_panel. A string still selects the count in a single column.
+- In run, exposure.events identifies one summary event count after
+  its window and filters. Include every selected subject's supplied
+  ADSL days once, even those with no events. Check the duration and
+  event window upstream. No implicit censoring or time-at-risk
+  derivation occurs. Missing, negative and nonfinite durations fail.
+  A blocked numerator stays in Report.blocked and neither derived
+  row is displayed. An active-only total excludes the control.
+- Divide summed days by days_per_year (default 365.25), then divide
+  the event count times per (default 100) by those exact years.
+  Keep rational values as strings in grid["derived"]. Each display
+  cell references its derived record and canonical count evidence.
+  Person-years and rates flank the event row. Report.rows and the
+  canonical output still describe the original analyses. Use
+  exposure_label and rate_label for custom labels. Round once, half
+  up, with digits from 0 to 3 (default 1). Zero years give a blank
+  rate or "-" with zero_policy set to dash.
+- format.thousands enables comma grouping in number cells and
+  denominator headers in both adapters. It leaves ARD unchanged.
+
+### Dynamic categories and a signed calendar window
+
+```python
+from specfirst.ae import run_panel
+
+groups = [{"id": "a", "label": "Group",
+           "where": {"column": "ARM", "op": "eq", "value": 7}}]
+base = {"population": spec["view"]["population"], "groups": groups, "columns": ["a"]}
+code = pd.DataFrame({"TERM": ["ONE", "TWO", "TWO"], "TYPE": ["B", "A", "B"],
+                     "NOTE": ["high", "", ""]})
+mapping = {"dataset": "CODE", "column": "AEDECOD", "key": "TERM",
+           "category": "TYPE", "normalize": "strip_upper",
+           "rules": [{"column": "NOTE", "contains": "high",
+                      "where": {"column": "G", "op": "ge", "value": 2}}]}
+request = {**base, "categories": {"dictionary": mapping, "order": "frequency",
+                                 "any_label": "At least one"},
+           "captions": {"population": "Eligible (N={N})",
+                        "footnotes": ["{terms} terms in {categories} classes"]}}
+panel = run_panel(Path.cwd(), sl, {"ADAE": ae, "CODE": code}, request)
+assert [r["label"] for r in panel.grid["rows"][1:]] == ["At least one", "A", "B"]
+assert panel.grid["category_audit"]["excluded"] == 1
+assert panel.grid["population"] == "Eligible (N=2)"
+
+why = sl.iloc[:2].assign(SEQ=1, REASON=["Move", "End"], START="2024-02-28",
+                         STOP=["2024-03-01", "2024-03-02"])
+window = {"column": "STOP", "days_since": "START", "op": "le", "value": 2}
+request = {**base, "sources": {"WHY": {"sequence": "SEQ"}},
+           "summary": [{"id": "early", "source": "WHY", "where": window}],
+           "categories": {"source": "WHY", "column": "REASON",
+                          "require_one": True, "heading": "Reasons"}}
+panel = run_panel(Path.cwd(), sl, {"WHY": why}, request)
+assert panel.grid["rows"][1]["cells"][0]["n"] == 1
+assert [r["label"] for r in panel.grid["rows"][2:]] == ["Reasons", "End", "Move"]
+```
+
+- days_since compares column minus the named start date, in signed
+  calendar days, to an integer using eq, ne, lt, le, gt or ge.
+  Supply complete YYYY-MM-DD dates, date objects or timezone-free
+  midnight timestamps. Missing pairs never match. Add a separate
+  lower bound when needed. Reconcile missing dates before treating
+  two windows as a partition.
+- In run_panel, categories can stand alone or follow summary rows.
+  Source defaults to ADAE. Supply a source sequence for other
+  datasets. All source keys must remain valid. The source window,
+  population, visible group union and optional category subject_where
+  limit the records. Each column retains its original denominator.
+  With require_one, each selected subject must have exactly one
+  qualifying source record and one category. Direct column labels
+  must be nonblank. Use heading for a divider and any_label for a
+  distinct count over the union of matches.
+- Alternatively, supply a dictionary as a separate DataFrame.
+  Match the source column to key with exact text or strip_upper.
+  A term can map to many categories. Duplicate memberships collapse.
+  For each dictionary row, the first literal, case-sensitive contains
+  match on its named column selects an event predicate. No match
+  means unrestricted. Optional uppercase names event columns used by
+  that predicate. Conflicting rules for a key/category pair fail.
+- Inspect category_audit for raw levels, visible union counts and
+  suppressed empty categories. Dictionary audits separate unmatched
+  events from rule exclusions. The default order is alphabetical.
+  frequency ranks by descending distinct subjects across the visible
+  union with alphabetical ties. label_case defaults to raw. Use title
+  for Python title casing. Colliding display labels fail.
+- A panel accepts one captions object. In run, use one per family.
+  Both accept subtitle, draft and population strings. The {N} token
+  in population counts eligible subjects once, restricted to the
+  visible union for panels. Dictionary panel footnotes can also use
+  {terms} and {categories} for distinct full dictionary counts.
+  These tokens always use ungrouped integers.
+
+See [adapter checks](reports/ae-extensions.md).
+
 ## Ordered panels with nested totals
 
 Use `run_panel` for a single display table with overlapping populations or

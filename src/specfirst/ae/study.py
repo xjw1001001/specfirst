@@ -12,7 +12,7 @@ import pyarrow as pa
 from specfirst.compile import compiler
 from specfirst.score.candidate import Build, Data, Hooks, Machine
 
-from .presentation import present, validate
+from .presentation import bind_caption, present, validate
 from .summary import FAMILY, SOC, extend, reads
 from .view import ViewError, mask, prepare_partial, required
 
@@ -30,7 +30,7 @@ class Report:
 
 
 def _validate(spec):
-    keys = {"view", "summary", "soc_pt", "total", "percent_floor", "format", "captions"}
+    keys = {"view", "summary", "soc_pt", "total", "percent_floor", "format", "captions", "exposure"}
     if not isinstance(spec, dict) or set(spec) - keys:
         raise ViewError("Unknown AE study option")
     if not isinstance(spec.get("view"), dict):
@@ -182,4 +182,10 @@ def run(root: Path, adsl: pd.DataFrame, adae: pd.DataFrame, spec: dict, *,
     if soc:
         grids["soc_pt"] = build.grids[build.layouts[SOC]["output"]]
     present(grids, build.ard, spec, rows, labels)
+    for grid in grids.values():
+        bind_caption(grid, len(pop))
+    if "exposure" in spec:
+        from .exposure import apply_exposure
+
+        apply_exposure(grids, build.ard, spec, adsl, rows)
     return Report(build, grids, [r["id"] for r in rows], blocked, deepcopy(spec), flags)
