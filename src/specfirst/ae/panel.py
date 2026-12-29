@@ -8,10 +8,12 @@ from pathlib import Path
 
 import pandas as pd
 
+from .categories import append_categories, expand_categories
 from .display import _arm, _count
 from .formatting import format_cell, format_header, validate_format
 from .groups import resolve
-from .ranking import rank_hierarchy
+from .presentation import bind_caption, validate_caption
+from .ranking import rank_hierarchy, validate_rank
 from .study import Report, run
 from .view import ViewError, _name, mask
 
@@ -38,6 +40,8 @@ def _requests(spec, labels):
             raise ViewError("Invalid hierarchy options or scope")
         if "tie_break" in opts and "rank_by" not in opts:
             raise ViewError("Panel tie_break requires rank_by")
+        if "rank_by" in opts:
+            validate_rank(opts, list(labels.values()))
         if "any_label" in opts:
             _name(opts["any_label"])
             if not opts.get("show_any", True):
@@ -71,7 +75,7 @@ def _test(column):
     return {"column": column, "op": "eq", "value": "Y"}
 
 
-def _bind(sl, datasets, name, cfg, requests):
+def _bind(sl, datasets, name, cfg, requests, filters):
     """Evaluate predicates on source fields before creating any working flags."""
     if not isinstance(cfg, dict) or set(cfg) - {"sequence", "window", "aliases"}:
         raise ViewError(f"Unknown source option for {name}")
@@ -101,7 +105,7 @@ def _bind(sl, datasets, name, cfg, requests):
     rows = []
     for i, request in enumerate(requests):
         flag = f"SFSEL{i}"
-        keep = pd.Series(True, index=frame.index)
+        keep = filters.get(request["id"], pd.Series(True, index=frame.index))
         if "where" in request:
             keep &= mask(frame, request["where"])
         if "subject_where" in request:
@@ -212,26 +216,42 @@ def _hierarchy(panel, template, cells):
 def run_panel(root: Path, adsl: pd.DataFrame, datasets: dict[str, pd.DataFrame],
               spec: dict, *, version: int = 4) -> Panel:
     """Run one multi-group summary or SOC/PT table. See docs/ae-study.md."""
-    options = {"population", "groups", "columns", "format", "sources", "summary", "soc_pt"}
+    options = {"population", "groups", "columns", "format", "sources", "summary", "soc_pt",
+               "categories", "captions"}
     if not isinstance(spec, dict) or set(spec) - options:
         raise ViewError("Unknown panel option")
     validate_format(spec.get("format", {}))
     sl = adsl.reset_index(drop=True)
     _fields(sl, ["STUDYID", "USUBJID"], "ADSL")
     labels, batches = resolve(sl, spec.get("groups"), spec.get("columns"))
-    by_source = _requests(spec, labels)
+    eligible = mask(sl, spec.get("population"))
+    visible = pd.Series(False, index=sl.index)
+    for batch in batches:
+        for members in batch.values():
+            visible |= members
+    visible &= eligible
+    validate_caption(spec.get("captions", {}))
+    filters, working = {}, spec
+    if "categories" in spec:
+        if "summary" in spec:
+            _requests(spec, labels)
+        if any(r["id"] == "@heading" for r in spec.get("summary", [])):
+            raise ViewError("Reserved category heading ID")
+        extra, filters, audit = expand_categories(sl, datasets, spec, visible)
+        working = {**spec, "summary": spec.get("summary", []) + extra}
+    by_source = _requests(working, labels)
     sources = spec.get("sources", {})
     if not isinstance(sources, dict) or set(sources) - set(by_source):
         raise ViewError("Expected definitions for requested sources only")
     pop = sl[["STUDYID", "USUBJID"]].copy()
-    pop["SFPOP"] = mask(sl, spec.get("population")).map({True: "Y", False: "N"})
+    pop["SFPOP"] = eligible.map({True: "Y", False: "N"})
     grid = {"schema": "specfirst/ae-panel@1", "sources": {}, "rows": [],
             "columns": [{"id": k, "label": v} for k, v in labels.items()]}
     panel = Panel(deepcopy(spec), grid, {}, {})
     body = {}
     for name, requests in by_source.items():
         cfg = sources.get(name, {})
-        events, plan = _bind(sl, datasets, name, cfg, requests)
+        events, plan = _bind(sl, datasets, name, cfg, requests, filters)
         try:
             template, cells = _collect(panel, root, pop, events, name, plan, batches,
                                        requests, version)
@@ -254,6 +274,10 @@ def run_panel(root: Path, adsl: pd.DataFrame, datasets: dict[str, pd.DataFrame],
         else:
             _hierarchy(panel, template, cells)
     grid["rows"].extend(body[r["id"]] for r in spec.get("summary", []))
+    if "categories" in spec:
+        append_categories(grid, body, spec["categories"], audit)
+    grid.update(deepcopy(spec.get("captions", {})))
+    bind_caption(grid, int(visible.sum()))
     for i, row in enumerate([*grid["rows"], *grid.get("excluded", [])]):
         for j, cell in enumerate(row["cells"]):
             cell["id"] = f"cell:panel/r{i}/c{j}"

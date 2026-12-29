@@ -10,7 +10,7 @@ from specfirst.machine.grid import a_to_z
 from specfirst.machine.methods import round_half_away
 
 from .display import _arm, _count, decorate
-from .formatting import format_cell, format_header, validate_format
+from .formatting import format_cell, format_header, format_number, validate_format
 from .ranking import rank_hierarchy, validate_rank
 from .ratio import risk_ratio
 from .view import ViewError
@@ -69,16 +69,37 @@ def _check_captions(spec):
     if not isinstance(captions, dict) or set(captions) - (set(spec) & {"summary", "soc_pt"}):
         raise ViewError("Expected captions by requested output")
     for caption in captions.values():
-        if not isinstance(caption, dict) or set(caption) - {"titles", "stub", "footnotes"}:
-            raise ViewError("Unknown caption option")
-        if "stub" in caption:
-            _label(caption["stub"])
-        for key in ("titles", "footnotes"):
-            if key in caption:
-                if not isinstance(caption[key], list) or not caption[key]:
-                    raise ViewError("Expected a nonempty list of display lines")
-                for line in caption[key]:
-                    _label(line)
+        validate_caption(caption)
+
+
+def validate_caption(caption):
+    fields = {"stub", "subtitle", "draft", "population"}
+    if not isinstance(caption, dict) or set(caption) - fields - {"titles", "footnotes"}:
+        raise ViewError("Unknown caption option")
+    for key in fields.intersection(caption):
+        _label(caption[key])
+    if set(caption.get("population", "").replace("{N}", "")) & {"{", "}"}:
+        raise ViewError("Only {N} is available in population captions")
+    for key in ("titles", "footnotes"):
+        if key in caption:
+            if not isinstance(caption[key], list) or not caption[key]:
+                raise ViewError("Expected a nonempty list of display lines")
+            for line in caption[key]:
+                _label(line)
+
+
+def bind_caption(grid, population):
+    """Substitute fixed count tokens only. Never interpret a format expression."""
+    if "population" in grid:
+        grid["population"] = grid["population"].replace("{N}", str(population))
+    audit = grid.get("category_audit", {})
+    for field in ("terms", "categories"):
+        token = "{" + field + "}"
+        for i, line in enumerate(grid.get("footnotes", [])):
+            if token in line and grid.get("schema") == "specfirst/ae-panel@1":
+                if field not in audit:
+                    raise ViewError("Missing category audit for caption token")
+                grid["footnotes"][i] = line.replace(token, str(audit[field]))
 
 
 def validate(spec, arms):
@@ -94,12 +115,10 @@ def validate(spec, arms):
     if set(opts) - _BASE - _EXTRA:
         raise ViewError("Unknown SOC/PT option")
     if "rank_by" in opts:
-        validate_rank(opts)
         columns = list(arms)
         if spec.get("total", {}).get("rule", "none") != "none":
             columns.append("Total")
-        if len(columns) != len(set(columns)) or not set(opts["rank_by"].values()) <= set(columns):
-            raise ViewError("Expected unambiguous visible subject columns for frequency ordering")
+        validate_rank(opts, columns)
     if not isinstance(opts.get("show_any", True), bool):
         raise ViewError("Expected a boolean show_any")
     if "any_label" in opts and not opts.get("show_any", True):
@@ -142,15 +161,19 @@ def _style(grid, family, ard, spec, requests=None):
     grid["schema"] = "specfirst/ae-view@1"
     rows = grid["rows"]
     header = [_count(c, ard) for c in rows[0]["cells"]]
-    if "header" in fmt:
+    if "header" in fmt or fmt.get("thousands"):
         for cell, den in zip(rows[0]["cells"], header, strict=True):
             cell["text"] = format_header(int(den["raw_value"]), fmt)
     if floor:
         num_floor, den_floor = Decimal(str(floor)).as_integer_ratio()
     sign = "%" if fmt.get("percent_sign") else ""
-    reformat = bool(set(fmt) - {"header"})
+    reformat = bool(set(fmt) - {"header", "thousands"}) or fmt.get("thousands")
     for i, row in enumerate(rows[1:]):
         if requests is not None and requests[i].get("measure", "subjects") != "subjects":
+            if fmt.get("thousands"):
+                for cell in row["cells"]:
+                    ref, = cell["ard"]
+                    cell["text"] = format_number(ard[ref]["raw_value"], 0, fmt)
             continue
         for cell, den in zip(row["cells"], header, strict=True):
             num = _count(cell, ard)
@@ -158,7 +181,7 @@ def _style(grid, family, ard, spec, requests=None):
             if _arm(num) != _arm(den) or n > total:
                 raise ViewError("Subject count outside its arm or population")
             if floor and 0 < 100 * n * den_floor < num_floor * total:
-                cell["text"] = f"{n} (<{floor}{sign})"
+                cell["text"] = f"{format_number(n, 0, fmt)} (<{floor}{sign})"
                 cell["floor_ard"] = [num["id"], den["id"]]
             elif reformat:
                 cell["text"] = format_cell(n, total, fmt)
