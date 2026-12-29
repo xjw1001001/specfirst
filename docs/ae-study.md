@@ -558,3 +558,91 @@ Run the invented examples and failure cases with the following command.
 ```bash
 python -m pytest -q tests/test_ae_*.py
 ```
+
+## Two-way event frequencies
+
+Use the Python adapter to build ordered blocks with separate analysis
+sets. The treatment arms define rows. The declared levels define columns.
+
+```python
+import pandas as pd
+from specfirst.ae import run_frequency, render_frequency
+
+sl = pd.DataFrame(dict(STUDYID="X", USUBJID=list("abcdef"),
+                       OK=[1, 1, 1, 1, 1, 0], T=list("AAABBB")))
+ae = pd.DataFrame(dict(STUDYID="X", USUBJID=list("aabdddf"),
+                       AESEQ=[3, 1, 1, 1, 2, 3, 1], DAY=[4, 2, 5, 2, 1, 7, 0],
+                       G=list("HLHLHLH")))
+levels = [{"label": g, "where": {"column": "G", "op": "eq", "value": g}}
+          for g in ["L", "H"]]
+spec = {
+    "id": "Summary", "population": {"column": "OK", "op": "eq", "value": 1},
+    "treatment": "T", "arms": [{"value": t, "label": t} for t in ["A", "B"]],
+    "blocks": [
+        {"id": "any", "mode": "presence", "levels": ["No", "Yes"], "tests": "exact"},
+        {"id": "initial", "mode": "first", "order_by": ["DAY"], "levels": levels},
+        {"id": "each", "mode": "events", "levels": levels},
+    ],
+}
+result = run_frequency(sl, {"ADAE": ae}, spec)
+assert [v["analyzed"] for v in result.audit.values()] == [5, 3, 6]
+assert [c["text"] for c in result.grid["blocks"][0]["rows"][0]["cells"]] == ["1", "2", "3"]
+html = render_frequency(result.grid)
+assert 'data-block="initial"' in html
+```
+
+The example counts five people, three people with an eligible event,
+then six records. Set an optional block `where` to filter events before
+any of these operations.
+
+- `presence` partitions the selected ADSL population. Its two labels
+  mean absent and present, in that order. Subjects with no qualifying
+  records contribute to the absent cell.
+- `first` selects one qualifying record per subject in ascending
+  lexicographic `order_by` order. Supply comparable, complete fields.
+  An unresolved tie at the minimum fails. An optional `after` predicate
+  can exclude the selected observation without promoting a later one.
+- `events` counts all qualifying records. Both `first` and `events`
+  require each selected record to match exactly one level predicate.
+
+ADSL and ADAE keys and links are checked before filtering. ADAE always
+requires STUDYID, USUBJID and AESEQ. For an independently derived event
+dataset, use its own name in `source` and supply the additional natural
+key fields as `record_key`. Provide the frame under that name in the
+second argument. The caller must establish its provenance and observation
+unit. The adapter checks the declared key and links. It never creates a
+key, chooses a different source on error or validates the clinical meaning
+of the population rule.
+
+Cells report counts, percent of block, percent within row and percent
+within column. Empty denominators yield blank percentages. A percentage
+in `result.ard` points to its numerator and denominator. Statistics
+reference all interior counts. Use `result.audit` to check source, key,
+unit and population changes. HTML retains cell and ARD identifiers and
+requests a print break between blocks. Use top-level `labels`, `stub`,
+`procedure` and `format` (pct_digits and test_digits) for presentation.
+Each block accepts title, stamp, heading, axis and stats_heading.
+
+### Association options
+
+Tests default to `none`. Use `chisq` for Pearson, likelihood ratio,
+continuity adjustment (2 x 2), linear trend with equally spaced ranks
+in declared order, phi, contingency coefficient and Cramer's V. Both
+phi and V use the determinant sign in 2 x 2. Check that the ranking
+and observation independence assumptions are appropriate. In particular,
+a record-level result can include multiple observations from one person.
+This adapter makes no cluster adjustment.
+
+`exact` also computes the observed probability and a two-sided Fisher
+test conditional on both margins. A 2 x 2 table adds inclusive left
+and right tails for the first cell. Integer weights preserve rounding
+at decimal midpoints. The two-sided sum uses the method registry's
+relative probability tolerance. Tests require positive margins. Exact
+enumeration requires 2 x K or K x 2, K <= 64, N <= 10000, the registry's
+table budget and a representable normal table probability. Requests
+outside these limits fail without approximation.
+
+This is a separate AE adapter. It leaves the catalog, compiler, registry,
+CLI and existing study and panel calls unchanged. See the
+[validation report](reports/ae-contingency.md) and
+[independent review](reports/ae-contingency.review.md).
