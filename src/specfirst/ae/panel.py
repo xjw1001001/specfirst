@@ -9,8 +9,9 @@ from pathlib import Path
 import pandas as pd
 
 from .display import _arm, _count
-from .formatting import format_cell, validate_format
+from .formatting import format_cell, format_header, validate_format
 from .groups import resolve
+from .ranking import rank_hierarchy
 from .study import Report, run
 from .view import ViewError, _name, mask
 
@@ -30,10 +31,13 @@ def _requests(spec, labels):
         raise ViewError("Choose one panel family")
     if "soc_pt" in spec:
         opts = spec["soc_pt"]
-        if (not isinstance(opts, dict) or set(opts) - {"levels_from", "show_any", "any_label"}
+        allowed = {"levels_from", "show_any", "any_label", "rank_by", "tie_break"}
+        if (not isinstance(opts, dict) or set(opts) - allowed
                 or not isinstance(opts.get("show_any", True), bool)
                 or ("levels_from" in opts and _name(opts["levels_from"]) not in labels)):
             raise ViewError("Invalid hierarchy options or scope")
+        if "tie_break" in opts and "rank_by" not in opts:
+            raise ViewError("Panel tie_break requires rank_by")
         if "any_label" in opts:
             _name(opts["any_label"])
             if not opts.get("show_any", True):
@@ -69,16 +73,24 @@ def _test(column):
 
 def _bind(sl, datasets, name, cfg, requests):
     """Evaluate predicates on source fields before creating any working flags."""
-    if not isinstance(cfg, dict) or set(cfg) - {"sequence", "window"}:
+    if not isinstance(cfg, dict) or set(cfg) - {"sequence", "window", "aliases"}:
         raise ViewError(f"Unknown source option for {name}")
+    if requests and "aliases" in cfg:
+        raise ViewError("Panel aliases apply only to the ADAE hierarchy")
     seq = _name(cfg.get("sequence", "AESEQ" if name == "ADAE" else None))
     if name not in datasets or seq in ("USUBJID", "STUDYID"):
         raise ViewError(f"Missing source or invalid sequence for {name}")
     frame = datasets[name].reset_index(drop=True)
     keys = ["STUDYID", "USUBJID"]
-    fields = [] if requests else ["AESOC", "AEDECOD"]
-    _fields(frame, [*keys, seq, *fields], name)
-    events = frame[keys + fields].copy()
+    fields = () if requests else ("AESOC", "AEDECOD")
+    aliases = cfg.get("aliases", {})
+    if not isinstance(aliases, dict) or set(aliases) - set(fields):
+        raise ViewError("Expected aliases for AESOC or AEDECOD")
+    bindings = {field: _name(aliases.get(field, field)) for field in fields}
+    _fields(frame, [*keys, seq, *bindings.values()], name)
+    events = frame[keys].copy()
+    for field, source in bindings.items():
+        events[field] = frame[source]
     events["AESEQ"] = frame[seq]
     events["SFWIN"] = "Y"
     if "window" in cfg:
@@ -117,7 +129,7 @@ def _project(panel, build_id, column, pos, rows, paired):
         panel.ard[key] = {**ard[ref], "id": key, "source_id": ref, "build_id": build_id}
         return key
 
-    yield {"column": column, "text": f"(N={total})", "ard": [scoped(den["id"])]}
+    yield {"column": column, "text": format_header(total, fmt), "ard": [scoped(den["id"])]}
     body = iter(rows[1:])
     for include_events in paired:
         cell = next(body)["cells"][pos]
@@ -193,6 +205,8 @@ def _hierarchy(panel, template, cells):
         include = i == 1 or any(c["n"] and (scope is None or c["column"] == scope)
                                 for c in values)
         grid["rows" if include else "excluded"].append({**row, "cells": values})
+    if "rank_by" in opts:
+        rank_hierarchy(grid, panel.ard, opts, start=2 if opts.get("show_any", True) else 1)
 
 
 def run_panel(root: Path, adsl: pd.DataFrame, datasets: dict[str, pd.DataFrame],

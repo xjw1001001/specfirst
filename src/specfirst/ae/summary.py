@@ -47,8 +47,11 @@ def extend(compiled, house, rows, flags):
     previous = None
     for index, row in enumerate(rows, 1):
         label = row.get("label", row["id"])
-        events = row.get("measure") == "events"
-        if "native" in row:
+        measure = row.get("measure", "subjects")
+        if measure == "population":
+            # The ADSL analyses already exist for every header, including totals.
+            aid = "An_AESUM_N"
+        elif "native" in row:
             aid = "An_AESUM_" + row["native"]
             ordered.extend(templates[aid + suffix] for suffix in variants)
         else:
@@ -63,13 +66,19 @@ def extend(compiled, house, rows, flags):
                 })
             for suffix in variants:
                 template = templates["An_AESUM_ANY" + suffix]
-                ordered.append(_new_analysis(template, aid + suffix, label, subset, events))
-        if events != previous:
-            block = ({"kind": "analyses", "cell": "{e}",
-                      "parts": {"e": {"operation": "Mth_EventCount_n", "pattern": "XX"}}}
-                     if events else deepcopy(body))
+                ordered.append(_new_analysis(template, aid + suffix, label, subset,
+                                             measure == "events"))
+        if measure != previous:
+            if measure == "population":
+                block = {"kind": "analyses", "cell": "{n}",
+                         "parts": {"n": {"operation": "Mth_Count_n", "pattern": "XX"}}}
+            elif measure == "events":
+                block = {"kind": "analyses", "cell": "{e}",
+                         "parts": {"e": {"operation": "Mth_EventCount_n", "pattern": "XX"}}}
+            else:
+                block = deepcopy(body)
             blocks.append({**block, "analyses": []})
-            previous = events
+            previous = measure
         blocks[-1]["analyses"].append({"id": aid, "label": label})
 
     doc["analyses"] = [a for a in doc["analyses"] if a["id"] not in templates] + ordered
