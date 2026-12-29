@@ -14,6 +14,7 @@ from specfirst.score.candidate import Build, Data, Hooks, Machine
 
 from .presentation import bind_caption, present, validate
 from .summary import FAMILY, SOC, extend, reads
+from .table import compose, validate_table
 from .view import ViewError, mask, prepare_partial, required
 
 
@@ -27,10 +28,12 @@ class Report:
     blocked: dict[str, str]
     spec: dict
     flags: dict[str, str]
+    table: dict | None = None
 
 
 def _validate(spec):
-    keys = {"view", "summary", "soc_pt", "total", "percent_floor", "format", "captions", "exposure"}
+    keys = {"view", "summary", "soc_pt", "total", "percent_floor", "format", "captions",
+            "exposure", "table"}
     if not isinstance(spec, dict) or set(spec) - keys:
         raise ViewError("Unknown AE study option")
     if not isinstance(spec.get("view"), dict):
@@ -159,6 +162,8 @@ def run(root: Path, adsl: pd.DataFrame, adae: pd.DataFrame, spec: dict, *,
             enumerate(spec["view"]["arms"], 1)]
     labels = [a["names"][0] for a in arms]
     validate(spec, labels)
+    if "table" in spec:
+        validate_table(spec)
     total = spec.get("total", {})
     if "control" in total and total["control"] not in [a["names"][0] for a in arms]:
         raise ViewError("Control must match a declared arm label")
@@ -188,4 +193,5 @@ def run(root: Path, adsl: pd.DataFrame, adae: pd.DataFrame, spec: dict, *,
         from .exposure import apply_exposure
 
         apply_exposure(grids, build.ard, spec, adsl, rows)
-    return Report(build, grids, [r["id"] for r in rows], blocked, deepcopy(spec), flags)
+    table = compose(grids, build.ard, spec, len(pop)) if "table" in spec and not blocked else None
+    return Report(build, grids, [r["id"] for r in rows], blocked, deepcopy(spec), flags, table)

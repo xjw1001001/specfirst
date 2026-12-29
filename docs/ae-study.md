@@ -362,6 +362,114 @@ assert [r["label"] for r in panel.grid["rows"][2:]] == ["Reasons", "End", "Move"
 
 See [adapter checks](reports/ae-extensions.md).
 
+## One table and a fixed-width page
+
+Use the first example's data. Add an optional table to a study run
+to show summary rows and dynamic SOC/PT blocks with one header.
+Choose a display ID distinct from the original output IDs. Use a
+different ID for each report that will appear in the same collection.
+
+```python
+page_spec = {
+    "view": spec["view"],
+    "summary": [{"id": "overall", "native": "ANY", "label": "Any event"},
+                {"id": "high", "where": {"column": "G", "op": "ge", "value": 2},
+                 "label": "  High grade"}],
+    "soc_pt": {"show_any": False},
+    "format": {"zero": "percent", "percent_sign": True},
+    "table": {
+        "id": "A-3",
+        "captions": {"titles": ["Event counts"], "stub": "Type",
+                     "population": "Eligible (N={N})", "footnotes": ["Count once per row."]},
+        "label_limits": {"soc": 15, "pt": 12},
+        "fixed": {"widths": [16, 15, 15], "margin": 1, "indent": 2,
+                  "header": ["Safety review"], "header_rule": "=",
+                  "heading": "Table", "rule": "-", "statistic": "n (%)",
+                  "gap_between_blocks": True, "gap_after_soc": True,
+                  "footer": ["Source: subject and event data"]},
+    },
+}
+report = run(Path.cwd(), sl, ae, page_spec)
+assert not report.blocked
+page = report.table
+assert [row["label"] for row in page["rows"]] == [
+    "", "Any event", "  High grade", "Class", "One", "Two"]
+assert len(page["rows"][0]["cells"][0]["ard"]) == 2
+assert page["text"].endswith(" Source: subject and event data\n")
+assert "  High grade" in page["text"].splitlines()[page["rows"][2]["line"] - 1]
+```
+
+### Composition and evidence
+
+- Supply table.id using ASCII letters, digits, underscores, periods
+  or dashes. Begin with a letter or digit. Provide optional table.captions
+  once for this display. The keys are the same as for a family caption.
+  Per-family captions still apply only to the family's grid.
+- Summary rows precede hierarchy rows. Either block can be used
+  alone. Set show_any to false if the summary supplies the overall
+  row. The adapter checks column IDs, labels, arm assignments,
+  raw denominator counts and printed headers before sharing a header.
+  Totals use the same study rule across both source families.
+  A blocked analysis suppresses the composed table. See Report.blocked
+  and the remaining source grids. Omitting table gives Report.table
+  equal to None. run_panel has its own separate display contract.
+- The page is a display copy. Original grids, including source row IDs,
+  hierarchy decisions and canonical analyses, are unchanged. The header
+  retains all source_ids and denominator ARD references. Body rows
+  record family, source_id and source_label. Summary request IDs are
+  in request. A PT points to its parent display row by ID. Each body
+  cell has a new display ID and a source_id in its original grid.
+  Resolve ard and format_ard in this report's build. Keep the table
+  ID and build with every lookup because ARD IDs are local to a build.
+  Preserve each source's warnings in table["notices"]. Review them
+  alongside the canonical build before using the text.
+- label_limits are positive character budgets applied after selection
+  and ordering, excluding indentation. Set either soc or pt or both.
+  Ambiguous sibling prefixes, including labels differing only in
+  trailing padding, fail. Distinct parents may share a PT label.
+  Source strings remain intact. A separate event_row or risk_ratio
+  is incompatible with this subject-column layout.
+
+### Fixed text
+
+Omit fixed for a logical table alone. Otherwise write
+`page["text"].encode("utf-8")` as bytes to preserve LF endings,
+trailing spaces and the final newline. Row line numbers are one-based.
+The text describes one page. Automatic wrapping, pagination and
+terminal glyph width calculations are outside the contract.
+
+- widths lists the stub and then one positive integer per visible
+  column including a total. Fields are left aligned for the stub
+  and centered for data columns. The margin defaults to zero. PT
+  indent defaults to two. Lengths count Unicode code points. Values
+  that do not fit and control characters fail. Separate confidence
+  intervals require the logical view instead of fixed text.
+- header and footer are optional lists of single lines. header_rule
+  draws a border around header. rule defaults to a dash. rule_width
+  defaults to the sum of the field widths. heading precedes the ID.
+  statistic repeats across the stub and data columns beneath the
+  denominators. Titles, subtitle and population precede the grid.
+  Footnotes, footer and draft follow it. Operational notices remain
+  in the metadata and are not injected into authored text.
+- gap_before takes summary request IDs. gap_between_blocks adds a
+  separator between nonempty blocks. gap_after_soc adds one after
+  each SOC and its terms, including the last. Set pad_gaps to true
+  for full-width separators. Otherwise only the margin is emitted.
+
+### Input diagnostics
+
+The study and panel adapters check keys on the unfiltered source.
+Missing columns and blank key cells have separate messages. Counts
+of blanks are per column, including null and whitespace-only values.
+The duplicate check counts every row in a repeated complete key and
+reports the number of such groups. A panel names the original source
+and sequence column. Link checks flag a study mismatch or orphan
+subjects. Diagnostics report counts without printing key values.
+No input is repaired or assigned an inferred identifier.
+
+See [tests and negative controls](reports/ae-composed.md) and
+[independent automated review](reports/ae-composed.review.md).
+
 ## Ordered panels with nested totals
 
 Use `run_panel` for a single display table with overlapping populations or

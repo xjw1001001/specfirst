@@ -15,7 +15,7 @@ from .groups import resolve
 from .presentation import bind_caption, validate_caption
 from .ranking import rank_hierarchy, validate_rank
 from .study import Report, run
-from .view import ViewError, _name, mask
+from .view import _SUBJECT, ViewError, _check_links, _key_issues, _name, mask
 
 
 @dataclass
@@ -65,34 +65,39 @@ def _requests(spec, labels):
     return by_source
 
 
-def _fields(frame, fields, name):
-    if not frame.columns.is_unique or not set(fields) <= set(frame):
-        missing = ", ".join(sorted(set(fields) - set(frame)))
-        raise ViewError(f"Duplicate or missing columns in {name}: {missing}")
+def _sequence(sl, datasets, name, cfg):
+    """Check unfiltered source keys before remapping the sequence to AESEQ."""
+    if not isinstance(cfg, dict) or set(cfg) - {"sequence", "window", "aliases"}:
+        raise ViewError(f"Unknown source option for {name}")
+    seq = _name(cfg.get("sequence", "AESEQ" if name == "ADAE" else None))
+    frame = datasets.get(name)
+    if not isinstance(frame, pd.DataFrame) or seq in _SUBJECT:
+        raise ViewError(f"Missing source or invalid sequence for {name}")
+    issues = _key_issues(frame, name, (*_SUBJECT, seq))
+    if issues:
+        raise ViewError("; ".join(issues))
+    _check_links(sl, frame, name)
+    return seq
 
 
 def _test(column):
     return {"column": column, "op": "eq", "value": "Y"}
 
 
-def _bind(sl, datasets, name, cfg, requests, filters):
+def _bind(sl, datasets, name, cfg, requests, filters, seq):
     """Evaluate predicates on source fields before creating any working flags."""
-    if not isinstance(cfg, dict) or set(cfg) - {"sequence", "window", "aliases"}:
-        raise ViewError(f"Unknown source option for {name}")
     if requests and "aliases" in cfg:
         raise ViewError("Panel aliases apply only to the ADAE hierarchy")
-    seq = _name(cfg.get("sequence", "AESEQ" if name == "ADAE" else None))
-    if name not in datasets or seq in ("USUBJID", "STUDYID"):
-        raise ViewError(f"Missing source or invalid sequence for {name}")
     frame = datasets[name].reset_index(drop=True)
-    keys = ["STUDYID", "USUBJID"]
     fields = () if requests else ("AESOC", "AEDECOD")
     aliases = cfg.get("aliases", {})
     if not isinstance(aliases, dict) or set(aliases) - set(fields):
         raise ViewError("Expected aliases for AESOC or AEDECOD")
     bindings = {field: _name(aliases.get(field, field)) for field in fields}
-    _fields(frame, [*keys, seq, *bindings.values()], name)
-    events = frame[keys].copy()
+    missing = sorted(set(bindings.values()) - set(frame))
+    if missing:
+        raise ViewError(f"Missing columns in {name}: " + ", ".join(missing))
+    events = frame[list(_SUBJECT)].copy()
     for field, source in bindings.items():
         events[field] = frame[source]
     events["AESEQ"] = frame[seq]
@@ -222,7 +227,9 @@ def run_panel(root: Path, adsl: pd.DataFrame, datasets: dict[str, pd.DataFrame],
         raise ViewError("Unknown panel option")
     validate_format(spec.get("format", {}))
     sl = adsl.reset_index(drop=True)
-    _fields(sl, ["STUDYID", "USUBJID"], "ADSL")
+    issues = _key_issues(sl, "ADSL", _SUBJECT)
+    if issues:
+        raise ViewError("; ".join(issues))
     labels, batches = resolve(sl, spec.get("groups"), spec.get("columns"))
     eligible = mask(sl, spec.get("population"))
     visible = pd.Series(False, index=sl.index)
@@ -232,16 +239,22 @@ def run_panel(root: Path, adsl: pd.DataFrame, datasets: dict[str, pd.DataFrame],
     visible &= eligible
     validate_caption(spec.get("captions", {}))
     filters, working = {}, spec
+    sources = spec.get("sources", {})
+    if not isinstance(sources, dict):
+        raise ViewError("Expected panel source definitions")
+    sequences = {}
     if "categories" in spec:
         if "summary" in spec:
             _requests(spec, labels)
         if any(r["id"] == "@heading" for r in spec.get("summary", [])):
             raise ViewError("Reserved category heading ID")
+        if isinstance(spec["categories"], dict):
+            name = _name(spec["categories"].get("source", "ADAE"))
+            sequences[name] = _sequence(sl, datasets, name, sources.get(name, {}))
         extra, filters, audit = expand_categories(sl, datasets, spec, visible)
         working = {**spec, "summary": spec.get("summary", []) + extra}
     by_source = _requests(working, labels)
-    sources = spec.get("sources", {})
-    if not isinstance(sources, dict) or set(sources) - set(by_source):
+    if set(sources) - set(by_source):
         raise ViewError("Expected definitions for requested sources only")
     pop = sl[["STUDYID", "USUBJID"]].copy()
     pop["SFPOP"] = eligible.map({True: "Y", False: "N"})
@@ -251,7 +264,8 @@ def run_panel(root: Path, adsl: pd.DataFrame, datasets: dict[str, pd.DataFrame],
     body = {}
     for name, requests in by_source.items():
         cfg = sources.get(name, {})
-        events, plan = _bind(sl, datasets, name, cfg, requests, filters)
+        seq = sequences.get(name) or _sequence(sl, datasets, name, cfg)
+        events, plan = _bind(sl, datasets, name, cfg, requests, filters, seq)
         try:
             template, cells = _collect(panel, root, pop, events, name, plan, batches,
                                        requests, version)

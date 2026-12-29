@@ -192,9 +192,45 @@ def _arms(items: list) -> dict:
     return result
 
 
-def _check(frame: pd.DataFrame, dataset: str, keys: tuple[str, ...]) -> None:
-    if any(_missing(frame[k]).any() for k in keys) or frame.duplicated(list(keys)).any():
-        raise ViewError(f"Missing or duplicate {dataset} record key")
+def _key_issues(frame: pd.DataFrame, dataset: str, keys: tuple[str, ...]) -> list[str]:
+    """Count defects in the unfiltered source without disclosing any key values."""
+    if not frame.columns.is_unique:
+        raise ViewError(f"Duplicate input column in {dataset}")
+    issues = []
+    absent = [f"{dataset}.{k}" for k in keys if k not in frame]
+    if absent:
+        issues.append("Missing key columns: " + ", ".join(absent))
+    missing = {k: _missing(frame[k]) for k in keys if k in frame}
+    blanks = [f"{dataset}.{k}={mask.sum()}" for k, mask in missing.items() if mask.any()]
+    if blanks:
+        issues.append("Blank key cells: " + ", ".join(blanks))
+    if not absent:
+        complete = frame[list(keys)]
+        if blanks:
+            complete = complete.loc[~pd.DataFrame(missing).any(axis=1)]
+        repeated = complete.duplicated(keep=False)
+        if repeated.any():
+            columns = ", ".join(f"{dataset}.{k}" for k in keys)
+            groups = len(complete.loc[repeated].drop_duplicates())
+            issues.append(f"{columns}: duplicate keys (rows={repeated.sum()}, groups={groups})")
+    return issues
+
+
+def _check_links(sl: pd.DataFrame, events: pd.DataFrame, dataset: str) -> None:
+    studies = sl.STUDYID.nunique()
+    unmatched = ~events.STUDYID.isin(sl.STUDYID)
+    if studies != 1 or unmatched.any():
+        raise ViewError(
+            f"Expected a single common study (ADSL studies={studies}, "
+            f"unmatched {dataset} rows={unmatched.sum()})"
+        )
+    orphan = ~events.USUBJID.isin(sl.USUBJID)
+    if orphan.any():
+        subjects = events.loc[orphan, "USUBJID"].nunique()
+        raise ViewError(
+            f"{dataset} subject absent from unfiltered ADSL "
+            f"(rows={orphan.sum()}, subjects={subjects})"
+        )
 
 
 def _preflight(
@@ -202,11 +238,9 @@ def _preflight(
 ) -> tuple[dict, dict[str, str]]:
     if not isinstance(spec, dict) or not _REQUIRED <= set(spec) <= _REQUIRED | _OPTIONAL:
         raise ViewError("Expected population, window, treatment, arms and only known options")
-    if not sl.columns.is_unique or not ae.columns.is_unique:
-        raise ViewError("Duplicate input column")
     arms = _arms(spec["arms"])
-    subjects = required(spec["population"]) | set(_SUBJECT) | {_name(spec["treatment"])}
-    events = required(spec["window"]) | set(_EVENT)
+    subjects = required(spec["population"]) | {_name(spec["treatment"])}
+    events = required(spec["window"])
     if "match_treatment" in spec:
         events.add(_name(spec["match_treatment"]))
     aliases = spec.get("aliases", {})
@@ -231,16 +265,14 @@ def _preflight(
     unavailable = {k: v for k, v in optional.items() if v not in ae}
     if not partial:
         events.update(unavailable.values())
-    missing = [f"ADSL.{c}" for c in sorted(subjects - set(sl))]
-    missing += [f"ADAE.{c}" for c in sorted(events - set(ae))]
+    issues = _key_issues(sl, "ADSL", _SUBJECT) + _key_issues(ae, "ADAE", _EVENT)
+    missing = [f"ADSL.{c}" for c in sorted(subjects.difference(sl, _SUBJECT))]
+    missing += [f"ADAE.{c}" for c in sorted(events.difference(ae, _EVENT))]
     if missing:
-        raise ViewError("Missing source columns: " + ", ".join(missing))
-    _check(sl, "ADSL", _SUBJECT)
-    _check(ae, "ADAE", _EVENT)
-    if sl.STUDYID.nunique() != 1 or not ae.STUDYID.isin(sl.STUDYID).all():
-        raise ViewError("Expected a single common study")
-    if not ae.USUBJID.isin(sl.USUBJID).all():
-        raise ViewError("ADAE subject absent from unfiltered ADSL")
+        issues.append("Missing source columns: " + ", ".join(missing))
+    if issues:
+        raise ViewError("; ".join(issues))
+    _check_links(sl, ae, "ADAE")
     if "match_treatment" in spec:
         event_arm, subject_arm = ae[spec["match_treatment"]], sl[spec["treatment"]]
         _compatible(event_arm[~_missing(event_arm)], subject_arm[~_missing(subject_arm)])
