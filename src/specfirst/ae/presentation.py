@@ -9,12 +9,15 @@ from math import isfinite
 from specfirst.machine.grid import a_to_z
 from specfirst.machine.methods import round_half_away
 
-from .display import _count, decorate
+from .display import _arm, _count, decorate
+from .formatting import format_cell, format_header, validate_format
+from .ranking import rank_hierarchy, validate_rank
 from .ratio import risk_ratio
 from .view import ViewError
 
 _BASE = {"confidence", "pooled_pt", "tie_break"}
-_EXTRA = {"pt_by", "soc_order", "risk_ratio", "selection", "any_label", "event_row"}
+_EXTRA = {"pt_by", "soc_order", "risk_ratio", "selection", "any_label", "event_row",
+          "rank_by", "show_any"}
 
 
 def _label(value):
@@ -61,8 +64,27 @@ def _check_selection(rule, ratio):
         raise ViewError("Missing PT incidence threshold")
 
 
+def _check_captions(spec):
+    captions = spec.get("captions", {})
+    if not isinstance(captions, dict) or set(captions) - (set(spec) & {"summary", "soc_pt"}):
+        raise ViewError("Expected captions by requested output")
+    for caption in captions.values():
+        if not isinstance(caption, dict) or set(caption) - {"titles", "stub", "footnotes"}:
+            raise ViewError("Unknown caption option")
+        if "stub" in caption:
+            _label(caption["stub"])
+        for key in ("titles", "footnotes"):
+            if key in caption:
+                if not isinstance(caption[key], list) or not caption[key]:
+                    raise ViewError("Expected a nonempty list of display lines")
+                for line in caption[key]:
+                    _label(line)
+
+
 def validate(spec, arms):
     """Validate optional display rules even if there are no events."""
+    validate_format(spec.get("format", {}))
+    _check_captions(spec)
     if "percent_floor" in spec:
         _percent(spec["percent_floor"])
     for row in spec.get("summary", []):
@@ -71,6 +93,17 @@ def validate(spec, arms):
     opts = spec.get("soc_pt", {})
     if set(opts) - _BASE - _EXTRA:
         raise ViewError("Unknown SOC/PT option")
+    if "rank_by" in opts:
+        validate_rank(opts)
+        columns = list(arms)
+        if spec.get("total", {}).get("rule", "none") != "none":
+            columns.append("Total")
+        if len(columns) != len(set(columns)) or not set(opts["rank_by"].values()) <= set(columns):
+            raise ViewError("Expected unambiguous visible subject columns for frequency ordering")
+    if not isinstance(opts.get("show_any", True), bool):
+        raise ViewError("Expected a boolean show_any")
+    if "any_label" in opts and not opts.get("show_any", True):
+        raise ViewError("Cannot label a hidden overall row")
     if "any_label" in opts:
         _label(opts["any_label"])
     if "event_row" in opts and not any(
@@ -94,14 +127,42 @@ def validate(spec, arms):
         _check_selection(opts["selection"], "risk_ratio" in opts)
 
 
-def _floor(row, header, ard, floor):
-    num_floor, den_floor = Decimal(str(floor)).as_integer_ratio()
-    for cell, den in zip(row["cells"], header, strict=True):
-        num = _count(cell, ard)
-        n, total = int(num["raw_value"]), int(den["raw_value"])
-        if 0 < 100 * n * den_floor < num_floor * total:
-            cell["text"] = f"{n} (<{floor})"
-            cell["floor_ard"] = [num["id"], den["id"]]
+def _style(grid, family, ard, spec, requests=None):
+    """Style a display copy before ordering, removing rows or adding comparisons."""
+    caption = spec.get("captions", {}).get(family)
+    if caption:
+        if "footnotes" in caption:
+            grid["notices"] = grid["footnotes"]
+        grid.update(deepcopy(caption))
+        grid["schema"] = "specfirst/ae-view@1"
+    floor = spec.get("percent_floor")
+    fmt = spec.get("format", {})
+    if not floor and not fmt:
+        return
+    grid["schema"] = "specfirst/ae-view@1"
+    rows = grid["rows"]
+    header = [_count(c, ard) for c in rows[0]["cells"]]
+    if "header" in fmt:
+        for cell, den in zip(rows[0]["cells"], header, strict=True):
+            cell["text"] = format_header(int(den["raw_value"]), fmt)
+    if floor:
+        num_floor, den_floor = Decimal(str(floor)).as_integer_ratio()
+    sign = "%" if fmt.get("percent_sign") else ""
+    reformat = bool(set(fmt) - {"header"})
+    for i, row in enumerate(rows[1:]):
+        if requests is not None and requests[i].get("measure", "subjects") != "subjects":
+            continue
+        for cell, den in zip(row["cells"], header, strict=True):
+            num = _count(cell, ard)
+            n, total = int(num["raw_value"]), int(den["raw_value"])
+            if _arm(num) != _arm(den) or n > total:
+                raise ViewError("Subject count outside its arm or population")
+            if floor and 0 < 100 * n * den_floor < num_floor * total:
+                cell["text"] = f"{n} (<{floor}{sign})"
+                cell["floor_ard"] = [num["id"], den["id"]]
+            elif reformat:
+                cell["text"] = format_cell(n, total, fmt)
+                cell["format_ard"] = [num["id"], den["id"]]
 
 
 def _contrast(cfg, counts, header):
@@ -217,13 +278,12 @@ def _sections(requests, produced):
 
 def present(grids, ard, spec, rows, arms):
     """Modify defensive copies only, leaving canonical grids and ARD intact."""
-    floor = spec.get("percent_floor")
     event = None
     opts = spec.get("soc_pt", {})
     if "summary" in grids:
         summary = grids["summary"]
         headings = _sections(spec["summary"], rows)
-        header = [_count(c, ard) for c in summary["rows"][0]["cells"]] if floor else []
+        _style(summary, "summary", ard, spec, rows)
         for request, row in zip(rows, summary["rows"][1:], strict=True):
             if request["id"] in headings:
                 row["section_label"] = headings[request["id"]]
@@ -231,27 +291,25 @@ def present(grids, ard, spec, rows, arms):
             if request["id"] == opts.get("event_row"):
                 event = deepcopy(row)
                 event["id"] = "events"
-            if floor and request.get("measure") != "events":
-                _floor(row, header, ard, floor)
-                summary["schema"] = "specfirst/ae-view@1"
     if "soc_pt" not in grids:
         return
     grid = decorate(grids["soc_pt"], ard, **{k: v for k, v in opts.items() if k in _BASE})
     grids["soc_pt"] = grid
-    if not floor and not _EXTRA.intersection(opts):
+    _style(grid, "soc_pt", ard, spec)
+    if not _EXTRA.intersection(opts):
         return
     grid["schema"] = "specfirst/ae-view@1"
-    if floor:
-        header = [_count(c, ard) for c in grid["rows"][0]["cells"]]
-        for row in grid["rows"][1:]:
-            _floor(row, header, ard, floor)
     if {"pt_by", "soc_order", "risk_ratio", "selection"}.intersection(opts):
         _hierarchy(grid, ard, arms, opts)
+    if "rank_by" in opts:
+        rank_hierarchy(grid, ard, opts, start=2)
     if "any_label" in opts:
         grid["rows"][1]["label"] = opts["any_label"]
     if event:
         if grids["summary"]["columns"] != grid["columns"]:
             raise ViewError("Event row and SOC/PT columns differ")
         grid["rows"].insert(2, event)
+    if not opts.get("show_any", True):
+        grid["rows"].pop(1)
     if "risk_ratio" in opts:
         _insert_contrast(grid, opts["risk_ratio"], len(arms))

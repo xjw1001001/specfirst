@@ -73,6 +73,8 @@ both conditions. The second arm has a denominator even with no events.
    Rows cannot read other rows' generated flags. Optional top-level total
    accepts {"rule":"all_arms"} or {"rule":"active_arms","control":"Control"}
    with a declared control label. The default omits the total.
+   One optional row with measure population repeats each ADSL header
+   count as an integer. It has no native code or event predicate.
 
 ## Outputs and checks
 
@@ -176,6 +178,66 @@ assert len(grid["decisions"]) == 2
    event row keeps the source summary cell IDs. Keep report.spec and
    report.build.ard alongside the grid to reproduce decisions. The
    canonical grids and frozen house definitions remain unchanged.
+
+## Frequency ordering by a visible column
+
+Reuse the first example's view and frames. The first subject reports
+two terms in the same class. The total for that class counts one person.
+
+```python
+ranked = {
+    "view": spec["view"],
+    "total": {"rule": "all_arms"},
+    "summary": [{"id": "pop", "measure": "population", "label": "Eligible"},
+                {"id": "any", "native": "ANY"}],
+    "soc_pt": {"rank_by": {"soc": "Total", "pt": "Total"}, "show_any": False},
+    "format": {"percent_sign": True, "zero": "percent", "header": "plain"},
+    "captions": {"soc_pt": {"titles": ["Events by class and term"],
+                           "stub": "Class / term", "footnotes": ["Count each person once per row."]}},
+}
+out = run(Path.cwd(), sl, ae, ranked)
+assert not out.blocked
+assert out.grids["summary"]["rows"][1]["cells"][-1]["text"] == "3"
+head, parent, first, second = out.grids["soc_pt"]["rows"]
+assert head["cells"][-1]["text"] == "N=3"
+assert parent["cells"][-1]["text"] == "1 (33.3%)"
+assert [first["label"], second["label"]] == ["One", "Two"]
+ref, = parent["rank_source"]["ard"]
+assert out.build.ard[ref]["raw_value"] == 1
+```
+
+- Give rank_by one or both levels. Each value names a unique displayed
+  subject column, including a generated Total when present. Each SOC
+  moves with its terms. PTs compete only within the same SOC. The
+  larger distinct subject count comes first. Equal counts follow the
+  house alphabetical key, or use tie_break raw for exact text ordering.
+  Set the levels independently, e.g. {"soc":"Total","pt":"Active"}.
+  An active-only total excludes control. A selected SOC keeps its own
+  original count even when some PTs have been removed.
+- Use one order per level. A SOC rank conflicts with soc_order. A PT
+  rank conflicts with pt_by and pooled_pt. The older pooled_pt rule
+  still requires disjoint arms without a displayed total. Selection
+  occurs before ranking and comparison columns cannot supply a rank.
+  Each ranked row carries rank_source with column ID, n and numerator
+  ARD ID. Hiding the overall row leaves event rows and denominators
+  intact. Omit any_label when show_any is false.
+- Both entry points accept rank_by, show_any and format. Panel ranks
+  also use visible labels. For panel levels_from, use a column ID.
+  A panel hierarchy can map AESOC and AEDECOD in sources.ADAE.aliases.
+  Ranking reads the chosen column directly even for overlapping totals.
+- In run, omitting format preserves the original house layout. Set
+  digits (0 to 3, default 1), zero (count or percent) or percent_sign
+  to format subject percentages from n and N. Rounding is half up.
+  A zero denominator yields just the count. The sign also applies to
+  a positive percent_floor, e.g. `1 (<0.1%)`. An isolated header setting
+  changes only the header. Choose plain or parentheses.
+- In run, captions are optional per requested output. Provide titles
+  and footnotes as lists of lines and stub as a string. Supplying
+  footnotes retains the original warnings in grid["notices"]. Check
+  those warnings and the canonical build before using any display.
+  The adapter returns logical grids. File serialization is separate.
+
+See [test evidence](reports/ae-frequency.md).
 
 ## Ordered panels with nested totals
 

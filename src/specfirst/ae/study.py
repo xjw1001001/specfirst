@@ -30,7 +30,7 @@ class Report:
 
 
 def _validate(spec):
-    keys = {"view", "summary", "soc_pt", "total", "percent_floor"}
+    keys = {"view", "summary", "soc_pt", "total", "percent_floor", "format", "captions"}
     if not isinstance(spec, dict) or set(spec) - keys:
         raise ViewError("Unknown AE study option")
     if not isinstance(spec.get("view"), dict):
@@ -50,6 +50,7 @@ def _validate(spec):
     if not isinstance(spec.get("summary", []), list):
         raise ViewError("Expected a list of summary rows")
     ids, codes = {"soc_pt"}, set()
+    has_population = False
     for row in spec.get("summary", []):
         keys = {"id", "label", "measure", "native", "where", "section_label"}
         if not isinstance(row, dict) or set(row) - keys:
@@ -60,9 +61,16 @@ def _validate(spec):
         if row["id"] in ids:
             raise ViewError("Duplicate or reserved row ID")
         ids.add(row["id"])
-        if row.get("measure", "subjects") not in ("subjects", "events"):
-            raise ViewError("Expected subjects or events")
-        if "native" in row:
+        measure = row.get("measure", "subjects")
+        if measure not in ("subjects", "events", "population"):
+            raise ViewError("Expected subjects, events or population")
+        if measure == "population":
+            if has_population:
+                raise ViewError("Expected at most one population row")
+            has_population = True
+            if "where" in row or "native" in row:
+                raise ViewError("A population row cannot have an event predicate")
+        elif "native" in row:
             if ("where" in row or row.get("measure") == "events"
                     or not isinstance(row["native"], str) or row["native"] in codes):
                 raise ViewError("Expected a unique native subject row without where")
